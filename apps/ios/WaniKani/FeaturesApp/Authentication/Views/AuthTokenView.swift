@@ -64,6 +64,7 @@ struct AuthTokenView: View {
                     .disabled(submissionRequestID != nil || !coordinator.allowsSubmission(at: context.date))
                     .accessibilityIdentifier("authentication-continue")
                 }
+                .buttonStyle(.borderless)
             }
             if let recovery = coordinator.recoveryPresentation {
                 Section("Account Change Needs Attention") {
@@ -90,7 +91,7 @@ struct AuthTokenView: View {
         }
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Sign out of WaniKani?", isPresented: $confirmsSignOut, titleVisibility: .visible) {
+        .alert("Sign out of WaniKani?", isPresented: $confirmsSignOut) {
             Button("Sign Out and Remove Token", role: .destructive) {
                 submissionRequestID = nil
                 _ = coordinator.signOut()

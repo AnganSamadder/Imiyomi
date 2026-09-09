@@ -134,8 +134,15 @@ final class AccountUITests: FixtureUITestCase {
             "-AppleInterfaceStyle", "Dark",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
         ])
-        openAccount(app)
+        openAccount(app, requiresVisibleTokenField: false)
         XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
+        try app.performAccessibilityAudit()
+        let token = app.secureTextFields["wanikani-api-token-field"]
+        for _ in 0..<8 {
+            if token.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(token.isHittable, "Token entry must remain reachable at maximum text size.")
         try app.performAccessibilityAudit()
     }
 }

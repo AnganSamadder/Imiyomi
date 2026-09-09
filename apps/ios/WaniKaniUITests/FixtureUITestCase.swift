@@ -54,9 +54,12 @@ class FixtureUITestCase: XCTestCase {
         XCTAssertTrue(value.hasSuffix(":Production blocked; network denied; no violations"), value)
     }
 
-    func openAccount(_ app: XCUIApplication) {
+    func openAccount(_ app: XCUIApplication, requiresVisibleTokenField: Bool = true) {
         app.buttons["account-open-button"].tap()
-        XCTAssertTrue(app.secureTextFields["wanikani-api-token-field"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Account"].waitForExistence(timeout: 5))
+        if requiresVisibleTokenField {
+            XCTAssertTrue(app.secureTextFields["wanikani-api-token-field"].waitForExistence(timeout: 5))
+        }
     }
 
     func backToKana(_ app: XCUIApplication) {

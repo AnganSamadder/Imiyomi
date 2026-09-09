@@ -67,7 +67,7 @@ private struct FixtureAPITokenValidator: APITokenValidating {
         case .unauthorized:
             throw NetworkError.unauthorized
         case .suspended:
-            try await Task.sleep(nanoseconds: UInt64.max)
+            try await Task.sleep(nanoseconds: 3_600_000_000_000)
         case .offlineOnce:
             if await attempts.consumeFirst() { throw NetworkError.noConnection }
         case .serverErrorOnce:
