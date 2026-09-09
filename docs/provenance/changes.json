@@ -69,7 +69,7 @@
         "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
       ],
       "pullRequest": 10,
-      "squashCommit": null,
+      "squashCommit": "c73e8702274d5212d04d6a17e1fed4291850112c",
       "requirements": [
         "AUTH-010",
         "AUTH-011",
@@ -77,6 +77,30 @@
         "AUTH-018"
       ],
       "scope": "Failure-aware local login, token replacement and sign-out with the original Keychain identifiers. Required dependency injection and isolated memory fixtures are current publication preparation."
+    },
+    {
+      "id": "recoverable-sign-in-state",
+      "sourceCommits": [
+        "823adbc93ced9ad61525c69e7c1616c4c2f9dffb",
+        "bbdc4c4230eb096fa587527459fdb4289d6acb6c",
+        "434960c0c84422c51bcb29098ca9a36faa3213ff",
+        "c540e892d6e37488caa69059c39c2f81e69addce",
+        "84bc38644ef8f698308a48c1c743af5995f0c248",
+        "7778fa5e20fdea5a9bd864070cc0274a65cf44bf",
+        "bec911547e4c27b619593377b636e41f2f130d76"
+      ],
+      "pullRequest": 11,
+      "squashCommit": null,
+      "requirements": [
+        "AUTH-004",
+        "AUTH-005",
+        "AUTH-006",
+        "AUTH-008",
+        "AUTH-016",
+        "AUTH-017",
+        "AUTH-018"
+      ],
+      "scope": "Callable draft verification, private local recovery and bounded retry deadlines. Current extraction rejects stale/cancelled verification results and binds failed transactions to the post-cleanup account revision."
     }
   ]
 }
