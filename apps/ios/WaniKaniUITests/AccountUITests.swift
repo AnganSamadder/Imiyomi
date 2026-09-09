@@ -144,4 +144,19 @@ final class AccountUITests: FixtureUITestCase {
         XCTAssertTrue(token.isHittable, "Token entry must remain reachable at maximum text size.")
         try app.performAccessibilityAudit()
     }
+    // Diagnostic only: preserves the existing two-audit regression unchanged.
+    func testTokenSectionFullAuditFromFreshLaunch() throws {
+        let app = launchFixture("connected", presentationArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+        ])
+        openAccount(app, requiresVisibleTokenField: false)
+        let token = app.secureTextFields["wanikani-api-token-field"]
+        for _ in 0..<8 {
+            if token.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(token.isHittable, "Token entry must remain reachable at maximum text size.")
+        try app.performAccessibilityAudit()
+    }
+
 }
