@@ -9,3 +9,5 @@ The repository name does not change the app name, bundle identifier, authenticat
 The [shared token package](packages/design-tokens/README.md) generates Swift and Kotlin constants. In that directory, run `bun run check` to validate committed output and `bun test` to exercise input validation and stale-output detection.
 
 [Development history](docs/development-history.md) records the original milestones, archive mappings, and current acceptance limits.
+
+[Publication handoff](docs/publication-handoff.md) lists the accepted foundations, unfinished draft PRs, enforced checks, and source-to-publication mappings.

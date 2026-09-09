@@ -1,0 +1,45 @@
+{
+  "sourceCutoff": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+  "repository": "https://github.com/AnganSamadder/wanikani-mobile",
+  "private": true,
+  "bootstrap": "d285fe4aa9a1e6bab0eff1c6412449b6fad750a1",
+  "pullRequests": [
+    {
+      "number": 1,
+      "scope": "Repository workflow",
+      "state": "merged",
+      "squashCommit": "34b12ea87a186fb4578270a879ea609a75b91207"
+    },
+    {
+      "number": 2,
+      "scope": "Shared design-token foundation",
+      "state": "merged",
+      "squashCommit": "17df07a2818fd62b3489d6172eff0819df051477"
+    },
+    {
+      "number": 3,
+      "scope": "Development history and requirement provenance",
+      "state": "merged",
+      "squashCommit": "24dd14a68d230d110f68b6681742d5543dff26f4"
+    },
+    {
+      "number": 4,
+      "scope": "Assembled native iOS application",
+      "state": "draft",
+      "headCommit": "32acc53070b743935214ae24b65e3b85d973ba67",
+      "owner": "Ongoing native development",
+      "squashCommit": null
+    },
+    {
+      "number": 5,
+      "scope": "Parked Android shell",
+      "state": "draft",
+      "headCommit": "fbf3a5f00bafcc07295985e54e7da33607962922",
+      "owner": "Repository owner, parked scope",
+      "squashCommit": null
+    }
+  ],
+  "mappingSemantics": "relatedPublicationPRs links historical commits to scopes by changed source paths. It does not assert that an old version is identical to the selected application tree. archiveCommit is the exact preserved archival mapping; selected source-file comparisons govern current publication bytes.",
+  "requirementMapping": "All 352 cutoff requirement IDs map to draft PR 4. No source verdict is promoted.",
+  "postCutoffWork": "Owned by ongoing development and excluded from this import."
+}
