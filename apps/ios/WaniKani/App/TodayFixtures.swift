@@ -65,7 +65,7 @@ final class TodayFixtureClock: TodayCountsClock {
     func advance() { offset += 20 }
     func sleep(until deadline: Date) async throws {
         // Tests advance this frozen clock explicitly; cancellation ends the owned wait.
-        try await Task.sleep(nanoseconds: UInt64.max)
+        try await Task.sleep(nanoseconds: 3_600_000_000_000)
     }
 }
 
