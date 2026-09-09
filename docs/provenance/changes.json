@@ -254,6 +254,37 @@
       ],
       "scope": "Complete original anonymous vocabulary usage reader, parser, value types and policy-enforced URL loader. Retains original parser and deny-before-loading assertions with guarded test routing. This contributes data loading only; lesson/detail presentation and canonical partial verdicts remain unchanged.",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+    },
+    {
+      "id": "native-account-sign-in",
+      "sourceCommits": [
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "823adbc93ced9ad61525c69e7c1616c4c2f9dffb",
+        "f18acc5a9ee059f51129583e1eb4e732e2f3de5a",
+        "da771d8780cf7963b09be77fba10b7bdb96e8510",
+        "434960c0c84422c51bcb29098ca9a36faa3213ff",
+        "ab3523d4d97f5e75dc407516fd8f77cd5c102bc8",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c",
+        "c540e892d6e37488caa69059c39c2f81e69addce",
+        "84bc38644ef8f698308a48c1c743af5995f0c248",
+        "7778fa5e20fdea5a9bd864070cc0274a65cf44bf",
+        "bec911547e4c27b619593377b636e41f2f130d76"
+      ],
+      "pullRequest": 2,
+      "squashCommit": null,
+      "requirements": [
+        "AUTH-004",
+        "AUTH-005",
+        "AUTH-006",
+        "AUTH-008",
+        "AUTH-010",
+        "AUTH-011",
+        "AUTH-016",
+        "AUTH-017",
+        "AUTH-018"
+      ],
+      "scope": "Native secure token entry, verification, connected and replacement state, local transaction recovery, confirmed sign-out and return to Kana using the accepted coordinator. Retained account composition, native Form layout and cancellation-action fixes are current publication work. Native and manual acceptance remain pending.",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
     }
   ]
 }
