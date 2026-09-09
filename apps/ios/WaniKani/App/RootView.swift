@@ -42,11 +42,6 @@ struct RootView: View {
                     TodayCountsView(account: account)
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                #if DEBUG
-                if account.isFixture { FixtureIsolationStatusView() }
-                #endif
-            }
             .sheet(isPresented: $showsKanaChart) {
                 ReviewKanaChartView(
                     answer: answer,
@@ -59,8 +54,13 @@ struct RootView: View {
         }
         .safeAreaInset(edge: .bottom) {
             #if DEBUG
-            if account.todayFixture != nil {
-                TodayFixtureEvidenceView(model: account.today, session: account.session)
+            if account.isFixture {
+                VStack(spacing: 0) {
+                    if path.isEmpty { FixtureIsolationStatusView() }
+                    if account.todayFixture != nil {
+                        TodayFixtureEvidenceView(model: account.today, session: account.session)
+                    }
+                }
             }
             #endif
         }
