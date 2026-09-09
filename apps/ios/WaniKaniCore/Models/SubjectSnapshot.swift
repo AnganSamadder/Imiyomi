@@ -112,22 +112,22 @@ public struct SubjectSnapshot: Sendable, Identifiable, Codable, Hashable {
         self.partsOfSpeech = partsOfSpeech
         self.catalogState = catalogState
     }
-    
+
     /// Returns accepted meanings (used for answer checking)
     public var acceptedMeanings: [String] {
         meanings.filter { $0.acceptedAnswer }.map { $0.meaning }
     }
-    
+
     /// Returns accepted readings (used for answer checking)
     public var acceptedReadings: [String] {
         readings.filter { $0.acceptedAnswer }.map { $0.reading }
     }
-    
+
     /// Returns primary meaning
     public var primaryMeaning: String? {
         meanings.first(where: { $0.primary })?.meaning
     }
-    
+
     /// Returns primary reading
     public var primaryReading: String? {
         readings.first(where: { $0.primary })?.reading
@@ -139,7 +139,7 @@ public struct SubjectSnapshot: Sendable, Identifiable, Codable, Hashable {
             .first(where: { $0.contentType.lowercased() == "image/png" })
             .flatMap { URL(string: $0.url) }
     }
-    
+
     /// Whether this subject has readings (kanji/vocabulary)
     public var hasReadings: Bool {
         !readings.isEmpty
@@ -151,7 +151,7 @@ public struct MeaningSnapshot: Sendable, Codable, Hashable {
     public let meaning: String
     public let primary: Bool
     public let acceptedAnswer: Bool
-    
+
     public init(meaning: String, primary: Bool, acceptedAnswer: Bool) {
         self.meaning = meaning
         self.primary = primary
@@ -165,7 +165,7 @@ public struct ReadingSnapshot: Sendable, Codable, Hashable {
     public let primary: Bool
     public let acceptedAnswer: Bool
     public let type: String?
-    
+
     public init(reading: String, primary: Bool, acceptedAnswer: Bool, type: String? = nil) {
         self.reading = reading
         self.primary = primary
@@ -186,7 +186,7 @@ public struct AssignmentSnapshot: Sendable, Identifiable, Hashable, Codable {
     public let passedAt: Date?
     public let burnedAt: Date?
     public let hidden: Bool
-    
+
     public init(
         id: Int,
         subjectID: Int,
@@ -210,16 +210,16 @@ public struct AssignmentSnapshot: Sendable, Identifiable, Hashable, Codable {
         self.burnedAt = burnedAt
         self.hidden = hidden
     }
-    
+
     public var isAvailableForReview: Bool {
         guard let availableAt = availableAt else { return false }
         return availableAt <= Date()
     }
-    
+
     public var isAvailableForLesson: Bool {
         srsStage == 0 && startedAt == nil && unlockedAt != nil
     }
-    
+
     public var srsStageName: String {
         switch srsStage {
         case 0: return "Initiate"
