@@ -18,7 +18,7 @@ The prepared worktrees preserve the current app draft without rebasing or resett
 
 ## Reconciliation
 
-[publication.json](provenance/publication.json) maps accepted scopes to PRs and squash commits, and unfinished scopes to their draft heads. Every cutoff requirement links to PR 4. Historical commit records link to related PR scopes by source paths; this relationship does not claim that every old version is the final selected code.
+[publication.json](provenance/publication.json) maps accepted scopes to PRs and squash commits, and unfinished scopes to their draft heads. The requirement snapshot preserves PR 4 as the original assembled intake. Each requirement separately links to recorded changes in changes.json, which identify the contributing source commits, specific scope, PR and squash commit. Multiple contributions may support one requirement without changing its canonical verdict. Historical commit records link to related PR scopes by source paths; this relationship does not claim that every old version is the final selected code.
 
 [published-archives.json](provenance/published-archives.json) records the exact 424 filtered refs and nine original historical anchors. The archive covers 2,674 original commits. Filtering changed 2,473 SHAs and left 201 unchanged; exact author/committer metadata, messages, ordered parent relationships and remaining trees were verified. No source signatures existed, and none were manufactured.
 

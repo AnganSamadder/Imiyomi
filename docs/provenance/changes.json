@@ -90,7 +90,7 @@
         "bec911547e4c27b619593377b636e41f2f130d76"
       ],
       "pullRequest": 11,
-      "squashCommit": null,
+      "squashCommit": "26d657932e5b68ba3f3841a15129ec170d59744d",
       "requirements": [
         "AUTH-004",
         "AUTH-005",

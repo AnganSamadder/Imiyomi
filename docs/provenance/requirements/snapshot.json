@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "documentKind": "publication-provenance-summary",
   "sourceCheckpoint": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
   "sourceInventoryPath": "apps/ios/designs/reference/parity/inventory.json",
@@ -51,7 +51,7 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "AUTH-002",
@@ -59,7 +59,7 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "AUTH-003",
@@ -67,7 +67,7 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "AUTH-004",
@@ -75,7 +75,9 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "recoverable-sign-in-state"
+      ]
     },
     {
       "id": "AUTH-005",
@@ -83,7 +85,10 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "api-token-verification",
+        "recoverable-sign-in-state"
+      ]
     },
     {
       "id": "AUTH-006",
@@ -91,7 +96,10 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "api-token-verification",
+        "recoverable-sign-in-state"
+      ]
     },
     {
       "id": "AUTH-007",
@@ -99,7 +107,7 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "AUTH-008",
@@ -107,7 +115,10 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "api-token-verification",
+        "recoverable-sign-in-state"
+      ]
     },
     {
       "id": "AUTH-009",
@@ -115,7 +126,7 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "AUTH-010",
@@ -123,7 +134,9 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "credential-transactions"
+      ]
     },
     {
       "id": "AUTH-011",
@@ -131,7 +144,9 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "credential-transactions"
+      ]
     },
     {
       "id": "AUTH-012",
@@ -139,7 +154,7 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "AUTH-013",
@@ -147,7 +162,7 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "AUTH-014",
@@ -155,7 +170,7 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-001",
@@ -163,7 +178,9 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "summary-hourly-workload"
+      ]
     },
     {
       "id": "TODAY-002",
@@ -171,7 +188,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-003",
@@ -179,7 +196,9 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "summary-hourly-workload"
+      ]
     },
     {
       "id": "TODAY-004",
@@ -187,7 +206,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-005",
@@ -195,7 +214,9 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "summary-hourly-workload"
+      ]
     },
     {
       "id": "TODAY-006",
@@ -203,7 +224,9 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "summary-hourly-workload"
+      ]
     },
     {
       "id": "TODAY-007",
@@ -211,7 +234,9 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "summary-hourly-workload"
+      ]
     },
     {
       "id": "TODAY-008",
@@ -219,7 +244,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-009",
@@ -227,7 +252,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-010",
@@ -235,7 +260,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-011",
@@ -243,7 +268,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-012",
@@ -251,7 +276,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-013",
@@ -259,7 +284,9 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "summary-hourly-workload"
+      ]
     },
     {
       "id": "TODAY-014",
@@ -267,7 +294,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-015",
@@ -275,7 +302,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-016",
@@ -283,7 +310,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-017",
@@ -291,7 +318,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-018",
@@ -299,7 +326,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-019",
@@ -312,7 +339,7 @@
         "today-progress-manual",
         "today-progress-evidence-record"
       ],
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-020",
@@ -325,7 +352,7 @@
         "today-progress-manual",
         "today-progress-evidence-record"
       ],
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-021",
@@ -333,7 +360,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-022",
@@ -341,7 +368,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-023",
@@ -349,7 +376,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-024",
@@ -357,7 +384,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-025",
@@ -365,7 +392,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-026",
@@ -373,7 +400,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-027",
@@ -381,7 +408,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-028",
@@ -389,7 +416,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-029",
@@ -397,7 +424,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-030",
@@ -405,7 +432,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-031",
@@ -413,7 +440,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-032",
@@ -421,7 +448,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-033",
@@ -429,7 +456,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-034",
@@ -437,7 +464,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-035",
@@ -445,7 +472,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-036",
@@ -453,7 +480,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-037",
@@ -461,7 +488,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-038",
@@ -469,7 +496,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-039",
@@ -477,7 +504,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "TODAY-040",
@@ -485,7 +512,7 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-001",
@@ -493,7 +520,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-002",
@@ -501,7 +528,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-003",
@@ -509,7 +536,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-004",
@@ -517,7 +544,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-005",
@@ -525,7 +552,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-006",
@@ -533,7 +560,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-007",
@@ -541,7 +568,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-008",
@@ -549,7 +576,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-009",
@@ -557,7 +584,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-010",
@@ -565,7 +592,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-011",
@@ -573,7 +600,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-012",
@@ -581,7 +608,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-013",
@@ -589,7 +616,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-014",
@@ -597,7 +624,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-015",
@@ -605,7 +632,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-016",
@@ -613,7 +640,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-017",
@@ -621,7 +648,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-018",
@@ -629,7 +656,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-019",
@@ -637,7 +664,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-020",
@@ -645,7 +672,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-021",
@@ -653,7 +680,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-022",
@@ -661,7 +688,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-023",
@@ -669,7 +696,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-024",
@@ -677,7 +704,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-025",
@@ -685,7 +712,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-026",
@@ -693,7 +720,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-027",
@@ -701,7 +728,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-028",
@@ -709,7 +736,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-029",
@@ -717,7 +744,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-030",
@@ -725,7 +752,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-031",
@@ -733,7 +760,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-032",
@@ -741,7 +768,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-033",
@@ -749,7 +776,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-034",
@@ -757,7 +784,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-035",
@@ -765,7 +792,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-036",
@@ -773,7 +800,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-037",
@@ -781,7 +808,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-038",
@@ -789,7 +816,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-039",
@@ -797,7 +824,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-040",
@@ -805,7 +832,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-041",
@@ -813,7 +840,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "LESSON-042",
@@ -821,7 +848,7 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-001",
@@ -829,7 +856,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-002",
@@ -837,7 +864,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-003",
@@ -845,7 +872,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-004",
@@ -853,7 +880,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-005",
@@ -861,7 +888,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-006",
@@ -869,7 +896,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-007",
@@ -877,7 +904,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-008",
@@ -885,7 +912,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-009",
@@ -893,7 +920,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-010",
@@ -901,7 +928,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-011",
@@ -909,7 +936,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-012",
@@ -917,7 +944,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-013",
@@ -925,7 +952,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-014",
@@ -933,7 +960,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-015",
@@ -941,7 +968,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-016",
@@ -949,7 +976,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-017",
@@ -957,7 +984,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-018",
@@ -965,7 +992,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-019",
@@ -973,7 +1000,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-020",
@@ -981,7 +1008,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-021",
@@ -989,7 +1016,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-022",
@@ -997,7 +1024,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-023",
@@ -1005,7 +1032,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-024",
@@ -1013,7 +1040,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-025",
@@ -1021,7 +1048,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-026",
@@ -1029,7 +1056,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-027",
@@ -1037,7 +1064,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-028",
@@ -1045,7 +1072,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-029",
@@ -1053,7 +1080,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-030",
@@ -1061,7 +1088,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-031",
@@ -1069,7 +1096,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-032",
@@ -1077,7 +1104,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-033",
@@ -1085,7 +1112,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-034",
@@ -1093,7 +1120,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-035",
@@ -1101,7 +1128,9 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "kana-reference-composition"
+      ]
     },
     {
       "id": "REVIEW-036",
@@ -1109,7 +1138,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-001",
@@ -1117,7 +1146,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-002",
@@ -1125,7 +1154,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-003",
@@ -1133,7 +1162,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-004",
@@ -1141,7 +1170,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-005",
@@ -1149,7 +1178,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-006",
@@ -1157,7 +1186,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-007",
@@ -1165,7 +1194,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-008",
@@ -1173,7 +1202,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-009",
@@ -1181,7 +1210,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-010",
@@ -1189,7 +1218,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-011",
@@ -1197,7 +1226,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-012",
@@ -1205,7 +1234,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-013",
@@ -1213,7 +1242,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-014",
@@ -1221,7 +1250,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-015",
@@ -1229,7 +1258,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-016",
@@ -1237,7 +1266,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-017",
@@ -1245,7 +1274,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-018",
@@ -1253,7 +1282,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-019",
@@ -1261,7 +1290,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-020",
@@ -1269,7 +1298,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-021",
@@ -1277,7 +1306,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-022",
@@ -1285,7 +1314,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-023",
@@ -1293,7 +1322,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-024",
@@ -1301,7 +1330,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-025",
@@ -1309,7 +1338,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-026",
@@ -1317,7 +1346,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-027",
@@ -1325,7 +1354,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-028",
@@ -1333,7 +1362,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-029",
@@ -1341,7 +1370,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-030",
@@ -1349,7 +1378,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-031",
@@ -1357,7 +1386,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-032",
@@ -1365,7 +1394,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-033",
@@ -1373,7 +1402,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-034",
@@ -1381,7 +1410,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-035",
@@ -1389,7 +1418,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-036",
@@ -1397,7 +1426,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-037",
@@ -1405,7 +1434,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-001",
@@ -1413,7 +1442,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-002",
@@ -1421,7 +1450,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-003",
@@ -1429,7 +1458,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-004",
@@ -1437,7 +1466,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-005",
@@ -1445,7 +1474,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-006",
@@ -1453,7 +1482,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-007",
@@ -1461,7 +1490,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-008",
@@ -1469,7 +1498,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-009",
@@ -1477,7 +1506,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-010",
@@ -1485,7 +1514,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-011",
@@ -1493,7 +1522,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-012",
@@ -1501,7 +1530,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-013",
@@ -1509,7 +1538,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-014",
@@ -1517,7 +1546,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-015",
@@ -1525,7 +1554,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-016",
@@ -1533,7 +1562,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-017",
@@ -1541,7 +1570,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-018",
@@ -1549,7 +1578,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-019",
@@ -1557,7 +1586,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-020",
@@ -1565,7 +1594,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-021",
@@ -1573,7 +1602,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-022",
@@ -1581,7 +1610,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-023",
@@ -1589,7 +1618,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-024",
@@ -1597,7 +1626,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-025",
@@ -1605,7 +1634,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-026",
@@ -1613,7 +1642,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-027",
@@ -1621,7 +1650,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-028",
@@ -1629,7 +1658,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-029",
@@ -1637,7 +1666,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-030",
@@ -1645,7 +1674,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-031",
@@ -1653,7 +1682,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-032",
@@ -1661,7 +1690,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-033",
@@ -1669,7 +1698,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-034",
@@ -1677,7 +1706,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-035",
@@ -1685,7 +1714,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-036",
@@ -1693,7 +1722,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "PROGRESS-037",
@@ -1701,7 +1730,7 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-001",
@@ -1709,7 +1738,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-002",
@@ -1717,7 +1746,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-003",
@@ -1725,7 +1754,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-004",
@@ -1733,7 +1762,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-005",
@@ -1741,7 +1770,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-006",
@@ -1749,7 +1778,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-007",
@@ -1757,7 +1786,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-008",
@@ -1765,7 +1794,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-009",
@@ -1773,7 +1802,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-010",
@@ -1781,7 +1810,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-011",
@@ -1789,7 +1818,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-012",
@@ -1797,7 +1826,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-013",
@@ -1805,7 +1834,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-014",
@@ -1813,7 +1842,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-015",
@@ -1821,7 +1850,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-016",
@@ -1829,7 +1858,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-001",
@@ -1837,7 +1866,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-002",
@@ -1845,7 +1874,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-003",
@@ -1853,7 +1882,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-004",
@@ -1861,7 +1890,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-005",
@@ -1869,7 +1898,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-006",
@@ -1877,7 +1906,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-007",
@@ -1885,7 +1914,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-008",
@@ -1893,7 +1922,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-009",
@@ -1901,7 +1930,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-010",
@@ -1909,7 +1938,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-011",
@@ -1917,7 +1946,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-012",
@@ -1925,7 +1954,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-013",
@@ -1933,7 +1962,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-014",
@@ -1941,7 +1970,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-015",
@@ -1949,7 +1978,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-016",
@@ -1957,7 +1986,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-017",
@@ -1965,7 +1994,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-018",
@@ -1973,7 +2002,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-019",
@@ -1981,7 +2010,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-020",
@@ -1989,7 +2018,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-021",
@@ -1997,7 +2026,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-022",
@@ -2005,7 +2034,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-023",
@@ -2013,7 +2042,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-024",
@@ -2021,7 +2050,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-025",
@@ -2029,7 +2058,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-001",
@@ -2037,7 +2066,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-002",
@@ -2045,7 +2074,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-003",
@@ -2053,7 +2082,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-004",
@@ -2061,7 +2090,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-005",
@@ -2069,7 +2098,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-006",
@@ -2077,7 +2106,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-007",
@@ -2085,7 +2114,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-008",
@@ -2093,7 +2122,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-009",
@@ -2101,7 +2130,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-010",
@@ -2109,7 +2138,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-011",
@@ -2117,7 +2146,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-012",
@@ -2125,7 +2154,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-013",
@@ -2133,7 +2162,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-014",
@@ -2141,7 +2170,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-015",
@@ -2149,7 +2178,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-016",
@@ -2157,7 +2186,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-017",
@@ -2165,7 +2194,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-018",
@@ -2173,7 +2202,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-019",
@@ -2181,7 +2210,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-020",
@@ -2189,7 +2218,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-001",
@@ -2197,7 +2226,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-002",
@@ -2205,7 +2234,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-003",
@@ -2213,7 +2242,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-004",
@@ -2221,7 +2250,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-006",
@@ -2229,7 +2258,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-007",
@@ -2237,7 +2266,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-008",
@@ -2245,7 +2274,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-009",
@@ -2253,7 +2282,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-010",
@@ -2261,7 +2290,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-011",
@@ -2269,7 +2298,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-012",
@@ -2277,7 +2306,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-013",
@@ -2285,7 +2314,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-014",
@@ -2293,7 +2322,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-015",
@@ -2301,7 +2330,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-016",
@@ -2309,7 +2338,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-017",
@@ -2317,7 +2346,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-018",
@@ -2325,7 +2354,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-019",
@@ -2333,7 +2362,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-020",
@@ -2341,7 +2370,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-021",
@@ -2349,7 +2378,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-NOTIFICATION-001",
@@ -2357,7 +2386,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-NOTIFICATION-002",
@@ -2365,7 +2394,7 @@
       "area": "Other discovered website features",
       "status": "missing",
       "nativeStatus": "missing",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-NOTIFICATION-003",
@@ -2373,7 +2402,7 @@
       "area": "Other discovered website features",
       "status": "missing",
       "nativeStatus": "missing",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-NOTIFICATION-004",
@@ -2381,7 +2410,7 @@
       "area": "Other discovered website features",
       "status": "missing",
       "nativeStatus": "missing",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-NOTIFICATION-005",
@@ -2389,7 +2418,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-037",
@@ -2397,7 +2426,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-038",
@@ -2405,7 +2434,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-039",
@@ -2413,7 +2442,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-040",
@@ -2421,7 +2450,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-041",
@@ -2429,7 +2458,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-042",
@@ -2437,7 +2466,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-043",
@@ -2445,7 +2474,7 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "REVIEW-044",
@@ -2453,7 +2482,9 @@
       "area": "Reviews",
       "status": "missing",
       "nativeStatus": "missing",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "kana-reference-composition"
+      ]
     },
     {
       "id": "REVIEW-045",
@@ -2461,7 +2492,9 @@
       "area": "Reviews",
       "status": "missing",
       "nativeStatus": "missing",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "kana-reference-composition"
+      ]
     },
     {
       "id": "SUBJECT-038",
@@ -2469,7 +2502,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-039",
@@ -2477,7 +2510,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-040",
@@ -2485,7 +2518,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-041",
@@ -2493,7 +2526,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-042",
@@ -2501,7 +2534,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-043",
@@ -2509,7 +2542,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-044",
@@ -2517,7 +2550,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-045",
@@ -2525,7 +2558,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-046",
@@ -2533,7 +2566,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-047",
@@ -2541,7 +2574,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-048",
@@ -2549,7 +2582,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-049",
@@ -2557,7 +2590,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SUBJECT-050",
@@ -2565,7 +2598,7 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-SUBJECT-001",
@@ -2573,7 +2606,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-SUBJECT-002",
@@ -2581,7 +2614,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-SUBJECT-003",
@@ -2589,7 +2622,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "DISCOVERY-SUBJECT-004",
@@ -2597,7 +2630,7 @@
       "area": "Other discovered website features",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "AUTH-015",
@@ -2605,7 +2638,7 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "AUTH-016",
@@ -2613,7 +2646,9 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "recoverable-sign-in-state"
+      ]
     },
     {
       "id": "AUTH-017",
@@ -2621,7 +2656,10 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "credential-transactions",
+        "recoverable-sign-in-state"
+      ]
     },
     {
       "id": "AUTH-018",
@@ -2629,7 +2667,10 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": [
+        "credential-transactions",
+        "recoverable-sign-in-state"
+      ]
     },
     {
       "id": "AUTH-019",
@@ -2637,7 +2678,7 @@
       "area": "Authentication and startup",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-017",
@@ -2645,7 +2686,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-018",
@@ -2653,7 +2694,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-019",
@@ -2661,7 +2702,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-020",
@@ -2669,7 +2710,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "EXTRA-021",
@@ -2677,7 +2718,7 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-026",
@@ -2685,7 +2726,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-027",
@@ -2693,7 +2734,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-028",
@@ -2701,7 +2742,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-029",
@@ -2709,7 +2750,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "SETTINGS-030",
@@ -2717,7 +2758,7 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-021",
@@ -2725,7 +2766,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-022",
@@ -2733,7 +2774,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-023",
@@ -2741,7 +2782,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-024",
@@ -2749,7 +2790,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-025",
@@ -2757,7 +2798,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-026",
@@ -2765,7 +2806,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-027",
@@ -2773,7 +2814,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-028",
@@ -2781,7 +2822,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-029",
@@ -2789,7 +2830,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-030",
@@ -2797,7 +2838,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-031",
@@ -2805,7 +2846,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-032",
@@ -2813,7 +2854,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-033",
@@ -2821,7 +2862,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-034",
@@ -2829,7 +2870,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-035",
@@ -2837,7 +2878,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-036",
@@ -2845,7 +2886,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-037",
@@ -2853,7 +2894,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "partial",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-038",
@@ -2861,7 +2902,7 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     },
     {
       "id": "COMMUNITY-039",
@@ -2869,7 +2910,16 @@
       "area": "Community",
       "status": "partial",
       "nativeStatus": "implemented",
-      "publicationPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4"
+      "contributionChangeIds": []
     }
-  ]
+  ],
+  "preservedIntake": {
+    "pullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4",
+    "headCommit": "32acc53070b743935214ae24b65e3b85d973ba67",
+    "meaning": "Original assembled intake retained for reconciliation and recovery. This is not a contribution or acceptance claim for every requirement."
+  },
+  "contributionMapping": {
+    "path": "../changes.json",
+    "meaning": "Each contributionChangeIds entry resolves to a specific change, its original source commits, publication PR and recorded squash commit. Multiple changes may contribute to one requirement. Empty lists mean no contribution is recorded yet; source verdicts remain unchanged."
+  }
 }

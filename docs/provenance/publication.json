@@ -40,6 +40,6 @@
     }
   ],
   "mappingSemantics": "relatedPublicationPRs links historical commits to scopes by changed source paths. It does not assert that an old version is identical to the selected application tree. archiveCommit is the exact preserved archival mapping; selected source-file comparisons govern current publication bytes.",
-  "requirementMapping": "All 352 cutoff requirement IDs map to draft PR 4. No source verdict is promoted.",
+  "requirementMapping": "All cutoff requirement verdicts remain unchanged. requirements/snapshot.json separates the preserved original PR4 intake from contributionChangeIds, which resolve through changes.json to specific source changes, publication PRs and recorded squash commits.",
   "postCutoffWork": "Owned by ongoing development and excluded from this import."
 }

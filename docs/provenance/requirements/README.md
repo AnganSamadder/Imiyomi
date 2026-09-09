@@ -4,6 +4,8 @@
 
 The source has 345 partial requirements, 5 missing requirements, and 2 verified requirements. The two verified rows, TODAY-019 and TODAY-020, cover the original current-level category counts and kanji threshold. Their retained August 12 manual evidence does not establish acceptance for the changing dashboard or complete app. The JSON labels those milestones as historical and separates source commit times, manual observation times, and the later evidence-record commit.
 
+Schema version 2 separates the original assembled intake from actual publication contributions. `preservedIntake` retains PR 4 and its original head once for recovery and reconciliation. Each requirement's `contributionChangeIds` resolves through [changes.json](../changes.json) to a specific change, its original source commits, publication PR and recorded squash commit. Several changes or PRs may contribute to one requirement. An empty list means no contribution has been recorded yet. A null squash means no merge commit is recorded; it does not establish current remote PR state. None of these links changes a canonical verdict or claims complete requirement coverage.
+
 Detailed acceptance criteria, row-specific gaps, and evidence remain in `apps/ios/designs/reference/parity/inventory.json` at the recorded source checkpoint. Development owns that canonical inventory. This summary does not promote a requirement when newer code exists but the source verdict has not been reconciled. It also does not infer a feature's implementation or verification date from when a shared test or evidence file first entered Git.
 
 Only the two verified rows carry milestone references here. The omission of dates from other rows means this compact summary does not make a dated milestone claim for them. It does not mean they lack implementation history or test evidence. The accompanying provenance record and retrospective PR descriptions retain the relevant source-to-publication mappings.
@@ -17,7 +19,9 @@ python3 docs/provenance/requirements/check_snapshot.py \
   --source-inventory source-inventory.local.json
 ```
 
-The check verifies the exported file's SHA-256, then compares every ID, title, area, canonical verdict, native status, ordering, and total with the summary. It rejects duplicate IDs and unknown milestone references. It writes no files. It does not prove that a milestone's manual interaction happened; those claims require the retained evidence review.
+The check verifies the exported file's SHA-256, then compares every ID, title, area, canonical verdict, native status, ordering, and total with the summary. It rejects duplicate IDs and unknown milestone references. It also requires the same source checkpoint in the change ledger, unique change IDs, specific scopes, full original/squash SHAs, assigned PR numbers and exact inverse requirement links. Legacy blanket PR4 links and unknown requirement references fail validation. It writes no files. It does not query GitHub, establish merge state, prove that code fully satisfies a requirement or verify that a manual interaction happened.
+
+When a functional PR adds a contribution, record it in `changes.json` and derive the affected `contributionChangeIds` lists in ledger order. Update a merged change's squash SHA in the ledger only; the requirement references remain stable. Preserve the original intake, source hash, requirement projection and historical milestones. Do not add an unassigned future PR as a recorded contribution.
 
 The original source SHA may differ from a sanitized archive commit. Use the source-to-archive mapping to identify that history, and use the preserved local original for this exact byte comparison when necessary. Do not replace the source SHA with a rewritten archive SHA and imply that the objects are identical.
 
