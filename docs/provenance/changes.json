@@ -340,6 +340,34 @@
       ],
       "scope": "Preserves original preference defaults and legacy migration, versioned study-settings writes with readback and rollback, serialized file transactions, independent sync metadata, audio voice selection and review-order values. Retains lesson snapshot fields, corruption quarantine, checked replacement/reset and account cleanup storage methods. Contributions cover stored settings and restoration data only; screens, permission flows, account lifecycle composition and session execution remain separate. Canonical verdicts are unchanged.",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+    },
+    {
+      "id": "today-current-counts",
+      "sourceCommits": [
+        "eb6b8ac2422633fcfe82e3afce5d5d212180c124",
+        "608518642688010bbe0d0f4df3136dabca78efbb",
+        "4c3c0145c238d3fd695eb3ac9f7234d36ba84e30",
+        "18940736b5bbac01a809286566cb1d5ae3e35d7e",
+        "d76a0e8737c4050310ffc5cf6ac3ef3f4473e6f5",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c",
+        "ba7845cf5e1acd4cb2b647da5cd9e3bd2049ab44",
+        "32a358b1197a0b3ea966a80ca66bd687ce230a0d",
+        "bf9ff846de742815ac13dfc22cce602bf63c9582"
+      ],
+      "pullRequest": 3,
+      "squashCommit": null,
+      "requirements": [
+        "AUTH-011",
+        "TODAY-001",
+        "TODAY-003",
+        "TODAY-005",
+        "TODAY-013",
+        "TODAY-014",
+        "TODAY-015",
+        "TODAY-016"
+      ],
+      "scope": "Authenticated Summary reads and static current lesson/review counts, distinct loading/unavailable/zero states, retained counts after refresh failure, and working Refresh, Retry and Account recovery. Scoped account invalidation, response-time calculation, deadline scheduling and fixed error copy are current publication corrections. Native and manual acceptance remain pending; study actions and forecast UI are outside this change.",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
     }
   ]
 }
