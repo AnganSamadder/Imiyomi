@@ -14,7 +14,7 @@ final class AccountUITests: FixtureUITestCase {
         XCTAssertEqual(error.label, "That token isn’t valid. Check it in WaniKani and try again.")
         XCTAssertFalse(app.staticTexts["authentication-connected"].exists)
         app.buttons["authentication-verification-cancel"].tap()
-        XCTAssertFalse(error.exists)
+        XCTAssertFalse(error.exists, error.exists ? error.label : "No verification error")
         enterToken("fixture-valid-token", in: app, usingGo: true)
         XCTAssertTrue(app.staticTexts["authentication-connected"].waitForExistence(timeout: 5))
     }
