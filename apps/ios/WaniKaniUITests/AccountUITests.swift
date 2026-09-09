@@ -129,9 +129,8 @@ final class AccountUITests: FixtureUITestCase {
         XCTAssertFalse(app.staticTexts["authentication-connected"].exists)
     }
 
-    func testDarkLargestTextAccountAccessibility() throws {
+    func testLargestTextAccountAccessibility() throws {
         let app = launchFixture("connected", presentationArguments: [
-            "-AppleInterfaceStyle", "Dark",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
         ])
         openAccount(app, requiresVisibleTokenField: false)

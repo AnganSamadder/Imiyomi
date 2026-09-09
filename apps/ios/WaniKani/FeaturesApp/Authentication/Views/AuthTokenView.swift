@@ -16,8 +16,14 @@ struct AuthTokenView: View {
         Form {
             if authentication.isAuthenticated {
                 Section("Current Session") {
-                    Label("You are already signed in.", systemImage: "checkmark.circle.fill")
-                        .accessibilityIdentifier("authentication-connected")
+                    HStack(alignment: .top) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.tint)
+                            .accessibilityHidden(true)
+                        Text("You are already signed in.")
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("authentication-connected")
+                    }
                     Text("You can stay signed in, replace the token below, or sign out.")
                     Button("Sign Out", role: .destructive) { confirmsSignOut = true }
                         .accessibilityIdentifier("authentication-sign-out")
