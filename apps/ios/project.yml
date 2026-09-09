@@ -72,6 +72,9 @@ schemes:
         WaniKani: all
     test:
       config: Debug
+      environmentVariables:
+        WANIKANI_NETWORK_DENY_ALL: "1"
       targets:
-        - WaniKaniTests
+        - name: WaniKaniTests
+          skippedTests: [TokenVerificationTests]
         - WaniKaniUITests

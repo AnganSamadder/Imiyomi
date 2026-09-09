@@ -31,13 +31,35 @@
         "f47a628ca04339c2878c9dce4147afb7fb8d99c2"
       ],
       "pullRequest": 8,
-      "squashCommit": null,
+      "squashCommit": "5320eb13a1b097e90789131f24776bc6a01f7311",
       "requirements": [
         "REVIEW-035",
         "REVIEW-044",
         "REVIEW-045"
       ],
       "scope": "Existing chart, hints, kana insertion and empty-safe Backspace in a small offline sheet owner."
+    },
+    {
+      "id": "api-token-verification",
+      "sourceCommits": [
+        "823adbc93ced9ad61525c69e7c1616c4c2f9dffb",
+        "f8d54acb0e98cc0ba6b95e0c64c8b59c31fb1911",
+        "fb74ba88d6b6ceb30e80ed9fc5b175649458ba7d",
+        "da771d8780cf7963b09be77fba10b7bdb96e8510",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
+      ],
+      "pullRequest": 9,
+      "squashCommit": null,
+      "requirements": [
+        "AUTH-005",
+        "AUTH-006",
+        "AUTH-008"
+      ],
+      "scope": "Read-only user verification with typed failures and fixture denial. Current extraction adds isolated session storage, redirect/response checks, safe rate-reset conversion and removal of payload logs.",
+      "reconstructionCommits": [
+        "7ee5cd4d",
+        "bc924d58"
+      ]
     }
   ]
 }
