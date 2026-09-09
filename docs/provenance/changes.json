@@ -49,7 +49,7 @@
         "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
       ],
       "pullRequest": 9,
-      "squashCommit": null,
+      "squashCommit": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
       "requirements": [
         "AUTH-005",
         "AUTH-006",
@@ -60,6 +60,23 @@
         "7ee5cd4d",
         "bc924d58"
       ]
+    },
+    {
+      "id": "credential-transactions",
+      "sourceCommits": [
+        "c88f4262256737bab0e6a304049329c1dab87595",
+        "095da7014e187435f939a29628ab83b9e53f85d1",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
+      ],
+      "pullRequest": 10,
+      "squashCommit": null,
+      "requirements": [
+        "AUTH-010",
+        "AUTH-011",
+        "AUTH-017",
+        "AUTH-018"
+      ],
+      "scope": "Failure-aware local login, token replacement and sign-out with the original Keychain identifiers. Required dependency injection and isolated memory fixtures are current publication preparation."
     }
   ]
 }
