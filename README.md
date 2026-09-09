@@ -1,6 +1,6 @@
 # WaniKani
 
-Private source and development history for the native WaniKani app. `main` contains accepted publication foundations. The application import remains in draft until its recorded product acceptance gates pass.
+Private source and development history for the native WaniKani app. `main` contains accepted foundations and focused native capabilities. The [change index](docs/change-index.md) follows their original development and current publication. Incomplete work remains in draft with its acceptance gaps.
 
 Read [Contributing](CONTRIBUTING.md) for PR, review, validation, and squash-merge requirements. [Repository identity](docs/repository-identity.md) explains the small set of references affected by a future repository rename.
 

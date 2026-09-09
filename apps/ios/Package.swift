@@ -1,0 +1,17 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "WaniKaniCore",
+    platforms: [.iOS(.v17), .macOS(.v14)],
+    products: [.library(name: "WaniKaniCore", targets: ["WaniKaniCore"])],
+    targets: [
+        .target(name: "WaniKaniCore", path: "WaniKaniCore"),
+        .testTarget(
+            name: "WaniKaniTests",
+            dependencies: ["WaniKaniCore"],
+            path: "WaniKaniTests"
+        )
+    ],
+    swiftLanguageModes: [.v5]
+)
