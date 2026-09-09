@@ -23,7 +23,7 @@ class FixtureUITestCase: XCTestCase {
         if app.buttons["review-kana-done-button"].exists {
             app.buttons["review-kana-done-button"].tap()
         }
-        if app.navigationBars["Account"].exists { backToKana(app) }
+        if app.navigationBars["Account"].exists || app.navigationBars["Today"].exists { backToKana(app) }
         assertFixtureIsolation(app)
     }
 
@@ -63,7 +63,13 @@ class FixtureUITestCase: XCTestCase {
     }
 
     func backToKana(_ app: XCUIApplication) {
-        app.navigationBars["Account"].buttons.element(boundBy: 0).tap()
+        for _ in 0..<2 {
+            if app.navigationBars["Account"].exists {
+                app.navigationBars["Account"].buttons.element(boundBy: 0).tap()
+            } else if app.navigationBars["Today"].exists {
+                app.navigationBars["Today"].buttons.element(boundBy: 0).tap()
+            } else { break }
+        }
         XCTAssertTrue(app.buttons["kana-chart-open-button"].waitForExistence(timeout: 5))
     }
 

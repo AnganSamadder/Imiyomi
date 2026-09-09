@@ -1,28 +1,47 @@
 import SwiftUI
+import WaniKaniCore
 
 @MainActor
 struct RootView: View {
+    enum Route: Hashable { case account, today }
     let account: AccountRuntime
+    @ObservedObject private var authentication: AuthenticationManager
+    @State private var path: [Route] = []
     @State private var answer = ""
     @State private var showsKanaChart = false
 
+    init(account: AccountRuntime) {
+        self.account = account
+        authentication = account.authentication
+    }
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section("Current answer") {
                     Text(answer.isEmpty ? "Tap kana in the chart to compose text." : answer)
                         .accessibilityIdentifier("kana-chart-answer")
                 }
-                NavigationLink("Account") {
-                    AuthTokenView(authentication: account.authentication, coordinator: account.coordinator)
+                if authentication.isAuthenticated {
+                    NavigationLink("Today", value: Route.today)
+                        .accessibilityIdentifier("today-open-button")
                 }
-                .accessibilityIdentifier("account-open-button")
+                NavigationLink("Account", value: Route.account)
+                    .accessibilityIdentifier("account-open-button")
                 Button("Kana Chart") {
                     showsKanaChart = true
                 }
                 .accessibilityIdentifier("kana-chart-open-button")
             }
             .navigationTitle("WaniKani")
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .account:
+                    AuthTokenView(authentication: account.authentication, coordinator: account.coordinator)
+                case .today:
+                    TodayCountsView(account: account)
+                }
+            }
             .safeAreaInset(edge: .bottom) {
                 #if DEBUG
                 if account.isFixture { FixtureIsolationStatusView() }
@@ -37,6 +56,13 @@ struct RootView: View {
                     }
                 )
             }
+        }
+        .safeAreaInset(edge: .bottom) {
+            #if DEBUG
+            if account.todayFixture != nil {
+                TodayFixtureEvidenceView(model: account.today, session: account.session)
+            }
+            #endif
         }
     }
 }

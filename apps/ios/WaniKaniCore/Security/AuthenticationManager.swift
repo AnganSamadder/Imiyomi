@@ -33,9 +33,13 @@ public final class AuthenticationManager: ObservableObject {
     #if DEBUG
     /// Creates an independent volatile credential session for fixture composition.
     /// The caller must supply fixture-only cleanup for its account state.
-    public static func fixture(sessionManager: SessionClearing) -> AuthenticationManager {
+    public enum FixtureCredentialFailure { case saveAfterInitialLogin, deleteOnce }
+
+    public static func fixture(
+        sessionManager: SessionClearing, credentialFailure: FixtureCredentialFailure? = nil
+    ) -> AuthenticationManager {
         AuthenticationManager(
-            credentialStore: ProcessLocalCredentialStore(),
+            credentialStore: ProcessLocalCredentialStore(failure: credentialFailure),
             sessionManager: sessionManager
         )
     }
@@ -148,11 +152,19 @@ public final class AuthenticationManager: ObservableObject {
     }
 }
 
+#if DEBUG
 /// Volatile credential storage used only by the UI-test application process.
 private final class ProcessLocalCredentialStore: CredentialStoring {
     private var values: [String: String] = [:]
+    private var failure: AuthenticationManager.FixtureCredentialFailure?
+
+    init(failure: AuthenticationManager.FixtureCredentialFailure?) { self.failure = failure }
 
     func save(_ string: String, forKey key: String) throws {
+        if failure == .saveAfterInitialLogin, values[key] != nil {
+            failure = nil
+            throw KeychainError.invalidData
+        }
         values[key] = string
     }
 
@@ -164,6 +176,11 @@ private final class ProcessLocalCredentialStore: CredentialStoring {
     }
 
     func delete(forKey key: String) throws {
+        if failure == .deleteOnce {
+            failure = nil
+            throw KeychainError.invalidData
+        }
         values.removeValue(forKey: key)
     }
 }
+#endif

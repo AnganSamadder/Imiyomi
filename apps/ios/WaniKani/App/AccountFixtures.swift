@@ -2,9 +2,15 @@
 import SwiftUI
 import WaniKaniCore
 
-private enum AccountFixtureScenario: String {
+enum AccountFixtureScenario: String {
     case signedOut, connected, unauthorized, suspended, offlineOnce, serverErrorOnce
     case rateLimitedOnce, localFailureOnce
+    case todayCounts, todayEmpty, todayInitialFailure, todayRefreshFailure, todayCooldown, todayClock
+    case todaySuspended, todayReplacement, todaySaveFailure, todayDeleteFailure
+
+    var startsConnected: Bool {
+        self == .connected || self == .localFailureOnce || rawValue.hasPrefix("today")
+    }
 }
 
 extension AccountRuntime {
@@ -24,14 +30,23 @@ extension AccountRuntime {
         }
         let session = AccountSessionState()
         let clearer = FixtureSessionClearer(session: session, failsOnce: scenario == .localFailureOnce)
-        let authentication = AuthenticationManager.fixture(sessionManager: clearer)
-        if scenario == .connected || scenario == .localFailureOnce {
+        let failure: AuthenticationManager.FixtureCredentialFailure? = switch scenario {
+        case .todaySaveFailure: .saveAfterInitialLogin
+        case .todayDeleteFailure: .deleteOnce
+        default: nil
+        }
+        let authentication = AuthenticationManager.fixture(sessionManager: clearer, credentialFailure: failure)
+        if scenario.startsConnected {
             precondition(authentication.login(apiKey: "fixture-initial-token") == .authenticated(accountChanged: false))
         }
-        return AccountRuntime(
+        let today = TodayFixtureController(scenario: scenario)
+        let runtime = AccountRuntime(
             authentication: authentication, validator: FixtureAPITokenValidator(scenario: scenario),
-            session: session, isFixture: true
+            session: session, clock: today.clock,
+            summaryRepository: { token in today.repository(for: token) }, isFixture: true
         )
+        if scenario.rawValue.hasPrefix("today") { runtime.todayFixture = today }
+        return runtime
     }
 }
 
@@ -74,7 +89,9 @@ private struct FixtureAPITokenValidator: APITokenValidating {
             if await attempts.consumeFirst() { throw NetworkError.serverError(statusCode: 503) }
         case .rateLimitedOnce:
             if await attempts.consumeFirst() { throw NetworkError.rateLimited(retryAfter: 15) }
-        case .signedOut, .connected, .localFailureOnce:
+        case .signedOut, .connected, .localFailureOnce,
+             .todayCounts, .todayEmpty, .todayInitialFailure, .todayRefreshFailure, .todayCooldown, .todayClock,
+             .todaySuspended, .todayReplacement, .todaySaveFailure, .todayDeleteFailure:
             break
         }
         if apiToken == "invalid-token" { throw NetworkError.unauthorized }
