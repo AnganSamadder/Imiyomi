@@ -1,0 +1,28 @@
+# Requirement provenance snapshot
+
+[snapshot.json](snapshot.json) summarizes the development-owned canonical inventory at source commit `63aeb0432b56f3cdef9d7bb3591e39c833785724`. It preserves all 352 requirement IDs, titles, areas, canonical verdicts, and native implementation statuses. It is a publication record, not a second requirements inventory or a generator for the app's canonical files.
+
+The source has 345 partial requirements, 5 missing requirements, and 2 verified requirements. The two verified rows, TODAY-019 and TODAY-020, cover the original current-level category counts and kanji threshold. Their retained August 12 manual evidence does not establish acceptance for the changing dashboard or complete app. The JSON labels those milestones as historical and separates source commit times, manual observation times, and the later evidence-record commit.
+
+Detailed acceptance criteria, row-specific gaps, and evidence remain in `apps/ios/designs/reference/parity/inventory.json` at the recorded source checkpoint. Development owns that canonical inventory. This summary does not promote a requirement when newer code exists but the source verdict has not been reconciled. It also does not infer a feature's implementation or verification date from when a shared test or evidence file first entered Git.
+
+Only the two verified rows carry milestone references here. The omission of dates from other rows means this compact summary does not make a dated milestone claim for them. It does not mean they lack implementation history or test evidence. The accompanying provenance record and retrospective PR descriptions retain the relevant source-to-publication mappings.
+
+## Reproduce the comparison
+
+Export the canonical inventory from the exact source commit in a trusted retained source repository. Keep the export local. Then run:
+
+```sh
+python3 docs/provenance/requirements/check_snapshot.py \
+  --source-inventory source-inventory.local.json
+```
+
+The check verifies the exported file's SHA-256, then compares every ID, title, area, canonical verdict, native status, ordering, and total with the summary. It rejects duplicate IDs and unknown milestone references. It writes no files. It does not prove that a milestone's manual interaction happened; those claims require the retained evidence review.
+
+The original source SHA may differ from a sanitized archive commit. Use the source-to-archive mapping to identify that history, and use the preserved local original for this exact byte comparison when necessary. Do not replace the source SHA with a rewritten archive SHA and imply that the objects are identical.
+
+At cutover, update this summary from the next agreed immutable source checkpoint and review the delta in a PR. Preserve the existing requirement IDs and canonical verdicts. Development continues to edit its canonical inventory; publication does not run a competing generator or change live files.
+
+## Evidence handling
+
+This directory contains no raw sessions, local machine paths, screenshots, credentials, or raw test logs. Detailed private references remain in the ignored operational plan. Only sanitized, relevant evidence belongs in published PR descriptions. A matching snapshot check establishes provenance consistency, not product acceptance, app build health, or privacy certification for an archive.

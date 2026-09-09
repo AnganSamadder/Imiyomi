@@ -1,0 +1,2523 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "publication-provenance-summary",
+  "sourceCheckpoint": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+  "sourceInventoryPath": "apps/ios/designs/reference/parity/inventory.json",
+  "sourceInventorySha256": "4819c8c8aa1de862b467402f88a0e8d4b7333c7309388235bf1e1be2b2a0589a",
+  "preparedOn": "2026-09-09",
+  "requirementCount": 352,
+  "statusCounts": {
+    "missing": 5,
+    "partial": 345,
+    "verified": 2
+  },
+  "authority": "This is a publication snapshot of the development-owned canonical inventory. It does not define requirements or change their status.",
+  "gapSummary": "The source has 345 partial and 5 missing requirements. TODAY-019 and TODAY-020 retain historical row-level verification. Their current implementation remains inside incomplete app dependencies, so this summary does not establish an independently completed application scope.",
+  "evidenceLimit": "Detailed gaps and evidence remain in the retained source inventory. This summary omits private evidence references and does not infer implementation or verification dates from the date an evidence file was committed.",
+  "historicalMilestones": [
+    {
+      "id": "today-progress-source",
+      "kind": "source-commit",
+      "sourceCommit": "d0bf07d1652ece7cef1bcfbd7ce6db5777bd5eb9",
+      "authoredAt": "2026-08-12T05:33:28-04:00",
+      "committedAt": "2026-08-12T13:46:36-04:00",
+      "scope": "Original current-level category counts and 90-percent kanji threshold. Git timestamps describe the source commit, not a passed test or manual check."
+    },
+    {
+      "id": "today-progress-manual",
+      "kind": "historical-manual-observation",
+      "testedSourceCommit": "d0bf07d1652ece7cef1bcfbd7ce6db5777bd5eb9",
+      "websiteObservedAt": "2026-08-12T13:17:00-04:00",
+      "manualObservedAt": [
+        "2026-08-12T13:47:00-04:00",
+        "2026-08-12T13:51:00-04:00"
+      ],
+      "manualTimePrecision": "minute",
+      "scope": "Retained manual observations cover the original current-level counts and threshold in light, dark, Accessibility Medium, and new-user fixtures. They do not certify full dashboard navigation, the current assembled app, or full spoken VoiceOver traversal."
+    },
+    {
+      "id": "today-progress-evidence-record",
+      "kind": "evidence-record-commit",
+      "sourceCommit": "dc7f6ddc1adfa9eb549e12910c7ec2563b552bab",
+      "authoredAt": "2026-08-12T14:00:04-04:00",
+      "committedAt": "2026-08-12T14:00:04-04:00",
+      "scope": "Records the original Today visual audit and comparisons. Evidence tracking time is separate from the earlier manual observation times."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "AUTH-001",
+      "title": "First launch",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-002",
+      "title": "Onboarding",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-003",
+      "title": "API-token instructions",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-004",
+      "title": "Token entry",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-005",
+      "title": "Invalid token",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-006",
+      "title": "Token verification",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-007",
+      "title": "Loading and synchronization",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-008",
+      "title": "Retry and error handling",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-009",
+      "title": "Signed-in startup",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-010",
+      "title": "Sign-out",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-011",
+      "title": "Cross-account data clearing",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-012",
+      "title": "New-user startup state",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-013",
+      "title": "Returning active-user state",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-014",
+      "title": "Website signed-out login gate",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "TODAY-001",
+      "title": "Lesson count",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-002",
+      "title": "Lesson action",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-003",
+      "title": "Review count",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-004",
+      "title": "Review action",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-005",
+      "title": "Current availability",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-006",
+      "title": "Next-review timing",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-007",
+      "title": "Twenty-four-hour forecast",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-008",
+      "title": "Five-day forecast",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-009",
+      "title": "Level progress",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-010",
+      "title": "SRS-stage breakdown",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-011",
+      "title": "Apprentice and critical-condition information",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-012",
+      "title": "Recent activity",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-013",
+      "title": "New-user empty dashboard",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-014",
+      "title": "Loading dashboard",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-015",
+      "title": "Dashboard failure and retry",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-016",
+      "title": "Refresh dashboard",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-017",
+      "title": "Actionable-card navigation",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-018",
+      "title": "Website information hierarchy and labels",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-019",
+      "title": "Current-level category totals",
+      "area": "Dashboard and Today",
+      "status": "verified",
+      "nativeStatus": "implemented",
+      "historicalMilestoneIds": [
+        "today-progress-source",
+        "today-progress-manual",
+        "today-progress-evidence-record"
+      ]
+    },
+    {
+      "id": "TODAY-020",
+      "title": "Current-level kanji threshold",
+      "area": "Dashboard and Today",
+      "status": "verified",
+      "nativeStatus": "implemented",
+      "historicalMilestoneIds": [
+        "today-progress-source",
+        "today-progress-manual",
+        "today-progress-evidence-record"
+      ]
+    },
+    {
+      "id": "TODAY-021",
+      "title": "Level-progress item drill-down",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-022",
+      "title": "Level-progress item states",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-023",
+      "title": "Previous-level navigation",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-024",
+      "title": "All-level progress overview",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-025",
+      "title": "Item Spread aggregate table",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-026",
+      "title": "Item Spread subject-type breakdown",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-027",
+      "title": "Item Spread graph",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-028",
+      "title": "Item Spread details",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-029",
+      "title": "Reviews Completed Today comparison",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-030",
+      "title": "Reviews Completed selectable periods",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-031",
+      "title": "Reviews Completed configured instances",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-032",
+      "title": "Dashboard Recent Mistakes state, count, and action",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-033",
+      "title": "Dashboard Extra Study mode counts",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-034",
+      "title": "Five-day forecast hourly drill-down",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-035",
+      "title": "Configurable forecast instances",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-036",
+      "title": "Forecast Priority Reviews option",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-037",
+      "title": "Forecast theme selection",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-038",
+      "title": "Forecast instance add and remove lifecycle",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-039",
+      "title": "Recent Mistakes Item List widget variant",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "TODAY-040",
+      "title": "Recent Mistakes Flashcard widget variant",
+      "area": "Dashboard and Today",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-001",
+      "title": "Lesson availability and queue",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-002",
+      "title": "Lesson picker or batch size",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-003",
+      "title": "Subject ordering",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-004",
+      "title": "Radical lesson",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "LESSON-005",
+      "title": "Kanji lesson",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-006",
+      "title": "Vocabulary lesson",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-007",
+      "title": "Meaning content",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-008",
+      "title": "Reading content",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-009",
+      "title": "Meaning mnemonic",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-010",
+      "title": "Reading mnemonic",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-011",
+      "title": "Context sentences",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-012",
+      "title": "Parts of speech",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-013",
+      "title": "Pronunciation audio",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-014",
+      "title": "Subject navigation",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-015",
+      "title": "Study-to-quiz transition",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-016",
+      "title": "Meaning question",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-017",
+      "title": "Reading question",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-018",
+      "title": "Correct answer feedback",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-019",
+      "title": "Incorrect answer feedback",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-020",
+      "title": "Accepted alternatives",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-021",
+      "title": "Retry behavior",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-022",
+      "title": "Quiz progress",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-023",
+      "title": "Lesson completion",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-024",
+      "title": "Empty lesson queue",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-025",
+      "title": "Interruption and resume",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-026",
+      "title": "Relaunch restoration",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-027",
+      "title": "Network submission failure",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-028",
+      "title": "Network retry",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-029",
+      "title": "Keyboard behavior",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-030",
+      "title": "Lesson accessibility",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "LESSON-031",
+      "title": "Lesson loading",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-032",
+      "title": "Lesson error and retry",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-033",
+      "title": "Lesson details disclosure",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-034",
+      "title": "Advanced lesson picker",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-035",
+      "title": "Radical examples tab",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-036",
+      "title": "Kanji radical composition",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-037",
+      "title": "Kanji vocabulary examples",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-038",
+      "title": "Vocabulary kanji composition",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-039",
+      "title": "Vocabulary patterns of use",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-040",
+      "title": "Lesson meaning note",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-041",
+      "title": "Lesson reading note",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "LESSON-042",
+      "title": "Lesson user synonyms",
+      "area": "Lessons",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-001",
+      "title": "Review availability and queue",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-002",
+      "title": "Session start",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-003",
+      "title": "Radical meaning",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-004",
+      "title": "Kanji meaning",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-005",
+      "title": "Kanji reading",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-006",
+      "title": "Vocabulary meaning",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-007",
+      "title": "Vocabulary reading",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-008",
+      "title": "Accepted alternatives",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-009",
+      "title": "Incorrect-answer feedback",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-010",
+      "title": "Correct-answer feedback",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-011",
+      "title": "Meaning and reading pairing",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-012",
+      "title": "Retry handling",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-013",
+      "title": "Subject details",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-014",
+      "title": "Review mnemonics",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-015",
+      "title": "Session history",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-016",
+      "title": "Progress and remaining counts",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-017",
+      "title": "Wrap-up behavior",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-018",
+      "title": "Completion summary",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-019",
+      "title": "Empty review queue",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-020",
+      "title": "Interruption and resume",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-021",
+      "title": "Relaunch restoration",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-022",
+      "title": "Pending submission persistence",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-023",
+      "title": "Final review submission",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-024",
+      "title": "Failed submission retry",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-025",
+      "title": "No duplicate mutation",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-026",
+      "title": "Keyboard and focus",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-027",
+      "title": "Review accessibility",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-028",
+      "title": "Review loading",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-029",
+      "title": "Review queue failure and retry",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-030",
+      "title": "Rate-limit handling",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-031",
+      "title": "Offline review completion",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-032",
+      "title": "Multiple accepted readings",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-033",
+      "title": "Small-kana correction hint",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-034",
+      "title": "Verb meaning reminder",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-035",
+      "title": "Kana chart",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "REVIEW-036",
+      "title": "Review pronunciation audio",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-001",
+      "title": "Level selection",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SUBJECT-002",
+      "title": "Radical catalog",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SUBJECT-003",
+      "title": "Kanji catalog",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SUBJECT-004",
+      "title": "Vocabulary catalog",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SUBJECT-005",
+      "title": "Locked and unavailable states",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-006",
+      "title": "Search by characters",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SUBJECT-007",
+      "title": "Search by meaning",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-008",
+      "title": "Search by reading",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SUBJECT-009",
+      "title": "Search by slug",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SUBJECT-010",
+      "title": "Native metadata search by part of speech",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SUBJECT-011",
+      "title": "Empty search",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-012",
+      "title": "Search failure and retry",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-013",
+      "title": "Radical details",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SUBJECT-014",
+      "title": "Kanji details",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-015",
+      "title": "Vocabulary details",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-016",
+      "title": "Meanings",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-017",
+      "title": "Readings and reading types",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-018",
+      "title": "Meaning mnemonics",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-019",
+      "title": "Reading mnemonics",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-020",
+      "title": "Component subjects",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-021",
+      "title": "Visually similar items",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-022",
+      "title": "Amalgamations",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-023",
+      "title": "Context sentences",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-024",
+      "title": "Parts of speech",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-025",
+      "title": "Pronunciation audio",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-026",
+      "title": "External official subject URL",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-027",
+      "title": "Subject loading",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-028",
+      "title": "Subject empty and unavailable states",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-029",
+      "title": "Subject stale-cache state",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-030",
+      "title": "Subject error and retry",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-031",
+      "title": "Adjacent subject navigation",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-032",
+      "title": "User meaning synonyms",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-033",
+      "title": "User meaning and reading notes",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-034",
+      "title": "Subject progression and SRS state",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-035",
+      "title": "Resurrect burned subject",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-036",
+      "title": "Vocabulary usage patterns and combinations",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-037",
+      "title": "Subject answer accuracy and streak statistics",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-001",
+      "title": "Current level",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-002",
+      "title": "Level progression",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "PROGRESS-003",
+      "title": "Radical progress",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-004",
+      "title": "Kanji progress",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-005",
+      "title": "SRS-stage counts",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-006",
+      "title": "Critical and weak items",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-007",
+      "title": "Recent progress and activity",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-008",
+      "title": "Progress loading",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-009",
+      "title": "Progress empty",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-010",
+      "title": "Progress new-user state",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-011",
+      "title": "Progress error",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-012",
+      "title": "Data freshness",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-013",
+      "title": "Progress refresh",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-014",
+      "title": "Review heat map widget",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-015",
+      "title": "Correct percentage widget",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-016",
+      "title": "Days studied widget",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-017",
+      "title": "Reviews completed widget",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-018",
+      "title": "Item spread widget",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-019",
+      "title": "Item lists widget",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-020",
+      "title": "Vocabulary progress",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-021",
+      "title": "Level-progress item drill-down",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-022",
+      "title": "Review-period selection",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-023",
+      "title": "Previous-period comparison",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-024",
+      "title": "Heat-map day details",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-025",
+      "title": "Recently Unlocked list",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-026",
+      "title": "Recently Burned list",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-027",
+      "title": "Item-list subject navigation",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-028",
+      "title": "Heat Map monthly and rolling-year modes",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "PROGRESS-029",
+      "title": "Heat Map period navigation and locked detail",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "PROGRESS-030",
+      "title": "Heat Map themes and aggregate totals",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "PROGRESS-031",
+      "title": "Correct Percentage outside-zone guidance",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-032",
+      "title": "Configurable Item List instances",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-033",
+      "title": "Item List Show All",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-034",
+      "title": "Days Studied visual customization",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-035",
+      "title": "Correct Percentage configurable instances",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-036",
+      "title": "Days Studied account-origin label",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "PROGRESS-037",
+      "title": "Study Streak widget",
+      "area": "Progress and statistics",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-001",
+      "title": "Recent Lessons queue",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "EXTRA-002",
+      "title": "Recent Mistakes queue",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "EXTRA-003",
+      "title": "Burned Items queue",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "EXTRA-004",
+      "title": "Queue construction and time windows",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "EXTRA-005",
+      "title": "Extra Study empty states",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-006",
+      "title": "Subject presentation",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "EXTRA-007",
+      "title": "Meaning questions",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-008",
+      "title": "Reading questions",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-009",
+      "title": "Correct feedback",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-010",
+      "title": "Incorrect feedback",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-011",
+      "title": "Extra Study navigation",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "EXTRA-012",
+      "title": "Extra Study completion",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-013",
+      "title": "Extra Study loading",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-014",
+      "title": "Extra Study offline and error",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-015",
+      "title": "Resumable per-mode progress",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-016",
+      "title": "Queue rollover and re-randomization",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-001",
+      "title": "Theme",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-002",
+      "title": "Study preferences",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SETTINGS-003",
+      "title": "Lesson batch size",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-004",
+      "title": "Audio and autoplay preferences",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-005",
+      "title": "Notifications",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-006",
+      "title": "Account destination",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-007",
+      "title": "API-token destination",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-008",
+      "title": "Website app-settings destination",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-009",
+      "title": "Help and knowledge destination",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-010",
+      "title": "Privacy and security explanations",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-011",
+      "title": "External-navigation confirmation",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-012",
+      "title": "URL allowlisting",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-013",
+      "title": "Settings sign-out",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-014",
+      "title": "Settings persistence across relaunch",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-015",
+      "title": "Settings loading",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SETTINGS-016",
+      "title": "Settings error",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-017",
+      "title": "Native versus handoff distinction",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SETTINGS-018",
+      "title": "Pronunciation voice preference",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-019",
+      "title": "Lesson audio autoplay",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-020",
+      "title": "Review audio autoplay",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-021",
+      "title": "Extra Study audio autoplay",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-022",
+      "title": "Maximum recommended daily lessons",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-023",
+      "title": "Interleave advanced lessons",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-024",
+      "title": "Review SRS update indicator",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-025",
+      "title": "Review ordering",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-001",
+      "title": "Topic list",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-002",
+      "title": "Categories view",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-003",
+      "title": "Latest view",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-004",
+      "title": "Top view",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-005",
+      "title": "Topic search",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-006",
+      "title": "Topic detail",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-007",
+      "title": "Post rendering",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-008",
+      "title": "Pagination and loading more",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-009",
+      "title": "Authentication and session setup",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-010",
+      "title": "Signed-out state",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-011",
+      "title": "Permission failures",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-012",
+      "title": "Rate limiting",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-013",
+      "title": "Reply composition",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-014",
+      "title": "Like and unlike",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-015",
+      "title": "Bookmark and unbookmark",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-016",
+      "title": "Topic creation",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-017",
+      "title": "Post and topic editing",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-018",
+      "title": "Community loading",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-019",
+      "title": "Community empty",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-020",
+      "title": "Community offline and error",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-001",
+      "title": "Global navigation and responsive shell",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-002",
+      "title": "Notifications and announcements",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-003",
+      "title": "Subscription-sensitive surfaces",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "DISCOVERY-004",
+      "title": "Knowledge and help surfaces",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-006",
+      "title": "Public product and method overview",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-007",
+      "title": "Dashboard widget customization",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-008",
+      "title": "Community banner widget",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-009",
+      "title": "Public success stories and testimonials",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "DISCOVERY-010",
+      "title": "Support chat handoff",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-011",
+      "title": "Service status summary",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-012",
+      "title": "Service incident history",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-013",
+      "title": "Status feed subscription",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-014",
+      "title": "Knowledge search result and empty states",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-015",
+      "title": "Knowledge source-code destination",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-016",
+      "title": "Knowledge Share panel",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-017",
+      "title": "Knowledge copyright attribution",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-018",
+      "title": "Third-party iOS app identity and support boundary",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "DISCOVERY-019",
+      "title": "Knowledge social destination",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-020",
+      "title": "Knowledge RSS destination",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-021",
+      "title": "WaniKani.com public footer destinations",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "DISCOVERY-NOTIFICATION-001",
+      "title": "Review-notification email explanation",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "DISCOVERY-NOTIFICATION-002",
+      "title": "In-product notification center and unread state",
+      "area": "Other discovered website features",
+      "status": "missing",
+      "nativeStatus": "missing"
+    },
+    {
+      "id": "DISCOVERY-NOTIFICATION-003",
+      "title": "Announcement history",
+      "area": "Other discovered website features",
+      "status": "missing",
+      "nativeStatus": "missing"
+    },
+    {
+      "id": "DISCOVERY-NOTIFICATION-004",
+      "title": "Transient campaign or sale banner",
+      "area": "Other discovered website features",
+      "status": "missing",
+      "nativeStatus": "missing"
+    },
+    {
+      "id": "DISCOVERY-NOTIFICATION-005",
+      "title": "Website notification preferences",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-037",
+      "title": "Meaning entered for Reading and Reading entered for Meaning correction",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-038",
+      "title": "Auxiliary meaning whitelist and blacklist or warn semantics",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-039",
+      "title": "Atomic local-save failure before advancement",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-040",
+      "title": "Ambiguous remote acceptance and lost-response reconciliation",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "REVIEW-041",
+      "title": "Original offline completion timestamp in submission",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-042",
+      "title": "Complete interruption restoration",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-043",
+      "title": "Reviews widget optional Priority Reviews count",
+      "area": "Reviews",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "REVIEW-044",
+      "title": "Kana Chart Backspace",
+      "area": "Reviews",
+      "status": "missing",
+      "nativeStatus": "missing"
+    },
+    {
+      "id": "REVIEW-045",
+      "title": "Kana Chart romaji typing hints",
+      "area": "Reviews",
+      "status": "missing",
+      "nativeStatus": "missing"
+    },
+    {
+      "id": "SUBJECT-038",
+      "title": "Catalog level heading and unlocked or total progress",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-039",
+      "title": "Kanji and Vocabulary catalog-card reading",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-040",
+      "title": "Kana-only Vocabulary catalog, search, and detail",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-041",
+      "title": "Search latest-query-wins and cancellation",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-042",
+      "title": "Search loading, keyboard and Back restoration",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-043",
+      "title": "Detail independent subresource loading, error, and retry",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-044",
+      "title": "Study Material pending mutation, retry, idempotency, and relaunch",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-045",
+      "title": "Relationship-card navigation and unavailable relation",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-046",
+      "title": "Official subject handoff OS transition and return",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SUBJECT-047",
+      "title": "Subject and Search deep link and navigation restoration",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-048",
+      "title": "Search result-volume disclosure or pagination",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-049",
+      "title": "Official search matching and result-ranking semantics",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SUBJECT-050",
+      "title": "Visible and accessible subject level identity",
+      "area": "Subjects, search, and details",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "DISCOVERY-SUBJECT-001",
+      "title": "Signed-in Subjects and Search global navigation mapping",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "DISCOVERY-SUBJECT-002",
+      "title": "Responsive official catalog and search shell",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "DISCOVERY-SUBJECT-003",
+      "title": "Contextual Subjects and Search help",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "DISCOVERY-SUBJECT-004",
+      "title": "Search minimum-query guidance",
+      "area": "Other discovered website features",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "AUTH-015",
+      "title": "Onboarding completion, skip or Back, and restoration",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "AUTH-016",
+      "title": "Empty or whitespace token validation",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-017",
+      "title": "Signed-in token replacement",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-018",
+      "title": "Credential, storage, and account-clear failure recovery",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "AUTH-019",
+      "title": "Continue-with-cached-data eligibility and freshness disclosure",
+      "area": "Authentication and startup",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-017",
+      "title": "End Session confirmation and discard or resume decision",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-018",
+      "title": "Whole-subject versus question progress semantics",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-019",
+      "title": "Accepted alternatives, auxiliary meanings, and wrong-question-kind feedback",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-020",
+      "title": "Pronunciation selection, failure, and interruption",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "EXTRA-021",
+      "title": "Provable zero-SRS-mutation invariant",
+      "area": "Extra Study",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-026",
+      "title": "Undo answers preference",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SETTINGS-027",
+      "title": "Notification permission request and revocation lifecycle",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "SETTINGS-028",
+      "title": "Per-preference unsaved, error, and retry state",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-029",
+      "title": "External handoff denied or unavailable-open feedback",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "SETTINGS-030",
+      "title": "Last-sync freshness disclosure",
+      "area": "Settings and account-adjacent functionality",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-021",
+      "title": "Topic-row metadata, sorting, and responsive density",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-022",
+      "title": "Category filter and subcategory navigation",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-023",
+      "title": "Top period selection and date range",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-024",
+      "title": "Advanced search, topic or post scopes, and result emphasis",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-025",
+      "title": "Topic-list pagination",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-026",
+      "title": "Post-stream incremental loading and post anchors",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-027",
+      "title": "Secure Community authorization grant and cancel flow",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-028",
+      "title": "Session expiry, revocation, and explicit Community sign-out",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-029",
+      "title": "Unlike",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-030",
+      "title": "Unbookmark",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-031",
+      "title": "Topic metadata editing",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-032",
+      "title": "Composer validation, draft cancellation, and relaunch restoration",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-033",
+      "title": "Top-replies filter, related links, and post navigation",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-034",
+      "title": "Copy or share links and safe external-link handling",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-035",
+      "title": "Rich-content media, code, quote, and unsupported-markup fallback",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-036",
+      "title": "Malformed-response and stale-cache recovery",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-037",
+      "title": "Topic and post status metadata",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "partial"
+    },
+    {
+      "id": "COMMUNITY-038",
+      "title": "Exact Community Search scopes",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    },
+    {
+      "id": "COMMUNITY-039",
+      "title": "Zero-result Community Search fallback",
+      "area": "Community",
+      "status": "partial",
+      "nativeStatus": "implemented"
+    }
+  ]
+}
