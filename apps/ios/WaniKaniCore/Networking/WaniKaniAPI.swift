@@ -122,4 +122,11 @@ public final class WaniKaniAPI {
 
         return allSubjects
     }
+
+    public func getSummary() async throws -> Summary {
+        let summary: Summary = try await networkClient.request(
+            endpoint(path: "/summary")
+        )
+        return summary
+    }
 }

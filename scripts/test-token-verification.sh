@@ -23,4 +23,4 @@ exec /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*)' \
   /usr/bin/env -u WANIKANI_NETWORK_DENY_ALL \
   python3 "${auth_repo_root}/scripts/probe-network-denial.py" \
   swift test --disable-sandbox --skip-build --package-path "${auth_package_path}" \
-  --scratch-path "${auth_scratch_path}" --jobs 2 --filter 'TokenVerificationTests|SubjectReadTests|SubjectReadTransportTests|OfficialUsageLoaderTests'
+  --scratch-path "${auth_scratch_path}" --jobs 2 --filter 'TokenVerificationTests|SubjectReadTests|SubjectReadTransportTests|OfficialUsageLoaderTests|SummaryReadTests'
