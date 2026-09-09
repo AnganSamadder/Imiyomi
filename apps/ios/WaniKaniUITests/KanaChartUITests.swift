@@ -1,19 +1,9 @@
 import XCTest
 
 @MainActor
-final class KanaChartUITests: XCTestCase {
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        URLProtocol.registerClass(DenyNetworkURLProtocol.self)
-    }
-
-    override func tearDownWithError() throws {
-        URLProtocol.unregisterClass(DenyNetworkURLProtocol.self)
-    }
-
+final class KanaChartUITests: FixtureUITestCase {
     func testAllGroupsBackspaceAndReopeningPreserveAnswer() {
-        let app = XCUIApplication()
-        app.launch()
+        let app = launchFixture("signedOut")
         let open = app.buttons["kana-chart-open-button"]
         XCTAssertTrue(open.waitForExistence(timeout: 5))
         open.tap()
@@ -55,18 +45,4 @@ final class KanaChartUITests: XCTestCase {
         XCTAssertEqual(answer.label, "Tap kana below")
         XCTAssertFalse(backspace.isEnabled)
     }
-}
-
-// Reject every URL Loading System request in the UI test runner. The app has
-// no account, network client, web view, or remote resource dependency.
-private final class DenyNetworkURLProtocol: URLProtocol {
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-    override func startLoading() {
-        XCTFail("Network request attempted in Kana Chart UI tests")
-        client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
-    }
-
-    override func stopLoading() {}
 }

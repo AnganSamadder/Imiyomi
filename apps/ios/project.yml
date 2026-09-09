@@ -46,7 +46,6 @@ targets:
     platform: iOS
     sources: [WaniKaniTests]
     dependencies:
-      - target: WaniKani
       - target: WaniKaniCore
     settings:
       base:
