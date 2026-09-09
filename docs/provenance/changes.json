@@ -101,6 +101,23 @@
         "AUTH-018"
       ],
       "scope": "Callable draft verification, private local recovery and bounded retry deadlines. Current extraction rejects stale/cancelled verification results and binds failed transactions to the post-cleanup account revision."
+    },
+    {
+      "id": "typed-subject-reads",
+      "sourceCommits": [
+        "d86f3a7d4582fe7c777d6841464606936881d9cb",
+        "c402f930be4792dae9ae675928ba0f555a17b4cd",
+        "53535d4356049807fb5feeb6a2609fc53fc76043",
+        "eb6b8ac2422633fcfe82e3afce5d5d212180c124",
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "1a5ddaf29c63e09a640b5f89f0138c615334f0f1",
+        "35926b87a209df2c975aaeb8c897b3169f63e469",
+        "b105ea35642301aa85d107762f232b8e0c9a736b"
+      ],
+      "pullRequest": 15,
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Typed subject payload decoding and paginated catalog or ID-filtered reads with preserved page callbacks. Current corrections reject malformed/repeated pages and cancelled results. Catalog/detail UI, persistence and study behavior are separate work."
     }
   ]
 }

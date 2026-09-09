@@ -76,5 +76,5 @@ schemes:
         WANIKANI_NETWORK_DENY_ALL: "1"
       targets:
         - name: WaniKaniTests
-          skippedTests: [TokenVerificationTests, AuthenticationManagerTests, KeychainWrapperTests]
+          skippedTests: [TokenVerificationTests, SubjectReadTests, SubjectReadTransportTests, AuthenticationManagerTests, KeychainWrapperTests]
         - WaniKaniUITests
