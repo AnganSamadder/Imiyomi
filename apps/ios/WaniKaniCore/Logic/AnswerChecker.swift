@@ -54,7 +54,7 @@ public struct AnswerChecker: Sendable {
             requiresQuestionKindCorrection
         }
     }
-    
+
     /// Normalizes user input for comparison
     private static func normalize(_ input: String) -> String {
         input
@@ -63,7 +63,7 @@ public struct AnswerChecker: Sendable {
             .replacingOccurrences(of: ",", with: "")
             .replacingOccurrences(of: ".", with: "")
     }
-    
+
     /// Checks if the user's answer matches any of the accepted answers
     /// - Parameters:
     ///   - userAnswer: The user's input
@@ -72,7 +72,7 @@ public struct AnswerChecker: Sendable {
     public static func checkAnswer(_ userAnswer: String, against acceptedAnswers: [String]) -> Bool {
         let normalizedUser = normalize(userAnswer)
         guard !normalizedUser.isEmpty else { return false }
-        
+
         return acceptedAnswers.contains { accepted in
             normalize(accepted) == normalizedUser
         }
@@ -124,7 +124,7 @@ public struct AnswerChecker: Sendable {
                 : .incorrect
         }
     }
-    
+
     /// Checks if a meaning answer is correct
     /// - Parameters:
     ///   - userAnswer: The user's input
@@ -200,7 +200,7 @@ public struct AnswerChecker: Sendable {
             + auxiliaryMeanings(ofType: "whitelist", for: subject)
             + userSynonyms
     }
-    
+
     /// Checks if a reading answer is correct
     /// - Parameters:
     ///   - userAnswer: The user's input
