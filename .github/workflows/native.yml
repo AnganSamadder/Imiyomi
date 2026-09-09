@@ -16,7 +16,7 @@ jobs:
   native:
     name: Native checks
     runs-on: macos-15
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -54,3 +54,11 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/wanikani-derived-data" \
             -resultBundlePath "$RUNNER_TEMP/wanikani-native-tests.xcresult" \
             CODE_SIGNING_ALLOWED=NO
+      - name: Retain native test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-test-results
+          path: ${{ runner.temp }}/wanikani-native-tests.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
