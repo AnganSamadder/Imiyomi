@@ -1,0 +1,43 @@
+{
+  "sourceCheckpoint": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+  "meaning": "Each change contributes to the listed requirements without changing their canonical verdict. Original intake PR4 remains preserved during reconciliation.",
+  "changes": [
+    {
+      "id": "summary-hourly-workload",
+      "sourceCommits": [
+        "18940736b5bbac01a809286566cb1d5ae3e35d7e"
+      ],
+      "pullRequest": 7,
+      "squashCommit": "757920320b90982f10e404591ea15e93986d012c",
+      "requirements": [
+        "TODAY-001",
+        "TODAY-003",
+        "TODAY-005",
+        "TODAY-006",
+        "TODAY-007",
+        "TODAY-013"
+      ],
+      "scope": "Summary decoding, due counts and a rolling 24-hour workload."
+    },
+    {
+      "id": "kana-reference-composition",
+      "sourceCommits": [
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "4c4415a8fb9219e8b88c8ebf5909a10303a3230a",
+        "6c1bbef82463ed4827603263a8e4ff9ce47ef676",
+        "cf9d71ab4ea13b8f90a11c0a40ba1f342bac20d3",
+        "b67e40fa2e66248ae267083bc003a08f43d65452",
+        "d20b5b91a8dfbb7869331d9daf2fcf8d76ce918e",
+        "f47a628ca04339c2878c9dce4147afb7fb8d99c2"
+      ],
+      "pullRequest": 8,
+      "squashCommit": null,
+      "requirements": [
+        "REVIEW-035",
+        "REVIEW-044",
+        "REVIEW-045"
+      ],
+      "scope": "Existing chart, hints, kana insertion and empty-safe Backspace in a small offline sheet owner."
+    }
+  ]
+}

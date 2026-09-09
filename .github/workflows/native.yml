@@ -25,3 +25,22 @@ jobs:
         env:
           WANIKANI_NETWORK_DENY_ALL: "1"
         run: swift test --package-path apps/ios --jobs 2
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the iOS project
+        working-directory: apps/ios
+        run: xcodegen generate
+      - name: Build and test the iOS application
+        shell: bash
+        env:
+          WANIKANI_NETWORK_DENY_ALL: "1"
+        run: |
+          set -euo pipefail
+          simulator_id=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for rows in d["devices"].values() for x in rows if x["name"].startswith("iPhone")))')
+          xcodebuild test \
+            -project apps/ios/WaniKani.xcodeproj \
+            -scheme WaniKani \
+            -destination "platform=iOS Simulator,id=$simulator_id" \
+            -derivedDataPath "$RUNNER_TEMP/wanikani-derived-data" \
+            -resultBundlePath "$RUNNER_TEMP/wanikani-native-tests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO

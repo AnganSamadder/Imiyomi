@@ -1,0 +1,77 @@
+name: WaniKani
+
+options:
+  bundleIdPrefix: com.angansamadder
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "15.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: "39YTAJZTZ6"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  WaniKani:
+    type: application
+    platform: iOS
+    sources:
+      - path: WaniKani/App
+        excludes: [Info.plist]
+      - WaniKani/FeaturesApp
+    dependencies:
+      - target: WaniKaniCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani
+        INFOPLIST_FILE: WaniKani/App/Info.plist
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+
+  WaniKaniCore:
+    type: framework
+    platform: iOS
+    sources: [WaniKaniCore]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.core
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+        DEFINES_MODULE: YES
+
+  WaniKaniTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [WaniKaniTests]
+    dependencies:
+      - target: WaniKani
+      - target: WaniKaniCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+  WaniKaniUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [WaniKaniUITests]
+    dependencies:
+      - target: WaniKani
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: WaniKani
+
+schemes:
+  WaniKani:
+    build:
+      targets:
+        WaniKani: all
+    test:
+      config: Debug
+      targets:
+        - WaniKaniTests
+        - WaniKaniUITests
