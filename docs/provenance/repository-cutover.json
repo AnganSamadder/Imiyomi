@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "currentRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+  "archiveRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+  "copiedMainCommit": "6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf",
+  "historyPolicy": "The current repository starts with the exact accepted main ancestry. Historical pull requests and archival branches stay in the archive repository. Accepted work is not replayed as new pull requests.",
+  "historicalSourceMappings": {
+    "commits.json": "archiveRepository",
+    "branches.json": "archiveRepository",
+    "copied-commits.json": "original development metadata; archiveCommit mappings resolve in commits.json",
+    "published-archives.json": "archiveRepository"
+  },
+  "originalDevelopmentRepository": "https://github.com/AnganSamadder/wanikani-app",
+  "activePullRequestMappings": [
+    {
+      "archivePullRequest": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/16",
+      "continuedPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/1",
+      "branch": "feat/subjects-study-snapshots",
+      "archiveHeadAtCutover": "26030b0875c2b48180ff17d28f8dd6f799715768",
+      "continuedHeadAtCreation": "26030b0875c2b48180ff17d28f8dd6f799715768"
+    },
+    {
+      "archivePullRequest": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/12",
+      "continuedPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+      "branch": "feat/auth-account-screen",
+      "archiveHeadAtCutover": "8e107eb6e00cb7df2b98dc9f216b75e7ffa7fd74",
+      "continuedHeadAtCreation": "8e107eb6e00cb7df2b98dc9f216b75e7ffa7fd74"
+    },
+    {
+      "archivePullRequest": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/14",
+      "continuedPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+      "branch": "feat/today-counts-screen",
+      "archiveHeadAtCutover": "903792cf1bb1692006bbaa0f9c9c999f4af1dc82",
+      "continuedHeadAtCreation": "903792cf1bb1692006bbaa0f9c9c999f4af1dc82"
+    }
+  ],
+  "activeMappingPolicy": "These pairs record the actual PR assignments and identical heads at recreation. Later corrections and restacks advance the continued branch without rewriting the archived review.",
+  "inheritedCommitMessagePullRequests": [
+    {
+      "commit": "33e30f98ddfdcb64ee92881af616b3d6a44a707d",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 6
+    },
+    {
+      "commit": "24dd14a68d230d110f68b6681742d5543dff26f4",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 3
+    },
+    {
+      "commit": "17df07a2818fd62b3489d6172eff0819df051477",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 2
+    },
+    {
+      "commit": "34b12ea87a186fb4578270a879ea609a75b91207",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 1
+    }
+  ]
+}

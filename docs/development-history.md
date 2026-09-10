@@ -1,8 +1,8 @@
 # Development history
 
-This publication records committed work through `63aeb0432b56f3cdef9d7bb3591e39c833785724`, the September 9, 2026 cutoff accepted by development. It preserves 2,674 original commits from 447 captured refs. The publishing clone has independent Git storage; uncommitted and later development stays with its owner.
+This publication records committed work through `63aeb0432b56f3cdef9d7bb3591e39c833785724`, the September 9, 2026 cutoff accepted by development. Its metadata records 2,674 original commits from 447 captured refs. Those published archive objects and refs live in [wanikani-mobile-archive](https://github.com/AnganSamadder/wanikani-mobile-archive). The new repository copies exact accepted main ancestry through `6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf` and selected active branches; it does not duplicate the archival branch collection. The publishing clone has independent Git storage; uncommitted and later development stays with its owner.
 
-The existing [wanikani-app repository](https://github.com/AnganSamadder/wanikani-app) remains unchanged. It already contained merged [PR 1](https://github.com/AnganSamadder/wanikani-app/pull/1), [PR 2](https://github.com/AnganSamadder/wanikani-app/pull/2), and [PR 3](https://github.com/AnganSamadder/wanikani-app/pull/3). This repository starts a separate squash-merge history for accepted publication work.
+The existing [wanikani-app repository](https://github.com/AnganSamadder/wanikani-app) remains unchanged. It already contained merged [PR 1](https://github.com/AnganSamadder/wanikani-app/pull/1), [PR 2](https://github.com/AnganSamadder/wanikani-app/pull/2), and [PR 3](https://github.com/AnganSamadder/wanikani-app/pull/3). The first publication repository started a separate squash-merge history for accepted work. This repository continues that exact accepted ancestry; its new PR numbers are independent of the archive's numbers.
 
 ## Implementation and verification
 

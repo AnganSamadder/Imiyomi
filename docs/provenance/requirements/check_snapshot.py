@@ -16,7 +16,7 @@ def check_contributions(summary, changes_path):
     if summary.get("contributionMapping", {}).get("path") != "../changes.json":
         raise ValueError("Contribution mapping must reference the change ledger")
     intake = summary.get("preservedIntake", {})
-    if intake.get("pullRequest") != "https://github.com/AnganSamadder/wanikani-mobile/pull/4":
+    if intake.get("pullRequest") != "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/4":
         raise ValueError("Original preserved intake link must remain PR 4")
     if intake.get("headCommit") != "32acc53070b743935214ae24b65e3b85d973ba67":
         raise ValueError("Original preserved intake head must remain unchanged")
@@ -37,8 +37,15 @@ def check_contributions(summary, changes_path):
             raise ValueError("Original source commits must be full SHAs")
         if type(change["pullRequest"]) is not int or change["pullRequest"] <= 0:
             raise ValueError("Each contribution must reference an assigned PR number")
-        if change["pullRequest"] == 4:
-            raise ValueError("Preserved intake PR 4 is not a replacement contribution")
+        repository = change.get("pullRequestRepository")
+        if repository not in {
+            "https://github.com/AnganSamadder/wanikani-mobile-archive",
+            "https://github.com/AnganSamadder/wanikani-mobile",
+        }:
+            raise ValueError("Each contribution must identify its publication repository")
+        if (repository == "https://github.com/AnganSamadder/wanikani-mobile-archive"
+                and change["pullRequest"] == 4):
+            raise ValueError("Preserved archive intake PR 4 is not a replacement contribution")
         squash = change["squashCommit"]
         if squash is not None and (not isinstance(squash, str) or
                                    not re.fullmatch(r"[0-9a-f]{40}", squash)):
@@ -61,7 +68,7 @@ def check(snapshot_path, source_path, changes_path=None):
     summary = json.loads(snapshot_path.read_text(encoding="utf-8"))
     source_bytes = source_path.read_bytes()
     source = json.loads(source_bytes)
-    if summary.get("schemaVersion") != 2 or summary.get("documentKind") != "publication-provenance-summary":
+    if summary.get("schemaVersion") != 3 or summary.get("documentKind") != "publication-provenance-summary":
         raise ValueError("Unsupported publication summary format")
     if not re.fullmatch(r"[0-9a-f]{40}", summary.get("sourceCheckpoint", "")):
         raise ValueError("Source checkpoint must be a full commit SHA")

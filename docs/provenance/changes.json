@@ -1,6 +1,6 @@
 {
   "sourceCheckpoint": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
-  "meaning": "Each change contributes to the listed requirements without changing their canonical verdict. Original intake PR4 remains preserved during reconciliation.",
+  "meaning": "Each change contributes to the listed requirements without changing their canonical verdict. pullRequestRepository and pullRequest together identify its review; existing entries refer to the archive repository. The original intake remains archive PR 4.",
   "changes": [
     {
       "id": "summary-hourly-workload",
@@ -17,7 +17,8 @@
         "TODAY-007",
         "TODAY-013"
       ],
-      "scope": "Summary decoding, due counts and a rolling 24-hour workload."
+      "scope": "Summary decoding, due counts and a rolling 24-hour workload.",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive"
     },
     {
       "id": "kana-reference-composition",
@@ -37,7 +38,8 @@
         "REVIEW-044",
         "REVIEW-045"
       ],
-      "scope": "Existing chart, hints, kana insertion and empty-safe Backspace in a small offline sheet owner."
+      "scope": "Existing chart, hints, kana insertion and empty-safe Backspace in a small offline sheet owner.",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive"
     },
     {
       "id": "api-token-verification",
@@ -59,7 +61,8 @@
       "reconstructionCommits": [
         "7ee5cd4d",
         "bc924d58"
-      ]
+      ],
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive"
     },
     {
       "id": "credential-transactions",
@@ -76,7 +79,8 @@
         "AUTH-017",
         "AUTH-018"
       ],
-      "scope": "Failure-aware local login, token replacement and sign-out with the original Keychain identifiers. Required dependency injection and isolated memory fixtures are current publication preparation."
+      "scope": "Failure-aware local login, token replacement and sign-out with the original Keychain identifiers. Required dependency injection and isolated memory fixtures are current publication preparation.",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive"
     },
     {
       "id": "recoverable-sign-in-state",
@@ -100,7 +104,8 @@
         "AUTH-017",
         "AUTH-018"
       ],
-      "scope": "Callable draft verification, private local recovery and bounded retry deadlines. Current extraction rejects stale/cancelled verification results and binds failed transactions to the post-cleanup account revision."
+      "scope": "Callable draft verification, private local recovery and bounded retry deadlines. Current extraction rejects stale/cancelled verification results and binds failed transactions to the post-cleanup account revision.",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive"
     },
     {
       "id": "typed-subject-reads",
@@ -115,9 +120,10 @@
         "b105ea35642301aa85d107762f232b8e0c9a736b"
       ],
       "pullRequest": 15,
-      "squashCommit": null,
+      "squashCommit": "6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf",
       "requirements": [],
-      "scope": "Typed subject payload decoding and paginated catalog or ID-filtered reads with preserved page callbacks. Current corrections reject malformed/repeated pages and cancelled results. Catalog/detail UI, persistence and study behavior are separate work."
+      "scope": "Typed subject payload decoding and paginated catalog or ID-filtered reads with preserved page callbacks. Current corrections reject malformed/repeated pages and cancelled results. Catalog/detail UI, persistence and study behavior are separate work.",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive"
     }
   ]
 }

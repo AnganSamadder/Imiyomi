@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "documentKind": "publication-provenance-summary",
   "sourceCheckpoint": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
   "sourceInventoryPath": "apps/ios/designs/reference/parity/inventory.json",
@@ -2914,7 +2914,7 @@
     }
   ],
   "preservedIntake": {
-    "pullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/4",
+    "pullRequest": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/4",
     "headCommit": "32acc53070b743935214ae24b65e3b85d973ba67",
     "meaning": "Original assembled intake retained for reconciliation and recovery. This is not a contribution or acceptance claim for every requirement."
   },
