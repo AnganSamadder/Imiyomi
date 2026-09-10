@@ -37,15 +37,17 @@ struct AccountLessonBootstrapTests {
         #expect(storage.defaults.string(forKey: key) == "malformed synthetic metadata")
     }
 
-    @Test(arguments: AccountRuntime.accountRegistryKeys)
-    func malformedRegistryIsRejectedWithoutRemovingIt(key: String) async {
-        let storage = OwnerTestDefaults()
-        defer { storage.dispose() }
-        storage.defaults.set(Data([1, 2]), forKey: key)
-        await #expect(throws: AccountRuntime.OwnershipError.unreadableMetadata) {
-            try await verify(storage.defaults, users: ["user"], counts: counts(users: 1)) { "user" }
+    @Test
+    func malformedRegistryIsRejectedWithoutRemovingIt() async {
+        for key in AccountRuntime.accountRegistryKeys {
+            let storage = OwnerTestDefaults()
+            defer { storage.dispose() }
+            storage.defaults.set(Data([1, 2]), forKey: key)
+            await #expect(throws: AccountRuntime.OwnershipError.unreadableMetadata) {
+                try await verify(storage.defaults, users: ["user"], counts: counts(users: 1)) { "user" }
+            }
+            #expect(storage.defaults.data(forKey: key) == Data([1, 2]))
         }
-        #expect(storage.defaults.data(forKey: key) == Data([1, 2]))
     }
 
     @Test(arguments: [false, true])
