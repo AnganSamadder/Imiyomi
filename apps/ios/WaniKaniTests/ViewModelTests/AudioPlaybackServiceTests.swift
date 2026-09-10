@@ -23,6 +23,29 @@ private final class MockAudioPlayer: AudioPlayerHandling {
 
 @MainActor
 final class AudioPlaybackServiceTests: XCTestCase {
+    func test_fixtureAudio_whenPlaybackReachesNaturalEnd_resetsPlaybackWithoutExternalRequest() async throws {
+        let isolation = FixtureIsolationBoundary()
+        let service = isolation.makeDeniedAudioService(
+            naturalCompletionDelay: .milliseconds(10)
+        )
+        let localURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lesson-pronunciation.wav")
+
+        service.play(url: localURL, owner: .lessons)
+
+        XCTAssertTrue(service.isPlaying)
+        XCTAssertEqual(service.currentURL, localURL)
+        XCTAssertEqual(service.currentOwner, .lessons)
+
+        try await Task.sleep(for: .milliseconds(30))
+        for _ in 0..<3 { await Task.yield() }
+
+        XCTAssertFalse(service.isPlaying)
+        XCTAssertNil(service.currentURL)
+        XCTAssertNil(service.currentOwner)
+        XCTAssertNil(service.playbackErrorMessage)
+        XCTAssertTrue(isolation.snapshot().externalRequests.isEmpty)
+    }
 
     func test_play_whenDenyAllPolicyUsesLocalFixture_startsPlayerWithoutNetwork() throws {
         let player = MockAudioPlayer()

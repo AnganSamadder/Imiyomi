@@ -1,0 +1,2553 @@
+import Foundation
+import Testing
+@testable import WaniKani
+@testable import WaniKaniCore
+
+@MainActor
+private final class RepeatedFailureRootSignOutPerformer: RootSignOutPerforming {
+    var isAuthenticated = true
+    private var failuresRemaining: Int
+
+    init(failuresRemaining: Int) {
+        self.failuresRemaining = failuresRemaining
+    }
+
+    func logout() -> AuthenticationTransactionResult {
+        guard failuresRemaining > 0 else {
+            isAuthenticated = false
+            return .signedOut
+        }
+        failuresRemaining -= 1
+        return .failed(.credentialDelete)
+    }
+
+    func clearTransactionFailure() {}
+}
+
+private struct FailingFixtureAudioAssetProvider: FixtureSilentAudioAssetProviding {
+    func url(filename _: String) throws -> URL {
+        throw FixtureSilentAudioAssetError.writeFailed
+    }
+}
+
+@MainActor
+struct RootFactoryScenarioIsolationTests {
+    private struct CredentialFailureCase {
+        let flag: String
+        let value: String
+        let operation: AuthenticationRecoveryOperation
+        let failure: AuthenticationTransactionFailure
+        let startsAuthenticated: Bool
+    }
+
+    private struct CachedStateExpectation {
+        let argument: String
+        let state: CachedContinuationState
+        let isEligible: Bool
+    }
+
+    struct SettingsEntitlementCase: Sendable {
+        let selector: String
+        let expectedState: WaniKaniAccountAccessState?
+    }
+
+    private static let credentialFailureCases = [
+        CredentialFailureCase(
+            flag: "-FixtureAuthenticationLoginFailureOnce",
+            value: "credentialRead",
+            operation: .login,
+            failure: .credentialRead,
+            startsAuthenticated: true
+        ),
+        CredentialFailureCase(
+            flag: "-FixtureAuthenticationLoginFailureOnce",
+            value: "accountClear",
+            operation: .login,
+            failure: .accountClear,
+            startsAuthenticated: true
+        ),
+        CredentialFailureCase(
+            flag: "-FixtureAuthenticationLoginFailureOnce",
+            value: "credentialSave",
+            operation: .login,
+            failure: .credentialSave,
+            startsAuthenticated: false
+        ),
+        CredentialFailureCase(
+            flag: "-FixtureAuthenticationLogoutFailureOnce",
+            value: "accountClear",
+            operation: .logout,
+            failure: .accountClear,
+            startsAuthenticated: true
+        ),
+        CredentialFailureCase(
+            flag: "-FixtureAuthenticationLogoutFailureOnce",
+            value: "credentialDelete",
+            operation: .logout,
+            failure: .credentialDelete,
+            startsAuthenticated: true
+        )
+    ]
+
+    private enum RootFactoryID: String, CaseIterable {
+        case dashboard
+        case reviews
+        case lessons
+        case lessonContentReplay
+        case progress
+        case settings
+        case extraStudy
+        case subjectCatalog
+        case subjectSearch
+        case subjectDetail
+        case subjectNavigationCoordinator
+        case subjectNavigationCandidates
+        case communityRepository
+        case communityViewModel
+        case communitySessionViewModel
+        case communityAuthorizationBoundary
+        case communityRevocationBoundary
+        case reviewPresentation
+        case audioPlayback
+        case externalNetworkClient
+    }
+
+    private enum CommunityWriteProbe: CaseIterable {
+        case createTopic
+        case reply
+        case editPost
+        case like
+        case bookmark
+
+        var mutationKind: FixtureMutationKind {
+            switch self {
+            case .createTopic: .communityCreateTopic
+            case .reply: .communityReply
+            case .editPost: .communityEdit
+            case .like: .communityLike
+            case .bookmark: .communityBookmark
+            }
+        }
+
+        func execute(using repository: any CommunityMutationRepositoryProtocol) async throws {
+            switch self {
+            case .createTopic:
+                _ = try await repository.createTopic(
+                    title: "Local fixture topic",
+                    raw: "This payload must never leave the fixture process.",
+                    categoryId: 1
+                )
+            case .reply:
+                try await repository.createReply(
+                    topicId: 42,
+                    raw: "Local fixture reply"
+                )
+            case .editPost:
+                try await repository.editPost(
+                    postId: 420,
+                    raw: "Local fixture edit"
+                )
+            case .like:
+                try await repository.likePost(postId: 421)
+            case .bookmark:
+                try await repository.bookmarkPost(postId: 422)
+            }
+        }
+    }
+
+    @Test("Fixture root composition fails before publishing missing audio assets")
+    func fixtureRootCompositionRejectsAudioAssetFailure() throws {
+        #expect(throws: FixtureSilentAudioAssetError.writeFailed) {
+            _ = try UITestDashboardFixture.makeValidatedContainer(
+                for: .activeMidLevel,
+                fixtureScenario: .activeMidLevel,
+                arguments: ["-FixtureAccount"],
+                audioAssetProvider: FailingFixtureAudioAssetProvider()
+            )
+        }
+    }
+
+    #if STRICT_FIXTURE_AUDIT
+    @Test("Strict host constructs and exercises every typed fixture root surface")
+    func strictHostAdmitsOnlyTheActualFixtureRootGraph() async throws {
+        let runID = "wave91-strict-root-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .activeMidLevel),
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                preconditionFailure("Strict fixture admission must never build production.")
+            }
+        )
+
+        let evidence = try await runtime.performHermeticFixtureRootAdmission()
+        let required = Set(HermeticFixtureRootFactoryID.allCases)
+
+        #expect(evidence.constructedFactories == required)
+        #expect(evidence.exercisedFactories == required)
+        #expect(evidence.fixtureCredentialReadCount > 0)
+        #expect(evidence.realCredentialReadCount == 0)
+        #expect(evidence.productionDependencies.isEmpty)
+        #expect(evidence.unexpectedExternalRequests.isEmpty)
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+
+        let markerURL = try #require(NetworkPolicyViolationRecorder.currentMarkerURL)
+        #expect(FileManager.default.fileExists(atPath: markerURL.path) == false)
+    }
+
+    @Test("Strict deny-all transport fails closed and poisons its own admission evidence")
+    func strictDenyAllTransportFailsAndRecordsWithoutPositiveAdmission() async throws {
+        let runID = "wave91-strict-negative-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .activeMidLevel),
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                preconditionFailure("Strict fixture transport probe must never build production.")
+            }
+        )
+        let isolation = try #require(runtime.fixtureIsolation)
+        let client = runtime.makeExternalEffectsNetworkClient()
+        let blockedRequest = HermeticFixtureBlockedRequest(
+            method: "POST",
+            path: "/fixture-root-negative-probe"
+        )
+
+        do {
+            let _: ResourceEnvelope<User> = try await client.request(
+                Endpoint(path: blockedRequest.path, method: .post)
+            )
+            Issue.record("The strict fixture transport unexpectedly allowed an outbound request.")
+        } catch NetworkError.requestBlockedByPolicy {
+            #expect(isolation.snapshot().externalRequests == [
+                "\(blockedRequest.method) \(blockedRequest.path)"
+            ])
+        } catch {
+            Issue.record("The strict fixture transport returned the wrong error: \(error)")
+        }
+
+        let evidence = try runtime.hermeticFixtureRootAdmissionEvidenceSnapshot()
+        #expect(evidence.unexpectedExternalRequests == [blockedRequest])
+        #expect(throws: HermeticFixtureRootAdmissionError.unexpectedExternalRequest(blockedRequest)) {
+            try HermeticFixtureRootAdmissionValidator.validate(evidence)
+        }
+        let markerURL = try #require(NetworkPolicyViolationRecorder.currentMarkerURL)
+        #expect(FileManager.default.fileExists(atPath: markerURL.path))
+    }
+    #endif
+
+    @Test(
+        "Every root fixture scenario resolves only hermetic feature dependencies",
+        arguments: FixtureAccountScenario.allCases
+    )
+    func everyScenarioConstructsHermeticRootFactories(
+        scenario: FixtureAccountScenario
+    ) async throws {
+        let runID = "wave23-\(scenario.rawValue)-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+
+        var productionRuntimeBuildCount = 0
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: scenario),
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                productionRuntimeBuildCount += 1
+                return RootAppRuntime.fixture(
+                    scenario: .activeMidLevel,
+                    arguments: ["-FixtureAccount"],
+                    environment: ["WANIKANI_UI_TEST_RUN_ID": "forbidden-production-fallback"]
+                )
+            }
+        )
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        let isolation = try #require(runtime.fixtureIsolation)
+
+        #expect(productionRuntimeBuildCount == 0)
+        #expect(runtime.isFixture)
+        #expect(runtime.authentication.apiToken == "fixture-account-token")
+        let themeDefaults = try #require(
+            UserDefaults(suiteName: "WaniKani.Fixtures.Theme.\(runID)")
+        )
+        runtime.themeController.themeMode = .dark
+        #expect(themeDefaults.integer(forKey: "fixtureThemeMode") == ThemeMode.dark.rawValue)
+        #expect(container.runtimeDependencyMode == .fixture(runID: runID))
+        #expect(container.fixtureScenario == scenario)
+        #expect(container.fixtureRunID == runID)
+        #expect(((container as Any) is AppContainer) == false)
+        #expect(
+            ((runtime.pendingAuthenticationIntentStore as Any)
+                is UserDefaultsPendingAuthIntentStore) == false,
+            "Fixture roots must not instantiate the production pending-auth persistence type."
+        )
+
+        var constructed: Set<RootFactoryID> = []
+        let dashboard = container.makeDashboardViewModel()
+        constructed.insert(.dashboard)
+        let reviews = container.makeReviewsViewModel()
+        constructed.insert(.reviews)
+        let lessons = container.makeLessonsViewModel()
+        constructed.insert(.lessons)
+        let replaySubjects = Array(container.browserSubjects.prefix(2))
+        let replaySubjectIDs = replaySubjects.map(\.id)
+        if let firstReplaySubjectID = replaySubjectIDs.first {
+            container.saveLessonContentReplayPosition(
+                subjectID: firstReplaySubjectID,
+                orderedSubjectIDs: replaySubjectIDs
+            )
+            #expect(
+                container.restoredLessonContentReplaySubjectID(
+                    orderedSubjectIDs: replaySubjectIDs
+                ) == firstReplaySubjectID
+            )
+        }
+        let lessonContentReplay = container.makeLessonContentReplayViewModel(
+            request: LessonContentReplayRequest(
+                orderedSubjectIDs: replaySubjectIDs,
+                subjects: replaySubjects,
+                restoredSubjectID: container.restoredLessonContentReplaySubjectID(
+                    orderedSubjectIDs: replaySubjectIDs
+                )
+            )
+        )
+        constructed.insert(.lessonContentReplay)
+        let progress = container.makeProgressOverviewViewModel()
+        constructed.insert(.progress)
+        let settings = container.makeSettingsHubViewModel()
+        constructed.insert(.settings)
+        #expect(settings.usesFixtureIsolatedPersistence)
+        #expect(
+            settings.accessInformation?.state
+                == (scenario == .newUser ? .free : .activePremium)
+        )
+        let extraStudy = container.makeExtraStudyViewModel()
+        constructed.insert(.extraStudy)
+        let subjectCatalog = container.makeSubjectCatalogViewModel()
+        constructed.insert(.subjectCatalog)
+        let subjectSearch = container.makeSubjectSearchViewModel()
+        constructed.insert(.subjectSearch)
+        let subjectDetail = container.makeSubjectDetailViewModel(subjectID: 301)
+        constructed.insert(.subjectDetail)
+        let subjectNavigationCoordinator = runtime.subjectNavigationCoordinator
+        constructed.insert(.subjectNavigationCoordinator)
+        let subjectNavigationCandidates = runtime.subjectNavigationCandidates()
+        constructed.insert(.subjectNavigationCandidates)
+        let subjectNavigationScope = try #require(runtime.subjectNavigationAccountScope())
+        _ = try #require(
+            subjectNavigationCoordinator.activate(accountScope: subjectNavigationScope)
+        )
+        subjectNavigationCoordinator.receive(.search(query: "room"))
+        #expect(subjectNavigationCoordinator.state?.root == .search(query: "room"))
+        let expectedSubjectNavigationCandidates = container.browserSubjects.compactMap {
+            SubjectNavigationCandidate(id: $0.id, object: $0.object, slug: $0.slug)
+        }
+        #expect(subjectNavigationCandidates == expectedSubjectNavigationCandidates)
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+
+        let communityRepository = container.makeCommunityRepository()
+        constructed.insert(.communityRepository)
+        #expect(communityRepository is FixtureCommunityRepository)
+        let filteringCommunityRepository = try #require(
+            communityRepository as? any CommunityTopicFilteringRepositoryProtocol
+        )
+        #expect(((communityRepository as Any) is CommunityRepository) == false)
+
+        if scenario == .communityLoaded {
+            let allPosts = try await filteringCommunityRepository.fetchTopic(
+                id: CommunityParityFixturePayloads.topicID,
+                filter: .all
+            )
+            let topReplies = try await filteringCommunityRepository.fetchTopic(
+                id: CommunityParityFixturePayloads.topicID,
+                filter: .topReplies
+            )
+            #expect(allPosts.posts.map(\.postNumber) == [1, 2, 3, 4, 5, 6])
+            #expect(topReplies.posts.map(\.postNumber) == [1, 5, 3])
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+        }
+
+        let communityViewModel = container.makeCommunityViewModel()
+        constructed.insert(.communityViewModel)
+        let communitySessionViewModel = container.makeCommunitySessionViewModel()
+        constructed.insert(.communitySessionViewModel)
+        await communitySessionViewModel.load()
+        let communitySessionOperations = await container.communityAuthSessionRecorder
+            .recordedOperations()
+        #expect(communitySessionOperations == [.load])
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+
+        let beforeCommunityBoundaries = isolation.snapshot()
+        container.handleCommunityAuthorizationBoundary(.minimumNativeParity)
+        constructed.insert(.communityAuthorizationBoundary)
+        container.handleCommunityRevocationBoundary(.revokeEverywhere)
+        constructed.insert(.communityRevocationBoundary)
+        let afterCommunityBoundaries = isolation.snapshot()
+        #expect(
+            afterCommunityBoundaries.externalRequests
+                == beforeCommunityBoundaries.externalRequests
+        )
+        #expect(afterCommunityBoundaries.records == beforeCommunityBoundaries.records)
+        #expect(
+            Array(afterCommunityBoundaries.events.prefix(beforeCommunityBoundaries.events.count))
+                == beforeCommunityBoundaries.events
+        )
+        #expect(
+            Array(
+                afterCommunityBoundaries.events.dropFirst(
+                    beforeCommunityBoundaries.events.count
+                )
+            )
+                == [
+                    FixtureIsolationEvent(
+                        kind: .communityAuthorizationBoundaryDenied,
+                        resource: "community.wanikani.com:read,write"
+                    ),
+                    FixtureIsolationEvent(
+                        kind: .communityRevocationBoundaryDenied,
+                        resource: "POST community.wanikani.com/user-api-key/revoke"
+                    )
+                ]
+        )
+        let presentation = container.makeReviewPresentationDependencies()
+        constructed.insert(.reviewPresentation)
+        #expect(presentation.enrichmentProvider is FixtureLinguisticEnrichmentProvider)
+        #expect(
+            ((presentation.enrichmentProvider as Any) is LinguisticEnrichmentManager) == false
+        )
+
+        let audio = container.makeAudioPlaybackService()
+        constructed.insert(.audioPlayback)
+        let localAudioURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wave23-fixture-audio.wav")
+
+        let externalClient = container.makeExternalEffectsNetworkClient()
+        constructed.insert(.externalNetworkClient)
+        #expect(externalClient is DenyAllFixtureNetworkClient)
+        #expect(((externalClient as Any) is URLSessionNetworkClient) == false)
+
+        #expect(constructed == Set(RootFactoryID.allCases))
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+
+        // The complete catalog above certifies construction for every scenario. One
+        // deterministic active-account parameter also drives every factory through
+        // a real local behavior without multiplying an already focused gate by 27.
+        if scenario == .activeMidLevel {
+            await dashboard.load()
+            #expect(dashboard.state == .loaded)
+            #expect(dashboard.forecast != nil)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            await reviews.prefetchIfNeeded()
+            #expect(reviews.state == .ready)
+            #expect(reviews.prompt != nil)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            await lessons.prefetchIfNeeded()
+            #expect(lessons.state == .studying)
+            #expect(lessons.currentSubject != nil)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            let audioWriter = FixtureSilentAudioAssetWriter()
+            let replayAudioURLs = container.lessonQueue
+                .first { $0.subject.id == 102 }?
+                .subject.pronunciationAudios
+                .compactMap { URL(string: $0.url) }
+                ?? []
+            #expect(replayAudioURLs.count == 2)
+            #expect(replayAudioURLs.allSatisfy(audioWriter.validatesCanonicalAsset))
+
+            await lessonContentReplay.load()
+            #expect(lessonContentReplay.isContentReplay)
+            #expect(lessonContentReplay.state == .studying)
+            #expect(lessonContentReplay.currentSubject?.id == replaySubjectIDs.first)
+            if replaySubjectIDs.count > 1 {
+                await lessonContentReplay.showNextStudySubject()
+                #expect(lessonContentReplay.currentSubject?.id == replaySubjectIDs[1])
+            }
+            lessonContentReplay.finishContentReplay()
+            container.saveLessonContentReplayPosition(
+                subjectID: nil,
+                orderedSubjectIDs: replaySubjectIDs
+            )
+            #expect(
+                container.restoredLessonContentReplaySubjectID(
+                    orderedSubjectIDs: replaySubjectIDs
+                ) == nil
+            )
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            await progress.load()
+            #expect(progress.state == .loaded)
+            #expect(progress.snapshot != nil)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            await settings.load()
+            #expect(settings.isLoaded)
+            #expect(settings.lessonBatchSize == 5)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            await extraStudy.load(now: UITestDashboardFixture.now)
+            #expect(extraStudy.state == .loaded)
+            #expect(extraStudy.count(for: .recentMistakes) == 1)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            await subjectCatalog.load()
+            #expect(subjectCatalog.state == .loaded)
+            #expect(subjectCatalog.visibleSubjects.isEmpty == false)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            await subjectSearch.searchImmediately(query: "room")
+            #expect(subjectSearch.state == .loaded)
+            #expect(subjectSearch.results.isEmpty == false)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            await subjectDetail.load()
+            #expect(subjectDetail.state == .loaded)
+            #expect(subjectDetail.subject?.id == 301)
+            await subjectDetail.saveStudyMaterial(
+                meaningNote: "  Fixture-only room note.  ",
+                readingNote: "   ",
+                meaningSynonyms: ["Chamber", " chamber ", "Suite"]
+            )
+            guard case .succeeded(let studyMaterialAttempt) =
+                subjectDetail.studyMaterialMutationState else {
+                Issue.record("The root fixture must use the journaled Study Material writer.")
+                return
+            }
+            #expect(studyMaterialAttempt.payload.meaningNote == "Fixture-only room note.")
+            #expect(studyMaterialAttempt.payload.readingNote == nil)
+            #expect(studyMaterialAttempt.payload.meaningSynonyms == ["Chamber", "Suite"])
+            #expect(
+                isolation.snapshot().records.contains {
+                    $0.kind == .studyMaterialUpdate &&
+                        $0.payload["operationID"] == studyMaterialAttempt.id
+                }
+            )
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            let categories = try await communityRepository.fetchCategories()
+            #expect(categories.map(\.name) == ["Japanese Language", "Study Logs", "Book Clubs"])
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            await communityViewModel.load()
+            #expect(communityViewModel.state == .loaded(categoryCount: 3, topicCount: 10))
+            #expect(communityViewModel.visibleTopics.count == 10)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            let enrichmentSubject = try #require(progress.snapshot?.subjects.first)
+            let enrichment = await presentation.enrichmentProvider.enrich(
+                subject: enrichmentSubject
+            )
+            #expect(enrichment.pitchPatterns.isEmpty)
+            #expect(enrichment.strokeOrderSVG == nil)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            // The local file invocation exercises audio without any URL loading.
+            audio.play(url: localAudioURL)
+            #expect(audio.isPlaying)
+            #expect(audio.currentURL == localAudioURL)
+            audio.stop()
+            #expect(audio.isPlaying == false)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+
+            // The external-effects boundary is exercised by resolving and inspecting
+            // it. Calling request() here would intentionally create a blocked-request
+            // audit entry and would no longer prove feature exercise emitted zero.
+            #expect(externalClient is DenyAllFixtureNetworkClient)
+            #expect(isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
+    @Test("The root fixture transport rejects and records unexpected outbound requests")
+    func rootFixtureTransportFailsClosedAtTheFactoryBoundary() async throws {
+        let runID = "wave80-root-transport-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        var productionRuntimeBuildCount = 0
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .activeMidLevel),
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                productionRuntimeBuildCount += 1
+                preconditionFailure("Fixture arguments must never construct production.")
+            }
+        )
+        let isolation = try #require(runtime.fixtureIsolation)
+        let client = runtime.makeExternalEffectsNetworkClient()
+        let endpoint = Endpoint(path: "/fixture-isolation-probe", method: .post)
+
+        do {
+            let _: ResourceEnvelope<User> = try await client.request(endpoint)
+            Issue.record("The root fixture transport unexpectedly allowed an outbound request.")
+        } catch NetworkError.requestBlockedByPolicy {
+            #expect(productionRuntimeBuildCount == 0)
+            #expect(runtime.isFixture)
+            #expect(
+                isolation.snapshot().externalRequests == [
+                    "POST /fixture-isolation-probe"
+                ]
+            )
+        } catch {
+            Issue.record("The root fixture transport returned the wrong error: \(error)")
+        }
+    }
+
+    @Test(
+        "Settings entitlement fixtures expose every honest source state without transport",
+        arguments: [
+            SettingsEntitlementCase(selector: "free", expectedState: .free),
+            SettingsEntitlementCase(selector: "premium", expectedState: .activePremium),
+            SettingsEntitlementCase(selector: "stale", expectedState: .stale),
+            SettingsEntitlementCase(selector: "unavailable", expectedState: .unavailable),
+            SettingsEntitlementCase(selector: "absent", expectedState: nil)
+        ]
+    )
+    func settingsEntitlementFixturesStayHermetic(testCase: SettingsEntitlementCase) {
+        let runID = "wave43-settings-entitlement-\(testCase.selector)-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let container = makeFixtureContainer(
+            runID: runID,
+            extraArguments: ["-FixtureSettingsEntitlement", testCase.selector]
+        )
+
+        let settings = container.makeSettingsHubViewModel()
+
+        #expect(settings.usesFixtureIsolatedPersistence)
+        #expect(settings.accessInformation?.state == testCase.expectedState)
+        #expect(container.isolation.snapshot().records.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Settings entitlement fixture arguments reject missing, duplicate, and unknown values")
+    func settingsEntitlementFixtureArgumentsFailClosed() {
+        #expect(throws: FixtureSettingsEntitlementArgumentError.missingValue) {
+            try FixtureSettingsEntitlementResolver.resolve(
+                arguments: ["-FixtureSettingsEntitlement"],
+                scenario: .activeMidLevel
+            )
+        }
+        #expect(throws: FixtureSettingsEntitlementArgumentError.missingValue) {
+            try FixtureSettingsEntitlementResolver.resolve(
+                arguments: ["-FixtureSettingsEntitlement", "-FixtureAccountScenario"],
+                scenario: .activeMidLevel
+            )
+        }
+        #expect(throws: FixtureSettingsEntitlementArgumentError.duplicateSelector) {
+            try FixtureSettingsEntitlementResolver.resolve(
+                arguments: [
+                    "-FixtureSettingsEntitlement", "free",
+                    "-FixtureSettingsEntitlement", "premium"
+                ],
+                scenario: .activeMidLevel
+            )
+        }
+        #expect(throws: FixtureSettingsEntitlementArgumentError.unsupportedValue("enterprise")) {
+            try FixtureSettingsEntitlementResolver.resolve(
+                arguments: ["-FixtureSettingsEntitlement", "enterprise"],
+                scenario: .activeMidLevel
+            )
+        }
+    }
+
+    @Test("Fixture account state remains isolated by run identifier")
+    func accountAndRunStateDoNotLeak() async throws {
+        let firstRunID = "wave23-account-a-\(UUID().uuidString)"
+        let secondRunID = "wave23-account-b-\(UUID().uuidString)"
+        defer {
+            removeFixtureStores(runID: firstRunID)
+            removeFixtureStores(runID: secondRunID)
+        }
+
+        let first = makeFixtureContainer(runID: firstRunID)
+        let second = makeFixtureContainer(runID: secondRunID)
+        let firstSettings = first.makeSettingsHubViewModel()
+        let secondSettings = second.makeSettingsHubViewModel()
+
+        await firstSettings.load()
+        await firstSettings.setLessonBatchSize(9)
+        await secondSettings.load()
+
+        #expect(firstSettings.lessonBatchSize == 9)
+        #expect(secondSettings.lessonBatchSize == 5)
+        #expect(first.runtimeDependencyMode == .fixture(runID: firstRunID))
+        #expect(second.runtimeDependencyMode == .fixture(runID: secondRunID))
+        #expect(first.isolation.snapshot().externalRequests.isEmpty)
+        #expect(second.isolation.snapshot().externalRequests.isEmpty)
+
+        let relaunchedFirst = makeFixtureContainer(runID: firstRunID)
+        let relaunchedSettings = relaunchedFirst.makeSettingsHubViewModel()
+        await relaunchedSettings.load()
+        #expect(relaunchedSettings.lessonBatchSize == 9)
+        #expect(relaunchedFirst.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Fixture token replacement clears account-scoped state without production dependencies")
+    func test_fixtureTokenReplacement_clearsAccountScopedStateHermetically() async throws {
+        let runID = "wave44-account-replacement-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        var productionRuntimeBuildCount = 0
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .activeMidLevel),
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                productionRuntimeBuildCount += 1
+                preconditionFailure(
+                    "Fixture token replacement must never construct production dependencies."
+                )
+            }
+        )
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        let originalSettings = container.makeSettingsHubViewModel()
+        await originalSettings.load()
+        await originalSettings.setLessonBatchSize(9)
+
+        let persistedSettings = container.makeSettingsHubViewModel()
+        await persistedSettings.load()
+        #expect(persistedSettings.lessonBatchSize == 9)
+
+        let loginResult = runtime.authentication.login(apiKey: "fixture-replacement-token")
+        guard case .authenticated(accountChanged: true) = loginResult else {
+            Issue.record("Replacing the fixture token must report an account change.")
+            return
+        }
+
+        let replacementSettings = container.makeSettingsHubViewModel()
+        await replacementSettings.load()
+        #expect(productionRuntimeBuildCount == 0)
+        #expect(runtime.isFixture)
+        #expect(runtime.authentication.accountRevision == 1)
+        #expect(replacementSettings.usesFixtureIsolatedPersistence)
+        #expect(replacementSettings.lessonBatchSize == 5)
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+    }
+
+    @Test("Fixture credential transactions fail locally, stay redacted, and recover by retry")
+    func fixtureCredentialFailuresAreTypedRedactedAndRetryable() throws {
+        for testCase in Self.credentialFailureCases {
+            let runID = "wave38-auth-failure-\(testCase.value)-\(UUID().uuidString)"
+            defer { removeFixtureStores(runID: runID) }
+            let authenticationState = testCase.startsAuthenticated ? "loaded" : "signedOut"
+            let runtime = RootAppRuntime.make(
+                arguments: [
+                    "-FixtureAccount",
+                    "-FixtureAuthenticationState", authenticationState,
+                    "-FixtureAccountScenario", FixtureAccountScenario.activeMidLevel.rawValue,
+                    testCase.flag, testCase.value
+                ],
+                environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+                makeProductionRuntime: {
+                    preconditionFailure("Fixture credential scripts must never build production.")
+                }
+            )
+            let recovery = AuthenticationRecoveryViewModel()
+            let secret = "fixture-private-input-\(UUID().uuidString)"
+
+            let firstResult: AuthenticationTransactionResult
+            switch testCase.operation {
+            case .login:
+                firstResult = runtime.authentication.login(apiKey: secret)
+                recovery.record(result: firstResult, intent: .login(apiToken: secret))
+            case .logout:
+                firstResult = runtime.authentication.logout()
+                recovery.record(result: firstResult, intent: .logout)
+            }
+
+            #expect(firstResult == .failed(testCase.failure))
+            #expect(runtime.authentication.transactionFailure == testCase.failure)
+            #expect(runtime.authentication.isAuthenticated == testCase.startsAuthenticated)
+            #expect(recovery.presentation?.operation == testCase.operation)
+            #expect(recovery.presentation?.message.contains(secret) == false)
+            let firstSnapshot = try #require(runtime.fixtureIsolation?.snapshot())
+            #expect(firstSnapshot.externalRequests.isEmpty)
+            #expect(firstSnapshot.records.flatMap { $0.payload.values }.contains {
+                $0.contains(secret)
+            } == false)
+
+            let retryResult = try #require(recovery.retry(using: runtime.authentication))
+            if testCase.operation == .login {
+                guard case .authenticated = retryResult else {
+                    Issue.record("The scripted login failure must recover on retry.")
+                    continue
+                }
+            } else {
+                #expect(retryResult == .signedOut)
+            }
+            #expect(recovery.presentation == nil)
+            let retrySnapshot = try #require(runtime.fixtureIsolation?.snapshot())
+            #expect(retrySnapshot.externalRequests.isEmpty)
+            #expect(retrySnapshot.records.flatMap { $0.payload.values }.contains {
+                $0.contains(secret)
+            } == false)
+        }
+    }
+
+    @Test("Every fixture-only selector is recognized by the root fixture detector")
+    func test_fixtureOnlySelectors_areRecognizedByRootFixtureDetector() {
+        let selectors = [
+            "-FixtureAccount",
+            "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario",
+            "-FixtureAssignmentResurrectionOfflineOnce",
+            "-FixtureAssignmentResurrectionRateLimitedOnce",
+            "-FixtureAuthenticationAutoRelease",
+            "-FixtureAuthenticationLoginFailureOnce",
+            "-FixtureAuthenticationLogoutFailureOnce",
+            "-FixtureAuthenticationState",
+            "-FixtureTokenValidatorFailureOnce",
+            "-FixtureCachedDataAccountMismatch",
+            "-FixtureCachedDataUnavailable",
+            "-FixtureCachedManifestState",
+            "-FixtureCommunityEditCorruptLedger",
+            "-FixtureCommunityEditHoldFirstRequest",
+            "-FixtureCommunityEditOfflineOnce",
+            "-FixtureCommunityEditPermissionDeniedOnce",
+            "-FixtureCommunityEditRateLimitedOnce",
+            "-FixtureCommunityEditResponseLostAcceptedOnce",
+            "-FixtureCommunityEditResponseLostNotAcceptedOnce",
+            "-FixtureCommunityEditServerErrorOnce",
+            "-FixtureCommunityPendingMutationCorrupt",
+            "-FixtureCommunityMutationOfflineOnce",
+            "-FixtureCommunityMutationPermissionDeniedOnce",
+            "-FixtureCommunityMutationRateLimitedOnce",
+            "-FixtureCommunityRelatedPostOfflineOnce",
+            "-FixtureCommunityRelatedTopicOfflineOnce",
+            "-FixtureCommunityResponseLostAcceptedOnce",
+            "-FixtureCommunityReplyDraftCorrupt",
+            "-FixtureCommunityTopicCreateCorruptLedger",
+            "-FixtureCommunityTopicCreateHoldFirstRequest",
+            "-FixtureCommunityTopicCreateOfflineOnce",
+            "-FixtureCommunityTopicCreatePermissionDeniedOnce",
+            "-FixtureCommunityTopicCreateRateLimitedOnce",
+            "-FixtureCommunityTopicCreateResponseLostAcceptedOnce",
+            "-FixtureCommunityTopicCreateResponseLostNotAcceptedOnce",
+            "-FixtureCommunityTopicCreateServerErrorOnce",
+            "-FixtureDashboardFailure",
+            "-FixtureDashboardFailurePhase",
+            "-FixtureDashboardLoading",
+            "-FixtureDashboardPriorityReviewsZero",
+            "-FixtureExternalHandoffDiscarded",
+            "-FixtureExternalHandoffRejected",
+            "-FixtureExtraStudyAnswerVariants",
+            "-FixtureExtraStudyAudioFailureOnce",
+            "-FixtureExtraStudyMultiSubject",
+            "-FixtureExtraStudyRecentMistakesFreshness",
+            "-FixtureExtraStudyReadHold",
+            "-FixtureExtraStudyReadFailure",
+            "-FixtureExtraStudyReadFailureCount",
+            "-FixtureExtraStudyReadRetryAfter",
+            "-FixtureExtraStudyReadOfflineOnce",
+            "-FixtureExtraStudyReadServerErrorOnce",
+            "-FixtureExtraStudySessionCorrupt",
+            "-FixtureExtraStudySessionWriteFailsOnce",
+            "-FixtureFirstLaunchOnboarding",
+            "-FixtureLessonCompletionResponseLostAcceptedOnce",
+            "-FixtureLessonCompletionResponseLostNotAcceptedOnce",
+            "-FixtureLessonCompletionResponseLostUnknown",
+            "-FixtureLessonLowerContentVariant",
+            "-FixtureLessonPersistenceState",
+            "-FixtureLessonPronunciationReplay",
+            "-FixtureLessonPronunciationUnavailable",
+            "-FixtureLessonPronunciationFailureOnce",
+            "-FixtureLessonQueueDrift",
+            "-FixtureLessonRelationshipFamily",
+            "-FixtureLessonRelationshipState",
+            "-FixtureLessonRelationshipsDenseAllFamilies",
+            "-FixtureManualLoadingControl",
+            "-FixtureProgressItemListOverflow",
+            "-FixtureProgressItemListsAllRemoved",
+            "-FixtureProgressItemListsDuplicate",
+            "-FixtureProgressItemListsMixedEmpty",
+            "-FixtureProgressLongHistory",
+            "-FixtureProgressCorrectPercentage",
+            "-FixtureProgressAccountOriginMissing",
+            "-FixtureProgressWidgetSaveFailureOnce",
+            "-FixtureResetPersistentState",
+            "-FixtureReviewAuxiliaryMeanings",
+            "-FixtureReviewAcceptedResultMismatch",
+            "-FixtureReviewStaleSynonymsFailsTwice",
+            "-FixtureReviewReconciliationNotAccepted",
+            "-FixtureReviewSubmissionRateLimitedOnce",
+            "-FixtureReviewTerminateAfterAcceptedFinalization",
+            "-FixtureSettingsEntitlement",
+            "-FixtureSettingsLoadHold",
+            "-FixtureSettingsLoadOfflineOnce",
+            "-FixtureSettingsLoadRateLimitedOnce",
+            "-FixtureSettingsLoadServerErrorOnce",
+            "-FixtureSettingsRetainedLoad",
+            "-FixtureSettingsSaveStorageFailureOnce",
+            "-FixtureSubjectBeggarRelationships",
+            "-FixtureSubjectRelationshipUnavailable",
+            "-FixtureSubjectSearchHighVolume",
+            "-FixtureSubjectSearchOfficialAlternateReading",
+            "-FixtureSubjectStudyMaterialAcceptedCleanupFailsOnce",
+            "-FixtureSubjectStudyMaterialCorruptLedger",
+            "-FixtureSubjectStudyMaterialHoldFirstRequest",
+            "-FixtureSubjectStudyMaterialOfflineOnce",
+            "-FixtureSubjectStudyMaterialRateLimitedOnce",
+            "-FixtureSubjectStudyMaterialResponseLostAcceptedOnce",
+            "-FixtureSubjectStudyMaterialResponseLostNotAcceptedOnce",
+            "-FixtureSubjectStudyMaterialResponseLostUnknown",
+            "-FixtureSubjectStudyMaterialServerErrorOnce",
+            "-UITestDashboardRecovery",
+            "-UITestLessonCompletionFailureAssignmentID",
+            "-UITestLessonRecovery",
+            "-UITestLessonRelationshipFailure",
+            "-UITestLessonRelationshipLoading",
+            "-UITestLessonRelationshipParity",
+            "-UITestLessonRelationshipPartial",
+            "-UITestLessonRelationshipsEmpty",
+            "-UITestScenario",
+            "-UITesting",
+            "-UITestingAuthenticated",
+            "-UITestingInitialLessons",
+            "-UITestingInitialProgress",
+            "-UITestingInitialReviews",
+            "-UITestingInitialSettings",
+            "-UITestingNotificationDenied"
+        ]
+
+        for selector in selectors {
+            let selectsFixtureDirectly = selector == "-FixtureAccount" || selector == "-UITesting"
+            #expect(
+                selectsFixtureDirectly ||
+                    FixtureAuthenticationStateResolver.containsFixtureOnlyArgument([selector]),
+                "\(selector) is missing from the fixture-only selector catalog."
+            )
+        }
+    }
+
+    @Test("Audio verification selectors project only onto their owning fixture route")
+    func audioVerificationSelectorsRequireOwningFixtureRoute() throws {
+        let lessonArguments = [
+            "-FixtureAccount",
+            "-FixtureLessonPronunciationReplay"
+        ]
+        #expect(
+            try FixtureAudioVerificationSelection.resolve(
+                arguments: lessonArguments + ["-FixtureLessonPronunciationUnavailable"]
+            ) == .lesson(.unavailableUntilRetry)
+        )
+        #expect(
+            try FixtureAudioVerificationSelection.resolve(
+                arguments: lessonArguments + ["-FixtureLessonPronunciationFailureOnce"]
+            ) == .lesson(.playbackFailureUntilRetry)
+        )
+        #expect(
+            try FixtureAudioVerificationSelection.resolve(arguments: [
+                "-FixtureAccount",
+                "-UITesting",
+                "-UITestingInitialExtraStudy",
+                "-FixtureExtraStudyAudioFailureOnce"
+            ]) == .extraStudyFailureOnce
+        )
+        #expect(try FixtureAudioVerificationSelection.resolve(arguments: []) == .none)
+    }
+
+    @Test("Audio verification selectors reject duplicates, mixed ownership, and wrong routes")
+    func audioVerificationSelectorsRejectInvalidCombinations() {
+        #expect(
+            throws: FixtureAudioVerificationSelectionError.duplicateSelector(
+                "-FixtureLessonPronunciationUnavailable"
+            )
+        ) {
+            try FixtureAudioVerificationSelection.resolve(arguments: [
+                "-FixtureAccount",
+                "-FixtureLessonPronunciationReplay",
+                "-FixtureLessonPronunciationUnavailable",
+                "-FixtureLessonPronunciationUnavailable"
+            ])
+        }
+        let selectors = [
+            "-FixtureLessonPronunciationUnavailable",
+            "-FixtureLessonPronunciationFailureOnce",
+            "-FixtureExtraStudyAudioFailureOnce"
+        ]
+        for firstIndex in selectors.indices {
+            for secondIndex in selectors.indices where secondIndex > firstIndex {
+                let pair = [selectors[firstIndex], selectors[secondIndex]].sorted()
+                #expect(
+                    throws: FixtureAudioVerificationSelectionError.conflictingSelectors(pair)
+                ) {
+                    try FixtureAudioVerificationSelection.resolve(arguments: [
+                        "-FixtureAccount",
+                        "-FixtureLessonPronunciationReplay"
+                    ] + pair)
+                }
+            }
+        }
+        #expect(
+            throws: FixtureAudioVerificationSelectionError.lessonRouteRequired(
+                "-FixtureLessonPronunciationFailureOnce"
+            )
+        ) {
+            try FixtureAudioVerificationSelection.resolve(arguments: [
+                "-FixtureAccount",
+                "-FixtureLessonPronunciationFailureOnce"
+            ])
+        }
+        #expect(throws: FixtureAudioVerificationSelectionError.extraStudyRouteRequired) {
+            try FixtureAudioVerificationSelection.resolve(arguments: [
+                "-FixtureAccount",
+                "-FixtureExtraStudyAudioFailureOnce"
+            ])
+        }
+        #expect(
+            throws: FixtureAudioVerificationSelectionError.lessonRouteRequired(
+                "-FixtureLessonPronunciationUnavailable"
+            )
+        ) {
+            try FixtureAudioVerificationSelection.resolve(arguments: [
+                "-FixtureAccount",
+                "-FixtureLessonPronunciationReplay",
+                "-UITesting",
+                "-UITestingInitialExtraStudy",
+                "-FixtureLessonPronunciationUnavailable"
+            ])
+        }
+        #expect(throws: FixtureAudioVerificationSelectionError.extraStudyRouteRequired) {
+            try FixtureAudioVerificationSelection.resolve(arguments: [
+                "-FixtureAccount",
+                "-FixtureLessonPronunciationReplay",
+                "-UITesting",
+                "-UITestingInitialExtraStudy",
+                "-FixtureExtraStudyAudioFailureOnce"
+            ])
+        }
+    }
+
+    @Test("Rejected audio selectors record diagnostics before root feature construction")
+    func rejectedAudioSelectorsStopBeforeRootFeatureConstruction() {
+        let isolation = FixtureIsolationBoundary()
+        var constructionCount = 0
+        let arguments = [
+            "-FixtureAccount",
+            "-FixtureLessonPronunciationReplay",
+            "-FixtureLessonPronunciationUnavailable",
+            "-FixtureLessonPronunciationFailureOnce"
+        ]
+
+        #expect(
+            throws: FixtureAudioVerificationSelectionError.conflictingSelectors([
+                "-FixtureLessonPronunciationFailureOnce",
+                "-FixtureLessonPronunciationUnavailable"
+            ])
+        ) {
+            try FixtureAudioVerificationRootPreparation.resolveAndConstruct(
+                arguments: arguments,
+                isolation: isolation
+            ) { _ in
+                constructionCount += 1
+            }
+        }
+
+        #expect(constructionCount == 0)
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+        #expect(isolation.snapshot().records.isEmpty)
+        #expect(
+            isolation.snapshot().events == [
+                FixtureIsolationEvent(
+                    kind: .fixtureSelectorRejected,
+                    resource: "audio-selector-conflict:-FixtureLessonPronunciationFailureOnce,"
+                        + "-FixtureLessonPronunciationUnavailable"
+                )
+            ]
+        )
+    }
+
+    @Test("Fixture container always derives audio selection from validated launch arguments")
+    func fixtureContainerCannotOverrideInvalidAudioSelection() {
+        #expect(
+            throws: FixtureAudioVerificationSelectionError.conflictingSelectors([
+                "-FixtureLessonPronunciationFailureOnce",
+                "-FixtureLessonPronunciationUnavailable"
+            ])
+        ) {
+            _ = try UITestDashboardFixture.makeValidatedContainer(
+                for: .activeMidLevel,
+                fixtureScenario: .activeMidLevel,
+                arguments: [
+                    "-FixtureAccount",
+                    "-FixtureLessonPronunciationReplay",
+                    "-FixtureLessonPronunciationUnavailable",
+                    "-FixtureLessonPronunciationFailureOnce"
+                ],
+                audioAssetProvider: FailingFixtureAudioAssetProvider()
+            )
+        }
+    }
+
+    @Test("Lesson replay presentation preserves selected verification scenario only at launch")
+    func lessonReplayPresentationProjectsVerificationScenario() {
+        let request = LessonContentReplayRequest(
+            orderedSubjectIDs: [102],
+            subjects: [],
+            restoredSubjectID: 102
+        )
+        for scenario in [
+            LessonPronunciationVerificationScenario.unavailableUntilRetry,
+            .playbackFailureUntilRetry
+        ] {
+            #expect(
+                RootLessonPronunciationPresentationPolicy.scenario(
+                    for: request,
+                    selectedScenario: scenario
+                ) == scenario
+            )
+            #expect(
+                RootLessonPronunciationPresentationPolicy.scenario(
+                    for: nil,
+                    selectedScenario: scenario
+                ) == .live
+            )
+        }
+    }
+
+    @Test("Lesson pronunciation verification projection preserves an empty isolation ledger")
+    func lessonPronunciationVerificationProjectionIsHermetic() {
+        let cases: [(flag: String, scenario: LessonPronunciationVerificationScenario)] = [
+            ("-FixtureLessonPronunciationUnavailable", .unavailableUntilRetry),
+            ("-FixtureLessonPronunciationFailureOnce", .playbackFailureUntilRetry)
+        ]
+        for testCase in cases {
+            let runID = "lesson-pronunciation-projection-\(UUID().uuidString)"
+            defer { removeFixtureStores(runID: runID) }
+            let runtime = RootAppRuntime.fixture(
+                scenario: .activeMidLevel,
+                arguments: [
+                    "-FixtureAccount",
+                    "-FixtureAccountAuthenticated",
+                    "-FixtureLessonPronunciationReplay",
+                    testCase.flag
+                ],
+                environment: ["WANIKANI_UI_TEST_RUN_ID": runID]
+            )
+
+            #expect(
+                runtime.initialLessonPronunciationVerificationScenario == testCase.scenario
+            )
+            #expect(runtime.initialLessonContentReplayRequest?.restoredSubjectID == 102)
+            #expect(runtime.fixtureIsolation?.snapshot().records.isEmpty == true)
+            #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+        }
+    }
+
+    @Test("Settings entitlement selector alone activates the hermetic root")
+    func settingsEntitlementSelectorCannotConstructProductionRoot() {
+        let runID = "wave43-settings-selector-root-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+
+        let runtime = RootAppRuntime.make(
+            arguments: ["-FixtureSettingsEntitlement", "free"],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                preconditionFailure(
+                    "A Settings fixture selector must never construct production dependencies."
+                )
+            }
+        )
+        let container = runtime.container as? UITestDashboardAppContainer
+        let settings = container?.makeSettingsHubViewModel()
+
+        #expect(runtime.isFixture)
+        #expect(container != nil)
+        #expect(settings?.usesFixtureIsolatedPersistence == true)
+        #expect(settings?.accessInformation?.state == .free)
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+    }
+
+    @Test("Cached continuation requires matching usable account data and presents only freshness")
+    func cachedContinuationPolicyGatesTheRootFailureAction() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let lastSync = now.addingTimeInterval(-5 * 60)
+        let subject = try #require(
+            UITestDashboardFixture.makeContainer(for: .activeMidLevel).browserSubjects.first
+        )
+        let inspection = CachedAccountInspection(
+            userIdentityHash: "user-a",
+            currentLevel: 12,
+            subjects: [subject],
+            assignmentCount: 1,
+            pendingMutationCount: 0
+        )
+        let manifest = CachedAccountManifest(
+            accountScope: "account-a",
+            userIdentityHash: "user-a",
+            successfulSyncAt: lastSync,
+            displaySnapshot: CachedAccountManifestDisplaySnapshot(
+                currentLevel: 12,
+                subjectCount: 1,
+                assignmentCount: 1,
+                subjects: [CachedSubjectDisplay(subject: subject)]
+            )
+        )
+        let eligible = CachedContinuationEvaluator().evaluate(
+            currentAccountScope: "account-a",
+            manifestData: try JSONEncoder().encode(manifest),
+            inspection: .success(inspection),
+            referenceDate: now
+        )
+        let mismatch = CachedContinuationEvaluator().evaluate(
+            currentAccountScope: "account-b",
+            manifestData: try JSONEncoder().encode(manifest),
+            inspection: .success(inspection),
+            referenceDate: now
+        )
+        let expired = CachedContinuationEvaluator().evaluate(
+            currentAccountScope: "account-a",
+            manifestData: try JSONEncoder().encode(manifest),
+            inspection: .success(inspection),
+            referenceDate: now.addingTimeInterval(CachedContinuationEvaluator.staleInterval + 1)
+        )
+        let partialManifest = CachedAccountManifest(
+            accountScope: manifest.accountScope,
+            userIdentityHash: manifest.userIdentityHash,
+            successfulSyncAt: manifest.successfulSyncAt,
+            displaySnapshot: CachedAccountManifestDisplaySnapshot(
+                currentLevel: 12,
+                subjectCount: 2,
+                assignmentCount: 1,
+                subjects: [CachedSubjectDisplay(subject: subject)]
+            )
+        )
+        let unusable = CachedContinuationEvaluator().evaluate(
+            currentAccountScope: "account-a",
+            manifestData: try JSONEncoder().encode(partialManifest),
+            inspection: .success(inspection),
+            referenceDate: now
+        )
+
+        #expect(eligible.isEligible)
+        #expect(eligible.state == .fresh)
+        #expect(eligible.snapshot?.currentLevel == 12)
+        #expect(mismatch.isEligible == false)
+        #expect(mismatch.state == .wrongAccount)
+        #expect(unusable.isEligible == false)
+        #expect(unusable.state == .partial)
+        #expect(eligible.presentation(referenceDate: now).freshness == "Last synced 5 minutes ago.")
+        #expect(eligible.presentation(referenceDate: now).details.contains("account-a") == false)
+
+        let premium = Subscription(
+            active: true,
+            type: .recurring,
+            maxLevelGranted: 60
+        )
+        #expect(
+            SettingsEntitlementAuthority.resolve(
+                hasActiveAccountScope: true,
+                subscription: premium,
+                cachedContinuationPolicy: eligible
+            ) == .current(WaniKaniEntitlementSnapshot(subscription: premium))
+        )
+        #expect(
+            SettingsEntitlementAuthority.resolve(
+                hasActiveAccountScope: true,
+                subscription: premium,
+                cachedContinuationPolicy: expired
+            ) == .stale
+        )
+        #expect(
+            SettingsEntitlementAuthority.resolve(
+                hasActiveAccountScope: true,
+                subscription: premium,
+                cachedContinuationPolicy: mismatch
+            ) == .unavailable
+        )
+        #expect(
+            SettingsEntitlementAuthority.resolve(
+                hasActiveAccountScope: false,
+                subscription: premium,
+                cachedContinuationPolicy: eligible
+            ) == nil
+        )
+
+        let status = RootBootstrapStatus()
+        _ = status.recordFailure(NetworkError.noConnection)
+        #expect(status.recordCachedContinuation(policy: mismatch) == false)
+        #expect(status.continuedWithCachedData == false)
+        #expect(status.recordCachedContinuation(policy: eligible))
+        #expect(status.continuedWithCachedData)
+    }
+
+    @Test("Fixture cached continuation exposes eligible, unusable, and account-mismatch roots")
+    func fixtureCachedContinuationStatesRemainHermetic() {
+        let expectations = [
+            CachedStateExpectation(argument: "fresh", state: .fresh, isEligible: true),
+            CachedStateExpectation(argument: "stale", state: .stale, isEligible: true),
+            CachedStateExpectation(
+                argument: "missing",
+                state: .missingManifest,
+                isEligible: false
+            ),
+            CachedStateExpectation(
+                argument: "missingTime",
+                state: .missingSyncTime,
+                isEligible: false
+            ),
+            CachedStateExpectation(
+                argument: "wrongAccount",
+                state: .wrongAccount,
+                isEligible: false
+            ),
+            CachedStateExpectation(argument: "partial", state: .partial, isEligible: false),
+            CachedStateExpectation(argument: "corrupt", state: .corrupt, isEligible: false),
+            CachedStateExpectation(
+                argument: "pendingMutation",
+                state: .pendingMutation,
+                isEligible: false
+            ),
+            CachedStateExpectation(
+                argument: "unreadable",
+                state: .unreadable,
+                isEligible: false
+            )
+        ]
+        for expectation in expectations {
+            verifyCachedContinuation(
+                arguments: ["-FixtureCachedManifestState", expectation.argument],
+                expectedState: expectation.state,
+                isEligible: expectation.isEligible
+            )
+        }
+    }
+
+    @Test("Production manifest recording runs only after a full successful sync")
+    func productionBootstrapRecordsOnlySuccessfulSync() async throws {
+        var recordedScopes: [String] = []
+        var recordedFailures: [(String, RootBootstrapFailure)] = []
+        let successful = ProductionRootAppBootstrapper(
+            performSync: { progress in progress(.completed) },
+            recordSuccessfulSync: { recordedScopes.append($0) },
+            recordFailedSync: { recordedFailures.append(($0, $1)) }
+        )
+        try await successful.bootstrap(apiToken: "fixture-secret") { _ in }
+        #expect(recordedScopes.count == 1)
+        #expect(recordedScopes.first != "fixture-secret")
+        #expect(recordedFailures.isEmpty)
+
+        let failed = ProductionRootAppBootstrapper(
+            performSync: { _ in throw NetworkError.noConnection },
+            recordSuccessfulSync: { recordedScopes.append($0) },
+            recordFailedSync: { recordedFailures.append(($0, $1)) }
+        )
+        do {
+            try await failed.bootstrap(apiToken: "another-secret") { _ in }
+            Issue.record("A failed sync must not record a cache manifest.")
+        } catch NetworkError.noConnection {
+            #expect(recordedScopes.count == 1)
+            #expect(recordedFailures.count == 1)
+            #expect(recordedFailures.first?.0 != "another-secret")
+            #expect(recordedFailures.first?.1.kind == .offline)
+        } catch {
+            Issue.record("Unexpected bootstrap error: \(error)")
+        }
+    }
+
+    @Test("A failed partial sync cannot mix live records into the verified display snapshot")
+    func failedSyncKeepsTheLastImmutableDisplaySnapshot() async throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let subjects = UITestDashboardFixture.makeContainer(for: .activeMidLevel).browserSubjects
+        let verifiedSubject = try #require(subjects.first)
+        let partiallyWrittenSubject = try #require(subjects.dropFirst().first)
+        let manifest = CachedAccountManifest(
+            accountScope: "account-a",
+            userIdentityHash: "user-a",
+            successfulSyncAt: now.addingTimeInterval(-300),
+            displaySnapshot: CachedAccountManifestDisplaySnapshot(
+                currentLevel: 12,
+                subjectCount: 1,
+                assignmentCount: 1,
+                subjects: [CachedSubjectDisplay(subject: verifiedSubject)]
+            )
+        )
+        var manifestData = try JSONEncoder().encode(manifest)
+        var liveInspection = CachedAccountInspection(
+            userIdentityHash: "user-a",
+            currentLevel: 12,
+            subjects: [verifiedSubject],
+            assignmentCount: 1,
+            pendingMutationCount: 0
+        )
+        let failedBootstrap = ProductionRootAppBootstrapper(
+            performSync: { _ in
+                liveInspection = CachedAccountInspection(
+                    userIdentityHash: "user-a",
+                    currentLevel: 12,
+                    subjects: [partiallyWrittenSubject],
+                    assignmentCount: 1,
+                    pendingMutationCount: 0
+                )
+                throw NetworkError.serverError(statusCode: 503)
+            },
+            recordSuccessfulSync: { _ in
+                manifestData = Data("mixed-snapshot-must-not-be-written".utf8)
+            }
+        )
+
+        do {
+            try await failedBootstrap.bootstrap(apiToken: "fixture-secret") { _ in }
+            Issue.record("The partial sync must fail before recording a new manifest.")
+        } catch NetworkError.serverError(let statusCode) {
+            #expect(statusCode == 503)
+        } catch {
+            Issue.record("Unexpected partial-sync error: \(error)")
+        }
+
+        let policy = CachedContinuationEvaluator().evaluate(
+            currentAccountScope: "account-a",
+            manifestData: manifestData,
+            inspection: .success(liveInspection),
+            referenceDate: now
+        )
+        #expect(policy.isEligible)
+        #expect(policy.snapshot?.subjects.first?.id == verifiedSubject.id)
+        #expect(policy.snapshot?.subjects.first?.id != partiallyWrittenSubject.id)
+    }
+
+    @Test("Root sign-out recovery preserves the session and only persists an opaque intent")
+    func rootSignOutRecoveryRetriesOrCancelsWithoutCredentialPersistence() throws {
+        let runID = "wave38-signout-recovery-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .activeMidLevel) + [
+                "-FixtureAuthenticationLogoutFailureOnce", "credentialDelete"
+            ],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID]
+        )
+        let recovery = RootSignOutRecoveryController(
+            authentication: runtime.authentication,
+            pendingIntentStore: runtime.pendingAuthenticationIntentStore
+        )
+
+        #expect(recovery.requestSignOut() == false)
+        #expect(runtime.authentication.isAuthenticated)
+        #expect(recovery.presentation?.message.contains("token") == false)
+        let persisted = try #require(runtime.pendingAuthenticationIntentStore.load())
+        #expect(persisted.operation == .signOut)
+        #expect(persisted.id.uuidString.contains("fixture") == false)
+
+        let relaunchedRuntime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .activeMidLevel) + [
+                "-FixtureAuthenticationLogoutFailureOnce", "credentialDelete"
+            ],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID]
+        )
+        let relaunchedRecovery = RootSignOutRecoveryController(
+            authentication: relaunchedRuntime.authentication,
+            pendingIntentStore: relaunchedRuntime.pendingAuthenticationIntentStore
+        )
+        #expect(relaunchedRecovery.presentation != nil)
+        #expect(relaunchedRecovery.retry() == true)
+        #expect(relaunchedRuntime.authentication.isAuthenticated == false)
+        #expect(relaunchedRuntime.pendingAuthenticationIntentStore.load() == nil)
+
+        let cancelRunID = "wave38-signout-cancel-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: cancelRunID) }
+        let cancelRuntime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .activeMidLevel) + [
+                "-FixtureAuthenticationLogoutFailureOnce", "accountClear"
+            ],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": cancelRunID]
+        )
+        let cancelled = RootSignOutRecoveryController(
+            authentication: cancelRuntime.authentication,
+            pendingIntentStore: cancelRuntime.pendingAuthenticationIntentStore
+        )
+        #expect(cancelled.requestSignOut() == false)
+        cancelled.cancel()
+        #expect(cancelRuntime.authentication.isAuthenticated)
+        #expect(cancelled.presentation == nil)
+        #expect(cancelRuntime.pendingAuthenticationIntentStore.load() == nil)
+    }
+
+    @Test("Repeated sign-out failure survives SwiftUI alert dismissal callbacks")
+    func repeatedRootSignOutFailureRetainsPresentationAndIntent() {
+        let performer = RepeatedFailureRootSignOutPerformer(failuresRemaining: 2)
+        let store = InMemoryPendingAuthenticationIntentStore()
+        let recovery = RootSignOutRecoveryController(
+            authentication: performer,
+            pendingIntentStore: store
+        )
+
+        #expect(recovery.requestSignOut() == false)
+        recovery.updateAlertVisibility(false)
+        #expect(recovery.presentation != nil)
+        #expect(store.load()?.operation == .signOut)
+
+        #expect(recovery.retry() == false)
+        recovery.updateAlertVisibility(false)
+        #expect(recovery.presentation != nil)
+        #expect(store.load()?.operation == .signOut)
+
+        recovery.cancel()
+        #expect(recovery.presentation == nil)
+        #expect(store.load() == nil)
+    }
+
+    @Test("Production sign-out intent storage survives reconstruction and clears signed-out state")
+    func productionPendingSignOutIntentIsPersistentOpaqueAndSelfClearing() throws {
+        let suiteName = "wave38-production-signout-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        let first = RootAppRuntime.makeProductionPendingAuthenticationIntentStore(
+            defaults: defaults
+        )
+        first.save(OpaquePendingAuthenticationIntent(id: UUID(), operation: .signOut))
+
+        let reconstructed = RootAppRuntime.makeProductionPendingAuthenticationIntentStore(
+            defaults: defaults
+        )
+        #expect(reconstructed.load()?.operation == .signOut)
+
+        let signedOut = RepeatedFailureRootSignOutPerformer(failuresRemaining: 0)
+        signedOut.isAuthenticated = false
+        let recovery = RootSignOutRecoveryController(
+            authentication: signedOut,
+            pendingIntentStore: reconstructed
+        )
+        #expect(recovery.presentation == nil)
+        #expect(reconstructed.load() == nil)
+    }
+
+    @Test("Extra Study read script emits exact local failures and deterministic recovery")
+    func extraStudyReadFailureScriptIsTypedCountedAndRepeatable() {
+        var offline = FixtureExtraStudyReadFailureScript(arguments: [
+            "-FixtureExtraStudyReadFailure", "offline"
+        ])
+        #expect(offline.nextFailure() == .noConnection)
+        #expect(offline.nextFailure() == nil)
+
+        var repeatedServer = FixtureExtraStudyReadFailureScript(arguments: [
+            "-FixtureExtraStudyReadFailure", "serverError",
+            "-FixtureExtraStudyReadFailureCount", "2"
+        ])
+        #expect(repeatedServer.nextFailure() == .serverError(statusCode: 503))
+        #expect(repeatedServer.nextFailure() == .serverError(statusCode: 503))
+        #expect(repeatedServer.nextFailure() == nil)
+
+        var rateLimited = FixtureExtraStudyReadFailureScript(arguments: [
+            "-FixtureExtraStudyReadFailure", "rateLimited",
+            "-FixtureExtraStudyReadFailureCount", "always",
+            "-FixtureExtraStudyReadRetryAfter", "1"
+        ])
+        #expect(rateLimited.nextFailure() == .rateLimited(retryAfter: 1))
+        #expect(rateLimited.nextFailure() == .rateLimited(retryAfter: 1))
+
+        var persistenceUnavailable = FixtureExtraStudyReadFailureScript(arguments: [
+            "-FixtureExtraStudyReadFailure", "persistenceUnavailable"
+        ])
+        #expect(persistenceUnavailable.nextFailure() == .persistenceUnavailable)
+        #expect(persistenceUnavailable.nextFailure() == nil)
+
+        var legacyAlias = FixtureExtraStudyReadFailureScript(arguments: [
+            "-FixtureExtraStudyReadOfflineOnce"
+        ])
+        #expect(legacyAlias.nextFailure() == .noConnection)
+        #expect(legacyAlias.nextFailure() == nil)
+    }
+
+    @Test("Extra Study fixture Retry uses the same advancing deadline clock as its button")
+    func extraStudyRateLimitFixtureWhenDeadlineExpiresRetriesThroughAdvancingClock() async throws {
+        let runID = "wave118-extra-rate-clock-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let container = makeFixtureContainer(
+            runID: runID,
+            extraArguments: [
+                "-FixtureExtraStudyReadFailure", "rateLimited",
+                "-FixtureExtraStudyReadRetryAfter", "1"
+            ]
+        )
+        let sut = container.makeExtraStudyViewModel()
+
+        await sut.load()
+        guard case .failed = sut.state else {
+            Issue.record("Expected the first fixture read to be rate limited.")
+            return
+        }
+        #expect(sut.canRetryLoad == false)
+
+        try await Task.sleep(for: .milliseconds(1_100))
+        #expect(sut.canRetryLoad == true)
+        await sut.retryLoad()
+
+        #expect(sut.state == .loaded)
+        #expect(sut.loadFailure == nil)
+        #expect(sut.retryNotBefore == nil)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Manual fixture release completes held Settings and Extra Study reads locally")
+    func manualFixtureLoadingControlReleasesInProcessWithoutTransport() async throws {
+        let runID = "wave38-manual-release-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .activeMidLevel) + [
+                "-FixtureSettingsLoadHold",
+                "-FixtureExtraStudyReadHold",
+                "-FixtureManualLoadingControl"
+            ],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID]
+        )
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        let settings = container.makeSettingsHubViewModel()
+        let extraStudy = container.makeExtraStudyViewModel()
+        let settingsTask = Task { await settings.load() }
+        let extraStudyTask = Task { await extraStudy.load(now: UITestDashboardFixture.now) }
+        let settingsGate = try #require(container.settingsLoadGate)
+        let extraStudyGate = try #require(container.extraStudyReadGate)
+        await settingsGate.waitUntilHeld()
+        await extraStudyGate.waitUntilHeld()
+
+        let control = try #require(runtime.fixtureManualLoadingController)
+        await control.releaseHeldLoads()
+        await settingsTask.value
+        await extraStudyTask.value
+
+        #expect(settings.isLoaded)
+        #expect(extraStudy.state == .loaded)
+        #expect(control.didRelease)
+        #expect(container.isolation.snapshot().records.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("New-user and empty-account Progress projections contain no synthetic activity")
+    func progressEmptyStatesDoNotInventSubjectsOrReviews() async throws {
+        for scenario in [FixtureAccountScenario.newUser, .emptyQueues] {
+            let runID = "wave38-progress-empty-\(scenario.rawValue)-\(UUID().uuidString)"
+            defer { removeFixtureStores(runID: runID) }
+            let container = makeFixtureContainer(scenario: scenario, runID: runID)
+            let progress = container.makeProgressOverviewViewModel()
+
+            await progress.load()
+
+            let snapshot = try #require(progress.snapshot)
+            #expect(progress.state == .loaded)
+            #expect(snapshot.subjects.isEmpty)
+            #expect(snapshot.assignments.isEmpty)
+            #expect(snapshot.activityByDay.isEmpty)
+            #expect(snapshot.daysStudied == 0)
+            #expect(snapshot.criticalItems.isEmpty)
+            #expect(snapshot.recentlyUnlocked.isEmpty)
+            #expect(snapshot.recentlyBurned.isEmpty)
+            #expect(container.isolation.snapshot().records.isEmpty)
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
+    @Test("Extra Study read scripts hold, fail once, retry, and preserve a local session")
+    func extraStudyReadScriptsAreHermeticAndSessionSafe() async throws {
+        let heldRunID = "wave38-extra-held-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: heldRunID) }
+        let heldContainer = makeFixtureContainer(
+            runID: heldRunID,
+            extraArguments: ["-FixtureExtraStudyReadHold"]
+        )
+        let held = heldContainer.makeExtraStudyViewModel()
+        let heldTask = Task { await held.load(now: UITestDashboardFixture.now) }
+        let heldGate = try #require(heldContainer.extraStudyReadGate)
+        await heldGate.waitUntilHeld()
+        #expect(held.state == .loading)
+        await heldGate.release()
+        await heldTask.value
+        #expect(held.state == .loaded)
+        #expect(heldContainer.isolation.snapshot().externalRequests.isEmpty)
+
+        let failureFlags = [
+            "-FixtureExtraStudyReadOfflineOnce",
+            "-FixtureExtraStudyReadServerErrorOnce"
+        ]
+        for flag in failureFlags {
+            let runID = "wave38-extra-failure-\(UUID().uuidString)"
+            defer { removeFixtureStores(runID: runID) }
+            let seed = makeFixtureContainer(runID: runID).makeExtraStudyViewModel()
+            await seed.load(now: UITestDashboardFixture.now)
+            seed.start(mode: .recentMistakes)
+            seed.userAnswer = "fixture draft"
+            seed.requestEndSession()
+            seed.keepAndExitSession()
+
+            let container = makeFixtureContainer(
+                runID: runID,
+                extraArguments: [flag]
+            )
+            let restored = container.makeExtraStudyViewModel()
+            await restored.load(now: UITestDashboardFixture.now)
+            guard case .failed = restored.state else {
+                Issue.record("Expected the fixture Extra Study read to fail once for \(flag).")
+                continue
+            }
+            #expect(restored.isStudying)
+            #expect(restored.userAnswer == "fixture draft")
+
+            await restored.load(now: UITestDashboardFixture.now)
+            #expect(restored.state == .loaded)
+            #expect(restored.isStudying)
+            #expect(restored.userAnswer == "fixture draft")
+            #expect(container.isolation.snapshot().records.isEmpty)
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
+    @Test("Storage-specific Extra Study failure preserves session and fails Today closed")
+    func extraStudyPersistenceUnavailableFixtureIsHermeticSessionSafeAndNotNetworkTyped() async throws {
+        let runID = "wave96-extra-storage-failure-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let seed = makeFixtureContainer(runID: runID).makeExtraStudyViewModel()
+        await seed.load(now: UITestDashboardFixture.now)
+        seed.start(mode: .recentMistakes)
+        seed.userAnswer = "fixture draft"
+        seed.requestEndSession()
+        seed.keepAndExitSession()
+
+        let container = makeFixtureContainer(
+            runID: runID,
+            extraArguments: [
+                "-FixtureExtraStudyReadFailure", "persistenceUnavailable",
+                "-FixtureExtraStudyReadFailureCount", "always"
+            ]
+        )
+        let restored = container.makeExtraStudyViewModel()
+        await restored.load(now: UITestDashboardFixture.now)
+
+        #expect(
+            restored.state
+                == .failed("Extra Study history is unavailable on this device. Try again.")
+        )
+        #expect(
+            restored.loadFailure
+                == .other(message: "Extra Study history is unavailable on this device. Try again.")
+        )
+        #expect(restored.isStudying)
+        #expect(restored.userAnswer == "fixture draft")
+
+        let dashboard = container.makeDashboardViewModel()
+        await dashboard.load()
+        #expect(
+            dashboard.extraStudyState
+                == .failed("Extra Study history is unavailable on this device. Try again.")
+        )
+        #expect(dashboard.recentMistakesCard == nil)
+        #expect(container.isolation.snapshot().records.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Settings fixture load can be held, released, and cancelled without exposing defaults")
+    func settingsLoadHoldReleaseIsCancellableAndHermetic() async throws {
+        let releaseRunID = "wave38-settings-release-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: releaseRunID) }
+        let releasedContainer = makeFixtureContainer(
+            runID: releaseRunID,
+            extraArguments: ["-FixtureSettingsLoadHold"]
+        )
+        let released = releasedContainer.makeSettingsHubViewModel()
+        let releaseTask = Task { await released.load() }
+        let releaseGate = try #require(releasedContainer.settingsLoadGate)
+        await releaseGate.waitUntilHeld()
+        #expect(released.loadState == .loading)
+        #expect(released.isLoaded == false)
+        await releaseGate.release()
+        await releaseTask.value
+        #expect(released.loadState == .loaded)
+        #expect(released.isLoaded)
+        #expect(releasedContainer.isolation.snapshot().externalRequests.isEmpty)
+
+        let cancelRunID = "wave38-settings-cancel-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: cancelRunID) }
+        let cancelledContainer = makeFixtureContainer(
+            runID: cancelRunID,
+            extraArguments: ["-FixtureSettingsLoadHold"]
+        )
+        let cancelled = cancelledContainer.makeSettingsHubViewModel()
+        let cancelTask = Task { await cancelled.load() }
+        let cancelGate = try #require(cancelledContainer.settingsLoadGate)
+        await cancelGate.waitUntilHeld()
+        cancelTask.cancel()
+        await cancelTask.value
+        #expect(cancelled.isLoaded == false)
+        #expect(cancelled.loadState != .loaded)
+        #expect(cancelledContainer.isolation.snapshot().records.isEmpty)
+        #expect(cancelledContainer.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Settings fixture load failures are local, classified, and retryable")
+    func settingsFixtureLoadFailuresRemainHermetic() async throws {
+        let cases: [(argument: String, failure: SettingsPersistenceFailure)] = [
+            ("-FixtureSettingsLoadOfflineOnce", .offline),
+            ("-FixtureSettingsLoadServerErrorOnce", .server),
+            ("-FixtureSettingsLoadRateLimitedOnce", .rateLimited)
+        ]
+
+        for testCase in cases {
+            let runID = "wave36-settings-load-\(UUID().uuidString)"
+            defer { removeFixtureStores(runID: runID) }
+            let container = makeFixtureContainer(
+                runID: runID,
+                extraArguments: [testCase.argument]
+            )
+            let settings = container.makeSettingsHubViewModel()
+
+            #expect(settings.usesFixtureIsolatedPersistence)
+            await settings.load()
+            #expect(settings.loadState == .failed(testCase.failure))
+            #expect(settings.isLoaded == false)
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+
+            await settings.retryLoad()
+            #expect(settings.loadState == .loaded)
+            #expect(settings.isLoaded)
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
+    @Test("Settings fixture failed replacement preserves durable state until retry")
+    func settingsFixtureFailedSaveIsAtomicAndHermetic() async throws {
+        let runID = "wave36-settings-save-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let container = makeFixtureContainer(
+            runID: runID,
+            extraArguments: ["-FixtureSettingsSaveStorageFailureOnce"]
+        )
+        let settings = container.makeSettingsHubViewModel()
+
+        #expect(settings.usesFixtureIsolatedPersistence)
+        await settings.load()
+        await settings.setLessonBatchSize(9)
+        #expect(settings.saveFailure == .storageUnavailable)
+        #expect(settings.lessonBatchSize == 9)
+
+        let beforeRetry = makeFixtureContainer(runID: runID).makeSettingsHubViewModel()
+        await beforeRetry.load()
+        #expect(beforeRetry.lessonBatchSize == 5)
+
+        await settings.retryFailedSave()
+        #expect(settings.saveState == .idle)
+        let afterRetry = makeFixtureContainer(runID: runID).makeSettingsHubViewModel()
+        await afterRetry.load()
+        #expect(afterRetry.lessonBatchSize == 9)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Extra Study audio failure is local, retryable, and deny-all isolated")
+    func extraStudyAudioFailureFixtureFailsOnceThenRecovers() async throws {
+        let runID = "wave36-extra-audio-failure-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let container = makeFixtureContainer(
+            runID: runID,
+            extraArguments: [
+                "-UITesting",
+                "-UITestingInitialExtraStudy",
+                "-FixtureExtraStudyAudioFailureOnce"
+            ]
+        )
+        let audio = container.makeAudioPlaybackService()
+        let localAudioURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wave36-extra-study-audio.wav")
+
+        audio.play(url: localAudioURL, owner: .lessons)
+        await Task.yield()
+
+        #expect(audio.isPlaying)
+        #expect(audio.currentOwner == .lessons)
+        #expect(audio.playbackErrorMessage == nil)
+        audio.stop(owner: .lessons)
+
+        audio.play(url: localAudioURL, owner: .extraStudy)
+        await Task.yield()
+
+        #expect(audio.isPlaying == false)
+        #expect(audio.playbackErrorOwner == .extraStudy)
+        #expect(audio.playbackErrorURL == localAudioURL)
+
+        audio.play(url: localAudioURL, owner: .extraStudy)
+        await Task.yield()
+
+        #expect(audio.isPlaying)
+        #expect(audio.currentOwner == .extraStudy)
+        #expect(audio.currentURL == localAudioURL)
+        #expect(audio.playbackErrorMessage == nil)
+        let isolationSnapshot = container.isolation.snapshot()
+        #expect(isolationSnapshot.externalRequests.isEmpty)
+        #expect(
+            isolationSnapshot.events.contains(
+                FixtureIsolationEvent(
+                    kind: .audioPlaybackFailed,
+                    resource: localAudioURL.lastPathComponent
+                )
+            )
+        )
+        #expect(
+            isolationSnapshot.events.filter { $0.kind == .audioPlaybackFailed }.count == 1
+        )
+        audio.stop(owner: .extraStudy)
+    }
+
+    @Test(
+        "Every Extra Study mode remains read-only through retry, relaunch, and completion",
+        arguments: ExtraStudyMode.allCases
+    )
+    func everyExtraStudyModeCompletesWithoutSRSMutation(
+        mode: ExtraStudyMode
+    ) async throws {
+        let scenario: FixtureAccountScenario = mode == .burnedItems
+            ? .burnedSubjects
+            : .activeMidLevel
+        let runID = "wave36-extra-read-only-\(mode.rawValue)-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let arguments = ["-FixtureExtraStudyMultiSubject"]
+        let initialContainer = makeFixtureContainer(
+            scenario: scenario,
+            runID: runID,
+            extraArguments: arguments
+        )
+        let initialSession = initialContainer.makeExtraStudyViewModel()
+
+        await initialSession.load(now: UITestDashboardFixture.now)
+        #expect(initialSession.state == .loaded)
+        #expect(initialSession.count(for: mode) > 0)
+        initialSession.start(mode: mode)
+        #expect(initialSession.isStudying)
+
+        initialSession.userAnswer = "definitely not a fixture answer"
+        initialSession.submitAnswer()
+        guard case .incorrect = initialSession.feedback else {
+            Issue.record("The deliberate wrong answer must enter retry feedback.")
+            return
+        }
+        initialSession.requestEndSession()
+        initialSession.keepAndExitSession()
+        #expect(initialSession.isSessionPresented == false)
+        #expect(initialContainer.isolation.snapshot().records.isEmpty)
+        #expect(initialContainer.isolation.snapshot().externalRequests.isEmpty)
+
+        // Reconstructing the rooted fixture proves the session uses only its
+        // run-scoped local store. makeFixtureContainer fails loudly if production
+        // runtime construction is attempted.
+        let relaunchedContainer = makeFixtureContainer(
+            scenario: scenario,
+            runID: runID,
+            extraArguments: arguments
+        )
+        let relaunchedSession = relaunchedContainer.makeExtraStudyViewModel()
+        await relaunchedSession.load(now: UITestDashboardFixture.now)
+        #expect(relaunchedSession.isStudying)
+        guard case .incorrect = relaunchedSession.feedback else {
+            Issue.record("The retry state must survive a fixture relaunch.")
+            return
+        }
+        relaunchedSession.continueAfterFeedback()
+
+        try completeExtraStudyQueue(relaunchedSession)
+
+        #expect(relaunchedSession.completedMode == mode)
+        #expect(relaunchedSession.completedSubjectCount == relaunchedSession.totalSubjectCount)
+        let isolationSnapshot = relaunchedContainer.isolation.snapshot()
+        #expect(isolationSnapshot.records.isEmpty)
+        #expect(isolationSnapshot.externalRequests.isEmpty)
+    }
+
+    @Test("Auxiliary review meanings are reachable through the root fixture argument")
+    func auxiliaryMeaningArgumentExercisesGradedBlacklistAndAcceptedSynonym() async throws {
+        let runID = "wave23-review-auxiliary-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let container = makeFixtureContainer(
+            scenario: .reviews,
+            runID: runID,
+            extraArguments: ["-FixtureReviewAuxiliaryMeanings"]
+        )
+        let viewModel = container.makeReviewsViewModel()
+
+        await viewModel.load()
+
+        let prompt = try #require(viewModel.prompt)
+        #expect(prompt.questionType == .meaning)
+        #expect(
+            container.reviewFixture?.subject.auxiliaryMeanings == [
+                AuxiliaryMeaning(meaning: "Chamber", type: "whitelist"),
+                AuxiliaryMeaning(meaning: "Space", type: "blacklist")
+            ]
+        )
+        let material = try await container.makeFixtureReviewSessionRepository()
+            .fetchStudyMaterial(subjectID: 301)
+        #expect(material?.meaningSynonyms == ["Den"])
+
+        viewModel.userAnswer = "Space"
+        await viewModel.submitCurrentAnswer()
+        #expect(viewModel.phase == .feedback)
+        #expect(viewModel.lastAnswerCorrect == false)
+        #expect(viewModel.answerCorrection == nil)
+        #expect(viewModel.attemptHistory.count == 1)
+
+        await viewModel.undo()
+        #expect(viewModel.phase == .answering)
+        #expect(viewModel.attemptHistory.isEmpty)
+
+        viewModel.userAnswer = "Den"
+        await viewModel.submitCurrentAnswer()
+        #expect(viewModel.phase == .feedback)
+        #expect(viewModel.lastAnswerCorrect == true)
+        #expect(viewModel.answerCorrection == nil)
+        #expect(viewModel.attemptHistory.count == 1)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Community topic root flags fail or reconcile locally")
+    func communityTopicNegativeAndAmbiguousContractsRemainHermetic() async throws {
+        enum ExpectedFailure {
+            case corruptLedger
+            case offline
+            case rateLimited
+            case permissionDenied
+            case serverError
+            case ambiguousNotAccepted
+        }
+        let cases: [(flag: String, expected: ExpectedFailure)] = [
+            ("-FixtureCommunityTopicCreateCorruptLedger", .corruptLedger),
+            ("-FixtureCommunityTopicCreateOfflineOnce", .offline),
+            ("-FixtureCommunityTopicCreateRateLimitedOnce", .rateLimited),
+            ("-FixtureCommunityTopicCreatePermissionDeniedOnce", .permissionDenied),
+            ("-FixtureCommunityTopicCreateServerErrorOnce", .serverError),
+            (
+                "-FixtureCommunityTopicCreateResponseLostNotAcceptedOnce",
+                .ambiguousNotAccepted
+            )
+        ]
+
+        for testCase in cases {
+            let runID = "wave23-topic-\(UUID().uuidString)"
+            defer { removeFixtureStores(runID: runID) }
+            let container = makeFixtureContainer(
+                runID: runID,
+                extraArguments: [testCase.flag]
+            )
+            let topicCreation = container.makeCommunityViewModel().topicCreation
+            await prepareTopicCreation(topicCreation)
+            await topicCreation.submit()
+
+            let records = await container.communityTopicCreationRecorder
+                .recordedTopicMutations()
+            let requestCount = await container.communityTopicCreationRecorder
+                .topicCreationRequestCount()
+            switch testCase.expected {
+            case .corruptLedger:
+                #expect(topicCreation.state == .corruptLedger)
+                #expect(records.isEmpty)
+                #expect(requestCount == 0)
+            case .offline:
+                guard case .offline(let attempt) = topicCreation.state else {
+                    Issue.record("Expected offline topic state for \(testCase.flag).")
+                    continue
+                }
+                #expect(records.map(\.attempt) == [attempt])
+                #expect(requestCount == 1)
+            case .rateLimited:
+                guard case .rateLimited(let attempt, let retryAt) = topicCreation.state else {
+                    Issue.record("Expected rate-limited topic state for \(testCase.flag).")
+                    continue
+                }
+                #expect(retryAt > attempt.createdAt)
+                #expect(records.map(\.attempt) == [attempt])
+                #expect(requestCount == 1)
+            case .permissionDenied:
+                #expect(topicCreation.state == .permissionDenied)
+                #expect(records.count == 1)
+                #expect(requestCount == 1)
+            case .serverError:
+                guard case .serverError(let attempt, let statusCode) = topicCreation.state else {
+                    Issue.record("Expected server-error topic state for \(testCase.flag).")
+                    continue
+                }
+                #expect(statusCode == 503)
+                #expect(records.map(\.attempt) == [attempt])
+                #expect(requestCount == 1)
+            case .ambiguousNotAccepted:
+                guard case .ambiguous(let attempt) = topicCreation.state else {
+                    Issue.record("Expected ambiguous topic state for \(testCase.flag).")
+                    continue
+                }
+                #expect(records.map(\.attempt) == [attempt])
+                #expect(requestCount == 1)
+                await topicCreation.reconcile()
+                guard case .retryable(let reconciledAttempt, _) = topicCreation.state else {
+                    Issue.record("A locally proven absent topic must become retryable.")
+                    continue
+                }
+                #expect(reconciledAttempt == attempt)
+            }
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+
+        try await verifyAcceptedTopicResponseLossReconcilesWithoutRedispatch()
+    }
+
+    @Test("Every shared Community write family fails locally in boundary scenarios")
+    func communitySharedWriteBoundariesRemainHermetic() async throws {
+        let cases: [(
+            scenario: FixtureAccountScenario,
+            expectedError: DiscourseError,
+            failureCode: String
+        )] = [
+            (.communitySignedOut, .unauthorized, "unauthorized"),
+            (.communityOffline, .transport, "offline"),
+            (.communityServerError, .server(statusCode: 503), "server:503"),
+            (.communityRateLimited, .rateLimited(retryAfter: 3), "rateLimited:3"),
+            (.communityPermissionDenied, .permissionDenied, "permissionDenied")
+        ]
+
+        for testCase in cases {
+            let runID =
+                "wave83-community-write-boundary-\(testCase.scenario.rawValue)-\(UUID().uuidString)"
+            defer { removeFixtureStores(runID: runID) }
+            let container = makeFixtureContainer(
+                scenario: testCase.scenario,
+                runID: runID
+            )
+            let repository = try #require(
+                container.makeCommunityRepository()
+                    as? any CommunityMutationRepositoryProtocol
+            )
+
+            for probe in CommunityWriteProbe.allCases {
+                do {
+                    try await probe.execute(using: repository)
+                    Issue.record(
+                        "\(probe) unexpectedly crossed the \(testCase.scenario.rawValue) fixture boundary."
+                    )
+                } catch let error as DiscourseError {
+                    #expect(error == testCase.expectedError)
+                } catch {
+                    Issue.record("\(probe) returned an unexpected error: \(error)")
+                }
+            }
+
+            let snapshot = container.isolation.snapshot()
+            #expect(snapshot.externalRequests.isEmpty)
+            #expect(
+                snapshot.records.map(\.kind)
+                    == CommunityWriteProbe.allCases.map(\.mutationKind)
+            )
+            #expect(
+                snapshot.records.allSatisfy {
+                    $0.result == .failed(testCase.failureCode)
+                }
+            )
+        }
+    }
+
+    @Test("Community reply draft quarantine is root-launchable and survives reconstruction")
+    func communityReplyDraftQuarantineIsRootLaunchableAndHermetic() async throws {
+        let runID = "wave59-community-reply-draft-quarantine-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let arguments = ["-FixtureCommunityReplyDraftCorrupt"]
+        let first = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let firstViewModel = first.makeCommunityViewModel()
+
+        await firstViewModel.loadTopic(id: CommunityParityFixturePayloads.topicID)
+        let firstPost = try #require(firstViewModel.visiblePosts.first)
+        await firstViewModel.presentReplyComposer(replyingTo: firstPost)
+
+        #expect(firstViewModel.replyDraftRecoveryState == .quarantined)
+        #expect(firstViewModel.isReplyDraftRecoveryPresented)
+        #expect(!firstViewModel.isReplyComposerPresented)
+        let defaults = try #require(
+            UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)")
+        )
+        let quarantinedBytes = try #require(
+            defaults.data(forKey: AppContainer.fixtureCommunityReplyDraftKey)
+        )
+        let firstRecords = await first.communityMutationRecorder.recordedMutations()
+        #expect(firstRecords.isEmpty)
+        #expect(first.isolation.snapshot().externalRequests.isEmpty)
+
+        let reconstructed = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let reconstructedViewModel = reconstructed.makeCommunityViewModel()
+        await reconstructedViewModel.loadTopic(id: CommunityParityFixturePayloads.topicID)
+        let reconstructedPost = try #require(reconstructedViewModel.visiblePosts.first)
+        await reconstructedViewModel.presentReplyComposer(replyingTo: reconstructedPost)
+
+        #expect(reconstructedViewModel.replyDraftRecoveryState == .quarantined)
+        #expect(
+            defaults.data(forKey: AppContainer.fixtureCommunityReplyDraftKey) == quarantinedBytes
+        )
+        await reconstructedViewModel.resetQuarantinedReplyDrafts()
+        #expect(reconstructedViewModel.replyDraftRecoveryState == .available)
+        #expect(!reconstructedViewModel.isReplyDraftRecoveryPresented)
+        let reconstructedRecords = await reconstructed.communityMutationRecorder
+            .recordedMutations()
+        #expect(reconstructedRecords.isEmpty)
+        #expect(reconstructed.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Community frozen reply remains authoritative over corrupt ordinary draft storage")
+    func communityFrozenReplyPrecedesCorruptOrdinaryDraftStorage() async throws {
+        let runID = "wave59-community-frozen-reply-quarantine-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let arguments = ["-FixtureCommunityReplyDraftCorrupt"]
+        let container = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let defaults = try #require(
+            UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)")
+        )
+        let unreadableDraftBytes = try #require(
+            defaults.data(forKey: AppContainer.fixtureCommunityReplyDraftKey)
+        )
+        let frozenAttempt = CommunityMutationAttempt(
+            id: "fixture-frozen-reply",
+            payload: .reply(
+                topicID: CommunityParityFixturePayloads.topicID,
+                postNumber: 1,
+                raw: "Restore this exact frozen reply."
+            ),
+            createdAt: UITestDashboardFixture.now
+        )
+        let pendingStore = UserDefaultsCommunityPendingMutationStore(
+            defaults: defaults,
+            key: AppContainer.fixtureCommunityPendingMutationKey
+        )
+        let saveResult = await pendingStore.savePendingMutationRecord(
+            CommunityPendingMutationRecord(
+                attempt: frozenAttempt,
+                recovery: .requestNotSent
+            )
+        )
+        #expect(saveResult == .stored)
+
+        let viewModel = container.makeCommunityViewModel()
+        await viewModel.loadTopic(id: CommunityParityFixturePayloads.topicID)
+        let firstPost = try #require(viewModel.visiblePosts.first)
+        await viewModel.presentReplyComposer(replyingTo: firstPost)
+
+        #expect(viewModel.replyMutationState == .offline(frozenAttempt))
+        #expect(viewModel.replyDraft == "Restore this exact frozen reply.")
+        #expect(viewModel.replyDestinationPostNumber == 1)
+        #expect(viewModel.isReplyComposerPresented)
+        #expect(viewModel.replyDraftRecoveryState == .available)
+        #expect(
+            defaults.data(forKey: AppContainer.fixtureCommunityReplyDraftKey)
+                == unreadableDraftBytes
+        )
+        let records = await container.communityMutationRecorder.recordedMutations()
+        #expect(records.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Community pending mutation quarantine blocks every shared mutation family")
+    func communityPendingMutationQuarantineBlocksSharedMutationFamilies() async throws {
+        let runID = "wave59-community-pending-quarantine-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let arguments = ["-FixtureCommunityPendingMutationCorrupt"]
+        let first = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let firstViewModel = first.makeCommunityViewModel()
+
+        await firstViewModel.loadTopic(id: CommunityParityFixturePayloads.topicID)
+        let firstPost = try #require(firstViewModel.visiblePosts.first)
+        #expect(firstViewModel.pendingMutationPersistenceRecoveryState == .quarantined)
+        #expect(firstViewModel.isPendingMutationRecoveryPresented)
+
+        await firstViewModel.presentReplyComposer(replyingTo: firstPost)
+        firstViewModel.updateReplyDraft(
+            "This fixture payload must remain local.",
+            topicID: CommunityParityFixturePayloads.topicID
+        )
+        await firstViewModel.submitReply()
+        await firstViewModel.toggleLike(for: firstPost)
+        await firstViewModel.toggleBookmark(for: firstPost)
+
+        let firstRecords = await first.communityMutationRecorder.recordedMutations()
+        #expect(firstRecords.isEmpty)
+        let defaults = try #require(
+            UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)")
+        )
+        let quarantinedBytes = try #require(
+            defaults.data(forKey: AppContainer.fixtureCommunityPendingMutationKey)
+        )
+        #expect(first.isolation.snapshot().externalRequests.isEmpty)
+
+        let reconstructed = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let reconstructedViewModel = reconstructed.makeCommunityViewModel()
+        await reconstructedViewModel.loadTopic(id: CommunityParityFixturePayloads.topicID)
+
+        #expect(reconstructedViewModel.pendingMutationPersistenceRecoveryState == .quarantined)
+        #expect(
+            defaults.data(forKey: AppContainer.fixtureCommunityPendingMutationKey)
+                == quarantinedBytes
+        )
+        await reconstructedViewModel.resetQuarantinedPendingMutations()
+        #expect(reconstructedViewModel.pendingMutationPersistenceRecoveryState == .available)
+        #expect(!reconstructedViewModel.isPendingMutationRecoveryPresented)
+        let reconstructedRecords = await reconstructed.communityMutationRecorder
+            .recordedMutations()
+        #expect(reconstructedRecords.isEmpty)
+        #expect(reconstructed.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Community editing root flags fail or reconcile locally")
+    func communityEditingNegativeAndAmbiguousContractsRemainHermetic() async throws {
+        enum ExpectedFailure {
+            case corruptLedger
+            case offline
+            case rateLimited
+            case permissionDenied
+            case serverError
+            case ambiguousNotAccepted
+        }
+        let cases: [(flag: String, expected: ExpectedFailure)] = [
+            ("-FixtureCommunityEditCorruptLedger", .corruptLedger),
+            ("-FixtureCommunityEditOfflineOnce", .offline),
+            ("-FixtureCommunityEditRateLimitedOnce", .rateLimited),
+            ("-FixtureCommunityEditPermissionDeniedOnce", .permissionDenied),
+            ("-FixtureCommunityEditServerErrorOnce", .serverError),
+            ("-FixtureCommunityEditResponseLostNotAcceptedOnce", .ambiguousNotAccepted)
+        ]
+
+        for testCase in cases {
+            let runID = "wave23-edit-\(UUID().uuidString)"
+            defer { removeFixtureStores(runID: runID) }
+            let container = makeFixtureContainer(
+                runID: runID,
+                extraArguments: [testCase.flag]
+            )
+            let editing = container.makeCommunityViewModel().editing
+            await preparePostEditing(editing)
+            await editing.submit()
+
+            let records = await container.communityEditingRecorder.recordedEditingMutations()
+            let requestCount = await container.communityEditingRecorder.editingRequestCount()
+            switch testCase.expected {
+            case .corruptLedger:
+                #expect(editing.state == .corruptLedger)
+                #expect(records.isEmpty)
+                #expect(requestCount == 0)
+            case .offline:
+                guard case .offline(let attempt) = editing.state else {
+                    Issue.record("Expected offline editing state for \(testCase.flag).")
+                    continue
+                }
+                #expect(records.map(\.attempt) == [attempt])
+                #expect(requestCount == 1)
+            case .rateLimited:
+                guard case .rateLimited(let attempt, let retryAt) = editing.state else {
+                    Issue.record("Expected rate-limited editing state for \(testCase.flag).")
+                    continue
+                }
+                #expect(retryAt > attempt.createdAt)
+                #expect(records.map(\.attempt) == [attempt])
+                #expect(requestCount == 1)
+            case .permissionDenied:
+                #expect(editing.state == .permissionDenied)
+                #expect(records.count == 1)
+                #expect(requestCount == 1)
+            case .serverError:
+                guard case .serverError(let attempt, let statusCode) = editing.state else {
+                    Issue.record("Expected server-error editing state for \(testCase.flag).")
+                    continue
+                }
+                #expect(statusCode == 503)
+                #expect(records.map(\.attempt) == [attempt])
+                #expect(requestCount == 1)
+            case .ambiguousNotAccepted:
+                guard case .ambiguous(let attempt) = editing.state else {
+                    Issue.record("Expected ambiguous editing state for \(testCase.flag).")
+                    continue
+                }
+                #expect(records.map(\.attempt) == [attempt])
+                #expect(requestCount == 1)
+                await editing.reconcile()
+                guard case .retryable(let reconciledAttempt, _) = editing.state else {
+                    Issue.record("A locally proven absent edit must become retryable.")
+                    continue
+                }
+                #expect(reconciledAttempt == attempt)
+            }
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+
+        try await verifyAcceptedEditingResponseLossReconcilesWithoutRedispatch()
+    }
+
+    private func verifyAcceptedTopicResponseLossReconcilesWithoutRedispatch() async throws {
+        let runID = "wave23-topic-accepted-loss-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let arguments = ["-FixtureCommunityTopicCreateResponseLostAcceptedOnce"]
+        let first = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let firstTopicCreation = first.makeCommunityViewModel().topicCreation
+        await prepareTopicCreation(firstTopicCreation)
+        await firstTopicCreation.submit()
+        guard case .ambiguous(let frozenAttempt) = firstTopicCreation.state else {
+            Issue.record("Accepted topic response loss must remain ambiguous before reconciliation.")
+            return
+        }
+        let firstRequestCount = await first.communityTopicCreationRecorder
+            .topicCreationRequestCount()
+        #expect(firstRequestCount == 1)
+        #expect(first.isolation.snapshot().externalRequests.isEmpty)
+
+        let relaunched = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let relaunchedTopicCreation = relaunched.makeCommunityViewModel().topicCreation
+        await relaunchedTopicCreation.present(
+            selectedCategoryID: nil,
+            availableCategories: [CommunityCategory(id: 7, name: "Japanese Language")]
+        )
+        #expect(relaunchedTopicCreation.state == .ambiguous(frozenAttempt))
+        await relaunchedTopicCreation.reconcile()
+        guard case .succeeded(let reconciledAttempt, _) = relaunchedTopicCreation.state else {
+            Issue.record("Accepted topic response loss must reconcile locally.")
+            return
+        }
+        #expect(reconciledAttempt == frozenAttempt)
+        let relaunchedRequestCount = await relaunched.communityTopicCreationRecorder
+            .topicCreationRequestCount()
+        #expect(relaunchedRequestCount == 0)
+        #expect(relaunched.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    private func verifyAcceptedEditingResponseLossReconcilesWithoutRedispatch() async throws {
+        let runID = "wave23-edit-accepted-loss-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let arguments = ["-FixtureCommunityEditResponseLostAcceptedOnce"]
+        let first = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let firstEditing = first.makeCommunityViewModel().editing
+        await preparePostEditing(firstEditing)
+        await firstEditing.submit()
+        guard case .ambiguous(let frozenAttempt) = firstEditing.state else {
+            Issue.record("Accepted editing response loss must remain ambiguous before reconciliation.")
+            return
+        }
+        let firstRequestCount = await first.communityEditingRecorder.editingRequestCount()
+        #expect(firstRequestCount == 1)
+        #expect(first.isolation.snapshot().externalRequests.isEmpty)
+
+        let relaunched = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let relaunchedEditing = relaunched.makeCommunityViewModel().editing
+        await preparePostEditing(relaunchedEditing)
+        #expect(relaunchedEditing.state == .ambiguous(frozenAttempt))
+        await relaunchedEditing.reconcile()
+        guard case .succeeded(let reconciledAttempt, let result) = relaunchedEditing.state else {
+            Issue.record("Accepted editing response loss must reconcile locally.")
+            return
+        }
+        #expect(reconciledAttempt == frozenAttempt)
+        #expect(result.target == .post(id: 1))
+        let relaunchedRequestCount = await relaunched.communityEditingRecorder
+            .editingRequestCount()
+        #expect(relaunchedRequestCount == 0)
+        #expect(relaunched.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    private func makeFixtureContainer(
+        scenario: FixtureAccountScenario = .activeMidLevel,
+        runID: String,
+        extraArguments: [String] = []
+    ) -> UITestDashboardAppContainer {
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: scenario) + extraArguments,
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                preconditionFailure("Fixture arguments must never request a production runtime.")
+            }
+        )
+        guard let container = runtime.container as? UITestDashboardAppContainer else {
+            preconditionFailure("Fixture arguments must construct UITestDashboardAppContainer.")
+        }
+        return container
+    }
+
+    private func verifyCachedContinuation(
+        arguments: [String],
+        expectedState: CachedContinuationState,
+        isEligible: Bool
+    ) {
+        let runID = "wave38-cache-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .offline) + arguments,
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                preconditionFailure("Cached fixture roots must never build production.")
+            }
+        )
+        let policy = runtime.cachedContinuationPolicy()
+
+        #expect(policy.isEligible == isEligible)
+        #expect(policy.state == expectedState)
+        if expectedState == .fresh || expectedState == .stale {
+            #expect(policy.snapshot != nil)
+        } else {
+            #expect(policy.snapshot == nil)
+        }
+        #expect(policy.limitations.isEmpty == false)
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+    }
+
+    private func rootArguments(scenario: FixtureAccountScenario) -> [String] {
+        [
+            "-FixtureAccount",
+            "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario",
+            scenario.rawValue
+        ]
+    }
+
+    private func prepareTopicCreation(
+        _ topicCreation: CommunityTopicCreationViewModel
+    ) async {
+        await topicCreation.present(
+            selectedCategoryID: 7,
+            availableCategories: [CommunityCategory(id: 7, name: "Japanese Language")]
+        )
+        topicCreation.updateTitle("Frozen fixture topic")
+        topicCreation.updateBody("This root fixture mutation must remain local.")
+    }
+
+    private func preparePostEditing(_ editing: CommunityEditingViewModel) async {
+        await editing.present(
+            subject: .post(
+                id: 1,
+                originalRawBody: "Original fixture body.",
+                canEdit: true
+            ),
+            availableCategories: []
+        )
+        editing.updatePostBody("Frozen edited fixture body.")
+    }
+
+    private func completeExtraStudyQueue(_ viewModel: ExtraStudyViewModel) throws {
+        while viewModel.isStudying {
+            let subject = try #require(viewModel.currentSubject)
+            let subjectID = subject.id
+            viewModel.userAnswer = try #require(
+                subject.primaryMeaning ?? subject.acceptedMeanings.first
+            )
+            viewModel.submitAnswer()
+            #expect(viewModel.feedback == .correct)
+            guard viewModel.feedback == .correct else {
+                Issue.record("The fixture primary meaning must complete the meaning prompt.")
+                return
+            }
+            viewModel.continueAfterFeedback()
+
+            if viewModel.isStudying,
+               viewModel.currentSubject?.id == subjectID,
+               viewModel.questionType == .reading {
+                let readingSubject = try #require(viewModel.currentSubject)
+                viewModel.userAnswer = try #require(
+                    readingSubject.primaryReading ?? readingSubject.acceptedReadings.first
+                )
+                viewModel.submitAnswer()
+                #expect(viewModel.feedback == .correct)
+                guard viewModel.feedback == .correct else {
+                    Issue.record("The fixture primary reading must complete the reading prompt.")
+                    return
+                }
+                viewModel.continueAfterFeedback()
+            }
+        }
+    }
+
+    private func removeFixtureStores(runID: String) {
+        let names = [
+            "WaniKani.Fixtures.Account.\(runID)",
+            "WaniKani.Fixtures.Theme.\(runID)"
+        ]
+        for name in names {
+            UserDefaults(suiteName: name)?.removePersistentDomain(forName: name)
+        }
+    }
+}
