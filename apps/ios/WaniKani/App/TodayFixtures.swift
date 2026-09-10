@@ -104,6 +104,7 @@ struct TodayFixtureEvidenceView: View {
             let counts = model.counts == nil && model.fetchedAt == nil ? "cleared" : "retained"
             sample = "revision=\(session.revision); state=\(model.state); counts=\(counts)"
         }
+        .fixedSize(horizontal: false, vertical: true)
         .frame(minHeight: 44)
         .accessibilityIdentifier("fixture-today-state")
         .accessibilityValue(sample)

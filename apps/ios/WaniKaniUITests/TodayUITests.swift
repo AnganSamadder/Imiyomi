@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 @MainActor
 final class TodayUITests: FixtureUITestCase {
@@ -152,6 +153,18 @@ final class TodayUITests: FixtureUITestCase {
         for _ in 0...scrollsToCounter { app.swipeDown() }
         XCTAssertTrue(metric("today-lessons-count", app).isHittable)
         XCTAssertTrue(metric("today-reviews-count", app).isHittable)
+        let evidence = app.buttons["fixture-today-state"]
+        XCTAssertTrue(evidence.isHittable)
+        let maximumBodyFont = UIFont.preferredFont(
+            forTextStyle: .body,
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
+        )
+        XCTAssertGreaterThanOrEqual(evidence.frame.height, maximumBodyFont.lineHeight - 1,
+                                    "The wrapped fixture label must not be compressed into a 44-point footer.")
+        XCTAssertGreaterThanOrEqual(evidence.frame.minY, app.frame.minY)
+        XCTAssertLessThanOrEqual(evidence.frame.maxY, app.frame.maxY)
+        evidence.tap()
+        XCTAssertEqual(evidence.value as? String, "revision=0; state=loaded; counts=retained")
         try app.performAccessibilityAudit()
     }
 
