@@ -37,24 +37,135 @@
   "activeMappingPolicy": "These pairs record the actual PR assignments and identical heads at recreation. Later corrections and restacks advance the continued branch without rewriting the archived review.",
   "inheritedCommitMessagePullRequests": [
     {
-      "commit": "33e30f98ddfdcb64ee92881af616b3d6a44a707d",
+      "commit": "34b12ea87a186fb4578270a879ea609a75b91207",
+      "originalReference": "#1",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
-      "pullRequest": 6
-    },
-    {
-      "commit": "24dd14a68d230d110f68b6681742d5543dff26f4",
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
-      "pullRequest": 3
+      "pullRequest": 1
     },
     {
       "commit": "17df07a2818fd62b3489d6172eff0819df051477",
+      "originalReference": "#2",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
       "pullRequest": 2
     },
     {
-      "commit": "34b12ea87a186fb4578270a879ea609a75b91207",
+      "commit": "24dd14a68d230d110f68b6681742d5543dff26f4",
+      "originalReference": "#3",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
-      "pullRequest": 1
+      "pullRequest": 3
+    },
+    {
+      "commit": "33e30f98ddfdcb64ee92881af616b3d6a44a707d",
+      "originalReference": "#6",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 6
+    },
+    {
+      "commit": "757920320b90982f10e404591ea15e93986d012c",
+      "originalReference": "https://github.com/AnganSamadder/wanikani-mobile/pull/7",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 7
+    },
+    {
+      "commit": "5320eb13a1b097e90789131f24776bc6a01f7311",
+      "originalReference": "https://github.com/AnganSamadder/wanikani-mobile/pull/8",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 8
+    },
+    {
+      "commit": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
+      "originalReference": "https://github.com/AnganSamadder/wanikani-mobile/pull/9",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 9
+    },
+    {
+      "commit": "c73e8702274d5212d04d6a17e1fed4291850112c",
+      "originalReference": "https://github.com/AnganSamadder/wanikani-mobile/pull/10",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 10
+    },
+    {
+      "commit": "26d657932e5b68ba3f3841a15129ec170d59744d",
+      "originalReference": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 11
+    },
+    {
+      "commit": "d23c23e507f47c4eb582b314d73a70581c3bbbb1",
+      "originalReference": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 13
+    },
+    {
+      "commit": "6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf",
+      "originalReference": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequest": 15
+    }
+  ],
+  "inheritedReferencePolicy": "The owning PR records cover each non-bootstrap copied commit. Additional literal references below resolve dependencies and original-development reviews mentioned inside those immutable messages.",
+  "additionalCommitMessageReferences": [
+    {
+      "commit": "34b12ea87a186fb4578270a879ea609a75b91207",
+      "originalReference": "public wanikani-app PRs #1, #2, and #3",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-app",
+      "pullRequests": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "commit": "17df07a2818fd62b3489d6172eff0819df051477",
+      "originalReference": "This PR depends on #1",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequests": [
+        1
+      ]
+    },
+    {
+      "commit": "24dd14a68d230d110f68b6681742d5543dff26f4",
+      "originalReference": "wanikani-app PRs #1 through #3",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-app",
+      "pullRequests": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "commit": "33e30f98ddfdcb64ee92881af616b3d6a44a707d",
+      "originalReference": "draft #4",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequests": [
+        4
+      ]
+    },
+    {
+      "commit": "33e30f98ddfdcb64ee92881af616b3d6a44a707d",
+      "originalReference": "Native #4",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequests": [
+        4
+      ]
+    },
+    {
+      "commit": "33e30f98ddfdcb64ee92881af616b3d6a44a707d",
+      "originalReference": "Android #5",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequests": [
+        5
+      ]
+    },
+    {
+      "commit": "33e30f98ddfdcb64ee92881af616b3d6a44a707d",
+      "originalReference": "merged in #1, #2 and #3",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+      "pullRequests": [
+        1,
+        2,
+        3
+      ]
     }
   ]
 }
