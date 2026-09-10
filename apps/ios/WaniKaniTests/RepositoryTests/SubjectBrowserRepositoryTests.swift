@@ -34,6 +34,22 @@ final class SubjectBrowserRepositoryTests: XCTestCase {
         super.tearDown()
     }
 
+    func test_searchSubjectResults_knownLessonPositionPrecedesMissingPosition() async throws {
+        persistenceManager.saveSubjects([
+            makeRadical(id: 10, level: 1, characters: "共", slug: "z-positioned", meaning: "Position Order"),
+            makeRadical(id: 11, level: 1, characters: "同", slug: "a-unpositioned", meaning: "Position Order")
+        ])
+        let positioned = try XCTUnwrap(persistenceManager.fetchSubject(id: 10))
+        positioned.lessonPosition = 1
+        let unpositioned = try XCTUnwrap(persistenceManager.fetchSubject(id: 11))
+        unpositioned.lessonPosition = nil
+        try persistenceManager.save()
+
+        let result = try await sut.searchSubjectResults(query: "Position Order")
+
+        XCTAssertEqual(result.subjects.map(\.id), [10, 11])
+    }
+
     func test_fetchSubjects_filtersCachedCatalogByLevel() async throws {
         let subjects = try await sut.fetchSubjects(level: 1)
 
