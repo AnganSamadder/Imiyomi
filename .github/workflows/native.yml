@@ -24,7 +24,7 @@ jobs:
       - name: Compile and test the extracted native module
         env:
           WANIKANI_NETWORK_DENY_ALL: "1"
-        run: swift test --package-path apps/ios --jobs 2 --skip 'TokenVerificationTests|SubjectReadTests|SubjectReadTransportTests|AuthenticationManagerTests|KeychainWrapperTests'
+        run: swift test --package-path apps/ios --jobs 2 --skip 'TokenVerificationTests|SubjectReadTests|SubjectReadTransportTests|OfficialUsageLoaderTests|AuthenticationManagerTests|KeychainWrapperTests'
       - name: Verify token and subject transport inside the OS network-deny sandbox
         run: scripts/test-token-verification.sh
       - name: Verify credential transactions inside the OS network-deny sandbox
@@ -47,6 +47,7 @@ jobs:
             -skip-testing:WaniKaniTests/TokenVerificationTests \
             -skip-testing:WaniKaniTests/SubjectReadTests \
             -skip-testing:WaniKaniTests/SubjectReadTransportTests \
+            -skip-testing:WaniKaniTests/OfficialUsageLoaderTests \
             -skip-testing:WaniKaniTests/AuthenticationManagerTests \
             -skip-testing:WaniKaniTests/KeychainWrapperTests \
             -destination "platform=iOS Simulator,id=$simulator_id" \

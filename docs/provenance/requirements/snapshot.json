@@ -826,7 +826,9 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "official-vocabulary-usage-reader"
+      ]
     },
     {
       "id": "LESSON-040",
@@ -1436,7 +1438,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "official-vocabulary-usage-reader"
+      ]
     },
     {
       "id": "SUBJECT-037",
