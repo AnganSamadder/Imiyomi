@@ -784,9 +784,33 @@
       ],
       "pullRequest": 21,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
-      "squashCommit": null,
+      "squashCommit": "d17d57e275426dff6e93e5318b6586c241bde518",
       "requirements": [],
       "scope": "Original Lesson study, quiz, picker, reference and study-material presentation with the native romaji field and shared glyph/markup/tag views; 34 unchanged original presentation and keyboard cases. Reuses the accepted related-subject pair, engine and Audio service. Original rotation and pending-n evidence retain their separate scopes; a later Light/Default School-meaning Submit/Done overlap remains an inherited unresolved limitation. No active Lesson route, account-owned factory, current runtime pass or product verdict is claimed. Actual arm64 native build-for-testing passed at c96b5ad7 in 116.988 seconds; emitted fixture configuration retains the exact twenty earlier exclusions and adds none for the 34 presentation cases. No current runtime pass is claimed."
+    },
+    {
+      "id": "guarded-original-sync-pipeline",
+      "sourceCommits": [
+        "5bece3f54317ac084c2534db57a585422bad2530",
+        "37b61dd0b47e92a9cda40ee3631db0ffc639b8d9",
+        "bf590155c414caf203e084cef7e33295b1c8f4f9",
+        "7b02f3ff3a496d821cbcb2e0537e65b804961411",
+        "64d2c3c255e3e8baf454195cbac4346f7b4063b8",
+        "c402f930be4792dae9ae675928ba0f555a17b4cd",
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "721fc20bc69ebd617ad08b37d30417820dc61b9a",
+        "e1a6f5f5a4f295d78436b4eb1f231eb3cebbc001",
+        "0aca4504b0411ae27119780eda2b66ead9f24618",
+        "bc74f2e91f8499e6045fd835c89c71c5288a31b5",
+        "c7d4a738f31dfcd1a98a1d50fb5281fc81ab003b",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c",
+        "9ab47625abbc498218e94013663f04cc551ba010"
+      ],
+      "pullRequest": 22,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Original user/subject/assignment sync with required current-generation/cancellation and checked persistence corrections in the same first PR. Directly affected accepted user/subject/assignment writers and private accepted-review caller only; no app activation or deferred cache/transition composition credit. Current September 10 tests reproduce cancelled writes and dirty-context commits, then validate account fences, checked failures and cascade-safe rollback. All 26 new focused cases and 61 neighboring tests passed under OS network denial; actual arm64 native compilation passed in 126.084 seconds at ffaab8fb. Original empty replacement passed its red check and is not claimed as a reproduced failure. No iOS runtime, whole-sync atomicity or product verdict promotion."
     }
   ]
 }

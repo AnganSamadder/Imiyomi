@@ -61,6 +61,8 @@
         "OfficialReadTests",
         "OfficialReadGuardTests",
         "PersistenceManagerTests",
+        "SyncPersistenceTests",
+        "SyncManagerTests",
         "SummaryRepositoryTests",
         "SubjectBrowserRepositoryTests",
         "LessonSessionRepositoryTests",
