@@ -3,6 +3,7 @@ import SwiftUI
 import WaniKaniCore
 
 enum AccountFixtureScenario: String {
+    case lessonsReady, lessonsEmpty, lessonsOfflineCache, lessonsWrongAccount
     case signedOut, connected, unauthorized, suspended, offlineOnce, serverErrorOnce
     case rateLimitedOnce, localFailureOnce
     case searchResults, searchLarge, searchSuspended, searchFailure, searchCooldown, searchSaveFailure, searchDeleteFailure
@@ -10,7 +11,7 @@ enum AccountFixtureScenario: String {
     case todaySuspended, todayReplacement, todaySaveFailure, todayDeleteFailure
 
     var startsConnected: Bool {
-        self == .connected || self == .localFailureOnce || rawValue.hasPrefix("today") || rawValue.hasPrefix("search")
+        self == .connected || self == .localFailureOnce || rawValue.hasPrefix("today") || rawValue.hasPrefix("search") || rawValue.hasPrefix("lessons")
     }
 }
 
@@ -50,6 +51,7 @@ extension AccountRuntime {
         )
         if scenario.rawValue.hasPrefix("today") { runtime.todayFixture = today }
         if scenario.rawValue.hasPrefix("search") { runtime.searchFixture = search }
+        if scenario.rawValue.hasPrefix("lessons") { runtime.lessonFixture = LessonFixtureController(scenario: scenario) }
         return runtime
     }
 }
@@ -93,7 +95,8 @@ private struct FixtureAPITokenValidator: APITokenValidating {
             if await attempts.consumeFirst() { throw NetworkError.serverError(statusCode: 503) }
         case .rateLimitedOnce:
             if await attempts.consumeFirst() { throw NetworkError.rateLimited(retryAfter: 15) }
-        case .signedOut, .connected, .localFailureOnce,
+        case .lessonsReady, .lessonsEmpty, .lessonsOfflineCache, .lessonsWrongAccount,
+             .signedOut, .connected, .localFailureOnce,
              .searchResults, .searchLarge, .searchSuspended, .searchFailure, .searchCooldown, .searchSaveFailure, .searchDeleteFailure,
              .todayCounts, .todayEmpty, .todayInitialFailure, .todayRefreshFailure, .todayCooldown, .todayClock,
              .todaySuspended, .todayReplacement, .todaySaveFailure, .todayDeleteFailure:
