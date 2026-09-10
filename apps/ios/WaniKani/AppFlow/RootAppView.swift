@@ -1,0 +1,824 @@
+import SwiftUI
+import WaniKaniCore
+
+enum CommunityBannerNavigationCatalog {
+    private static let studyJournalsURL = URL(
+        string: "https://community.wanikani.com/c/japanese-language/study-log/75"
+    )
+    private static let bookClubsURL = URL(
+        string: "https://community.wanikani.com/c/japanese-language/book-clubs/73"
+    )
+
+    static func request(
+        for destination: DashboardCommunityDestination,
+        id: Int
+    ) -> CommunityNativeNavigationRequest? {
+        switch destination {
+        case .forums:
+            return CommunityNativeNavigationRequest(id: id, destination: .forums)
+        case .studyJournals:
+            return promotedRequest(
+                id: id,
+                kind: .studyJournals,
+                url: studyJournalsURL
+            )
+        case .bookClubs:
+            return promotedRequest(id: id, kind: .bookClubs, url: bookClubsURL)
+        }
+    }
+
+    private static func promotedRequest(
+        id: Int,
+        kind: CommunityPromotedCategory,
+        url: URL?
+    ) -> CommunityNativeNavigationRequest? {
+        guard let url,
+              let destination = CommunityPromotedCategoryDestination(
+                  kind: kind,
+                  canonicalURL: url
+              ) else {
+            return nil
+        }
+        return CommunityNativeNavigationRequest(id: id, destination: .promoted(destination))
+    }
+}
+
+/// A fail-closed local-only surface. It intentionally has no container, repository,
+/// navigation path, token validator, URL opener, prefetch task, or study mutation input.
+struct CachedRootAppFlowView: View {
+    let snapshot: CachedReadOnlyAccountSnapshot
+    let presentation: CachedContinuationPresentation
+    let syncFailureMessage: String
+    let onRetrySync: @MainActor () -> Void
+    let onSignOut: @MainActor () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        NavigationStack {
+            AppScreen(title: "Cached Data", subtitle: "Read-only offline snapshot") {
+                AppCard {
+                    Label("Sync unavailable", systemImage: "exclamationmark.triangle.fill")
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.errorText(for: colorScheme))
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("cached-sync-failure-title")
+                    Text(syncFailureMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("cached-sync-failure-message")
+                    AppPrimaryButton(title: "Retry Sync", action: onRetrySync)
+                        .accessibilityHint("Retries the account synchronization.")
+                        .accessibilityIdentifier("cached-sync-retry")
+                }
+
+                AppCard {
+                    Label("Read-only mode", systemImage: "lock.fill")
+                        .font(.headline)
+                    Text(presentation.details)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+
+                AppSectionTitle(icon: "chart.bar.fill", text: "Local Snapshot")
+                AppCard {
+                    LabeledContent("Current level", value: String(snapshot.currentLevel))
+                    Divider()
+                    LabeledContent("Subjects", value: String(snapshot.subjectCount))
+                    Divider()
+                    LabeledContent("Assignments", value: String(snapshot.assignmentCount))
+                }
+
+                if !snapshot.subjects.isEmpty {
+                    AppSectionTitle(icon: "character.book.closed.fill", text: "Cached Subjects")
+                    AppCard {
+                        ForEach(snapshot.subjects) { subject in
+                            HStack {
+                                Text(subject.characters ?? "—")
+                                    .font(.title3.weight(.bold))
+                                VStack(alignment: .leading) {
+                                    Text(subject.primaryMeaning)
+                                    Text(subject.object.capitalized)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                            }
+                            .accessibilityElement(children: .combine)
+                            if subject.id != snapshot.subjects.last?.id {
+                                Divider()
+                            }
+                        }
+                    }
+                }
+
+                AppCard {
+                    AppPrimaryButton(title: "Sign Out") { onSignOut() }
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .accessibilityIdentifier("cached-read-only-root")
+    }
+}
+
+enum UITestScenario: String, Equatable {
+    case activeMidLevel
+    case lessonReadingHierarchy
+    case newFreeUser
+    case reviewVocabulary
+    case reviewSmallKana
+    case reviewVerb
+    case reviewSubmissionRetry
+    case reviewRateLimited
+    case reviewQueueRetry
+    case reviewKanjiAlternatives
+    case subjectRecovery
+    case subjectUnavailable
+    case progressRecovery
+}
+
+struct RootAppStartupPolicy: Equatable {
+    let initialTab: AppRoute
+    let shouldPrefetchQueues: Bool
+    let usesFixtureProgressRepository: Bool
+    let dashboardScenario: UITestScenario?
+    let presentsLessonPronunciationReplay: Bool
+
+    init(arguments: [String]) {
+        #if DEBUG
+        let isUITesting = arguments.contains("-UITesting")
+        let isFixtureAccount = arguments.contains("-FixtureAccount")
+        let opensProgressFixture = arguments.contains("-UITestingInitialProgress") ||
+            (isFixtureAccount && arguments.contains("-FixtureInitialProgress"))
+        let opensSettingsFixture = arguments.contains("-UITestingInitialSettings")
+        let opensReviewsFixture = arguments.contains("-UITestingInitialReviews")
+        let opensLessonsFixture = arguments.contains("-UITestingInitialLessons")
+        let opensExtraStudyFixture = arguments.contains("-UITestingInitialExtraStudy")
+        let opensLessonPronunciationReplay = isFixtureAccount && arguments.contains(
+            "-FixtureLessonPronunciationReplay"
+        )
+        let scenario: UITestScenario?
+        if isUITesting,
+           let scenarioFlagIndex = arguments.firstIndex(of: "-UITestScenario"),
+           arguments.indices.contains(scenarioFlagIndex + 1) {
+            scenario = UITestScenario(rawValue: arguments[scenarioFlagIndex + 1])
+        } else {
+            scenario = nil
+        }
+        let fixtureScenario = FixtureAccountScenario.resolve(arguments: arguments)
+        #else
+        let isUITesting = false
+        let isFixtureAccount = false
+        let opensProgressFixture = false
+        let opensSettingsFixture = false
+        let opensReviewsFixture = false
+        let opensLessonsFixture = false
+        let opensExtraStudyFixture = false
+        let opensLessonPronunciationReplay = false
+        let scenario: UITestScenario? = nil
+        let fixtureScenario: FixtureAccountScenario = .activeMidLevel
+        #endif
+
+        if opensLessonPronunciationReplay {
+            initialTab = .lessons
+        } else if isUITesting, opensExtraStudyFixture {
+            initialTab = .extraStudy
+        } else if isUITesting, opensSettingsFixture {
+            initialTab = .settings
+        } else if isUITesting, opensReviewsFixture {
+            initialTab = .reviews
+        } else if isUITesting, opensLessonsFixture {
+            initialTab = .lessons
+        } else if opensProgressFixture {
+            initialTab = .statistics
+        } else if isFixtureAccount {
+            switch fixtureScenario {
+            case .lessons, .interruptedSession:
+                initialTab = .lessons
+            case .reviews, .submissionFailsOnce, .submissionResponseLostOnce,
+                 .pendingMutation, .rateLimited:
+                initialTab = .reviews
+            case .communitySignedOut, .communityPublicReadUnauthorized,
+                 .communityLoading, .communityLoaded, .communityTopicPaged,
+                 .communityEmpty,
+                 .communityOffline, .communityServerError, .communityRateLimited,
+                 .communityPermissionDenied, .communityMalformed:
+                initialTab = .community
+            default:
+                initialTab = .dashboard
+            }
+        } else if scenario != nil {
+            initialTab = .dashboard
+        } else if isUITesting {
+            initialTab = .settings
+        } else {
+            initialTab = .dashboard
+        }
+        shouldPrefetchQueues = !isUITesting && !isFixtureAccount && !opensProgressFixture && scenario == nil
+        usesFixtureProgressRepository = opensProgressFixture
+        dashboardScenario = scenario
+        presentsLessonPronunciationReplay = opensLessonPronunciationReplay
+    }
+}
+
+@MainActor
+enum RootLessonPronunciationPresentationPolicy {
+    static func scenario(
+        for request: LessonContentReplayRequest?,
+        selectedScenario: LessonPronunciationVerificationScenario
+    ) -> LessonPronunciationVerificationScenario {
+        request == nil ? .live : selectedScenario
+    }
+}
+
+@MainActor
+struct RootAppFlowView: View {
+    private struct PresentedRoute: Identifiable {
+        let route: AppRoute
+
+        var id: AppRoute { route }
+    }
+
+    private struct LessonContentReplayPresentation: Identifiable {
+        let id = UUID()
+        let orderedSubjectIDs: [Int]
+        let viewModel: LessonSessionViewModel
+        let pronunciationVerificationScenario: LessonPronunciationVerificationScenario
+    }
+
+    private let container: AppContainerProtocol
+    private let shouldPrefetchQueues: Bool
+    private let onSignOut: @MainActor () -> Void
+    private let onRetrySync: @MainActor () async -> Void
+    @ObservedObject private var themeController: ThemeController
+    @ObservedObject private var authSession: AppAuthenticationSession
+    @ObservedObject private var subjectNavigationCoordinator: SubjectNavigationRestorationCoordinator
+    private let tokenValidator: any APITokenValidating
+    private let onboardingProgressStore: OnboardingProgressStoring
+    private let subjectNavigationActivation: SubjectNavigationActivation?
+    private let subjectNavigationCandidates: @MainActor () -> [SubjectNavigationCandidate]
+    private let onSubjectNavigationFailure: @MainActor (String) -> Void
+    private let notificationSettingsRecoveryRecorder: (any NotificationSettingsRecoveryRecording)?
+    private let fixtureManualLoadingController: FixtureManualLoadingController?
+    @ObservedObject private var reviewEffectCoordinator: RootReviewAccountEffectCoordinator
+    @StateObject private var dashboardViewModel: DashboardHomeViewModel
+    @StateObject private var lessonsViewModel: LessonSessionViewModel
+    @StateObject private var progressViewModel: ProgressOverviewViewModel
+    @StateObject private var settingsViewModel: SettingsHubViewModel
+    @StateObject private var extraStudyViewModel: ExtraStudyViewModel
+    @StateObject private var subjectCatalogViewModel: SubjectCatalogViewModel
+    @StateObject private var subjectSearchViewModel: SubjectSearchViewModel
+    @StateObject private var communityViewModel: CommunityHubViewModel
+    @StateObject private var communitySessionViewModel: CommunitySessionViewModel
+    @StateObject private var sharedAudioService: AudioPlaybackService
+    @StateObject private var subjectNavigationProjectionOwner: SubjectNavigationProjectionOwner
+    private let reviewPresentationDependencies: ReviewPresentationDependencies
+    @State private var selectedTab: AppRoute
+    @State private var presentedRoute: PresentedRoute?
+    @State private var requestedProgressDestination: ProgressDestination?
+    @State private var lessonContentReplayPresentation: LessonContentReplayPresentation?
+    @State private var communityNavigationRequest: CommunityNativeNavigationRequest?
+    @State private var nextCommunityNavigationRequestID = 0
+    @State private var didPrefetchQueues = false
+    @State private var subjectNavigationPath: [Int] = []
+    @State private var lastProjectedSubjectNavigationState: SubjectNavigationRestorationState?
+
+    init(
+        container: AppContainerProtocol,
+        initialTab: AppRoute = .dashboard,
+        initialLessonContentReplayRequest: LessonContentReplayRequest? = nil,
+        initialLessonPronunciationVerificationScenario: LessonPronunciationVerificationScenario = .live,
+        shouldPrefetchQueues: Bool = true,
+        themeController: ThemeController,
+        authSession: AppAuthenticationSession,
+        tokenValidator: any APITokenValidating,
+        onboardingProgressStore: OnboardingProgressStoring,
+        subjectNavigationCoordinator: SubjectNavigationRestorationCoordinator,
+        subjectNavigationActivation: SubjectNavigationActivation?,
+        subjectNavigationCandidates: @escaping @MainActor () -> [SubjectNavigationCandidate],
+        onSubjectNavigationFailure: @escaping @MainActor (String) -> Void,
+        reviewEffectCoordinator: RootReviewAccountEffectCoordinator,
+        notificationSettingsRecoveryRecorder: (any NotificationSettingsRecoveryRecording)? = nil,
+        fixtureManualLoadingController: FixtureManualLoadingController? = nil,
+        onSignOut: @escaping @MainActor () -> Void,
+        onRetrySync: @escaping @MainActor () async -> Void = {}
+    ) {
+        self.container = container
+        self.shouldPrefetchQueues = shouldPrefetchQueues
+        self.themeController = themeController
+        self.authSession = authSession
+        self.tokenValidator = tokenValidator
+        self.onboardingProgressStore = onboardingProgressStore
+        self.subjectNavigationCoordinator = subjectNavigationCoordinator
+        self.subjectNavigationActivation = subjectNavigationActivation
+        self.subjectNavigationCandidates = subjectNavigationCandidates
+        self.onSubjectNavigationFailure = onSubjectNavigationFailure
+        self.reviewEffectCoordinator = reviewEffectCoordinator
+        self.notificationSettingsRecoveryRecorder = notificationSettingsRecoveryRecorder
+        self.fixtureManualLoadingController = fixtureManualLoadingController
+        self.onSignOut = onSignOut
+        self.onRetrySync = onRetrySync
+        let initialRouteIsPrimary = container.routeCatalog.contains {
+            $0.route == initialTab && $0.isPrimaryTab
+        }
+        _selectedTab = State(initialValue: initialRouteIsPrimary ? initialTab : .dashboard)
+        _presentedRoute = State(
+            initialValue: initialRouteIsPrimary ? nil : PresentedRoute(route: initialTab)
+        )
+        let initialPronunciationScenario = RootLessonPronunciationPresentationPolicy.scenario(
+            for: initialLessonContentReplayRequest,
+            selectedScenario: initialLessonPronunciationVerificationScenario
+        )
+        _lessonContentReplayPresentation = State(
+            initialValue: initialLessonContentReplayRequest.map { request in
+                LessonContentReplayPresentation(
+                    orderedSubjectIDs: request.orderedSubjectIDs,
+                    viewModel: container.makeLessonContentReplayViewModel(request: request),
+                    pronunciationVerificationScenario: initialPronunciationScenario
+                )
+            }
+        )
+        _dashboardViewModel = StateObject(wrappedValue: container.makeDashboardViewModel())
+        _lessonsViewModel = StateObject(wrappedValue: container.makeLessonsViewModel())
+        _progressViewModel = StateObject(wrappedValue: container.makeProgressOverviewViewModel())
+        _settingsViewModel = StateObject(wrappedValue: container.makeSettingsHubViewModel())
+        _extraStudyViewModel = StateObject(wrappedValue: container.makeExtraStudyViewModel())
+        _subjectCatalogViewModel = StateObject(wrappedValue: container.makeSubjectCatalogViewModel())
+        _subjectSearchViewModel = StateObject(wrappedValue: container.makeSubjectSearchViewModel())
+        _communityViewModel = StateObject(wrappedValue: container.makeCommunityViewModel())
+        _communitySessionViewModel = StateObject(
+            wrappedValue: container.makeCommunitySessionViewModel()
+        )
+        _sharedAudioService = StateObject(wrappedValue: container.makeAudioPlaybackService())
+        _subjectNavigationProjectionOwner = StateObject(
+            wrappedValue: SubjectNavigationProjectionOwner()
+        )
+        reviewPresentationDependencies = container.makeReviewPresentationDependencies()
+    }
+
+    var body: some View {
+        TabView(selection: $selectedTab) {
+            ForEach(container.routeCatalog.filter(\.isPrimaryTab), id: \.route) { descriptor in
+                NavigationStack {
+                    primaryRootView(for: descriptor.route)
+                }
+                .tabItem {
+                    Label(descriptor.label, systemImage: descriptor.systemImage)
+                }
+                .tag(descriptor.route)
+            }
+        }
+        .tint(WKColor.kanji)
+        .environmentObject(sharedAudioService)
+        .task(id: subjectNavigationCoordinator.state) {
+            guard let state = subjectNavigationCoordinator.state,
+                  state != lastProjectedSubjectNavigationState else { return }
+            await applySubjectNavigation(state)
+        }
+        .task {
+            guard shouldPrefetchQueues else { return }
+            await prefetchQueuesIfNeeded()
+        }
+        .onChange(of: subjectNavigationPath) { _, path in
+            persistSubjectNavigationPath(path)
+        }
+        .onChange(of: subjectSearchViewModel.query) { _, query in
+            persistSubjectSearchRoot(query: query)
+        }
+        .onChange(of: subjectCatalogViewModel.selectedType) { _, _ in
+            persistSubjectCatalogRoot()
+        }
+        .onChange(of: subjectCatalogViewModel.selectedLevel) { _, _ in
+            persistSubjectCatalogRoot()
+        }
+        #if DEBUG
+            .overlay(alignment: .bottomTrailing) {
+                if presentedRoute == nil,
+                   lessonContentReplayPresentation == nil,
+                   let controller = fixtureManualLoadingController {
+                    FixtureManualLoadingControlView(controller: controller)
+                }
+            }
+        #endif
+        .sheet(item: $presentedRoute) { destination in
+            Group {
+                if destination.route == .subjects || destination.route == .search {
+                    NavigationStack(path: $subjectNavigationPath) {
+                        presentedRouteContent(for: destination.route)
+                    }
+                } else {
+                    NavigationStack {
+                        presentedRouteContent(for: destination.route)
+                    }
+                }
+            }
+            .environmentObject(sharedAudioService)
+            #if DEBUG
+                .overlay(alignment: .bottomTrailing) {
+                    if let controller = fixtureManualLoadingController {
+                        FixtureManualLoadingControlView(controller: controller)
+                    }
+                }
+            #endif
+        }
+        .sheet(item: $lessonContentReplayPresentation) { presentation in
+            NavigationStack {
+                LessonSessionView(
+                    viewModel: presentation.viewModel,
+                    onReturnToToday: {
+                        lessonContentReplayPresentation = nil
+                        returnToToday()
+                    },
+                    onContentReplayPositionChanged: { subjectID in
+                        container.saveLessonContentReplayPosition(
+                            subjectID: subjectID,
+                            orderedSubjectIDs: presentation.orderedSubjectIDs
+                        )
+                    },
+                    pronunciationVerificationScenario:
+                        presentation.pronunciationVerificationScenario
+                )
+            }
+            .environmentObject(sharedAudioService)
+            .presentationDetents([.large])
+            #if DEBUG
+                .overlay(alignment: .bottomTrailing) {
+                    if let controller = fixtureManualLoadingController {
+                        FixtureManualLoadingControlView(controller: controller)
+                    }
+                }
+            #endif
+        }
+    }
+
+    @ViewBuilder
+    private func presentedRouteContent(for route: AppRoute) -> some View {
+        primaryRootView(for: route)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") {
+                        presentedRoute = nil
+                    }
+                    .accessibilityIdentifier("presented-route-dismiss")
+                }
+            }
+    }
+
+    @ViewBuilder
+    private func primaryRootView(for route: AppRoute) -> some View {
+        switch route {
+        case .dashboard:
+            DashboardHomeView(
+                viewModel: dashboardViewModel,
+                onNavigateToTab: { route in
+                    navigate(to: route)
+                },
+                onNavigateToProgress: { destination in
+                    navigate(to: .statistics)
+                    Task { @MainActor in
+                        await Task.yield()
+                        requestedProgressDestination = destination
+                    }
+                },
+                onNavigateToExtraStudyMode: { mode in
+                    Task { @MainActor in
+                        await openExtraStudy(mode: mode)
+                    }
+                },
+                onPresentLessonContentReplay: presentLessonContentReplay,
+                onNavigateToSubject: openSubject,
+                onNavigateToCommunity: { destination in
+                    openCommunity(destination)
+                }
+            )
+        case .reviews:
+            let reviewScope = reviewEffectCoordinator.requireActiveScope()
+            ReviewSessionView(
+                viewModel: reviewScope.viewModel,
+                presentationDependencies: reviewPresentationDependencies,
+                onNavigateToTab: { route in
+                    navigate(to: route)
+                }
+            )
+            .id(reviewScope.generation.rawValue)
+        case .lessons:
+            LessonSessionView(
+                viewModel: lessonsViewModel,
+                onReturnToToday: { navigate(to: .dashboard) },
+                isRouteActive: selectedTab == .lessons
+            )
+        case .statistics:
+            ProgressOverviewView(
+                viewModel: progressViewModel,
+                makeSubjectDetailViewModel: container.makeSubjectDetailViewModel,
+                requestedDestination: $requestedProgressDestination
+            )
+        case .settings:
+            SettingsHubView(
+                viewModel: settingsViewModel,
+                extraStudyViewModel: extraStudyViewModel,
+                themeController: themeController,
+                authSession: authSession,
+                tokenValidator: tokenValidator,
+                onboardingProgressStore: onboardingProgressStore,
+                communityViewModel: communityViewModel,
+                communitySessionViewModel: communitySessionViewModel,
+                onCommunityAuthorizationBoundary: container.handleCommunityAuthorizationBoundary,
+                onCommunityRevocationBoundary: container.handleCommunityRevocationBoundary,
+                entitlementSourceState: container.currentSettingsEntitlementSourceState,
+                onOpenSubjects: openSubjectCatalog,
+                onOpenSearch: openSubjectSearch,
+                onSignOut: onSignOut,
+                extraStudyLessonReplayRouting: lessonReplayRouting,
+                notificationSettingsRecoveryRecorder: notificationSettingsRecoveryRecorder,
+                onRetrySync: onRetrySync
+            )
+        case .subjects:
+            SubjectCatalogView(
+                viewModel: subjectCatalogViewModel,
+                makeDetailViewModel: container.makeSubjectDetailViewModel
+            )
+        case .search:
+            SubjectSearchView(
+                viewModel: subjectSearchViewModel,
+                makeDetailViewModel: container.makeSubjectDetailViewModel
+            )
+        case .extraStudy:
+            ExtraStudyView(
+                viewModel: extraStudyViewModel,
+                lessonReplayRouting: lessonReplayRouting
+            )
+        case .community:
+            CommunityHubView(
+                viewModel: communityViewModel,
+                sessionViewModel: communitySessionViewModel,
+                onAuthorizationBoundary: container.handleCommunityAuthorizationBoundary,
+                onRevocationBoundary: container.handleCommunityRevocationBoundary,
+                navigationRequest: communityNavigationRequest,
+                onNavigationRequestHandled: handleCommunityNavigationRequest
+            )
+        }
+    }
+
+    private func navigate(to route: AppRoute) {
+        if container.routeCatalog.contains(where: { $0.route == route && $0.isPrimaryTab }) {
+            subjectNavigationPath = []
+            selectedTab = route
+        } else {
+            if route != .subjects && route != .search {
+                subjectNavigationPath = []
+            }
+            presentedRoute = PresentedRoute(route: route)
+        }
+    }
+
+    private var lessonReplayRouting: ExtraStudyLessonReplayRouting {
+        ExtraStudyLessonReplayRouting(
+            makeViewModel: { request in
+                container.makeLessonContentReplayViewModel(request: request)
+            },
+            restoredSubjectID: { orderedSubjectIDs in
+                container.restoredLessonContentReplaySubjectID(
+                    orderedSubjectIDs: orderedSubjectIDs
+                )
+            },
+            savePosition: { subjectID, orderedSubjectIDs in
+                container.saveLessonContentReplayPosition(
+                    subjectID: subjectID,
+                    orderedSubjectIDs: orderedSubjectIDs
+                )
+            },
+            onReturnToToday: returnToToday
+        )
+    }
+
+    private func presentLessonContentReplay(_ unresolvedRequest: LessonContentReplayRequest) {
+        let orderedSubjects = unresolvedRequest.orderedSubjects
+        let orderedSubjectIDs = orderedSubjects.map(\.id)
+        guard !orderedSubjectIDs.isEmpty else { return }
+        let request = LessonContentReplayRequest(
+            orderedSubjectIDs: orderedSubjectIDs,
+            subjects: orderedSubjects,
+            restoredSubjectID: container.restoredLessonContentReplaySubjectID(
+                orderedSubjectIDs: orderedSubjectIDs
+            )
+        )
+        lessonContentReplayPresentation = LessonContentReplayPresentation(
+            orderedSubjectIDs: orderedSubjectIDs,
+            viewModel: container.makeLessonContentReplayViewModel(request: request),
+            pronunciationVerificationScenario: .live
+        )
+    }
+
+    private func returnToToday() {
+        subjectNavigationPath = []
+        presentedRoute = nil
+        selectedTab = .dashboard
+    }
+
+    private func openCommunity(_ destination: DashboardCommunityDestination) {
+        nextCommunityNavigationRequestID += 1
+        guard let request = CommunityBannerNavigationCatalog.request(
+            for: destination,
+            id: nextCommunityNavigationRequestID
+        ) else {
+            return
+        }
+        communityNavigationRequest = request
+        navigate(to: .community)
+    }
+
+    private func handleCommunityNavigationRequest(_ id: Int) {
+        guard communityNavigationRequest?.id == id else { return }
+        communityNavigationRequest = nil
+    }
+
+    private func openSubjectCatalog() {
+        subjectNavigationCoordinator.receive(
+            .catalog(
+                selection: SubjectCatalogNavigationSelection(
+                    family: navigationFamily(for: subjectCatalogViewModel.selectedType),
+                    level: subjectCatalogViewModel.selectedLevel
+                )
+            )
+        )
+    }
+
+    private func openSubjectSearch() {
+        subjectNavigationCoordinator.receive(.search(query: subjectSearchViewModel.query))
+    }
+
+    private func openSubject(_ subject: SubjectSnapshot) {
+        guard let candidate = SubjectNavigationCandidate(
+            id: subject.id,
+            object: subject.object,
+            slug: subject.slug
+        ) else {
+            openSubjectCatalog()
+            return
+        }
+        subjectNavigationCoordinator.receive(
+            .catalog(
+                selection: SubjectCatalogNavigationSelection(
+                    family: candidate.family,
+                    level: subject.level
+                )
+            )
+        )
+        subjectNavigationCoordinator.receive(
+            .subject(
+                SubjectNavigationReference(
+                    family: candidate.family,
+                    identifier: .id(candidate.id)
+                )
+            )
+        )
+    }
+
+    @MainActor
+    private func applySubjectNavigation(_ state: SubjectNavigationRestorationState) async {
+        let ticket = subjectNavigationProjectionOwner.begin(state)
+        defer { subjectNavigationProjectionOwner.finish(ticket) }
+
+        let projection = SubjectNavigationReferenceResolver().project(
+            state,
+            among: subjectNavigationCandidates()
+        )
+        switch projection.root {
+        case .catalog(let selection):
+            subjectCatalogViewModel.selectedType = catalogType(for: selection.family)
+            let level = selection.level ?? 1
+            subjectCatalogViewModel.selectedLevel = level
+            presentedRoute = PresentedRoute(route: .subjects)
+            await subjectCatalogViewModel.load(level: level)
+        case .search(let query):
+            presentedRoute = PresentedRoute(route: .search)
+            if subjectSearchViewModel.recoverySnapshot?.query != query {
+                await subjectSearchViewModel.searchImmediately(query: query)
+            }
+        }
+
+        guard !Task.isCancelled,
+              subjectNavigationProjectionOwner.isCurrent(
+                  ticket,
+                  coordinatorState: subjectNavigationCoordinator.state
+              ) else { return }
+        await Task.yield()
+        guard !Task.isCancelled,
+              subjectNavigationProjectionOwner.isCurrent(
+                  ticket,
+                  coordinatorState: subjectNavigationCoordinator.state
+              ) else { return }
+        subjectNavigationPath = projection.presentedSubjectID.map { [$0] } ?? []
+        lastProjectedSubjectNavigationState = state
+        if projection.unresolvedSubject != nil {
+            onSubjectNavigationFailure(
+                "That subject is not available in the synchronized catalog. The original list or search has been restored."
+            )
+        }
+    }
+
+    private func catalogType(
+        for family: SubjectNavigationFamily?
+    ) -> SubjectCatalogViewModel.SubjectType {
+        switch family {
+        case .radical: .radical
+        case .kanji: .kanji
+        case .vocabulary: .vocabulary
+        case nil: .all
+        }
+    }
+
+    private func navigationFamily(
+        for type: SubjectCatalogViewModel.SubjectType
+    ) -> SubjectNavigationFamily? {
+        switch type {
+        case .radical: .radical
+        case .kanji: .kanji
+        case .vocabulary: .vocabulary
+        case .all: nil
+        }
+    }
+
+    private func persistSubjectNavigationPath(_ path: [Int]) {
+        guard !subjectNavigationProjectionOwner.hasActiveProjection,
+              let activation = subjectNavigationActivation,
+              let state = subjectNavigationCoordinator.state else { return }
+        let presentedSubject = path.last.flatMap { subjectReference(for: $0) }
+        persistSubjectNavigationState(
+            SubjectNavigationRestorationState(
+                root: state.root,
+                presentedSubject: presentedSubject
+            ),
+            activation: activation
+        )
+    }
+
+    private func persistSubjectSearchRoot(query: String) {
+        guard !subjectNavigationProjectionOwner.hasActiveProjection,
+              presentedRoute?.route == .search,
+              let activation = subjectNavigationActivation else { return }
+        persistSubjectNavigationState(
+            SubjectNavigationRestorationState(
+                root: .search(query: query),
+                presentedSubject: subjectNavigationPath.last.flatMap { subjectReference(for: $0) }
+            ),
+            activation: activation
+        )
+    }
+
+    private func persistSubjectCatalogRoot() {
+        guard !subjectNavigationProjectionOwner.hasActiveProjection,
+              presentedRoute?.route == .subjects,
+              let activation = subjectNavigationActivation else { return }
+        persistSubjectNavigationState(
+            SubjectNavigationRestorationState(
+                root: .catalog(
+                    selection: SubjectCatalogNavigationSelection(
+                        family: navigationFamily(for: subjectCatalogViewModel.selectedType),
+                        level: subjectCatalogViewModel.selectedLevel
+                    )
+                ),
+                presentedSubject: subjectNavigationPath.last.flatMap { subjectReference(for: $0) }
+            ),
+            activation: activation
+        )
+    }
+
+    private func persistSubjectNavigationState(
+        _ state: SubjectNavigationRestorationState,
+        activation: SubjectNavigationActivation
+    ) {
+        lastProjectedSubjectNavigationState = state
+        subjectNavigationCoordinator.update(state, activation: activation)
+    }
+
+    private func subjectReference(for subjectID: Int) -> SubjectNavigationReference? {
+        guard let candidate = subjectNavigationCandidates().first(where: { $0.id == subjectID })
+        else { return nil }
+        return SubjectNavigationReference(family: candidate.family, identifier: .id(subjectID))
+    }
+
+    @MainActor
+    private func openExtraStudy(mode: ExtraStudyMode) async {
+        switch await extraStudyViewModel.prepareForDirectNavigation(to: mode) {
+        case .resumedExistingSession, .startedRequestedMode, .unavailable, .failed:
+            navigate(to: .extraStudy)
+        }
+    }
+
+    private func prefetchQueuesIfNeeded() async {
+        guard !didPrefetchQueues else { return }
+        didPrefetchQueues = true
+
+        async let reviewsPrefetch: Void = reviewEffectCoordinator
+            .requireActiveScope()
+            .viewModel
+            .prefetchIfNeeded()
+        async let lessonsPrefetch: Void = lessonsViewModel.prefetchIfNeeded()
+        _ = await (reviewsPrefetch, lessonsPrefetch)
+    }
+
+}
