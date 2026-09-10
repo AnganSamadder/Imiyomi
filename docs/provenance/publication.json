@@ -1,6 +1,6 @@
 {
   "sourceCutoff": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
-  "repository": "https://github.com/AnganSamadder/wanikani-mobile",
+  "repository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
   "private": true,
   "bootstrap": "d285fe4aa9a1e6bab0eff1c6412449b6fad750a1",
   "pullRequests": [
@@ -39,7 +39,12 @@
       "squashCommit": null
     }
   ],
-  "mappingSemantics": "relatedPublicationPRs links historical commits to scopes by changed source paths. It does not assert that an old version is identical to the selected application tree. archiveCommit is the exact preserved archival mapping; selected source-file comparisons govern current publication bytes.",
+  "mappingSemantics": "relatedPublicationPRs in commits.json resolves against this record's archive repository. archiveCommit in commits.json and branches.json, and every ref in published-archives.json, belong to that archive repository. Original SHA metadata and filtered archive SHA mappings remain unchanged. Historical scope does not assert identical selected code.",
   "requirementMapping": "All cutoff requirement verdicts remain unchanged. requirements/snapshot.json separates the preserved original PR4 intake from contributionChangeIds, which resolve through changes.json to specific source changes, publication PRs and recorded squash commits.",
-  "postCutoffWork": "Owned by ongoing development and excluded from this import."
+  "postCutoffWork": "Owned by ongoing development and excluded from this import.",
+  "currentRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+  "archiveRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
+  "recordKind": "historical-publication-record",
+  "stateMeaning": "Pull-request states below describe the original publication handoff, not current remote state after repository cutover.",
+  "cutoverMapping": "repository-cutover.json"
 }
