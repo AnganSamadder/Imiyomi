@@ -24,6 +24,7 @@ targets:
       - WaniKani/SharedApp
       - WaniKani/Shared/Theme/WKTheme.swift
       - WaniKani/Shared/Components/SubjectGlyphView.swift
+      - WaniKani/AppFlow/Routing/AppRoute.swift
     dependencies:
       - target: WaniKaniCore
     settings:
