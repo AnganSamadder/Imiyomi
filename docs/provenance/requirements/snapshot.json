@@ -151,7 +151,8 @@
       "nativeStatus": "partial",
       "contributionChangeIds": [
         "credential-transactions",
-        "native-account-sign-in"
+        "native-account-sign-in",
+        "today-current-counts"
       ]
     },
     {
@@ -185,7 +186,8 @@
       "status": "partial",
       "nativeStatus": "implemented",
       "contributionChangeIds": [
-        "summary-hourly-workload"
+        "summary-hourly-workload",
+        "today-current-counts"
       ]
     },
     {
@@ -203,7 +205,8 @@
       "status": "partial",
       "nativeStatus": "implemented",
       "contributionChangeIds": [
-        "summary-hourly-workload"
+        "summary-hourly-workload",
+        "today-current-counts"
       ]
     },
     {
@@ -221,7 +224,8 @@
       "status": "partial",
       "nativeStatus": "implemented",
       "contributionChangeIds": [
-        "summary-hourly-workload"
+        "summary-hourly-workload",
+        "today-current-counts"
       ]
     },
     {
@@ -291,7 +295,8 @@
       "status": "partial",
       "nativeStatus": "implemented",
       "contributionChangeIds": [
-        "summary-hourly-workload"
+        "summary-hourly-workload",
+        "today-current-counts"
       ]
     },
     {
@@ -300,7 +305,9 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "today-current-counts"
+      ]
     },
     {
       "id": "TODAY-015",
@@ -308,7 +315,9 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "today-current-counts"
+      ]
     },
     {
       "id": "TODAY-016",
@@ -316,7 +325,9 @@
       "area": "Dashboard and Today",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "today-current-counts"
+      ]
     },
     {
       "id": "TODAY-017",
