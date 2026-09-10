@@ -644,9 +644,23 @@
       ],
       "pullRequest": 18,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
-      "squashCommit": null,
+      "squashCommit": "9378028ab0e02bb65fd258114631999a48e0ee4d",
       "requirements": [],
       "scope": "Complete original 2,796-line Lesson engine, moved 65-line related-subject presentation pair, original seven-line EmptyUsagePatternRepository and ten-line required StudyMaterialRepositoryProtocol; selected 117 unchanged engine/value tests and three exact mock declarations. No LessonSessionView, app factory/route, playback service or concrete StudyMaterialRepository is added; 29 complete original UI-policy tests remain deferred. Actual arm64 iOS Simulator app/test build-for-testing passed at 5abb25dc; generated fixture-host arguments, denial, unique run ID and guarded skips verified. Scoped unchanged original native recovery evidence is retained; no new 117-case execution or active Lesson route is claimed."
+    },
+    {
+      "id": "study-material-upsert-and-filtered-sync",
+      "sourceCommits": [
+        "1a5ddaf29c63e09a640b5f89f0138c615334f0f1",
+        "21d3d818ff5394ead06ff519b3ddddce1c2daa50",
+        "d90ece9cf7aa93a415d2b02bf81feeb99375ee9c",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
+      ],
+      "pullRequest": 19,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Original callable StudyMaterial repository and API mutation, with post-response account-generation persistence checks and filtered stale-row replacement. Reuses the accepted protocol from PR 18. All three original cases passed under OS network denial after a fixture-only envelope correction; the original type-mismatch failure is preserved separately. No app editing route, shared account factory, durable retry or remote rollback is claimed. Product verdicts remain unchanged."
     }
   ]
 }
