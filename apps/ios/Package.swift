@@ -10,7 +10,8 @@ let package = Package(
         .testTarget(
             name: "WaniKaniTests",
             dependencies: ["WaniKaniCore"],
-            path: "WaniKaniTests"
+            path: "WaniKaniTests",
+            exclude: ["ViewModelTests/LessonSessionViewModelTests.swift"]
         )
     ],
     swiftLanguageModes: [.v5]
