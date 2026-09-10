@@ -25,6 +25,8 @@ targets:
       - WaniKani/SharedApp
       - WaniKani/Shared/Theme/WKTheme.swift
       - WaniKani/Shared/Components/SubjectGlyphView.swift
+      - WaniKani/Shared/Components/WKBadge.swift
+      - WaniKani/Shared/Extensions/View+KeyboardDoneButton.swift
       - WaniKani/AppFlow/Routing/AppRoute.swift
       - WaniKani/Shared/Theme/ThemeController.swift
       - WaniKani/Shared/Theme/WKDesignTokens+Generated.swift
