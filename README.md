@@ -1,6 +1,8 @@
 # WaniKani
 
-Private source and development history for the native WaniKani app. `main` contains accepted foundations and focused native capabilities. The [change index](docs/change-index.md) follows their original development and current publication. Incomplete work remains in draft with its acceptance gaps.
+Private source and development history for the native WaniKani app. `main` includes the retrospective iOS source packages through checkpoint `63aeb0432b56f3cdef9d7bb3591e39c833785724`, with accepted safety adaptations and documented archive-only exclusions. The [change index](docs/change-index.md) follows the implementation and publication sequence. The [source catch-up record](docs/source-catchup.md) explains the assembled checkpoint and remaining integration limits.
+
+This is a source publication, not a release or a claim that the assembled app builds or passes acceptance. Original composition and tests are retained; some original routes remain inactive or incompatible with the accepted account guards. Android remains parked in the private archive.
 
 Read [Contributing](CONTRIBUTING.md) for PR, review, validation, and squash-merge requirements. [Repository identity](docs/repository-identity.md) explains the archive/new-repository cutover and independent PR numbering.
 

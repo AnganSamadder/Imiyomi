@@ -1,0 +1,4789 @@
+{
+  "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+  "assembledCommit": "477e477e937f4904ef23f0c293677303aa1d4145",
+  "meaning": "Frozen source packaging and explicit dispositions only; no build, runtime or product acceptance claim.",
+  "blocks": [
+    {
+      "pr": 30,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+      "title": "feat(lessons): bind study to the account bootstrap owner",
+      "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        ".github/workflows/native.yml",
+        "apps/ios/Package.swift",
+        "apps/ios/WaniKani.xctestplan",
+        "apps/ios/WaniKani/App/AccountFixtures.swift",
+        "apps/ios/WaniKani/App/AccountRuntime.swift",
+        "apps/ios/WaniKani/App/Bootstrap/CachedContinuationPresentation.swift",
+        "apps/ios/WaniKani/App/Bootstrap/CachedContinuationRecoveryView.swift",
+        "apps/ios/WaniKani/App/Bootstrap/CachedRootAppFlowView.swift",
+        "apps/ios/WaniKani/App/Bootstrap/CommunityFeedRateLimitRecoveryScopeAuthority.swift",
+        "apps/ios/WaniKani/App/Bootstrap/ProductionRootAppBootstrapper.swift",
+        "apps/ios/WaniKani/App/LessonEntryView.swift",
+        "apps/ios/WaniKani/App/LessonFixtures.swift",
+        "apps/ios/WaniKani/App/RootView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Lessons/ViewModels/LessonSessionViewModel.swift",
+        "apps/ios/WaniKaniCore/Security/SessionManager.swift",
+        "apps/ios/WaniKaniTests/FixtureIsolation/AccountLessonBootstrapTests.swift",
+        "apps/ios/WaniKaniTests/SecurityTests/SessionManagerCompositionTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/LessonSessionRetirementTests.swift",
+        "apps/ios/WaniKaniUITests/LessonOwnerUITests.swift",
+        "apps/ios/project.yml",
+        "docs/change-index.md",
+        "docs/provenance/changes.json",
+        "scripts/test-token-verification.sh"
+      ]
+    },
+    {
+      "pr": 35,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+      "title": "feat(reviews): present answer feedback and session recovery",
+      "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/Package.swift",
+        "apps/ios/WaniKani/FeaturesApp/Reviews/ViewModels/SubjectDetailsViewModel.swift",
+        "apps/ios/WaniKani/FeaturesApp/Reviews/Views/ReviewSessionView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Reviews/Views/SessionHistoryPanel.swift",
+        "apps/ios/WaniKani/FeaturesApp/Reviews/Views/SubjectDetailsPanel.swift",
+        "apps/ios/WaniKaniCore/Managers/LinguisticEnrichmentManager.swift",
+        "apps/ios/WaniKaniCore/Managers/PitchAccentProvider.swift",
+        "apps/ios/WaniKaniCore/Managers/StrokeOrderProvider.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionAccessibilityFocusPolicyTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionViewModelTests.swift",
+        "docs/change-index.md",
+        "docs/provenance/changes.json"
+      ]
+    },
+    {
+      "pr": 36,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/36",
+      "title": "feat(progress): restore overview configuration and recovery",
+      "squash": "fd035dce669a808af5cbc05dfaf910026b78cd00",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/Package.swift",
+        "apps/ios/WaniKani/FeaturesApp/Statistics/Support/ProgressPresentationPolicies.swift",
+        "apps/ios/WaniKani/FeaturesApp/Statistics/ViewModels/ProgressOverviewViewModel.swift",
+        "apps/ios/WaniKani/SharedApp/DashboardClock.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/ProgressRepositoryProtocol.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift",
+        "docs/change-index.md",
+        "docs/provenance/changes.json"
+      ]
+    },
+    {
+      "pr": 37,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/37",
+      "title": "feat(settings): schedule lesson and review reminders",
+      "squash": "6cb48203732e18d6aea0b456de54f5baa9da917f",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKaniCore/Managers/NotificationManager.swift",
+        "apps/ios/WaniKaniTests/ManagersTests/NotificationManagerTests.swift"
+      ]
+    },
+    {
+      "pr": 38,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/38",
+      "title": "feat(settings): preserve preference save and recovery state",
+      "squash": "09ff0e534977ecc7b8ebfe626ae3875db4671b82",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Settings/ViewModels/SettingsHubViewModel.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/SettingsHubSaveStateTests.swift"
+      ]
+    },
+    {
+      "pr": 39,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+      "title": "feat(settings): present preferences, appearance and safe handoffs",
+      "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Settings/Views/SettingsHubView.swift",
+        "apps/ios/WaniKani/Shared/Theme/ThemeController.swift",
+        "apps/ios/WaniKani/SharedApp/SecureExternalHandoff.swift",
+        "apps/ios/WaniKaniTests/SecurityTests/SecureExternalHandoffPolicyTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/ThemeControllerTests.swift"
+      ]
+    },
+    {
+      "pr": 40,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/40",
+      "title": "feat(extra-study): project saved progress and subject answers",
+      "squash": "9de4caaaae7cd20a026a5cce2a7234ceab99e258",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/ExtraStudy/Models/ExtraStudySavedSessionProjection.swift",
+        "apps/ios/WaniKani/FeaturesApp/ExtraStudy/ViewModels/ExtraStudySubjectPresentation.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/ExtraStudyDisplayValueTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/ExtraStudySavedSessionProjectionTests.swift"
+      ]
+    },
+    {
+      "pr": 41,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/41",
+      "title": "feat(extra-study): retain local practice sessions and recovery",
+      "squash": "a7b89e5070ae85b5eb6588475b8624f7cd3b6374",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/ExtraStudy/ViewModels/ExtraStudyViewModel.swift"
+      ]
+    },
+    {
+      "pr": 42,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/42",
+      "title": "feat(extra-study): present practice questions and saved-session recovery",
+      "squash": "2862b874ab1581be43018cf74827f61b6f8c8c95",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/ExtraStudy/Views/ExtraStudyView.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/StudyHubViewModelTests.swift"
+      ]
+    },
+    {
+      "pr": 43,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/43",
+      "title": "feat(dashboard): preserve original widget configuration",
+      "squash": "443307ae1f5a2b33e5a719a27e485a0c70f7fc27",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Dashboard/Models/DashboardForecastConfiguration.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/DashboardForecastConfigurationTests.swift"
+      ]
+    },
+    {
+      "pr": 44,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/44",
+      "title": "feat(dashboard): restore original loading and forecast owner",
+      "squash": "3dc9c19ab0d20c8262147603bab60769a4cfe815",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Dashboard/ViewModels/DashboardHomeViewModel.swift",
+        "apps/ios/WaniKaniTests/Helpers/MockDashboardRepository.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/DashboardHomeViewModelTests.swift"
+      ]
+    },
+    {
+      "pr": 45,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/45",
+      "title": "feat(dashboard): restore original home screen and widget controls",
+      "squash": "b5a6819dc2442f65b10642f5ed40875eb75cf014",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Dashboard/Views/DashboardHomeView.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/DashboardWidgetPresentationTests.swift"
+      ]
+    },
+    {
+      "pr": 46,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/46",
+      "title": "feat(subjects): retain detail readers and note mutation recovery",
+      "squash": "d71f1177b3cef65359e94f1b66809c40ba9a33f9",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Subjects/Support/SubjectStudyMaterialMutationContracts.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/SubjectProgressRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/SubjectStatisticsRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/SubjectProgressRepositories.swift"
+      ]
+    },
+    {
+      "pr": 47,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/47",
+      "title": "feat(subjects): present relationships, progress and editable notes",
+      "squash": "eb2499be5e728a0a70d4a0c5430f90cf677125e9",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Subjects/ViewModels/SubjectDetailViewModel.swift",
+        "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectDetailView.swift"
+      ]
+    },
+    {
+      "pr": 48,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/48",
+      "title": "feat(progress): present history, heat maps and level detail",
+      "squash": "cc4e3cbcf6a8ea7d2e282542d601590a6c8fa8a0",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Statistics/ProgressDestination.swift",
+        "apps/ios/WaniKani/FeaturesApp/Statistics/Views/ProgressOverviewView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Statistics/Views/ReviewHeatmapView.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/ProgressRepository.swift"
+      ]
+    },
+    {
+      "pr": 49,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+      "title": "feat(community): restore forum reading and rich content",
+      "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityParityFixturePayloads.swift",
+        "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityRichContent.swift",
+        "apps/ios/WaniKani/FeaturesApp/Community/ViewModels/CommunitySessionViewModel.swift",
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityPostRichContentView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunitySessionView.swift",
+        "apps/ios/WaniKaniCore/Networking/Community/CommunityActionService.swift",
+        "apps/ios/WaniKaniCore/Networking/Community/CommunityAuthStores.swift",
+        "apps/ios/WaniKaniCore/Networking/Community/DiscourseAPIClient.swift",
+        "apps/ios/WaniKaniCore/Networking/Community/DiscourseContracts.swift",
+        "apps/ios/WaniKaniCore/Networking/Community/DiscourseError.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/CommunityRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/CommunityRepositoryProtocol.swift",
+        "apps/ios/WaniKaniTests/NetworkingTests/CommunityAuthSessionStoreTests.swift",
+        "apps/ios/WaniKaniTests/RepositoryTests/CommunityRepositoryTests.swift",
+        "apps/ios/WaniKaniTests/RepositoryTests/CommunityRichContentTests.swift",
+        "apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift",
+        "apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/CommunitySessionViewModelTests.swift"
+      ]
+    },
+    {
+      "pr": 50,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/50",
+      "title": "feat(community): confirm external link navigation",
+      "squash": "3285f1121092fcf8f35fb3c3ce6f0118a883a8fc",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityLinkContracts.swift",
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityExternalLinkConfirmationSheet.swift"
+      ]
+    },
+    {
+      "pr": 51,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/51",
+      "title": "feat(community): preserve post edits and uncertain outcomes",
+      "squash": "c376a28c8263cd6da2bc6e3a5deb43f0a2f3ffc2",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityEditingContracts.swift",
+        "apps/ios/WaniKani/FeaturesApp/Community/ViewModels/CommunityEditingViewModel.swift",
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityEditingView.swift"
+      ]
+    },
+    {
+      "pr": 52,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/52",
+      "title": "feat(community): compose topics with draft recovery",
+      "squash": "46b8c4da35ed51d4692094a0ba0710cec5779332",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityTopicCreationContracts.swift",
+        "apps/ios/WaniKani/FeaturesApp/Community/ViewModels/CommunityTopicCreationViewModel.swift",
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityTopicCreationView.swift"
+      ]
+    },
+    {
+      "pr": 53,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/53",
+      "title": "feat(core): restore remaining cached readers and wire wrappers",
+      "squash": "dc13f5eeb89babaaaaa36a8358dcfd7dfe52ce30",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKaniCore/Models/Subject.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/V2RepositoryImplementations.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/V2Repositories.swift",
+        "apps/ios/WaniKaniCore/WaniKaniCore.swift"
+      ]
+    },
+    {
+      "pr": 54,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/54",
+      "title": "feat(subjects): restore catalog navigation and search state",
+      "squash": "0f9b1761d2ad8b6f23887563e36288c57591dcb7",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Search/ViewModels/SubjectSearchViewModel.swift",
+        "apps/ios/WaniKani/FeaturesApp/Subjects/Support/SubjectNavigationRestoration.swift",
+        "apps/ios/WaniKani/FeaturesApp/Subjects/ViewModels/SubjectCatalogViewModel.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/SubjectBrowserViewModelTests.swift"
+      ]
+    },
+    {
+      "pr": 55,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/55",
+      "title": "feat(subjects): present the original catalog and search screens",
+      "squash": "f4b5253ad31dee5c6d57d859088b9bb6702eed2c",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Search/Views/SubjectSearchView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectCatalogView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectContextualHelpView.swift"
+      ]
+    },
+    {
+      "pr": 56,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/56",
+      "title": "test(auth): retain original cached-continuation cases",
+      "squash": "b3685f1f06dc18ca08702e7c95903d23a9e9ad01",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKaniTests/ViewModelTests/AuthenticationRecoveryViewModelTests.swift"
+      ]
+    },
+    {
+      "pr": 57,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/57",
+      "title": "feat(onboarding): restore the native guide and saved progress",
+      "squash": "a5ff95ef9ec6c1a9e12aa65beea159bb1835e544",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/FeaturesApp/Authentication/ViewModels/OnboardingFlowViewModel.swift",
+        "apps/ios/WaniKani/FeaturesApp/Authentication/Views/OnboardingFlowView.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/OnboardingFlowViewModelTests.swift"
+      ]
+    },
+    {
+      "pr": 58,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/58",
+      "title": "feat(app): restore route catalog and strict fixture helpers",
+      "squash": "f89a5f2374a0d420eb05767115cbf32cfbac64dc",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/AppFlow/FixtureSilentAudioAssetWriter.swift",
+        "apps/ios/WaniKani/AppFlow/HermeticFixtureScriptLaunchSelection.swift",
+        "apps/ios/WaniKani/AppFlow/Routing/AppRouteCatalog.swift"
+      ]
+    },
+    {
+      "pr": 59,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/59",
+      "title": "feat(app): preserve original bootstrap and account runtime source",
+      "squash": "04e7e544c60cd943efb0812c21c1ead0f239b1b5",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/AppFlow/AppContainer.swift",
+        "apps/ios/WaniKani/AppFlow/RootAppRuntime.swift",
+        "apps/ios/WaniKani/AppFlow/RootAppView.swift",
+        "apps/ios/WaniKani/AppFlow/RootReviewAccountEffectScope.swift"
+      ]
+    },
+    {
+      "pr": 60,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+      "title": "feat(theme): restore shared styling and generated assets",
+      "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/Assets.xcassets/AccentColor.colorset/Contents.json",
+        "apps/ios/WaniKani/Assets.xcassets/AppIcon.appiconset/Contents.json",
+        "apps/ios/WaniKani/Assets.xcassets/Contents.json",
+        "apps/ios/WaniKani/Generated/Assets+Generated.swift",
+        "apps/ios/WaniKani/Shared/Theme/WKDesignTokens+Generated.swift",
+        "apps/ios/WaniKani/Shared/Theme/WKTheme.swift"
+      ]
+    },
+    {
+      "pr": 61,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+      "title": "chore(ios): retain original development and fixture commands",
+      "squash": "4ec190b2120b5c917888c079942a9db036465057",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/Makefile",
+        "apps/ios/Scripts/Tests/ci-gate-tests.sh",
+        "apps/ios/Scripts/Tests/select-simulator-tests.sh",
+        "apps/ios/Scripts/Tests/session-supervisor-tests.py",
+        "apps/ios/Scripts/Tests/test-harness-isolation-tests.sh",
+        "apps/ios/Scripts/Tests/ui-test-safety-contract-tests.sh",
+        "apps/ios/Scripts/Tests/xcresult-runtime-warning-tests.sh",
+        "apps/ios/Scripts/check-xcresult-runtime-warnings.py",
+        "apps/ios/Scripts/check-xcresult-runtime-warnings.sh",
+        "apps/ios/Scripts/ci-gate.sh",
+        "apps/ios/Scripts/generate.sh",
+        "apps/ios/Scripts/lint-changed.sh",
+        "apps/ios/Scripts/lint.sh",
+        "apps/ios/Scripts/run-with-timeout.sh",
+        "apps/ios/Scripts/select-simulator.py",
+        "apps/ios/Scripts/select-simulator.sh",
+        "apps/ios/Scripts/session_supervisor.py",
+        "apps/ios/Scripts/setup.sh",
+        "apps/ios/Scripts/test-strict-fixture-audit.sh",
+        "apps/ios/Scripts/test-unit.sh",
+        "apps/ios/Scripts/test.sh",
+        "apps/ios/package.json",
+        "apps/ios/swiftgen.yml"
+      ]
+    },
+    {
+      "pr": 62,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+      "title": "feat(fixtures): restore scripted study platform contracts",
+      "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKaniCore/FixtureSupport/FixtureProgressActivityProfile.swift",
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureLessonInitialSessionScript.swift",
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureLessonQueueReadScript.swift",
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureLessonSessionStore.swift",
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixturePlatform.swift",
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureReviewRecoveryScript.swift",
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureRootAdmission.swift",
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureScriptCatalog.swift",
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureScriptExecution.swift",
+        "apps/ios/WaniKaniTests/FixtureIsolation/CoreAccountProfileBehaviorIsolationTests.swift",
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureLessonInitialSessionScriptTests.swift",
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixturePlatformTests.swift",
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureReviewRecoveryScriptTests.swift",
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift",
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureScriptExecutionTests.swift"
+      ]
+    },
+    {
+      "pr": 63,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+      "title": "test(core): retain original wire and cached-history cases",
+      "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKaniTests/Helpers/Mocks.swift",
+        "apps/ios/WaniKaniTests/ModelsTests/ResourceEnvelopeTests.swift",
+        "apps/ios/WaniKaniTests/ModelsTests/SubjectTests.swift",
+        "apps/ios/WaniKaniTests/ModelsTests/UserTests.swift",
+        "apps/ios/WaniKaniTests/NetworkingTests/NetworkClientTests.swift",
+        "apps/ios/WaniKaniTests/NetworkingTests/WaniKaniAPITests.swift",
+        "apps/ios/WaniKaniTests/RepositoryTests/ReviewHistoryRepositoryTests.swift"
+      ]
+    },
+    {
+      "pr": 64,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+      "title": "test(fixtures): retain original root and UI scenarios",
+      "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift",
+        "apps/ios/WaniKaniTests/FixtureIsolation/AuthenticationFixtureRootStateTests.swift",
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureScriptRootAdoptionTests.swift",
+        "apps/ios/WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/AudioPlaybackServiceTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/ReviewsViewModelTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/RootReviewAccountEffectScopeTests.swift",
+        "apps/ios/WaniKaniTests/WaniKaniTests.swift",
+        "apps/ios/WaniKaniUITests/WaniKaniUITests.swift",
+        "apps/ios/WaniKaniUITests/WaniKaniUITestsLaunchTests.swift"
+      ]
+    },
+    {
+      "pr": 65,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/65",
+      "title": "fix(ios): reconcile source membership and guarded test selectors",
+      "squash": "be9c4b3b0a16b74ca69145fd85073ae4b8ac285f",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        ".github/workflows/native.yml",
+        "apps/ios/Package.swift",
+        "apps/ios/WaniKani.xctestplan",
+        "apps/ios/project.yml",
+        "scripts/test-token-verification.sh"
+      ]
+    },
+    {
+      "pr": 66,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/66",
+      "title": "fix(ios): restore omitted shared presentation helpers",
+      "squash": "477e477e937f4904ef23f0c293677303aa1d4145",
+      "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+      "files": [
+        "apps/ios/WaniKani/Shared/Components/WKBadge.swift",
+        "apps/ios/WaniKani/Shared/Extensions/View+KeyboardDoneButton.swift",
+        "apps/ios/project.yml"
+      ]
+    }
+  ],
+  "priorAcceptedPublications": [
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+      "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/31",
+      "squash": "7bbe977a97ff150bb7b4f132abd1bae0455f86e3",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/7",
+      "squash": "757920320b90982f10e404591ea15e93986d012c",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/24",
+      "squash": "230515afccda3a1545a698e427191d73b99ba017",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/25",
+      "squash": "fa27f107e747e84ccb05fc601d0bd96793334043",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+      "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/11",
+      "squash": "26d657932e5b68ba3f3841a15129ec170d59744d",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/9",
+      "squash": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+      "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/8",
+      "squash": "5320eb13a1b097e90789131f24776bc6a01f7311",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+      "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+      "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+      "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/20",
+      "squash": "f6436324f45e3c3a753d154090eff3d701eb7a90",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/22",
+      "squash": "179c3dfb449c422eab34cd8505aa273551c03fe0",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/15",
+      "squash": "6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+      "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+      "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+      "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/19",
+      "squash": "5ee9ede4568596626866fc721771cef9cdf2191b",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+      "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/1",
+      "squash": "b2b24ba4084fe8d0765aca15c77502b0bb066701",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+      "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+      "squash": "14981826380238bbd63b8c64aa218223378fef23",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+      "squash": "48a345e62d147be80b9b70788dda868de329421e",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+      "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/33",
+      "squash": "1cfaa343b178fafd431629a139d9870ca2589795",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/34",
+      "squash": "fa062107fd78d2210bc22c398becf9dab4492c80",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/10",
+      "squash": "c73e8702274d5212d04d6a17e1fed4291850112c",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/5",
+      "squash": "faef7d8814a3da1c3562a6935b1d764c68ad51a4",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/23",
+      "squash": "43cb3c369cd26ab29728f5f1c8b58c0b3f1eb5b5",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/26",
+      "squash": "04f2eb759c783502e37eae3af79271766224197d",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/9",
+      "squash": "bd59fdc44dd1fb9139aaf9f3ba8dfa62a5e5939e",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/10",
+      "squash": "7aca5206087b8383a00b537c251f86abc42cf621",
+      "role": "previously accepted source block or overlay"
+    },
+    {
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/12",
+      "squash": "1c5be5b60ac9ed6ebd471a2ab3e7f429c3016661",
+      "role": "previously accepted source block or overlay"
+    }
+  ],
+  "sourcePaths": [
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Dashboard/ViewModels/DashboardHomeViewModel.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Dashboard/Models/DashboardForecastPresentation.swift",
+        "apps/ios/WaniKani/FeaturesApp/Dashboard/ViewModels/DashboardHomeViewModel.swift",
+        "apps/ios/WaniKani/FeaturesApp/Dashboard/Views/TodayCountsView.swift",
+        "apps/ios/WaniKaniCore/Today/TodayCountsClock.swift",
+        "apps/ios/WaniKaniCore/Today/TodayCountsModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/31",
+          "squash": "7bbe977a97ff150bb7b4f132abd1bae0455f86e3",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/44",
+          "squash": "3dc9c19ab0d20c8262147603bab60769a4cfe815",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Dashboard/Views/DashboardHomeView.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Dashboard/Views/DashboardHomeView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Dashboard/Views/ForecastDayDetailView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Dashboard/Views/TodayCountsView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/31",
+          "squash": "7bbe977a97ff150bb7b4f132abd1bae0455f86e3",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/45",
+          "squash": "b5a6819dc2442f65b10642f5ed40875eb75cf014",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ModelsTests/DashboardForecastTests.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ModelsTests/AssignmentReviewForecastTests.swift",
+        "apps/ios/WaniKaniTests/ModelsTests/DashboardForecastTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/7",
+          "squash": "757920320b90982f10e404591ea15e93986d012c",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/24",
+          "squash": "230515afccda3a1545a698e427191d73b99ba017",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/DashboardHomeViewModelTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/TodayTests/TodayCountsModelTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/DashboardHomeViewModelTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/DashboardWidgetPresentationTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/ForecastPresentationTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/31",
+          "squash": "7bbe977a97ff150bb7b4f132abd1bae0455f86e3",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/44",
+          "squash": "3dc9c19ab0d20c8262147603bab60769a4cfe815",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/45",
+          "squash": "b5a6819dc2442f65b10642f5ed40875eb75cf014",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/ExtraStudy/ViewModels/ExtraStudyViewModel.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/ExtraStudy/ViewModels/ExtraStudyViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/41",
+          "squash": "a7b89e5070ae85b5eb6588475b8624f7cd3b6374",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/ExtraStudy/Views/ExtraStudyView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/ExtraStudy/Views/ExtraStudyView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/42",
+          "squash": "2862b874ab1581be43018cf74827f61b6f8c8c95",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Extensions/View+KeyboardDoneButton.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/Shared/Extensions/View+KeyboardDoneButton.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/66",
+          "squash": "477e477e937f4904ef23f0c293677303aa1d4145",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/StudyHubViewModelTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/StudyHubViewModelTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/42",
+          "squash": "2862b874ab1581be43018cf74827f61b6f8c8c95",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Statistics/ViewModels/ProgressOverviewViewModel.swift",
+      "disposition": "accepted_safety_overlay",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Statistics/ViewModels/ProgressOverviewViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/36",
+          "squash": "fd035dce669a808af5cbc05dfaf910026b78cd00",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Statistics/Views/ProgressOverviewView.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Statistics/Views/ProgressOverviewView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/48",
+          "squash": "cc4e3cbcf6a8ea7d2e282542d601590a6c8fa8a0",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Statistics/Views/ReviewHeatmapView.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Statistics/Views/ReviewHeatmapView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/48",
+          "squash": "cc4e3cbcf6a8ea7d2e282542d601590a6c8fa8a0",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Subjects/Support/SubjectStudyMaterialMutationContracts.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Subjects/Support/SubjectStudyMaterialMutationContracts.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/46",
+          "squash": "d71f1177b3cef65359e94f1b66809c40ba9a33f9",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Subjects/ViewModels/SubjectDetailViewModel.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Subjects/ViewModels/SubjectDetailViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/47",
+          "squash": "eb2499be5e728a0a70d4a0c5430f90cf677125e9",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectContextualHelpView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectContextualHelpView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/55",
+          "squash": "f4b5253ad31dee5c6d57d859088b9bb6702eed2c",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectDetailView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectDetailView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/47",
+          "squash": "eb2499be5e728a0a70d4a0c5430f90cf677125e9",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Components/WKBadge.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/Shared/Components/WKBadge.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/66",
+          "squash": "477e477e937f4904ef23f0c293677303aa1d4145",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/36",
+          "squash": "fd035dce669a808af5cbc05dfaf910026b78cd00",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Settings/ViewModels/SettingsHubViewModel.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/App/Bootstrap/SettingsSyncAttemptStore.swift",
+        "apps/ios/WaniKani/FeaturesApp/Settings/ViewModels/SettingsHubViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/25",
+          "squash": "fa27f107e747e84ccb05fc601d0bd96793334043",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/38",
+          "squash": "09ff0e534977ecc7b8ebfe626ae3875db4671b82",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Settings/Views/SettingsHubView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Settings/Views/SettingsHubView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+          "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Theme/ThemeController.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/Shared/Theme/ThemeController.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+          "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/SharedApp/SecureExternalHandoff.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/SharedApp/SecureExternalHandoff.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+          "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Managers/NotificationManager.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Managers/NotificationManager.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/37",
+          "squash": "6cb48203732e18d6aea0b456de54f5baa9da917f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ManagersTests/NotificationManagerTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ManagersTests/NotificationManagerTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/37",
+          "squash": "6cb48203732e18d6aea0b456de54f5baa9da917f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/SecureExternalHandoffPolicyTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/SecurityTests/SecureExternalHandoffPolicyTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+          "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/SettingsHubSaveStateTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/SettingsHubSaveStateTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/38",
+          "squash": "09ff0e534977ecc7b8ebfe626ae3875db4671b82",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/ThemeControllerTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/ThemeControllerTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+          "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityEditingContracts.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityEditingContracts.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/51",
+          "squash": "c376a28c8263cd6da2bc6e3a5deb43f0a2f3ffc2",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityLinkContracts.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityLinkContracts.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/50",
+          "squash": "3285f1121092fcf8f35fb3c3ce6f0118a883a8fc",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityParityFixturePayloads.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityParityFixturePayloads.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityRichContent.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityRichContent.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityTopicCreationContracts.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityTopicCreationContracts.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/52",
+          "squash": "46b8c4da35ed51d4692094a0ba0710cec5779332",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/ViewModels/CommunityEditingViewModel.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/ViewModels/CommunityEditingViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/51",
+          "squash": "c376a28c8263cd6da2bc6e3a5deb43f0a2f3ffc2",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/ViewModels/CommunitySessionViewModel.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/ViewModels/CommunitySessionViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/ViewModels/CommunityTopicCreationViewModel.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/ViewModels/CommunityTopicCreationViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/52",
+          "squash": "46b8c4da35ed51d4692094a0ba0710cec5779332",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityEditingView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityEditingView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/51",
+          "squash": "c376a28c8263cd6da2bc6e3a5deb43f0a2f3ffc2",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityExternalLinkConfirmationSheet.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityExternalLinkConfirmationSheet.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/50",
+          "squash": "3285f1121092fcf8f35fb3c3ce6f0118a883a8fc",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/App/Bootstrap/CommunityMutationAttempt.swift",
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/25",
+          "squash": "fa27f107e747e84ccb05fc601d0bd96793334043",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityPostRichContentView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityPostRichContentView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunitySessionView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunitySessionView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityTopicCreationView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityTopicCreationView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/52",
+          "squash": "46b8c4da35ed51d4692094a0ba0710cec5779332",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/Community/CommunityActionService.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Networking/Community/CommunityActionService.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/Community/CommunityAuthStores.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Networking/Community/CommunityAuthStores.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/Community/DiscourseAPIClient.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Networking/Community/DiscourseAPIClient.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/Community/DiscourseContracts.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Networking/Community/DiscourseContracts.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/Community/DiscourseError.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Networking/Community/DiscourseError.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Repositories/Implementations/CommunityRepository.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Repositories/Implementations/CommunityRepository.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/NetworkingTests/CommunityAuthSessionStoreTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/NetworkingTests/CommunityAuthSessionStoreTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/RepositoryTests/CommunityRepositoryTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/RepositoryTests/CommunityRepositoryTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/RepositoryTests/CommunityRichContentTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/RepositoryTests/CommunityRichContentTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/CommunitySessionViewModelTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/CommunitySessionViewModelTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Search/ViewModels/SubjectSearchViewModel.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Search/SubjectSearchView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Search/ViewModels/SubjectSearchViewModel.swift",
+        "apps/ios/WaniKaniCore/Search/SubjectSearchModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/54",
+          "squash": "0f9b1761d2ad8b6f23887563e36288c57591dcb7",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Search/Views/SubjectSearchView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Search/SubjectSearchView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Search/Views/SubjectSearchView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/55",
+          "squash": "f4b5253ad31dee5c6d57d859088b9bb6702eed2c",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Subjects/Support/SubjectNavigationRestoration.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Subjects/Support/SubjectNavigationRestoration.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/54",
+          "squash": "0f9b1761d2ad8b6f23887563e36288c57591dcb7",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Subjects/ViewModels/SubjectCatalogViewModel.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Subjects/ViewModels/SubjectCatalogViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/54",
+          "squash": "0f9b1761d2ad8b6f23887563e36288c57591dcb7",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectCatalogView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Search/SubjectSearchView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectCatalogView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/55",
+          "squash": "f4b5253ad31dee5c6d57d859088b9bb6702eed2c",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/SubjectBrowserViewModelTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/SubjectBrowserViewModelTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/54",
+          "squash": "0f9b1761d2ad8b6f23887563e36288c57591dcb7",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Authentication/ViewModels/AuthenticationRecoveryViewModel.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/App/Bootstrap/CachedContinuationPresentation.swift",
+        "apps/ios/WaniKaniCore/Security/AuthenticationRecoveryState.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/11",
+          "squash": "26d657932e5b68ba3f3841a15129ec170d59744d",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Authentication/ViewModels/OnboardingFlowViewModel.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Authentication/ViewModels/OnboardingFlowViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/57",
+          "squash": "a5ff95ef9ec6c1a9e12aa65beea159bb1835e544",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Authentication/Views/AuthTokenView.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKani/App/AccountFixtures.swift",
+        "apps/ios/WaniKani/App/Bootstrap/CachedContinuationRecoveryView.swift",
+        "apps/ios/WaniKani/FeaturesApp/Authentication/Views/AuthTokenView.swift",
+        "apps/ios/WaniKaniCore/Security/AuthenticationSignInCoordinator.swift",
+        "apps/ios/WaniKaniCore/Security/WaniKaniAPITokenValidator.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/11",
+          "squash": "26d657932e5b68ba3f3841a15129ec170d59744d",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/9",
+          "squash": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Authentication/Views/OnboardingFlowView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Authentication/Views/OnboardingFlowView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/57",
+          "squash": "a5ff95ef9ec6c1a9e12aa65beea159bb1835e544",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/AuthenticationRecoveryViewModelTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/SecurityTests/AuthenticationRecoveryStateTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/AuthenticationRecoveryViewModelTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/11",
+          "squash": "26d657932e5b68ba3f3841a15129ec170d59744d",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/56",
+          "squash": "b3685f1f06dc18ca08702e7c95903d23a9e9ad01",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/OnboardingFlowViewModelTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/OnboardingFlowViewModelTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/57",
+          "squash": "a5ff95ef9ec6c1a9e12aa65beea159bb1835e544",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/App/RootView.swift",
+      "disposition": "accepted_safety_overlay",
+      "publicationPaths": [
+        "apps/ios/WaniKani/App/RootView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/8",
+          "squash": "5320eb13a1b097e90789131f24776bc6a01f7311",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/App/WaniKaniApp.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKani/App/WaniKaniApp.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/8",
+          "squash": "5320eb13a1b097e90789131f24776bc6a01f7311",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/AppContainer.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/App/Bootstrap/SettingsSyncAttemptStore.swift",
+        "apps/ios/WaniKani/AppFlow/AppContainer.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/25",
+          "squash": "fa27f107e747e84ccb05fc601d0bd96793334043",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/59",
+          "squash": "04e7e544c60cd943efb0812c21c1ead0f239b1b5",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/FixtureSilentAudioAssetWriter.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/AppFlow/FixtureSilentAudioAssetWriter.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/58",
+          "squash": "f89a5f2374a0d420eb05767115cbf32cfbac64dc",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/HermeticFixtureScriptLaunchSelection.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/AppFlow/HermeticFixtureScriptLaunchSelection.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/58",
+          "squash": "f89a5f2374a0d420eb05767115cbf32cfbac64dc",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/RootAppRuntime.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/App/Bootstrap/CachedAccountState.swift",
+        "apps/ios/WaniKani/AppFlow/RootAppRuntime.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/25",
+          "squash": "fa27f107e747e84ccb05fc601d0bd96793334043",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/59",
+          "squash": "04e7e544c60cd943efb0812c21c1ead0f239b1b5",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/RootAppView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/AppFlow/RootAppView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/59",
+          "squash": "04e7e544c60cd943efb0812c21c1ead0f239b1b5",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/RootReviewAccountEffectScope.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/AppFlow/RootReviewAccountEffectScope.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/59",
+          "squash": "04e7e544c60cd943efb0812c21c1ead0f239b1b5",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/Routing/AppRoute.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKani/AppFlow/Routing/AppRoute.swift",
+        "apps/ios/WaniKani/FeaturesApp/Statistics/ProgressDestination.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/48",
+          "squash": "cc4e3cbcf6a8ea7d2e282542d601590a6c8fa8a0",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/Routing/AppRouteCatalog.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/AppFlow/Routing/AppRouteCatalog.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/58",
+          "squash": "f89a5f2374a0d420eb05767115cbf32cfbac64dc",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Lessons/Views/LessonSessionView.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Lessons/Support/LessonRelatedSubjectPresentation.swift",
+        "apps/ios/WaniKani/FeaturesApp/Lessons/Views/LessonSessionView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/AudioPlaybackServiceTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/AudioPlaybackServiceTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/20",
+          "squash": "f6436324f45e3c3a753d154090eff3d701eb7a90",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/LessonSessionViewModelTests.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/LessonSessionPresentationPolicyTests.swift",
+        "apps/ios/WaniKaniTests/ViewModelTests/LessonSessionViewModelTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Managers/SyncManager.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Managers/SyncManager.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/22",
+          "squash": "179c3dfb449c422eab34cd8505aa273551c03fe0",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/DashboardForecast.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/AssignmentReviewForecast.swift",
+        "apps/ios/WaniKaniCore/Models/DashboardForecast.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/7",
+          "squash": "757920320b90982f10e404591ea15e93986d012c",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/24",
+          "squash": "230515afccda3a1545a698e427191d73b99ba017",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/ResourceEnvelope.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/CollectionEnvelope.swift",
+        "apps/ios/WaniKaniCore/Models/ResourceEnvelope.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/15",
+          "squash": "6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/9",
+          "squash": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/Subject.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/Subject.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/15",
+          "squash": "6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/53",
+          "squash": "dc13f5eeb89babaaaaa36a8358dcfd7dfe52ce30",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/NetworkRequestPolicy.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Networking/NetworkRequestPolicy.swift",
+        "apps/ios/WaniKaniCore/Networking/PolicyEnforcedURLLoader.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/9",
+          "squash": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/URLSessionNetworkClient.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Networking/URLSessionNetworkClient.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/9",
+          "squash": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/WaniKaniAPI.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/SubjectData.swift",
+        "apps/ios/WaniKaniCore/Networking/WaniKaniAPI.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/15",
+          "squash": "6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/9",
+          "squash": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/19",
+          "squash": "5ee9ede4568596626866fc721771cef9cdf2191b",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+          "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Persistence/Snapshots.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/SubjectSnapshot.swift",
+        "apps/ios/WaniKaniCore/Persistence/LessonSessionSnapshot.swift",
+        "apps/ios/WaniKaniCore/Persistence/Snapshots.swift",
+        "apps/ios/WaniKaniCore/Persistence/StudySettingsSnapshot.swift",
+        "apps/ios/WaniKaniCore/Search/SubjectSnapshot+SubjectData.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/1",
+          "squash": "b2b24ba4084fe8d0765aca15c77502b0bb066701",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "squash": "14981826380238bbd63b8c64aa218223378fef23",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Repositories/Implementations/V2RepositoryImplementations.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Repositories/Implementations/DashboardRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/ExtraStudyRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/LessonAssignmentStartCoordinator.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/LessonSessionRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/ProgressRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/ReviewSessionRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/StudyMaterialRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/SubjectBrowserRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/SubjectProgressRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/SubjectStatisticsRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/V2RepositoryImplementations.swift",
+        "apps/ios/WaniKaniCore/Search/SubjectSearchMatcher.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "squash": "48a345e62d147be80b9b70788dda868de329421e",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/19",
+          "squash": "5ee9ede4568596626866fc721771cef9cdf2191b",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+          "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/33",
+          "squash": "1cfaa343b178fafd431629a139d9870ca2589795",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/34",
+          "squash": "fa062107fd78d2210bc22c398becf9dab4492c80",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/46",
+          "squash": "d71f1177b3cef65359e94f1b66809c40ba9a33f9",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/48",
+          "squash": "cc4e3cbcf6a8ea7d2e282542d601590a6c8fa8a0",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/53",
+          "squash": "dc13f5eeb89babaaaaa36a8358dcfd7dfe52ce30",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Repositories/Interfaces/Repositories.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/AssignmentRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/ReviewRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/SubjectRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/SummaryRepositoryProtocol.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "squash": "48a345e62d147be80b9b70788dda868de329421e",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+          "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Repositories/Interfaces/V2Repositories.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Persistence/LessonSessionPersistenceError.swift",
+        "apps/ios/WaniKaniCore/Persistence/ReviewAnswerPersistenceError.swift",
+        "apps/ios/WaniKaniCore/Repositories/Implementations/EmptyUsagePatternRepository.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/CommunityRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/DashboardRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/ExtraStudyRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/LessonSessionRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/ReviewSessionRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/SettingsRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/StudyMaterialRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/SubjectCatalogRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/SubjectDetailRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/SubjectProgressRepositories.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/SubjectRelationsRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/UsagePatternRepositoryProtocol.swift",
+        "apps/ios/WaniKaniCore/Repositories/Interfaces/V2Repositories.swift",
+        "apps/ios/WaniKaniCore/Search/SubjectSearchContracts.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "squash": "14981826380238bbd63b8c64aa218223378fef23",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "squash": "48a345e62d147be80b9b70788dda868de329421e",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+          "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/33",
+          "squash": "1cfaa343b178fafd431629a139d9870ca2589795",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/34",
+          "squash": "fa062107fd78d2210bc22c398becf9dab4492c80",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/46",
+          "squash": "d71f1177b3cef65359e94f1b66809c40ba9a33f9",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/53",
+          "squash": "dc13f5eeb89babaaaaa36a8358dcfd7dfe52ce30",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/AuthenticationManager.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Security/AuthenticationManager.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/10",
+          "squash": "c73e8702274d5212d04d6a17e1fed4291850112c",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/KeychainWrapper.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Security/KeychainWrapper.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/10",
+          "squash": "c73e8702274d5212d04d6a17e1fed4291850112c",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/SessionManager.swift",
+      "disposition": "accepted_safety_overlay",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Security/SessionClearing.swift",
+        "apps/ios/WaniKaniCore/Security/SessionManager.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/10",
+          "squash": "c73e8702274d5212d04d6a17e1fed4291850112c",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/WaniKaniCore.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/WaniKaniCore.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/53",
+          "squash": "dc13f5eeb89babaaaaa36a8358dcfd7dfe52ce30",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Generated/Assets+Generated.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/Generated/Assets+Generated.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Theme/WKDesignTokens+Generated.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/Shared/Theme/WKDesignTokens+Generated.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Theme/WKTheme.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKani/Shared/Theme/WKTheme.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/SharedApp/AppComponents.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKani/SharedApp/AppComponents.swift",
+        "apps/ios/WaniKani/SharedApp/AppMetricTile.swift",
+        "apps/ios/WaniKani/SharedApp/AppTagPill.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/31",
+          "squash": "7bbe977a97ff150bb7b4f132abd1bae0455f86e3",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/FixtureSupport/FixtureProgressActivityProfile.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/FixtureSupport/FixtureProgressActivityProfile.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureLessonInitialSessionScript.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureLessonInitialSessionScript.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureLessonQueueReadScript.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureLessonQueueReadScript.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureLessonSessionStore.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureLessonSessionStore.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixturePlatform.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixturePlatform.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureReviewRecoveryScript.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureReviewRecoveryScript.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureRootAdmission.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureRootAdmission.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureScriptCatalog.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureScriptCatalog.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureScriptExecution.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/FixtureSupport/HermeticFixtureScriptExecution.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/AuthenticationFixtureRootStateTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/FixtureIsolation/AuthenticationFixtureRootStateTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/CoreAccountProfileBehaviorIsolationTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/FixtureIsolation/CoreAccountProfileBehaviorIsolationTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureLessonInitialSessionScriptTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureLessonInitialSessionScriptTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixturePlatformTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixturePlatformTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureReviewRecoveryScriptTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureReviewRecoveryScriptTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureScriptExecutionTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureScriptExecutionTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureScriptRootAdoptionTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureScriptRootAdoptionTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/Helpers/Mocks.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/Helpers/MockDashboardRepository.swift",
+        "apps/ios/WaniKaniTests/Helpers/MockLessonSessionRepository.swift",
+        "apps/ios/WaniKaniTests/Helpers/MockNetworkClient.swift",
+        "apps/ios/WaniKaniTests/Helpers/MockReviewEngineDependencies.swift",
+        "apps/ios/WaniKaniTests/Helpers/MockReviewSessionDependencies.swift",
+        "apps/ios/WaniKaniTests/Helpers/MockStudyMaterialRepository.swift",
+        "apps/ios/WaniKaniTests/Helpers/MockSubjectRepository.swift",
+        "apps/ios/WaniKaniTests/Helpers/MockUsagePatternRepository.swift",
+        "apps/ios/WaniKaniTests/Helpers/Mocks.swift",
+        "apps/ios/WaniKaniTests/Helpers/RepositoryReadMockClient.swift",
+        "apps/ios/WaniKaniTests/NetworkingTests/OfficialReadTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "squash": "48a345e62d147be80b9b70788dda868de329421e",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+          "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/44",
+          "squash": "3dc9c19ab0d20c8262147603bab60769a4cfe815",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/Helpers/TestHelpers.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/Helpers/JSONDecoder+WaniKani.swift",
+        "apps/ios/WaniKaniTests/Helpers/User+Mock.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/7",
+          "squash": "757920320b90982f10e404591ea15e93986d012c",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "squash": "14981826380238bbd63b8c64aa218223378fef23",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/LogicTests/RomajiKanaConverterTests.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/LogicTests/AnswerCheckerKanaTests.swift",
+        "apps/ios/WaniKaniTests/LogicTests/RomajiKanaConverterTests.swift",
+        "apps/ios/WaniKaniTests/LogicTests/RomajiTextFieldCompositionTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/8",
+          "squash": "5320eb13a1b097e90789131f24776bc6a01f7311",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/5",
+          "squash": "faef7d8814a3da1c3562a6935b1d764c68ad51a4",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ManagersTests/SyncManagerTests.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ManagersTests/SyncManagerTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/22",
+          "squash": "179c3dfb449c422eab34cd8505aa273551c03fe0",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/23",
+          "squash": "43cb3c369cd26ab29728f5f1c8b58c0b3f1eb5b5",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ModelsTests/ResourceEnvelopeTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ModelsTests/ResourceEnvelopeTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ModelsTests/SubjectTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ModelsTests/SubjectTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ModelsTests/UserTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ModelsTests/UserTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/NetworkingTests/NetworkClientTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/NetworkingTests/NetworkClientTests.swift",
+        "apps/ios/WaniKaniTests/NetworkingTests/OfficialUsageLoaderTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/NetworkingTests/WaniKaniAPITests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/NetworkingTests/OfficialReadTests.swift",
+        "apps/ios/WaniKaniTests/NetworkingTests/ReviewSubmissionAPITests.swift",
+        "apps/ios/WaniKaniTests/NetworkingTests/WaniKaniAPITests.swift",
+        "apps/ios/WaniKaniTests/TodayTests/SummaryReadTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+          "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/RepositoryTests/ReviewHistoryRepositoryTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/RepositoryTests/ReviewAnswerPersistenceRepositoryTests.swift",
+        "apps/ios/WaniKaniTests/RepositoryTests/ReviewHistoryRepositoryTests.swift",
+        "apps/ios/WaniKaniTests/RepositoryTests/ReviewMutationRepositoryTests.swift",
+        "apps/ios/WaniKaniTests/RepositoryTests/ReviewSessionRepositoryTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+          "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/RepositoryTests/SubjectBrowserRepositoryTests.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/RepositoryTests/StudyMaterialRepositoryTests.swift",
+        "apps/ios/WaniKaniTests/RepositoryTests/SubjectBrowserRepositoryTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "squash": "48a345e62d147be80b9b70788dda868de329421e",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/19",
+          "squash": "5ee9ede4568596626866fc721771cef9cdf2191b",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/RepositoryTests/SummaryRepositoryTests.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/RepositoryTests/SummaryRepositoryTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "squash": "48a345e62d147be80b9b70788dda868de329421e",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/AuthenticationManagerTests.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/SecurityTests/AuthenticationManagerTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/10",
+          "squash": "c73e8702274d5212d04d6a17e1fed4291850112c",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/KeychainWrapperTests.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/SecurityTests/KeychainWrapperTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/10",
+          "squash": "c73e8702274d5212d04d6a17e1fed4291850112c",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/StorageTests/PreferencesManagerTests.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/StorageTests/PreferencesManagerTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/ReviewsViewModelTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/ReviewsViewModelTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/RootReviewAccountEffectScopeTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/RootReviewAccountEffectScopeTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/WaniKaniTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/WaniKaniTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniUITests/WaniKaniUITests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniUITests/WaniKaniUITests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniUITests/WaniKaniUITestsLaunchTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniUITests/WaniKaniUITestsLaunchTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Makefile",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Makefile"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/Tests/ci-gate-tests.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/Tests/ci-gate-tests.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/Tests/select-simulator-tests.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/Tests/select-simulator-tests.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/Tests/session-supervisor-tests.py",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/Tests/session-supervisor-tests.py"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/Tests/test-harness-isolation-tests.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/Tests/test-harness-isolation-tests.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/Tests/ui-test-safety-contract-tests.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/Tests/ui-test-safety-contract-tests.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/Tests/xcresult-runtime-warning-tests.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/Tests/xcresult-runtime-warning-tests.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/check-xcresult-runtime-warnings.py",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/check-xcresult-runtime-warnings.py"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/check-xcresult-runtime-warnings.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/check-xcresult-runtime-warnings.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/ci-gate.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/ci-gate.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/generate.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/generate.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/lint-changed.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/lint-changed.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/lint.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/lint.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/run-with-timeout.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/run-with-timeout.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/select-simulator.py",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/select-simulator.py"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/select-simulator.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/select-simulator.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/session_supervisor.py",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/session_supervisor.py"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/setup.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/setup.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/test-strict-fixture-audit.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/test-strict-fixture-audit.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/test-unit.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/test-unit.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/test.sh",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/Scripts/test.sh"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Assets.xcassets/AccentColor.colorset/Contents.json",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/Assets.xcassets/AccentColor.colorset/Contents.json"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Assets.xcassets/AppIcon.appiconset/Contents.json",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/Assets.xcassets/AppIcon.appiconset/Contents.json"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Assets.xcassets/Contents.json",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/Assets.xcassets/Contents.json"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/package.json",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/package.json"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/project.yml",
+      "disposition": "accepted_configuration_overlay",
+      "publicationPaths": [
+        "apps/ios/project.yml"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "squash": "14981826380238bbd63b8c64aa218223378fef23",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "squash": "48a345e62d147be80b9b70788dda868de329421e",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/19",
+          "squash": "5ee9ede4568596626866fc721771cef9cdf2191b",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/20",
+          "squash": "f6436324f45e3c3a753d154090eff3d701eb7a90",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/22",
+          "squash": "179c3dfb449c422eab34cd8505aa273551c03fe0",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/23",
+          "squash": "43cb3c369cd26ab29728f5f1c8b58c0b3f1eb5b5",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+          "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+          "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/34",
+          "squash": "fa062107fd78d2210bc22c398becf9dab4492c80",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/65",
+          "squash": "be9c4b3b0a16b74ca69145fd85073ae4b8ac285f",
+          "role": "published source block, overlay or membership"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/66",
+          "squash": "477e477e937f4904ef23f0c293677303aa1d4145",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/swiftgen.yml",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/swiftgen.yml"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "squash": "4ec190b2120b5c917888c079942a9db036465057",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/AccountEffectGenerationLeaseController.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/AccountTransitionCoordinator.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/AccountTransitionJournalStore.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/AccountTransitionParticipantIdentity.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/AuthenticatedCacheAccountTransitionCleanupParticipant.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/BadgeAccountTransitionCleanupParticipant.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/CommunityAccountTransitionCleanupParticipant.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/DurableAccountCommunityCleanupAccess.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/LessonAccountTransitionCleanupParticipant.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/NotificationAccountTransitionCleanupParticipant.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/ReviewAccountTransitionCleanupParticipant.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/SubjectAccountTransitionCleanupParticipant.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/SwiftDataAccountTransitionCleanupParticipant.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/UserDefaultsAccountTransitionCleanupParticipant.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/AccountEffectGenerationLeaseControllerTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/AccountTransitionCoordinatorTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/AccountTransitionJournalStoreTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/AccountTransitionParticipantIdentityRegistryTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/AuthenticatedCacheAccountTransitionCleanupParticipantTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/BadgeAccountTransitionCleanupParticipantTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/LessonAccountTransitionCleanupParticipantTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/NotificationAccountTransitionCleanupParticipantTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/ReviewAccountTransitionCleanupParticipantTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/SubjectAccountTransitionCleanupParticipantTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/SwiftDataAccountTransitionCleanupParticipantTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/UserDefaultsAccountTransitionCleanupParticipantTests.swift",
+      "disposition": "explicitly_quarantined",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/App/Info.plist",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/App/Info.plist"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/8",
+          "squash": "5320eb13a1b097e90789131f24776bc6a01f7311",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Lessons/ViewModels/LessonSessionViewModel.swift",
+      "disposition": "accepted_safety_overlay",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Lessons/ViewModels/LessonSessionViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/Components/RomajiTextField.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Reviews/Components/RomajiTextField.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/Services/AudioPlaybackService.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Reviews/Services/AudioPlaybackService.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/20",
+          "squash": "f6436324f45e3c3a753d154090eff3d701eb7a90",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/ViewModels/ReviewSessionEffectLifecycle.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Reviews/ViewModels/ReviewSessionEffectLifecycle.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/26",
+          "squash": "04f2eb759c783502e37eae3af79271766224197d",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/ViewModels/ReviewSessionViewModel.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Reviews/ViewModels/ReviewSessionViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/ViewModels/SubjectDetailsViewModel.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Reviews/ViewModels/SubjectDetailsViewModel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/Views/ReviewKanaChartView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Reviews/Views/ReviewKanaChartView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/8",
+          "squash": "5320eb13a1b097e90789131f24776bc6a01f7311",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/Views/ReviewSessionView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Reviews/Views/ReviewSessionView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/Views/SessionHistoryPanel.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Reviews/Views/SessionHistoryPanel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/Views/SubjectDetailsPanel.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/FeaturesApp/Reviews/Views/SubjectDetailsPanel.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Components/SubjectGlyphView.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/Shared/Components/SubjectGlyphView.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/SharedApp/AppTheme.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/SharedApp/AppTheme.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/SharedApp/Theme/CoreTheme.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/SharedApp/Theme/CoreTheme.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/SharedApp/WKMarkupText.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKani/SharedApp/WKMarkupText.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Logic/AnswerChecker.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Logic/AnswerChecker.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/5",
+          "squash": "faef7d8814a3da1c3562a6935b1d764c68ad51a4",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Logic/RomajiKanaConverter.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Logic/RomajiKanaConverter.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/8",
+          "squash": "5320eb13a1b097e90789131f24776bc6a01f7311",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Managers/LinguisticEnrichmentManager.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Managers/LinguisticEnrichmentManager.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Managers/PitchAccentProvider.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Managers/PitchAccentProvider.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Managers/StrokeOrderProvider.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Managers/StrokeOrderProvider.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/Assignment.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/Assignment.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/9",
+          "squash": "bd59fdc44dd1fb9139aaf9f3ba8dfa62a5e5939e",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/LevelProgression.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/LevelProgression.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/PronunciationAudioPreference.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/PronunciationAudioPreference.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/Review.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/Review.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/10",
+          "squash": "7aca5206087b8383a00b537c251f86abc42cf621",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/ReviewPresentationOrder.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/ReviewPresentationOrder.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/ReviewStatistic.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/ReviewStatistic.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/12",
+          "squash": "1c5be5b60ac9ed6ebd471a2ab3e7f429c3016661",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/StudyMaterial.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/StudyMaterial.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/Summary.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/Summary.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/7",
+          "squash": "757920320b90982f10e404591ea15e93986d012c",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/UsagePattern.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/UsagePattern.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Models/User.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Models/User.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/9",
+          "squash": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/Endpoint.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Networking/Endpoint.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/9",
+          "squash": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/NetworkClient.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Networking/NetworkClient.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/9",
+          "squash": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/NetworkError.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Networking/NetworkError.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/9",
+          "squash": "00f3b976a3101ae3b7bd73fddb7d69042d03d600",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Persistence/PersistenceManager.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Persistence/PersistenceManager.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "squash": "14981826380238bbd63b8c64aa218223378fef23",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/22",
+          "squash": "179c3dfb449c422eab34cd8505aa273551c03fe0",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Persistence/PersistenceModels.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Persistence/PersistenceModels.swift",
+        "apps/ios/WaniKaniCore/Search/SubjectSnapshot+SubjectData.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "squash": "14981826380238bbd63b8c64aa218223378fef23",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Persistence/ProgressSnapshot.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Persistence/ProgressSnapshot.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/12",
+          "squash": "1c5be5b60ac9ed6ebd471a2ab3e7f429c3016661",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Repositories/Implementations/AssignmentRepository.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Repositories/Implementations/AssignmentRepository.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "squash": "48a345e62d147be80b9b70788dda868de329421e",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Repositories/Implementations/OfficialUsagePatternRepository.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Repositories/Implementations/OfficialUsagePatternRepository.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Repositories/Implementations/ReviewRepository.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Repositories/Implementations/ReviewRepository.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+          "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Repositories/Implementations/SubjectRepository.swift",
+      "disposition": "accepted_overlay_or_extraction",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Repositories/Implementations/SubjectRepository.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "squash": "48a345e62d147be80b9b70788dda868de329421e",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/23",
+          "squash": "43cb3c369cd26ab29728f5f1c8b58c0b3f1eb5b5",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Repositories/Implementations/SummaryRepository.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Repositories/SummaryRepository.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Storage/PreferencesManager.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Storage/PreferencesManager.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Utilities/SmartLogger.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniCore/Utilities/SmartLogger.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/10",
+          "squash": "c73e8702274d5212d04d6a17e1fed4291850112c",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/LogicTests/AnswerCheckerTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/LogicTests/AnswerCheckerTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/5",
+          "squash": "faef7d8814a3da1c3562a6935b1d764c68ad51a4",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ModelsTests/AssignmentTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ModelsTests/AssignmentTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/9",
+          "squash": "bd59fdc44dd1fb9139aaf9f3ba8dfa62a5e5939e",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ModelsTests/ProgressSnapshotTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ModelsTests/ProgressSnapshotTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/12",
+          "squash": "1c5be5b60ac9ed6ebd471a2ab3e7f429c3016661",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ModelsTests/PronunciationAudioSelectorTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ModelsTests/PronunciationAudioSelectorTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ModelsTests/ReviewPresentationOrderTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ModelsTests/ReviewPresentationOrderTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ModelsTests/ReviewTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ModelsTests/ReviewTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/10",
+          "squash": "7aca5206087b8383a00b537c251f86abc42cf621",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ModelsTests/SummaryTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ModelsTests/SummaryTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/7",
+          "squash": "757920320b90982f10e404591ea15e93986d012c",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/PersistenceTests/PersistenceManagerTests.swift",
+      "disposition": "recorded_extraction_or_dedup",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/PersistenceTests/PersistenceManagerTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "squash": "14981826380238bbd63b8c64aa218223378fef23",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/RepositoryTests/ExtraStudyRepositoryTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/RepositoryTests/ExtraStudyRepositoryTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/34",
+          "squash": "fa062107fd78d2210bc22c398becf9dab4492c80",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/RepositoryTests/LessonSessionRepositoryTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/RepositoryTests/LessonSessionRepositoryTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/RepositoryTests/UsagePatternRepositoryTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/RepositoryTests/UsagePatternRepositoryTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/LessonQuizReferencePresentationPolicyTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/LessonQuizReferencePresentationPolicyTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionAccessibilityFocusPolicyTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionAccessibilityFocusPolicyTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionEffectLifecycleTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionEffectLifecycleTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/26",
+          "squash": "04f2eb759c783502e37eae3af79271766224197d",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionQueueTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionQueueTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
+          "role": "previously accepted source block or overlay"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionViewModelTests.swift",
+      "disposition": "exact_copy",
+      "publicationPaths": [
+        "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionViewModelTests.swift"
+      ],
+      "publications": [
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
+          "role": "previously accepted source block or overlay"
+        },
+        {
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
+          "role": "published source block, overlay or membership"
+        }
+      ]
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/App/Config.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/App/ContentView.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/Routing/FeatureRoute.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Authentication/Views/APITokenEntryView.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Authentication/Views/LoginView.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Authentication/Views/OnboardingView.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Dashboard/ViewModels/DashboardViewModel.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Dashboard/Views/DashboardView.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Lessons/ViewModels/LessonsViewModel.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Lessons/Views/LessonsView.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Reviews/ViewModels/ReviewsViewModel.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Reviews/Views/ReviewsView.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Settings/ViewModels/SettingsViewModel.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Settings/Views/OfflineSyncView.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Settings/Views/SettingsView.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Statistics/ViewModels/StatisticsViewModel.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Features/Statistics/Views/StatisticsView.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Common/PlaceholderCard.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Common/RoutePlaceholderView.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Components/WKButton.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Components/WKCard.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Components/WKEmptyState.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Components/WKProgress.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Components/WKStatTile.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/Shared/Components/WKTextField.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Logic/SRSStateMachine.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Managers/DeepLinkRouter.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Networking/GreasyForkAPI.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/LogicTests/SRSStateMachineTests.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ManagersTests/DeepLinkRouterTests.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/NetworkingTests/GreasyForkAPITests.swift",
+      "disposition": "explicitly_archived",
+      "publicationPaths": [],
+      "publications": []
+    }
+  ],
+  "requirementSnapshot": {
+    "rows": 352,
+    "sha256": "16b65fafa8a1ecf184708719822fb51c770a72b42d358ea38b5f7a0f846ea8a9",
+    "unchanged": true
+  },
+  "unexplainedSourceGaps": 0
+}
