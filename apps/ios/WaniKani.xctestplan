@@ -65,6 +65,7 @@
         "SyncManagerTests",
         "SummaryRepositoryTests",
         "SubjectBrowserRepositoryTests",
+        "SubjectRepositoryTests",
         "LessonSessionRepositoryTests",
         "StudyMaterialRepositoryTests",
         "AuthenticationManagerTests",

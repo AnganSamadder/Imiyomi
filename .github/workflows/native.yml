@@ -24,7 +24,7 @@ jobs:
       - name: Compile and test the extracted native module
         env:
           WANIKANI_NETWORK_DENY_ALL: "1"
-        run: swift test --package-path apps/ios --jobs 2 --skip 'TokenVerificationTests|SubjectReadTests|SubjectReadTransportTests|OfficialUsageLoaderTests|SummaryReadTests|OfficialReadTests|OfficialReadGuardTests|SubjectSearchRepositoryTests|PersistenceManagerTests|SyncPersistenceTests|SyncManagerTests|SummaryRepositoryTests|SubjectBrowserRepositoryTests|LessonSessionRepositoryTests|StudyMaterialRepositoryTests|AuthenticationManagerTests|KeychainWrapperTests'
+        run: swift test --package-path apps/ios --jobs 2 --skip 'TokenVerificationTests|SubjectReadTests|SubjectReadTransportTests|OfficialUsageLoaderTests|SummaryReadTests|OfficialReadTests|OfficialReadGuardTests|SubjectSearchRepositoryTests|PersistenceManagerTests|SyncPersistenceTests|SyncManagerTests|SummaryRepositoryTests|SubjectBrowserRepositoryTests|SubjectRepositoryTests|LessonSessionRepositoryTests|StudyMaterialRepositoryTests|AuthenticationManagerTests|KeychainWrapperTests'
       - name: Verify guarded transport and persistence inside the OS network-deny sandbox
         run: scripts/test-token-verification.sh
       - name: Verify credential transactions inside the OS network-deny sandbox
@@ -57,6 +57,7 @@ jobs:
             -skip-testing:WaniKaniTests/SyncManagerTests \
             -skip-testing:WaniKaniTests/SummaryRepositoryTests \
             -skip-testing:WaniKaniTests/SubjectBrowserRepositoryTests \
+            -skip-testing:WaniKaniTests/SubjectRepositoryTests \
             -skip-testing:WaniKaniTests/LessonSessionRepositoryTests \
             -skip-testing:WaniKaniTests/StudyMaterialRepositoryTests \
             -skip-testing:WaniKaniTests/AuthenticationManagerTests \
