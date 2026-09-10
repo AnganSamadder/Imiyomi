@@ -389,7 +389,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             }
             for subject in subjects {
                 if let existing = existingByID[subject.id] {
-                    context.delete(existing)
+                    deleteSubjectPreparingRollback(existing)
                 }
                 context.insert(PersistentSubject(from: subject))
             }
@@ -440,10 +440,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         do {
             // Per-object deletions belong to this context's rollback scope.
             for existing in try context.fetch(FetchDescriptor<PersistentSubject>()) {
-                for meaning in existing.meanings {
-                    _ = (meaning.meaning, meaning.primary, meaning.acceptedAnswer)
-                }
-                context.delete(existing)
+                deleteSubjectPreparingRollback(existing)
             }
             for subject in subjects {
                 context.insert(PersistentSubject(from: subject))
@@ -454,6 +451,14 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             context.rollback()
             throw error
         }
+    }
+
+    private func deleteSubjectPreparingRollback(_ subject: PersistentSubject) {
+        // Load cascade children before deletion so rollback can snapshot them.
+        for meaning in subject.meanings {
+            _ = (meaning.meaning, meaning.primary, meaning.acceptedAnswer)
+        }
+        context.delete(subject)
     }
 
     public func fetchSubject(id: Int) -> PersistentSubject? {
