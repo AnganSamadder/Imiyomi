@@ -1,0 +1,805 @@
+import Foundation
+
+protocol StudySettingsSnapshotDataStoring: AnyObject {
+    func load() throws -> Data?
+    func replace(with data: Data) throws
+    func mutate(_ transform: (Data?) throws -> Data?) throws
+    func remove() throws
+}
+
+extension StudySettingsSnapshotDataStoring {
+    func mutate(_ transform: (Data?) throws -> Data?) throws {
+        if let updated = try transform(load()) {
+            try replace(with: updated)
+        } else {
+            try remove()
+        }
+    }
+}
+
+private enum StudySettingsSnapshotStorageError: Error {
+    case replacementFailed
+    case rollbackFailed
+    case storageLocationUnavailable
+    case unsupportedVersion
+    case invalidPreference
+}
+
+protocol AtomicStudySettingsFileWriting: AnyObject {
+    func writeAtomically(_ data: Data, to url: URL) throws
+}
+
+private final class FoundationAtomicStudySettingsFileWriter:
+    AtomicStudySettingsFileWriting {
+    func writeAtomically(_ data: Data, to url: URL) throws {
+        try data.write(to: url, options: .atomic)
+    }
+}
+
+final class AtomicFileStudySettingsSnapshotDataStore:
+    StudySettingsSnapshotDataStoring {
+    private static let transactionLock = NSLock()
+    private let fileURL: URL
+    private let fileManager: FileManager
+    private let writer: any AtomicStudySettingsFileWriting
+
+    init(
+        fileURL: URL,
+        fileManager: FileManager = .default,
+        writer: any AtomicStudySettingsFileWriting = FoundationAtomicStudySettingsFileWriter()
+    ) {
+        self.fileURL = fileURL
+        self.fileManager = fileManager
+        self.writer = writer
+    }
+
+    func load() throws -> Data? {
+        try Self.transactionLock.withLock {
+            try loadUnlocked()
+        }
+    }
+
+    private func loadUnlocked() throws -> Data? {
+        guard fileManager.fileExists(atPath: fileURL.path) else { return nil }
+        return try Data(contentsOf: fileURL)
+    }
+
+    func replace(with data: Data) throws {
+        try Self.transactionLock.withLock {
+            try replaceUnlocked(with: data)
+        }
+    }
+
+    func mutate(_ transform: (Data?) throws -> Data?) throws {
+        try Self.transactionLock.withLock {
+            let current = try loadUnlocked()
+            guard let updated = try transform(current) else {
+                try removeUnlocked()
+                return
+            }
+            try replaceUnlocked(with: updated, previousData: current)
+        }
+    }
+
+    private func replaceUnlocked(with data: Data, previousData: Data? = nil) throws {
+        let previousData = try previousData ?? loadUnlocked()
+        do {
+            try fileManager.createDirectory(
+                at: fileURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try writer.writeAtomically(data, to: fileURL)
+            guard try loadUnlocked() == data else {
+                throw StudySettingsSnapshotStorageError.replacementFailed
+            }
+        } catch {
+            let currentMatchesPrevious: Bool
+            do {
+                currentMatchesPrevious = try loadUnlocked() == previousData
+            } catch {
+                currentMatchesPrevious = false
+            }
+            if currentMatchesPrevious {
+                throw error
+            }
+            do {
+                if let previousData {
+                    try FoundationAtomicStudySettingsFileWriter()
+                        .writeAtomically(previousData, to: fileURL)
+                } else if fileManager.fileExists(atPath: fileURL.path) {
+                    try fileManager.removeItem(at: fileURL)
+                }
+                guard try loadUnlocked() == previousData else {
+                    throw StudySettingsSnapshotStorageError.rollbackFailed
+                }
+            } catch {
+                throw StudySettingsSnapshotStorageError.rollbackFailed
+            }
+            throw error
+        }
+    }
+
+    func remove() throws {
+        try Self.transactionLock.withLock {
+            try removeUnlocked()
+        }
+    }
+
+    private func removeUnlocked() throws {
+        guard fileManager.fileExists(atPath: fileURL.path) else { return }
+        try fileManager.removeItem(at: fileURL)
+    }
+
+    static func productionStore(fileManager: FileManager = .default)
+        -> any StudySettingsSnapshotDataStoring {
+        guard let applicationSupport = fileManager.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first else {
+            return UnavailableStudySettingsSnapshotDataStore()
+        }
+        return AtomicFileStudySettingsSnapshotDataStore(
+            fileURL: applicationSupport
+                .appendingPathComponent("WaniKani", isDirectory: true)
+                .appendingPathComponent("study-settings-v1.json", isDirectory: false),
+            fileManager: fileManager
+        )
+    }
+}
+
+private final class UnavailableStudySettingsSnapshotDataStore:
+    StudySettingsSnapshotDataStoring {
+    func load() throws -> Data? {
+        throw StudySettingsSnapshotStorageError.storageLocationUnavailable
+    }
+
+    func replace(with _: Data) throws {
+        throw StudySettingsSnapshotStorageError.storageLocationUnavailable
+    }
+
+    func remove() throws {
+        throw StudySettingsSnapshotStorageError.storageLocationUnavailable
+    }
+}
+
+private final class UserDefaultsStudySettingsSnapshotDataStore:
+    StudySettingsSnapshotDataStoring {
+    private static let key = "studySettingsSnapshot.v1"
+    private let userDefaults: UserDefaults
+
+    init(userDefaults: UserDefaults) {
+        self.userDefaults = userDefaults
+    }
+
+    func load() throws -> Data? {
+        userDefaults.data(forKey: Self.key)
+    }
+
+    func replace(with data: Data) throws {
+        let previousData = try load()
+        userDefaults.set(data, forKey: Self.key)
+        guard try load() == data else {
+            if let previousData {
+                userDefaults.set(previousData, forKey: Self.key)
+            } else {
+                userDefaults.removeObject(forKey: Self.key)
+            }
+            throw StudySettingsSnapshotStorageError.replacementFailed
+        }
+    }
+
+    func remove() throws {
+        userDefaults.removeObject(forKey: Self.key)
+    }
+}
+
+enum LessonSessionPersistenceField: Hashable, Sendable {
+    case active
+    case quarantine
+    case marker
+}
+
+protocol LessonSessionPersistenceDataStoring: AnyObject {
+    func data(for field: LessonSessionPersistenceField) -> Data?
+    func isCorruptionMarked() -> Bool
+    @discardableResult
+    func replaceData(_ data: Data?, for field: LessonSessionPersistenceField) -> Bool
+    @discardableResult
+    func replaceCorruptionMarker(with isMarked: Bool) -> Bool
+}
+
+private final class UserDefaultsLessonSessionPersistenceDataStore:
+    LessonSessionPersistenceDataStoring {
+    private let userDefaults: UserDefaults
+
+    init(userDefaults: UserDefaults) {
+        self.userDefaults = userDefaults
+    }
+
+    func data(for field: LessonSessionPersistenceField) -> Data? {
+        guard field != .marker else { return nil }
+        return userDefaults.data(forKey: key(for: field))
+    }
+
+    func isCorruptionMarked() -> Bool {
+        userDefaults.bool(forKey: key(for: .marker))
+    }
+
+    func replaceData(_ data: Data?, for field: LessonSessionPersistenceField) -> Bool {
+        guard field != .marker else { return false }
+        let key = key(for: field)
+        if let data {
+            userDefaults.set(data, forKey: key)
+        } else {
+            userDefaults.removeObject(forKey: key)
+        }
+        return userDefaults.data(forKey: key) == data
+    }
+
+    func replaceCorruptionMarker(with isMarked: Bool) -> Bool {
+        let key = key(for: .marker)
+        if isMarked {
+            userDefaults.set(true, forKey: key)
+        } else {
+            userDefaults.removeObject(forKey: key)
+        }
+        return userDefaults.bool(forKey: key) == isMarked
+            && (isMarked || userDefaults.object(forKey: key) == nil)
+    }
+
+    private func key(for field: LessonSessionPersistenceField) -> String {
+        switch field {
+        case .active: "lessonSession"
+        case .quarantine: "lessonSession.quarantine.v1"
+        case .marker: "lessonSession.corrupted.v1"
+        }
+    }
+}
+
+public final class PreferencesManager {
+    private let userDefaults: UserDefaults
+    private let studySettingsDataStore: any StudySettingsSnapshotDataStoring
+    private let lessonSessionDataStore: any LessonSessionPersistenceDataStoring
+
+    public convenience init() {
+        ProductionDependencyConstructionAudit.preconditionProductionMode(.preferencesManager)
+        self.init(
+            userDefaults: .standard,
+            studySettingsDataStore: AtomicFileStudySettingsSnapshotDataStore.productionStore(),
+            lessonSessionDataStore: UserDefaultsLessonSessionPersistenceDataStore(
+                userDefaults: .standard
+            )
+        )
+    }
+
+    public convenience init(userDefaults: UserDefaults) {
+        self.init(
+            userDefaults: userDefaults,
+            studySettingsDataStore: UserDefaultsStudySettingsSnapshotDataStore(
+                userDefaults: userDefaults
+            ),
+            lessonSessionDataStore: UserDefaultsLessonSessionPersistenceDataStore(
+                userDefaults: userDefaults
+            )
+        )
+    }
+
+    convenience init(
+        userDefaults: UserDefaults,
+        studySettingsDataStore: any StudySettingsSnapshotDataStoring
+    ) {
+        self.init(
+            userDefaults: userDefaults,
+            studySettingsDataStore: studySettingsDataStore,
+            lessonSessionDataStore: UserDefaultsLessonSessionPersistenceDataStore(
+                userDefaults: userDefaults
+            )
+        )
+    }
+
+    convenience init(
+        userDefaults: UserDefaults,
+        lessonSessionDataStore: any LessonSessionPersistenceDataStoring
+    ) {
+        self.init(
+            userDefaults: userDefaults,
+            studySettingsDataStore: UserDefaultsStudySettingsSnapshotDataStore(
+                userDefaults: userDefaults
+            ),
+            lessonSessionDataStore: lessonSessionDataStore
+        )
+    }
+
+    init(
+        userDefaults: UserDefaults,
+        studySettingsDataStore: any StudySettingsSnapshotDataStoring,
+        lessonSessionDataStore: any LessonSessionPersistenceDataStoring
+    ) {
+        self.userDefaults = userDefaults
+        self.studySettingsDataStore = studySettingsDataStore
+        self.lessonSessionDataStore = lessonSessionDataStore
+    }
+
+    // MARK: - Keys
+
+    private enum Keys {
+        static let darkModeEnabled = "darkModeEnabled"
+        static let themeModeRawValue = "themeModeRawValue"
+        static let notificationsEnabled = "notificationsEnabled"
+        static let lessonsBatchSize = "lessonsBatchSize"
+        static let autoplayAudio = "autoplayAudio"
+        static let pronunciationVoicePreference = "pronunciationVoicePreference"
+        static let lessonAudioAutoplay = "lessonAudioAutoplay"
+        static let reviewAudioAutoplay = "reviewAudioAutoplay"
+        static let extraStudyAudioAutoplay = "extraStudyAudioAutoplay"
+        static let maximumDailyLessons = "maximumDailyLessons"
+        static let interleaveAdvancedLessons = "interleaveAdvancedLessons"
+        static let reviewSRSUpdateIndicator = "reviewSRSUpdateIndicator"
+        static let reviewPresentationOrder = "reviewPresentationOrder"
+        static let progressReviewComparisons = "progressReviewComparisons"
+        static let lastSyncDate = "lastSyncDate"
+        static let cachedAccountManifest = "cachedAccountManifest.v1"
+        static let undoButtonEnabled = "undoButtonEnabled"
+        static let lessonSession = "lessonSession"
+        static let lessonSessionQuarantine = "lessonSession.quarantine.v1"
+        static let lessonSessionCorruptionMarker = "lessonSession.corrupted.v1"
+    }
+
+    // MARK: - Properties
+
+    public var darkModeEnabled: Bool {
+        get { userDefaults.bool(forKey: Keys.darkModeEnabled) }
+        set { userDefaults.set(newValue, forKey: Keys.darkModeEnabled) }
+    }
+
+    /// Persisted app appearance mode raw value. `nil` identifies a pre-three-mode installation.
+    public var themeModeRawValue: Int? {
+        get { userDefaults.object(forKey: Keys.themeModeRawValue) as? Int }
+        set {
+            if let newValue {
+                userDefaults.set(newValue, forKey: Keys.themeModeRawValue)
+            } else {
+                userDefaults.removeObject(forKey: Keys.themeModeRawValue)
+            }
+        }
+    }
+
+    public var notificationsEnabled: Bool {
+        get { userDefaults.bool(forKey: Keys.notificationsEnabled) }
+        set { userDefaults.set(newValue, forKey: Keys.notificationsEnabled) }
+    }
+
+    public var lessonsBatchSize: Int {
+        get {
+            let value = userDefaults.integer(forKey: Keys.lessonsBatchSize)
+            return value > 0 ? value : 5 // Default to 5
+        }
+        set { userDefaults.set(newValue, forKey: Keys.lessonsBatchSize) }
+    }
+
+    public var autoplayAudio: Bool {
+        get { lessonAudioAutoplay }
+        set { lessonAudioAutoplay = newValue }
+    }
+
+    public var pronunciationVoicePreference: PronunciationVoicePreference {
+        get {
+            guard let value = userDefaults.string(forKey: Keys.pronunciationVoicePreference) else {
+                return .preferMasculine
+            }
+            return PronunciationVoicePreference(rawValue: value) ?? .preferMasculine
+        }
+        set { userDefaults.set(newValue.rawValue, forKey: Keys.pronunciationVoicePreference) }
+    }
+
+    public var lessonAudioAutoplay: Bool {
+        get {
+            if userDefaults.object(forKey: Keys.lessonAudioAutoplay) != nil {
+                return userDefaults.bool(forKey: Keys.lessonAudioAutoplay)
+            }
+            return userDefaults.bool(forKey: Keys.autoplayAudio)
+        }
+        set {
+            userDefaults.set(newValue, forKey: Keys.lessonAudioAutoplay)
+            userDefaults.set(newValue, forKey: Keys.autoplayAudio)
+        }
+    }
+
+    public var reviewAudioAutoplay: Bool {
+        get { userDefaults.bool(forKey: Keys.reviewAudioAutoplay) }
+        set { userDefaults.set(newValue, forKey: Keys.reviewAudioAutoplay) }
+    }
+
+    public var extraStudyAudioAutoplay: Bool {
+        get { userDefaults.bool(forKey: Keys.extraStudyAudioAutoplay) }
+        set { userDefaults.set(newValue, forKey: Keys.extraStudyAudioAutoplay) }
+    }
+
+    public var maximumDailyLessons: Int {
+        get {
+            guard userDefaults.object(forKey: Keys.maximumDailyLessons) != nil else { return 15 }
+            return min(max(userDefaults.integer(forKey: Keys.maximumDailyLessons), 0), 100)
+        }
+        set { userDefaults.set(min(max(newValue, 0), 100), forKey: Keys.maximumDailyLessons) }
+    }
+
+    public var interleaveAdvancedLessons: Bool {
+        get {
+            guard userDefaults.object(forKey: Keys.interleaveAdvancedLessons) != nil else { return true }
+            return userDefaults.bool(forKey: Keys.interleaveAdvancedLessons)
+        }
+        set { userDefaults.set(newValue, forKey: Keys.interleaveAdvancedLessons) }
+    }
+
+    public var reviewSRSUpdateIndicator: Bool {
+        get {
+            guard userDefaults.object(forKey: Keys.reviewSRSUpdateIndicator) != nil else { return true }
+            return userDefaults.bool(forKey: Keys.reviewSRSUpdateIndicator)
+        }
+        set { userDefaults.set(newValue, forKey: Keys.reviewSRSUpdateIndicator) }
+    }
+
+    public var reviewPresentationOrder: ReviewPresentationOrder {
+        get {
+            guard let rawValue = userDefaults.string(forKey: Keys.reviewPresentationOrder) else {
+                return .shuffled
+            }
+            return ReviewPresentationOrder(rawValue: rawValue) ?? .shuffled
+        }
+        set { userDefaults.set(newValue.rawValue, forKey: Keys.reviewPresentationOrder) }
+    }
+
+    public var progressReviewComparisons: [ProgressReviewComparison] {
+        get {
+            guard let data = userDefaults.data(forKey: Keys.progressReviewComparisons),
+                  let decoded = try? JSONDecoder().decode([ProgressReviewComparison].self, from: data) else {
+                return Self.defaultProgressReviewComparisons
+            }
+            let unique = decoded.reduce(into: [ProgressReviewComparison]()) { result, comparison in
+                guard !result.contains(where: { $0.period == comparison.period }) else { return }
+                result.append(comparison)
+            }
+            return unique.isEmpty ? Self.defaultProgressReviewComparisons : unique
+        }
+        set {
+            let unique = newValue.reduce(into: [ProgressReviewComparison]()) { result, comparison in
+                guard !result.contains(where: { $0.period == comparison.period }) else { return }
+                result.append(comparison)
+            }
+            guard !unique.isEmpty, let data = try? JSONEncoder().encode(unique) else { return }
+            userDefaults.set(data, forKey: Keys.progressReviewComparisons)
+        }
+    }
+
+    public var lastSyncDate: Date? {
+        get { userDefaults.object(forKey: Keys.lastSyncDate) as? Date }
+        set { userDefaults.set(newValue, forKey: Keys.lastSyncDate) }
+    }
+
+    /// Opaque cache eligibility manifest written only after a successful full sync.
+    public var cachedAccountManifestData: Data? {
+        get { userDefaults.data(forKey: Keys.cachedAccountManifest) }
+        set { userDefaults.set(newValue, forKey: Keys.cachedAccountManifest) }
+    }
+
+    public var undoButtonEnabled: Bool {
+        get {
+            guard userDefaults.object(forKey: Keys.undoButtonEnabled) != nil else { return true }
+            return userDefaults.bool(forKey: Keys.undoButtonEnabled)
+        }
+        set { userDefaults.set(newValue, forKey: Keys.undoButtonEnabled) }
+    }
+
+    public var lessonSession: LessonSessionSnapshot? {
+        get {
+            try? loadLessonSession()
+        }
+        set {
+            if let newValue {
+                try? saveLessonSession(newValue)
+            } else {
+                try? clearLessonSession()
+            }
+        }
+    }
+
+    /// Loads durable Lesson progress and quarantines undecodable bytes instead of silently
+    /// starting a replacement session over damaged state.
+    public func loadLessonSession() throws -> LessonSessionSnapshot? {
+        if lessonSessionDataStore.isCorruptionMarked()
+            || lessonSessionDataStore.data(for: .quarantine) != nil {
+            _ = lessonSessionDataStore.replaceCorruptionMarker(with: true)
+            throw LessonSessionPersistenceError.corruptedSessionQuarantined
+        }
+        guard let data = lessonSessionDataStore.data(for: .active) else { return nil }
+        do {
+            return try JSONDecoder().decode(LessonSessionSnapshot.self, from: data)
+        } catch {
+            // Establish and verify the blocking boundary before touching the only raw evidence.
+            guard lessonSessionDataStore.replaceCorruptionMarker(with: true) else {
+                throw LessonSessionPersistenceError.corruptedSessionQuarantined
+            }
+            guard lessonSessionDataStore.replaceData(data, for: .quarantine) else {
+                throw LessonSessionPersistenceError.corruptedSessionQuarantined
+            }
+            guard lessonSessionDataStore.replaceData(nil, for: .active) else {
+                throw LessonSessionPersistenceError.corruptedSessionQuarantined
+            }
+            throw LessonSessionPersistenceError.corruptedSessionQuarantined
+        }
+    }
+
+    /// Replaces durable Lesson progress while preserving the last valid value on failure.
+    public func saveLessonSession(_ session: LessonSessionSnapshot) throws {
+        _ = try loadLessonSession()
+        let data: Data
+        do {
+            data = try JSONEncoder().encode(session)
+        } catch {
+            throw LessonSessionPersistenceError.replacementFailed
+        }
+        let previousData = lessonSessionDataStore.data(for: .active)
+        guard lessonSessionDataStore.replaceData(data, for: .active) else {
+            _ = lessonSessionDataStore.replaceData(previousData, for: .active)
+            throw LessonSessionPersistenceError.replacementFailed
+        }
+    }
+
+    /// Removes ordinary Lesson progress but fails closed while corrupt data is quarantined.
+    public func clearLessonSession() throws {
+        _ = try loadLessonSession()
+        guard lessonSessionDataStore.replaceData(nil, for: .active) else {
+            throw LessonSessionPersistenceError.replacementFailed
+        }
+    }
+
+    /// Explicitly removes active and quarantined Lesson progress.
+    public func resetLessonSessionPersistence() throws {
+        let previousActiveData = lessonSessionDataStore.data(for: .active)
+        let previousQuarantineData = lessonSessionDataStore.data(for: .quarantine)
+        guard lessonSessionDataStore.replaceCorruptionMarker(with: true) else {
+            throw LessonSessionPersistenceError.resetFailed
+        }
+        guard lessonSessionDataStore.replaceData(nil, for: .active),
+              lessonSessionDataStore.replaceData(nil, for: .quarantine),
+              lessonSessionDataStore.replaceCorruptionMarker(with: false),
+              lessonSessionDataStore.data(for: .active) == nil,
+              lessonSessionDataStore.data(for: .quarantine) == nil,
+              !lessonSessionDataStore.isCorruptionMarked() else {
+            restoreBlockingLessonSessionState(
+                activeData: previousActiveData,
+                quarantineData: previousQuarantineData
+            )
+            throw LessonSessionPersistenceError.resetFailed
+        }
+    }
+
+    /// Removes every account-owned Lesson persistence artifact during sign-out.
+    public func clearLessonSessionAccountData() throws {
+        let didClearActive = lessonSessionDataStore.replaceData(nil, for: .active)
+        let didClearQuarantine = lessonSessionDataStore.replaceData(nil, for: .quarantine)
+        let didClearMarker = lessonSessionDataStore.replaceCorruptionMarker(with: false)
+        guard didClearActive, didClearQuarantine, didClearMarker else {
+            throw LessonSessionPersistenceError.resetFailed
+        }
+    }
+
+    private func restoreBlockingLessonSessionState(
+        activeData: Data?,
+        quarantineData: Data?
+    ) {
+        if !lessonSessionDataStore.replaceCorruptionMarker(with: true) {
+            // Restoring raw evidence still makes a future load detect corruption and retry marker
+            // staging even when this injected marker write itself failed.
+            _ = lessonSessionDataStore.replaceData(
+                activeData ?? quarantineData,
+                for: .active
+            )
+        }
+        if let activeData {
+            _ = lessonSessionDataStore.replaceData(activeData, for: .active)
+        }
+        if let quarantineData {
+            _ = lessonSessionDataStore.replaceData(quarantineData, for: .quarantine)
+        }
+    }
+
+    // MARK: - Methods
+
+    /// Loads the complete study-preference snapshot from one versioned value.
+    ///
+    /// Existing installations without that value retain their legacy per-key settings. Session
+    /// sync time intentionally remains independent so sign-out can clear it without rewriting
+    /// durable app preferences.
+    public func loadStudySettingsSnapshot() throws -> StudySettingsSnapshot {
+        guard let data = try studySettingsDataStore.load() else {
+            return legacyStudySettingsSnapshot()
+        }
+        let persisted = try JSONDecoder().decode(PersistedStudySettings.self, from: data)
+        return try persisted.snapshot(lastSyncDate: lastSyncDate)
+    }
+
+    /// Atomically replaces the complete study-preference snapshot as one versioned value.
+    ///
+    /// The legacy keys are mirrored only after the authoritative replacement succeeds, keeping
+    /// older consumers compatible without allowing a partial legacy write to become authoritative.
+    public func saveStudySettingsSnapshot(_ settings: StudySettingsSnapshot) throws {
+        let persisted = PersistedStudySettings(settings: settings)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(persisted)
+        try studySettingsDataStore.replace(with: data)
+        applyLegacyStudySettings(settings)
+    }
+
+    /// Atomically updates the notification preference within the authoritative snapshot.
+    public func updateStudyNotificationsEnabled(_ isEnabled: Bool) throws {
+        let legacyFallback = legacyStudySettingsSnapshot()
+        var saved: StudySettingsSnapshot?
+        try studySettingsDataStore.mutate { data in
+            let current: StudySettingsSnapshot
+            if let data {
+                let persisted = try JSONDecoder().decode(PersistedStudySettings.self, from: data)
+                current = try persisted.snapshot(lastSyncDate: self.lastSyncDate)
+            } else {
+                current = legacyFallback
+            }
+            let updated = StudySettingsSnapshot(
+                pronunciationVoicePreference: current.pronunciationVoicePreference,
+                lessonAudioAutoplay: current.lessonAudioAutoplay,
+                reviewAudioAutoplay: current.reviewAudioAutoplay,
+                extraStudyAudioAutoplay: current.extraStudyAudioAutoplay,
+                lessonBatchSize: current.lessonBatchSize,
+                maximumDailyLessons: current.maximumDailyLessons,
+                interleaveAdvancedLessons: current.interleaveAdvancedLessons,
+                reviewSRSUpdateIndicator: current.reviewSRSUpdateIndicator,
+                reviewPresentationOrder: current.reviewPresentationOrder,
+                notificationsEnabled: isEnabled,
+                undoButtonEnabled: current.undoButtonEnabled,
+                lastSyncDate: current.lastSyncDate
+            )
+            saved = updated
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            return try encoder.encode(PersistedStudySettings(settings: updated))
+        }
+        if let saved {
+            applyLegacyStudySettings(saved)
+        }
+    }
+
+    func legacyStudySettingsSnapshot() -> StudySettingsSnapshot {
+        StudySettingsSnapshot(
+            pronunciationVoicePreference: pronunciationVoicePreference,
+            lessonAudioAutoplay: lessonAudioAutoplay,
+            reviewAudioAutoplay: reviewAudioAutoplay,
+            extraStudyAudioAutoplay: extraStudyAudioAutoplay,
+            lessonBatchSize: min(max(lessonsBatchSize, 3), 10),
+            maximumDailyLessons: maximumDailyLessons,
+            interleaveAdvancedLessons: interleaveAdvancedLessons,
+            reviewSRSUpdateIndicator: reviewSRSUpdateIndicator,
+            reviewPresentationOrder: reviewPresentationOrder,
+            notificationsEnabled: notificationsEnabled,
+            undoButtonEnabled: undoButtonEnabled,
+            lastSyncDate: lastSyncDate
+        )
+    }
+
+    func safeDefaultStudySettingsSnapshot() -> StudySettingsSnapshot {
+        StudySettingsSnapshot(
+            pronunciationVoicePreference: .preferMasculine,
+            lessonAudioAutoplay: false,
+            reviewAudioAutoplay: false,
+            extraStudyAudioAutoplay: false,
+            lessonBatchSize: 5,
+            maximumDailyLessons: 15,
+            interleaveAdvancedLessons: true,
+            reviewSRSUpdateIndicator: true,
+            reviewPresentationOrder: .shuffled,
+            notificationsEnabled: false,
+            undoButtonEnabled: true,
+            lastSyncDate: lastSyncDate
+        )
+    }
+
+    private func applyLegacyStudySettings(_ settings: StudySettingsSnapshot) {
+        pronunciationVoicePreference = settings.pronunciationVoicePreference
+        lessonAudioAutoplay = settings.lessonAudioAutoplay
+        reviewAudioAutoplay = settings.reviewAudioAutoplay
+        extraStudyAudioAutoplay = settings.extraStudyAudioAutoplay
+        lessonsBatchSize = min(max(settings.lessonBatchSize, 3), 10)
+        maximumDailyLessons = settings.maximumDailyLessons
+        interleaveAdvancedLessons = settings.interleaveAdvancedLessons
+        reviewSRSUpdateIndicator = settings.reviewSRSUpdateIndicator
+        reviewPresentationOrder = settings.reviewPresentationOrder
+        notificationsEnabled = settings.notificationsEnabled
+        undoButtonEnabled = settings.undoButtonEnabled
+    }
+
+    public func reset() {
+        try? studySettingsDataStore.remove()
+        let keys = [
+            Keys.darkModeEnabled,
+            Keys.themeModeRawValue,
+            Keys.notificationsEnabled,
+            Keys.lessonsBatchSize,
+            Keys.autoplayAudio,
+            Keys.pronunciationVoicePreference,
+            Keys.lessonAudioAutoplay,
+            Keys.reviewAudioAutoplay,
+            Keys.extraStudyAudioAutoplay,
+            Keys.maximumDailyLessons,
+            Keys.interleaveAdvancedLessons,
+            Keys.reviewSRSUpdateIndicator,
+            Keys.reviewPresentationOrder,
+            Keys.progressReviewComparisons,
+            Keys.lastSyncDate,
+            Keys.cachedAccountManifest,
+            Keys.undoButtonEnabled,
+            Keys.lessonSession,
+            Keys.lessonSessionQuarantine,
+            Keys.lessonSessionCorruptionMarker
+        ]
+        keys.forEach { userDefaults.removeObject(forKey: $0) }
+    }
+
+    private static let defaultProgressReviewComparisons = [
+        ProgressReviewComparison(period: .today, theme: .kanji),
+        ProgressReviewComparison(period: .pastSevenDays, theme: .radical)
+    ]
+}
+
+private struct PersistedStudySettings: Codable {
+    let version: Int
+    let pronunciationVoicePreference: String
+    let lessonAudioAutoplay: Bool
+    let reviewAudioAutoplay: Bool
+    let extraStudyAudioAutoplay: Bool
+    let lessonBatchSize: Int
+    let maximumDailyLessons: Int
+    let interleaveAdvancedLessons: Bool
+    let reviewSRSUpdateIndicator: Bool
+    let reviewPresentationOrder: String
+    let notificationsEnabled: Bool
+    let undoButtonEnabled: Bool
+
+    init(settings: StudySettingsSnapshot) {
+        version = 1
+        pronunciationVoicePreference = settings.pronunciationVoicePreference.rawValue
+        lessonAudioAutoplay = settings.lessonAudioAutoplay
+        reviewAudioAutoplay = settings.reviewAudioAutoplay
+        extraStudyAudioAutoplay = settings.extraStudyAudioAutoplay
+        lessonBatchSize = min(max(settings.lessonBatchSize, 3), 10)
+        maximumDailyLessons = min(max(settings.maximumDailyLessons, 0), 100)
+        interleaveAdvancedLessons = settings.interleaveAdvancedLessons
+        reviewSRSUpdateIndicator = settings.reviewSRSUpdateIndicator
+        reviewPresentationOrder = settings.reviewPresentationOrder.rawValue
+        notificationsEnabled = settings.notificationsEnabled
+        undoButtonEnabled = settings.undoButtonEnabled
+    }
+
+    func snapshot(lastSyncDate: Date?) throws -> StudySettingsSnapshot {
+        guard version == 1 else {
+            throw StudySettingsSnapshotStorageError.unsupportedVersion
+        }
+        guard let voice = PronunciationVoicePreference(
+            rawValue: pronunciationVoicePreference
+        ), let ordering = ReviewPresentationOrder(rawValue: reviewPresentationOrder) else {
+            throw StudySettingsSnapshotStorageError.invalidPreference
+        }
+        return StudySettingsSnapshot(
+            pronunciationVoicePreference: voice,
+            lessonAudioAutoplay: lessonAudioAutoplay,
+            reviewAudioAutoplay: reviewAudioAutoplay,
+            extraStudyAudioAutoplay: extraStudyAudioAutoplay,
+            lessonBatchSize: min(max(lessonBatchSize, 3), 10),
+            maximumDailyLessons: min(max(maximumDailyLessons, 0), 100),
+            interleaveAdvancedLessons: interleaveAdvancedLessons,
+            reviewSRSUpdateIndicator: reviewSRSUpdateIndicator,
+            reviewPresentationOrder: ordering,
+            notificationsEnabled: notificationsEnabled,
+            undoButtonEnabled: undoButtonEnabled,
+            lastSyncDate: lastSyncDate
+        )
+    }
+}
