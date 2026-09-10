@@ -17,7 +17,13 @@ final class StudyMaterialRepositoryTests: XCTestCase {
 
     func test_studyMaterialUpsert_whenAccountGenerationInvalidates_doesNotPersistReturnedMutation() async throws {
         let networkClient = RepositoryReadMockClient()
-        networkClient.responses = [makeStudyMaterial(subjectID: 3)]
+        let material = makeStudyMaterial(subjectID: 3)
+        networkClient.responses = [ResourceEnvelope(
+            object: material.object,
+            url: material.url,
+            dataUpdatedAt: material.dataUpdatedAt,
+            data: material.data
+        )]
         let repository = StudyMaterialRepository(
             api: WaniKaniAPI(networkClient: networkClient, apiToken: "fixture-token"),
             persistenceManager: persistenceManager,
