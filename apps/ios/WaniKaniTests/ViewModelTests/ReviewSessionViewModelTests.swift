@@ -885,7 +885,138 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertEqual(subjectRepository.fetchSubjectDetailCalls, subjectFallbackCalls)
     }
 
+    func test_historyDetails_whenCooldownPolicyIsClosed_callsNoRepositoryEnrichmentAudioOrWriteSpy() async throws {
+        let enrichment = ReviewPresentationEnrichmentSpy()
+        let audio = ReviewPresentationAudioSpy()
+        let effects = ReviewPresentationEffects(
+            audioService: audio,
+            enrichmentProvider: enrichment,
+            isAllowed: { false }
+        )
+        let detailsPolicy = ReviewSubjectDetailsEffectPolicy(
+            presentationEffects: effects
+        )
+        let (_, subject) = makeRecoveryAssignmentAndSubject(
+            id: 41_224,
+            completionTime: Date(timeIntervalSince1970: 3_028)
+        )
+        let detailsViewModel = SubjectDetailsViewModel(
+            subject: subject,
+            reviewViewModel: sut
+        )
 
+        let didLoad = await detailsPolicy.load {
+            await detailsViewModel.load()
+        }
+        let didWrite = await detailsPolicy.write {
+            await detailsViewModel.saveStudyMaterial(
+                meaningNote: "must not write",
+                readingNote: nil,
+                meaningSynonyms: []
+            )
+        }
+        _ = await detailsPolicy.enrich(subject: subject)
+        effects.autoplayIfAllowed(
+            url: URL(string: "https://audio.example.test/review.mp3"),
+            enabled: true
+        )
+        detailsPolicy.toggleAudio(
+            url: try XCTUnwrap(URL(string: "https://audio.example.test/manual-review.mp3"))
+        )
+
+        XCTAssertFalse(didLoad)
+        XCTAssertFalse(didWrite)
+        XCTAssertEqual(subjectRepository.fetchSubjectDetailCalls, [])
+        XCTAssertEqual(subjectRelationsRepository.fetchSubjectDetailsCalls, [])
+        XCTAssertEqual(studyMaterialRepository.syncCallCount, 0)
+        XCTAssertEqual(studyMaterialRepository.fetchedSubjectIDs, [])
+        XCTAssertEqual(studyMaterialRepository.upsertedSubjectIDs, [])
+        XCTAssertEqual(enrichment.subjectIDs, [])
+        XCTAssertEqual(audio.playedURLs, [])
+    }
+
+    func test_subjectDetailsPolicy_whenPermissionClosesDuringFirstFetch_stopsLaterRepositoryAndWriteEffects() async throws {
+        let now = Date(timeIntervalSince1970: 3_028.5)
+        let (assignment, subject) = makeRecoveryAssignmentAndSubject(
+            id: 41_229,
+            completionTime: now
+        )
+        let refreshedSubject = SubjectSnapshot(
+            id: subject.id,
+            object: "radical",
+            characters: "改",
+            slug: "changed-during-load",
+            level: subject.level,
+            meanings: [
+                MeaningSnapshot(
+                    meaning: "Changed During Load",
+                    primary: true,
+                    acceptedAnswer: true
+                )
+            ],
+            readings: []
+        )
+        let controlledSubjectRepository = ControlledReviewSubjectDetailRepository()
+        reviewRepository.mockAssignments = [assignment]
+        subjectRelationsRepository.subjectsByID = [subject.id: subject]
+        let reviewViewModel = ReviewSessionViewModel(
+            reviewSessionRepository: reviewRepository,
+            subjectDetailRepository: controlledSubjectRepository,
+            subjectRelationsRepository: subjectRelationsRepository,
+            studyMaterialRepository: studyMaterialRepository,
+            reviewTTL: 0,
+            shufflesInitialQueue: false,
+            now: { now }
+        )
+        await reviewViewModel.load()
+        XCTAssertEqual(reviewViewModel.state, .ready)
+
+        var isAllowed = true
+        let effects = ReviewPresentationEffects(
+            audioService: ReviewPresentationAudioSpy(),
+            enrichmentProvider: ReviewPresentationEnrichmentSpy(),
+            isAllowed: { isAllowed }
+        )
+        let detailsPolicy = ReviewSubjectDetailsEffectPolicy(
+            presentationEffects: effects
+        )
+        let detailsViewModel = SubjectDetailsViewModel(
+            subject: subject,
+            reviewViewModel: reviewViewModel
+        )
+        let relationCalls = subjectRelationsRepository.fetchSubjectDetailsCalls
+        let studySyncCalls = studyMaterialRepository.syncCallCount
+        let studyFetches = studyMaterialRepository.fetchedSubjectIDs
+        let studyWrites = studyMaterialRepository.upsertedSubjectIDs
+
+        let loadTask = Task { @MainActor in
+            await detailsPolicy.load {
+                await detailsViewModel.load(isAllowed: { isAllowed })
+            }
+        }
+        await controlledSubjectRepository.waitUntilFetchStarts()
+        isAllowed = false
+        await controlledSubjectRepository.complete(with: refreshedSubject)
+        let didLoad = await loadTask.value
+        let didWrite = await detailsPolicy.write {
+            await detailsViewModel.saveStudyMaterial(
+                meaningNote: "must remain local",
+                readingNote: nil,
+                meaningSynonyms: [],
+                isAllowed: { isAllowed }
+            )
+        }
+
+        let fetchedSubjectIDs = await controlledSubjectRepository.fetchedSubjectIDs()
+        XCTAssertFalse(didLoad)
+        XCTAssertFalse(didWrite)
+        XCTAssertEqual(detailsViewModel.subject, subject)
+        XCTAssertEqual(fetchedSubjectIDs, [subject.id])
+        XCTAssertEqual(subjectRelationsRepository.fetchSubjectDetailsCalls, relationCalls)
+        XCTAssertEqual(studyMaterialRepository.syncCallCount, studySyncCalls)
+        XCTAssertEqual(studyMaterialRepository.fetchedSubjectIDs, studyFetches)
+        XCTAssertEqual(studyMaterialRepository.upsertedSubjectIDs, studyWrites)
+    }
 
     func test_load_whenKnownVersionOneCooldownIsLive_preservesReadOnlyProjectionWithoutExternalWork() async throws {
         let now = Date(timeIntervalSince1970: 3_029)
@@ -6881,5 +7012,62 @@ private enum FailingActiveQueueRecoveryError: LocalizedError {
         case .unexpectedMutation:
             "Unexpected Review mutation."
         }
+    }
+}
+
+@MainActor
+private final class ReviewPresentationEnrichmentSpy: LinguisticEnrichmentProviding {
+    private(set) var subjectIDs: [Int] = []
+
+    func enrich(subject: SubjectSnapshot) async -> EnrichedDetail {
+        subjectIDs.append(subject.id)
+        return .empty
+    }
+}
+
+@MainActor
+private final class ReviewPresentationAudioSpy: ReviewPresentationAudioPlaying {
+    private(set) var playedURLs: [URL] = []
+    var currentURL: URL?
+
+    func play(url: URL, owner _: AudioPlaybackOwner) {
+        playedURLs.append(url)
+        currentURL = url
+    }
+
+    func toggle(url: URL, owner: AudioPlaybackOwner) {
+        play(url: url, owner: owner)
+    }
+}
+
+private actor ControlledReviewSubjectDetailRepository: SubjectDetailRepositoryProtocol {
+    private var fetchedIDs: [Int] = []
+    private var pendingFetch: CheckedContinuation<SubjectSnapshot?, Never>?
+    private var startWaiters: [CheckedContinuation<Void, Never>] = []
+
+    func fetchSubjectDetail(id: Int) async throws -> SubjectSnapshot? {
+        fetchedIDs.append(id)
+        let waiters = startWaiters
+        startWaiters.removeAll()
+        waiters.forEach { $0.resume() }
+        return await withCheckedContinuation { continuation in
+            pendingFetch = continuation
+        }
+    }
+
+    func waitUntilFetchStarts() async {
+        guard fetchedIDs.isEmpty else { return }
+        await withCheckedContinuation { continuation in
+            startWaiters.append(continuation)
+        }
+    }
+
+    func complete(with subject: SubjectSnapshot?) {
+        pendingFetch?.resume(returning: subject)
+        pendingFetch = nil
+    }
+
+    func fetchedSubjectIDs() -> [Int] {
+        fetchedIDs
     }
 }
