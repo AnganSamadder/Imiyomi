@@ -80,7 +80,11 @@
         "ReviewSessionRepositoryTests",
         "ReviewMutationRepositoryTests",
         "ReviewAnswerPersistenceRepositoryTests",
-        "ExtraStudyRepositoryTests"
+        "ExtraStudyRepositoryTests",
+        "NetworkClientTests",
+        "WaniKaniAPITests",
+        "ReviewHistoryRepositoryTests",
+        "NotificationManagerTests"
       ]
     },
     {
