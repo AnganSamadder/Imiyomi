@@ -236,6 +236,24 @@
       ],
       "scope": "Complete original ProgressSnapshot calculations over supplied subjects, assignments, reviews and statistics: level/category totals, SRS distribution, daily activity, selected-period counts and percentages, critical/recent lists and optional account origin. Retains full ReviewStatistic wire values and six original tests. Only inherited whitespace is trimmed; acquisition, persistence, widgets and navigation remain separate, and canonical verdicts are unchanged.",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+    },
+    {
+      "id": "official-vocabulary-usage-reader",
+      "sourceCommits": [
+        "8db050c201835c86b1ca3a74bd9df2b8306cec86",
+        "ee8bea941ecaaba668c71860180082e03cb75a07",
+        "4c4415a8fb9219e8b88c8ebf5909a10303a3230a",
+        "da771d8780cf7963b09be77fba10b7bdb96e8510",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
+      ],
+      "pullRequest": 11,
+      "squashCommit": null,
+      "requirements": [
+        "LESSON-039",
+        "SUBJECT-036"
+      ],
+      "scope": "Complete original anonymous vocabulary usage reader, parser, value types and policy-enforced URL loader. Retains original parser and deny-before-loading assertions with guarded test routing. This contributes data loading only; lesson/detail presentation and canonical partial verdicts remain unchanged.",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
     }
   ]
 }
