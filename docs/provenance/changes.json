@@ -159,7 +159,7 @@
         "eff40fcda882e0ff00f41062f9bef959c7b3b9cc",
         "b67e40fa2e66248ae267083bc003a08f43d65452"
       ],
-      "squashCommit": null,
+      "squashCommit": "faef7d8814a3da1c3562a6935b1d764c68ad51a4",
       "requirements": [
         "LESSON-020",
         "REVIEW-008",
