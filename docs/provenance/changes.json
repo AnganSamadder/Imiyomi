@@ -927,9 +927,27 @@
       ],
       "pullRequest": 29,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
-      "squashCommit": null,
+      "squashCommit": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
       "requirements": [],
       "scope": "Original ReviewSessionRepository, complete protocol/defaults and completion-timestamp error. Preserves frozen payload preparation, durable non-POSTable pre-transport state, response coherence, conservative reconciliation, accepted finalization, atomic answer/Undo delegation and audited construction. Six source/test files contain 548 production and 920 test/helper lines with all 16 original cases. Extraction build at 5a8d54bf failed because two split Swift Testing suites lacked Foundation; bd38be2b adds only those imports, compiles in 17.97 seconds and passes two XCTest plus fourteen Swift Testing cases under probed OS network denial, errno 1. Native arm64 app/Core/unit/UI-test compilation passed in 120.349 seconds at bd38be2b, with 33 original test-source warnings, including three generated Testing macro diagnostics, and zero production warnings, errors or analyzer findings. The emitted host retained ordered fixture arguments, denial flags, a unique run ID and all 27 exclusions; all 96 product hashes were verified. Independent actual-source review approved the complete extraction and two-import correction. Five routing lists across four files append only the three suites. No active Review owner, account store, route, native runtime or requirement verdict change. Retired post-await writes, cancellation/cleanup ordering, mutable journal authority, legacy direct-submit durability and method-specific storage/error limitations remain prerequisites to safe activation."
+    },
+    {
+      "id": "original-forecast-day-presentation",
+      "sourceCommits": [
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "18940736b5bbac01a809286566cb1d5ae3e35d7e",
+        "7c810b9de619bf8a0dcfad632e1cebd60923b14c",
+        "ce044069ca73ee2de4bd39b364d1a6657f7d7e16",
+        "07b95166927ae38055ae37bb742e9c0e197a094d",
+        "74e3b89904fd2137ab6adb252c2e0272bdd3827b",
+        "1b040c885937d5a9a45076ccfccb62aee7b6ed05",
+        "5168cc382024d64f3f21156da79aa07918d95b0d"
+      ],
+      "pullRequest": 31,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Original passive ForecastDayDetailView with supplied hourly values, incoming-relative bar scale, four themes, AppMetricTile, optional Apprentice counts, adaptive metrics, accessibility labels, sheet detents and Done callback. Preserves 205 selected production and 36 test lines as 212 production and 45 test lines, including two original cases and five assertions. Packaging adds explicit imports/wrapper, removes only top-level private on the sheet and one extra EOF blank line, and appends only its app-importing test file to SwiftPM exclusions. The strict native fixture host and all native test entries remain unchanged. Actual-source review approved b2f2a875. Arm64 app/Core/unit/UI-test compilation passed at that head in 146.268 seconds, with 33 existing test-source warnings and zero production warnings, errors or analyzer findings. Main verified the app architecture, ordered fixture arguments, denial flags, unique run ID, unchanged 27 native exclusions and all 96 product hashes. Both original cases compiled but remain unexecuted. Exact source at bea0c7ac supports September 1 manual empty/populated detail and dismissal in Light/Default and populated detail/dismissal in Dark/Default, not current packaging or routing. No current native runtime, Dashboard route/repository, account/cache/configuration owner, calendar calculation, refresh reconciliation, Accessibility Medium/VoiceOver acceptance or requirement verdict promotion."
     }
   ]
 }
