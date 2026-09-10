@@ -123,10 +123,283 @@ public final class WaniKaniAPI {
         return allSubjects
     }
 
+    private func officialReadNextEndpoint(_ urlString: String, path: String) throws -> Endpoint {
+        guard let components = URLComponents(string: urlString),
+              components.scheme == "https",
+              components.host == "api.wanikani.com",
+              components.port == nil || components.port == 443,
+              components.user == nil, components.password == nil,
+              components.fragment == nil,
+              components.percentEncodedPath == "/v2" + path,
+              let items = components.queryItems, items.isEmpty == false else {
+            throw OfficialReadPaginationError.invalidNextURL
+        }
+
+        var queryParameters: [String: String] = [:]
+        for item in items {
+            guard item.name.isEmpty == false,
+                  let value = item.value, value.isEmpty == false,
+                  queryParameters[item.name] == nil else {
+                throw OfficialReadPaginationError.invalidNextURL
+            }
+            queryParameters[item.name] = value
+        }
+        return endpoint(path: path, queryParameters: queryParameters)
+    }
+
     public func getSummary() async throws -> Summary {
+        try Task.checkCancellation()
         let summary: Summary = try await networkClient.request(
             endpoint(path: "/summary")
         )
+        try Task.checkCancellation()
         return summary
+    }
+
+    public func getAssignments(
+        subjectIDs: [Int]? = nil,
+        availableBefore: Date? = nil,
+        availableAfter: Date? = nil,
+        updatedAfter: Date? = nil
+    ) async throws -> [Assignment] {
+        var allAssignments: [Assignment] = []
+        var nextURL: String? = nil
+        var isFirstRequest = true
+
+        let iso8601Formatter = ISO8601DateFormatter()
+
+        var requestedPages = Set<[[String]]>()
+
+        while isFirstRequest || nextURL != nil {
+            try Task.checkCancellation()
+            let currentEndpoint: Endpoint
+
+            if isFirstRequest {
+                var queryParams: [String: String] = [:]
+
+                if let subjectIDs = subjectIDs, !subjectIDs.isEmpty {
+                    queryParams["subject_ids"] = subjectIDs.map { String($0) }.joined(separator: ",")
+                }
+                if let availableBefore = availableBefore {
+                    queryParams["available_before"] = iso8601Formatter.string(from: availableBefore)
+                }
+                if let availableAfter = availableAfter {
+                    queryParams["available_after"] = iso8601Formatter.string(from: availableAfter)
+                }
+                if let updatedAfter = updatedAfter {
+                    queryParams["updated_after"] = iso8601Formatter.string(from: updatedAfter)
+                }
+
+                currentEndpoint = endpoint(path: "/assignments", queryParameters: queryParams)
+            } else if let next = nextURL {
+                currentEndpoint = try officialReadNextEndpoint(next, path: "/assignments")
+            } else {
+                throw OfficialReadPaginationError.invalidNextURL
+            }
+
+            let pageKey = currentEndpoint.queryParameters.sorted { $0.key < $1.key }
+                .map { [$0.key, $0.value] }
+            guard requestedPages.insert(pageKey).inserted else {
+                throw OfficialReadPaginationError.repeatedPage
+            }
+            isFirstRequest = false
+
+            let envelope: CollectionEnvelope<Assignment> = try await networkClient.request(currentEndpoint)
+            try Task.checkCancellation()
+            allAssignments.append(contentsOf: envelope.data)
+            nextURL = envelope.pages.nextURL
+        }
+
+        return allAssignments
+    }
+
+    public func getAssignment(id: Int) async throws -> Assignment {
+        try Task.checkCancellation()
+        let envelope: ResourceEnvelope<AssignmentData> = try await networkClient.request(
+            endpoint(path: "/assignments/\(id)")
+        )
+        try Task.checkCancellation()
+        return Assignment(
+            id: id,
+            object: "assignment",
+            url: "",
+            dataUpdatedAt: nil,
+            data: envelope.data
+        )
+    }
+
+    public func getReviews(updatedAfter: Date? = nil) async throws -> [Review] {
+        var reviews: [Review] = []
+        var nextURL: String?
+        var isFirstRequest = true
+        let formatter = ISO8601DateFormatter()
+
+        var requestedPages = Set<[[String]]>()
+
+        while isFirstRequest || nextURL != nil {
+            try Task.checkCancellation()
+            let currentEndpoint: Endpoint
+            if isFirstRequest {
+                var queryParameters: [String: String] = [:]
+                if let updatedAfter {
+                    queryParameters["updated_after"] = formatter.string(from: updatedAfter)
+                }
+                currentEndpoint = endpoint(path: "/reviews", queryParameters: queryParameters)
+            } else if let next = nextURL {
+                currentEndpoint = try officialReadNextEndpoint(next, path: "/reviews")
+            } else {
+                throw OfficialReadPaginationError.invalidNextURL
+            }
+
+            let pageKey = currentEndpoint.queryParameters.sorted { $0.key < $1.key }
+                .map { [$0.key, $0.value] }
+            guard requestedPages.insert(pageKey).inserted else {
+                throw OfficialReadPaginationError.repeatedPage
+            }
+            isFirstRequest = false
+            let envelope: CollectionEnvelope<Review> = try await networkClient.request(currentEndpoint)
+            try Task.checkCancellation()
+            reviews.append(contentsOf: envelope.data)
+            nextURL = envelope.pages.nextURL
+        }
+
+        return reviews
+    }
+
+    public func getReviewStatistics(
+        subjectIDs: [Int]? = nil,
+        subjectTypes: [SubjectType]? = nil,
+        updatedAfter: Date? = nil
+    ) async throws -> [ReviewStatistic] {
+        var allStats: [ReviewStatistic] = []
+        var nextURL: String? = nil
+        var isFirstRequest = true
+
+        let iso8601Formatter = ISO8601DateFormatter()
+
+        var requestedPages = Set<[[String]]>()
+
+        while isFirstRequest || nextURL != nil {
+            try Task.checkCancellation()
+            let currentEndpoint: Endpoint
+
+            if isFirstRequest {
+                var queryParams: [String: String] = [:]
+
+                if let subjectIDs = subjectIDs, !subjectIDs.isEmpty {
+                    queryParams["subject_ids"] = subjectIDs.map { String($0) }.joined(separator: ",")
+                }
+                if let subjectTypes = subjectTypes, !subjectTypes.isEmpty {
+                    queryParams["subject_types"] = subjectTypes.map { $0.rawValue }.joined(separator: ",")
+                }
+                if let updatedAfter = updatedAfter {
+                    queryParams["updated_after"] = iso8601Formatter.string(from: updatedAfter)
+                }
+
+                currentEndpoint = endpoint(path: "/review_statistics", queryParameters: queryParams)
+            } else if let next = nextURL {
+                currentEndpoint = try officialReadNextEndpoint(next, path: "/review_statistics")
+            } else {
+                throw OfficialReadPaginationError.invalidNextURL
+            }
+
+            let pageKey = currentEndpoint.queryParameters.sorted { $0.key < $1.key }
+                .map { [$0.key, $0.value] }
+            guard requestedPages.insert(pageKey).inserted else {
+                throw OfficialReadPaginationError.repeatedPage
+            }
+            isFirstRequest = false
+
+            let envelope: CollectionEnvelope<ReviewStatistic> = try await networkClient.request(currentEndpoint)
+            try Task.checkCancellation()
+            allStats.append(contentsOf: envelope.data)
+            nextURL = envelope.pages.nextURL
+        }
+
+        return allStats
+    }
+
+    public func getLevelProgressions(
+        updatedAfter: Date? = nil
+    ) async throws -> [LevelProgression] {
+        var allProgressions: [LevelProgression] = []
+        var nextURL: String? = nil
+        var isFirstRequest = true
+
+        let iso8601Formatter = ISO8601DateFormatter()
+
+        var requestedPages = Set<[[String]]>()
+
+        while isFirstRequest || nextURL != nil {
+            try Task.checkCancellation()
+            let currentEndpoint: Endpoint
+
+            if isFirstRequest {
+                var queryParams: [String: String] = [:]
+
+                if let updatedAfter = updatedAfter {
+                    queryParams["updated_after"] = iso8601Formatter.string(from: updatedAfter)
+                }
+
+                currentEndpoint = endpoint(path: "/level_progressions", queryParameters: queryParams)
+            } else if let next = nextURL {
+                currentEndpoint = try officialReadNextEndpoint(next, path: "/level_progressions")
+            } else {
+                throw OfficialReadPaginationError.invalidNextURL
+            }
+
+            let pageKey = currentEndpoint.queryParameters.sorted { $0.key < $1.key }
+                .map { [$0.key, $0.value] }
+            guard requestedPages.insert(pageKey).inserted else {
+                throw OfficialReadPaginationError.repeatedPage
+            }
+            isFirstRequest = false
+
+            let envelope: CollectionEnvelope<LevelProgression> = try await networkClient.request(currentEndpoint)
+            try Task.checkCancellation()
+            allProgressions.append(contentsOf: envelope.data)
+            nextURL = envelope.pages.nextURL
+        }
+
+        return allProgressions
+    }
+
+    public func getStudyMaterials(subjectIDs: [Int]? = nil) async throws -> [StudyMaterial] {
+        var allMaterials: [StudyMaterial] = []
+        var nextURL: String? = nil
+        var isFirstRequest = true
+
+        var requestedPages = Set<[[String]]>()
+
+        while isFirstRequest || nextURL != nil {
+            try Task.checkCancellation()
+            let currentEndpoint: Endpoint
+
+            if isFirstRequest {
+                var queryParams: [String: String] = [:]
+                if let subjectIDs, !subjectIDs.isEmpty {
+                    queryParams["subject_ids"] = subjectIDs.map(String.init).joined(separator: ",")
+                }
+                currentEndpoint = endpoint(path: "/study_materials", queryParameters: queryParams)
+            } else if let next = nextURL {
+                currentEndpoint = try officialReadNextEndpoint(next, path: "/study_materials")
+            } else {
+                throw OfficialReadPaginationError.invalidNextURL
+            }
+
+            let pageKey = currentEndpoint.queryParameters.sorted { $0.key < $1.key }
+                .map { [$0.key, $0.value] }
+            guard requestedPages.insert(pageKey).inserted else {
+                throw OfficialReadPaginationError.repeatedPage
+            }
+            isFirstRequest = false
+
+            let envelope: CollectionEnvelope<StudyMaterial> = try await networkClient.request(currentEndpoint)
+            try Task.checkCancellation()
+            allMaterials.append(contentsOf: envelope.data)
+            nextURL = envelope.pages.nextURL
+        }
+
+        return allMaterials
     }
 }
