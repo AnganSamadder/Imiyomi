@@ -1033,9 +1033,23 @@
       ],
       "pullRequest": 32,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
-      "squashCommit": null,
+      "squashCommit": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
       "requirements": [],
       "scope": "Complete original ReviewSessionViewModel for paired-question queueing, grading, Wrap Up, Undo, retry deadlines, durable restoration and effect leases. Preserves the 3,262-line engine, 22 selected route/contract lines, four complete mocks and 147 original test functions with 148 statically projected cases. Shared protocol and mock files receive selected-range attribution only. Reuses accepted grading, values, persistence, submission transport, durable journal and effect lifecycle. Two presentation-policy tests and their exclusive helpers remain deferred. Packaging adds standalone imports, removes two final empty lines, excludes only the app-importing tests from SwiftPM and explicitly adds AppRoute to the native target after source review found missing membership. Native arm64 compilation passed at 489cd993 in 234.829 seconds across the app, Core, unit-test and UI-test targets, with 35 test-only diagnostics and zero production warnings, errors or analyzer findings. Main verified 217 tracked source files, 96 product hashes, the ordered strict fixture arguments and denial flags, the unique run ID and all 27 unchanged native exclusions. Independent review verified those source, product and fixture-host claims. No current tests or Review runtime have executed. Historical August 26 and 28 and September 3 results retain only their named scope and do not certify all current cases. No active Review factory, presentation, account-owned route, post-await account safety or requirement verdict change."
+    },
+    {
+      "id": "original-dashboard-read-repository",
+      "sourceCommits": [
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "57ccd853ec6d20c6b26abfe043e8d82aeedf5f92",
+        "d0bf07d1652ece7cef1bcfbd7ce6db5777bd5eb9",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
+      ],
+      "pullRequest": 33,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Original DashboardRepository and DashboardRepositoryProtocol, preserving Summary forwarding, cached assignment reads and progress calculation from local user, current-level subjects, assignments and recent review counts. Two standalone Core files contain 46 original lines plus four import/separator lines. MainActor isolation, Sendable contract, injected dependencies and production-construction audit remain unchanged. Actual-source review approved 4ae61dd4; the unchanged two-file transplant a9fdcbec on accepted Review engine PR 32 passed native app/Core compilation in 109.605 seconds with zero warnings, errors or analyzer findings. Main and independent review verified all 219 archived source files, 19 product hashes and the arm64 app. No test targets, tests or runtime were requested or produced. Eleven existing dependency cases and September 1 fixture observations do not establish direct adapter execution. Separate reads do not form an account-consistent snapshot; no generation, cancellation or cache-freshness check is added, and inherited local readers suppress storage errors into missing or empty data. No active factory, Dashboard owner, route, synchronization or requirement verdict change."
     }
   ]
 }
