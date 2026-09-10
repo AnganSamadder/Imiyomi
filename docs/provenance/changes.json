@@ -836,7 +836,7 @@
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
       "squashCommit": "230515afccda3a1545a698e427191d73b99ba017",
       "requirements": [],
-      "scope": "Original DailyReviewForecast and AssignmentReviewForecast calculate due and five-calendar-day incoming/cumulative workload, including Apprentice stages 1–4, from caller-supplied assignment snapshots. Both declarations and the one original seven-assertion test are unchanged; only its test class name is separated from the three accepted Summary tests. Actual PR23-base compilation passed in 65.39 seconds at 09857234, and the one original case passed with networking denied. No hourly detail, Forecast UI, configuration, active account store, cache freshness or product verdict is claimed."
+      "scope": "Original DailyReviewForecast and AssignmentReviewForecast calculate due and five-calendar-day incoming/cumulative workload, including Apprentice stages 1\u20134, from caller-supplied assignment snapshots. Both declarations and the one original seven-assertion test are unchanged; only its test class name is separated from the three accepted Summary tests. Actual PR23-base compilation passed in 65.39 seconds at 09857234, and the one original case passed with networking denied. No hourly detail, Forecast UI, configuration, active account store, cache freshness or product verdict is claimed."
     },
     {
       "id": "original-cached-account-bootstrap-contracts",
@@ -880,9 +880,27 @@
       ],
       "pullRequest": 27,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
-      "squashCommit": null,
+      "squashCommit": "f89a48e0dd9353dc3084ea81976f546caa76f806",
       "requirements": [],
       "scope": "September 10, 2026 correction to the accepted original StudyMaterialRepository: require captured account ownership and check cancellation at cached reads, request admission, response persistence, API error delivery and successful completion. Reuses the original predicate label and invalidation error; checks and existing writes remain in one MainActor turn. Preserves filtered omission behavior, nil/empty IDs, POST response conversion and construction audit. Two files change; 17 tests include 14 new methods and three retained original cases with held revocation setup. Actual-base red compiled in 54.45 seconds; 17 cases ran under OS denial with nine passes and eight failures containing 56 intended assertions, zero unexpected failures. All three retained original cases passed. Green compiled in 8.96 seconds and all 17 cases passed under OS denial at fb3d1922; actual arm64 native compilation passed in 137.303 seconds. Independent review verified exact transplant and observed failures/passes. No native runtime is claimed. No remote rollback, storage-durability repair, active Lesson factory/route or requirement verdict change."
+    },
+    {
+      "id": "original-review-submission-transport",
+      "sourceCommits": [
+        "eb6b8ac2422633fcfe82e3afce5d5d212180c124",
+        "608518642688010bbe0d0f4df3136dabca78efbb",
+        "4db27409c1c60ac47550cf8675314b123468aaee",
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "e2027b801b41e69764d3f18c2df703bfc9d2e297",
+        "7c69ed9a004bcb1d3c6f943f8fd1e1a158418d13",
+        "0aca4504b0411ae27119780eda2b66ead9f24618",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
+      ],
+      "pullRequest": 28,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Original Review POST method, stable sorted-key request encoder, submission protocol and forwarding repository. Retains 107 original production lines with four import/separator lines and both original API tests/helpers in 112 lines; only the test class name and eleven trailing-whitespace lines change. Package compilation passed in 81.39 seconds, and both original cases passed under probed OS network denial with twelve assertions and four unwraps. Actual arm64 native compilation passed in 169.049 seconds at a5a45b8f, retaining 27 existing test warnings and no production warnings, errors or analyzer findings; emitted host configuration and 96 product hashes were verified. Source/configuration remain identical at 9afa521a on accepted PR27. All five routing lists append only this test class, preserving audits and the denial probe. Typed mocks do not establish real response decoding, durable payload coherence, replay protection or account ownership. No native test execution, active owner, journal coordinator, route or requirement verdict change."
     }
   ]
 }

@@ -74,7 +74,8 @@
         "AudioPlaybackServiceTests/test_play_whenPlayerFails_resetsPlaybackStateAndExposesRetryableError()",
         "AudioPlaybackServiceTests/test_play_whenOldPlayerFinishesAfterNewPlayerStarts_keepsNewPlaybackActive()",
         "AudioPlaybackServiceTests/test_stop_whenRequestedOwnerDoesNotMatch_preservesCurrentPlayback()",
-        "AudioPlaybackServiceTests/test_toggle_whenSameURLBelongsToAnotherOwner_takesOwnershipInsteadOfStoppingIt()"
+        "AudioPlaybackServiceTests/test_toggle_whenSameURLBelongsToAnotherOwner_takesOwnershipInsteadOfStoppingIt()",
+        "ReviewSubmissionAPITests"
       ]
     },
     {
