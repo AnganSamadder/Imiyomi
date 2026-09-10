@@ -17,7 +17,8 @@ let package = Package(
                 "ViewModelTests/LessonSessionPresentationPolicyTests.swift",
                 "ViewModelTests/LessonQuizReferencePresentationPolicyTests.swift",
                 "LogicTests/RomajiTextFieldCompositionTests.swift",
-                "FixtureIsolation/CachedAccountStateTests.swift"
+                "FixtureIsolation/CachedAccountStateTests.swift",
+                "ViewModelTests/ReviewSessionEffectLifecycleTests.swift"
             ]
         )
     ],
