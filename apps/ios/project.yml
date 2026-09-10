@@ -24,6 +24,7 @@ targets:
       - WaniKani/SharedApp
       - WaniKani/Shared/Theme/WKTheme.swift
       - WaniKani/Shared/Components/SubjectGlyphView.swift
+      - WaniKani/AppFlow/Routing/AppRoute.swift
     dependencies:
       - target: WaniKaniCore
     settings:
@@ -83,5 +84,5 @@ schemes:
         WANIKANI_NETWORK_DENY_ALL: "1"
       targets:
         - name: WaniKaniTests
-          skippedTests: [TokenVerificationTests, SubjectReadTests, SubjectReadTransportTests, OfficialUsageLoaderTests, SubjectSearchRepositoryTests, SummaryReadTests, OfficialReadTests, OfficialReadGuardTests, PersistenceManagerTests, SessionManagerCompositionTests, SyncPersistenceTests, SyncManagerTests, SummaryRepositoryTests, SubjectBrowserRepositoryTests, SubjectRepositoryTests, LessonSessionRepositoryTests, StudyMaterialRepositoryTests, AuthenticationManagerTests, KeychainWrapperTests, AudioPlaybackServiceTests/test_play_whenPolicyAllows_constructsAndStartsPlayer(), AudioPlaybackServiceTests/test_play_whenPlayerFails_resetsPlaybackStateAndExposesRetryableError(), AudioPlaybackServiceTests/test_play_whenOldPlayerFinishesAfterNewPlayerStarts_keepsNewPlaybackActive(), AudioPlaybackServiceTests/test_stop_whenRequestedOwnerDoesNotMatch_preservesCurrentPlayback(), AudioPlaybackServiceTests/test_toggle_whenSameURLBelongsToAnotherOwner_takesOwnershipInsteadOfStoppingIt(), ReviewSubmissionAPITests, ReviewSessionRepositoryTests, ReviewMutationRepositoryTests, ReviewAnswerPersistenceRepositoryTests]
+          skippedTests: [TokenVerificationTests, SubjectReadTests, SubjectReadTransportTests, OfficialUsageLoaderTests, SubjectSearchRepositoryTests, SummaryReadTests, OfficialReadTests, OfficialReadGuardTests, PersistenceManagerTests, SessionManagerCompositionTests, SyncPersistenceTests, SyncManagerTests, SummaryRepositoryTests, SubjectBrowserRepositoryTests, SubjectRepositoryTests, LessonSessionRepositoryTests, StudyMaterialRepositoryTests, AuthenticationManagerTests, KeychainWrapperTests, AudioPlaybackServiceTests/test_play_whenPolicyAllows_constructsAndStartsPlayer(), AudioPlaybackServiceTests/test_play_whenPlayerFails_resetsPlaybackStateAndExposesRetryableError(), AudioPlaybackServiceTests/test_play_whenOldPlayerFinishesAfterNewPlayerStarts_keepsNewPlaybackActive(), AudioPlaybackServiceTests/test_stop_whenRequestedOwnerDoesNotMatch_preservesCurrentPlayback(), AudioPlaybackServiceTests/test_toggle_whenSameURLBelongsToAnotherOwner_takesOwnershipInsteadOfStoppingIt(), ReviewSubmissionAPITests, ReviewSessionRepositoryTests, ReviewMutationRepositoryTests, ReviewAnswerPersistenceRepositoryTests, ExtraStudyRepositoryTests]
         - WaniKaniUITests

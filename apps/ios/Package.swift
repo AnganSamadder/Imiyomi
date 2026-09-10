@@ -19,6 +19,11 @@ let package = Package(
                 "LogicTests/RomajiTextFieldCompositionTests.swift",
                 "FixtureIsolation/CachedAccountStateTests.swift",
                 "ViewModelTests/ReviewSessionEffectLifecycleTests.swift",
+                "ViewModelTests/ForecastPresentationTests.swift",
+                "ViewModelTests/ReviewSessionViewModelTests.swift",
+                "ViewModelTests/ReviewSessionQueueTests.swift",
+                "ViewModelTests/ReviewSessionAccessibilityFocusPolicyTests.swift",
+                "ViewModelTests/ProgressOverviewViewModelTests.swift",
                 "FixtureIsolation/AccountLessonBootstrapTests.swift",
                 "ViewModelTests/LessonSessionRetirementTests.swift"
             ]

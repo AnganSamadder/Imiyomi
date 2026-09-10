@@ -1,0 +1,900 @@
+import Foundation
+import SwiftUI
+import WaniKaniCore
+
+@MainActor
+protocol LinguisticEnrichmentProviding: AnyObject {
+    func enrich(subject: SubjectSnapshot) async -> EnrichedDetail
+}
+
+extension LinguisticEnrichmentManager: LinguisticEnrichmentProviding {}
+
+@MainActor
+protocol ReviewPresentationAudioPlaying: AnyObject {
+    var currentURL: URL? { get }
+    func play(url: URL, owner: AudioPlaybackOwner)
+    func toggle(url: URL, owner: AudioPlaybackOwner)
+}
+
+extension AudioPlaybackService: ReviewPresentationAudioPlaying {}
+
+/// One fail-closed boundary for every presentation-only outbound effect. The
+/// wrapped services are never touched unless the active Review session is ready
+/// and outside a retry deadline.
+@MainActor
+final class ReviewPresentationEffects: LinguisticEnrichmentProviding {
+    private let audioService: any ReviewPresentationAudioPlaying
+    private let enrichmentProvider: any LinguisticEnrichmentProviding
+    private let isAllowedClosure: @MainActor () -> Bool
+
+    init(
+        audioService: any ReviewPresentationAudioPlaying,
+        enrichmentProvider: any LinguisticEnrichmentProviding,
+        isAllowed: @escaping @MainActor () -> Bool
+    ) {
+        self.audioService = audioService
+        self.enrichmentProvider = enrichmentProvider
+        isAllowedClosure = isAllowed
+    }
+
+    var isAllowed: Bool { isAllowedClosure() }
+
+    func enrich(subject: SubjectSnapshot) async -> EnrichedDetail {
+        guard isAllowed else { return .empty }
+        return await enrichmentProvider.enrich(subject: subject)
+    }
+
+    func autoplayIfAllowed(url: URL?, enabled: Bool) {
+        guard isAllowed,
+              enabled,
+              let url,
+              audioService.currentURL != url else {
+            return
+        }
+        audioService.play(url: url, owner: .reviews)
+    }
+
+    func toggleIfAllowed(url: URL) {
+        guard isAllowed else { return }
+        audioService.toggle(url: url, owner: .reviews)
+    }
+
+}
+
+@MainActor
+struct ReviewPresentationDependencies {
+    let audioService: AudioPlaybackService
+    let enrichmentProvider: any LinguisticEnrichmentProviding
+
+    static func production() -> ReviewPresentationDependencies {
+        ProductionDependencyConstructionAudit.preconditionProductionMode(.reviewPresentation)
+        return ReviewPresentationDependencies(
+            audioService: AudioPlaybackService(requestPolicy: .currentProcess),
+            enrichmentProvider: LinguisticEnrichmentManager()
+        )
+    }
+}
+
+enum ReviewAnswerAccessibilityFocusTarget: Hashable {
+    case correction
+    case result
+}
+
+enum ReviewAnswerAccessibilityFocusPolicy {
+    static func target(
+        phase: ReviewSessionViewModel.ReviewPhase,
+        hasCorrection: Bool
+    ) -> ReviewAnswerAccessibilityFocusTarget? {
+        if phase == .feedback {
+            return .result
+        }
+        return hasCorrection ? .correction : nil
+    }
+}
+
+@MainActor
+struct ReviewSessionView: View {
+    @StateObject private var viewModel: ReviewSessionViewModel
+    @StateObject private var audioService: AudioPlaybackService
+    private let presentationEffects: ReviewPresentationEffects
+    @State private var showingHistory = false
+    @State private var showingKanaChart = false
+    @State private var enrichmentBySubjectID: [Int: EnrichedDetail] = [:]
+    @State private var enrichmentInFlight: Set<Int> = []
+    @FocusState private var isInputFocused: Bool
+    @AccessibilityFocusState private var focusedAnswerFeedback: ReviewAnswerAccessibilityFocusTarget?
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
+    let onNavigateToTab: ((AppRoute) -> Void)?
+
+    init(
+        viewModel: ReviewSessionViewModel,
+        presentationDependencies: ReviewPresentationDependencies,
+        onNavigateToTab: ((AppRoute) -> Void)? = nil
+    ) {
+        _viewModel = StateObject(wrappedValue: viewModel)
+        _audioService = StateObject(wrappedValue: presentationDependencies.audioService)
+        let effects = ReviewPresentationEffects(
+            audioService: presentationDependencies.audioService,
+            enrichmentProvider: presentationDependencies.enrichmentProvider,
+            isAllowed: { [weak viewModel] in
+                viewModel?.presentationEffectsAllowed ?? false
+            }
+        )
+        presentationEffects = effects
+        self.onNavigateToTab = onNavigateToTab
+    }
+
+    // MARK: - Computed
+
+    /// Katakana for on'yomi reading prompts, hiragana otherwise.
+    private var readingScript: RomajiKanaConverter.KanaScript {
+        guard viewModel.prompt?.questionType == .reading,
+              let primaryType = viewModel.currentSubject?.readings.first(where: { $0.primary })?.type else {
+            return .hiragana
+        }
+        return primaryType == "onyomi" ? .katakana : .hiragana
+    }
+
+    private var subjectTint: Color {
+        WKColor.forSubjectType(viewModel.currentSubject?.object ?? "")
+    }
+
+    private var actionTint: Color {
+        WKColor.kanji
+    }
+
+    private var headerTint: Color? {
+        guard let type = viewModel.currentSubject?.object ?? viewModel.prompt?.subjectType else {
+            return nil
+        }
+        return WKColor.forSubjectType(type)
+    }
+
+    private var headerTrailingText: String? {
+        guard viewModel.state == .ready else { return nil }
+        return "\(viewModel.remainingCount) left"
+    }
+
+    private var wrapUpAccessibilityValue: String {
+        guard viewModel.isWrapUpEnabled else { return "Off" }
+        let noun = viewModel.wrapUpRemainingCount == 1 ? "review" : "reviews"
+        return "\(viewModel.wrapUpRemainingCount) \(noun) remaining"
+    }
+
+    private func displayReading(_ reading: String, type: String?) -> String {
+        guard type?.lowercased() == "onyomi" else { return reading }
+        return reading.applyingTransform(.hiraganaToKatakana, reverse: false) ?? reading
+    }
+
+    // MARK: - Body
+
+    var body: some View {
+        AppScreen(
+            title: viewModel.prompt?.subjectCharacters ?? "Reviews",
+            subtitle: viewModel.prompt?.title ?? "Session",
+            headerTint: headerTint,
+            headerTrailingText: headerTrailingText,
+            showsHeader: viewModel.state != .complete
+        ) {
+            switch viewModel.state {
+            case .idle, .loading:
+                ProgressView("Loading review queue...")
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.top, 24)
+
+            case .ready:
+                readyContent
+
+            case .empty:
+                AppCard {
+                    Text("No reviews are ready yet.")
+                        .font(.headline.weight(.semibold))
+                    Text("Check Today for your next review time, or complete lessons to schedule new reviews.")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+
+                    AppPrimaryButton(title: "Return to Today") {
+                        Task { await viewModel.returnToToday() }
+                    }
+                    .disabled(viewModel.isClearingSessionForNavigation)
+                    .accessibilityIdentifier("review-empty-today-button")
+                    sessionPersistenceNotice
+                }
+
+            case .complete:
+                completionContent
+
+            case .pendingSubmission(let message):
+                pendingSubmissionContent(message: message)
+
+            case .reconciliationRequired(let message):
+                reconciliationRequiredContent(message: message)
+
+            case .failed(let message):
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    AppCard {
+                        Text("Unable to start reviews")
+                            .font(.headline.weight(.semibold))
+                        Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        retryButton(title: "Retry", accessibilityIdentifier: "review-load-retry-button") {
+                            await viewModel.retryLoad()
+                        }
+                    }
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if viewModel.state == .ready, viewModel.phase == .answering {
+                // Keep Submit outside the scrolling content covered by the keyboard accessory.
+                actionButtons
+                    .padding(.horizontal, AppTheme.screenPadding)
+                    .padding(.vertical, 10)
+                    .background(.ultraThinMaterial)
+                    .overlay(alignment: .top) {
+                        Divider()
+                    }
+            }
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbarContent }
+        .toolbar(viewModel.state == .complete ? .hidden : .visible, for: .tabBar)
+        .sheet(isPresented: $showingHistory) {
+            SessionHistoryPanel(
+                records: viewModel.attemptHistory,
+                cooldownRecords: viewModel.cooldownLastAnswers,
+                reviewViewModel: viewModel,
+                presentationEffects: presentationEffects
+            )
+        }
+        .sheet(isPresented: $showingKanaChart) {
+            ReviewKanaChartView(
+                answer: viewModel.userAnswer,
+                onInsert: viewModel.appendKana,
+                onBackspace: viewModel.deleteLastKana
+            )
+        }
+        .task {
+            if viewModel.state == .idle {
+                await viewModel.load()
+            }
+            await prefetchEnrichmentIfNeeded(for: viewModel.currentSubject)
+            if viewModel.state == .ready, viewModel.phase == .answering {
+                isInputFocused = true
+            }
+            updateAnswerAccessibilityFocus()
+        }
+        .onChange(of: viewModel.navigateToTab) { _, newRoute in
+            if let route = newRoute {
+                onNavigateToTab?(route)
+            }
+        }
+        .onChange(of: viewModel.currentSubject?.id) { _, _ in
+            Task {
+                await prefetchEnrichmentIfNeeded(for: viewModel.currentSubject)
+            }
+        }
+        .onChange(of: viewModel.phase) { _, phase in
+            isInputFocused = phase == .answering && !showingKanaChart
+            if phase == .feedback {
+                autoplayPronunciationIfNeeded()
+            }
+            updateAnswerAccessibilityFocus()
+        }
+        .onChange(of: viewModel.answerCorrection) { _, _ in
+            updateAnswerAccessibilityFocus()
+        }
+        .onChange(of: viewModel.userAnswer) { _, _ in
+            Task { await viewModel.persistVisibleSessionFromView() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase != .active else { return }
+            Task { await viewModel.persistVisibleSessionFromView() }
+        }
+        .onChange(of: showingKanaChart) { _, isPresented in
+            if !isPresented, viewModel.phase == .answering {
+                isInputFocused = true
+            }
+        }
+        .environmentObject(audioService)
+    }
+
+    private func pendingSubmissionContent(message: String) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                AppCard {
+                    Label("Review ready to save", systemImage: "icloud.and.arrow.up")
+                        .font(.headline.weight(.semibold))
+                    Text("Your completed answers are stored on this device.")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.errorText(for: colorScheme))
+                        .accessibilityIdentifier("review-submission-error")
+                    retryButton(
+                        title: viewModel.pendingSubmissionActionTitle,
+                        accessibilityIdentifier: "review-retry-save-button"
+                    ) {
+                        await viewModel.retrySubmission()
+                    }
+                }
+            }
+            cooldownAnswerContextCard
+            sessionPersistenceNotice
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func reconciliationRequiredContent(message: String) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                AppCard {
+                    Label("Review status needs confirmation", systemImage: "questionmark.icloud")
+                        .font(.headline.weight(.semibold))
+                    Text("Your completed answers and original timestamp are stored on this device. This review will not be sent again while its server status is uncertain.")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.errorText(for: colorScheme))
+                        .accessibilityIdentifier("review-reconciliation-status")
+                    retryButton(
+                        title: viewModel.pendingSubmissionActionTitle,
+                        accessibilityIdentifier: "review-check-status-button"
+                    ) {
+                        await viewModel.retrySubmission()
+                    }
+                }
+            }
+            cooldownAnswerContextCard
+            sessionPersistenceNotice
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var cooldownAnswerContextCard: some View {
+        if let context = viewModel.cooldownAnswerContext {
+            AppCard {
+                Label("Saved answer context", systemImage: "externaldrive.badge.checkmark")
+                    .font(.headline.weight(.semibold))
+
+                Label(
+                    context.wasCorrect ? "Correct" : "Incorrect",
+                    systemImage: context.wasCorrect
+                        ? "checkmark.circle.fill"
+                        : "xmark.circle.fill"
+                )
+                .foregroundStyle(
+                    context.wasCorrect
+                        ? AppTheme.successText(for: colorScheme)
+                        : AppTheme.errorText(for: colorScheme)
+                )
+
+                Text("Your answer: \(context.userAnswer)")
+                    .font(.subheadline.weight(.medium))
+                    .accessibilityIdentifier("review-cooldown-saved-answer")
+
+                if let feedbackHint = context.feedbackHint {
+                    Text(feedbackHint)
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                        .accessibilityIdentifier("review-cooldown-feedback-hint")
+                }
+
+                Text(
+                    "Queue checkpoint: \(context.queuedPromptCount) "
+                        + (context.queuedPromptCount == 1 ? "prompt" : "prompts")
+                        + " retained."
+                )
+                .font(.footnote)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .accessibilityIdentifier("review-cooldown-queue-context")
+
+                Text(cooldownWrapUpText(context))
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    .accessibilityIdentifier("review-cooldown-wrap-up-context")
+
+                Text("This context is read-only until the saved Review can continue safely.")
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            }
+            .accessibilityIdentifier("review-cooldown-answer-context")
+        }
+    }
+
+    private func cooldownWrapUpText(
+        _ context: ReviewSessionViewModel.CooldownAnswerContext
+    ) -> String {
+        guard context.isWrapUpEnabled else { return "Wrap Up: Off" }
+        let noun = context.wrapUpRemainingCount == 1 ? "review" : "reviews"
+        return "Wrap Up boundary: \(context.wrapUpRemainingCount) \(noun) remaining."
+    }
+
+    private func retryButton(
+        title: String,
+        accessibilityIdentifier: String,
+        action: @escaping @MainActor () async -> Void
+    ) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let remaining = viewModel.pendingSubmissionSecondsRemaining(at: context.date)
+            AppPrimaryButton(
+                title: remaining > 0 ? "\(title) in \(remaining)s" : title
+            ) {
+                Task { await action() }
+            }
+            .disabled(viewModel.isSubmitting || remaining > 0)
+            .accessibilityIdentifier(accessibilityIdentifier)
+        }
+    }
+
+    private var completionContent: some View {
+        AppCard {
+            Label("Reviews cleared", systemImage: "checkmark.seal.fill")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(AppTheme.successText(for: colorScheme))
+            Text("You finished every available review. Your next reviews will appear on Today when they are ready.")
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 112), spacing: 12)],
+                alignment: .leading,
+                spacing: 12
+            ) {
+                completionMetric(
+                    value: viewModel.completionSummary.answers,
+                    label: "Answers",
+                    identifier: "review-completion-answers"
+                )
+                completionMetric(
+                    value: viewModel.completionSummary.correct,
+                    label: "Correct",
+                    identifier: "review-completion-correct"
+                )
+                completionMetric(
+                    value: viewModel.completionSummary.incorrect,
+                    label: "Incorrect",
+                    identifier: "review-completion-incorrect"
+                )
+                completionMetric(
+                    value: viewModel.completionSummary.subjectsReviewed,
+                    label: "Items",
+                    identifier: "review-completion-items"
+                )
+            }
+            .accessibilityIdentifier("review-completion-summary")
+
+            AppPrimaryButton(title: "Return to Today") {
+                Task { await viewModel.returnToToday() }
+            }
+            .disabled(viewModel.isClearingSessionForNavigation)
+            .accessibilityIdentifier("review-completion-today-button")
+
+            Text("Want to revisit missed items? Recent Mistakes is available in Extra Study.")
+                .font(.footnote)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+
+            Button {
+                Task { await viewModel.showExtraStudy() }
+            } label: {
+                Label("Open Extra Study", systemImage: "arrow.counterclockwise")
+                    .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .disabled(viewModel.isClearingSessionForNavigation)
+            .accessibilityIdentifier("review-completion-recent-mistakes-button")
+            .accessibilityHint("Opens optional practice modes, including Recent Mistakes, without changing SRS stages")
+            sessionPersistenceNotice
+        }
+    }
+
+    @ViewBuilder
+    private var sessionPersistenceNotice: some View {
+        if let notice = viewModel.sessionPersistenceNotice {
+            Label(notice, systemImage: "externaldrive.badge.exclamationmark")
+                .font(.footnote)
+                .foregroundStyle(AppTheme.errorText(for: colorScheme))
+                .accessibilityIdentifier("review-session-persistence-error")
+        }
+    }
+
+    private func completionMetric(value: Int, label: String, identifier: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value, format: .number)
+                .font(.title2.weight(.bold))
+            Text(label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(
+            AppTheme.cardBorder(for: colorScheme).opacity(0.45),
+            in: RoundedRectangle(cornerRadius: 12)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label), \(value)")
+        .accessibilityIdentifier(identifier)
+    }
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItemGroup(placement: .navigationBarTrailing) {
+            Button {
+                Task {
+                    await viewModel.setWrapUpEnabled(!viewModel.isWrapUpEnabled)
+                }
+            } label: {
+                Image(
+                    systemName: viewModel.isWrapUpEnabled
+                        ? "\(viewModel.wrapUpRemainingCount).circle.fill"
+                        : "clock"
+                )
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .foregroundStyle(.primary)
+            .disabled(viewModel.state != .ready || viewModel.isSubmitting)
+            .accessibilityIdentifier("review-wrap-up-button")
+            .accessibilityLabel(viewModel.isWrapUpEnabled ? "Cancel Wrap Up" : "Wrap Up")
+            .accessibilityValue(wrapUpAccessibilityValue)
+            .accessibilityHint(
+                viewModel.isWrapUpEnabled
+                    ? "Continue the full review session"
+                    : "Finish up to the next ten reviews, then return to Today"
+            )
+
+            // Session history
+            Button {
+                showingHistory = true
+            } label: {
+                Image(systemName: "checkmark.circle")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .foregroundStyle(actionTint)
+            .accessibilityIdentifier("review-last-answers-button")
+            .accessibilityLabel("Last Answers")
+            .accessibilityHint(lastAnswersAccessibilityHint)
+        }
+    }
+
+    private var lastAnswersAccessibilityHint: String {
+        if !viewModel.attemptHistory.isEmpty {
+            return "Shows answers, correctness, SRS changes, and subject details from this session"
+        }
+        if !viewModel.cooldownLastAnswers.isEmpty {
+            return "Shows read-only answers, correctness, and SRS changes from this session"
+        }
+        return "Shows that this session has no answers yet"
+    }
+
+    // MARK: - Ready content
+
+    @ViewBuilder
+    private var readyContent: some View {
+        if viewModel.sessionPersistenceNotice != nil {
+            AppCard {
+                sessionPersistenceNotice
+            }
+        }
+
+        // Answer / feedback card
+        AppCard {
+            if viewModel.phase == .answering {
+                answeringInput
+            } else {
+                feedbackDisplay
+            }
+        }
+
+        reviewInputHelpers
+
+        // Keep navigation actions above details so answer flow stays primary.
+        if viewModel.phase == .feedback {
+            actionButtons
+        }
+
+        if viewModel.phase == .feedback, let subject = viewModel.currentSubject {
+            SubjectDetailsPanel(
+                subject: subject,
+                reviewViewModel: viewModel,
+                prefetchedEnrichment: enrichmentBySubjectID[subject.id],
+                initiallyExpanded: false,
+                focusedQuestionType: viewModel.prompt?.questionType,
+                showsPronunciationAudio: viewModel.isPronunciationAudioAvailable,
+                presentationEffects: presentationEffects
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var reviewInputHelpers: some View {
+        if viewModel.phase == .answering, viewModel.prompt?.questionType == .reading {
+            Button {
+                isInputFocused = false
+                showingKanaChart = true
+            } label: {
+                Label("Kana Chart", systemImage: "character.book.closed")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .tint(subjectTint)
+            .accessibilityIdentifier("review-kana-chart-button")
+            .accessibilityHint("Opens a tappable hiragana reference for this answer")
+        } else if viewModel.isPronunciationAudioAvailable,
+                  let url = viewModel.pronunciationAudioURL {
+            Button {
+                presentationEffects.toggleIfAllowed(url: url)
+            } label: {
+                Label(
+                    audioService.isPlaying && audioService.currentURL == url
+                        ? "Stop pronunciation audio"
+                        : "Play pronunciation audio",
+                    systemImage: audioService.isPlaying && audioService.currentURL == url
+                        ? "stop.fill"
+                        : "speaker.wave.2.fill"
+                )
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .tint(subjectTint)
+            .accessibilityIdentifier("review-pronunciation-audio-button")
+            .accessibilityHint("Plays the vocabulary reading you answered correctly")
+        }
+    }
+
+    private func autoplayPronunciationIfNeeded() {
+        presentationEffects.autoplayIfAllowed(
+            url: viewModel.pronunciationAudioURL,
+            enabled: viewModel.shouldAutoplayAudio
+        )
+    }
+
+    // MARK: - Answering input
+
+    @ViewBuilder
+    private var answeringInput: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(viewModel.prompt?.placeholder ?? "Enter answer")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Group {
+                if viewModel.prompt?.questionType == .reading {
+                    RomajiTextField(
+                        text: $viewModel.userAnswer,
+                        placeholder: viewModel.prompt?.placeholder ?? "Enter reading",
+                        targetScript: readingScript,
+                        onSubmit: {
+                            Task { await viewModel.submitCurrentAnswer() }
+                        },
+                        onDismiss: { isInputFocused = false }
+                    )
+                    .focused($isInputFocused)
+                } else {
+                    TextField(
+                        viewModel.prompt?.placeholder ?? "Enter meaning",
+                        text: $viewModel.userAnswer
+                    )
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($isInputFocused)
+                }
+            }
+            .accessibilityIdentifier("review-answer-field")
+            .font(.title3)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
+            .background(Color(.tertiarySystemBackground))
+            .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2), style: .continuous))
+            .onSubmit {
+                Task { await viewModel.submitCurrentAnswer() }
+            }
+
+            if let submissionError = viewModel.submissionError {
+                Label(submissionError, systemImage: "externaldrive.badge.exclamationmark")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.errorText(for: colorScheme))
+                    .accessibilityIdentifier("review-answer-persistence-error")
+            }
+
+            if let correction = viewModel.answerFeedbackHint,
+               let correctionKind = viewModel.answerCorrection {
+                Label(
+                    correction,
+                    systemImage: correctionKind == .blacklistedMeaning
+                        ? "exclamationmark.triangle.fill"
+                        : "arrow.left.arrow.right.circle.fill"
+                )
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(
+                        correctionKind == .blacklistedMeaning
+                            ? AppTheme.errorText(for: colorScheme)
+                            : AppTheme.secondaryText(for: colorScheme)
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(
+                        answerCorrectionAccessibilityLabel(
+                            correction,
+                            kind: correctionKind
+                        )
+                    )
+                    .accessibilityFocused($focusedAnswerFeedback, equals: .correction)
+                    .accessibilityIdentifier(
+                        correctionKind == .blacklistedMeaning
+                            ? "review-answer-auxiliary-warning"
+                            : "review-answer-kind-correction"
+                    )
+            }
+        }
+    }
+
+    private func answerCorrectionAccessibilityLabel(
+        _ correction: String,
+        kind: ReviewSessionViewModel.AnswerCorrection
+    ) -> String {
+        let promptKind = viewModel.prompt?.questionType.rawValue ?? "Answer"
+        switch kind {
+        case .questionKind:
+            return "\(promptKind) correction. \(correction)"
+        case .blacklistedMeaning:
+            let answer = viewModel.userAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
+            return "\(promptKind) warning. \(correction) Your answer, \(answer), remains editable."
+        }
+    }
+
+    // MARK: - Feedback display
+
+    @ViewBuilder
+    private var feedbackDisplay: some View {
+        VStack(spacing: 6) {
+            let wasCorrect = viewModel.lastAnswerCorrect == true
+            let answer = viewModel.userAnswer.isEmpty ? "No answer" : viewModel.userAnswer
+
+            Label(
+                wasCorrect ? "Correct" : "Incorrect",
+                systemImage: wasCorrect ? "checkmark.circle.fill" : "xmark.circle.fill"
+            )
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(
+                    wasCorrect
+                        ? AppTheme.successText(for: colorScheme)
+                        : AppTheme.errorText(for: colorScheme)
+                )
+                .accessibilityIdentifier("review-answer-result")
+                .accessibilityLabel(wasCorrect ? "Correct" : "Incorrect")
+                .accessibilityValue("Your answer: \(answer)")
+                .accessibilityFocused($focusedAnswerFeedback, equals: .result)
+
+            Text(viewModel.userAnswer.isEmpty ? "—" : viewModel.userAnswer)
+                .font(.title3.weight(.medium))
+                .accessibilityHidden(true)
+
+            if viewModel.lastAnswerCorrect == false {
+                let expected: String = {
+                    switch viewModel.prompt?.questionType {
+                    case .meaning: return viewModel.currentSubject?.primaryMeaning ?? "—"
+                    case .reading:
+                        if let primary = viewModel.currentSubject?.readings.first(where: { $0.primary }) {
+                            return displayReading(primary.reading, type: primary.type)
+                        }
+                        return viewModel.currentSubject?.primaryReading ?? "—"
+                    case .none:    return "—"
+                    }
+                }()
+                Text("Correct: \(expected)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            if let hint = viewModel.answerFeedbackHint {
+                Label(hint, systemImage: "exclamationmark.triangle.fill")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("review-answer-hint")
+            }
+
+            if let submissionError = viewModel.submissionError {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    Text(
+                        "Review wasn’t saved. " + viewModel.retryStatusMessage(
+                            fallback: submissionError,
+                            at: context.date
+                        )
+                    )
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.errorText(for: colorScheme))
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("review-submission-error")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+    }
+
+    // MARK: - Action buttons
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        if viewModel.phase == .answering {
+            AppPrimaryButton(
+                title: viewModel.answerSubmissionActionTitle,
+                tint: actionTint
+            ) {
+                Task { await viewModel.submitCurrentAnswer() }
+            }
+            .disabled(viewModel.isSubmitting)
+            .accessibilityIdentifier("review-submit-button")
+        } else {
+            HStack(spacing: 12) {
+                if viewModel.canUndo && viewModel.isUndoEnabled {
+                    Button {
+                        Task { await viewModel.undo() }
+                    } label: {
+                        Text("← Undo")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.primary)
+                    .accessibilityLabel("Undo last answer")
+                    .accessibilityIdentifier("review-undo-button")
+                }
+
+                if viewModel.submissionError == nil {
+                    AppPrimaryButton(
+                        title: viewModel.isSubmitting ? "Saving..." : "Next →",
+                        tint: actionTint
+                    ) {
+                        Task { await viewModel.next() }
+                    }
+                    .disabled(viewModel.isSubmitting)
+                    .accessibilityIdentifier("review-next-button")
+                } else {
+                    retryButton(title: "Retry Save →", accessibilityIdentifier: "review-next-button") {
+                        await viewModel.retrySubmission()
+                    }
+                }
+            }
+        }
+    }
+
+    private func updateAnswerAccessibilityFocus() {
+        focusedAnswerFeedback = ReviewAnswerAccessibilityFocusPolicy.target(
+            phase: viewModel.phase,
+            hasCorrection: viewModel.answerCorrection != nil
+        )
+    }
+
+    // MARK: - Enrichment prefetch
+
+    @MainActor
+    private func prefetchEnrichmentIfNeeded(for subject: SubjectSnapshot?) async {
+        guard presentationEffects.isAllowed, let subject else { return }
+        let subjectID = subject.id
+        guard enrichmentBySubjectID[subjectID] == nil else { return }
+        guard !enrichmentInFlight.contains(subjectID) else { return }
+
+        enrichmentInFlight.insert(subjectID)
+        let enriched = await presentationEffects.enrich(subject: subject)
+        enrichmentBySubjectID[subjectID] = enriched
+        enrichmentInFlight.remove(subjectID)
+    }
+}
