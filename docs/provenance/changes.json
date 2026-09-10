@@ -393,7 +393,7 @@
         "938551b2a6f4d156577561eb48380810674ec6e9"
       ],
       "pullRequest": 6,
-      "squashCommit": null,
+      "squashCommit": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
       "requirements": [
         "SUBJECT-006",
         "SUBJECT-007",
@@ -426,10 +426,10 @@
         "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c",
         "9ab47625abbc498218e94013663f04cc551ba010"
       ],
-      "pullRequest": null,
+      "pullRequest": 14,
       "squashCommit": null,
       "requirements": [],
-      "scope": "Publishes seven original GET contracts for summary, assignment collections and one assignment, reviews, review statistics, level progressions and study materials, with original LevelProgression and StudyMaterial values. Preserves filters and returned data while applying the accepted official-origin and exact-resource pagination rules, repeated-page detection and cancellation checks during publication. Retains seven original API cases and adds nine guard cases. Supplies read infrastructure only; repository synchronization, queue behavior, persistence, mutation and UI acceptance remain separate. Canonical verdicts are unchanged.",
+      "scope": "Adds six original GET contracts for assignment collections and one assignment, reviews, review statistics, level progressions and study materials; retains the accepted Summary read, with original LevelProgression and StudyMaterial values. Preserves filters and returned data while applying the accepted official-origin and exact-resource pagination rules, repeated-page detection and cancellation checks during publication. Retains seven original API cases and adds nine guard cases. Supplies read infrastructure only; repository synchronization, queue behavior, persistence, mutation and UI acceptance remain separate. Canonical verdicts are unchanged.",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
     }
   ]
