@@ -448,6 +448,56 @@ public final class WaniKaniAPI {
         )
     }
 
+    public func submitReview(
+        assignmentID: Int,
+        incorrectMeaningAnswers: Int,
+        incorrectReadingAnswers: Int,
+        createdAt: Date
+    ) async throws -> ReviewSubmission {
+        let payload = ReviewMutationPayload(
+            assignmentID: assignmentID,
+            subjectID: 0,
+            subjectType: "",
+            incorrectMeaningAnswers: incorrectMeaningAnswers,
+            incorrectReadingAnswers: incorrectReadingAnswers,
+            createdAt: createdAt
+        )
+        let body = try Self.reviewRequestBody(for: payload)
+
+        var headers = buildHeaders()
+        headers["Content-Type"] = "application/json"
+
+        let reviewEndpoint = Endpoint(
+            path: "/reviews",
+            method: .post,
+            headers: headers,
+            body: body
+        )
+
+        let response: ReviewSubmissionResponse = try await networkClient.request(reviewEndpoint)
+        return response.submission
+    }
+
+    /// Encodes one frozen Review payload with stable key ordering.
+    ///
+    /// `subjectID` and `subjectType` are local recovery metadata and are not
+    /// included in WaniKani's request body.
+    public static func reviewRequestBody(for payload: ReviewMutationPayload) throws -> Data {
+        let createdAtFormatter = ISO8601DateFormatter()
+        createdAtFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        createdAtFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        let reviewRequest = ReviewRequest(
+            assignmentID: payload.assignmentID,
+            incorrectMeaningAnswers: payload.incorrectMeaningAnswers,
+            incorrectReadingAnswers: payload.incorrectReadingAnswers,
+            createdAt: createdAtFormatter.string(from: payload.createdAt)
+        )
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(ReviewRequestWrapper(review: reviewRequest))
+    }
+
     public func upsertStudyMaterial(
         subjectID: Int,
         meaningNote: String?,
@@ -485,6 +535,24 @@ public final class WaniKaniAPI {
             data: envelope.data
         )
     }
+}
+
+private struct ReviewRequest: Encodable {
+    let assignmentID: Int
+    let incorrectMeaningAnswers: Int
+    let incorrectReadingAnswers: Int
+    let createdAt: String
+
+    enum CodingKeys: String, CodingKey {
+        case assignmentID = "assignment_id"
+        case incorrectMeaningAnswers = "incorrect_meaning_answers"
+        case incorrectReadingAnswers = "incorrect_reading_answers"
+        case createdAt = "created_at"
+    }
+}
+
+private struct ReviewRequestWrapper: Encodable {
+    let review: ReviewRequest
 }
 
 private struct StudyMaterialUpsertRequest: Encodable {
