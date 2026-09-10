@@ -75,7 +75,11 @@ private actor HeldSyncUserClient: NetworkClient {
         requestObserver?.resume()
         requestObserver = nil
         await withCheckedContinuation { responseGate = $0 }
-        guard let response = user as? T else {
+        let envelope = ResourceEnvelope(
+            object: "user", url: "https://api.wanikani.com/v2/user",
+            dataUpdatedAt: nil, data: user
+        )
+        guard let response = envelope as? T else {
             throw NSError(domain: "HeldSyncUserClient", code: 1)
         }
         return response
