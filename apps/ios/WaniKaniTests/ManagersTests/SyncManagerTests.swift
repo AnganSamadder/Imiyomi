@@ -77,9 +77,13 @@ final class SyncManagerTests: XCTestCase {
             "starting", "user", "subjects:0", "subjects:0", "subjects:1", "subjects:2",
             "assignments:0", "assignments:0", "assignments:6", "completed"
         ])
+        let capturedRevision = environment.account.revision
         let repository = LessonSessionRepository(
             persistenceManager: environment.persistence,
-            subjectRepository: SubjectRepository(persistenceManager: environment.persistence, api: api),
+            subjectRepository: SubjectRepository(
+                persistenceManager: environment.persistence, api: api,
+                isCurrentAccount: { [weak account = environment.account] in account?.revision == capturedRevision }
+            ),
             api: api, preferencesManager: environment.preferences,
             assignmentStartCoordinator: LessonAssignmentStartCoordinator(),
             assignmentStartAccountScope: "synthetic-account"

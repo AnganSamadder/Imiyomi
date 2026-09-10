@@ -64,6 +64,359 @@ final class SubjectRepositoryTests: XCTestCase {
         }
     }
 
+    func test_currentCacheAndNilAPIReadsPreserveResults() async throws {
+        let environment = SubjectGuardEnvironment()
+        try environment.store.saveSubjectsOrThrow([guardSubject(populated: true)])
+        let client = SubjectGuardClient(responses: [])
+        let repository = environment.repository(client: client)
+        let single = try await repository.fetchSubject(id: 1)
+        let batch = try await repository.fetchSubjects(ids: [1, 1])
+        let empty = try await repository.fetchSubjects(ids: [])
+        XCTAssertEqual(single?.primaryMeaning, "Original")
+        XCTAssertEqual(batch.map(\.id), [1])
+        XCTAssertTrue(empty.isEmpty)
+        let requests = await client.queries()
+        XCTAssertTrue(requests.isEmpty)
+
+        let offline = environment.repository()
+        let missing = try await offline.fetchSubject(id: 2)
+        let mixed = try await offline.fetchSubjects(ids: [2, 1, 2])
+        XCTAssertNil(missing)
+        XCTAssertEqual(mixed.map(\.id), [1])
+    }
+
+    func test_singleRefreshPreservesOriginalSubjectDetailRules() async throws {
+        for kind in ["radical", "kanji", "vocabulary", "kana_vocabulary"] {
+            for populated in [false, true] {
+                let environment = SubjectGuardEnvironment()
+                try environment.store.saveSubjectsOrThrow([guardSubject(kind: kind, populated: populated)])
+                let client = SubjectGuardClient(responses: [
+                    guardPage([try guardSubject(kind: kind, populated: true, meaning: "Fetched")])
+                ])
+                let result = try await environment.repository(client: client).fetchSubject(id: 1)
+                let shouldFetch = kind != "radical" && !populated
+                XCTAssertEqual(result?.primaryMeaning, shouldFetch ? "Fetched" : "Original")
+                let requests = await client.queries()
+                XCTAssertEqual(requests, shouldFetch ? [["ids": "1"]] : [])
+            }
+        }
+    }
+
+    func test_batchFetchOrdersMissingBeforeStaleAndPreservesRequestedProjection() async throws {
+        let environment = SubjectGuardEnvironment()
+        try environment.store.saveSubjectsOrThrow([
+            guardSubject(id: 1), guardSubject(id: 2, populated: true),
+            guardSubject(id: 3, kind: "vocabulary"), guardSubject(id: 4, kind: "vocabulary", populated: true),
+            guardSubject(id: 5, kind: "kana_vocabulary"), guardSubject(id: 6, kind: "kana_vocabulary", populated: true),
+            guardSubject(id: 7, kind: "radical")
+        ])
+        let client = SubjectGuardClient(responses: [guardPage([
+            try guardSubject(id: 5, kind: "kana_vocabulary", populated: true),
+            try guardSubject(id: 3, kind: "vocabulary", populated: true),
+            try guardSubject(id: 1, populated: true)
+        ])])
+        let result = try await environment.repository(client: client).fetchSubjects(ids: [2, 1, 4, 3, 6, 5, 7, 99, 1])
+        XCTAssertEqual(result.map(\.id), [2, 1, 4, 3, 6, 5, 7])
+        let requests = await client.queries()
+        XCTAssertEqual(requests, [["ids": "99,1,3,5"]])
+    }
+
+    func test_largeBatchUsesSerialHundredIDChunksAndOmitsAbsentRows() async throws {
+        let environment = SubjectGuardEnvironment()
+        let ids = Array((1...205).reversed())
+        let chunks = [Array(ids[0..<100]), Array(ids[100..<200]), Array(ids[200..<205])]
+        let pages = try chunks.map { ids in guardPage(try ids.filter { $0 != 1 }.map { try guardSubject(id: $0) }) }
+        let client = SubjectGuardClient(responses: pages, holdAt: 1)
+        let repository = environment.repository(client: client)
+        let task = Task { try await repository.fetchSubjects(ids: ids + [205, 1]) }
+        await client.waitUntilHeld()
+        let heldQueries = await client.queries()
+        XCTAssertEqual(heldQueries.count, 2)
+        XCTAssertEqual(environment.saves.count, 1)
+        let release = await client.takeRelease()
+        try XCTUnwrap(release).resume()
+        let result = try await task.value
+        XCTAssertEqual(result.map(\.id), ids.filter { $0 != 1 })
+        let queries = await client.queries()
+        XCTAssertEqual(queries, chunks.map { ["ids": $0.map(String.init).joined(separator: ",")] })
+        XCTAssertEqual(environment.saves.count, 3)
+    }
+
+    func test_revokedAndReleasedOwnersCannotReadReplacementCache() async throws {
+        for hasAPI in [false, true] {
+            for populated in [false, true] {
+                let environment = SubjectGuardEnvironment()
+                let client = SubjectGuardClient(responses: [])
+                let repository = environment.repository(client: hasAPI ? client : nil)
+                environment.owner.revision += 1
+                try environment.store.saveSubjectsOrThrow([guardSubject(populated: populated, meaning: "Replacement")])
+                for mode in SubjectGuardRead.allCases {
+                    let failure = await caughtError { _ = try await mode.read(repository) }
+                    XCTAssertEqual(failure as? SubjectRepositoryError, .accountChanged)
+                }
+                let failure = await caughtError { _ = try await repository.fetchSubject(id: 99) }
+                XCTAssertEqual(failure as? SubjectRepositoryError, .accountChanged)
+                let queries = await client.queries()
+                XCTAssertTrue(queries.isEmpty)
+                XCTAssertEqual(try environment.committedMeanings(), ["Replacement"])
+            }
+        }
+        let environment = SubjectGuardEnvironment()
+        var owner: SubjectGuardOwner? = SubjectGuardOwner()
+        let revision = try XCTUnwrap(owner).revision
+        let repository = SubjectRepository(
+            persistenceManager: environment.store,
+            isCurrentAccount: { [weak owner] in owner?.revision == revision }
+        )
+        owner = nil
+        let failure = await caughtError { _ = try await repository.fetchSubjects(ids: []) }
+        XCTAssertEqual(failure as? SubjectRepositoryError, .accountChanged)
+    }
+
+    func test_lateSuccessEmptyResponseAndErrorCannotCrossAccountReplacement() async throws {
+        for mode in [SubjectGuardRead.single, .batch] {
+            for seeded in [false, true] {
+                let responses: [Any] = [
+                    guardPage([try guardSubject(meaning: "Old response")]), guardPage([]), NetworkError.noConnection
+                ]
+                for response in responses {
+                    let environment = SubjectGuardEnvironment()
+                    if seeded { try environment.store.saveSubjectsOrThrow([guardSubject()]) }
+                    let client = SubjectGuardClient(responses: [response], holdAt: 0)
+                    let repository = environment.repository(client: client)
+                    let task = Task { try await mode.read(repository) }
+                    await client.waitUntilHeld()
+                    let release = await client.takeRelease()
+                    // Resume transport before cleanup without yielding this MainActor turn.
+                    // Its write can resume only after the captured account has been revoked.
+                    try XCTUnwrap(release).resume()
+                    environment.owner.revision += 1
+                    try environment.store.clearAccountData()
+                    try environment.store.saveSubjectsOrThrow([guardSubject(meaning: "Replacement")])
+                    let savesAfterReplacement = environment.saves.count
+
+                    let failure = await caughtError { _ = try await task.value }
+
+                    XCTAssertEqual(failure as? SubjectRepositoryError, .accountChanged)
+                    XCTAssertEqual(environment.saves.count, savesAfterReplacement)
+                    XCTAssertEqual(try environment.committedMeanings(), ["Replacement"])
+                    let queries = await client.queries()
+                    XCTAssertEqual(queries, [["ids": "1"]])
+                }
+            }
+        }
+    }
+
+    func test_cancelledHeldHydrationCannotWriteOrFallBack() async throws {
+        for mode in [SubjectGuardRead.single, .batch] {
+            let responses: [Any] = [guardPage([try guardSubject(meaning: "Fetched")]), NetworkError.noConnection]
+            for response in responses {
+                let environment = SubjectGuardEnvironment()
+                try environment.store.saveSubjectsOrThrow([guardSubject()])
+                let client = SubjectGuardClient(responses: [response], holdAt: 0)
+                let repository = environment.repository(client: client)
+                let task = Task { try await mode.read(repository) }
+                await client.waitUntilHeld()
+                let release = await client.takeRelease()
+                task.cancel()
+                try XCTUnwrap(release).resume()
+
+                let failure = await caughtError { _ = try await task.value }
+
+                XCTAssertTrue(failure is CancellationError)
+                XCTAssertEqual(environment.saves.count, 1)
+                XCTAssertEqual(try environment.committedMeanings(), ["Original"])
+            }
+        }
+    }
+
+    func test_ordinaryNetworkFallbackIsConfinedToCurrentStaleSingleReads() async throws {
+        let payload = NSError(domain: "SubjectGuard.remote", code: 41)
+        let errors: [Error] = [
+            NetworkError.noConnection, NetworkError.unauthorized, NetworkError.rateLimited(retryAfter: 30),
+            NetworkError.serverError(statusCode: 503), NetworkError.decodingFailed(payload),
+            NetworkError.unknown(payload), URLError(.timedOut)
+        ]
+        for expected in errors {
+            for mode in [SubjectGuardRead.single, .batch] {
+                for seeded in [false, true] {
+                    let environment = SubjectGuardEnvironment()
+                    if seeded { try environment.store.saveSubjectsOrThrow([guardSubject()]) }
+                    let client = SubjectGuardClient(responses: [expected])
+                    let repository = environment.repository(client: client)
+                    let savesBefore = environment.saves.count
+                    if mode == .single && seeded {
+                        let result = try await mode.read(repository)
+                        XCTAssertEqual(result.map(\.primaryMeaning), ["Original"])
+                    } else {
+                        let failure = await caughtError { _ = try await mode.read(repository) }
+                        assertSameError(failure, expected: expected)
+                    }
+                    XCTAssertEqual(environment.saves.count, savesBefore)
+                    let queries = await client.queries()
+                    XCTAssertEqual(queries, [["ids": "1"]])
+                }
+            }
+        }
+    }
+
+    func test_validationAndUnknownAdapterFailuresNeverFallBack() async throws {
+        let cases: [(Any, Error)] = [
+            (NetworkError.invalidURL, NetworkError.invalidURL),
+            (NetworkError.requestBlockedByPolicy, NetworkError.requestBlockedByPolicy),
+            (SubjectGuardFailure.unexpectedRequest, SubjectGuardFailure.unexpectedRequest),
+            (guardPage([], next: "https://foreign.invalid/v2/subjects?page_after_id=2"), SubjectPaginationError.invalidNextURL),
+            (guardPage([], next: "https://api.wanikani.com/v2/subjects?ids=1"), SubjectPaginationError.repeatedPage)
+        ]
+        for (response, expected) in cases {
+            let environment = SubjectGuardEnvironment()
+            try environment.store.saveSubjectsOrThrow([guardSubject()])
+            let client = SubjectGuardClient(responses: [response])
+            let repository = environment.repository(client: client)
+            let failure = await caughtError { _ = try await repository.fetchSubject(id: 1) }
+            assertSameError(failure, expected: expected)
+            XCTAssertEqual(environment.saves.count, 1)
+            XCTAssertEqual(try environment.committedMeanings(), ["Original"])
+            let queries = await client.queries()
+            XCTAssertEqual(queries.count, 1)
+        }
+    }
+
+    func test_dirtyContextRejectsHydrationWithoutClearingPendingWork() async throws {
+        for mode in [SubjectGuardRead.single, .batch] {
+            let environment = SubjectGuardEnvironment()
+            try environment.store.saveSubjectsOrThrow([guardSubject()])
+            let client = SubjectGuardClient(responses: [guardPage([try guardSubject(meaning: "Fetched")])], holdAt: 0)
+            let repository = environment.repository(client: client)
+            let task = Task { try await mode.read(repository) }
+            await client.waitUntilHeld()
+            let pending = PersistentMeaning(meaning: "Pending", primary: false, acceptedAnswer: true)
+            environment.store.context.insert(pending)
+            let release = await client.takeRelease()
+            try XCTUnwrap(release).resume()
+            let failure = await caughtError { _ = try await task.value }
+            XCTAssertEqual(failure as? ReviewAnswerPersistenceError, .dirtyPersistenceContext)
+            XCTAssertEqual(environment.saves.count, 1)
+            XCTAssertTrue(environment.store.context.hasChanges)
+            XCTAssertEqual(pending.meaning, "Pending")
+            XCTAssertEqual(try environment.committedMeanings(), ["Original"])
+            try environment.store.save()
+            XCTAssertEqual(try environment.committedMeanings(), ["Original", "Pending"])
+        }
+    }
+
+    func test_laterChunkFailuresKeepEarlierCommitsWithoutContinuing() async throws {
+        for failsInStore in [false, true] {
+            let environment = SubjectGuardEnvironment()
+            let expected = NSError(domain: "SubjectGuard.chunk", code: 22)
+            if failsInStore {
+                environment.saves.error = expected
+                environment.saves.failAt = 2
+            }
+            let firstPage = guardPage(try (1...100).map { try guardSubject(id: $0) })
+            let response: Any = failsInStore
+                ? guardPage([try guardSubject(id: 101)]) : expected
+            let client = SubjectGuardClient(responses: [firstPage, response])
+            let repository = environment.repository(client: client)
+            let failure = await caughtError { _ = try await repository.fetchSubjects(ids: Array(1...201)) }
+            assertSameError(failure, expected: expected)
+            let rows = try ModelContext(environment.store.container).fetch(FetchDescriptor<PersistentSubject>())
+            XCTAssertEqual(Set(rows.map(\.id)), Set(1...100))
+            XCTAssertFalse(environment.store.context.hasChanges)
+            let queries = await client.queries()
+            XCTAssertEqual(queries.count, 2)
+        }
+    }
+
+    func test_laterChunkRevocationStopsWritesAndFollowingRequests() async throws {
+        let environment = SubjectGuardEnvironment()
+        let client = SubjectGuardClient(responses: [
+            guardPage(try (1...100).map { try guardSubject(id: $0) }),
+            guardPage([try guardSubject(id: 101)])
+        ], holdAt: 1)
+        let repository = environment.repository(client: client)
+        let task = Task { try await repository.fetchSubjects(ids: Array(1...201)) }
+        await client.waitUntilHeld()
+        XCTAssertEqual(environment.saves.count, 1)
+        let release = await client.takeRelease()
+        try XCTUnwrap(release).resume()
+        environment.owner.revision += 1
+        try environment.store.clearAccountData()
+        try environment.store.saveSubjectsOrThrow([guardSubject(meaning: "Replacement")])
+        let savesAfterReplacement = environment.saves.count
+        let failure = await caughtError { _ = try await task.value }
+        XCTAssertEqual(failure as? SubjectRepositoryError, .accountChanged)
+        XCTAssertEqual(environment.saves.count, savesAfterReplacement)
+        XCTAssertEqual(try environment.committedMeanings(), ["Replacement"])
+        let queries = await client.queries()
+        XCTAssertEqual(queries.count, 2)
+    }
+
+    func test_realLessonQueueAndRelatedReadsPreserveReplacementAccount() async throws {
+        for readsQueue in [false, true] {
+            let environment = SubjectGuardEnvironment()
+            try environment.store.saveSubjectsOrThrow([guardSubject()])
+            try environment.store.saveAssignmentsOrThrow([Assignment(
+                id: 42, object: "assignment", url: "https://api.wanikani.com/v2/assignments/42",
+                dataUpdatedAt: nil,
+                data: AssignmentData(createdAt: Date(timeIntervalSince1970: 100), subjectID: 1,
+                                     subjectType: .kanji, srsStage: 0, unlockedAt: Date(timeIntervalSince1970: 100))
+            )])
+            let suite = "SubjectRepositoryTests.\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let preferences = PreferencesManager(userDefaults: defaults)
+            let coordinator = LessonAssignmentStartCoordinator()
+            let client = SubjectGuardClient(responses: [guardPage([try guardSubject(meaning: "Old response")])], holdAt: 0)
+            let repository = LessonSessionRepository(
+                persistenceManager: environment.store,
+                subjectRepository: environment.repository(client: client),
+                api: WaniKaniAPI(networkClient: client, apiToken: "synthetic-subject-token"),
+                preferencesManager: preferences, assignmentStartCoordinator: coordinator,
+                assignmentStartAccountScope: "original-synthetic-account"
+            )
+            let task = Task {
+                if readsQueue { _ = try await repository.fetchLessonQueue() }
+                else { _ = try await repository.fetchRelatedSubjects(ids: [1]) }
+            }
+            await client.waitUntilHeld()
+            let release = await client.takeRelease()
+            try XCTUnwrap(release).resume()
+            environment.owner.revision += 1
+            coordinator.invalidateAllAccountScopes()
+            try environment.store.clearAccountData()
+            try environment.store.saveSubjectsOrThrow([guardSubject(meaning: "Replacement")])
+            let replacement = LessonSessionSnapshot(
+                remainingAssignmentIDs: [84], phase: .studying, questionType: .meaning
+            )
+            try preferences.saveLessonSession(replacement)
+            let savesAfterReplacement = environment.saves.count
+
+            let failure = await caughtError { try await task.value }
+
+            XCTAssertEqual(failure as? SubjectRepositoryError, .accountChanged)
+            XCTAssertEqual(environment.saves.count, savesAfterReplacement)
+            XCTAssertEqual(try environment.committedMeanings(), ["Replacement"])
+            XCTAssertEqual(try preferences.loadLessonSession(), replacement)
+        }
+    }
+
+    private func assertSameError(_ error: Error, expected: Error, file: StaticString = #filePath, line: UInt = #line) {
+        switch expected {
+        case NetworkError.unknown(let payload):
+            assertWrappedError(error, decode: false, domain: (payload as NSError).domain,
+                               code: (payload as NSError).code, file: file, line: line)
+        case NetworkError.decodingFailed(let payload):
+            assertWrappedError(error, decode: true, domain: (payload as NSError).domain,
+                               code: (payload as NSError).code, file: file, line: line)
+        case let network as NetworkError:
+            XCTAssertEqual(error as? NetworkError, network, file: file, line: line)
+        default:
+            XCTAssertEqual((error as NSError).domain, (expected as NSError).domain, file: file, line: line)
+            XCTAssertEqual((error as NSError).code, (expected as NSError).code, file: file, line: line)
+        }
+    }
+
     private func caughtError(
         file: StaticString = #filePath, line: UInt = #line,
         _ operation: () async throws -> Void
@@ -126,9 +479,11 @@ private final class SubjectGuardEnvironment {
     }
 
     func repository(client: NetworkClient? = nil) -> SubjectRepository {
-        SubjectRepository(
+        let capturedRevision = owner.revision
+        return SubjectRepository(
             persistenceManager: store,
-            api: client.map { WaniKaniAPI(networkClient: $0, apiToken: "synthetic-subject-token") }
+            api: client.map { WaniKaniAPI(networkClient: $0, apiToken: "synthetic-subject-token") },
+            isCurrentAccount: { [weak owner] in owner?.revision == capturedRevision }
         )
     }
 
