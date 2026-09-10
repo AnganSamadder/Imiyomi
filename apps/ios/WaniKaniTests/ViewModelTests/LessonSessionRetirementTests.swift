@@ -192,6 +192,28 @@ struct LessonSessionRetirementTests {
         #expect(sut.state == .idle)
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func missingMaterialSyncAndSecondReadRespectRetirement(secondRead: Bool, fails: Bool) async {
+        let repository = RetirementLessonRepository()
+        let material = RetirementMaterialRepository()
+        material.missingInitially = true
+        let gate = LessonTestGate<Void>()
+        if secondRead { material.secondReadHold = gate }
+        else { material.syncHold = gate }
+        let sut = makeEngine(repository, material: material)
+        let task = Task { await sut.load() }
+        await gate.waitUntilStarted()
+        let reads = material.reads
+        sut.retire()
+        gate.release(fails ? .failure(RetirementFailure.held) : .success(()))
+        await task.value
+        #expect(material.reads == reads)
+        #expect(sut.studyMaterial == nil)
+        #expect(sut.studyMaterialError == nil)
+        #expect(!sut.isStudyMaterialLoading)
+        #expect(sut.state == .idle)
+    }
+
     private func makeEngine(_ repository: RetirementLessonRepository,
                             material: RetirementMaterialRepository? = nil) -> LessonSessionViewModel {
         LessonSessionViewModel(repository: repository, studyMaterialRepository: material ?? RetirementMaterialRepository(),
@@ -317,12 +339,21 @@ private final class RetirementLessonRepository: LessonSessionRepositoryProtocol 
 @MainActor
 private final class RetirementMaterialRepository: StudyMaterialRepositoryProtocol {
     var loadHold: LessonTestGate<Void>?
+    var secondReadHold: LessonTestGate<Void>?
+    var syncHold: LessonTestGate<Void>?
+    var missingInitially = false
+    var reads = 0
     var save: LessonTestGate<StudyMaterialSnapshot>?
     let snapshot = StudyMaterialSnapshot(subjectID: 101, meaningNote: "synthetic note", readingNote: nil,
                                          meaningSynonyms: [], updatedAt: Date(timeIntervalSince1970: 1))
-    func syncStudyMaterials(subjectIDs: [Int]?) async throws {}
+    func syncStudyMaterials(subjectIDs: [Int]?) async throws {
+        if let syncHold { try await syncHold.wait() }
+    }
     func fetchStudyMaterial(subjectID: Int) async throws -> StudyMaterialSnapshot? {
+        reads += 1
         if let loadHold { try await loadHold.wait() }
+        if missingInitially, reads == 1 { return nil }
+        if let secondReadHold { try await secondReadHold.wait() }
         return snapshot
     }
     func upsertStudyMaterial(subjectID: Int, meaningNote: String?, readingNote: String?, meaningSynonyms: [String]) async throws -> StudyMaterialSnapshot {
