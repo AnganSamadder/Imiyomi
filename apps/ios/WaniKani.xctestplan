@@ -75,7 +75,10 @@
         "AudioPlaybackServiceTests/test_play_whenOldPlayerFinishesAfterNewPlayerStarts_keepsNewPlaybackActive()",
         "AudioPlaybackServiceTests/test_stop_whenRequestedOwnerDoesNotMatch_preservesCurrentPlayback()",
         "AudioPlaybackServiceTests/test_toggle_whenSameURLBelongsToAnotherOwner_takesOwnershipInsteadOfStoppingIt()",
-        "ReviewSubmissionAPITests"
+        "ReviewSubmissionAPITests",
+        "ReviewSessionRepositoryTests",
+        "ReviewMutationRepositoryTests",
+        "ReviewAnswerPersistenceRepositoryTests"
       ]
     },
     {
