@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 @MainActor
 final class AccountUITests: FixtureUITestCase {
@@ -17,6 +18,69 @@ final class AccountUITests: FixtureUITestCase {
         XCTAssertFalse(error.exists, error.exists ? error.label : "No verification error")
         enterToken("fixture-valid-token", in: app, usingGo: true)
         XCTAssertTrue(app.staticTexts["authentication-connected"].waitForExistence(timeout: 5))
+    }
+
+    func testVerificationActionsHaveSeparateExpandedTargets() {
+        let app = launchFixture("signedOut", presentationArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"
+        ])
+        openAccount(app)
+        let action = app.buttons["authentication-continue"]
+        action.tap()
+        let error = app.staticTexts["authentication-error"]
+        XCTAssertTrue(error.waitForExistence(timeout: 5))
+        XCTAssertEqual(error.label, "Enter your API token to continue.")
+        let cancel = app.buttons["authentication-verification-cancel"]
+        XCTAssertTrue(cancel.exists)
+        XCTAssertEqual(cancel.label, "Cancel")
+        XCTAssertEqual(action.label, "Continue")
+
+        let row = app.secureTextFields["wanikani-api-token-field"].frame
+        let cancelFrame = cancel.frame
+        let actionFrame = action.frame
+        let bodyFont = UIFont.preferredFont(
+            forTextStyle: .body,
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
+        )
+        for button in [cancel, action] {
+            let frame = button.frame
+            XCTAssertGreaterThanOrEqual(frame.height, 44)
+            XCTAssertEqual(frame.minX, row.minX, accuracy: 1)
+            XCTAssertEqual(frame.maxX, row.maxX, accuracy: 1)
+            let textWidth = (button.label as NSString).size(withAttributes: [.font: bodyFont]).width
+            // Use twice the matching font's text width as a conservative text-only bound.
+            XCTAssertGreaterThan(row.maxX - 12, frame.minX + textWidth * 2 + 12)
+        }
+        XCTAssertLessThanOrEqual(cancelFrame.maxY, actionFrame.minY)
+
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: row.maxX - 12 - app.frame.minX, dy: actionFrame.midY - app.frame.minY)).tap()
+        XCTAssertTrue(error.exists, "Continue must not activate Cancel in the same row.")
+        XCTAssertEqual(error.label, "Enter your API token to continue.")
+        XCTAssertFalse(app.staticTexts["authentication-connected"].exists)
+        origin.withOffset(CGVector(dx: row.maxX - 12 - app.frame.minX, dy: cancelFrame.midY - app.frame.minY)).tap()
+        XCTAssertFalse(error.exists, "Cancel must clear the error without activating Continue again.")
+        XCTAssertFalse(app.staticTexts["authentication-connected"].exists)
+
+        for _ in 0..<4 {
+            if action.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(action.isHittable)
+        let clearedRow = app.secureTextFields["wanikani-api-token-field"].frame
+        let clearedAction = action.frame
+        XCTAssertGreaterThanOrEqual(clearedAction.height, 44)
+        XCTAssertEqual(clearedAction.minX, clearedRow.minX, accuracy: 1)
+        XCTAssertEqual(clearedAction.maxX, clearedRow.maxX, accuracy: 1)
+        let clearedTextWidth = (action.label as NSString).size(withAttributes: [.font: bodyFont]).width
+        XCTAssertGreaterThan(clearedRow.maxX - 12, clearedAction.minX + clearedTextWidth * 2 + 12)
+        origin.withOffset(CGVector(
+            dx: clearedRow.maxX - 12 - app.frame.minX,
+            dy: clearedAction.midY - app.frame.minY
+        )).tap()
+        XCTAssertTrue(error.waitForExistence(timeout: 5), "The expanded Continue target must create a new error.")
+        XCTAssertEqual(error.label, "Enter your API token to continue.")
+        XCTAssertFalse(app.staticTexts["authentication-connected"].exists)
     }
 
     func testConnectSameTokenReplacementAndConfirmedSignOut() {

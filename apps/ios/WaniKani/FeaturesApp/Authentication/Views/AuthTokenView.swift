@@ -53,10 +53,14 @@ struct AuthTokenView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("authentication-error")
                             .accessibilityFocused($isErrorFocused)
-                        Button("Cancel") {
+                        Button {
                             submissionRequestID = nil
                             coordinator.cancelVerification()
                             focusTokenField()
+                        } label: {
+                            Text("Cancel")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
                         .accessibilityIdentifier("authentication-verification-cancel")
                         .accessibilityHint("Clears the failed credential draft.")
@@ -66,6 +70,8 @@ struct AuthTokenView: View {
                             if coordinator.isSubmitting { ProgressView() }
                             Text(coordinator.actionTitle(at: context.date))
                         }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
                     .disabled(submissionRequestID != nil || !coordinator.allowsSubmission(at: context.date))
                     .accessibilityIdentifier("authentication-continue")
