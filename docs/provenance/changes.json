@@ -808,9 +808,24 @@
       ],
       "pullRequest": 22,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
-      "squashCommit": null,
+      "squashCommit": "179c3dfb449c422eab34cd8505aa273551c03fe0",
       "requirements": [],
       "scope": "Original user/subject/assignment sync with required current-generation/cancellation and checked persistence corrections in the same first PR. Directly affected accepted user/subject/assignment writers and private accepted-review caller only; no app activation or deferred cache/transition composition credit. Current September 10 tests reproduce cancelled writes and dirty-context commits, then validate account fences, checked failures and cascade-safe rollback. All 26 new focused cases and 61 neighboring tests passed under OS network denial; actual arm64 native compilation passed in 126.084 seconds at ffaab8fb. Original empty replacement passed its red check and is not claimed as a reproduced failure. No iOS runtime, whole-sync atomicity or product verdict promotion."
+    },
+    {
+      "id": "subject-repository-account-write-guard",
+      "sourceCommits": [
+        "ddc3f51b7f915be9f71b266be1dcf39a454d5ff5",
+        "c402f930be4792dae9ae675928ba0f555a17b4cd",
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "5c0bc40cd44460dbbf427929b4c7b7772eb05034",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
+      ],
+      "pullRequest": 23,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "September 10, 2026 correction to the accepted original SubjectRepository: required captured account ownership and cancellation checks at reads, returns, fallback and checked hydration writes. Ordinary network failures may fall back only for current stale-single detail; cancellation, invalid pagination/endpoints, policy denial and required persistence failures escape. Reuses PR 22 checked persistence and preserves source ordering, serial 100-ID chunks, detail rules and protocol signatures. Actual-base compilation passed in 44.28 seconds; all 16 focused and 56 neighboring cases passed under OS network denial at c17f46b1; three preserved red cases first produced 36 expected assertions. Actual arm64 app/Core/unit/UI-test compilation passed in 144.953 seconds; independent review approved the transplanted diff and regression results. No active Lesson route, runtime cleanup composition or product verdict change."
     }
   ]
 }

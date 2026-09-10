@@ -1,5 +1,9 @@
 import Foundation
 
+public enum SubjectRepositoryError: Error, Equatable, Sendable {
+    case accountChanged
+}
+
 @MainActor
 public final class SubjectRepository: SubjectRepositoryProtocol {
     private enum Constants {
@@ -8,27 +12,43 @@ public final class SubjectRepository: SubjectRepositoryProtocol {
 
     private let persistenceManager: PersistenceManager
     private let api: WaniKaniAPI?
+    private let isCurrentAccount: @MainActor @Sendable () -> Bool
 
-    public init(persistenceManager: PersistenceManager, api: WaniKaniAPI? = nil) {
+    /// The predicate must retain one captured account revision and reject a released owner.
+    public init(
+        persistenceManager: PersistenceManager,
+        api: WaniKaniAPI? = nil,
+        isCurrentAccount: @escaping @MainActor @Sendable () -> Bool
+    ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.subjectRepository)
         self.persistenceManager = persistenceManager
         self.api = api
+        self.isCurrentAccount = isCurrentAccount
     }
 
     public func fetchSubject(id: Int) async throws -> SubjectSnapshot? {
+        try requireCurrentAccount()
         if let local = persistenceManager.fetchSubjectSnapshot(id: id) {
             if shouldRefreshDetail(for: local) {
-                try? await fetchAndPersist(subjectIDs: [id])
-                return persistenceManager.fetchSubjectSnapshot(id: id) ?? local
+                try await fetchAndPersist(subjectIDs: [id], allowsNetworkFallback: true)
+                try requireCurrentAccount()
+                let result = persistenceManager.fetchSubjectSnapshot(id: id) ?? local
+                try requireCurrentAccount()
+                return result
             }
+            try requireCurrentAccount()
             return local
         }
 
         try await fetchAndPersist(subjectIDs: [id])
-        return persistenceManager.fetchSubjectSnapshot(id: id)
+        try requireCurrentAccount()
+        let result = persistenceManager.fetchSubjectSnapshot(id: id)
+        try requireCurrentAccount()
+        return result
     }
 
     public func fetchSubjects(ids: [Int]) async throws -> [SubjectSnapshot] {
+        try requireCurrentAccount()
         guard !ids.isEmpty else { return [] }
         let orderedIDs = uniqueInOrder(ids)
 
@@ -45,6 +65,7 @@ public final class SubjectRepository: SubjectRepositoryProtocol {
         if !idsToFetch.isEmpty {
             for chunk in chunked(idsToFetch, size: Constants.fetchChunkSize) {
                 try await fetchAndPersist(subjectIDs: chunk)
+                try requireCurrentAccount()
             }
 
             for snapshot in persistenceManager.fetchSubjectSnapshots(ids: idsToFetch) {
@@ -52,6 +73,7 @@ public final class SubjectRepository: SubjectRepositoryProtocol {
             }
         }
 
+        try requireCurrentAccount()
         return orderedIDs.compactMap { byID[$0] }
     }
 
@@ -80,11 +102,48 @@ public final class SubjectRepository: SubjectRepositoryProtocol {
         return chunks
     }
 
-    private func fetchAndPersist(subjectIDs: [Int]) async throws {
+    private func fetchAndPersist(subjectIDs: [Int], allowsNetworkFallback: Bool = false) async throws {
+        try requireCurrentAccount()
         guard let api, !subjectIDs.isEmpty else { return }
-        let fetched = try await api.getAllSubjects(subjectIDs: subjectIDs)
+        let fetched: [SubjectData]
+        do {
+            fetched = try await api.getAllSubjects(subjectIDs: subjectIDs)
+        } catch {
+            try requireCurrentAccount()
+            if isCancellation(error) { throw CancellationError() }
+            if allowsNetworkFallback && permitsCachedFallback(for: error) { return }
+            throw error
+        }
+        try requireCurrentAccount()
         guard !fetched.isEmpty else { return }
-        persistenceManager.saveSubjects(fetched)
+        // No suspension separates ownership validation from this checked MainActor write.
+        // Its errors must remain outside the API-only fallback catch above.
+        try persistenceManager.saveSubjectsOrThrow(fetched)
+    }
+
+    private func requireCurrentAccount() throws {
+        try Task.checkCancellation()
+        guard isCurrentAccount() else { throw SubjectRepositoryError.accountChanged }
+    }
+
+    private func isCancellation(_ error: Error) -> Bool {
+        if error is CancellationError || (error as? URLError)?.code == .cancelled { return true }
+        if case NetworkError.unknown(let underlying) = error { return isCancellation(underlying) }
+        return false
+    }
+
+    private func permitsCachedFallback(for error: Error) -> Bool {
+        switch error {
+        case NetworkError.noConnection, NetworkError.unauthorized,
+             NetworkError.rateLimited, NetworkError.serverError,
+             NetworkError.decodingFailed, NetworkError.unknown:
+            return true
+        case is URLError:
+            return true
+        default:
+            // Pagination, endpoint validation, fixture policy and unknown adapter failures escape.
+            return false
+        }
     }
 
     private func shouldRefreshDetail(for subject: SubjectSnapshot) -> Bool {
