@@ -1,0 +1,3262 @@
+import Foundation
+import SwiftUI
+import WaniKaniCore
+
+@MainActor
+final class ReviewSessionViewModel: ObservableObject {
+
+    // MARK: - Types
+
+    enum State: Equatable {
+        case idle, loading, ready, empty, complete
+        case pendingSubmission(String)
+        case reconciliationRequired(String)
+        case failed(String)
+    }
+
+    enum QueuePolicy: String {
+        case normal
+        case finishPendingOnly
+    }
+
+    enum ReviewPhase: String, Equatable {
+        case answering
+        case feedback
+    }
+
+    enum QuestionType: String {
+        case meaning = "Meaning"
+        case reading = "Reading"
+
+        var opposite: QuestionType {
+            self == .meaning ? .reading : .meaning
+        }
+    }
+
+    enum AnswerCorrection: Equatable {
+        case questionKind
+        case blacklistedMeaning
+    }
+
+    struct Prompt: Equatable {
+        let subjectCharacters: String
+        let subjectMeaning: String
+        let questionType: QuestionType
+        let subjectType: String
+
+        var title: String { "\(subjectType.capitalized) \(questionType.rawValue)" }
+        var placeholder: String { questionType == .meaning ? "Enter meaning" : "Enter reading" }
+    }
+
+    struct ReviewAttemptRecord: Identifiable {
+        let id: UUID
+        let assignmentID: Int
+        let subject: SubjectSnapshot
+        let characters: String
+        let subjectMeaning: String
+        let questionType: QuestionType
+        let userAnswer: String
+        let wasCorrect: Bool
+        let timestamp: Date
+        var startingSRSStage: Int?
+        var endingSRSStage: Int?
+
+        init(
+            id: UUID = UUID(),
+            assignmentID: Int,
+            subject: SubjectSnapshot,
+            characters: String,
+            subjectMeaning: String,
+            questionType: QuestionType,
+            userAnswer: String,
+            wasCorrect: Bool,
+            timestamp: Date,
+            startingSRSStage: Int?,
+            endingSRSStage: Int?
+        ) {
+            self.id = id
+            self.assignmentID = assignmentID
+            self.subject = subject
+            self.characters = characters
+            self.subjectMeaning = subjectMeaning
+            self.questionType = questionType
+            self.userAnswer = userAnswer
+            self.wasCorrect = wasCorrect
+            self.timestamp = timestamp
+            self.startingSRSStage = startingSRSStage
+            self.endingSRSStage = endingSRSStage
+        }
+
+        var srsTransitionText: String? {
+            guard let startingSRSStage, let endingSRSStage else { return nil }
+            return "\(Self.srsStageName(startingSRSStage)) → \(Self.srsStageName(endingSRSStage))"
+        }
+
+        fileprivate static func srsStageName(_ stage: Int) -> String {
+            switch stage {
+            case 0: return "Initiate"
+            case 1: return "Apprentice I"
+            case 2: return "Apprentice II"
+            case 3: return "Apprentice III"
+            case 4: return "Apprentice IV"
+            case 5: return "Guru I"
+            case 6: return "Guru II"
+            case 7: return "Master"
+            case 8: return "Enlightened"
+            case 9: return "Burned"
+            default: return "Stage \(stage)"
+            }
+        }
+    }
+
+    struct CooldownLastAnswer: Identifiable, Equatable {
+        let id: UUID
+        let assignmentID: Int
+        let subjectID: Int
+        let characters: String
+        let subjectMeaning: String
+        let questionType: QuestionType
+        let userAnswer: String
+        let wasCorrect: Bool
+        let timestamp: Date
+        let startingSRSStage: Int?
+        let endingSRSStage: Int?
+
+        var srsTransitionText: String? {
+            guard let startingSRSStage, let endingSRSStage else { return nil }
+            return "\(ReviewAttemptRecord.srsStageName(startingSRSStage)) → "
+                + ReviewAttemptRecord.srsStageName(endingSRSStage)
+        }
+    }
+
+    struct CooldownAnswerContext: Equatable {
+        let userAnswer: String
+        let wasCorrect: Bool
+        let feedbackHint: String?
+        let queuedPromptCount: Int
+        let isWrapUpEnabled: Bool
+        let wrapUpRemainingCount: Int
+    }
+
+    private struct CooldownContextProvider {
+        func context(
+            from snapshot: ReviewSessionSnapshot,
+            pending: PendingReviewSnapshot,
+            mutation: ReviewMutationSnapshot
+        ) -> (
+            prompt: Prompt?,
+            answerContext: CooldownAnswerContext?,
+            lastAnswers: [CooldownLastAnswer]
+        ) {
+            let lastAnswers = snapshot.attemptHistory.compactMap { attempt -> CooldownLastAnswer? in
+                guard let questionType = QuestionType(rawValue: attempt.questionType) else {
+                    return nil
+                }
+                return CooldownLastAnswer(
+                    id: attempt.id,
+                    assignmentID: attempt.assignmentID,
+                    subjectID: attempt.subjectID,
+                    characters: attempt.characters,
+                    subjectMeaning: attempt.subjectMeaning,
+                    questionType: questionType,
+                    userAnswer: attempt.userAnswer,
+                    wasCorrect: attempt.wasCorrect,
+                    timestamp: attempt.timestamp,
+                    startingSRSStage: attempt.startingSRSStage,
+                    endingSRSStage: attempt.endingSRSStage
+                )
+            }
+
+            guard let currentItem = snapshot.currentItem,
+                  currentItem.assignmentID == pending.assignmentID,
+                  currentItem.assignmentID == mutation.payload.assignmentID,
+                  currentItem.subjectID == pending.subjectID,
+                  currentItem.subjectID == mutation.payload.subjectID,
+                  currentItem.subjectType == pending.subjectType,
+                  currentItem.subjectType == mutation.payload.subjectType,
+                  let questionType = QuestionType(rawValue: currentItem.questionType),
+                  let matchingAttempt = lastAnswers.last(where: {
+                      $0.assignmentID == currentItem.assignmentID &&
+                          $0.subjectID == currentItem.subjectID &&
+                          $0.questionType == questionType
+                  }),
+                  matchingAttempt.timestamp == pending.updatedAt else {
+                return (nil, nil, lastAnswers)
+            }
+
+            let prompt = Prompt(
+                subjectCharacters: matchingAttempt.characters,
+                subjectMeaning: matchingAttempt.subjectMeaning,
+                questionType: questionType,
+                subjectType: currentItem.subjectType
+            )
+            guard snapshot.phase == ReviewPhase.feedback.rawValue,
+                  snapshot.userAnswer == matchingAttempt.userAnswer,
+                  snapshot.lastAnswerCorrect == matchingAttempt.wasCorrect,
+                  Self.isValidGradedFeedbackHint(
+                      snapshot.answerFeedbackHint,
+                      wasCorrect: matchingAttempt.wasCorrect,
+                      questionType: matchingAttempt.questionType
+                  ),
+                  Self.isValidWrapUpBoundary(
+                      enabled: snapshot.isWrapUpEnabled,
+                      remainingCount: snapshot.wrapUpRemainingCount
+                  ) else {
+                return (prompt, nil, lastAnswers)
+            }
+
+            let queuedPromptCount = snapshot.unseenQueue.count
+                + snapshot.activeQueue.count
+                + (snapshot.currentItem == nil ? 0 : 1)
+            return (
+                prompt,
+                CooldownAnswerContext(
+                    userAnswer: snapshot.userAnswer,
+                    wasCorrect: matchingAttempt.wasCorrect,
+                    feedbackHint: snapshot.answerFeedbackHint,
+                    queuedPromptCount: queuedPromptCount,
+                    isWrapUpEnabled: snapshot.isWrapUpEnabled,
+                    wrapUpRemainingCount: snapshot.wrapUpRemainingCount
+                ),
+                lastAnswers
+            )
+        }
+
+        private static func isValidGradedFeedbackHint(
+            _ hint: String?,
+            wasCorrect: Bool,
+            questionType: QuestionType
+        ) -> Bool {
+            guard let hint else { return true }
+            guard !wasCorrect else { return false }
+            switch questionType {
+            case .meaning:
+                return hint == ReviewSessionViewModel.blacklistedMeaningHint
+                    || hint == ReviewSessionViewModel.verbPrefixMissingHint
+            case .reading:
+                return hint == ReviewSessionViewModel.smallKanaMismatchHint
+            }
+        }
+
+        private static func isValidWrapUpBoundary(
+            enabled: Bool,
+            remainingCount: Int
+        ) -> Bool {
+            enabled ? (1...10).contains(remainingCount) : remainingCount == 0
+        }
+    }
+
+    struct CompletionSummary: Equatable {
+        let answers: Int
+        let correct: Int
+        let incorrect: Int
+        let subjectsReviewed: Int
+    }
+
+    /// Stable deduplication key for the active map.
+    struct PromptKey: Hashable {
+        let assignmentID: Int
+        let questionType: QuestionType
+    }
+
+    private struct QueueItem {
+        let assignment: AssignmentSnapshot
+        let subject: SubjectSnapshot
+        let questionType: QuestionType
+        let readyAtStep: Int   // Int.min = always ready (unseen); stepCount+TTL = delayed
+    }
+
+    private struct ActiveMutation {
+        let key: PromptKey
+        let previousItem: QueueItem?
+        let hadPersistedEntry: Bool
+    }
+
+    private struct RemovedUnseenItem {
+        let index: Int
+        let item: QueueItem
+    }
+
+    private struct FeedbackProjection {
+        let isCorrect: Bool
+        let hint: String?
+    }
+
+    private enum PromptSource: String {
+        case unseen
+        case active
+    }
+
+    private struct SessionItem {
+        let assignmentID: Int
+        let subjectID: Int
+        let subjectType: String
+        var incorrectMeaningAnswers: Int
+        var incorrectReadingAnswers: Int
+        var meaningCorrect: Bool
+        var readingCorrect: Bool
+        let hasReadings: Bool
+        var pendingUpdatedAt: Date?
+
+        var isComplete: Bool { meaningCorrect && (readingCorrect || !hasReadings) }
+    }
+
+    private struct UndoCheckpoint {
+        let previousPrompt: Prompt
+        let previousSessionItem: SessionItem
+        let restoredQueueItem: QueueItem
+        let previousAttemptCount: Int
+        let wasComplete: Bool
+        let previousStepCount: Int
+        let previousPromptSource: PromptSource?
+        let restoreServedActivePersistence: Bool
+        /// Active-map mutations performed while handling submit.
+        let activeMutations: [ActiveMutation]
+        /// Items and exact positions removed from unseenQueue.
+        let removedUnseenItems: [RemovedUnseenItem]
+        /// Exact active-ready order before answer handling refreshed any keys.
+        let previousReadyOrder: [PromptKey]?
+        /// Exact delayed insertion order before answer handling refreshed keys.
+        let previousDelayedOrder: [PromptKey]?
+    }
+
+    private struct UndoPersistenceProjection {
+        let pendingProgress: ReviewPendingProgressMutation
+        let activeQueueUpserts: [ActiveQueueItemSnapshot]
+        let activeQueueDeletes: [ActiveQueueItemSnapshot]
+        let preparedMutationToDelete: ReviewMutationSnapshot?
+        let sessionSnapshot: ReviewSessionSnapshot
+        let pendingHalfCompletionCount: Int
+    }
+
+    private enum VisibleSessionPersistenceOperation: Sendable {
+        case save(ReviewSessionSnapshot)
+        case clear
+    }
+
+    private enum VisibleSessionPersistenceOutcome: Sendable {
+        case succeeded
+        case failed(String)
+    }
+
+    // MARK: - Published State
+
+    @Published private(set) var state: State = .idle
+    @Published private(set) var prompt: Prompt?
+    @Published private(set) var phase: ReviewPhase = .answering
+    @Published private(set) var canUndo: Bool = false
+    @Published private(set) var attemptHistory: [ReviewAttemptRecord] = []
+    @Published private(set) var cooldownAnswerContext: CooldownAnswerContext?
+    @Published private(set) var cooldownLastAnswers: [CooldownLastAnswer] = []
+    @Published private(set) var navigateToTab: AppRoute? = nil
+    @Published private(set) var isSubmitting = false
+    @Published private(set) var lastAnswerCorrect: Bool? = nil
+    @Published private(set) var answerFeedbackHint: String? = nil
+    @Published private(set) var submissionError: String? = nil
+    @Published private(set) var sessionPersistenceNotice: String? = nil
+    @Published private(set) var retryAvailableAt: Date? = nil
+    @Published private(set) var isClearingSessionForNavigation = false
+    @Published private(set) var currentSubject: SubjectSnapshot?
+    private var pendingHalfCompletionCountNotice: String?
+    @Published private(set) var pendingHalfCompletionCount: Int = 0
+    @Published private(set) var isWrapUpEnabled = false
+    @Published private(set) var wrapUpRemainingCount = 0
+    @Published private(set) var shouldAutoplayAudio = false
+    @Published private(set) var pronunciationVoicePreference: PronunciationVoicePreference = .preferMasculine
+    @Published private(set) var shouldDisplaySRSIndicator = true
+    @Published private(set) var isUndoEnabled = true
+    @Published private(set) var reviewPresentationOrder: ReviewPresentationOrder = .shuffled
+    @Published var userAnswer = ""
+    @Published var timerModeEnabled: Bool = false
+
+    // MARK: - Queue
+
+    private var unseenQueue: [QueueItem] = []
+    /// O(1) lookup/dedup/TTL-refresh map keyed by PromptKey.
+    private var activeMap: [PromptKey: QueueItem] = [:]
+    /// Wake buckets preserve insertion order among equal-step delayed peers.
+    private var wakeBuckets: [Int: [PromptKey]] = [:]
+    /// Items where readyAtStep <= stepCount — eligible for immediate selection.
+    private var readyPool: [PromptKey] = []
+    private var currentItem: QueueItem?
+    private var currentItemSource: PromptSource?
+    private var sessionItems: [Int: SessionItem] = [:]
+    private var pendingCommit: PendingReviewSnapshot? = nil
+    private var pendingMutation: ReviewMutationSnapshot? = nil
+    private var undoCheckpoint: UndoCheckpoint? = nil
+    private var isRetryingUndoPersistence = false
+    private var loadTask: Task<Void, Never>? = nil
+    private var loadFailurePreservesDurableSession = false
+    private var visibleSessionPersistenceTail:
+        Task<VisibleSessionPersistenceOutcome, Never>? = nil
+    private var visibleSessionPersistenceGeneration = 0
+    private var stepCount: Int = 0
+    private var currentQueuePolicy: QueuePolicy = .normal
+    private var hasClearedSessionForNavigation = false
+    private var successfullySyncedStudyMaterialSubjectIDs: Set<Int> = []
+    private var requiresSessionReloadBeforePendingAction = false
+
+    // MARK: - Dependencies
+
+    private let reviewSessionRepository: ReviewSessionRepositoryProtocol
+    private let subjectDetailRepository: SubjectDetailRepositoryProtocol
+    private let subjectRelationsRepository: SubjectRelationsRepositoryProtocol
+    private let studyMaterialRepository: StudyMaterialRepositoryProtocol
+    private let settingsRepository: SettingsRepositoryProtocol?
+    private let shufflesInitialQueue: Bool
+    private var pronunciationRandomOffset = Int.random(in: 0...Int.max)
+    private let now: () -> Date
+    private let effectLifecycle: ReviewSessionEffectLifecycle
+    private let cooldownContextProvider = CooldownContextProvider()
+    let reviewTTL: Int
+
+    init(
+        reviewSessionRepository: ReviewSessionRepositoryProtocol,
+        subjectDetailRepository: SubjectDetailRepositoryProtocol,
+        subjectRelationsRepository: SubjectRelationsRepositoryProtocol,
+        studyMaterialRepository: StudyMaterialRepositoryProtocol,
+        settingsRepository: SettingsRepositoryProtocol? = nil,
+        reviewTTL: Int = 5,
+        shufflesInitialQueue: Bool = true,
+        effectLifecycle: ReviewSessionEffectLifecycle? = nil,
+        now: @escaping () -> Date = Date.init
+    ) {
+        self.reviewSessionRepository = reviewSessionRepository
+        self.subjectDetailRepository = subjectDetailRepository
+        self.subjectRelationsRepository = subjectRelationsRepository
+        self.studyMaterialRepository = studyMaterialRepository
+        self.settingsRepository = settingsRepository
+        self.reviewTTL = reviewTTL
+        self.shufflesInitialQueue = shufflesInitialQueue
+        self.effectLifecycle = effectLifecycle ?? ReviewSessionEffectLifecycle()
+        self.now = now
+    }
+
+    func pendingPostIdentityReadback() -> ReviewPendingPostIdentityReadback {
+        switch (pendingCommit, pendingMutation) {
+        case (nil, nil):
+            return .absent
+        case let (.some(commit), .some(mutation)):
+            let payload = mutation.payload
+            guard payload.assignmentID == commit.assignmentID,
+                  payload.subjectID == commit.subjectID,
+                  payload.subjectType == commit.subjectType,
+                  payload.incorrectMeaningAnswers == commit.incorrectMeaningAnswers,
+                  payload.incorrectReadingAnswers == commit.incorrectReadingAnswers,
+                  payload.createdAt == commit.updatedAt else {
+                return .ambiguous
+            }
+            return .present(payload)
+        case (.some, nil), (nil, .some):
+            return .ambiguous
+        }
+    }
+
+    var accountEffectGeneration: ReviewSessionEffectGeneration {
+        effectLifecycle.snapshot().closedGeneration
+    }
+
+    func cancelAndDrainAccountEffects() async -> ReviewSessionEffectDrainSnapshot {
+        await effectLifecycle.closeAcquisitionAndDrain { [self] in
+            loadTask?.cancel()
+            visibleSessionPersistenceTail?.cancel()
+        }
+    }
+
+    /// Closes the exact lifecycle owned by this routed session and returns opaque
+    /// Review-owned evidence for later binding by the root account-transition owner.
+    func cancelAndDrainAccountEffectsWithProof() async -> ReviewSessionEffectDrainProof {
+        await effectLifecycle.closeAcquisitionAndDrainWithProof { [self] in
+            loadTask?.cancel()
+            visibleSessionPersistenceTail?.cancel()
+        }
+    }
+
+    // MARK: - Computed
+
+    var remainingCount: Int {
+        unseenQueue.count + activeMap.count + (currentItem == nil ? 0 : 1)
+    }
+
+    var detailsAvailable: Bool { phase == .feedback }
+
+    /// Typed projection of the non-graded guidance that currently retains the
+    /// prompt and answer. The durable session already stores the stable message,
+    /// so this projection also restores without widening the snapshot schema.
+    var answerCorrection: AnswerCorrection? {
+        guard phase == .answering,
+              lastAnswerCorrect == nil,
+              let answerFeedbackHint else {
+            return nil
+        }
+        if answerFeedbackHint == Self.blacklistedMeaningHint {
+            return .blacklistedMeaning
+        }
+        if answerFeedbackHint == Self.meaningEnteredForReadingHint
+            || answerFeedbackHint == Self.readingEnteredForMeaningHint {
+            return .questionKind
+        }
+        return nil
+    }
+
+    var pendingSubmissionActionTitle: String {
+        if requiresSessionReloadBeforePendingAction {
+            return "Restore Session"
+        }
+        return switch pendingMutation?.phase {
+        case .some(.accepted):
+            "Finish on Device"
+        case .some(.retryable):
+            "Retry Submission"
+        case .some(.prepared):
+            "Submit Review"
+        case .some(.reconciliationRequired), .none:
+            "Check Status"
+        }
+    }
+
+    var presentationEffectsAllowed: Bool {
+        state == .ready &&
+            currentItem != nil &&
+            retrySecondsRemaining(at: now()) == 0
+    }
+
+    var answerSubmissionActionTitle: String {
+        if isSubmitting {
+            return "Saving..."
+        }
+        if submissionError?.hasPrefix(Self.answerLookupErrorPrefix) == true {
+            return "Retry Check"
+        }
+        return submissionError == nil ? "Submit" : "Retry Save"
+    }
+
+    var completionSummary: CompletionSummary {
+        CompletionSummary(
+            answers: attemptHistory.count,
+            correct: attemptHistory.count(where: \.wasCorrect),
+            incorrect: attemptHistory.count(where: { !$0.wasCorrect }),
+            subjectsReviewed: Set(attemptHistory.map(\.assignmentID)).count
+        )
+    }
+
+    var isPronunciationAudioAvailable: Bool {
+        presentationEffectsAllowed &&
+            phase == .feedback &&
+            lastAnswerCorrect == true &&
+            prompt?.questionType == .reading &&
+            currentSubject?.object == "vocabulary" &&
+            currentSubject?.pronunciationAudios.isEmpty == false
+    }
+
+    var pronunciationAudioURL: URL? {
+        guard isPronunciationAudioAvailable,
+              let subject = currentSubject,
+              let audio = PronunciationAudioSelector.select(
+                  from: subject.pronunciationAudios,
+                  preference: pronunciationVoicePreference,
+                  randomIndex: subject.id &+ pronunciationRandomOffset
+              ) else {
+            return nil
+        }
+        return URL(string: audio.url)
+    }
+
+    func retrySecondsRemaining(at date: Date = Date()) -> Int {
+        guard let retryAvailableAt else { return 0 }
+        return max(0, Int(ceil(retryAvailableAt.timeIntervalSince(date))))
+    }
+
+    func retryStatusMessage(fallback: String, at date: Date = Date()) -> String {
+        if pendingMutation?.phase == .accepted {
+            return fallback
+        }
+        guard retryAvailableAt != nil else { return fallback }
+        let remaining = retrySecondsRemaining(at: date)
+        if remaining > 0 {
+            return "Rate limited. Retry available in \(remaining) seconds."
+        }
+        return "Rate limit window cleared. Retry now."
+    }
+
+    func pendingSubmissionSecondsRemaining(at date: Date = Date()) -> Int {
+        if requiresSessionReloadBeforePendingAction {
+            return retrySecondsRemaining(at: date)
+        }
+        return pendingMutation?.phase == .accepted ? 0 : retrySecondsRemaining(at: date)
+    }
+
+    func retryLoad() async {
+        guard retrySecondsRemaining(at: now()) == 0 else { return }
+        await load()
+    }
+
+    func retrySubmission() async {
+        guard canPerformPendingSubmissionAction(at: now()) else { return }
+        if requiresSessionReloadBeforePendingAction {
+            await load()
+        } else if isRetryingUndoPersistence {
+            await undo()
+        } else if case .reconciliationRequired = state {
+            await checkSubmissionStatus()
+        } else {
+            await next()
+        }
+    }
+
+    func appendKana(_ kana: String) {
+        guard state == .ready,
+              phase == .answering,
+              prompt?.questionType == .reading else {
+            return
+        }
+        // An explicit kana selection ends the pending romaji segment, unlike
+        // merely opening/dismissing the chart. Keep ho+n + や as ほんや.
+        userAnswer = RomajiKanaConverter.convert(userAnswer, targetScript: .hiragana) + kana
+    }
+
+    func deleteLastKana() {
+        guard state == .ready,
+              phase == .answering,
+              prompt?.questionType == .reading,
+              !userAnswer.isEmpty else {
+            return
+        }
+        // Remove a whole grapheme, including any combining dakuten. The View
+        // persists this edit through the same draft path as kana insertion.
+        userAnswer.removeLast()
+    }
+
+    func returnToToday() async {
+        await clearSessionAndNavigate(to: .dashboard)
+    }
+
+    func showExtraStudy() async {
+        await clearSessionAndNavigate(to: .extraStudy)
+    }
+
+    private func clearSessionAndNavigate(to route: AppRoute) async {
+        guard let effectLease = effectLifecycle.acquire(.navigationCleanup) else { return }
+        defer { effectLifecycle.release(effectLease) }
+        guard !isClearingSessionForNavigation else { return }
+        if hasClearedSessionForNavigation {
+            navigateToTab = route
+            return
+        }
+        isClearingSessionForNavigation = true
+        defer { isClearingSessionForNavigation = false }
+        await waitForVisibleSessionPersistence()
+        do {
+            try await reviewSessionRepository.clearReviewSession()
+            sessionPersistenceNotice = nil
+            hasClearedSessionForNavigation = true
+            navigateToTab = route
+        } catch {
+            sessionPersistenceNotice = "Review recovery data couldn’t be cleared. \(error.localizedDescription) Try again before leaving."
+        }
+    }
+
+    // MARK: - Load
+
+    func load(
+        policy: QueuePolicy = .normal,
+        restoreSavedSession: Bool = true
+    ) async {
+        guard let effectLease = effectLifecycle.acquire(.load) else { return }
+        defer { effectLifecycle.release(effectLease) }
+        if let loadTask {
+            await waitForLoadTask(loadTask)
+            return
+        }
+
+        let task = Task { [self] in
+            await performLoad(
+                policy: policy,
+                restoreSavedSession: restoreSavedSession
+            )
+        }
+        loadTask = task
+        await waitForLoadTask(task)
+        loadTask = nil
+    }
+
+    private func waitForLoadTask(_ task: Task<Void, Never>) async {
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    func prefetchIfNeeded() async {
+        guard state == .idle else { return }
+        await load()
+    }
+
+    private func performLoad(
+        policy: QueuePolicy,
+        restoreSavedSession: Bool
+    ) async {
+        // Close the View-save boundary before clearing visible state. This
+        // prevents an older draft save from landing after a relaunch load has
+        // restored a cooldown or newer draft.
+        loadFailurePreservesDurableSession = true
+        await waitForVisibleSessionPersistence()
+        guard !Task.isCancelled else {
+            retryAvailableAt = nil
+            state = .idle
+            return
+        }
+        hasClearedSessionForNavigation = false
+        currentQueuePolicy = policy
+        state = .loading
+        phase = .answering
+        userAnswer = ""
+        attemptHistory = []
+        cooldownAnswerContext = nil
+        cooldownLastAnswers = []
+        canUndo = false
+        pendingCommit = nil
+        pendingMutation = nil
+        answerFeedbackHint = nil
+        submissionError = nil
+        sessionPersistenceNotice = nil
+        pendingHalfCompletionCountNotice = nil
+        retryAvailableAt = nil
+        isRetryingUndoPersistence = false
+        requiresSessionReloadBeforePendingAction = false
+        isWrapUpEnabled = false
+        wrapUpRemainingCount = 0
+        undoCheckpoint = nil
+        navigateToTab = nil
+        currentItem = nil
+        currentItemSource = nil
+        currentSubject = nil
+        prompt = nil
+        stepCount = 0
+        successfullySyncedStudyMaterialSubjectIDs = []
+        activeMap = [:]
+        wakeBuckets = [:]
+        readyPool = []
+
+        if let settingsRepository {
+            let settings = await settingsRepository.loadStudySettings()
+            pronunciationVoicePreference = settings.pronunciationVoicePreference
+            shouldAutoplayAudio = settings.reviewAudioAutoplay
+            shouldDisplaySRSIndicator = settings.reviewSRSUpdateIndicator
+            isUndoEnabled = settings.undoButtonEnabled
+            reviewPresentationOrder = settings.reviewPresentationOrder
+        }
+
+        var savedSession: ReviewSessionSnapshot?
+        do {
+            // Read local recovery before any queue request. A prior 429 may
+            // prohibit that request until the server's absolute reset boundary.
+            savedSession = restoreSavedSession
+                ? try await reviewSessionRepository.fetchReviewSession()
+                : nil
+            if let savedSession,
+               !ReviewSessionSnapshot.isKnownVersion(savedSession.version) {
+                loadFailurePreservesDurableSession = true
+                state = .failed(
+                    ReviewMutationError.unsupportedVersion(savedSession.version)
+                        .localizedDescription
+                )
+                return
+            }
+            let validatedJournals = try await fetchValidatedRecoveryJournals()
+            if let savedSession,
+               let savedRetryAt = savedSession.retryAvailableAt,
+               savedRetryAt > now() {
+                retryAvailableAt = savedRetryAt
+                if restorePendingRecoveryDuringCooldown(
+                    from: savedSession,
+                    journals: validatedJournals,
+                    permitsFullSessionRestore:
+                        savedSession.version == ReviewSessionSnapshot.currentVersion
+                ) {
+                    return
+                }
+                let remaining = max(1, retrySecondsRemaining(at: now()))
+                loadFailurePreservesDurableSession = true
+                state = .failed("Rate limited. Try again in \(remaining) seconds.")
+                return
+            }
+            if let storedSession = savedSession,
+               isQueueLoadFailureSnapshot(storedSession) {
+                // A cold-start 429 has no actionable queue to restore. Once its
+                // deadline clears, build a fresh queue instead of restoring the
+                // marker as a permanent generic failure.
+                savedSession = nil
+            }
+
+            let pendingByAssignment = validatedJournals.pendingByAssignment
+            var mutationByAssignment = validatedJournals.mutationByAssignment
+
+            // No durable recovery evidence may be pruned until its complete
+            // mutation/pending identity has passed the fail-closed boundary.
+            try Task.checkCancellation()
+            let assignments = try await reviewSessionRepository.startReviewSession()
+            let assignmentIDs = Set(assignments.map(\.id))
+            try await reviewSessionRepository.pruneActiveQueue(validAssignmentIDs: assignmentIDs)
+
+            // A mode change builds a replacement session while leaving the
+            // current recovery snapshot durable. The first successful snapshot
+            // in the new mode replaces it; a failed or interrupted load keeps
+            // the exact prior prompt, draft, and queue available on relaunch.
+
+            // Legacy complete pending rows are upgraded to a frozen local mutation,
+            // but launch never performs a POST.
+            let completedPendingReviews = pendingByAssignment.values
+                .filter(\.isComplete)
+                .sorted { $0.updatedAt < $1.updatedAt }
+            for pending in completedPendingReviews {
+                let belongsToCurrentSession = savedSession?.version == ReviewSessionSnapshot.currentVersion &&
+                    savedSession?.pendingCommitAssignmentID == pending.assignmentID
+                if mutationByAssignment[pending.assignmentID] == nil, !belongsToCurrentSession {
+                    let prepared = try await reviewSessionRepository.prepareReviewMutation(
+                        ReviewMutationPayload(
+                            assignmentID: pending.assignmentID,
+                            subjectID: pending.subjectID,
+                            subjectType: pending.subjectType,
+                            incorrectMeaningAnswers: pending.incorrectMeaningAnswers,
+                            incorrectReadingAnswers: pending.incorrectReadingAnswers,
+                            createdAt: pending.updatedAt
+                        )
+                    )
+                    let legacyUnknown = prepared.transitioning(
+                        to: .reconciliationRequired,
+                        statusMessage: "This completed review predates safe submission tracking. Its server status must remain uncertain, so it will not be sent automatically.",
+                        updatedAt: now()
+                    )
+                    try await reviewSessionRepository.saveReviewMutation(legacyUnknown)
+                    mutationByAssignment[pending.assignmentID] = legacyUnknown
+                }
+            }
+
+            let recoveredMutationPairs = mutationByAssignment.values
+                .sorted(by: { $0.payload.createdAt < $1.payload.createdAt })
+                .compactMap { mutation -> (ReviewMutationSnapshot, PendingReviewSnapshot)? in
+                    guard let pending = pendingByAssignment[mutation.payload.assignmentID] else {
+                        return nil
+                    }
+                    return (mutation, pending)
+                }
+            if assignments.isEmpty && completedPendingReviews.isEmpty && savedSession == nil {
+                state = .empty
+                pendingHalfCompletionCount = 0
+                await persistVisibleSession()
+                loadFailurePreservesDurableSession = false
+                return
+            }
+
+            let savedSubjectIDs: [Int]
+            if let savedSession {
+                savedSubjectIDs = savedSession.unseenQueue.map(\.subjectID) +
+                    savedSession.activeQueue.map(\.subjectID) +
+                    (savedSession.currentItem.map { [$0.subjectID] } ?? []) +
+                    savedSession.sessionItems.map(\.subjectID) +
+                    savedSession.attemptHistory.map(\.subjectID)
+            } else {
+                savedSubjectIDs = []
+            }
+            let recoverySubjectIDs: [Int] = pendingByAssignment.values.map(\.subjectID) +
+                mutationByAssignment.values.map(\.payload.subjectID)
+            let requiredSubjectIDs = uniqueInOrder(
+                assignments.map(\.subjectID) + savedSubjectIDs + recoverySubjectIDs
+            )
+            try? await syncStudyMaterialsAndRecord(subjectIDs: requiredSubjectIDs)
+            let fetchedSubjects: [SubjectSnapshot] = try await subjectRelationsRepository
+                .fetchSubjectDetails(ids: requiredSubjectIDs)
+            var subjectsByID: [Int: SubjectSnapshot] = Dictionary(
+                uniqueKeysWithValues: fetchedSubjects.map { ($0.id, $0) }
+            )
+            for subjectID in requiredSubjectIDs where subjectsByID[subjectID] == nil {
+                if let fallback = try await subjectDetailRepository.fetchSubjectDetail(id: subjectID) {
+                    subjectsByID[subjectID] = fallback
+                }
+            }
+
+            var loadedItems: [QueueItem] = []
+            var loadedSessions: [Int: SessionItem] = [:]
+
+            for assignment in assignments {
+                let subject: SubjectSnapshot
+                if let batchedSubject = subjectsByID[assignment.subjectID] {
+                    subject = batchedSubject
+                } else if let fallbackSubject = try await subjectDetailRepository.fetchSubjectDetail(id: assignment.subjectID) {
+                    subject = fallbackSubject
+                } else {
+                    continue
+                }
+
+                let pending = pendingByAssignment[assignment.id]
+                let session = SessionItem(
+                    assignmentID: assignment.id,
+                    subjectID: assignment.subjectID,
+                    subjectType: assignment.subjectType.rawValue,
+                    incorrectMeaningAnswers: pending?.incorrectMeaningAnswers ?? 0,
+                    incorrectReadingAnswers: pending?.incorrectReadingAnswers ?? 0,
+                    meaningCorrect: pending?.meaningCompleted ?? false,
+                    readingCorrect: pending?.readingCompleted ?? false,
+                    hasReadings: subject.hasReadings,
+                    pendingUpdatedAt: pending?.updatedAt
+                )
+                loadedSessions[assignment.id] = session
+
+                if policy == .normal {
+                    if !session.meaningCorrect {
+                        loadedItems.append(QueueItem(assignment: assignment, subject: subject,
+                                                     questionType: .meaning, readyAtStep: Int.min))
+                    }
+                    if session.hasReadings && !session.readingCorrect {
+                        loadedItems.append(QueueItem(assignment: assignment, subject: subject,
+                                                     questionType: .reading, readyAtStep: Int.min))
+                    }
+                }
+            }
+
+            sessionItems = loadedSessions
+
+            let assignmentsByID = Dictionary(uniqueKeysWithValues: assignments.map { ($0.id, $0) })
+
+            if let savedSession {
+                do {
+                    if savedSession.pendingCommitAssignmentID != nil {
+                        _ = try validatedPendingRecoveryPair(
+                            from: savedSession,
+                            journals: validatedJournals
+                        )
+                    }
+                    try restoreSession(
+                        savedSession,
+                        assignmentsByID: assignmentsByID,
+                        subjectsByID: subjectsByID,
+                        pendingByAssignment: pendingByAssignment,
+                        mutationByAssignment: mutationByAssignment
+                    )
+                    if savedSession.version == ReviewSessionSnapshot.legacyVersion {
+                        await persistVisibleSession()
+                    }
+                    loadFailurePreservesDurableSession = false
+                    return
+                } catch {
+                    // The mutation journal is separate and remains untouched. An
+                    // unsupported or incomplete session is visible instead of being
+                    // silently replaced with a freshly shuffled queue.
+                    sessionPersistenceNotice = error.localizedDescription
+                    state = .failed(error.localizedDescription)
+                    return
+                }
+            }
+
+            let persistedActive = try await reviewSessionRepository.fetchActiveQueueItems()
+
+            if policy == .finishPendingOnly {
+                // Fast-forward: serve all active items immediately, no unseen queue.
+                unseenQueue = []
+
+                // 1. Load wrong-answer items from the active queue.
+                for active in persistedActive where assignmentIDs.contains(active.assignmentID) {
+                    guard let subject = subjectsByID[active.subjectID],
+                          let assignment = assignmentsByID[active.assignmentID] else { continue }
+                    let questionType = QuestionType(rawValue: active.questionType) ?? .meaning
+                    let session = loadedSessions[active.assignmentID]
+                    let alreadyDone: Bool
+                    switch questionType {
+                    case .meaning: alreadyDone = session?.meaningCorrect ?? false
+                    case .reading: alreadyDone = session?.readingCorrect ?? false
+                    }
+                    guard !alreadyDone else { continue }
+                    // readyAtStep = 0 with stepCount = 0: goes directly into readyPool.
+                    insertOrRefreshActive(QueueItem(assignment: assignment, subject: subject,
+                                                    questionType: questionType, readyAtStep: 0))
+                }
+
+                // 2. Load the uncompleted side of half-completed reviews (one side answered
+                //    correctly in a prior session but the other side still pending).
+                //    insertOrRefreshActive deduplicates with items already loaded above.
+                for (assignmentID, pending) in pendingByAssignment where pending.hasReadings {
+                    guard let assignment = assignmentsByID[assignmentID],
+                          let subject = subjectsByID[assignment.subjectID] else { continue }
+                    if pending.meaningCompleted && !pending.readingCompleted {
+                        insertOrRefreshActive(QueueItem(assignment: assignment, subject: subject,
+                                                        questionType: .reading, readyAtStep: 0))
+                    } else if !pending.meaningCompleted && pending.readingCompleted {
+                        insertOrRefreshActive(QueueItem(assignment: assignment, subject: subject,
+                                                        questionType: .meaning, readyAtStep: 0))
+                    }
+                }
+            } else {
+                unseenQueue = orderedReviewItems(loadedItems)
+                // Load persisted active items with TTL reset to reviewTTL from step 0.
+                for active in persistedActive where assignmentIDs.contains(active.assignmentID) {
+                    guard let subject = subjectsByID[active.subjectID],
+                          let assignment = assignmentsByID[active.assignmentID] else { continue }
+                    let questionType = QuestionType(rawValue: active.questionType) ?? .meaning
+                    let session = loadedSessions[active.assignmentID]
+                    let alreadyDone: Bool
+                    switch questionType {
+                    case .meaning: alreadyDone = session?.meaningCorrect ?? false
+                    case .reading: alreadyDone = session?.readingCorrect ?? false
+                    }
+                    guard !alreadyDone else { continue }
+                    // Remove from unseenQueue if present so TTL delay applies.
+                    unseenQueue.removeAll {
+                        $0.assignment.id == active.assignmentID && $0.questionType == questionType
+                    }
+                    insertOrRefreshActive(QueueItem(assignment: assignment, subject: subject,
+                                                    questionType: questionType,
+                                                    readyAtStep: reviewTTL))
+                }
+            }
+
+            pendingHalfCompletionCount = try await reviewSessionRepository.countHalfCompletions()
+
+            if let (recoveredMutation, recoveredPending) = recoveredMutationPairs.first {
+                pendingCommit = recoveredPending
+                pendingMutation = recoveredMutation
+                currentSubject = subjectsByID[recoveredPending.subjectID]
+                retryAvailableAt = recoveredMutation.retryAvailableAt
+                let message = recoveredMutation.statusMessage ?? "Your completed answers are stored on this device."
+                submissionError = message
+                if recoveredMutation.phase == .reconciliationRequired {
+                    state = .reconciliationRequired(message)
+                } else {
+                    state = .pendingSubmission(message)
+                }
+                await persistVisibleSession()
+                loadFailurePreservesDurableSession = false
+                return
+            }
+
+            advanceToNextItem()
+            state = currentItem == nil ? .empty : .ready
+            await persistVisibleSession()
+            loadFailurePreservesDurableSession = false
+        } catch is CancellationError {
+            // Cancellation is lifecycle control, not a user-retryable queue
+            // failure. The existing repository snapshot remains authoritative.
+            loadFailurePreservesDurableSession = true
+            retryAvailableAt = nil
+            state = .idle
+        } catch {
+            loadFailurePreservesDurableSession = true
+            recordRetryCooldown(for: error)
+            state = .failed(error.localizedDescription)
+            if retryAvailableAt != nil {
+                if restoreSavedSession {
+                    await persistQueueLoadCooldown(preserving: savedSession)
+                } else {
+                    // Replacement modes intentionally do not restore the old
+                    // queue, but a 429 must stamp its deadline onto that durable
+                    // queue rather than replace it with an empty failure marker.
+                    do {
+                        let preservedSession = try await reviewSessionRepository.fetchReviewSession()
+                        await persistQueueLoadCooldown(preserving: preservedSession)
+                    } catch {
+                        sessionPersistenceNotice = "Review retry deadline couldn’t be saved. \(error.localizedDescription)"
+                    }
+                }
+            }
+        }
+    }
+
+    /// Restores only the local mutation envelope needed for the disabled
+    /// recovery card. The richer prompt, queue, and history snapshot remains
+    /// durable and is restored by the normal load after the cooldown clears.
+    private func restorePendingRecoveryDuringCooldown(
+        from savedSession: ReviewSessionSnapshot,
+        journals: ValidatedRecoveryJournals,
+        permitsFullSessionRestore: Bool
+    ) -> Bool {
+        let pending: PendingReviewSnapshot
+        let mutation: ReviewMutationSnapshot
+        do {
+            (pending, mutation) = try validatedPendingRecoveryPair(
+                from: savedSession,
+                journals: journals
+            )
+        } catch ReviewMutationError.journalMismatch {
+            sessionPersistenceNotice = "Saved Review recovery data is incomplete or doesn’t match."
+            return false
+        } catch {
+            sessionPersistenceNotice = error.localizedDescription
+            return false
+        }
+
+        var restoredFullSession = false
+        if permitsFullSessionRestore {
+            do {
+                let subjectsByID = try savedSession.validatedLocalSubjects()
+                try restoreSession(
+                    savedSession,
+                    assignmentsByID: [:],
+                    subjectsByID: subjectsByID,
+                    pendingByAssignment: journals.pendingByAssignment,
+                    mutationByAssignment: journals.mutationByAssignment
+                )
+                // The session deadline is authoritative for this local-only launch.
+                // Accepted local finalization explicitly bypasses it; POST and
+                // reconciliation actions remain gated by their normal guards.
+                retryAvailableAt = savedSession.retryAvailableAt
+                restoredFullSession = true
+            } catch {
+                clearRestoredSessionForCooldownFallback()
+                sessionPersistenceNotice =
+                    "The full saved Review session couldn’t be restored from its local subject bundle. "
+                    + error.localizedDescription
+            }
+        } else {
+            clearRestoredSessionForCooldownFallback()
+            sessionPersistenceNotice =
+                "This older saved Review is preserved read-only until the retry window clears."
+        }
+
+        pendingCommit = pending
+        pendingMutation = mutation
+        requiresSessionReloadBeforePendingAction = !restoredFullSession
+        let cooldownContext = cooldownContextProvider.context(
+            from: savedSession,
+            pending: pending,
+            mutation: mutation
+        )
+        prompt = cooldownContext.prompt
+        cooldownAnswerContext = cooldownContext.answerContext
+        cooldownLastAnswers = cooldownContext.lastAnswers
+        let message: String
+        switch mutation.phase {
+        case .accepted:
+            message = "WaniKani accepted this review. Finish saving it on this device."
+            state = .pendingSubmission(message)
+        case .retryable:
+            message = mutation.statusMessage ?? "Your completed review is saved on this device."
+            state = .pendingSubmission(message)
+        case .reconciliationRequired:
+            message = mutation.statusMessage ?? "Review status needs confirmation."
+            state = .reconciliationRequired(message)
+        case .prepared:
+            message = mutation.statusMessage ?? "Your completed review is ready to submit."
+            state = .pendingSubmission(message)
+        }
+        submissionError = message
+        loadFailurePreservesDurableSession = true
+        return true
+    }
+
+    private func validatedPendingRecoveryPair(
+        from savedSession: ReviewSessionSnapshot,
+        journals: ValidatedRecoveryJournals
+    ) throws -> (PendingReviewSnapshot, ReviewMutationSnapshot) {
+        guard let assignmentID = savedSession.pendingCommitAssignmentID,
+              let pending = journals.pendingByAssignment[assignmentID],
+              let mutation = journals.mutationByAssignment[assignmentID],
+              pendingMatchesMutation(pending, mutation) else {
+            throw ReviewMutationError.journalMismatch
+        }
+        try savedSession.validatePendingRecoveryIdentity(
+            assignmentID: pending.assignmentID,
+            subjectID: pending.subjectID,
+            subjectType: pending.subjectType
+        )
+        return (pending, mutation)
+    }
+
+    private func clearRestoredSessionForCooldownFallback() {
+        currentQueuePolicy = .normal
+        phase = .answering
+        userAnswer = ""
+        lastAnswerCorrect = nil
+        answerFeedbackHint = nil
+        currentItem = nil
+        currentItemSource = nil
+        currentSubject = nil
+        prompt = nil
+        unseenQueue = []
+        activeMap = [:]
+        wakeBuckets = [:]
+        readyPool = []
+        sessionItems = [:]
+        attemptHistory = []
+        undoCheckpoint = nil
+        canUndo = false
+        isRetryingUndoPersistence = false
+        isWrapUpEnabled = false
+        wrapUpRemainingCount = 0
+        pendingHalfCompletionCount = 0
+    }
+
+    private func fetchValidatedRecoveryJournals() async throws -> ValidatedRecoveryJournals {
+        let pendingByAssignment = Dictionary(
+            uniqueKeysWithValues: try await reviewSessionRepository.fetchPendingReviews()
+                .map { ($0.assignmentID, $0) }
+        )
+        let mutationByAssignment = Dictionary(
+            uniqueKeysWithValues: try await reviewSessionRepository.fetchReviewMutations()
+                .map { ($0.payload.assignmentID, $0) }
+        )
+        for mutation in mutationByAssignment.values.sorted(by: recoveryMutationOrder) {
+            guard let pending = pendingByAssignment[mutation.payload.assignmentID],
+                  pendingMatchesMutation(pending, mutation) else {
+                throw ReviewSessionRestorationError.invalidPendingMutation(
+                    mutation.payload.assignmentID
+                )
+            }
+        }
+        return ValidatedRecoveryJournals(
+            pendingByAssignment: pendingByAssignment,
+            mutationByAssignment: mutationByAssignment
+        )
+    }
+
+    private func recoveryMutationOrder(
+        _ lhs: ReviewMutationSnapshot,
+        _ rhs: ReviewMutationSnapshot
+    ) -> Bool {
+        lhs.payload.createdAt == rhs.payload.createdAt
+            ? lhs.payload.assignmentID < rhs.payload.assignmentID
+            : lhs.payload.createdAt < rhs.payload.createdAt
+    }
+
+    private func validateCurrentRecoveryAction(
+        in journals: ValidatedRecoveryJournals
+    ) throws {
+        guard let pendingCommit else { return }
+        guard journals.pendingByAssignment[pendingCommit.assignmentID] == pendingCommit else {
+            throw ReviewSessionRestorationError.invalidPendingMutation(pendingCommit.assignmentID)
+        }
+        guard let pendingMutation else {
+            if journals.mutationByAssignment[pendingCommit.assignmentID] != nil {
+                throw ReviewSessionRestorationError.invalidPendingMutation(pendingCommit.assignmentID)
+            }
+            return
+        }
+        guard let durableMutation = journals.mutationByAssignment[pendingMutation.payload.assignmentID]
+        else {
+            throw ReviewSessionRestorationError.invalidPendingMutation(
+                pendingMutation.payload.assignmentID
+            )
+        }
+        if durableMutation != pendingMutation {
+            let acceptedMarkerWriteInterrupted = pendingMutation.phase == .accepted &&
+                durableMutation.phase == .reconciliationRequired &&
+                durableMutation.payload == pendingMutation.payload
+            guard acceptedMarkerWriteInterrupted else {
+                throw ReviewSessionRestorationError.invalidPendingMutation(
+                    pendingMutation.payload.assignmentID
+                )
+            }
+        }
+    }
+
+    private func pendingMatchesMutation(
+        _ pending: PendingReviewSnapshot,
+        _ mutation: ReviewMutationSnapshot
+    ) -> Bool {
+        let payload = mutation.payload
+        let pendingMatchesPayload = payload.assignmentID == pending.assignmentID &&
+            payload.subjectID == pending.subjectID &&
+            payload.subjectType == pending.subjectType &&
+            payload.incorrectMeaningAnswers == pending.incorrectMeaningAnswers &&
+            payload.incorrectReadingAnswers == pending.incorrectReadingAnswers &&
+            payload.createdAt == pending.updatedAt
+        guard pendingMatchesPayload else { return false }
+        guard mutation.phase == .accepted else { return true }
+        return mutation.acceptedResult?.isCoherent(with: payload) == true
+    }
+
+    private func orderedReviewItems(_ items: [QueueItem]) -> [QueueItem] {
+        let initialItems = shufflesInitialQueue ? items.shuffled() : items
+        return Dictionary(grouping: initialItems) { item in
+            reviewPresentationOrder.priority(
+                srsStage: item.assignment.srsStage,
+                subjectLevel: item.subject.level
+            )
+        }
+        .sorted { $0.key < $1.key }
+        .flatMap(\.value)
+    }
+
+    // MARK: - Submit Answer
+
+    func submitCurrentAnswer() async {
+        guard let effectLease = effectLifecycle.acquire(.answerPersistence) else { return }
+        defer { effectLifecycle.release(effectLease) }
+        guard state == .ready,
+              phase == .answering,
+              let activeItem = currentItem,
+              !isSubmitting,
+              !userAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return
+        }
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+        await waitForVisibleSessionPersistence()
+        submissionError = nil
+        isRetryingUndoPersistence = false
+        guard await persistCurrentAnswerBeforeGrading() else {
+            return
+        }
+
+        let answer = userAnswer
+        guard var sessionItem = sessionItems[activeItem.assignment.id] else {
+            state = .failed("Missing session state")
+            return
+        }
+        let previousSessionItem = sessionItem
+        let previousAttemptCount = attemptHistory.count
+
+        let evaluation: AnswerChecker.Evaluation
+        switch activeItem.questionType {
+        case .meaning:
+            let serverEvaluation = AnswerChecker.evaluate(
+                answer,
+                for: activeItem.subject,
+                questionKind: .meaning
+            )
+            // Primary and whitelisted meanings outrank local synonyms. Every
+            // other result may still be overridden by the current synonym set.
+            if serverEvaluation == .correct || serverEvaluation == .whitelistedMeaning {
+                evaluation = serverEvaluation
+            } else {
+                let synonyms: [String]
+                do {
+                    synonyms = try await fetchMeaningSynonyms(for: activeItem.subject.id)
+                } catch {
+                    await publishAnswerLookupFailure(error)
+                    return
+                }
+                evaluation = AnswerChecker.evaluate(
+                    answer,
+                    for: activeItem.subject,
+                    questionKind: .meaning,
+                    userSynonyms: synonyms
+                )
+            }
+        case .reading:
+            let readingEvaluation = AnswerChecker.evaluateReading(answer, for: activeItem.subject)
+            if readingEvaluation == .incorrect {
+                let synonyms: [String]
+                do {
+                    synonyms = try await fetchMeaningSynonyms(for: activeItem.subject.id)
+                } catch {
+                    await publishAnswerLookupFailure(error)
+                    return
+                }
+                evaluation = AnswerChecker.evaluate(
+                    answer,
+                    for: activeItem.subject,
+                    questionKind: .reading,
+                    userSynonyms: synonyms
+                )
+            } else {
+                evaluation = readingEvaluation
+            }
+        }
+        let feedbackHint = Self.feedbackHint(for: evaluation)
+        if evaluation.requiresNonGradedRetry {
+            answerFeedbackHint = feedbackHint
+            lastAnswerCorrect = nil
+            canUndo = false
+            phase = .answering
+            await persistVisibleSession()
+            return
+        }
+
+        let isCorrect = evaluation.isCorrect
+        let gradedAt = now()
+
+        let attemptRecord = ReviewAttemptRecord(
+            assignmentID: activeItem.assignment.id,
+            subject: activeItem.subject,
+            characters: activeItem.subject.characters ?? activeItem.subject.slug,
+            subjectMeaning: activeItem.subject.primaryMeaning ?? activeItem.subject.slug,
+            questionType: activeItem.questionType,
+            userAnswer: answer,
+            wasCorrect: isCorrect,
+            timestamp: gradedAt,
+            startingSRSStage: nil,
+            endingSRSStage: nil
+        )
+
+        // Capture stepCount before any modification (for undo restore).
+        let previousStepCount = stepCount
+        let previousPromptSource = currentItemSource
+
+        if isCorrect {
+            switch activeItem.questionType {
+            case .meaning: sessionItem.meaningCorrect = true
+            case .reading: sessionItem.readingCorrect = true
+            }
+        } else {
+            switch activeItem.questionType {
+            case .meaning: sessionItem.incorrectMeaningAnswers += 1
+            case .reading: sessionItem.incorrectReadingAnswers += 1
+            }
+        }
+
+        let wasComplete = sessionItem.isComplete
+        let pendingReview = PendingReviewSnapshot(
+            assignmentID: sessionItem.assignmentID,
+            subjectID: sessionItem.subjectID,
+            subjectType: sessionItem.subjectType,
+            hasReadings: sessionItem.hasReadings,
+            meaningCompleted: sessionItem.meaningCorrect,
+            readingCompleted: sessionItem.readingCorrect,
+            incorrectMeaningAnswers: sessionItem.incorrectMeaningAnswers,
+            incorrectReadingAnswers: sessionItem.incorrectReadingAnswers,
+            updatedAt: gradedAt
+        )
+        sessionItem.pendingUpdatedAt = gradedAt
+        // Wrong answer in normal mode: enqueue both sides with TTL.
+        var activeMutations: [ActiveMutation] = []
+        var removedUnseenItems: [RemovedUnseenItem] = []
+        var queuedItems: [QueueItem] = []
+        var activeQueueUpserts: [ActiveQueueItemSnapshot] = []
+        var activeQueueDeletes: [ActiveQueueItemSnapshot] = []
+        let currentKey = PromptKey(
+            assignmentID: activeItem.assignment.id,
+            questionType: activeItem.questionType
+        )
+        let servedFromActive = previousPromptSource == .active
+        if !isCorrect && !timerModeEnabled {
+            // Capture unseen items for this assignment before removing them (for undo).
+            removedUnseenItems = unseenQueue.enumerated().compactMap { index, item in
+                item.assignment.id == activeItem.assignment.id
+                    ? RemovedUnseenItem(index: index, item: item)
+                    : nil
+            }
+
+            let sides: [QuestionType] = activeItem.subject.hasReadings
+                ? [activeItem.questionType, activeItem.questionType.opposite]
+                : [activeItem.questionType]
+
+            for side in sides {
+                let key = PromptKey(assignmentID: activeItem.assignment.id, questionType: side)
+                let previousItem = activeMap[key]
+                let hadPersistedEntry = previousItem != nil || (servedFromActive && key == currentKey)
+                activeMutations.append(
+                    ActiveMutation(
+                        key: key,
+                        previousItem: previousItem,
+                        hadPersistedEntry: hadPersistedEntry
+                    )
+                )
+                let queued = QueueItem(
+                    assignment: activeItem.assignment,
+                    subject: activeItem.subject,
+                    questionType: side,
+                    readyAtStep: stepCount + reviewTTL
+                )
+                queuedItems.append(queued)
+                activeQueueUpserts.append(
+                    ActiveQueueItemSnapshot(
+                        assignmentID: activeItem.assignment.id,
+                        subjectID: activeItem.assignment.subjectID,
+                        subjectType: activeItem.assignment.subjectType.rawValue,
+                        questionType: side.rawValue
+                    )
+                )
+            }
+        }
+
+        // Delete persistence entry for the served side when it is consumed:
+        // - always in fast-forward (correct or wrong), because items are drained
+        // - on correct answers in normal mode
+        let restoreServedActivePersistence = servedFromActive && (timerModeEnabled || isCorrect)
+        if timerModeEnabled || isCorrect {
+            activeQueueDeletes.append(
+                ActiveQueueItemSnapshot(
+                    assignmentID: activeItem.assignment.id,
+                    subjectID: activeItem.assignment.subjectID,
+                    subjectType: activeItem.assignment.subjectType.rawValue,
+                    questionType: activeItem.questionType.rawValue
+                )
+            )
+        }
+
+        let previousAttemptHistory = attemptHistory
+        let previousSessionItems = sessionItems
+        let previousPendingCommit = pendingCommit
+        let previousPendingMutation = pendingMutation
+        let previousUnseenQueue = unseenQueue
+        let previousActiveMap = activeMap
+        let previousWakeBuckets = wakeBuckets
+        let previousReadyPool = readyPool
+        let previousDelayedOrder = orderedDelayedKeys()
+        let previousUndoCheckpoint = undoCheckpoint
+
+        // Project the post-answer private state without publishing feedback. The
+        // complete recovery snapshot is committed in the same transaction as
+        // pending progress, queue changes, and the mutation preflight.
+        attemptHistory.append(attemptRecord)
+        sessionItems[activeItem.assignment.id] = sessionItem
+
+        if wasComplete {
+            pendingCommit = pendingReview
+            pendingMutation = nil
+            sessionItems.removeValue(forKey: sessionItem.assignmentID)
+        }
+
+        if !queuedItems.isEmpty {
+            unseenQueue.removeAll { $0.assignment.id == activeItem.assignment.id }
+            for queued in queuedItems {
+                insertOrRefreshActive(queued)
+            }
+        }
+
+        if let existingPrompt = prompt {
+            undoCheckpoint = UndoCheckpoint(
+                previousPrompt: existingPrompt,
+                previousSessionItem: previousSessionItem,
+                restoredQueueItem: activeItem,
+                previousAttemptCount: previousAttemptCount,
+                wasComplete: wasComplete,
+                previousStepCount: previousStepCount,
+                previousPromptSource: previousPromptSource,
+                restoreServedActivePersistence: restoreServedActivePersistence,
+                activeMutations: activeMutations,
+                removedUnseenItems: removedUnseenItems,
+                previousReadyOrder: previousReadyPool,
+                previousDelayedOrder: previousDelayedOrder
+            )
+        } else {
+            undoCheckpoint = nil
+        }
+
+        let projectedSession = makeSessionSnapshot(
+            feedbackProjection: FeedbackProjection(isCorrect: isCorrect, hint: feedbackHint)
+        )
+
+        do {
+            try await reviewSessionRepository.persistReviewAnswer(
+                pendingReview: pendingReview,
+                activeQueueUpserts: activeQueueUpserts,
+                activeQueueDeletes: activeQueueDeletes,
+                sessionSnapshot: projectedSession
+            )
+        } catch {
+            attemptHistory = previousAttemptHistory
+            sessionItems = previousSessionItems
+            pendingCommit = previousPendingCommit
+            pendingMutation = previousPendingMutation
+            unseenQueue = previousUnseenQueue
+            activeMap = previousActiveMap
+            wakeBuckets = previousWakeBuckets
+            readyPool = previousReadyPool
+            undoCheckpoint = previousUndoCheckpoint
+            submissionError = "Answer couldn’t be saved. \(error.localizedDescription) Try again."
+            lastAnswerCorrect = nil
+            answerFeedbackHint = nil
+            canUndo = false
+            phase = .answering
+            await persistVisibleSession()
+            return
+        }
+
+        _ = await refreshPendingHalfCompletionCount()
+        lastAnswerCorrect = isCorrect
+        answerFeedbackHint = feedbackHint
+        phase = .feedback
+        canUndo = true
+        await persistVisibleSession()
+    }
+
+    // MARK: - Next
+
+    func next() async {
+        guard let effectLease = effectLifecycle.acquire(.submission) else { return }
+        defer { effectLifecycle.release(effectLease) }
+        guard !isSubmitting else { return }
+        guard !isRetryingUndoPersistence else { return }
+        if phase != .feedback {
+            guard case .pendingSubmission = state else { return }
+        }
+        guard submissionError == nil || canPerformPendingSubmissionAction(at: now()) else { return }
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+        await waitForVisibleSessionPersistence()
+
+        if let commit = pendingCommit {
+            do {
+                let journals = try await fetchValidatedRecoveryJournals()
+                try validateCurrentRecoveryAction(in: journals)
+                let mutation: ReviewMutationSnapshot
+                if let pendingMutation {
+                    mutation = pendingMutation
+                } else {
+                    mutation = try await reviewSessionRepository.prepareReviewMutation(
+                        ReviewMutationPayload(
+                            assignmentID: commit.assignmentID,
+                            subjectID: commit.subjectID,
+                            subjectType: commit.subjectType,
+                            incorrectMeaningAnswers: commit.incorrectMeaningAnswers,
+                            incorrectReadingAnswers: commit.incorrectReadingAnswers,
+                            createdAt: commit.updatedAt
+                        )
+                    )
+                    pendingMutation = mutation
+                    await persistVisibleSession()
+                }
+
+                switch mutation.phase {
+                case .accepted:
+                    try await finishAcceptedMutation(mutation)
+
+                case .prepared, .retryable:
+                    let result = try await reviewSessionRepository.submitReviewMutation(mutation)
+                    switch result {
+                    case .accepted(let accepted):
+                        pendingMutation = accepted
+                        undoCheckpoint = nil
+                        canUndo = false
+                        try await finishAcceptedMutation(accepted)
+
+                    case .retryable(let retryable):
+                        pendingMutation = retryable
+                        undoCheckpoint = nil
+                        canUndo = false
+                        retryAvailableAt = retryable.retryAvailableAt
+                        let message = retryable.statusMessage ?? "The review was not sent. Retry when you’re ready."
+                        submissionError = message
+                        state = .pendingSubmission(message)
+                        await persistVisibleSession()
+                        return
+
+                    case .reconciliationRequired(let ambiguous):
+                        pendingMutation = ambiguous
+                        undoCheckpoint = nil
+                        canUndo = false
+                        retryAvailableAt = ambiguous.retryAvailableAt
+                        let message = ambiguous.statusMessage ?? "The server response was lost. Check status before doing anything else."
+                        submissionError = message
+                        state = .reconciliationRequired(message)
+                        await persistVisibleSession()
+                        return
+                    }
+
+                case .reconciliationRequired:
+                    let message = mutation.statusMessage ?? "The server response is uncertain. Check status; this review will not be sent again."
+                    submissionError = message
+                    state = .reconciliationRequired(message)
+                    await persistVisibleSession()
+                    return
+                }
+            } catch is CancellationError {
+                // A process/task interruption after an atomic local transaction
+                // must not overwrite its safer recovery snapshot with stale UI.
+                return
+            } catch let error as ReviewSessionRestorationError {
+                submissionError = error.localizedDescription
+                state = .failed(error.localizedDescription)
+                return
+            } catch {
+                recordRetryCooldown(for: error)
+                submissionError = error.localizedDescription
+                if pendingMutation?.phase == .accepted {
+                    state = .pendingSubmission(
+                        "WaniKani accepted this review. Retry local completion; the review will not be sent again."
+                    )
+                }
+                await persistVisibleSession()
+                return
+            }
+            pendingCommit = nil
+            pendingMutation = nil
+        }
+        submissionError = nil
+        retryAvailableAt = nil
+
+        undoCheckpoint = nil
+        canUndo = false
+        let recountSucceeded = await refreshPendingHalfCompletionCount()
+
+        // Accepted finalization atomically decrements this boundary. Keeping
+        // `enabled + zero` in its recovery snapshot gives a relaunched process
+        // an explicit local-only exit marker without retaining a POSTable row.
+        if recountSucceeded && isWrapUpEnabled && wrapUpRemainingCount == 0 {
+            isWrapUpEnabled = false
+            navigateToTab = .dashboard
+            await persistVisibleSession()
+            return
+        }
+
+        // Fast-forward: navigate to dashboard when all active items and half-completions are gone.
+        if timerModeEnabled {
+            let queuesEmpty = recountSucceeded && activeMap.isEmpty && pendingHalfCompletionCount == 0
+            if queuesEmpty {
+                navigateToTab = .dashboard
+                await persistVisibleSession()
+                return
+            }
+        } else {
+            // Normal mode: advance one step and drain the corresponding wake bucket.
+            advanceStep()
+        }
+
+        advanceToNextItem()
+        userAnswer = ""
+        lastAnswerCorrect = nil
+        answerFeedbackHint = nil
+        phase = .answering
+
+        state = currentItem == nil ? .complete : .ready
+        await persistVisibleSession()
+    }
+
+    private func canPerformPendingSubmissionAction(at date: Date) -> Bool {
+        if requiresSessionReloadBeforePendingAction {
+            return retrySecondsRemaining(at: date) == 0
+        }
+        return pendingMutation?.phase == .accepted || retrySecondsRemaining(at: date) == 0
+    }
+
+    func checkSubmissionStatus() async {
+        if requiresSessionReloadBeforePendingAction {
+            guard retrySecondsRemaining(at: now()) == 0 else { return }
+            await load()
+            return
+        }
+        guard let effectLease = effectLifecycle.acquire(.reconciliation) else { return }
+        defer { effectLifecycle.release(effectLease) }
+        guard !isSubmitting,
+              retrySecondsRemaining(at: now()) == 0,
+              let mutation = pendingMutation,
+              mutation.phase == .reconciliationRequired else {
+            return
+        }
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+        do {
+            let journals = try await fetchValidatedRecoveryJournals()
+            try validateCurrentRecoveryAction(in: journals)
+            switch try await reviewSessionRepository.reconcileReviewMutation(mutation) {
+            case .accepted(let accepted):
+                guard accepted.acceptedResult?.isCoherent(with: accepted.payload) == true else {
+                    throw ReviewMutationError.journalMismatch
+                }
+                pendingMutation = accepted
+                submissionError = "WaniKani accepted this review. Finish saving it on this device."
+                state = .pendingSubmission(submissionError ?? "Review accepted")
+
+            case .notAccepted(let retryable):
+                pendingMutation = retryable
+                retryAvailableAt = retryable.retryAvailableAt
+                submissionError = retryable.statusMessage ?? "WaniKani did not accept this review. You can retry the frozen submission."
+                state = .pendingSubmission(submissionError ?? "Review not accepted")
+
+            case .unknown(let unknown):
+                pendingMutation = unknown
+                retryAvailableAt = unknown.retryAvailableAt
+                submissionError = unknown.statusMessage ?? "The server status is still unavailable. No review was sent again."
+                state = .reconciliationRequired(submissionError ?? "Review status unavailable")
+            }
+        } catch let error as ReviewSessionRestorationError {
+            submissionError = error.localizedDescription
+            state = .failed(error.localizedDescription)
+            return
+        } catch {
+            recordRetryCooldown(for: error)
+            submissionError = error.localizedDescription
+            state = .reconciliationRequired(error.localizedDescription)
+        }
+        await persistVisibleSession()
+    }
+
+    private func finishAcceptedMutation(_ mutation: ReviewMutationSnapshot) async throws {
+        let journals = try await fetchValidatedRecoveryJournals()
+        try validateCurrentRecoveryAction(in: journals)
+        guard mutation.acceptedResult?.isCoherent(with: mutation.payload) == true else {
+            throw ReviewMutationError.journalMismatch
+        }
+        guard let review = mutation.acceptedResult?.review else {
+            throw ReviewMutationError.missingAcceptedResult
+        }
+        guard let durable = try await reviewSessionRepository.fetchReviewMutation(
+            assignmentID: mutation.payload.assignmentID
+        ) else {
+            throw ReviewMutationError.journalMissing(mutation.payload.assignmentID)
+        }
+        if durable != mutation {
+            guard durable.payload == mutation.payload,
+                  durable.phase == .reconciliationRequired else {
+                throw ReviewMutationError.journalMismatch
+            }
+            // The response was authoritative, but its accepted marker was not
+            // durable. Retry only local journaling; never call POST again.
+            try await reviewSessionRepository.saveReviewMutation(mutation)
+        }
+
+        var projectedHistory = attemptHistory
+        for index in projectedHistory.indices
+        where projectedHistory[index].assignmentID == review.data.assignmentID {
+            projectedHistory[index].startingSRSStage = review.data.startingSRSStage
+            projectedHistory[index].endingSRSStage = review.data.endingSRSStage
+        }
+        let projectedWrapUpRemainingCount = isWrapUpEnabled
+            ? max(0, wrapUpRemainingCount - 1)
+            : wrapUpRemainingCount
+        let finalizationSnapshot = makeAcceptedFinalizationSnapshot(
+            attemptHistory: projectedHistory,
+            wrapUpRemainingCount: projectedWrapUpRemainingCount,
+            savedAt: now()
+        )
+        try await reviewSessionRepository.finalizeAcceptedReviewMutation(
+            mutation,
+            sessionSnapshot: finalizationSnapshot
+        )
+
+        // Publish only after pending progress, accepted resources, mutation
+        // cleanup, and the non-Undo recovery snapshot commit together.
+        attemptHistory = projectedHistory
+        pendingCommit = nil
+        pendingMutation = nil
+        undoCheckpoint = nil
+        canUndo = false
+        submissionError = nil
+        retryAvailableAt = nil
+        wrapUpRemainingCount = projectedWrapUpRemainingCount
+    }
+
+    private func makeAcceptedFinalizationSnapshot(
+        attemptHistory projectedHistory: [ReviewAttemptRecord],
+        wrapUpRemainingCount projectedWrapUpRemainingCount: Int,
+        savedAt: Date
+    ) -> ReviewSessionSnapshot {
+        let current = makeSessionSnapshot()
+        return ReviewSessionSnapshot(
+            // Remote acceptance and local cleanup are complete. A prior
+            // pending-submission label must not survive this transaction.
+            state: "ready",
+            stateMessage: nil,
+            phase: current.phase,
+            queuePolicy: current.queuePolicy,
+            currentItem: current.currentItem,
+            currentPromptSource: current.currentPromptSource,
+            unseenQueue: current.unseenQueue,
+            activeQueue: current.activeQueue,
+            readyOrder: current.readyOrder,
+            delayedOrder: current.delayedOrder,
+            sessionItems: current.sessionItems,
+            stepCount: current.stepCount,
+            userAnswer: current.userAnswer,
+            lastAnswerCorrect: current.lastAnswerCorrect,
+            answerFeedbackHint: current.answerFeedbackHint,
+            submissionError: nil,
+            retryAvailableAt: nil,
+            pendingCommitAssignmentID: nil,
+            attemptHistory: projectedHistory.map { record in
+                ReviewAttemptSnapshot(
+                    id: record.id,
+                    assignmentID: record.assignmentID,
+                    subjectID: record.subject.id,
+                    characters: record.characters,
+                    subjectMeaning: record.subjectMeaning,
+                    questionType: record.questionType.rawValue,
+                    userAnswer: record.userAnswer,
+                    wasCorrect: record.wasCorrect,
+                    timestamp: record.timestamp,
+                    startingSRSStage: record.startingSRSStage,
+                    endingSRSStage: record.endingSRSStage
+                )
+            },
+            undo: nil,
+            canUndo: false,
+            isRetryingUndoPersistence: false,
+            isWrapUpEnabled: current.isWrapUpEnabled,
+            wrapUpRemainingCount: projectedWrapUpRemainingCount,
+            timerModeEnabled: current.timerModeEnabled,
+            pendingHalfCompletionCount: current.pendingHalfCompletionCount,
+            pronunciationRandomOffset: current.pronunciationRandomOffset,
+            localResourceBundle: current.localResourceBundle,
+            savedAt: savedAt
+        )
+    }
+
+    private func recordRetryCooldown(for error: Error) {
+        guard case let NetworkError.rateLimited(retryAfter) = error else {
+            retryAvailableAt = nil
+            return
+        }
+        retryAvailableAt = now().addingTimeInterval(TimeInterval(max(1, retryAfter)))
+    }
+
+    private func isQueueLoadFailureSnapshot(
+        _ snapshot: ReviewSessionSnapshot
+    ) -> Bool {
+        snapshot.state == "failed" &&
+            snapshot.stateMessage?.hasPrefix("Rate limited.") == true &&
+            snapshot.retryAvailableAt != nil &&
+            snapshot.currentItem == nil &&
+            snapshot.currentPromptSource == nil &&
+            snapshot.unseenQueue.isEmpty &&
+            snapshot.activeQueue.isEmpty &&
+            snapshot.readyOrder.isEmpty &&
+            (snapshot.delayedOrder ?? []).isEmpty &&
+            snapshot.sessionItems.isEmpty &&
+            snapshot.userAnswer.isEmpty &&
+            snapshot.attemptHistory.isEmpty &&
+            snapshot.undo == nil &&
+            snapshot.pendingCommitAssignmentID == nil
+    }
+
+    private func persistQueueLoadCooldown(
+        preserving savedSession: ReviewSessionSnapshot?
+    ) async {
+        guard let retryAvailableAt else { return }
+        let snapshot = savedSession.map {
+            sessionSnapshot($0, replacingRetryAvailableAt: retryAvailableAt)
+        } ?? makeSessionSnapshot()
+        do {
+            try await reviewSessionRepository.saveReviewSession(snapshot)
+        } catch {
+            sessionPersistenceNotice = "Review retry deadline couldn’t be saved. \(error.localizedDescription)"
+        }
+    }
+
+    private func sessionSnapshot(
+        _ snapshot: ReviewSessionSnapshot,
+        replacingRetryAvailableAt retryAvailableAt: Date
+    ) -> ReviewSessionSnapshot {
+        ReviewSessionSnapshot(
+            version: snapshot.version,
+            state: snapshot.state,
+            stateMessage: snapshot.stateMessage,
+            phase: snapshot.phase,
+            queuePolicy: snapshot.queuePolicy,
+            currentItem: snapshot.currentItem,
+            currentPromptSource: snapshot.currentPromptSource,
+            unseenQueue: snapshot.unseenQueue,
+            activeQueue: snapshot.activeQueue,
+            readyOrder: snapshot.readyOrder,
+            delayedOrder: snapshot.delayedOrder,
+            sessionItems: snapshot.sessionItems,
+            stepCount: snapshot.stepCount,
+            userAnswer: snapshot.userAnswer,
+            lastAnswerCorrect: snapshot.lastAnswerCorrect,
+            answerFeedbackHint: snapshot.answerFeedbackHint,
+            submissionError: snapshot.submissionError,
+            retryAvailableAt: retryAvailableAt,
+            pendingCommitAssignmentID: snapshot.pendingCommitAssignmentID,
+            attemptHistory: snapshot.attemptHistory,
+            undo: snapshot.undo,
+            canUndo: snapshot.canUndo,
+            isRetryingUndoPersistence: snapshot.isRetryingUndoPersistence,
+            isWrapUpEnabled: snapshot.isWrapUpEnabled,
+            wrapUpRemainingCount: snapshot.wrapUpRemainingCount,
+            timerModeEnabled: snapshot.timerModeEnabled,
+            pendingHalfCompletionCount: snapshot.pendingHalfCompletionCount,
+            pronunciationRandomOffset: snapshot.pronunciationRandomOffset,
+            localResourceBundle: snapshot.localResourceBundle,
+            savedAt: now()
+        )
+    }
+
+    // MARK: - Undo
+
+    func undo() async {
+        guard let effectLease = effectLifecycle.acquire(.undo) else { return }
+        defer { effectLifecycle.release(effectLease) }
+        guard canUndo,
+              let checkpoint = undoCheckpoint,
+              !isSubmitting,
+              pendingMutation == nil || pendingMutation?.phase == .prepared,
+              retrySecondsRemaining(at: now()) == 0 else {
+            return
+        }
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+        await waitForVisibleSessionPersistence()
+
+        let projection = makeUndoPersistenceProjection(checkpoint, savedAt: now())
+        do {
+            try await reviewSessionRepository.persistReviewUndo(
+                pendingProgress: projection.pendingProgress,
+                activeQueueUpserts: projection.activeQueueUpserts,
+                activeQueueDeletes: projection.activeQueueDeletes,
+                preparedMutationToDelete: projection.preparedMutationToDelete,
+                sessionSnapshot: projection.sessionSnapshot
+            )
+        } catch {
+            recordRetryCooldown(for: error)
+            submissionError = "Undo couldn’t be saved. \(error.localizedDescription) Try again."
+            isRetryingUndoPersistence = true
+            await persistVisibleSession()
+            return
+        }
+
+        publishUndoCheckpoint(
+            checkpoint,
+            pendingHalfCompletionCount: projection.pendingHalfCompletionCount
+        )
+    }
+
+    private func publishUndoCheckpoint(
+        _ checkpoint: UndoCheckpoint,
+        pendingHalfCompletionCount projectedPendingHalfCompletionCount: Int
+    ) {
+        submissionError = nil
+        retryAvailableAt = nil
+        isRetryingUndoPersistence = false
+
+        attemptHistory = Array(attemptHistory.prefix(checkpoint.previousAttemptCount))
+
+        // Restore step count.
+        stepCount = checkpoint.previousStepCount
+
+        // Revert active-map changes from submit.
+        for mutation in checkpoint.activeMutations {
+            if let previousItem = mutation.previousItem {
+                insertOrRefreshActive(previousItem)
+            } else {
+                if let item = activeMap.removeValue(forKey: mutation.key) {
+                    removeFromWakeBucket(mutation.key, readyAtStep: item.readyAtStep)
+                    readyPool.removeAll { $0 == mutation.key }
+                }
+            }
+        }
+
+        // Restore removed unseen prompts at their exact pre-answer positions.
+        for removed in checkpoint.removedUnseenItems.sorted(by: { $0.index < $1.index }) {
+            let insertionIndex = min(max(0, removed.index), unseenQueue.count)
+            unseenQueue.insert(removed.item, at: insertionIndex)
+        }
+
+        if let previousReadyOrder = checkpoint.previousReadyOrder {
+            restoreSchedulingOrder(
+                readyOrder: previousReadyOrder,
+                delayedOrder: checkpoint.previousDelayedOrder
+            )
+        }
+
+        if checkpoint.wasComplete {
+            pendingCommit = nil
+        }
+        if pendingMutation?.phase == .prepared {
+            pendingMutation = nil
+        }
+
+        sessionItems[checkpoint.previousSessionItem.assignmentID] = checkpoint.previousSessionItem
+
+        currentItem = checkpoint.restoredQueueItem
+        currentItemSource = checkpoint.previousPromptSource
+        currentSubject = checkpoint.restoredQueueItem.subject
+        prompt = checkpoint.previousPrompt
+        userAnswer = ""
+        lastAnswerCorrect = nil
+        answerFeedbackHint = nil
+        submissionError = nil
+        undoCheckpoint = nil
+        canUndo = false
+        phase = .answering
+        pendingHalfCompletionCount = projectedPendingHalfCompletionCount
+    }
+
+    private func makeUndoPersistenceProjection(
+        _ checkpoint: UndoCheckpoint,
+        savedAt: Date
+    ) -> UndoPersistenceProjection {
+        let sessionItem = checkpoint.previousSessionItem
+        let hasAnyProgress =
+            sessionItem.meaningCorrect ||
+            sessionItem.readingCorrect ||
+            sessionItem.incorrectMeaningAnswers > 0 ||
+            sessionItem.incorrectReadingAnswers > 0
+
+        let previousPendingReview: PendingReviewSnapshot?
+        if hasAnyProgress {
+            previousPendingReview = PendingReviewSnapshot(
+                assignmentID: sessionItem.assignmentID,
+                subjectID: sessionItem.subjectID,
+                subjectType: sessionItem.subjectType,
+                hasReadings: sessionItem.hasReadings,
+                meaningCompleted: sessionItem.meaningCorrect,
+                readingCompleted: sessionItem.readingCorrect,
+                incorrectMeaningAnswers: sessionItem.incorrectMeaningAnswers,
+                incorrectReadingAnswers: sessionItem.incorrectReadingAnswers,
+                updatedAt: sessionItem.pendingUpdatedAt ?? savedAt
+            )
+        } else {
+            previousPendingReview = nil
+        }
+
+        var activeQueueUpsertsByID: [String: ActiveQueueItemSnapshot] = [:]
+        var activeQueueDeletesByID: [String: ActiveQueueItemSnapshot] = [:]
+        func stageUpsert(_ item: ActiveQueueItemSnapshot) {
+            let id = "\(item.assignmentID)-\(item.questionType)"
+            activeQueueDeletesByID.removeValue(forKey: id)
+            activeQueueUpsertsByID[id] = item
+        }
+        func stageDelete(_ item: ActiveQueueItemSnapshot) {
+            let id = "\(item.assignmentID)-\(item.questionType)"
+            activeQueueUpsertsByID.removeValue(forKey: id)
+            activeQueueDeletesByID[id] = item
+        }
+
+        let currentSnapshot = makeSessionSnapshot()
+        var projectedActiveByKey = Dictionary(uniqueKeysWithValues: currentSnapshot.activeQueue.map {
+            (
+                ReviewSessionPromptKeySnapshot(
+                    assignmentID: $0.assignmentID,
+                    questionType: $0.questionType
+                ),
+                $0
+            )
+        })
+        var projectedReadyOrder = currentSnapshot.readyOrder
+        var projectedDelayedOrder = currentSnapshot.delayedOrder ?? currentSnapshot.activeQueue
+            .map(\.key)
+            .filter { key in !projectedReadyOrder.contains(key) }
+
+        for mutation in checkpoint.activeMutations {
+            let storedKey = ReviewSessionPromptKeySnapshot(
+                assignmentID: mutation.key.assignmentID,
+                questionType: mutation.key.questionType.rawValue
+            )
+            projectedReadyOrder.removeAll { $0 == storedKey }
+            projectedDelayedOrder.removeAll { $0 == storedKey }
+            if let previousItem = mutation.previousItem {
+                let storedPreviousItem = queueSnapshot(previousItem)
+                projectedActiveByKey[storedKey] = storedPreviousItem
+                if storedPreviousItem.readyAtStep <= checkpoint.previousStepCount {
+                    projectedReadyOrder.append(storedKey)
+                } else {
+                    projectedDelayedOrder.append(storedKey)
+                }
+                stageUpsert(
+                    ActiveQueueItemSnapshot(
+                        assignmentID: previousItem.assignment.id,
+                        subjectID: previousItem.assignment.subjectID,
+                        subjectType: previousItem.assignment.subjectType.rawValue,
+                        questionType: previousItem.questionType.rawValue
+                    )
+                )
+            } else if mutation.hadPersistedEntry {
+                projectedActiveByKey.removeValue(forKey: storedKey)
+                stageUpsert(
+                    ActiveQueueItemSnapshot(
+                        assignmentID: mutation.key.assignmentID,
+                        subjectID: sessionItem.subjectID,
+                        subjectType: sessionItem.subjectType,
+                        questionType: mutation.key.questionType.rawValue
+                    )
+                )
+            } else {
+                projectedActiveByKey.removeValue(forKey: storedKey)
+                stageDelete(
+                    ActiveQueueItemSnapshot(
+                        assignmentID: mutation.key.assignmentID,
+                        subjectID: sessionItem.subjectID,
+                        subjectType: sessionItem.subjectType,
+                        questionType: mutation.key.questionType.rawValue
+                    )
+                )
+            }
+        }
+
+        if checkpoint.restoreServedActivePersistence {
+            stageUpsert(
+                ActiveQueueItemSnapshot(
+                    assignmentID: sessionItem.assignmentID,
+                    subjectID: sessionItem.subjectID,
+                    subjectType: sessionItem.subjectType,
+                    questionType: checkpoint.previousPrompt.questionType.rawValue
+                )
+            )
+        }
+
+        if let previousReadyOrder = checkpoint.previousReadyOrder {
+            projectedReadyOrder = previousReadyOrder.compactMap { key in
+                let stored = ReviewSessionPromptKeySnapshot(
+                    assignmentID: key.assignmentID,
+                    questionType: key.questionType.rawValue
+                )
+                return projectedActiveByKey[stored] == nil ? nil : stored
+            }
+        }
+        if let previousDelayedOrder = checkpoint.previousDelayedOrder {
+            projectedDelayedOrder = previousDelayedOrder.compactMap { key in
+                let stored = ReviewSessionPromptKeySnapshot(
+                    assignmentID: key.assignmentID,
+                    questionType: key.questionType.rawValue
+                )
+                return projectedActiveByKey[stored] == nil ? nil : stored
+            }
+        }
+
+        var projectedUnseenQueue = currentSnapshot.unseenQueue
+        for removed in checkpoint.removedUnseenItems.sorted(by: { $0.index < $1.index }) {
+            let insertionIndex = min(max(0, removed.index), projectedUnseenQueue.count)
+            projectedUnseenQueue.insert(queueSnapshot(removed.item), at: insertionIndex)
+        }
+
+        var projectedSessionItems = Dictionary(uniqueKeysWithValues: currentSnapshot.sessionItems.map {
+            ($0.assignmentID, $0)
+        })
+        projectedSessionItems[sessionItem.assignmentID] = progressSnapshot(sessionItem)
+
+        let currentPendingIsHalfComplete: Bool
+        if checkpoint.wasComplete {
+            currentPendingIsHalfComplete = pendingCommit?.isHalfComplete ?? false
+        } else if let currentSessionItem = sessionItems[sessionItem.assignmentID] {
+            currentPendingIsHalfComplete = PendingReviewSnapshot(
+                assignmentID: currentSessionItem.assignmentID,
+                subjectID: currentSessionItem.subjectID,
+                subjectType: currentSessionItem.subjectType,
+                hasReadings: currentSessionItem.hasReadings,
+                meaningCompleted: currentSessionItem.meaningCorrect,
+                readingCompleted: currentSessionItem.readingCorrect,
+                incorrectMeaningAnswers: currentSessionItem.incorrectMeaningAnswers,
+                incorrectReadingAnswers: currentSessionItem.incorrectReadingAnswers,
+                updatedAt: savedAt
+            ).isHalfComplete
+        } else {
+            currentPendingIsHalfComplete = false
+        }
+        let projectedHalfCompletionCount = max(
+            0,
+            pendingHalfCompletionCount - (currentPendingIsHalfComplete ? 1 : 0) +
+                ((previousPendingReview?.isHalfComplete == true) ? 1 : 0)
+        )
+
+        let projectedAttemptHistory = Array(attemptHistory.prefix(checkpoint.previousAttemptCount))
+        let projectedSession = ReviewSessionSnapshot(
+            state: "ready",
+            phase: ReviewPhase.answering.rawValue,
+            queuePolicy: currentQueuePolicy.rawValue,
+            currentItem: queueSnapshot(checkpoint.restoredQueueItem),
+            currentPromptSource: checkpoint.previousPromptSource?.rawValue,
+            unseenQueue: projectedUnseenQueue,
+            activeQueue: projectedActiveByKey.values.sorted {
+                if $0.readyAtStep == $1.readyAtStep {
+                    if $0.assignmentID == $1.assignmentID {
+                        return $0.questionType < $1.questionType
+                    }
+                    return $0.assignmentID < $1.assignmentID
+                }
+                return $0.readyAtStep < $1.readyAtStep
+            },
+            readyOrder: projectedReadyOrder,
+            delayedOrder: projectedDelayedOrder,
+            sessionItems: projectedSessionItems.values.sorted { $0.assignmentID < $1.assignmentID },
+            stepCount: checkpoint.previousStepCount,
+            userAnswer: "",
+            lastAnswerCorrect: nil,
+            answerFeedbackHint: nil,
+            submissionError: nil,
+            retryAvailableAt: nil,
+            pendingCommitAssignmentID: checkpoint.wasComplete ? nil : pendingCommit?.assignmentID,
+            attemptHistory: projectedAttemptHistory.map { record in
+                ReviewAttemptSnapshot(
+                    id: record.id,
+                    assignmentID: record.assignmentID,
+                    subjectID: record.subject.id,
+                    characters: record.characters,
+                    subjectMeaning: record.subjectMeaning,
+                    questionType: record.questionType.rawValue,
+                    userAnswer: record.userAnswer,
+                    wasCorrect: record.wasCorrect,
+                    timestamp: record.timestamp,
+                    startingSRSStage: record.startingSRSStage,
+                    endingSRSStage: record.endingSRSStage
+                )
+            },
+            undo: nil,
+            canUndo: false,
+            isRetryingUndoPersistence: false,
+            isWrapUpEnabled: isWrapUpEnabled,
+            wrapUpRemainingCount: wrapUpRemainingCount,
+            timerModeEnabled: timerModeEnabled,
+            pendingHalfCompletionCount: projectedHalfCompletionCount,
+            pronunciationRandomOffset: pronunciationRandomOffset,
+            localResourceBundle: currentSnapshot.localResourceBundle,
+            savedAt: savedAt
+        )
+
+        return UndoPersistenceProjection(
+            pendingProgress: previousPendingReview.map(ReviewPendingProgressMutation.upsert) ??
+                .delete(assignmentID: sessionItem.assignmentID),
+            activeQueueUpserts: activeQueueUpsertsByID.values.sorted {
+                ($0.assignmentID, $0.questionType) < ($1.assignmentID, $1.questionType)
+            },
+            activeQueueDeletes: activeQueueDeletesByID.values.sorted {
+                ($0.assignmentID, $0.questionType) < ($1.assignmentID, $1.questionType)
+            },
+            preparedMutationToDelete: pendingMutation?.phase == .prepared ? pendingMutation : nil,
+            sessionSnapshot: projectedSession,
+            pendingHalfCompletionCount: projectedHalfCompletionCount
+        )
+    }
+
+    // MARK: - Finish-pending mode
+
+    /// Matches the website's Wrap Up control: keep the current queue and normal
+    /// retry rules, then leave after at most ten whole reviews are committed.
+    func setWrapUpEnabled(_ enabled: Bool) async {
+        guard let effectLease = effectLifecycle.acquire(.settings) else { return }
+        defer { effectLifecycle.release(effectLease) }
+        guard state == .ready, !isSubmitting else { return }
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+        await waitForVisibleSessionPersistence()
+
+        let previousEnabled = isWrapUpEnabled
+        let previousRemainingCount = wrapUpRemainingCount
+        if enabled {
+            let remainingReviews = min(10, sessionItems.count)
+            guard remainingReviews > 0 else { return }
+            isWrapUpEnabled = true
+            wrapUpRemainingCount = remainingReviews
+        } else {
+            isWrapUpEnabled = false
+            wrapUpRemainingCount = 0
+        }
+        do {
+            try await reviewSessionRepository.saveReviewSession(makeSessionSnapshot())
+            sessionPersistenceNotice = pendingHalfCompletionCountNotice
+        } catch {
+            isWrapUpEnabled = previousEnabled
+            wrapUpRemainingCount = previousRemainingCount
+            sessionPersistenceNotice = "Wrap Up couldn’t be saved. \(error.localizedDescription)"
+        }
+    }
+
+    func setTimerModeEnabled(_ enabled: Bool) async {
+        guard let effectLease = effectLifecycle.acquire(.settings) else { return }
+        defer { effectLifecycle.release(effectLease) }
+        guard !isSubmitting else { return }
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+        await waitForVisibleSessionPersistence()
+        timerModeEnabled = enabled
+        await load(
+            policy: enabled ? .finishPendingOnly : .normal,
+            restoreSavedSession: false
+        )
+    }
+
+    // MARK: - Subject details dependencies
+
+    func fetchRelatedSubjects(ids: [Int]) async -> [SubjectSnapshot] {
+        guard presentationEffectsAllowed, !Task.isCancelled else { return [] }
+        guard let effectLease = effectLifecycle.acquire(.subjectRead) else { return [] }
+        defer { effectLifecycle.release(effectLease) }
+        guard !ids.isEmpty else { return [] }
+        let subjects = (try? await subjectRelationsRepository.fetchSubjectDetails(ids: ids)) ?? []
+        guard presentationEffectsAllowed, !Task.isCancelled else { return [] }
+        return subjects
+    }
+
+    func fetchSubjectDetail(id: Int) async -> SubjectSnapshot? {
+        guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
+        guard let effectLease = effectLifecycle.acquire(.subjectRead) else { return nil }
+        defer { effectLifecycle.release(effectLease) }
+        let subject = try? await subjectDetailRepository.fetchSubjectDetail(id: id)
+        guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
+        return subject
+    }
+
+    func fetchStudyMaterial(subjectID: Int) async -> StudyMaterialSnapshot? {
+        guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
+        guard let effectLease = effectLifecycle.acquire(.studyMaterialRead) else { return nil }
+        defer { effectLifecycle.release(effectLease) }
+        let existing = try? await studyMaterialRepository.fetchStudyMaterial(subjectID: subjectID)
+        guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
+        if let existing {
+            return existing
+        }
+        guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
+        try? await syncStudyMaterialsAndRecord(subjectIDs: [subjectID])
+        guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
+        let synchronized = try? await studyMaterialRepository.fetchStudyMaterial(
+            subjectID: subjectID
+        )
+        guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
+        return synchronized
+    }
+
+    func saveStudyMaterial(
+        subjectID: Int,
+        meaningNote: String?,
+        readingNote: String?,
+        meaningSynonyms: [String]
+    ) async -> StudyMaterialSnapshot? {
+        guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
+        guard let effectLease = effectLifecycle.acquire(.studyMaterialWrite) else { return nil }
+        defer { effectLifecycle.release(effectLease) }
+        let snapshot = try? await studyMaterialRepository.upsertStudyMaterial(
+            subjectID: subjectID,
+            meaningNote: meaningNote,
+            readingNote: readingNote,
+            meaningSynonyms: meaningSynonyms
+        )
+        guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
+        return snapshot
+    }
+
+    // MARK: - Complete session persistence
+
+    /// Persists a snapshot requested by the View only when answer submission or
+    /// navigation clearing is inactive. Those paths persist their own exact
+    /// recovery snapshot and must not be raced by a delayed draft/background
+    /// save that was scheduled before the transition started.
+    func persistVisibleSessionFromView() async {
+        guard !isSubmitting,
+              !isClearingSessionForNavigation,
+              !loadFailurePreservesDurableSession else {
+            return
+        }
+        await persistVisibleSession()
+    }
+
+    /// Call only after raising the transition's View-save guard. This drains
+    /// every older registered save while preventing a delayed View task from
+    /// registering behind the transition-owned atomic write or clear.
+    private func waitForVisibleSessionPersistence() async {
+        _ = await visibleSessionPersistenceTail?.value
+    }
+
+    private func persistCurrentAnswerBeforeGrading() async -> Bool {
+        do {
+            try await reviewSessionRepository.saveReviewSession(makeSessionSnapshot())
+            sessionPersistenceNotice = pendingHalfCompletionCountNotice
+            return true
+        } catch {
+            submissionError = "Answer couldn’t be saved. \(error.localizedDescription) Try again."
+            return false
+        }
+    }
+
+    /// Persists the exact visible/actionable session. Transition methods call
+    /// this after durable state changes; the View enters through the guarded
+    /// `persistVisibleSessionFromView()` boundary.
+    func persistVisibleSession() async {
+        guard let effectLease = effectLifecycle.acquire(.visiblePersistence) else { return }
+        defer { effectLifecycle.release(effectLease) }
+        guard state != .idle,
+              state != .loading,
+              !hasClearedSessionForNavigation else {
+            return
+        }
+
+        let operation: VisibleSessionPersistenceOperation = state == .empty
+            ? .clear
+            : .save(makeSessionSnapshot())
+        visibleSessionPersistenceGeneration += 1
+        let generation = visibleSessionPersistenceGeneration
+        let precedingPersistence = visibleSessionPersistenceTail
+        let repository = reviewSessionRepository
+        // SwiftUI can launch a persistence task for every draft edit. Preserve
+        // invocation order so an older, slower snapshot cannot become durable
+        // after a newer one.
+        let persistence = Task {
+            _ = await precedingPersistence?.value
+            do {
+                switch operation {
+                case .save(let snapshot):
+                    try await repository.saveReviewSession(snapshot)
+                case .clear:
+                    try await repository.clearReviewSession()
+                }
+                return VisibleSessionPersistenceOutcome.succeeded
+            } catch {
+                return VisibleSessionPersistenceOutcome.failed(error.localizedDescription)
+            }
+        }
+        visibleSessionPersistenceTail = persistence
+
+        let outcome = await persistence.value
+        guard generation == visibleSessionPersistenceGeneration else {
+            return
+        }
+        visibleSessionPersistenceTail = nil
+        switch outcome {
+        case .succeeded:
+            sessionPersistenceNotice = pendingHalfCompletionCountNotice
+        case .failed(let message):
+            sessionPersistenceNotice = "Review session couldn’t be saved. \(message)"
+        }
+    }
+
+    private func makeSessionSnapshot(
+        feedbackProjection: FeedbackProjection? = nil
+    ) -> ReviewSessionSnapshot {
+        let (stateName, stateMessage): (String, String?) = switch state {
+        case .idle: ("idle", nil)
+        case .loading: ("loading", nil)
+        case .ready: ("ready", nil)
+        case .empty: ("empty", nil)
+        case .complete: ("complete", nil)
+        case .pendingSubmission(let message): ("pendingSubmission", message)
+        case .reconciliationRequired(let message): ("reconciliationRequired", message)
+        case .failed(let message): ("failed", message)
+        }
+        let snapshotPhase = feedbackProjection == nil ? phase : .feedback
+        let snapshotLastAnswerCorrect: Bool?
+        let snapshotAnswerFeedbackHint: String?
+        if let feedbackProjection {
+            snapshotLastAnswerCorrect = feedbackProjection.isCorrect
+            snapshotAnswerFeedbackHint = feedbackProjection.hint
+        } else {
+            snapshotLastAnswerCorrect = lastAnswerCorrect
+            snapshotAnswerFeedbackHint = answerFeedbackHint
+        }
+        let snapshotCanUndo = feedbackProjection == nil ? canUndo : undoCheckpoint != nil
+
+        return ReviewSessionSnapshot(
+            state: stateName,
+            stateMessage: stateMessage,
+            phase: snapshotPhase.rawValue,
+            queuePolicy: currentQueuePolicy.rawValue,
+            currentItem: currentItem.map(queueSnapshot),
+            currentPromptSource: currentItemSource?.rawValue,
+            unseenQueue: unseenQueue.map(queueSnapshot),
+            activeQueue: activeMap.values.map(queueSnapshot).sorted {
+                if $0.readyAtStep == $1.readyAtStep {
+                    if $0.assignmentID == $1.assignmentID {
+                        return $0.questionType < $1.questionType
+                    }
+                    return $0.assignmentID < $1.assignmentID
+                }
+                return $0.readyAtStep < $1.readyAtStep
+            },
+            readyOrder: readyPool.map {
+                ReviewSessionPromptKeySnapshot(
+                    assignmentID: $0.assignmentID,
+                    questionType: $0.questionType.rawValue
+                )
+            },
+            delayedOrder: orderedDelayedKeys().map {
+                ReviewSessionPromptKeySnapshot(
+                    assignmentID: $0.assignmentID,
+                    questionType: $0.questionType.rawValue
+                )
+            },
+            sessionItems: sessionItems.values.map(progressSnapshot).sorted { $0.assignmentID < $1.assignmentID },
+            stepCount: stepCount,
+            userAnswer: userAnswer,
+            lastAnswerCorrect: snapshotLastAnswerCorrect,
+            answerFeedbackHint: snapshotAnswerFeedbackHint,
+            submissionError: submissionError,
+            retryAvailableAt: retryAvailableAt,
+            pendingCommitAssignmentID: pendingCommit?.assignmentID,
+            attemptHistory: attemptHistory.map { record in
+                ReviewAttemptSnapshot(
+                    id: record.id,
+                    assignmentID: record.assignmentID,
+                    subjectID: record.subject.id,
+                    characters: record.characters,
+                    subjectMeaning: record.subjectMeaning,
+                    questionType: record.questionType.rawValue,
+                    userAnswer: record.userAnswer,
+                    wasCorrect: record.wasCorrect,
+                    timestamp: record.timestamp,
+                    startingSRSStage: record.startingSRSStage,
+                    endingSRSStage: record.endingSRSStage
+                )
+            },
+            undo: undoCheckpoint.map(undoSnapshot),
+            canUndo: snapshotCanUndo,
+            isRetryingUndoPersistence: isRetryingUndoPersistence,
+            isWrapUpEnabled: isWrapUpEnabled,
+            wrapUpRemainingCount: wrapUpRemainingCount,
+            timerModeEnabled: timerModeEnabled,
+            pendingHalfCompletionCount: pendingHalfCompletionCount,
+            pronunciationRandomOffset: pronunciationRandomOffset,
+            localResourceBundle: makeLocalResourceBundle(),
+            savedAt: now()
+        )
+    }
+
+    /// Captures only subjects already held by this view model. No repository or
+    /// transport work is permitted on the session-save path.
+    private func makeLocalResourceBundle() -> ReviewSessionLocalResourceBundle {
+        var orderedSubjects: [SubjectSnapshot] = []
+
+        func append(_ subject: SubjectSnapshot?) {
+            guard let subject else { return }
+            if let existing = orderedSubjects.first(where: { $0.id == subject.id }) {
+                // Keep conflicting values visible as a duplicate so restoration
+                // fails closed instead of silently choosing one resource.
+                if existing != subject {
+                    orderedSubjects.append(subject)
+                }
+                return
+            }
+            orderedSubjects.append(subject)
+        }
+
+        append(currentItem?.subject)
+        unseenQueue.forEach { append($0.subject) }
+        activeMap.values.forEach { append($0.subject) }
+        attemptHistory.forEach { append($0.subject) }
+        if let undoCheckpoint {
+            append(undoCheckpoint.restoredQueueItem.subject)
+            undoCheckpoint.activeMutations.forEach { append($0.previousItem?.subject) }
+            undoCheckpoint.removedUnseenItems.forEach { append($0.item.subject) }
+        }
+
+        return ReviewSessionLocalResourceBundle(
+            subjects: orderedSubjects.sorted { $0.id < $1.id }
+        )
+    }
+
+    private func restoreSession(
+        _ snapshot: ReviewSessionSnapshot,
+        assignmentsByID: [Int: AssignmentSnapshot],
+        subjectsByID: [Int: SubjectSnapshot],
+        pendingByAssignment: [Int: PendingReviewSnapshot],
+        mutationByAssignment: [Int: ReviewMutationSnapshot]
+    ) throws {
+        guard ReviewSessionSnapshot.isKnownVersion(snapshot.version) else {
+            throw ReviewMutationError.unsupportedVersion(snapshot.version)
+        }
+
+        func queueItem(_ stored: ReviewSessionQueueEntrySnapshot) throws -> QueueItem {
+            let assignment = assignmentsByID[stored.assignmentID] ?? AssignmentSnapshot(
+                id: stored.assignmentID,
+                subjectID: stored.subjectID,
+                subjectType: SubjectType(rawValue: stored.subjectType) ?? .radical,
+                srsStage: stored.srsStage,
+                availableAt: stored.availableAt,
+                unlockedAt: stored.unlockedAt,
+                startedAt: stored.startedAt,
+                passedAt: stored.passedAt,
+                burnedAt: stored.burnedAt,
+                hidden: stored.hidden
+            )
+            guard let subject = subjectsByID[stored.subjectID],
+                  let questionType = QuestionType(rawValue: stored.questionType) else {
+                throw ReviewSessionRestorationError.missingQueueResource(stored.assignmentID)
+            }
+            return QueueItem(
+                assignment: assignment,
+                subject: subject,
+                questionType: questionType,
+                readyAtStep: stored.readyAtStep
+            )
+        }
+
+        currentQueuePolicy = QueuePolicy(rawValue: snapshot.queuePolicy) ?? .normal
+        timerModeEnabled = snapshot.timerModeEnabled
+        stepCount = snapshot.stepCount
+        unseenQueue = try snapshot.unseenQueue.map(queueItem)
+        activeMap = [:]
+        wakeBuckets = [:]
+        readyPool = []
+        var storedActiveOrder: [PromptKey] = []
+        for stored in snapshot.activeQueue {
+            let item = try queueItem(stored)
+            let key = PromptKey(assignmentID: item.assignment.id, questionType: item.questionType)
+            activeMap[key] = item
+            storedActiveOrder.append(key)
+        }
+        for storedKey in snapshot.readyOrder {
+            guard let questionType = QuestionType(rawValue: storedKey.questionType) else { continue }
+            let key = PromptKey(assignmentID: storedKey.assignmentID, questionType: questionType)
+            guard activeMap[key] != nil else { continue }
+            readyPool.append(key)
+        }
+        let readySet = Set(readyPool)
+        var scheduledKeys = readySet
+        let storedDelayedOrder: [PromptKey]
+        if let delayedOrder = snapshot.delayedOrder {
+            storedDelayedOrder = try delayedOrder.map { storedKey in
+                guard let questionType = QuestionType(rawValue: storedKey.questionType) else {
+                    throw ReviewSessionRestorationError.invalidQuestionType(storedKey.questionType)
+                }
+                return PromptKey(
+                    assignmentID: storedKey.assignmentID,
+                    questionType: questionType
+                )
+            }
+        } else {
+            // Version-1 snapshots did not persist delayed insertion order. Their
+            // activeQueue array is already stable-sorted, so use it as a
+            // deterministic compatibility order instead of Dictionary/Set order.
+            storedDelayedOrder = storedActiveOrder
+        }
+        for key in storedDelayedOrder where !scheduledKeys.contains(key) {
+            guard let item = activeMap[key] else { continue }
+            appendToWakeBucket(key, readyAtStep: item.readyAtStep)
+            scheduledKeys.insert(key)
+        }
+        for key in stableDelayedFallbackKeys(excluding: scheduledKeys) {
+            guard let item = activeMap[key] else { continue }
+            appendToWakeBucket(key, readyAtStep: item.readyAtStep)
+            scheduledKeys.insert(key)
+        }
+
+        sessionItems = Dictionary(uniqueKeysWithValues: snapshot.sessionItems.map { stored in
+            (
+                stored.assignmentID,
+                SessionItem(
+                    assignmentID: stored.assignmentID,
+                    subjectID: stored.subjectID,
+                    subjectType: stored.subjectType,
+                    incorrectMeaningAnswers: stored.incorrectMeaningAnswers,
+                    incorrectReadingAnswers: stored.incorrectReadingAnswers,
+                    meaningCorrect: stored.meaningCorrect,
+                    readingCorrect: stored.readingCorrect,
+                    hasReadings: stored.hasReadings,
+                    pendingUpdatedAt: stored.pendingUpdatedAt ??
+                        pendingByAssignment[stored.assignmentID]?.updatedAt
+                )
+            )
+        })
+
+        if let storedCurrent = snapshot.currentItem {
+            let restoredCurrent = try queueItem(storedCurrent)
+            let restoredSource = snapshot.currentPromptSource.flatMap(PromptSource.init(rawValue:)) ?? .unseen
+            setCurrentItem(restoredCurrent, source: restoredSource)
+        } else {
+            currentItem = nil
+            currentItemSource = nil
+            currentSubject = nil
+            prompt = nil
+        }
+
+        attemptHistory = try snapshot.attemptHistory.map { stored in
+            guard let subject = subjectsByID[stored.subjectID],
+                  let questionType = QuestionType(rawValue: stored.questionType) else {
+                throw ReviewSessionRestorationError.missingHistoryResource(stored.subjectID)
+            }
+            return ReviewAttemptRecord(
+                id: stored.id,
+                assignmentID: stored.assignmentID,
+                subject: subject,
+                characters: stored.characters,
+                subjectMeaning: stored.subjectMeaning,
+                questionType: questionType,
+                userAnswer: stored.userAnswer,
+                wasCorrect: stored.wasCorrect,
+                timestamp: stored.timestamp,
+                startingSRSStage: stored.startingSRSStage,
+                endingSRSStage: stored.endingSRSStage
+            )
+        }
+
+        phase = ReviewPhase(rawValue: snapshot.phase) ?? .answering
+        userAnswer = snapshot.userAnswer
+        lastAnswerCorrect = snapshot.lastAnswerCorrect
+        answerFeedbackHint = snapshot.answerFeedbackHint
+        submissionError = snapshot.submissionError
+        retryAvailableAt = snapshot.retryAvailableAt
+        pendingCommit = snapshot.pendingCommitAssignmentID.flatMap { pendingByAssignment[$0] }
+        pendingMutation = snapshot.pendingCommitAssignmentID.flatMap { mutationByAssignment[$0] }
+        isRetryingUndoPersistence = snapshot.isRetryingUndoPersistence
+        isWrapUpEnabled = snapshot.isWrapUpEnabled
+        wrapUpRemainingCount = snapshot.wrapUpRemainingCount
+        pendingHalfCompletionCount = snapshot.pendingHalfCompletionCount
+        pronunciationRandomOffset = snapshot.pronunciationRandomOffset
+
+        undoCheckpoint = try snapshot.undo.map { stored in
+            let restored = try queueItem(stored.restoredQueueItem)
+            let removedUnseenItems: [RemovedUnseenItem]
+            if let indexedItems = stored.removedUnseenPositions {
+                removedUnseenItems = try indexedItems.map { indexed in
+                    RemovedUnseenItem(index: indexed.index, item: try queueItem(indexed.item))
+                }
+            } else {
+                // Historical snapshots had no indices and intentionally retain
+                // their append-on-Undo behavior rather than guessing positions.
+                removedUnseenItems = try stored.removedUnseenItems.enumerated().map { offset, item in
+                    RemovedUnseenItem(index: snapshot.unseenQueue.count + offset, item: try queueItem(item))
+                }
+            }
+            let previousReadyOrder: [PromptKey]?
+            if let storedReadyOrder = stored.previousReadyOrder {
+                previousReadyOrder = try storedReadyOrder.map { storedKey in
+                    guard let questionType = QuestionType(rawValue: storedKey.questionType) else {
+                        throw ReviewSessionRestorationError.invalidQuestionType(storedKey.questionType)
+                    }
+                    return PromptKey(
+                        assignmentID: storedKey.assignmentID,
+                        questionType: questionType
+                    )
+                }
+            } else {
+                previousReadyOrder = nil
+            }
+            let previousDelayedOrder: [PromptKey]?
+            if let storedDelayedOrder = stored.previousDelayedOrder {
+                previousDelayedOrder = try storedDelayedOrder.map { storedKey in
+                    guard let questionType = QuestionType(rawValue: storedKey.questionType) else {
+                        throw ReviewSessionRestorationError.invalidQuestionType(storedKey.questionType)
+                    }
+                    return PromptKey(
+                        assignmentID: storedKey.assignmentID,
+                        questionType: questionType
+                    )
+                }
+            } else {
+                previousDelayedOrder = nil
+            }
+            return UndoCheckpoint(
+                previousPrompt: Prompt(
+                    subjectCharacters: restored.subject.characters ?? restored.subject.slug,
+                    subjectMeaning: restored.subject.primaryMeaning ?? restored.subject.slug,
+                    questionType: restored.questionType,
+                    subjectType: restored.subject.object
+                ),
+                previousSessionItem: SessionItem(
+                    assignmentID: stored.previousSessionItem.assignmentID,
+                    subjectID: stored.previousSessionItem.subjectID,
+                    subjectType: stored.previousSessionItem.subjectType,
+                    incorrectMeaningAnswers: stored.previousSessionItem.incorrectMeaningAnswers,
+                    incorrectReadingAnswers: stored.previousSessionItem.incorrectReadingAnswers,
+                    meaningCorrect: stored.previousSessionItem.meaningCorrect,
+                    readingCorrect: stored.previousSessionItem.readingCorrect,
+                    hasReadings: stored.previousSessionItem.hasReadings,
+                    pendingUpdatedAt: stored.previousSessionItem.pendingUpdatedAt ??
+                        pendingByAssignment[stored.previousSessionItem.assignmentID]?.updatedAt
+                ),
+                restoredQueueItem: restored,
+                previousAttemptCount: stored.previousAttemptCount,
+                wasComplete: stored.wasComplete,
+                previousStepCount: stored.previousStepCount,
+                previousPromptSource: stored.previousPromptSource.flatMap(PromptSource.init(rawValue:)),
+                restoreServedActivePersistence: stored.restoreServedActivePersistence,
+                activeMutations: try stored.activeMutations.map { mutation in
+                    guard let questionType = QuestionType(rawValue: mutation.key.questionType) else {
+                        throw ReviewSessionRestorationError.invalidQuestionType(mutation.key.questionType)
+                    }
+                    return ActiveMutation(
+                        key: PromptKey(
+                            assignmentID: mutation.key.assignmentID,
+                            questionType: questionType
+                        ),
+                        previousItem: try mutation.previousItem.map(queueItem),
+                        hadPersistedEntry: mutation.hadPersistedEntry
+                    )
+                },
+                removedUnseenItems: removedUnseenItems,
+                previousReadyOrder: previousReadyOrder,
+                previousDelayedOrder: previousDelayedOrder
+            )
+        }
+        canUndo = snapshot.canUndo && undoCheckpoint != nil
+
+        state = switch snapshot.state {
+        case "ready": .ready
+        case "empty": .empty
+        case "complete": .complete
+        case "pendingSubmission": .pendingSubmission(snapshot.stateMessage ?? "Review ready to save")
+        case "reconciliationRequired": .reconciliationRequired(snapshot.stateMessage ?? "Review status needs confirmation")
+        case "failed": .failed(snapshot.stateMessage ?? "Review session could not be restored")
+        default: currentItem == nil ? .empty : .ready
+        }
+
+        // The separate mutation journal is authoritative. A process can stop
+        // after a durable mutation transition but before the visible session is
+        // updated, so restoration must never downgrade that phase or hide it
+        // behind an older feedback snapshot.
+        if pendingMutation == nil {
+            let recoveredPair = mutationByAssignment.values
+                .sorted { $0.payload.createdAt < $1.payload.createdAt }
+                .compactMap { mutation -> (ReviewMutationSnapshot, PendingReviewSnapshot)? in
+                    guard let pending = pendingByAssignment[mutation.payload.assignmentID] else {
+                        return nil
+                    }
+                    return (mutation, pending)
+                }
+                .first
+            pendingMutation = recoveredPair?.0
+            pendingCommit = recoveredPair?.1
+        }
+        if let pendingMutation, let pendingCommit {
+            guard pendingMatchesMutation(pendingCommit, pendingMutation) else {
+                throw ReviewSessionRestorationError.invalidPendingMutation(
+                    pendingCommit.assignmentID
+                )
+            }
+            currentSubject = subjectsByID[pendingCommit.subjectID] ?? currentSubject
+            retryAvailableAt = pendingMutation.retryAvailableAt
+            switch pendingMutation.phase {
+            case .accepted:
+                undoCheckpoint = nil
+                canUndo = false
+                let message = "WaniKani accepted this review. Finish saving it on this device."
+                submissionError = message
+                state = .pendingSubmission(message)
+            case .reconciliationRequired:
+                undoCheckpoint = nil
+                canUndo = false
+                let message = pendingMutation.statusMessage ?? "Review status needs confirmation."
+                submissionError = message
+                state = .reconciliationRequired(message)
+            case .retryable:
+                undoCheckpoint = nil
+                canUndo = false
+                let message = pendingMutation.statusMessage ?? "Your completed review is saved on this device."
+                submissionError = message
+                state = .pendingSubmission(message)
+            case .prepared:
+                break
+            }
+        }
+    }
+
+    private func queueSnapshot(_ item: QueueItem) -> ReviewSessionQueueEntrySnapshot {
+        ReviewSessionQueueEntrySnapshot(
+            assignmentID: item.assignment.id,
+            subjectID: item.subject.id,
+            subjectType: item.assignment.subjectType.rawValue,
+            questionType: item.questionType.rawValue,
+            readyAtStep: item.readyAtStep,
+            srsStage: item.assignment.srsStage,
+            availableAt: item.assignment.availableAt,
+            unlockedAt: item.assignment.unlockedAt,
+            startedAt: item.assignment.startedAt,
+            passedAt: item.assignment.passedAt,
+            burnedAt: item.assignment.burnedAt,
+            hidden: item.assignment.hidden
+        )
+    }
+
+    private func progressSnapshot(_ item: SessionItem) -> ReviewSessionProgressSnapshot {
+        ReviewSessionProgressSnapshot(
+            assignmentID: item.assignmentID,
+            subjectID: item.subjectID,
+            subjectType: item.subjectType,
+            incorrectMeaningAnswers: item.incorrectMeaningAnswers,
+            incorrectReadingAnswers: item.incorrectReadingAnswers,
+            meaningCorrect: item.meaningCorrect,
+            readingCorrect: item.readingCorrect,
+            hasReadings: item.hasReadings,
+            pendingUpdatedAt: item.pendingUpdatedAt
+        )
+    }
+
+    private func undoSnapshot(_ checkpoint: UndoCheckpoint) -> ReviewSessionUndoSnapshot {
+        let restored = queueSnapshot(checkpoint.restoredQueueItem)
+        return ReviewSessionUndoSnapshot(
+            previousPrompt: restored,
+            previousSessionItem: progressSnapshot(checkpoint.previousSessionItem),
+            restoredQueueItem: restored,
+            previousAttemptCount: checkpoint.previousAttemptCount,
+            wasComplete: checkpoint.wasComplete,
+            previousStepCount: checkpoint.previousStepCount,
+            previousPromptSource: checkpoint.previousPromptSource?.rawValue,
+            restoreServedActivePersistence: checkpoint.restoreServedActivePersistence,
+            activeMutations: checkpoint.activeMutations.map { mutation in
+                ReviewSessionActiveMutationSnapshot(
+                    key: ReviewSessionPromptKeySnapshot(
+                        assignmentID: mutation.key.assignmentID,
+                        questionType: mutation.key.questionType.rawValue
+                    ),
+                    previousItem: mutation.previousItem.map(queueSnapshot),
+                    hadPersistedEntry: mutation.hadPersistedEntry
+                )
+            },
+            removedUnseenItems: checkpoint.removedUnseenItems.map { queueSnapshot($0.item) },
+            removedUnseenPositions: checkpoint.removedUnseenItems.map {
+                ReviewSessionIndexedQueueEntrySnapshot(
+                    index: $0.index,
+                    item: queueSnapshot($0.item)
+                )
+            },
+            previousReadyOrder: checkpoint.previousReadyOrder?.map {
+                ReviewSessionPromptKeySnapshot(
+                    assignmentID: $0.assignmentID,
+                    questionType: $0.questionType.rawValue
+                )
+            },
+            previousDelayedOrder: checkpoint.previousDelayedOrder?.map {
+                ReviewSessionPromptKeySnapshot(
+                    assignmentID: $0.assignmentID,
+                    questionType: $0.questionType.rawValue
+                )
+            }
+        )
+    }
+
+    // MARK: - Private helpers
+
+    private struct ValidatedRecoveryJournals {
+        let pendingByAssignment: [Int: PendingReviewSnapshot]
+        let mutationByAssignment: [Int: ReviewMutationSnapshot]
+    }
+
+    private enum ReviewSessionRestorationError: LocalizedError {
+        case missingQueueResource(Int)
+        case missingHistoryResource(Int)
+        case invalidQuestionType(String)
+        case invalidPendingMutation(Int)
+
+        var errorDescription: String? {
+            switch self {
+            case .missingQueueResource(let assignmentID):
+                "Review assignment \(assignmentID) is unavailable; the saved queue was preserved."
+            case .missingHistoryResource(let subjectID):
+                "Review subject \(subjectID) is unavailable; Last Answers was preserved."
+            case .invalidQuestionType(let value):
+                "The saved Review question type “\(value)” is unsupported."
+            case .invalidPendingMutation(let assignmentID):
+                "Review recovery for assignment \(assignmentID) could not be validated. No new review was sent; the existing journal was preserved."
+            }
+        }
+    }
+
+    private static func feedbackHint(for evaluation: AnswerChecker.Evaluation) -> String? {
+        switch evaluation {
+        case .correct, .whitelistedMeaning, .userSynonym, .incorrect:
+            return nil
+        case .blacklistedMeaning:
+            return blacklistedMeaningHint
+        case .smallKanaMismatch:
+            return smallKanaMismatchHint
+        case .verbPrefixMissing:
+            return verbPrefixMissingHint
+        case .meaningEnteredForReading:
+            return meaningEnteredForReadingHint
+        case .readingEnteredForMeaning:
+            return readingEnteredForMeaningHint
+        }
+    }
+
+    nonisolated private static let blacklistedMeaningHint =
+        "That meaning is not accepted. Try another meaning."
+    nonisolated private static let smallKanaMismatchHint =
+        "Use the small kana (ゃ, ゅ, or ょ) in this reading."
+    nonisolated private static let verbPrefixMissingHint =
+        "This is a verb. Begin the meaning with “to.”"
+    private static let answerLookupErrorPrefix =
+        "Answer couldn’t be checked because saved synonyms are unavailable."
+    private static let meaningEnteredForReadingHint =
+        "WaniKani is looking for the reading, not the meaning. Try the reading again."
+    private static let readingEnteredForMeaningHint =
+        "WaniKani is looking for the meaning, not the reading. Try the meaning again."
+
+    private static func answerLookupFailureMessage(for error: Error) -> String {
+        "\(answerLookupErrorPrefix) \(error.localizedDescription) Try again."
+    }
+
+    private func fetchMeaningSynonyms(for subjectID: Int) async throws -> [String] {
+        if !successfullySyncedStudyMaterialSubjectIDs.contains(subjectID) {
+            try await syncStudyMaterialsAndRecord(subjectIDs: [subjectID])
+        }
+
+        return try await studyMaterialRepository
+            .fetchStudyMaterial(subjectID: subjectID)?
+            .meaningSynonyms ?? []
+    }
+
+    private func syncStudyMaterialsAndRecord(subjectIDs: [Int]) async throws {
+        try await studyMaterialRepository.syncStudyMaterials(subjectIDs: subjectIDs)
+        successfullySyncedStudyMaterialSubjectIDs.formUnion(subjectIDs)
+    }
+
+    private func publishAnswerLookupFailure(_ error: Error) async {
+        submissionError = Self.answerLookupFailureMessage(for: error)
+        lastAnswerCorrect = nil
+        answerFeedbackHint = nil
+        canUndo = false
+        phase = .answering
+        await persistVisibleSession()
+    }
+
+    private func refreshPendingHalfCompletionCount() async -> Bool {
+        do {
+            pendingHalfCompletionCount = try await reviewSessionRepository.countHalfCompletions()
+            pendingHalfCompletionCountNotice = nil
+            return true
+        } catch {
+            let notice = "Saved Review progress could not be recounted. \(error.localizedDescription)"
+            pendingHalfCompletionCountNotice = notice
+            sessionPersistenceNotice = notice
+            return false
+        }
+    }
+
+    private func fetchSubjectsByID(for assignments: [AssignmentSnapshot]) async throws -> [Int: SubjectSnapshot] {
+        let subjectIDs = uniqueInOrder(assignments.map(\.subjectID))
+        guard !subjectIDs.isEmpty else { return [:] }
+        let subjects = try await subjectRelationsRepository.fetchSubjectDetails(ids: subjectIDs)
+        return Dictionary(uniqueKeysWithValues: subjects.map { ($0.id, $0) })
+    }
+
+    private func uniqueInOrder(_ ids: [Int]) -> [Int] {
+        var seen: Set<Int> = []
+        var ordered: [Int] = []
+        ordered.reserveCapacity(ids.count)
+
+        for id in ids where seen.insert(id).inserted {
+            ordered.append(id)
+        }
+        return ordered
+    }
+
+    /// Flatten delayed buckets by wake step while retaining insertion order
+    /// among peers that become eligible together.
+    private func orderedDelayedKeys() -> [PromptKey] {
+        wakeBuckets.keys.sorted().flatMap { wakeBuckets[$0] ?? [] }
+    }
+
+    private func appendToWakeBucket(_ key: PromptKey, readyAtStep: Int) {
+        var bucket = wakeBuckets[readyAtStep] ?? []
+        bucket.removeAll { $0 == key }
+        bucket.append(key)
+        wakeBuckets[readyAtStep] = bucket
+    }
+
+    private func removeFromWakeBucket(_ key: PromptKey, readyAtStep: Int) {
+        guard var bucket = wakeBuckets[readyAtStep] else { return }
+        bucket.removeAll { $0 == key }
+        if bucket.isEmpty {
+            wakeBuckets.removeValue(forKey: readyAtStep)
+        } else {
+            wakeBuckets[readyAtStep] = bucket
+        }
+    }
+
+    /// Metadata can be absent in historical snapshots or omit a newly-added
+    /// active key. Sorting supplies deterministic compatibility behavior without
+    /// claiming the exact pre-upgrade insertion order is recoverable.
+    private func stableDelayedFallbackKeys(excluding scheduledKeys: Set<PromptKey>) -> [PromptKey] {
+        activeMap
+            .filter { !scheduledKeys.contains($0.key) }
+            .sorted { lhs, rhs in
+                if lhs.value.readyAtStep != rhs.value.readyAtStep {
+                    return lhs.value.readyAtStep < rhs.value.readyAtStep
+                }
+                if lhs.key.assignmentID != rhs.key.assignmentID {
+                    return lhs.key.assignmentID < rhs.key.assignmentID
+                }
+                return lhs.key.questionType.rawValue < rhs.key.questionType.rawValue
+            }
+            .map(\.key)
+    }
+
+    private func restoreSchedulingOrder(
+        readyOrder: [PromptKey],
+        delayedOrder: [PromptKey]?
+    ) {
+        readyPool = readyOrder.filter { activeMap[$0] != nil }
+        wakeBuckets = [:]
+        var scheduledKeys = Set(readyPool)
+
+        for key in delayedOrder ?? [] where !scheduledKeys.contains(key) {
+            guard let item = activeMap[key] else { continue }
+            appendToWakeBucket(key, readyAtStep: item.readyAtStep)
+            scheduledKeys.insert(key)
+        }
+        for key in stableDelayedFallbackKeys(excluding: scheduledKeys) {
+            guard let item = activeMap[key] else { continue }
+            appendToWakeBucket(key, readyAtStep: item.readyAtStep)
+            scheduledKeys.insert(key)
+        }
+    }
+
+    /// Insert or refresh an item in the active map with O(1) dedup and TTL-refresh.
+    private func insertOrRefreshActive(_ item: QueueItem) {
+        let key = PromptKey(assignmentID: item.assignment.id, questionType: item.questionType)
+
+        // Remove from old placement if already present.
+        if let existing = activeMap[key] {
+            removeFromWakeBucket(key, readyAtStep: existing.readyAtStep)
+            readyPool.removeAll { $0 == key }
+        }
+
+        activeMap[key] = item
+
+        if item.readyAtStep <= stepCount {
+            readyPool.append(key)
+        } else {
+            appendToWakeBucket(key, readyAtStep: item.readyAtStep)
+        }
+    }
+
+    /// Increment stepCount and drain the corresponding wake bucket into readyPool.
+    private func advanceStep() {
+        stepCount += 1
+        if let waking = wakeBuckets.removeValue(forKey: stepCount) {
+            readyPool.append(contentsOf: waking)
+        }
+    }
+
+    /// Remove the next persisted-ready item (also removes it from activeMap).
+    private func pickReadyItem() -> QueueItem? {
+        guard !readyPool.isEmpty else { return nil }
+        let key = readyPool.removeFirst()
+        return activeMap.removeValue(forKey: key)
+    }
+
+    private func advanceToNextItem() {
+        currentItem = nil
+        currentItemSource = nil
+        prompt = nil
+        currentSubject = nil
+
+        if timerModeEnabled {
+            // Fast-forward: pick any item from activeMap (TTL is irrelevant).
+            guard !activeMap.isEmpty else { return }
+            let key = activeMap.keys.sorted {
+                if $0.assignmentID == $1.assignmentID {
+                    return $0.questionType.rawValue < $1.questionType.rawValue
+                }
+                return $0.assignmentID < $1.assignmentID
+            }[0]
+            guard let item = activeMap.removeValue(forKey: key) else { return }
+            removeFromWakeBucket(key, readyAtStep: item.readyAtStep)
+            readyPool.removeAll { $0 == key }
+            setCurrentItem(item, source: .active)
+            return
+        }
+
+        // Normal mode: step has already been advanced by next(). Pick from ready pool / unseen.
+        let hasUnseen = !unseenQueue.isEmpty
+        let hasReady = !readyPool.isEmpty
+
+        switch (hasUnseen, hasReady) {
+        case (true, true):
+            // The initial session order is shuffled once and persisted. From then
+            // on selection is deterministic so restoration produces the same next
+            // prompt as an uninterrupted run.
+            if stepCount.isMultiple(of: 2) {
+                setCurrentItem(pickReadyItem()!, source: .active)
+            } else {
+                setCurrentItem(unseenQueue.removeFirst(), source: .unseen)
+            }
+        case (true, false):
+            setCurrentItem(unseenQueue.removeFirst(), source: .unseen)
+        case (false, true):
+            setCurrentItem(pickReadyItem()!, source: .active)
+        case (false, false):
+            // A short queue can exhaust its unseen items before an incorrect answer's
+            // retry TTL expires. With no filler work available, advance directly to the
+            // next wake step instead of incorrectly declaring the session complete.
+            guard let nextWakeStep = activeMap.values.map(\.readyAtStep).min() else { return }
+            stepCount = max(stepCount, nextWakeStep)
+
+            let dueWakeSteps = wakeBuckets.keys.filter { $0 <= stepCount }.sorted()
+            for wakeStep in dueWakeSteps {
+                if let waking = wakeBuckets.removeValue(forKey: wakeStep) {
+                    readyPool.append(contentsOf: waking)
+                }
+            }
+
+            if let item = pickReadyItem() {
+                setCurrentItem(item, source: .active)
+            }
+        }
+    }
+
+    private func setCurrentItem(_ item: QueueItem, source: PromptSource) {
+        currentItem = item
+        currentItemSource = source
+        currentSubject = item.subject
+        prompt = Prompt(
+            subjectCharacters: item.subject.characters ?? item.subject.slug,
+            subjectMeaning: item.subject.primaryMeaning ?? item.subject.slug,
+            questionType: item.questionType,
+            subjectType: item.subject.object
+        )
+    }
+}
