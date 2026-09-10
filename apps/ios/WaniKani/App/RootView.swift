@@ -3,7 +3,7 @@ import WaniKaniCore
 
 @MainActor
 struct RootView: View {
-    enum Route: Hashable { case account, today }
+    enum Route: Hashable { case account, today, search }
     let account: AccountRuntime
     @ObservedObject private var authentication: AuthenticationManager
     @State private var path: [Route] = []
@@ -23,6 +23,8 @@ struct RootView: View {
                         .accessibilityIdentifier("kana-chart-answer")
                 }
                 if authentication.isAuthenticated {
+                    NavigationLink("Subject search", value: Route.search)
+                        .accessibilityIdentifier("subject-search-open")
                     NavigationLink("Today", value: Route.today)
                         .accessibilityIdentifier("today-open-button")
                 }
@@ -40,6 +42,8 @@ struct RootView: View {
                     AuthTokenView(authentication: account.authentication, coordinator: account.coordinator)
                 case .today:
                     TodayCountsView(account: account)
+                case .search:
+                    SubjectSearchView(account: account)
                 }
             }
             .sheet(isPresented: $showsKanaChart) {
