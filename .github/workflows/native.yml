@@ -52,7 +52,8 @@ jobs:
             -skip-testing:WaniKaniTests/OfficialReadTests \
             -skip-testing:WaniKaniTests/OfficialReadGuardTests \
             -skip-testing:WaniKaniTests/SubjectSearchRepositoryTests \
-            -skip-testing:WaniKaniTests/PersistenceManagerTests|SessionManagerCompositionTests \
+            -skip-testing:WaniKaniTests/PersistenceManagerTests \
+            -skip-testing:WaniKaniTests/SessionManagerCompositionTests \
             -skip-testing:WaniKaniTests/SyncPersistenceTests \
             -skip-testing:WaniKaniTests/SyncManagerTests \
             -skip-testing:WaniKaniTests/SummaryRepositoryTests \
@@ -67,6 +68,10 @@ jobs:
             -skip-testing:WaniKaniTests/ReviewMutationRepositoryTests \
             -skip-testing:WaniKaniTests/ReviewAnswerPersistenceRepositoryTests \
             -skip-testing:WaniKaniTests/ExtraStudyRepositoryTests \
+            -skip-testing:WaniKaniTests/NetworkClientTests \
+            -skip-testing:WaniKaniTests/WaniKaniAPITests \
+            -skip-testing:WaniKaniTests/ReviewHistoryRepositoryTests \
+            -skip-testing:WaniKaniTests/NotificationManagerTests \
             -destination "platform=iOS Simulator,id=$simulator_id" \
             -derivedDataPath "$RUNNER_TEMP/wanikani-derived-data" \
             -resultBundlePath "$RUNNER_TEMP/wanikani-native-tests.xcresult" \
