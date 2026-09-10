@@ -141,6 +141,7 @@ final class AccountRuntime: ObservableObject {
     /// The route identity also revokes repository work when the user leaves Lessons
     /// without changing accounts. It is not a second account generation.
     func openLessons(force: Bool = false) async {
+        guard !Task.isCancelled else { return }
         if let bootstrapTask { await bootstrapTask.value; return }
         if !force, case .ready = bootstrapState, lessonViewModel != nil { return }
         if !force, case .cached = bootstrapState { return }
@@ -157,6 +158,26 @@ final class AccountRuntime: ObservableObject {
         bootstrapTask = task
         await task.value
         if bootstrapAttempt == attempt { bootstrapTask = nil }
+    }
+
+    /// Captures retry authority in the button's synchronous actor turn. A queued
+    /// retry cannot acquire a new route or account after the original one retires.
+    @discardableResult
+    func retryLessons() -> Task<Void, Never>? {
+        guard let routeID = lessonRouteID, let attempt = bootstrapAttempt else { return nil }
+        switch bootstrapState {
+        case .failed, .cached: break
+        default: return nil
+        }
+        let revision = session.revision
+        return Task { @MainActor [weak self] in
+            guard let self else { return }
+            if let preceding = self.bootstrapTask { await preceding.value }
+            guard !Task.isCancelled, self.lessonRouteID == routeID,
+                  self.bootstrapAttempt == attempt, self.session.revision == revision else { return }
+            self.bootstrapTask = nil
+            await self.openLessons(force: true)
+        }
     }
 
     func closeLessons() {
@@ -279,10 +300,14 @@ final class AccountRuntime: ObservableObject {
         }
         let userHash = CachedAccountIdentityHasher.hash(userID)
         if let data = rawManifest as? Data,
-           let manifest = try? JSONDecoder().decode(CachedAccountManifest.self, from: data),
-           manifest.version == CachedAccountManifest.currentVersion {
-            guard manifest.userIdentityHash == userHash else { throw OwnershipError.wrongAccount }
-            if manifest.accountScope == CachedAccountIdentityHasher.hash(token) { return }
+           let manifest = try? JSONDecoder().decode(CachedAccountManifest.self, from: data) {
+            // A decoded older manifest is still evidence about retained ownership.
+            guard manifest.userIdentityHash.isEmpty || manifest.userIdentityHash == userHash else {
+                throw OwnershipError.wrongAccount
+            }
+            if manifest.version == CachedAccountManifest.currentVersion,
+               manifest.userIdentityHash == userHash,
+               manifest.accountScope == CachedAccountIdentityHasher.hash(token) { return }
         }
         let verifiedID = try await fetchUserID()
         try check()

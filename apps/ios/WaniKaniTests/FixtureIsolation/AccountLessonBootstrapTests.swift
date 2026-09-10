@@ -352,6 +352,90 @@ struct AccountLessonBootstrapTests {
         #expect(defaults.data(forKey: "synthetic.pending") == bytes)
     }
 
+    @Test(arguments: [1, CachedAccountManifest.currentVersion])
+    func conflictingDecodedManifestPreservesResidualJournalWithoutSync(version: Int) async throws {
+        let runtime = fixture(.lessonsWrongAccount)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let controller = try #require(runtime.lessonFixture)
+        let bootstrap = CountingOwnerBootstrap()
+        controller.bootstrapper = bootstrap
+        var identityReads = 0
+        controller.verifyUser = { identityReads += 1; return "fixture-lesson-user" }
+        let existing = try #require(controller.defaults.data(forKey: "cachedAccountManifest.v1"))
+        var json = try #require(JSONSerialization.jsonObject(with: existing) as? [String: Any])
+        json["version"] = version
+        let conflicting = try JSONSerialization.data(withJSONObject: json)
+        let journal = Data([0, 255, 17])
+        controller.defaults.set(conflicting, forKey: "cachedAccountManifest.v1")
+        controller.defaults.set(journal, forKey: "lessonSession.quarantine.v1")
+        let watermark = controller.defaults.object(forKey: "lastSyncDate") as? Date
+
+        await runtime.openLessons()
+
+        guard case .failed = runtime.bootstrapState else { Issue.record("Conflicting ownership was admitted"); return }
+        #expect(bootstrap.calls == 0)
+        #expect(identityReads == 0)
+        #expect(controller.defaults.data(forKey: "cachedAccountManifest.v1") == conflicting)
+        #expect(controller.defaults.data(forKey: "lessonSession.quarantine.v1") == journal)
+        #expect(controller.defaults.object(forKey: "lastSyncDate") as? Date == watermark)
+        #expect(controller.defaults.object(forKey: "WaniKani.Account.Settings.SyncAttemptKeys.v1") == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func queuedRetryCannotAcquireRouteAfterCloseOrReplacement(replace: Bool) async throws {
+        let runtime = fixture(.lessonsReady)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let bootstrap = CountingOwnerBootstrap()
+        bootstrap.failure = .noConnection
+        runtime.lessonFixture?.bootstrapper = bootstrap
+        await runtime.openLessons()
+        #expect(bootstrap.calls == 1)
+        let retry = try #require(runtime.retryLessons())
+        // No await occurs between scheduling retry and revoking its captured owner.
+        if replace { _ = runtime.authentication.login(apiKey: "fixture-replacement-token") }
+        else { runtime.closeLessons() }
+        await retry.value
+        #expect(bootstrap.calls == 1)
+        #expect(runtime.bootstrapState == .idle)
+        #expect(runtime.lessonViewModel == nil)
+    }
+
+    @Test
+    func alreadyCancelledEntryDoesNotMintBootstrapOwnership() async throws {
+        let runtime = fixture(.lessonsReady)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let bootstrap = CountingOwnerBootstrap()
+        let controller = try #require(runtime.lessonFixture)
+        controller.bootstrapper = bootstrap
+        let manifest = controller.defaults.data(forKey: "cachedAccountManifest.v1")
+        let entry = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            await runtime.openLessons()
+        }
+        await entry.value
+        #expect(bootstrap.calls == 0)
+        #expect(runtime.bootstrapState == .idle)
+        #expect(runtime.lessonViewModel == nil)
+        #expect(runtime.retryLessons() == nil)
+        #expect(controller.defaults.data(forKey: "cachedAccountManifest.v1") == manifest)
+    }
+
+    @Test
+    func retryStillWorksWhileCapturedRouteAndRevisionRemainCurrent() async throws {
+        let runtime = fixture(.lessonsReady)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let bootstrap = CountingOwnerBootstrap()
+        bootstrap.failure = .noConnection
+        runtime.lessonFixture?.bootstrapper = bootstrap
+        await runtime.openLessons()
+        bootstrap.failure = nil
+        let retry = try #require(runtime.retryLessons())
+        await retry.value
+        #expect(bootstrap.calls == 2)
+        #expect(runtime.bootstrapState == .ready)
+        #expect(runtime.lessonViewModel != nil)
+    }
+
     private func fixture(_ scenario: AccountFixtureScenario) -> AccountRuntime {
         AccountRuntime.fixture(arguments: ["WaniKani", "-UITesting", "-FixtureAccountScenario", scenario.rawValue],
             environment: ["WANIKANI_UI_TESTING": "1", "WANIKANI_NETWORK_DENY_ALL": "1", "WANIKANI_UI_TEST_RUN_ID": UUID().uuidString])
@@ -409,4 +493,14 @@ private final class OwnerFailingCleanup: SessionClearing {
 private struct OwnerValidator: APITokenValidating { func validate(apiToken: String) async throws {} }
 private struct OwnerUnusedSummary: SummaryRepositoryProtocol {
     func fetchSummary() async throws -> Summary { throw NetworkError.noConnection }
+}
+
+@MainActor
+private final class CountingOwnerBootstrap: RootAppBootstrapping {
+    var calls = 0
+    var failure: NetworkError?
+    func bootstrap(apiToken: String, progress: @escaping @MainActor (String) -> Void) async throws {
+        calls += 1
+        if let failure { throw failure }
+    }
 }

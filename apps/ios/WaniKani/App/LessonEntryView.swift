@@ -72,7 +72,7 @@ struct LessonEntryView: View {
         }
     }
 
-    private func retry() { Task { await account.openLessons(force: true) } }
+    private func retry() { account.retryLessons() }
 
     private func signOut() {
         _ = account.coordinator.signOut()
