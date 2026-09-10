@@ -447,4 +447,64 @@ public final class WaniKaniAPI {
             data: envelope.data
         )
     }
+
+    public func upsertStudyMaterial(
+        subjectID: Int,
+        meaningNote: String?,
+        readingNote: String?,
+        meaningSynonyms: [String]
+    ) async throws -> StudyMaterial {
+        let request = StudyMaterialUpsertWrapper(
+            studyMaterial: StudyMaterialUpsertRequest(
+                subjectID: subjectID,
+                meaningNote: meaningNote,
+                readingNote: readingNote,
+                meaningSynonyms: meaningSynonyms
+            )
+        )
+
+        let encoder = JSONEncoder()
+        let body = try encoder.encode(request)
+
+        var headers = buildHeaders()
+        headers["Content-Type"] = "application/json"
+
+        let createEndpoint = Endpoint(
+            path: "/study_materials",
+            method: .post,
+            headers: headers,
+            body: body
+        )
+        let envelope: ResourceEnvelope<StudyMaterialData> = try await networkClient.request(createEndpoint)
+
+        return StudyMaterial(
+            id: 0,
+            object: envelope.object,
+            url: envelope.url,
+            dataUpdatedAt: envelope.dataUpdatedAt,
+            data: envelope.data
+        )
+    }
+}
+
+private struct StudyMaterialUpsertRequest: Encodable {
+    let subjectID: Int
+    let meaningNote: String?
+    let readingNote: String?
+    let meaningSynonyms: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case subjectID = "subject_id"
+        case meaningNote = "meaning_note"
+        case readingNote = "reading_note"
+        case meaningSynonyms = "meaning_synonyms"
+    }
+}
+
+private struct StudyMaterialUpsertWrapper: Encodable {
+    let studyMaterial: StudyMaterialUpsertRequest
+
+    enum CodingKeys: String, CodingKey {
+        case studyMaterial = "study_material"
+    }
 }
