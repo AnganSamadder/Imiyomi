@@ -720,7 +720,9 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "LESSON-026",
@@ -728,7 +730,9 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "LESSON-027",
@@ -1650,7 +1654,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "PROGRESS-023",
@@ -1914,7 +1920,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-002",
@@ -1922,7 +1930,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "partial",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-003",
@@ -1930,7 +1940,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-004",
@@ -1938,7 +1950,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-005",
@@ -1946,7 +1960,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-006",
@@ -2018,7 +2034,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-015",
@@ -2050,7 +2068,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-019",
@@ -2058,7 +2078,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-020",
@@ -2066,7 +2088,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-021",
@@ -2074,7 +2098,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-022",
@@ -2082,7 +2108,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-023",
@@ -2090,7 +2118,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-024",
@@ -2098,7 +2128,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-025",
@@ -2106,7 +2138,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "COMMUNITY-001",
@@ -2783,7 +2817,9 @@
       "area": "Settings and account-adjacent functionality",
       "status": "partial",
       "nativeStatus": "partial",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "study-preferences-storage"
+      ]
     },
     {
       "id": "SETTINGS-027",

@@ -1,0 +1,461 @@
+import XCTest
+@testable import WaniKaniCore
+
+final class PreferencesManagerTests: XCTestCase {
+
+    var sut: PreferencesManager!
+    var mockUserDefaults: UserDefaults!
+    private var suiteName: String!
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "PreferencesManagerTests.\(UUID().uuidString)"
+        mockUserDefaults = UserDefaults(suiteName: suiteName)!
+        sut = PreferencesManager(userDefaults: mockUserDefaults)
+        mockUserDefaults.removePersistentDomain(forName: suiteName)
+    }
+
+    override func tearDown() {
+        mockUserDefaults.removePersistentDomain(forName: suiteName)
+        sut = nil
+        mockUserDefaults = nil
+        suiteName = nil
+        super.tearDown()
+    }
+
+    func test_darkModeEnabled_defaultValue() {
+        XCTAssertFalse(sut.darkModeEnabled)
+    }
+
+    func test_darkModeEnabled_getSet() {
+        sut.darkModeEnabled = true
+
+        XCTAssertTrue(sut.darkModeEnabled)
+    }
+
+    func test_themeModeRawValue_persistsAllThreeAppearanceModes() {
+        XCTAssertNil(sut.themeModeRawValue)
+
+        for rawValue in 0...2 {
+            sut.themeModeRawValue = rawValue
+            XCTAssertEqual(sut.themeModeRawValue, rawValue)
+        }
+    }
+
+    func test_notificationsEnabled_defaultValue() {
+        XCTAssertFalse(sut.notificationsEnabled)
+    }
+
+    func test_notificationsEnabled_getSet() {
+        sut.notificationsEnabled = true
+
+        XCTAssertTrue(sut.notificationsEnabled)
+    }
+
+    func test_lessonsBatchSize_defaultValue() {
+        XCTAssertEqual(sut.lessonsBatchSize, 5)
+    }
+
+    func test_lessonsBatchSize_getSet() {
+        sut.lessonsBatchSize = 10
+
+        XCTAssertEqual(sut.lessonsBatchSize, 10)
+    }
+
+    func test_lessonsBatchSize_returnsDefaultWhenZero() {
+        mockUserDefaults.set(0, forKey: "lessonsBatchSize")
+
+        XCTAssertEqual(sut.lessonsBatchSize, 5)
+    }
+
+    func test_officialLessonAndReviewPreferences_defaultAndPersistIndependently() {
+        XCTAssertEqual(sut.maximumDailyLessons, 15)
+        XCTAssertTrue(sut.interleaveAdvancedLessons)
+        XCTAssertTrue(sut.reviewSRSUpdateIndicator)
+        XCTAssertEqual(sut.reviewPresentationOrder, .shuffled)
+
+        sut.maximumDailyLessons = 42
+        sut.interleaveAdvancedLessons = false
+        sut.reviewSRSUpdateIndicator = false
+        sut.reviewPresentationOrder = .lowerLevelsFirst
+
+        XCTAssertEqual(sut.maximumDailyLessons, 42)
+        XCTAssertFalse(sut.interleaveAdvancedLessons)
+        XCTAssertFalse(sut.reviewSRSUpdateIndicator)
+        XCTAssertEqual(sut.reviewPresentationOrder, .lowerLevelsFirst)
+    }
+
+    func test_progressReviewComparisons_defaultAndPersistConfiguredPeriodsAndThemes() {
+        XCTAssertEqual(
+            sut.progressReviewComparisons,
+            [
+                ProgressReviewComparison(period: .today, theme: .kanji),
+                ProgressReviewComparison(period: .pastSevenDays, theme: .radical)
+            ]
+        )
+
+        let configured = [
+            ProgressReviewComparison(period: .thisMonth, theme: .vocabulary),
+            ProgressReviewComparison(period: .allTime, theme: .kanji)
+        ]
+        sut.progressReviewComparisons = configured
+
+        XCTAssertEqual(sut.progressReviewComparisons, configured)
+    }
+
+    func test_autoplayAudio_defaultValue() {
+        XCTAssertFalse(sut.autoplayAudio)
+    }
+
+    func test_autoplayAudio_getSet() {
+        sut.autoplayAudio = true
+
+        XCTAssertTrue(sut.autoplayAudio)
+    }
+
+    func test_pronunciationVoicePreference_defaultsToPreferMasculineAndPersists() {
+        XCTAssertEqual(sut.pronunciationVoicePreference, .preferMasculine)
+
+        sut.pronunciationVoicePreference = .feminineOnly
+
+        XCTAssertEqual(sut.pronunciationVoicePreference, .feminineOnly)
+    }
+
+    func test_lessonAudioAutoplay_migratesLegacyAutoplayPreference() {
+        mockUserDefaults.set(true, forKey: "autoplayAudio")
+
+        XCTAssertTrue(sut.lessonAudioAutoplay)
+
+        sut.lessonAudioAutoplay = false
+
+        XCTAssertFalse(sut.lessonAudioAutoplay)
+    }
+
+    func test_reviewAndExtraStudyAudioAutoplay_persistIndependently() {
+        XCTAssertFalse(sut.reviewAudioAutoplay)
+        XCTAssertFalse(sut.extraStudyAudioAutoplay)
+
+        sut.reviewAudioAutoplay = true
+
+        XCTAssertTrue(sut.reviewAudioAutoplay)
+        XCTAssertFalse(sut.extraStudyAudioAutoplay)
+
+        sut.extraStudyAudioAutoplay = true
+
+        XCTAssertTrue(sut.reviewAudioAutoplay)
+        XCTAssertTrue(sut.extraStudyAudioAutoplay)
+    }
+
+    func test_lastSyncDate_defaultValue() {
+        XCTAssertNil(sut.lastSyncDate)
+    }
+
+    func test_lastSyncDate_getSet() {
+        let now = Date()
+
+        sut.lastSyncDate = now
+
+        XCTAssertEqual(sut.lastSyncDate!.timeIntervalSince1970, now.timeIntervalSince1970, accuracy: 0.01)
+    }
+
+    func test_loadStudySettingsSnapshot_whenAtomicPayloadIsMissing_readsLegacyPreferences() throws {
+        sut.pronunciationVoicePreference = .feminineOnly
+        sut.lessonAudioAutoplay = true
+        sut.reviewAudioAutoplay = true
+        sut.extraStudyAudioAutoplay = false
+        sut.lessonsBatchSize = 8
+        sut.maximumDailyLessons = 24
+        sut.interleaveAdvancedLessons = false
+        sut.reviewSRSUpdateIndicator = false
+        sut.reviewPresentationOrder = .lowerLevelsFirst
+        sut.notificationsEnabled = true
+        sut.undoButtonEnabled = false
+        let syncDate = Date(timeIntervalSince1970: 1_767_225_600)
+        sut.lastSyncDate = syncDate
+
+        let snapshot = try sut.loadStudySettingsSnapshot()
+
+        XCTAssertEqual(snapshot.pronunciationVoicePreference, .feminineOnly)
+        XCTAssertTrue(snapshot.lessonAudioAutoplay)
+        XCTAssertTrue(snapshot.reviewAudioAutoplay)
+        XCTAssertFalse(snapshot.extraStudyAudioAutoplay)
+        XCTAssertEqual(snapshot.lessonBatchSize, 8)
+        XCTAssertEqual(snapshot.maximumDailyLessons, 24)
+        XCTAssertFalse(snapshot.interleaveAdvancedLessons)
+        XCTAssertFalse(snapshot.reviewSRSUpdateIndicator)
+        XCTAssertEqual(snapshot.reviewPresentationOrder, .lowerLevelsFirst)
+        XCTAssertTrue(snapshot.notificationsEnabled)
+        XCTAssertFalse(snapshot.undoButtonEnabled)
+        XCTAssertEqual(snapshot.lastSyncDate, syncDate)
+    }
+
+    func test_saveStudySettingsSnapshot_whenAtomicReplacementFails_preservesDurableSnapshot() throws {
+        let dataStore = FaultInjectingStudySettingsSnapshotDataStore()
+        sut = PreferencesManager(
+            userDefaults: mockUserDefaults,
+            studySettingsDataStore: dataStore
+        )
+        let durable = makeStudySettings(lessonBatchSize: 5, reviewAudioAutoplay: false)
+        try sut.saveStudySettingsSnapshot(durable)
+        let durableData = dataStore.data
+        dataStore.shouldFailReplacement = true
+
+        XCTAssertThrowsError(
+            try sut.saveStudySettingsSnapshot(
+                makeStudySettings(lessonBatchSize: 9, reviewAudioAutoplay: true)
+            )
+        )
+
+        XCTAssertEqual(dataStore.data, durableData)
+        XCTAssertEqual(try sut.loadStudySettingsSnapshot(), durable)
+    }
+
+    func test_loadStudySettingsSnapshot_afterAtomicSave_usesSnapshotButKeepsSessionSyncDateIndependent() throws {
+        let dataStore = FaultInjectingStudySettingsSnapshotDataStore()
+        sut = PreferencesManager(
+            userDefaults: mockUserDefaults,
+            studySettingsDataStore: dataStore
+        )
+        let saved = makeStudySettings(
+            lessonBatchSize: 7,
+            reviewAudioAutoplay: true,
+            lastSyncDate: Date(timeIntervalSince1970: 100)
+        )
+        try sut.saveStudySettingsSnapshot(saved)
+        let currentSyncDate = Date(timeIntervalSince1970: 200)
+        sut.lastSyncDate = currentSyncDate
+
+        let loaded = try sut.loadStudySettingsSnapshot()
+
+        XCTAssertEqual(loaded.lessonBatchSize, 7)
+        XCTAssertTrue(loaded.reviewAudioAutoplay)
+        XCTAssertEqual(loaded.lastSyncDate, currentSyncDate)
+    }
+
+    func test_atomicFileStore_roundTripsTheAuthoritativeSnapshot() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PreferencesManagerTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = AtomicFileStudySettingsSnapshotDataStore(
+            fileURL: directory.appendingPathComponent("study-settings.json")
+        )
+        sut = PreferencesManager(
+            userDefaults: mockUserDefaults,
+            studySettingsDataStore: store
+        )
+        let expected = makeStudySettings(lessonBatchSize: 8, reviewAudioAutoplay: true)
+
+        try sut.saveStudySettingsSnapshot(expected)
+
+        XCTAssertEqual(try sut.loadStudySettingsSnapshot(), expected)
+    }
+
+    func test_atomicFileStore_whenVerificationFails_restoresThePreviousSnapshot() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PreferencesManagerTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let writer = CorruptingAtomicStudySettingsFileWriter()
+        let store = AtomicFileStudySettingsSnapshotDataStore(
+            fileURL: directory.appendingPathComponent("study-settings.json"),
+            writer: writer
+        )
+        sut = PreferencesManager(
+            userDefaults: mockUserDefaults,
+            studySettingsDataStore: store
+        )
+        let durable = makeStudySettings(lessonBatchSize: 5, reviewAudioAutoplay: false)
+        try sut.saveStudySettingsSnapshot(durable)
+        writer.corruptNextWrite = true
+
+        XCTAssertThrowsError(
+            try sut.saveStudySettingsSnapshot(
+                makeStudySettings(lessonBatchSize: 9, reviewAudioAutoplay: true)
+            )
+        )
+
+        XCTAssertEqual(try sut.loadStudySettingsSnapshot(), durable)
+    }
+
+    func test_atomicFileStores_forTheSameURL_neverOverlapReplacementTransactions() {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PreferencesManagerTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("study-settings.json")
+        let writer = OverlapDetectingAtomicStudySettingsFileWriter()
+        let first = AtomicFileStudySettingsSnapshotDataStore(fileURL: fileURL, writer: writer)
+        let second = AtomicFileStudySettingsSnapshotDataStore(fileURL: fileURL, writer: writer)
+        let group = DispatchGroup()
+
+        for (store, value) in [(first, "first"), (second, "second")] {
+            group.enter()
+            DispatchQueue.global().async {
+                defer { group.leave() }
+                try? store.replace(with: Data(value.utf8))
+            }
+        }
+
+        XCTAssertEqual(group.wait(timeout: .now() + 3), .success)
+        XCTAssertEqual(writer.maximumConcurrentWrites, 1)
+    }
+
+    func test_updateStudyNotificationsEnabled_usesOneAtomicDataStoreMutation() throws {
+        let dataStore = MutationRecordingStudySettingsSnapshotDataStore()
+        sut = PreferencesManager(
+            userDefaults: mockUserDefaults,
+            studySettingsDataStore: dataStore
+        )
+        try sut.saveStudySettingsSnapshot(
+            makeStudySettings(lessonBatchSize: 8, reviewAudioAutoplay: true)
+        )
+        dataStore.replaceCallCount = 0
+
+        try sut.updateStudyNotificationsEnabled(true)
+
+        XCTAssertEqual(dataStore.mutateCallCount, 1)
+        XCTAssertEqual(dataStore.replaceCallCount, 0)
+        let loaded = try sut.loadStudySettingsSnapshot()
+        XCTAssertTrue(loaded.notificationsEnabled)
+        XCTAssertEqual(loaded.lessonBatchSize, 8)
+        XCTAssertTrue(loaded.reviewAudioAutoplay)
+    }
+
+    func test_reset_clearsAllPreferences() {
+        sut.darkModeEnabled = true
+        sut.themeModeRawValue = 1
+        sut.notificationsEnabled = true
+        sut.lessonsBatchSize = 10
+        sut.pronunciationVoicePreference = .feminineOnly
+        sut.lessonAudioAutoplay = true
+        sut.reviewAudioAutoplay = true
+        sut.extraStudyAudioAutoplay = true
+        sut.maximumDailyLessons = 42
+        sut.interleaveAdvancedLessons = false
+        sut.reviewSRSUpdateIndicator = false
+        sut.reviewPresentationOrder = .lowerSRSStagesFirst
+        sut.progressReviewComparisons = [
+            ProgressReviewComparison(period: .allTime, theme: .vocabulary)
+        ]
+        sut.lastSyncDate = Date()
+
+        sut.reset()
+
+        XCTAssertFalse(sut.darkModeEnabled)
+        XCTAssertNil(sut.themeModeRawValue)
+        XCTAssertFalse(sut.notificationsEnabled)
+        XCTAssertEqual(sut.lessonsBatchSize, 5)
+        XCTAssertEqual(sut.pronunciationVoicePreference, .preferMasculine)
+        XCTAssertFalse(sut.lessonAudioAutoplay)
+        XCTAssertFalse(sut.reviewAudioAutoplay)
+        XCTAssertFalse(sut.extraStudyAudioAutoplay)
+        XCTAssertEqual(sut.maximumDailyLessons, 15)
+        XCTAssertTrue(sut.interleaveAdvancedLessons)
+        XCTAssertTrue(sut.reviewSRSUpdateIndicator)
+        XCTAssertEqual(sut.reviewPresentationOrder, .shuffled)
+        XCTAssertEqual(
+            sut.progressReviewComparisons,
+            [
+                ProgressReviewComparison(period: .today, theme: .kanji),
+                ProgressReviewComparison(period: .pastSevenDays, theme: .radical)
+            ]
+        )
+        XCTAssertNil(sut.lastSyncDate)
+    }
+
+    private func makeStudySettings(
+        lessonBatchSize: Int,
+        reviewAudioAutoplay: Bool,
+        lastSyncDate: Date? = nil
+    ) -> StudySettingsSnapshot {
+        StudySettingsSnapshot(
+            pronunciationVoicePreference: .preferMasculine,
+            lessonAudioAutoplay: true,
+            reviewAudioAutoplay: reviewAudioAutoplay,
+            extraStudyAudioAutoplay: false,
+            lessonBatchSize: lessonBatchSize,
+            maximumDailyLessons: 15,
+            interleaveAdvancedLessons: true,
+            reviewSRSUpdateIndicator: true,
+            reviewPresentationOrder: .shuffled,
+            notificationsEnabled: false,
+            undoButtonEnabled: true,
+            lastSyncDate: lastSyncDate
+        )
+    }
+}
+
+private final class FaultInjectingStudySettingsSnapshotDataStore:
+    StudySettingsSnapshotDataStoring {
+    var data: Data?
+    var shouldFailReplacement = false
+
+    func load() throws -> Data? {
+        data
+    }
+
+    func replace(with data: Data) throws {
+        if shouldFailReplacement {
+            throw TestStudySettingsStoreError.replacementFailed
+        }
+        self.data = data
+    }
+
+    func remove() throws {
+        data = nil
+    }
+}
+
+private final class CorruptingAtomicStudySettingsFileWriter: AtomicStudySettingsFileWriting {
+    var corruptNextWrite = false
+
+    func writeAtomically(_ data: Data, to url: URL) throws {
+        let output = corruptNextWrite ? Data("corrupt".utf8) : data
+        corruptNextWrite = false
+        try output.write(to: url, options: .atomic)
+    }
+}
+
+private final class OverlapDetectingAtomicStudySettingsFileWriter:
+    AtomicStudySettingsFileWriting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var activeWrites = 0
+    private var observedMaximum = 0
+
+    var maximumConcurrentWrites: Int {
+        lock.withLock { observedMaximum }
+    }
+
+    func writeAtomically(_ data: Data, to url: URL) throws {
+        lock.withLock {
+            activeWrites += 1
+            observedMaximum = max(observedMaximum, activeWrites)
+        }
+        Thread.sleep(forTimeInterval: 0.1)
+        defer { lock.withLock { activeWrites -= 1 } }
+        try data.write(to: url, options: .atomic)
+    }
+}
+
+private final class MutationRecordingStudySettingsSnapshotDataStore:
+    StudySettingsSnapshotDataStoring {
+    var data: Data?
+    var replaceCallCount = 0
+    var mutateCallCount = 0
+
+    func load() throws -> Data? { data }
+
+    func replace(with data: Data) throws {
+        replaceCallCount += 1
+        self.data = data
+    }
+
+    func mutate(_ transform: (Data?) throws -> Data?) throws {
+        mutateCallCount += 1
+        data = try transform(data)
+    }
+
+    func remove() throws { data = nil }
+}
+
+private enum TestStudySettingsStoreError: Error {
+    case replacementFailed
+}
