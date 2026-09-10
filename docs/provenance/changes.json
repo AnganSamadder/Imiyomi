@@ -851,9 +851,24 @@
       ],
       "pullRequest": 25,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
-      "squashCommit": null,
+      "squashCommit": "fa27f107e747e84ccb05fc601d0bd96793334043",
       "requirements": [],
       "scope": "Complete original bootstrap/cache values, evaluator, manifest stores, identity projection, bootstrap status, settings sync-attempt record/store/failure and Community attempt value. Preserves 474 source lines in three files plus 11 import/separator lines; no active bootstrapper, account owner, cleanup, route, recorder or persisted-store construction changes. Twelve new Swift Testing functions project 30 cases; actual arm64 native compilation passed in 128.844 seconds at c948b6d9, and no case execution is claimed. Original mixed root scenarios remain deferred. Requirement verdicts and PR24 contributions remain unchanged."
+    },
+    {
+      "id": "original-review-effect-lifecycle",
+      "sourceCommits": [
+        "1ca03801c9cba6a9cccc08dfc8013ad9fc2683ee",
+        "9a729f83568788ca54b6821c6ed6f43bd7cc87c3",
+        "876810f80f16ed9c9695bc87d305fe2d4a920655",
+        "3188745c854345e910e7d4cc78d672a494ce931c",
+        "5b7791bc0f29bc0abdd786cc65dca06a2855a4df"
+      ],
+      "pullRequest": 26,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Complete original Review effect leases, generation, close-and-drain lifecycle, opaque process-local proof and pending POST identity readback. All 145 production lines and four original tests in 90 lines are unchanged, including 21 assertions. The exact retained September 3 native selection passed all four cases; this is original evidence, not current execution. Actual arm64 native union compilation passed in 169.933 seconds at 2508d840; source/configuration remain identical after transplant onto accepted PR25. Caller-owned leases must release; a leaked lease can block drain indefinitely and cancelled waiters remain retained. No active Review owner, submission, route, account transition or product verdict is claimed."
     }
   ]
 }
