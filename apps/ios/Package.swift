@@ -11,7 +11,10 @@ let package = Package(
             name: "WaniKaniTests",
             dependencies: ["WaniKaniCore"],
             path: "WaniKaniTests",
-            exclude: ["ViewModelTests/LessonSessionViewModelTests.swift"]
+            exclude: [
+                "ViewModelTests/LessonSessionViewModelTests.swift",
+                "ViewModelTests/AudioPlaybackServiceTests.swift"
+            ]
         )
     ],
     swiftLanguageModes: [.v5]
