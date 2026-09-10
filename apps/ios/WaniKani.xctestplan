@@ -1,0 +1,80 @@
+{
+  "configurations": [
+    {
+      "id": "DF6E02C7-5274-45E6-AE32-D24134181A64",
+      "name": "Hermetic",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "commandLineArgumentEntries": [
+      {
+        "argument": "-UITesting",
+        "enabled": true
+      },
+      {
+        "argument": "-FixtureAccountScenario",
+        "enabled": true
+      },
+      {
+        "argument": "signedOut",
+        "enabled": true
+      }
+    ],
+    "environmentVariableEntries": [
+      {
+        "key": "WANIKANI_UI_TESTING",
+        "value": "1",
+        "enabled": true
+      },
+      {
+        "key": "WANIKANI_NETWORK_DENY_ALL",
+        "value": "1",
+        "enabled": true
+      },
+      {
+        "key": "WANIKANI_UI_TEST_RUN_ID",
+        "value": "$(WANIKANI_UI_TEST_RUN_ID)",
+        "enabled": true
+      }
+    ],
+    "targetForVariableExpansion": {
+      "containerPath": "container:WaniKani.xcodeproj",
+      "identifier": "A5535FF14D63EE871C207965",
+      "name": "WaniKani"
+    }
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:WaniKani.xcodeproj",
+        "identifier": "9B8B1CA1E244D38CFC81EA0C",
+        "name": "WaniKaniTests"
+      },
+      "skippedTests": [
+        "TokenVerificationTests",
+        "SubjectReadTests",
+        "SubjectReadTransportTests",
+        "OfficialUsageLoaderTests",
+        "SubjectSearchRepositoryTests",
+        "SummaryReadTests",
+        "OfficialReadTests",
+        "OfficialReadGuardTests",
+        "PersistenceManagerTests",
+        "SummaryRepositoryTests",
+        "SubjectBrowserRepositoryTests",
+        "LessonSessionRepositoryTests",
+        "AuthenticationManagerTests",
+        "KeychainWrapperTests"
+      ]
+    },
+    {
+      "target": {
+        "containerPath": "container:WaniKani.xcodeproj",
+        "identifier": "EF4E54D87D45D7DF39FAC4E5",
+        "name": "WaniKaniUITests"
+      }
+    }
+  ],
+  "version": 1
+}

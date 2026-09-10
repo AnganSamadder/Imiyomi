@@ -31,6 +31,7 @@ targets:
         INFOPLIST_FILE: WaniKani/App/Info.plist
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
+        WANIKANI_UI_TEST_RUN_ID: native-unit-tests
 
   WaniKaniCore:
     type: framework
@@ -49,6 +50,7 @@ targets:
     sources: [WaniKaniTests]
     dependencies:
       - target: WaniKaniCore
+      - target: WaniKani
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.tests
@@ -73,6 +75,9 @@ schemes:
         WaniKani: all
     test:
       config: Debug
+      testPlans:
+        - path: WaniKani.xctestplan
+          defaultPlan: true
       environmentVariables:
         WANIKANI_NETWORK_DENY_ALL: "1"
       targets:
