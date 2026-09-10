@@ -124,6 +124,25 @@
       "requirements": [],
       "scope": "Typed subject payload decoding and paginated catalog or ID-filtered reads with preserved page callbacks. Current corrections reject malformed/repeated pages and cancelled results. Catalog/detail UI, persistence and study behavior are separate work.",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive"
+    },
+    {
+      "id": "subject-snapshot-values",
+      "sourceCommits": [
+        "c402f930be4792dae9ae675928ba0f555a17b4cd",
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "8dd9cf0fb2243e2daf5a215a09ef531795847bb2",
+        "3ed677552c0b366b4f623f911222fd59f15d4972",
+        "54a5a41d9affba348e7a53a32086233bb2527ba6",
+        "d1ba8434f920ea360f923d959c14c5bc579a09a4",
+        "b105ea35642301aa85d107762f232b8e0c9a736b",
+        "0aca4504b0411ae27119780eda2b66ead9f24618",
+        "65644b7b81bc11b686bda0939c183445f419da4d"
+      ],
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Complete subject, meaning, reading, catalog-state and assignment snapshot value contracts with preserved Codable shape and accepted-answer filtering. Reuses typed subject models. Persistence, catalog UI and study sessions remain separate work.",
+      "pullRequest": 1,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
     }
   ]
 }
