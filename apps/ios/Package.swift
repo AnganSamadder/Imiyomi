@@ -19,7 +19,9 @@ let package = Package(
                 "LogicTests/RomajiTextFieldCompositionTests.swift",
                 "FixtureIsolation/CachedAccountStateTests.swift",
                 "ViewModelTests/ReviewSessionEffectLifecycleTests.swift",
-                "ViewModelTests/ForecastPresentationTests.swift"
+                "ViewModelTests/ForecastPresentationTests.swift",
+                "ViewModelTests/ReviewSessionViewModelTests.swift",
+                "ViewModelTests/ReviewSessionQueueTests.swift"
             ]
         )
     ],
