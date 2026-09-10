@@ -823,9 +823,20 @@
       ],
       "pullRequest": 23,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
-      "squashCommit": null,
+      "squashCommit": "43cb3c369cd26ab29728f5f1c8b58c0b3f1eb5b5",
       "requirements": [],
       "scope": "September 10, 2026 correction to the accepted original SubjectRepository: required captured account ownership and cancellation checks at reads, returns, fallback and checked hydration writes. Ordinary network failures may fall back only for current stale-single detail; cancellation, invalid pagination/endpoints, policy denial and required persistence failures escape. Reuses PR 22 checked persistence and preserves source ordering, serial 100-ID chunks, detail rules and protocol signatures. Actual-base compilation passed in 44.28 seconds; all 16 focused and 56 neighboring cases passed under OS network denial at c17f46b1; three preserved red cases first produced 36 expected assertions. Actual arm64 app/Core/unit/UI-test compilation passed in 144.953 seconds; independent review approved the transplanted diff and regression results. No active Lesson route, runtime cleanup composition or product verdict change."
+    },
+    {
+      "id": "assignment-five-day-workload",
+      "sourceCommits": [
+        "57ccd853ec6d20c6b26abfe043e8d82aeedf5f92"
+      ],
+      "pullRequest": 24,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Original DailyReviewForecast and AssignmentReviewForecast calculate due and five-calendar-day incoming/cumulative workload, including Apprentice stages 1–4, from caller-supplied assignment snapshots. Both declarations and the one original seven-assertion test are unchanged; only its test class name is separated from the three accepted Summary tests. Actual PR23-base compilation passed in 65.39 seconds at 09857234, and the one original case passed with networking denied. No hourly detail, Forecast UI, configuration, active account store, cache freshness or product verdict is claimed."
     }
   ]
 }
