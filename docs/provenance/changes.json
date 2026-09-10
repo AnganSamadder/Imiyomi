@@ -646,7 +646,7 @@
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
       "squashCommit": null,
       "requirements": [],
-      "scope": "Complete original 2,796-line Lesson engine, moved 65-line related-subject presentation pair, original seven-line EmptyUsagePatternRepository and ten-line required StudyMaterialRepositoryProtocol; selected 117 unchanged engine/value tests and three exact mock declarations. No LessonSessionView, app factory/route, playback service or concrete StudyMaterialRepository is added; 29 complete original UI-policy tests remain deferred."
+      "scope": "Complete original 2,796-line Lesson engine, moved 65-line related-subject presentation pair, original seven-line EmptyUsagePatternRepository and ten-line required StudyMaterialRepositoryProtocol; selected 117 unchanged engine/value tests and three exact mock declarations. No LessonSessionView, app factory/route, playback service or concrete StudyMaterialRepository is added; 29 complete original UI-policy tests remain deferred. Actual arm64 iOS Simulator app/test build-for-testing passed at 5abb25dc; generated fixture-host arguments, denial, unique run ID and guarded skips verified. Scoped unchanged original native recovery evidence is retained; no new 117-case execution or active Lesson route is claimed."
     }
   ]
 }
