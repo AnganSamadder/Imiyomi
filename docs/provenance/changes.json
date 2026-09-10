@@ -355,7 +355,7 @@
         "bf9ff846de742815ac13dfc22cce602bf63c9582"
       ],
       "pullRequest": 3,
-      "squashCommit": null,
+      "squashCommit": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
       "requirements": [
         "AUTH-011",
         "TODAY-001",
