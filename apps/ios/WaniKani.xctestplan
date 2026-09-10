@@ -78,7 +78,8 @@
         "ReviewSubmissionAPITests",
         "ReviewSessionRepositoryTests",
         "ReviewMutationRepositoryTests",
-        "ReviewAnswerPersistenceRepositoryTests"
+        "ReviewAnswerPersistenceRepositoryTests",
+        "ExtraStudyRepositoryTests"
       ]
     },
     {
