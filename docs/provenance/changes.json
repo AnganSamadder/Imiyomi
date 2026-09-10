@@ -517,10 +517,51 @@
         "386c566a278e4ca91246c6941a89de55f5b482e6"
       ],
       "pullRequest": 16,
-      "squashCommit": null,
+      "squashCommit": "48a345e62d147be80b9b70788dda868de329421e",
       "requirements": [],
       "scope": "Adds original cached assignment and subject reads, batched subject hydration, and persistent subject catalog/search with assignment-state enrichment, official-family ordering and full-count/first-500 results. Reuses accepted Summary and Search contracts. Preserves 13 original repository cases; the current publication adds a known-before-missing lesson-position correction and one regression. Fourteen focused cases passed under probed OS network denial. No active app factory changes; source ancestry and these focused tests do not establish synchronization, account-storage composition, native navigation or new requirement acceptance. Canonical verdicts remain unchanged.",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+    },
+    {
+      "id": "lesson-assignment-start-and-reconciliation",
+      "sourceCommits": [
+        "52d9630ec3c6bdd8fe0e16e8feb932f097673d0c",
+        "e7a04a26b81c9084592a29e089c945478c0c774e",
+        "56a12278ea24657ad5913b28180182c467178630",
+        "ffa701b5f1497fa76c766a2ba49ec5e5bd44d5fb",
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "1a5ddaf29c63e09a640b5f89f0138c615334f0f1",
+        "c14fb4334819a43cfb3085d03f085ded7ee18101",
+        "922e992599730406133205ea0310291b19c09db3",
+        "4272a107aa80d73c71dcd52e9962fb8e51d90bd3",
+        "8ac8b6eb707c6a61afcaf464484c6b6a509ee687",
+        "823adbc93ced9ad61525c69e7c1616c4c2f9dffb",
+        "fb6d4a49d40e80e1d3dc838bffd533249f93d2c1",
+        "d5749e05f28db6ada68534542d445454c65edde0",
+        "39e021b885f6b1b50bc401400286641f5f724e84",
+        "8280e197da414faf7f5ddb214cbd29a474c4d741",
+        "c49f595d5aad5b17e4927eaafbb2f598ea58ec8b",
+        "5d33a610db1f431827100d20f5152e77957d91af",
+        "095da7014e187435f939a29628ab83b9e53f85d1",
+        "672ec797fb40c46335043d34651767e6bebcc3f6",
+        "d873dad01741c2b3f810e784e9e8204313a610c5",
+        "fe90860556156df5f2026e202db5506126035c48",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c",
+        "9ab47625abbc498218e94013663f04cc551ba010",
+        "fcc8de8f3d9bb6e9a2e522af43e2d9153ee097d9",
+        "69335bb885d28ff2a73c36a34ecb6d0e62a4e1c6",
+        "40338d1de178fcc6e2f5623cd0398a2df974b6a4",
+        "466eee24eb8ac8ef707f09224ec2a1a783916999",
+        "d714d1ae2e5f86e8248d8fadfc0918c3f22a3cb3",
+        "2566cfa0a604dec9a733958cc64b20d769da5fe1",
+        "dcff98e363e49b88c5f73f067801f15159e0415e",
+        "ebb419be0a8eb774f097a04f0423e8557033d2af"
+      ],
+      "pullRequest": 17,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Original callable Lesson assignment-start coordinator, session repository, reconciliation/protocol contracts and PUT method, with original SessionManager implementation and thirty complete original repository tests. No app factory, route, Lesson UI, durable completion owner or automatic retry loop is wired. Existing accepted models, GET guards, preferences and repositories are reused without duplicate credit."
     }
   ]
 }
