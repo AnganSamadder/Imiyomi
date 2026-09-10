@@ -402,4 +402,49 @@ public final class WaniKaniAPI {
 
         return allMaterials
     }
+
+    public func startAssignment(id: Int, startedAt: Date? = nil) async throws -> Assignment {
+        struct AssignmentStartRequest: Encodable {
+            let assignment: AssignmentStartData
+        }
+
+        struct AssignmentStartData: Encodable {
+            let startedAt: String?
+
+            enum CodingKeys: String, CodingKey {
+                case startedAt = "started_at"
+            }
+        }
+
+        let iso8601Formatter = ISO8601DateFormatter()
+        let startedAtString = startedAt.map { iso8601Formatter.string(from: $0) }
+
+        let request = AssignmentStartRequest(
+            assignment: AssignmentStartData(startedAt: startedAtString)
+        )
+
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        let body = try encoder.encode(request)
+
+        var headers = buildHeaders()
+        headers["Content-Type"] = "application/json"
+
+        let endpoint = Endpoint(
+            path: "/assignments/\(id)/start",
+            method: .put,
+            headers: headers,
+            body: body
+        )
+
+        let envelope: ResourceEnvelope<AssignmentData> = try await networkClient.request(endpoint)
+
+        return Assignment(
+            id: id,
+            object: "assignment",
+            url: "",
+            dataUpdatedAt: nil,
+            data: envelope.data
+        )
+    }
 }
