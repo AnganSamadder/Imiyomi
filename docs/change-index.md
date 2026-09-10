@@ -48,10 +48,12 @@ This index follows focused publication PRs. Original implementation, integration
 
 The typed subject contract is independently buildable after token transport, and was accepted before the connected Account and Today routes. Its January-to-August source dates describe development, not this publication order.
 
-The chart can run before connected account flows because its only dependencies are SwiftUI and the converter. This publication order differs from original development, where basic Reviews preceded the chart. It does not claim that Review sessions are delivered. The first chart publication includes the existing pending-n, label-contrast and disabled-Backspace corrections; those bugs are not restored to create extra fix PRs.
+The chart can run before connected account flows because its only dependencies are SwiftUI and the converter. This publication order differs from original development, where basic Reviews preceded the chart. This chronology does not establish current Review runtime acceptance. The first chart publication includes the existing pending-n, label-contrast and disabled-Backspace corrections; those bugs are not restored to create extra fix PRs.
 
 [changes.json](provenance/changes.json) maps the specific source commits, requirement contributions, PRs and accepted squash commits. REVIEW-035/044/045 retain their original inventory verdicts even though the later source includes chart additions.
 
 PR 7 contributes to TODAY-001, TODAY-003, TODAY-005, TODAY-006, TODAY-007 and the empty-data behavior underlying TODAY-013. Those requirement verdicts remain unchanged. The historical implementation also had UI verification; that result does not certify a newly extracted UI.
 
-The fixed intake is `63aeb0432b56f3cdef9d7bb3591e39c833785724`. [PR 4](https://github.com/AnganSamadder/wanikani-mobile-archive/pull/4) remains preserved during reconciliation. Its remaining source is being decomposed into behavior-sized changes, and its original blanket requirement links are historical intake records rather than final publication ownership. The [archive mappings](provenance/commits.json) preserve the complete original history.
+The fixed intake is `63aeb0432b56f3cdef9d7bb3591e39c833785724`. The original giant [archive PR 4](https://github.com/AnganSamadder/wanikani-mobile-archive/pull/4) is closed without merging; its exact source ref remains preserved. Its blanket requirement links are historical intake records, not final publication ownership. The [archive mappings](provenance/commits.json) retain the original history.
+
+The later [source catch-up record](source-catchup.md) links the remaining coherent source packages, their actual squash commits and the final disposition. Those packages preserve original implementations with documented deduplication and accepted safety overlays. They were published under the owner's rapid policy: no new build, test or runtime pass is claimed, and no product verdict is promoted.
