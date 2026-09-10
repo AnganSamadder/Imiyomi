@@ -86,7 +86,7 @@ final class SyncManagerTests: XCTestCase {
         )
         let queue = try await repository.fetchAvailableLessonQueue()
         XCTAssertEqual(Set(queue.map(\.assignmentID)), [1, 3])
-        XCTAssertEqual(Set(queue.map(\.subjectID)), [2, 3])
+        XCTAssertEqual(Set(queue.map(\.subject.id)), [2, 3])
         let paths = await client.paths()
         XCTAssertEqual(paths, ["/user", "/subjects", "/subjects", "/assignments"])
         XCTAssertEqual(environment.faults.saveCount, 4)
