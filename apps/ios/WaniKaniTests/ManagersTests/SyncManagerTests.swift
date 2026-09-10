@@ -15,7 +15,8 @@ final class SyncManagerTests: XCTestCase {
         let sync = SyncManager(
             api: WaniKaniAPI(networkClient: client, apiToken: "synthetic-token"),
             persistence: persistence,
-            preferences: PreferencesManager(userDefaults: defaults)
+            preferences: PreferencesManager(userDefaults: defaults),
+            isCurrentAccount: { true }
         )
         let task = Task { try await sync.syncUser() }
         await client.waitUntilRequested()
@@ -49,7 +50,8 @@ final class SyncManagerTests: XCTestCase {
         let sync = SyncManager(
             api: WaniKaniAPI(networkClient: client, apiToken: "synthetic-token"),
             persistence: persistence,
-            preferences: PreferencesManager(userDefaults: defaults)
+            preferences: PreferencesManager(userDefaults: defaults),
+            isCurrentAccount: { true }
         )
 
         try await sync.syncSubjects()
@@ -59,6 +61,322 @@ final class SyncManagerTests: XCTestCase {
         XCTAssertEqual(try fresh.fetchCount(FetchDescriptor<PersistentMeaning>()), 0)
         XCTAssertFalse(persistence.context.hasChanges, "Empty replacement must commit its deletion")
     }
+
+    func test_fullSyncPopulatesRealLessonQueueAndCommitsWatermarkLast() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let client = ControlledSyncClient(responses: fullSyncResponses())
+        let api = WaniKaniAPI(networkClient: client, apiToken: "synthetic-token")
+        let sync = environment.makeSync(api: api)
+        var progress: [String] = []
+
+        try await sync.syncEverything { progress.append(syncProgressName($0)) }
+
+        XCTAssertNotNil(environment.preferences.lastSyncDate)
+        XCTAssertEqual(progress, [
+            "starting", "user", "subjects:0", "subjects:0", "subjects:1", "subjects:2",
+            "assignments:0", "assignments:0", "assignments:6", "completed"
+        ])
+        let repository = LessonSessionRepository(
+            persistenceManager: environment.persistence,
+            subjectRepository: SubjectRepository(persistenceManager: environment.persistence, api: api),
+            api: api, preferencesManager: environment.preferences,
+            assignmentStartCoordinator: LessonAssignmentStartCoordinator(),
+            assignmentStartAccountScope: "synthetic-account"
+        )
+        let queue = try await repository.fetchAvailableLessonQueue()
+        XCTAssertEqual(Set(queue.map(\.assignmentID)), [1, 3])
+        XCTAssertEqual(Set(queue.map(\.subjectID)), [2, 3])
+        let paths = await client.paths()
+        XCTAssertEqual(paths, ["/user", "/subjects", "/subjects", "/assignments"])
+        XCTAssertEqual(environment.faults.saveCount, 4)
+    }
+
+    func test_lateResponsesAcrossEachPhaseCannotOverwriteReplacementAccount() async throws {
+        for heldIndex in [0, 2, 3] {
+            let environment = try SyncTestEnvironment()
+            defer { environment.clean() }
+            let client = ControlledSyncClient(responses: fullSyncResponses(), holdAt: heldIndex)
+            let sync = environment.makeSync(client: client)
+            var progress: [String] = []
+            let task = Task { try await sync.syncEverything { progress.append(syncProgressName($0)) } }
+            await client.waitUntilHeld()
+            let releasedGate = await client.takeRelease()
+            let continuation = try XCTUnwrap(releasedGate)
+
+            // Resume transport while this MainActor turn still owns cleanup. Any
+            // queued write must check the captured revision after the handoff.
+            continuation.resume()
+            environment.account.revision += 1
+            try environment.persistence.clearAccountData()
+            try environment.persistence.saveUserOrThrow(.mock(id: "replacement"))
+            try environment.persistence.saveSubjectsOrThrow([syncTestSubject(id: 90, meaning: "Replacement")])
+            try environment.persistence.saveAssignmentsOrThrow([syncTestAssignment(id: 91, subjectID: 90)])
+            let replacementDate = Date(timeIntervalSince1970: 1_800_000_000)
+            environment.preferences.lastSyncDate = replacementDate
+            let progressAtClear = progress
+
+            do {
+                try await task.value
+                XCTFail("Old generation must fail at phase \(heldIndex)")
+            } catch {
+                XCTAssertEqual(error as? SyncManagerError, .accountChanged)
+            }
+
+            let fresh = ModelContext(environment.persistence.container)
+            XCTAssertEqual(try fresh.fetch(FetchDescriptor<PersistentUser>()).map(\.id), ["replacement"])
+            XCTAssertEqual(try fresh.fetch(FetchDescriptor<PersistentSubject>()).map(\.id), [90])
+            XCTAssertEqual(try fresh.fetch(FetchDescriptor<PersistentAssignment>()).map(\.id), [91])
+            XCTAssertEqual(environment.preferences.lastSyncDate, replacementDate)
+            XCTAssertEqual(progress, progressAtClear)
+        }
+    }
+
+    func test_dirtyContextDuringEachPhasePreservesPendingWorkAndCannotComplete() async throws {
+        for heldIndex in [0, 1, 3] {
+            let environment = try SyncTestEnvironment()
+            defer { environment.clean() }
+            let client = ControlledSyncClient(responses: fullSyncResponses(), holdAt: heldIndex)
+            let sync = environment.makeSync(client: client)
+            var progress: [String] = []
+            let task = Task { try await sync.syncEverything { progress.append(syncProgressName($0)) } }
+            await client.waitUntilHeld()
+            let pending = PersistentMeaning(meaning: "Pending", primary: false, acceptedAnswer: true)
+            environment.persistence.context.insert(pending)
+            let savesBefore = environment.faults.saveCount
+            let progressBefore = progress
+            await client.release()
+
+            do {
+                try await task.value
+                XCTFail("Dirty write must fail")
+            } catch {
+                XCTAssertEqual(error as? ReviewAnswerPersistenceError, .dirtyPersistenceContext)
+            }
+
+            XCTAssertEqual(environment.faults.saveCount, savesBefore)
+            XCTAssertTrue(environment.persistence.context.hasChanges)
+            XCTAssertEqual(pending.meaning, "Pending")
+            XCTAssertNil(environment.preferences.lastSyncDate)
+            XCTAssertEqual(progress.dropLast(), progressBefore[...])
+            XCTAssertEqual(progress.last, "failed")
+            let fresh = ModelContext(environment.persistence.container)
+            XCTAssertFalse(try fresh.fetch(FetchDescriptor<PersistentMeaning>()).contains { $0.meaning == "Pending" })
+            try environment.persistence.save()
+            XCTAssertTrue(try ModelContext(environment.persistence.container).fetch(FetchDescriptor<PersistentMeaning>()).contains { $0.meaning == "Pending" })
+        }
+    }
+
+    func test_requiredSaveFailureStopsSuccessAtEveryPhase() async throws {
+        for failedSave in 1...4 {
+            let environment = try SyncTestEnvironment()
+            defer { environment.clean() }
+            environment.faults.failSaveAt = failedSave
+            let client = ControlledSyncClient(responses: fullSyncResponses())
+            let sync = environment.makeSync(client: client)
+            var progress: [String] = []
+
+            do {
+                try await sync.syncEverything { progress.append(syncProgressName($0)) }
+                XCTFail("Required save \(failedSave) must fail")
+            } catch {
+                XCTAssertEqual(error as? SyncTestFailure, .save)
+            }
+
+            XCTAssertEqual(environment.faults.saveCount, failedSave)
+            XCTAssertNil(environment.preferences.lastSyncDate)
+            XCTAssertFalse(progress.contains("completed"))
+            XCTAssertEqual(progress.last, "failed")
+            XCTAssertFalse(environment.persistence.context.hasChanges)
+            let fresh = ModelContext(environment.persistence.container)
+            XCTAssertEqual(try fresh.fetchCount(FetchDescriptor<PersistentUser>()), failedSave == 1 ? 0 : 1)
+            XCTAssertEqual(try fresh.fetchCount(FetchDescriptor<PersistentSubject>()), max(0, failedSave - 2))
+            XCTAssertEqual(try fresh.fetchCount(FetchDescriptor<PersistentAssignment>()), 0)
+            if failedSave < 4 {
+                let paths = await client.paths()
+                XCTAssertFalse(paths.contains("/assignments"))
+            }
+        }
+    }
+
+    func test_failedPageSuppressesLaterPageWritesAndOutranksLaterTransportError() async throws {
+        for endsWithTransportFailure in [false, true] {
+            let environment = try SyncTestEnvironment()
+            defer { environment.clean() }
+            environment.faults.failSaveAt = 3
+            var responses: [Any] = [
+                syncUserEnvelope(), subjectPage([syncTestSubject()], next: 2),
+                subjectPage([syncTestSubject(id: 3)], next: 3)
+            ]
+            if endsWithTransportFailure {
+                responses.append(SyncTestFailure.transport)
+            } else {
+                responses.append(subjectPage([syncTestSubject(id: 4)]))
+            }
+            let client = ControlledSyncClient(responses: responses)
+            var progress: [String] = []
+
+            do {
+                try await environment.makeSync(client: client).syncEverything { progress.append(syncProgressName($0)) }
+                XCTFail("Page save must fail")
+            } catch {
+                XCTAssertEqual(error as? SyncTestFailure, .save)
+            }
+
+            XCTAssertEqual(environment.faults.saveCount, 3)
+            XCTAssertEqual(try ModelContext(environment.persistence.container).fetch(FetchDescriptor<PersistentSubject>()).map(\.id), [2])
+            XCTAssertFalse(progress.contains("subjects:2"))
+            XCTAssertFalse(progress.contains("subjects:3"))
+            XCTAssertFalse(progress.contains("completed"))
+            XCTAssertNil(environment.preferences.lastSyncDate)
+            let paths = await client.paths()
+            XCTAssertEqual(paths, ["/user", "/subjects", "/subjects", "/subjects"])
+        }
+    }
+
+    func test_invalidOwnerPreventsRequestsAndProgress() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let client = ControlledSyncClient(responses: fullSyncResponses())
+        let sync = environment.makeSync(client: client)
+        environment.account.revision += 1
+        var progress: [String] = []
+        do {
+            try await sync.syncEverything { progress.append(syncProgressName($0)) }
+            XCTFail("Invalid owner must be rejected before transport")
+        } catch {
+            XCTAssertEqual(error as? SyncManagerError, .accountChanged)
+        }
+        let paths = await client.paths()
+        XCTAssertTrue(paths.isEmpty)
+        XCTAssertTrue(progress.isEmpty)
+        XCTAssertEqual(environment.faults.saveCount, 0)
+    }
+
+    func test_revocationOutranksRetainedPageFailureWithoutStaleFailureProgress() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        environment.faults.failSaveAt = 2
+        let client = ControlledSyncClient(responses: fullSyncResponses(), holdAt: 2)
+        let sync = environment.makeSync(client: client)
+        var progress: [String] = []
+        let task = Task { try await sync.syncEverything { progress.append(syncProgressName($0)) } }
+        await client.waitUntilHeld()
+        XCTAssertEqual(environment.faults.saveCount, 2)
+        environment.account.revision += 1
+        let progressAtInvalidation = progress
+        await client.release()
+        do {
+            try await task.value
+            XCTFail("Invalidated page operation must fail")
+        } catch {
+            XCTAssertEqual(error as? SyncManagerError, .accountChanged)
+        }
+        XCTAssertEqual(progress, progressAtInvalidation)
+        XCTAssertNil(environment.preferences.lastSyncDate)
+    }
+
+    func test_pageFailureStateDoesNotLeakIntoNextInvocation() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        environment.faults.failSaveAt = 1
+        let client = ControlledSyncClient(responses: [
+            subjectPage([syncTestSubject()]), subjectPage([syncTestSubject(id: 3)])
+        ])
+        let sync = environment.makeSync(client: client)
+        do {
+            try await sync.syncSubjects()
+            XCTFail("First invocation must report its save failure")
+        } catch {
+            XCTAssertEqual(error as? SyncTestFailure, .save)
+        }
+        environment.faults.failSaveAt = nil
+        try await sync.syncSubjects()
+        XCTAssertEqual(try ModelContext(environment.persistence.container).fetch(FetchDescriptor<PersistentSubject>()).map(\.id), [3])
+    }
+
+    func test_assignmentLookupFailureCannotAdvanceSyncWatermark() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        environment.faults.failLookupAt = 2
+        let client = ControlledSyncClient(responses: fullSyncResponses())
+        var progress: [String] = []
+        do {
+            try await environment.makeSync(client: client).syncEverything { progress.append(syncProgressName($0)) }
+            XCTFail("Assignment lookup must fail")
+        } catch {
+            XCTAssertEqual(error as? SyncTestFailure, .lookup)
+        }
+        XCTAssertEqual(environment.faults.saveCount, 3)
+        XCTAssertNil(environment.preferences.lastSyncDate)
+        XCTAssertFalse(progress.contains("assignments:6"))
+        XCTAssertFalse(progress.contains("completed"))
+        XCTAssertEqual(try ModelContext(environment.persistence.container).fetchCount(FetchDescriptor<PersistentAssignment>()), 0)
+    }
+
+    func test_emptyFullSyncCommitsDeletionBeforeCompletionAndRollsBackOnSaveFailure() async throws {
+        for failReplacement in [false, true] {
+            let environment = try SyncTestEnvironment()
+            defer { environment.clean() }
+            try environment.persistence.saveSubjectsOrThrow([syncTestSubject()])
+            if failReplacement { environment.faults.failSaveAt = 3 }
+            let client = ControlledSyncClient(responses: [
+                syncUserEnvelope(), subjectPage([]), assignmentPage([])
+            ])
+            var progress: [String] = []
+            do {
+                try await environment.makeSync(client: client).syncEverything { progress.append(syncProgressName($0)) }
+                XCTAssertFalse(failReplacement)
+            } catch {
+                XCTAssertTrue(failReplacement)
+                XCTAssertEqual(error as? SyncTestFailure, .save)
+            }
+            let fresh = ModelContext(environment.persistence.container)
+            XCTAssertEqual(try fresh.fetchCount(FetchDescriptor<PersistentSubject>()), failReplacement ? 1 : 0)
+            XCTAssertEqual(try fresh.fetchCount(FetchDescriptor<PersistentMeaning>()), failReplacement ? 1 : 0)
+            XCTAssertEqual(progress.contains("completed"), !failReplacement)
+            XCTAssertEqual(environment.preferences.lastSyncDate != nil, !failReplacement)
+        }
+    }
+
+
+    func test_incrementalSubjectsPreserveUnchangedCatalogRows() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        try environment.persistence.saveSubjectsOrThrow([syncTestSubject(), syncTestSubject(id: 3)])
+        let watermark = Date(timeIntervalSince1970: 1_700_000_000)
+        environment.preferences.lastSyncDate = watermark
+        let client = ControlledSyncClient(responses: [subjectPage([syncTestSubject(meaning: "Updated")])])
+        try await environment.makeSync(client: client).syncSubjects(updatedAfter: watermark)
+        let fresh = ModelContext(environment.persistence.container)
+        XCTAssertEqual(Set(try fresh.fetch(FetchDescriptor<PersistentSubject>()).map(\.id)), [2, 3])
+        XCTAssertEqual(Set(try fresh.fetch(FetchDescriptor<PersistentMeaning>()).map(\.meaning)), ["Updated", "Ground"])
+        XCTAssertEqual(environment.preferences.lastSyncDate, watermark)
+    }
+
+    func test_releasedAccountOwnerRejectsSyncBeforeTransport() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        var owner: SyncTestAccount? = SyncTestAccount()
+        let capturedRevision = try XCTUnwrap(owner).revision
+        let client = ControlledSyncClient(responses: fullSyncResponses())
+        let sync = SyncManager(
+            api: WaniKaniAPI(networkClient: client, apiToken: "synthetic-token"),
+            persistence: environment.persistence, preferences: environment.preferences,
+            isCurrentAccount: { [weak owner] in owner?.revision == capturedRevision }
+        )
+        owner = nil
+        do {
+            try await sync.syncEverything()
+            XCTFail("A released owner cannot authorize sync")
+        } catch {
+            XCTAssertEqual(error as? SyncManagerError, .accountChanged)
+        }
+        let paths = await client.paths()
+        XCTAssertTrue(paths.isEmpty)
+        XCTAssertEqual(environment.faults.saveCount, 0)
+    }
+
 }
 
 // All mutable gate state is actor-owned. Requests deliberately ignore cancellation.
@@ -96,17 +414,142 @@ private actor HeldSyncUserClient: NetworkClient {
     }
 }
 
-func syncTestSubject() -> SubjectData {
+func syncTestSubject(id: Int = 2, meaning: String = "Ground") -> SubjectData {
     SubjectData(
-        id: 2, object: "radical", url: "https://api.wanikani.com/v2/subjects/2",
+        id: id, object: "radical", url: "https://api.wanikani.com/v2/subjects/\(id)",
         dataUpdatedAt: nil,
         data: .radical(RadicalData(
             createdAt: Date(timeIntervalSince1970: 1_700_000_000), level: 1,
             slug: "ground", documentURL: "https://www.wanikani.com/radicals/ground",
             characters: "一", characterImages: [],
-            meanings: [Meaning(meaning: "Ground", primary: true, acceptedAnswer: true)],
+            meanings: [Meaning(meaning: meaning, primary: true, acceptedAnswer: true)],
             auxiliaryMeanings: [], amalgamationSubjectIDs: [],
             meaningMnemonic: "Ground.", lessonPosition: 1, spacedRepetitionSystemID: 1
         ))
     )
+}
+
+
+@MainActor
+private final class SyncTestAccount {
+    var revision = 0
+}
+
+@MainActor
+private final class SyncTestEnvironment {
+    let faults = SyncStoreFaults()
+    let account = SyncTestAccount()
+    let persistence: PersistenceManager
+    let preferences: PreferencesManager
+    private let defaults: UserDefaults
+    private let suite = "SyncManagerTests.\(UUID().uuidString)"
+
+    init() throws {
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        preferences = PreferencesManager(userDefaults: defaults)
+        persistence = makeSyncPersistence(faults)
+    }
+
+    func clean() { defaults.removePersistentDomain(forName: suite) }
+
+    func makeSync(client: NetworkClient) -> SyncManager {
+        makeSync(api: WaniKaniAPI(networkClient: client, apiToken: "synthetic-token"))
+    }
+
+    func makeSync(api: WaniKaniAPI) -> SyncManager {
+        let capturedRevision = account.revision
+        return SyncManager(
+            api: api, persistence: persistence, preferences: preferences,
+            isCurrentAccount: { [weak account] in account?.revision == capturedRevision }
+        )
+    }
+}
+
+// One held response and a queued response list are enough to test actual API
+// pagination without timers, polling, live transport or a replacement store.
+private actor ControlledSyncClient: NetworkClient {
+    private let responses: [Any]
+    private let holdAt: Int?
+    private var requestedPaths: [String] = []
+    private var gate: CheckedContinuation<Void, Never>?
+    private var observer: CheckedContinuation<Void, Never>?
+    private var held = false
+
+    init(responses: [Any], holdAt: Int? = nil) {
+        self.responses = responses
+        self.holdAt = holdAt
+    }
+
+    func request<T: Decodable>(_ endpoint: Endpoint) async throws -> T {
+        let index = requestedPaths.count
+        requestedPaths.append(endpoint.path)
+        if index == holdAt {
+            held = true
+            observer?.resume()
+            observer = nil
+            await withCheckedContinuation { gate = $0 }
+        }
+        guard index < responses.count else { throw SyncTestFailure.transport }
+        if let error = responses[index] as? Error { throw error }
+        guard let response = responses[index] as? T else {
+            throw NSError(domain: "ControlledSyncClient.typeMismatch", code: index)
+        }
+        return response
+    }
+
+    func waitUntilHeld() async {
+        if held { return }
+        await withCheckedContinuation { observer = $0 }
+    }
+
+    func takeRelease() -> CheckedContinuation<Void, Never>? {
+        defer { gate = nil }
+        return gate
+    }
+
+    func release() { takeRelease()?.resume() }
+    func paths() -> [String] { requestedPaths }
+}
+
+private func syncUserEnvelope() -> ResourceEnvelope<User> {
+    ResourceEnvelope(object: "user", url: "https://api.wanikani.com/v2/user", dataUpdatedAt: nil, data: .mock())
+}
+
+private func subjectPage(_ data: [SubjectData], next: Int? = nil) -> CollectionEnvelope<SubjectData> {
+    CollectionEnvelope(
+        object: "collection", url: "https://api.wanikani.com/v2/subjects",
+        pages: CollectionPage(perPage: 1, nextURL: next.map { "https://api.wanikani.com/v2/subjects?page_after_id=\($0)" }, previousURL: nil),
+        totalCount: data.count, dataUpdatedAt: nil, data: data
+    )
+}
+
+private func assignmentPage(_ data: [Assignment]) -> CollectionEnvelope<Assignment> {
+    CollectionEnvelope(
+        object: "collection", url: "https://api.wanikani.com/v2/assignments",
+        pages: CollectionPage(perPage: 1000, nextURL: nil, previousURL: nil),
+        totalCount: data.count, dataUpdatedAt: nil, data: data
+    )
+}
+
+private func fullSyncResponses() -> [Any] {
+    [
+        syncUserEnvelope(), subjectPage([syncTestSubject()], next: 2),
+        subjectPage([syncTestSubject(id: 3)]), assignmentPage([
+            syncTestAssignment(), syncTestAssignment(id: 3, subjectID: 3),
+            syncTestAssignment(id: 4, srsStage: 1), syncTestAssignment(id: 5, unlockedAt: nil),
+            syncTestAssignment(id: 6, startedAt: Date(timeIntervalSince1970: 1_700_000_000)),
+            syncTestAssignment(id: 7, hidden: true)
+        ])
+    ]
+}
+
+private func syncProgressName(_ progress: SyncProgress) -> String {
+    switch progress {
+    case .starting: return "starting"
+    case .syncingUser: return "user"
+    case .syncingSubjects(let count): return "subjects:\(count)"
+    case .syncingAssignments(let count): return "assignments:\(count)"
+    case .completed: return "completed"
+    case .failed: return "failed"
+    }
 }

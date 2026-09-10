@@ -187,6 +187,8 @@ public struct RecentMistakeWindow: Sendable, Hashable {
 public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     public let container: ModelContainer
     public let context: ModelContext
+    private let saveChanges: @MainActor (ModelContext) throws -> Void
+    private let assignmentFetcher: @MainActor (ModelContext, FetchDescriptor<PersistentAssignment>) throws -> [PersistentAssignment]
     private let recentMistakeReviewFetcher: @MainActor (ModelContext) throws -> [PersistentReview]
 
     /// Test-visible projection of the same registry used to construct the store.
@@ -224,9 +226,13 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
 
     init(
         inMemory: Bool,
-        recentMistakeReviewFetcher: @escaping @MainActor (ModelContext) throws -> [PersistentReview]
+        recentMistakeReviewFetcher: @escaping @MainActor (ModelContext) throws -> [PersistentReview],
+        saveChanges: @escaping @MainActor (ModelContext) throws -> Void = { try $0.save() },
+        assignmentFetcher: @escaping @MainActor (ModelContext, FetchDescriptor<PersistentAssignment>) throws -> [PersistentAssignment] = { try $0.fetch($1) }
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.persistenceManager)
+        self.saveChanges = saveChanges
+        self.assignmentFetcher = assignmentFetcher
         self.recentMistakeReviewFetcher = recentMistakeReviewFetcher
         let schema = AccountPersistenceSchemaRegistry.schema
 
@@ -249,7 +255,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     }
 
     public func save() throws {
-        try context.save()
+        try saveChanges(context)
     }
 
     /// Removes all account-derived data before another API token can be used.
@@ -311,11 +317,23 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     }
 
     public func saveUser(_ user: User) {
-        // Delete existing user if any
-        try? context.delete(model: PersistentUser.self)
-        let persistentUser = PersistentUser(from: user)
-        context.insert(persistentUser)
-        try? save()
+        try? saveUserOrThrow(user)
+    }
+
+    public func saveUserOrThrow(_ user: User) throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
+        do {
+            for existing in try context.fetch(FetchDescriptor<PersistentUser>()) {
+                context.delete(existing)
+            }
+            context.insert(PersistentUser(from: user))
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     public func fetchUser() -> User? {
@@ -344,36 +362,77 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     // MARK: - Subjects
 
     public func saveSubjects(_ subjects: [SubjectData]) {
+        try? saveSubjectsOrThrow(subjects)
+    }
+
+    public func saveSubjectsOrThrow(_ subjects: [SubjectData]) throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
         guard !subjects.isEmpty else { return }
-
-        // Fetch existing subjects once to avoid N per-subject fetches during large syncs.
-        let existingSubjects = (try? context.fetch(FetchDescriptor<PersistentSubject>())) ?? []
-        var existingByID: [Int: PersistentSubject] = [:]
-        existingByID.reserveCapacity(existingSubjects.count)
-        for existing in existingSubjects {
-            existingByID[existing.id] = existing
-        }
-
-        for subject in subjects {
-            if let existing = existingByID[subject.id] {
-                context.delete(existing)
+        do {
+            // Fetch once rather than once per subject during large syncs.
+            let existingSubjects = try context.fetch(FetchDescriptor<PersistentSubject>())
+            var existingByID: [Int: PersistentSubject] = [:]
+            existingByID.reserveCapacity(existingSubjects.count)
+            for existing in existingSubjects {
+                existingByID[existing.id] = existing
             }
-            context.insert(PersistentSubject(from: subject))
+            for subject in subjects {
+                if let existing = existingByID[subject.id] {
+                    context.delete(existing)
+                }
+                context.insert(PersistentSubject(from: subject))
+            }
+            try save()
+        } catch {
+            context.rollback()
+            throw error
         }
-        try? save()
     }
 
     public func insertSubjects(_ subjects: [SubjectData]) {
-        guard !subjects.isEmpty else { return }
-        for subject in subjects {
-            context.insert(PersistentSubject(from: subject))
+        try? insertSubjectsOrThrow(subjects)
+    }
+
+    public func insertSubjectsOrThrow(_ subjects: [SubjectData]) throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
         }
-        try? save()
+        guard !subjects.isEmpty else { return }
+        do {
+            for subject in subjects {
+                context.insert(PersistentSubject(from: subject))
+            }
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     public func replaceAllSubjects(with subjects: [SubjectData]) {
-        try? context.delete(model: PersistentSubject.self)
-        insertSubjects(subjects)
+        try? replaceAllSubjectsOrThrow(with: subjects)
+    }
+
+    public func replaceAllSubjectsOrThrow(with subjects: [SubjectData]) throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
+        do {
+            // Per-object deletions belong to this context's rollback scope.
+            for existing in try context.fetch(FetchDescriptor<PersistentSubject>()) {
+                context.delete(existing)
+            }
+            for subject in subjects {
+                context.insert(PersistentSubject(from: subject))
+            }
+            // An empty replacement still commits the catalog deletion.
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     public func fetchSubject(id: Int) -> PersistentSubject? {
@@ -392,10 +451,13 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
 
     /// Upserts Assignments and reports durable-store failures to mutation recovery callers.
     public func saveAssignmentsOrThrow(_ assignments: [Assignment]) throws {
-        for assignment in assignments {
-            upsertAssignment(assignment)
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
         }
         do {
+            for assignment in assignments {
+                try upsertAssignment(assignment)
+            }
             try save()
         } catch {
             context.rollback()
@@ -403,13 +465,13 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         }
     }
 
-    private func upsertAssignment(_ assignment: Assignment) {
+    private func upsertAssignment(_ assignment: Assignment) throws {
         let assignmentID = assignment.id
         // Check if assignment already exists
         let descriptor = FetchDescriptor<PersistentAssignment>(
             predicate: #Predicate<PersistentAssignment> { $0.id == assignmentID }
         )
-        if let existing = try? context.fetch(descriptor).first {
+        if let existing = try assignmentFetcher(context, descriptor).first {
             // Update existing properties
             existing.subjectID = assignment.data.subjectID
             existing.subjectType = assignment.data.subjectType.rawValue
@@ -868,7 +930,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         }
         do {
             if let updatedAssignment = accepted.updatedAssignment {
-                upsertAssignment(updatedAssignment)
+                try upsertAssignment(updatedAssignment)
             }
             insertSubmittedReviewIfNeeded(accepted.review)
 
