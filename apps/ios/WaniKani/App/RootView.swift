@@ -3,7 +3,7 @@ import WaniKaniCore
 
 @MainActor
 struct RootView: View {
-    enum Route: Hashable { case account, today, search }
+    enum Route: Hashable { case account, today, search, lessons }
     let account: AccountRuntime
     @ObservedObject private var authentication: AuthenticationManager
     @State private var path: [Route] = []
@@ -25,6 +25,8 @@ struct RootView: View {
                 if authentication.isAuthenticated {
                     NavigationLink("Subject search", value: Route.search)
                         .accessibilityIdentifier("subject-search-open")
+                    NavigationLink("Lessons", value: Route.lessons)
+                        .accessibilityIdentifier("lessons-open-button")
                     NavigationLink("Today", value: Route.today)
                         .accessibilityIdentifier("today-open-button")
                 }
@@ -44,6 +46,9 @@ struct RootView: View {
                     TodayCountsView(account: account)
                 case .search:
                     SubjectSearchView(account: account)
+                case .lessons:
+                    LessonEntryView(account: account, onReturnToToday: { path = [.today] },
+                                    onOpenAccount: { path = [.account] })
                 }
             }
             .sheet(isPresented: $showsKanaChart) {
@@ -60,7 +65,7 @@ struct RootView: View {
             #if DEBUG
             if account.isFixture {
                 VStack(spacing: 0) {
-                    if path.isEmpty { FixtureIsolationStatusView() }
+                    if path.isEmpty || path.last == .lessons { FixtureIsolationStatusView() }
                     if account.todayFixture != nil {
                         TodayFixtureEvidenceView(model: account.today, session: account.session)
                     }

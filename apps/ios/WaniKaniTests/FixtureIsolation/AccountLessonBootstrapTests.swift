@@ -1,0 +1,412 @@
+import Foundation
+import Testing
+import WaniKaniCore
+@testable import WaniKani
+
+@MainActor
+struct AccountLessonBootstrapTests {
+    @Test
+    func freshStorageDoesNotFetchIdentityOrWriteMetadata() async throws {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        try await verify(storage.defaults, users: [], counts: counts()) {
+            Issue.record("Fresh storage must not verify an old identity")
+            return "unexpected"
+        }
+        #expect(storage.defaults.persistentDomain(forName: storage.name)?.isEmpty != false)
+    }
+
+    @Test(arguments: AccountPersistenceSchemaFamily.allCases.filter { $0 != .user })
+    func noUserWithAnyResidualFamilyIsRejected(family: AccountPersistenceSchemaFamily) async {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        await #expect(throws: AccountRuntime.OwnershipError.unidentifiedStorage) {
+            try await verify(storage.defaults, users: [], counts: counts(residual: family)) { "unexpected" }
+        }
+    }
+
+    @Test(arguments: ["cachedAccountManifest.v1", "lastSyncDate", "lessonSession",
+                      "lessonSession.quarantine.v1", "lessonSession.corrupted.v1"])
+    func wrongRawTypesCannotCollapseIntoEmptyStorage(key: String) async {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        storage.defaults.set("malformed synthetic metadata", forKey: key)
+        await #expect(throws: AccountRuntime.OwnershipError.unreadableMetadata) {
+            try await verify(storage.defaults, users: [], counts: counts()) { "unexpected" }
+        }
+        #expect(storage.defaults.string(forKey: key) == "malformed synthetic metadata")
+    }
+
+    @Test(arguments: AccountRuntime.accountRegistryKeys)
+    func malformedRegistryIsRejectedWithoutRemovingIt(key: String) async {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        storage.defaults.set(Data([1, 2]), forKey: key)
+        await #expect(throws: AccountRuntime.OwnershipError.unreadableMetadata) {
+            try await verify(storage.defaults, users: ["user"], counts: counts(users: 1)) { "user" }
+        }
+        #expect(storage.defaults.data(forKey: key) == Data([1, 2]))
+    }
+
+    @Test(arguments: [false, true])
+    func retainedJournalBytesAreNeverFresh(quarantined: Bool) async {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        let key = quarantined ? "lessonSession.quarantine.v1" : "lessonSession"
+        let bytes = Data([0, 255, 8])
+        storage.defaults.set(bytes, forKey: key)
+        await #expect(throws: AccountRuntime.OwnershipError.unidentifiedStorage) {
+            try await verify(storage.defaults, users: [], counts: counts()) { "unexpected" }
+        }
+        #expect(storage.defaults.data(forKey: key) == bytes)
+    }
+
+    @Test
+    func numericCorruptionMarkerIsNotABoolean() async {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        storage.defaults.set(2, forKey: "lessonSession.corrupted.v1")
+        await #expect(throws: AccountRuntime.OwnershipError.unreadableMetadata) {
+            try await verify(storage.defaults, users: ["user"], counts: counts(users: 1)) { "user" }
+        }
+    }
+
+    @Test
+    func matchingManifestAvoidsIdentityRequestAndPreservesJournals() async throws {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        let data = try manifest(user: "user", token: "token")
+        storage.defaults.set(data, forKey: "cachedAccountManifest.v1")
+        storage.defaults.set(Data([7]), forKey: "lessonSession.quarantine.v1")
+        try await verify(storage.defaults, users: ["user"], counts: counts(users: 1)) {
+            Issue.record("Matching scope should not fetch identity")
+            return "unexpected"
+        }
+        #expect(storage.defaults.data(forKey: "cachedAccountManifest.v1") == data)
+        #expect(storage.defaults.data(forKey: "lessonSession.quarantine.v1") == Data([7]))
+    }
+
+    @Test(arguments: ["missing", "rotated", "corrupt", "old-version"])
+    func retainedUserNeedsReadOnlyIdentityRepair(reason: String) async throws {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        if reason == "rotated" { storage.defaults.set(try manifest(user: "user", token: "old"), forKey: "cachedAccountManifest.v1") }
+        if reason == "corrupt" { storage.defaults.set(Data([255]), forKey: "cachedAccountManifest.v1") }
+        if reason == "old-version" {
+            var json = try #require(JSONSerialization.jsonObject(with: manifest(user: "user", token: "token")) as? [String: Any])
+            json["version"] = 1
+            storage.defaults.set(try JSONSerialization.data(withJSONObject: json), forKey: "cachedAccountManifest.v1")
+        }
+        let before = storage.defaults.data(forKey: "cachedAccountManifest.v1")
+        var requests = 0
+        try await verify(storage.defaults, users: ["user"], counts: counts(users: 1)) { requests += 1; return "user" }
+        #expect(requests == 1)
+        #expect(storage.defaults.data(forKey: "cachedAccountManifest.v1") == before)
+        #expect(storage.defaults.object(forKey: "lastSyncDate") == nil)
+    }
+
+    @Test
+    func contradictoryOrMultipleUsersCannotAuthorizeRepair() async throws {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        storage.defaults.set(try manifest(user: "other", token: "token"), forKey: "cachedAccountManifest.v1")
+        var requests = 0
+        await #expect(throws: AccountRuntime.OwnershipError.wrongAccount) {
+            try await verify(storage.defaults, users: ["user"], counts: counts(users: 1)) { requests += 1; return "user" }
+        }
+        await #expect(throws: AccountRuntime.OwnershipError.unidentifiedStorage) {
+            try await verify(storage.defaults, users: ["user", "other"], counts: counts(users: 2)) { requests += 1; return "user" }
+        }
+        #expect(requests == 0)
+    }
+
+    @Test(arguments: [false, true])
+    func identityResponseCannotAuthorizeWrongOrRetiredOwner(retired: Bool) async {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        let gate = LessonTestGate<String>()
+        var current = true
+        let task = Task {
+            try await AccountRuntime.verifyRetainedAccount(token: "token", defaults: storage.defaults,
+                readback: counts(users: 1), inspection: inspection(["user"]), isCurrent: { current },
+                fetchUserID: { try await gate.wait() })
+        }
+        await gate.waitUntilStarted()
+        if retired { current = false }
+        gate.release(.success(retired ? "user" : "other"))
+        await #expect(throws: retired ? AccountRuntime.OwnershipError.retired : .wrongAccount) { try await task.value }
+        #expect(storage.defaults.object(forKey: "cachedAccountManifest.v1") == nil)
+    }
+
+    @Test(arguments: [AccountFixtureScenario.lessonsReady, .lessonsEmpty])
+    func ownerDistinguishesSuccessfulBootstrapFromEmptyQueue(scenario: AccountFixtureScenario) async throws {
+        let runtime = fixture(scenario)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        await runtime.openLessons()
+        #expect(runtime.bootstrapState == .ready)
+        let engine = try #require(runtime.lessonViewModel)
+        await engine.load()
+        #expect(engine.state == (scenario == .lessonsEmpty ? .empty : .studying))
+        let fixture = try #require(runtime.lessonFixture)
+        let saved = try #require(fixture.defaults.data(forKey: "cachedAccountManifest.v1"))
+        let decoded = try JSONDecoder().decode(CachedAccountManifest.self, from: saved)
+        #expect(decoded.accountScope == CachedAccountIdentityHasher.hash("fixture-initial-token"))
+        #expect(decoded.displaySnapshot?.subjects.map(\.id) == [101])
+        #expect(runtime.currentSettingsSyncAttempt() == nil)
+        runtime.closeLessons()
+        #expect(engine.isRetired)
+        #expect(runtime.lessonViewModel == nil)
+    }
+
+    @Test
+    func offlineRecoveryKeepsManifestAndUsesReadOnlyOriginalFlow() async throws {
+        let runtime = fixture(.lessonsOfflineCache)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let defaults = try #require(runtime.lessonFixture?.defaults)
+        let original = defaults.data(forKey: "cachedAccountManifest.v1")
+        await runtime.openLessons()
+        #expect(runtime.lessonViewModel == nil)
+        #expect(defaults.data(forKey: "cachedAccountManifest.v1") == original)
+        #expect(runtime.currentSettingsSyncAttempt() != nil)
+        runtime.continueWithCachedLessons()
+        guard case .cached(let snapshot, _) = runtime.bootstrapState else { Issue.record("Expected original cached flow"); return }
+        #expect(snapshot.subjectCount == 1)
+        #expect(runtime.lessonViewModel == nil)
+    }
+
+    @Test
+    func rejectedRawMetadataCannotUseCacheOrRecordFailureAttempt() async throws {
+        let runtime = fixture(.lessonsReady)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let defaults = try #require(runtime.lessonFixture?.defaults)
+        let original = defaults.data(forKey: "cachedAccountManifest.v1")
+        defaults.set("wrong type", forKey: "lastSyncDate")
+        await runtime.openLessons()
+        guard case .failed(let failure, _) = runtime.bootstrapState else { Issue.record("Expected rejection"); return }
+        #expect(!runtime.cachedRecoveryPresentation(failure: failure).recovery.isEligible)
+        runtime.continueWithCachedLessons()
+        guard case .failed = runtime.bootstrapState else { Issue.record("Rejected ownership became cache access"); return }
+        #expect(defaults.data(forKey: "cachedAccountManifest.v1") == original)
+        #expect(defaults.object(forKey: "WaniKani.Account.Settings.SyncAttemptKeys.v1") == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func retiredBootstrapCannotPublishSuccessFailureOrProgress(fails: Bool) async throws {
+        let runtime = fixture(.lessonsReady)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let held = HeldOwnerBootstrap()
+        let controller = try #require(runtime.lessonFixture)
+        controller.bootstrapper = held
+        let original = controller.defaults.data(forKey: "cachedAccountManifest.v1")
+        let task = Task { await runtime.openLessons() }
+        await held.gate.waitUntilStarted()
+        runtime.closeLessons()
+        held.report?("Late synthetic progress")
+        held.gate.release(fails ? .failure(NetworkError.noConnection) : .success(()))
+        await task.value
+        #expect(runtime.bootstrapState == .idle)
+        #expect(runtime.lessonViewModel == nil)
+        #expect(controller.defaults.data(forKey: "cachedAccountManifest.v1") == original)
+        #expect(controller.defaults.object(forKey: "WaniKani.Account.Settings.SyncAttemptKeys.v1") == nil)
+    }
+
+    @Test
+    func failedCleanupRetiresEngineAndSurvivesDismissalWithRetainedCredential() async throws {
+        let clearer = OwnerFailingCleanup()
+        let session = AccountSessionState(persistentCleanup: clearer)
+        let auth = AuthenticationManager.fixture(sessionManager: session)
+        #expect(auth.login(apiKey: "fixture-initial-token") == .authenticated(accountChanged: false))
+        let runtime = AccountRuntime(authentication: auth, validator: OwnerValidator(), session: session,
+            clock: SystemTodayCountsClock(), summaryRepository: { _ in OwnerUnusedSummary() }, isFixture: true)
+        runtime.lessonFixture = LessonFixtureController(scenario: .lessonsReady)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        await runtime.openLessons()
+        let engine = try #require(runtime.lessonViewModel)
+        let original = runtime.lessonFixture?.defaults.data(forKey: "cachedAccountManifest.v1")
+        clearer.onClear = {
+            #expect(session.revision == 1)
+            #expect(engine.isRetired)
+            #expect(runtime.lessonViewModel == nil)
+        }
+        _ = runtime.coordinator.signOut()
+        #expect(session.cleanupIncomplete)
+        #expect(auth.apiToken == "fixture-initial-token")
+        #expect(runtime.lessonFixture?.defaults.data(forKey: "cachedAccountManifest.v1") == original)
+        runtime.coordinator.dismiss()
+        await runtime.openLessons()
+        guard case .failed = runtime.bootstrapState else { Issue.record("Incomplete cleanup reopened Lessons"); return }
+        clearer.fails = false
+        clearer.onClear = nil
+        _ = runtime.coordinator.signOut()
+        #expect(!session.cleanupIncomplete)
+        #expect(!auth.isAuthenticated)
+        #expect(session.revision == 2)
+        #expect(runtime.lessonFixture?.readback.isEmpty == true)
+    }
+
+    @Test
+    func successfulRecorderKeepsOriginalSortedTwentyAndDoubleHashedAttemptKey() async throws {
+        let runtime = fixture(.lessonsReady)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        await runtime.openLessons()
+        let controller = try #require(runtime.lessonFixture)
+        let subjects = (1...25).reversed().map { id in
+            SubjectSnapshot(id: id, object: "radical", characters: nil, slug: "synthetic-\(id)", level: 1,
+                meanings: [.init(meaning: "Synthetic", primary: true, acceptedAnswer: true)], readings: [])
+        }
+        controller.inspection = CachedAccountPersistenceInspection(userIDs: ["fixture-lesson-user"],
+            currentLevels: [1], subjects: subjects, assignmentCount: 25, pendingReviewCount: 0, reviewMutationCount: 0)
+        let scope = CachedAccountIdentityHasher.hash("fixture-initial-token")
+        runtime.recordFailedSyncAttempt(accountScope: scope, failure: .init(kind: .offline, message: "Synthetic offline"))
+        let key = "WaniKani.Account.Settings.SyncAttempt.v1.\(CachedAccountIdentityHasher.hash(scope))"
+        #expect(controller.defaults.object(forKey: key) != nil)
+        try runtime.recordSuccessfulCacheManifest(accountScope: scope)
+        let data = try #require(controller.defaults.data(forKey: "cachedAccountManifest.v1"))
+        let saved = try JSONDecoder().decode(CachedAccountManifest.self, from: data)
+        #expect(saved.displaySnapshot?.subjectCount == 25)
+        #expect(saved.displaySnapshot?.subjects.map(\.id) == Array(1...20))
+        #expect(controller.defaults.object(forKey: key) == nil)
+        for registry in AccountRuntime.accountRegistryKeys {
+            let child = "synthetic.\(registry)"
+            controller.defaults.set([child], forKey: registry)
+            controller.defaults.set(Data([8]), forKey: child)
+        }
+        _ = runtime.coordinator.signOut()
+        for registry in AccountRuntime.accountRegistryKeys {
+            #expect(controller.defaults.object(forKey: registry) == nil)
+            #expect(controller.defaults.object(forKey: "synthetic.\(registry)") == nil)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func credentialFailureAfterSuccessfulClearKeepsTokenButRetiresOldSession(delete: Bool) async throws {
+        let session = AccountSessionState()
+        let auth = AuthenticationManager.fixture(sessionManager: session,
+            credentialFailure: delete ? .deleteOnce : .saveAfterInitialLogin)
+        #expect(auth.login(apiKey: "fixture-initial-token") == .authenticated(accountChanged: false))
+        let runtime = AccountRuntime(authentication: auth, validator: OwnerValidator(), session: session,
+            clock: SystemTodayCountsClock(), summaryRepository: { _ in OwnerUnusedSummary() }, isFixture: true)
+        runtime.lessonFixture = LessonFixtureController(scenario: .lessonsReady)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        await runtime.openLessons()
+        let old = try #require(runtime.lessonViewModel)
+        let outcome = delete ? auth.logout() : auth.login(apiKey: "fixture-replacement-token")
+        #expect(outcome == .failed(delete ? .credentialDelete : .credentialSave))
+        #expect(auth.apiToken == "fixture-initial-token")
+        #expect(session.revision == 1)
+        #expect(!session.cleanupIncomplete)
+        #expect(old.isRetired)
+        #expect(runtime.lessonFixture?.readback.isEmpty == true)
+        await runtime.openLessons()
+        #expect(runtime.bootstrapState == .ready)
+        let replacement = try #require(runtime.lessonViewModel)
+        #expect(replacement !== old)
+    }
+
+    @Test
+    func concurrentEntrySharesOneTaskAndNewAttemptRejectsOldResult() async throws {
+        let runtime = fixture(.lessonsReady)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let controller = try #require(runtime.lessonFixture)
+        let firstBootstrap = HeldOwnerBootstrap()
+        controller.bootstrapper = firstBootstrap
+        let first = Task { await runtime.openLessons() }
+        await firstBootstrap.gate.waitUntilStarted()
+        let secondEntered = LessonTestSignal()
+        let second = Task {
+            // The second call suspends on the same owner task.
+            secondEntered.signal()
+            await runtime.openLessons()
+        }
+        await secondEntered.wait()
+        #expect(firstBootstrap.calls == 1)
+        runtime.closeLessons()
+        let newBootstrap = HeldOwnerBootstrap()
+        controller.bootstrapper = newBootstrap
+        let replacement = Task { await runtime.openLessons() }
+        await newBootstrap.gate.waitUntilStarted()
+        newBootstrap.gate.release(.success(()))
+        await replacement.value
+        let engine = try #require(runtime.lessonViewModel)
+        firstBootstrap.report?("Old progress")
+        firstBootstrap.gate.release(.failure(NetworkError.noConnection))
+        await first.value
+        await second.value
+        #expect(runtime.bootstrapState == .ready)
+        #expect(runtime.lessonViewModel === engine)
+        #expect(runtime.currentSettingsSyncAttempt() == nil)
+    }
+
+    @Test
+    func currentPendingJournalRevokesDisplayedCachedEligibility() async throws {
+        let runtime = fixture(.lessonsOfflineCache)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        await runtime.openLessons()
+        let defaults = try #require(runtime.lessonFixture?.defaults)
+        defaults.set(["synthetic.pending"], forKey: "WaniKani.Account.Community.PendingMutationKeys.v1")
+        let bytes = Data([255])
+        defaults.set(bytes, forKey: "synthetic.pending")
+        runtime.continueWithCachedLessons()
+        guard case .failed(_, let presentation) = runtime.bootstrapState else { Issue.record("Pending work entered cache"); return }
+        #expect(presentation?.recovery.isEligible == false)
+        #expect(defaults.data(forKey: "synthetic.pending") == bytes)
+    }
+
+    private func fixture(_ scenario: AccountFixtureScenario) -> AccountRuntime {
+        AccountRuntime.fixture(arguments: ["WaniKani", "-UITesting", "-FixtureAccountScenario", scenario.rawValue],
+            environment: ["WANIKANI_UI_TESTING": "1", "WANIKANI_NETWORK_DENY_ALL": "1", "WANIKANI_UI_TEST_RUN_ID": UUID().uuidString])
+    }
+    private func verify(_ defaults: UserDefaults, users: [String], counts: AccountPersistenceModelReadback,
+                        fetch: @MainActor () async throws -> String) async throws {
+        try await AccountRuntime.verifyRetainedAccount(token: "token", defaults: defaults, readback: counts,
+            inspection: inspection(users), isCurrent: { true }, fetchUserID: fetch)
+    }
+    private func inspection(_ users: [String]) -> CachedAccountPersistenceInspection {
+        CachedAccountPersistenceInspection(userIDs: users, currentLevels: users.map { _ in 1 }, subjects: [],
+            assignmentCount: 0, pendingReviewCount: 0, reviewMutationCount: 0)
+    }
+    private func counts(users: Int = 0, residual: AccountPersistenceSchemaFamily? = nil) -> AccountPersistenceModelReadback {
+        AccountPersistenceModelReadback(userCount: users, subjectCount: residual == .subject ? 1 : 0,
+            meaningCount: residual == .meaning ? 1 : 0, assignmentCount: residual == .assignment ? 1 : 0,
+            reviewCount: residual == .review ? 1 : 0, pendingReviewCount: residual == .pendingReview ? 1 : 0,
+            reviewMutationCount: residual == .reviewMutation ? 1 : 0, reviewSessionCount: residual == .reviewSession ? 1 : 0,
+            studyMaterialCount: residual == .studyMaterial ? 1 : 0, companionQueueItemCount: residual == .companionQueueItem ? 1 : 0)
+    }
+    private func manifest(user: String, token: String) throws -> Data {
+        try JSONEncoder().encode(CachedAccountManifest(accountScope: CachedAccountIdentityHasher.hash(token),
+            userIdentityHash: CachedAccountIdentityHasher.hash(user), successfulSyncAt: Date(), displaySnapshot: nil))
+    }
+}
+
+private final class OwnerTestDefaults {
+    let name = "com.wanikani.app.tests.owner.\(UUID().uuidString)"
+    let defaults: UserDefaults
+    init() { defaults = UserDefaults(suiteName: name)! }
+    func dispose() { defaults.removePersistentDomain(forName: name) }
+}
+
+@MainActor
+private final class HeldOwnerBootstrap: RootAppBootstrapping {
+    let gate = LessonTestGate<Void>()
+    var calls = 0
+    var report: (@MainActor (String) -> Void)?
+    func bootstrap(apiToken: String, progress: @escaping @MainActor (String) -> Void) async throws {
+        calls += 1
+        report = progress
+        try await gate.wait()
+    }
+}
+
+@MainActor
+private final class OwnerFailingCleanup: SessionClearing {
+    var fails = true
+    var onClear: (() -> Void)?
+    func clearSession() throws {
+        onClear?()
+        if fails { throw NetworkError.noConnection }
+    }
+}
+private struct OwnerValidator: APITokenValidating { func validate(apiToken: String) async throws {} }
+private struct OwnerUnusedSummary: SummaryRepositoryProtocol {
+    func fetchSummary() async throws -> Summary { throw NetworkError.noConnection }
+}
