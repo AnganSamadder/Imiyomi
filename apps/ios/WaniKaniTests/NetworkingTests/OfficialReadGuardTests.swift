@@ -225,7 +225,7 @@ private enum ReadKind: CaseIterable {
     }
     var filters: [String: String] {
         let date = "2024-01-01T00:00:00Z"
-        switch self {
+        return switch self {
         case .assignments:
             ["subject_ids": "1,2", "available_before": date, "available_after": date, "updated_after": date]
         case .reviews, .progressions: ["updated_after": date]
