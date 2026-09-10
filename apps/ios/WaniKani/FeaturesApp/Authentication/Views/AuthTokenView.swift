@@ -5,6 +5,7 @@ import WaniKaniCore
 struct AuthTokenView: View {
     @ObservedObject var authentication: AuthenticationManager
     @ObservedObject var coordinator: AuthenticationSignInCoordinator
+    @Environment(\.colorScheme) private var colorScheme
     @State private var submissionRequestID: UUID?
     @State private var confirmsSignOut = false
     @FocusState private var isTokenFieldFocused: Bool
@@ -13,24 +14,32 @@ struct AuthTokenView: View {
     @AccessibilityFocusState private var isRecoveryFocused: Bool
 
     var body: some View {
-        Form {
+        AppScreen(title: "Welcome", subtitle: "Connect your WaniKani account") {
             if authentication.isAuthenticated {
-                Section("Current Session") {
+                AppSectionTitle(icon: "checkmark.shield.fill", text: "Current Session")
+                AppCard {
                     HStack(alignment: .top) {
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.tint)
+                            .foregroundStyle(.green)
                             .accessibilityHidden(true)
                         Text("You are already signed in.")
+                            .font(.headline)
+                            .foregroundStyle(.green)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("authentication-connected")
                     }
                     Text("You can stay signed in, replace the token below, or sign out.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                     Button("Sign Out", role: .destructive) { confirmsSignOut = true }
                         .accessibilityIdentifier("authentication-sign-out")
                 }
             }
-            Section(authentication.isAuthenticated ? "Replace API Token" : "API Token") {
+            AppSectionTitle(icon: "lock.fill", text: authentication.isAuthenticated ? "Replace API Token" : "API Token")
+            AppCard {
                 Text("Enter your WaniKani API token")
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
                 SecureField("wk_xxxxxxxxx", text: Binding(
                     get: { coordinator.draft.token },
                     set: {
@@ -47,9 +56,14 @@ struct AuthTokenView: View {
                 .accessibilityLabel("WaniKani API token")
                 .accessibilityIdentifier("wanikani-api-token-field")
                 .onSubmit(requestSubmission)
+                .padding(12)
+                .background(Color(.tertiarySystemBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     if let message = coordinator.failureMessage(at: context.date) {
                         Text(message)
+                            .font(.caption)
+                            .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("authentication-error")
                             .accessibilityFocused($isErrorFocused)
@@ -59,34 +73,37 @@ struct AuthTokenView: View {
                             focusTokenField()
                         } label: {
                             Text("Cancel")
+                                .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                 .contentShape(Rectangle())
                         }
                         .accessibilityIdentifier("authentication-verification-cancel")
                         .accessibilityHint("Clears the failed credential draft.")
                     }
-                    Button(action: requestSubmission) {
-                        HStack {
-                            if coordinator.isSubmitting { ProgressView() }
-                            Text(coordinator.actionTitle(at: context.date))
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
+                    if coordinator.isSubmitting { ProgressView() }
+                    AppPrimaryButton(
+                        title: coordinator.actionTitle(at: context.date),
+                        action: requestSubmission
+                    )
                     .disabled(submissionRequestID != nil || !coordinator.allowsSubmission(at: context.date))
                     .accessibilityIdentifier("authentication-continue")
                 }
                 .buttonStyle(.borderless)
             }
             if let recovery = coordinator.recoveryPresentation {
-                Section("Account Change Needs Attention") {
+                AppSectionTitle(icon: "exclamationmark.triangle.fill", text: "Account Change Needs Attention")
+                AppCard {
                     Label(recovery.title, systemImage: "exclamationmark.triangle.fill")
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.errorText(for: colorScheme))
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($isRecoveryFocused)
                         .accessibilityIdentifier("authentication-transaction-error")
                     Text(recovery.message)
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
-                    Button(recovery.retryTitle) {
+                    AppPrimaryButton(title: recovery.retryTitle) {
                         _ = coordinator.retryTransaction()
                         focusResult()
                     }
@@ -96,6 +113,8 @@ struct AuthTokenView: View {
                         coordinator.cancelRecovery()
                         if recovery.operation == .login { focusTokenField() }
                     }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .accessibilityIdentifier("authentication-transaction-cancel")
                     .accessibilityHint("Discards this retry. Cleanup already completed is not undone.")
                 }

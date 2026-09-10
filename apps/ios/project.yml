@@ -21,6 +21,8 @@ targets:
       - path: WaniKani/App
         excludes: [Info.plist]
       - WaniKani/FeaturesApp
+      - WaniKani/SharedApp
+      - WaniKani/Shared/Theme/WKTheme.swift
     dependencies:
       - target: WaniKaniCore
     settings:
