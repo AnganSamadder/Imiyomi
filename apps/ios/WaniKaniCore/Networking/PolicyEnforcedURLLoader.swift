@@ -29,4 +29,3 @@ public struct PolicyEnforcedURLLoader: Sendable {
         return try await session.bytes(for: request)
     }
 }
-

@@ -99,4 +99,3 @@ private final class OfficialUsageDenyProtocol: URLProtocol {
 
     override func stopLoading() {}
 }
-
