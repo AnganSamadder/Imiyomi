@@ -131,6 +131,16 @@ final class TodayUITests: FixtureUITestCase {
         ])
         openToday(app)
         assertCounts(2, 3, app)
+        let requests = app.staticTexts["fixture-summary-requests"]
+        // List creates lower rows lazily at maximum text size.
+        var scrollsToCounter = 0
+        for _ in 0..<8 {
+            if requests.isHittable { break }
+            app.swipeUp()
+            scrollsToCounter += 1
+        }
+        XCTAssertTrue(requests.isHittable, "The request counter must be reachable before backgrounding.")
+        XCTAssertEqual(requests.label, "Summary requests: 1")
         XCUIDevice.shared.press(.home)
         app.activate()
         let secondRead = XCTNSPredicateExpectation(
@@ -138,6 +148,10 @@ final class TodayUITests: FixtureUITestCase {
             object: app.staticTexts["fixture-summary-requests"]
         )
         XCTAssertEqual(XCTWaiter.wait(for: [secondRead], timeout: 5), .completed)
+        // Reverse the discovery scrolls and settle at the top before the same full audit.
+        for _ in 0...scrollsToCounter { app.swipeDown() }
+        XCTAssertTrue(metric("today-lessons-count", app).isHittable)
+        XCTAssertTrue(metric("today-reviews-count", app).isHittable)
         try app.performAccessibilityAudit()
     }
 
