@@ -866,9 +866,23 @@
       ],
       "pullRequest": 26,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
-      "squashCommit": null,
+      "squashCommit": "04f2eb759c783502e37eae3af79271766224197d",
       "requirements": [],
       "scope": "Complete original Review effect leases, generation, close-and-drain lifecycle, opaque process-local proof and pending POST identity readback. All 145 production lines and four original tests in 90 lines are unchanged, including 21 assertions. The exact retained September 3 native selection passed all four cases; this is original evidence, not current execution. Actual arm64 native union compilation passed in 169.933 seconds at 2508d840; source/configuration remain identical after transplant onto accepted PR25. Caller-owned leases must release; a leaked lease can block drain indefinitely and cancelled waiters remain retained. No active Review owner, submission, route, account transition or product verdict is claimed."
+    },
+    {
+      "id": "study-material-repository-account-guard",
+      "sourceCommits": [
+        "1a5ddaf29c63e09a640b5f89f0138c615334f0f1",
+        "21d3d818ff5394ead06ff519b3ddddce1c2daa50",
+        "d90ece9cf7aa93a415d2b02bf81feeb99375ee9c",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
+      ],
+      "pullRequest": 27,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "September 10, 2026 correction to the accepted original StudyMaterialRepository: require captured account ownership and check cancellation at cached reads, request admission, response persistence, API error delivery and successful completion. Reuses the original predicate label and invalidation error; checks and existing writes remain in one MainActor turn. Preserves filtered omission behavior, nil/empty IDs, POST response conversion and construction audit. Two files change; 17 tests include 14 new methods and three retained original cases with held revocation setup. Actual-base red compiled in 54.45 seconds; 17 cases ran under OS denial with nine passes and eight failures containing 56 intended assertions, zero unexpected failures. All three retained original cases passed. Green compiled in 8.96 seconds and all 17 cases passed under OS denial at fb3d1922; actual arm64 native compilation passed in 137.303 seconds. Independent review verified exact transplant and observed failures/passes. No native runtime is claimed. No remote rollback, storage-durability repair, active Lesson factory/route or requirement verdict change."
     }
   ]
 }
