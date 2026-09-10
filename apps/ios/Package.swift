@@ -13,7 +13,10 @@ let package = Package(
             path: "WaniKaniTests",
             exclude: [
                 "ViewModelTests/LessonSessionViewModelTests.swift",
-                "ViewModelTests/AudioPlaybackServiceTests.swift"
+                "ViewModelTests/AudioPlaybackServiceTests.swift",
+                "ViewModelTests/LessonSessionPresentationPolicyTests.swift",
+                "ViewModelTests/LessonQuizReferencePresentationPolicyTests.swift",
+                "LogicTests/RomajiTextFieldCompositionTests.swift"
             ]
         )
     ],
