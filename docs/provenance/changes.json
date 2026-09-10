@@ -810,7 +810,7 @@
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
       "squashCommit": null,
       "requirements": [],
-      "scope": "Original user/subject/assignment sync with required current-generation/cancellation and checked persistence corrections in the same first PR. Directly affected accepted user/subject/assignment writers and private accepted-review caller only; no app activation or deferred cache/transition composition credit. Current September 10 tests reproduce cancelled writes and dirty-context commits, then validate account fences, checked failures and cascade-safe rollback. All 26 new focused cases and 61 original neighbors passed under OS network denial; actual arm64 native compilation passed in 126.084 seconds at ffaab8fb. Original empty replacement passed its red check and is not claimed as a reproduced failure. No iOS runtime, whole-sync atomicity or product verdict promotion."
+      "scope": "Original user/subject/assignment sync with required current-generation/cancellation and checked persistence corrections in the same first PR. Directly affected accepted user/subject/assignment writers and private accepted-review caller only; no app activation or deferred cache/transition composition credit. Current September 10 tests reproduce cancelled writes and dirty-context commits, then validate account fences, checked failures and cascade-safe rollback. All 26 new focused cases and 61 neighboring tests passed under OS network denial; actual arm64 native compilation passed in 126.084 seconds at ffaab8fb. Original empty replacement passed its red check and is not claimed as a reproduced failure. No iOS runtime, whole-sync atomicity or product verdict promotion."
     }
   ]
 }
