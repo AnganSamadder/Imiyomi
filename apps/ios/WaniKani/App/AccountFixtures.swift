@@ -5,11 +5,12 @@ import WaniKaniCore
 enum AccountFixtureScenario: String {
     case signedOut, connected, unauthorized, suspended, offlineOnce, serverErrorOnce
     case rateLimitedOnce, localFailureOnce
+    case searchResults, searchLarge, searchSuspended, searchFailure, searchCooldown, searchSaveFailure, searchDeleteFailure
     case todayCounts, todayEmpty, todayInitialFailure, todayRefreshFailure, todayCooldown, todayClock
     case todaySuspended, todayReplacement, todaySaveFailure, todayDeleteFailure
 
     var startsConnected: Bool {
-        self == .connected || self == .localFailureOnce || rawValue.hasPrefix("today")
+        self == .connected || self == .localFailureOnce || rawValue.hasPrefix("today") || rawValue.hasPrefix("search")
     }
 }
 
@@ -31,8 +32,8 @@ extension AccountRuntime {
         let session = AccountSessionState()
         let clearer = FixtureSessionClearer(session: session, failsOnce: scenario == .localFailureOnce)
         let failure: AuthenticationManager.FixtureCredentialFailure? = switch scenario {
-        case .todaySaveFailure: .saveAfterInitialLogin
-        case .todayDeleteFailure: .deleteOnce
+        case .todaySaveFailure, .searchSaveFailure: .saveAfterInitialLogin
+        case .todayDeleteFailure, .searchDeleteFailure: .deleteOnce
         default: nil
         }
         let authentication = AuthenticationManager.fixture(sessionManager: clearer, credentialFailure: failure)
@@ -40,12 +41,15 @@ extension AccountRuntime {
             precondition(authentication.login(apiKey: "fixture-initial-token") == .authenticated(accountChanged: false))
         }
         let today = TodayFixtureController(scenario: scenario)
+        let search = SearchFixtureController(scenario: scenario, clock: today.clock)
         let runtime = AccountRuntime(
             authentication: authentication, validator: FixtureAPITokenValidator(scenario: scenario),
             session: session, clock: today.clock,
-            summaryRepository: { token in today.repository(for: token) }, isFixture: true
+            summaryRepository: { token in today.repository(for: token) },
+            searchRepository: { token in search.repository(token: token) }, isFixture: true
         )
         if scenario.rawValue.hasPrefix("today") { runtime.todayFixture = today }
+        if scenario.rawValue.hasPrefix("search") { runtime.searchFixture = search }
         return runtime
     }
 }
@@ -90,6 +94,7 @@ private struct FixtureAPITokenValidator: APITokenValidating {
         case .rateLimitedOnce:
             if await attempts.consumeFirst() { throw NetworkError.rateLimited(retryAfter: 15) }
         case .signedOut, .connected, .localFailureOnce,
+             .searchResults, .searchLarge, .searchSuspended, .searchFailure, .searchCooldown, .searchSaveFailure, .searchDeleteFailure,
              .todayCounts, .todayEmpty, .todayInitialFailure, .todayRefreshFailure, .todayCooldown, .todayClock,
              .todaySuspended, .todayReplacement, .todaySaveFailure, .todayDeleteFailure:
             break

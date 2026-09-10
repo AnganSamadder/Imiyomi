@@ -2,16 +2,18 @@ import Combine
 import Foundation
 import WaniKaniCore
 
-/// Owns the actual account work currently present: pending token verification and Today summary reads.
+/// Owns the actual account work currently present: pending token verification, Today reads and submitted subject searches.
 @MainActor
 final class AccountSessionState: SessionClearing {
     private(set) var revision = 0
     weak var coordinator: AuthenticationSignInCoordinator?
     weak var today: TodayCountsModel?
+    weak var search: SubjectSearchModel?
 
     func clearSession() throws {
         revision += 1
         today?.clearAccountState()
+        search?.clearAccountState()
         coordinator?.accountDidChange()
     }
 }
@@ -24,20 +26,28 @@ final class AccountRuntime: ObservableObject {
     let session: AccountSessionState
     let isFixture: Bool
     let today: TodayCountsModel
+    let search: SubjectSearchModel
+    private let searchRepository: (@MainActor (String) -> any SearchRepositoryProtocol)?
+    private var searchRevision: Int?
     private let summaryRepository: @MainActor (String) -> any SummaryRepositoryProtocol
     private var todayRevision: Int?
     #if DEBUG
     var todayFixture: TodayFixtureController?
+    var searchFixture: SearchFixtureController?
     #endif
 
     init(authentication: AuthenticationManager, validator: any APITokenValidating,
          session: AccountSessionState, clock: any TodayCountsClock,
          summaryRepository: @escaping @MainActor (String) -> any SummaryRepositoryProtocol,
+         searchRepository: (@MainActor (String) -> any SearchRepositoryProtocol)? = nil,
          isFixture: Bool = false) {
         self.authentication = authentication
         self.session = session
         self.isFixture = isFixture
         self.summaryRepository = summaryRepository
+        self.searchRepository = searchRepository
+        search = SubjectSearchModel(clock: clock)
+        session.search = search
         today = TodayCountsModel(clock: clock)
         session.today = today
         coordinator = AuthenticationSignInCoordinator(
@@ -59,6 +69,22 @@ final class AccountRuntime: ObservableObject {
         if todayRevision != session.revision {
             today.bind(scopeID: UUID(), repository: summaryRepository(token))
             todayRevision = session.revision
+        }
+        return true
+    }
+
+    // Reappearance binds an account scope only; it never submits a query.
+    func prepareSearch() -> Bool {
+        guard authentication.isAuthenticated, let token = authentication.apiToken,
+              !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let searchRepository else {
+            search.clearAccountState()
+            searchRevision = nil
+            return false
+        }
+        if searchRevision != session.revision {
+            search.bind(scope: UUID(), repository: searchRepository(token))
+            searchRevision = session.revision
         }
         return true
     }
@@ -89,6 +115,9 @@ final class AccountRuntime: ObservableObject {
             clock: SystemTodayCountsClock(),
             summaryRepository: { token in
                 SummaryRepository(api: WaniKaniAPI(networkClient: URLSessionNetworkClient(), apiToken: token))
+            },
+            searchRepository: { token in
+                SubjectSearchRepository(api: WaniKaniAPI(networkClient: URLSessionNetworkClient(), apiToken: token))
             }
         )
     }

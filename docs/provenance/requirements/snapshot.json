@@ -1219,7 +1219,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-007",
@@ -1227,7 +1229,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-008",
@@ -1235,7 +1239,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-009",
@@ -1243,7 +1249,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-010",
@@ -1251,7 +1259,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "partial",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-011",
@@ -1259,7 +1269,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-012",
@@ -1267,7 +1279,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-013",
@@ -2615,7 +2629,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-041",
@@ -2623,7 +2639,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-042",
@@ -2631,7 +2649,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-043",
@@ -2679,7 +2699,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-049",
@@ -2687,7 +2709,9 @@
       "area": "Subjects, search, and details",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "explicit-subject-search"
+      ]
     },
     {
       "id": "SUBJECT-050",
