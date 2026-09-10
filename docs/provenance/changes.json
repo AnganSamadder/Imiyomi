@@ -488,9 +488,39 @@
       ],
       "pullRequest": 15,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
-      "squashCommit": null,
+      "squashCommit": "14981826380238bbd63b8c64aa218223378fef23",
       "requirements": [],
       "scope": "Original callable SwiftData store, ten-family schema/readback, retained persistent snapshot conversions, review answer/Undo transactions and recovery journals, with fourteen original in-memory manager tests. No app account factory, lifecycle cleanup participant, sync, queue or UI is wired. Reuse StudyMaterial from PR14 without duplicate model credit; canonical verdicts remain unchanged."
+    },
+    {
+      "id": "cached-assignment-and-subject-repositories",
+      "sourceCommits": [
+        "608518642688010bbe0d0f4df3136dabca78efbb",
+        "ddc3f51b7f915be9f71b266be1dcf39a454d5ff5",
+        "06e78b727da18354bdb825eb8801065d20a0ea10",
+        "e7a04a26b81c9084592a29e089c945478c0c774e",
+        "f3bbab8a51f89b5e13e342765823e1181c21a6af",
+        "c402f930be4792dae9ae675928ba0f555a17b4cd",
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "5c0bc40cd44460dbbf427929b4c7b7772eb05034",
+        "5e0abcac76af82e1d4a53f9b84fb38a0d5ba6763",
+        "54a5a41d9affba348e7a53a32086233bb2527ba6",
+        "d1ba8434f920ea360f923d959c14c5bc579a09a4",
+        "1657cfa46a62dd1be7ed2ac697bbf5592e0e1c2c",
+        "c093d95cc278c4061e6e94e10eee9e7eeead65cc",
+        "8ff81a251469de91553a84cd846e5bfbe6f46826",
+        "0e5b911ca18a8948a6071342f2bedb21409ae7ca",
+        "2aeb6fb26eee484d3ca1706f9018d045165f4b85",
+        "d22f17e86927bf7b1efee6a4c8e7bce20e2fb1e3",
+        "6b56229f9576d23599dc295e83602b765c3f57d7",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c",
+        "386c566a278e4ca91246c6941a89de55f5b482e6"
+      ],
+      "pullRequest": 16,
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Adds original cached assignment and subject reads, batched subject hydration, and persistent subject catalog/search with assignment-state enrichment, official-family ordering and full-count/first-500 results. Reuses accepted Summary and Search contracts. Preserves 13 original repository cases; the current publication adds a known-before-missing lesson-position correction and one regression. Fourteen focused cases passed under probed OS network denial. No active app factory changes; source ancestry and these focused tests do not establish synchronization, account-storage composition, native navigation or new requirement acceptance. Canonical verdicts remain unchanged.",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
     }
   ]
 }
