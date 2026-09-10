@@ -1,0 +1,1263 @@
+import SwiftData
+import Foundation
+
+public enum AccountPersistenceSchemaFamily: String, CaseIterable, Sendable {
+    case user
+    case subject
+    case meaning
+    case assignment
+    case review
+    case pendingReview
+    case reviewMutation
+    case reviewSession
+    case studyMaterial
+    case companionQueueItem
+}
+
+private struct AccountPersistenceSchemaDescriptor {
+    let family: AccountPersistenceSchemaFamily
+    let modelType: any PersistentModel.Type
+    let count: @MainActor (ModelContext) throws -> Int
+
+    init<Model: PersistentModel>(
+        family: AccountPersistenceSchemaFamily,
+        modelType: Model.Type
+    ) {
+        self.family = family
+        self.modelType = modelType
+        count = { context in
+            try context.fetchCount(FetchDescriptor<Model>())
+        }
+    }
+}
+
+private enum AccountPersistenceSchemaRegistryError: Error {
+    case duplicateFamily(AccountPersistenceSchemaFamily)
+    case missingFamily(AccountPersistenceSchemaFamily)
+}
+
+/// The single source of truth for models configured in the account store.
+/// Pairing every model with its readback family prevents schema expansion from
+/// bypassing cleanup verification.
+private enum AccountPersistenceSchemaRegistry {
+    static let descriptors: [AccountPersistenceSchemaDescriptor] = [
+        .init(family: .user, modelType: PersistentUser.self),
+        .init(family: .subject, modelType: PersistentSubject.self),
+        .init(family: .meaning, modelType: PersistentMeaning.self),
+        .init(family: .assignment, modelType: PersistentAssignment.self),
+        .init(family: .review, modelType: PersistentReview.self),
+        .init(family: .pendingReview, modelType: PersistentPendingReview.self),
+        .init(family: .reviewMutation, modelType: PersistentReviewMutation.self),
+        .init(family: .reviewSession, modelType: PersistentReviewSession.self),
+        .init(family: .studyMaterial, modelType: PersistentStudyMaterial.self),
+        .init(family: .companionQueueItem, modelType: PersistentCompanionQueueItem.self)
+    ]
+
+    static var schema: Schema {
+        Schema(descriptors.map(\.modelType))
+    }
+}
+
+/// Counts-only readback for every account-owned SwiftData schema family.
+public struct AccountPersistenceModelReadback: Equatable, Sendable {
+    public let userCount: Int
+    public let subjectCount: Int
+    public let meaningCount: Int
+    public let assignmentCount: Int
+    public let reviewCount: Int
+    public let pendingReviewCount: Int
+    public let reviewMutationCount: Int
+    public let reviewSessionCount: Int
+    public let studyMaterialCount: Int
+    public let companionQueueItemCount: Int
+
+    public init(
+        userCount: Int,
+        subjectCount: Int,
+        meaningCount: Int,
+        assignmentCount: Int,
+        reviewCount: Int,
+        pendingReviewCount: Int,
+        reviewMutationCount: Int,
+        reviewSessionCount: Int,
+        studyMaterialCount: Int,
+        companionQueueItemCount: Int
+    ) {
+        self.userCount = userCount
+        self.subjectCount = subjectCount
+        self.meaningCount = meaningCount
+        self.assignmentCount = assignmentCount
+        self.reviewCount = reviewCount
+        self.pendingReviewCount = pendingReviewCount
+        self.reviewMutationCount = reviewMutationCount
+        self.reviewSessionCount = reviewSessionCount
+        self.studyMaterialCount = studyMaterialCount
+        self.companionQueueItemCount = companionQueueItemCount
+    }
+
+    public subscript(family: AccountPersistenceSchemaFamily) -> Int {
+        switch family {
+        case .user: userCount
+        case .subject: subjectCount
+        case .meaning: meaningCount
+        case .assignment: assignmentCount
+        case .review: reviewCount
+        case .pendingReview: pendingReviewCount
+        case .reviewMutation: reviewMutationCount
+        case .reviewSession: reviewSessionCount
+        case .studyMaterial: studyMaterialCount
+        case .companionQueueItem: companionQueueItemCount
+        }
+    }
+
+    public var residualFamilies: [AccountPersistenceSchemaFamily: Int] {
+        Dictionary(
+            uniqueKeysWithValues: AccountPersistenceSchemaFamily.allCases.compactMap { family in
+                let count = self[family]
+                return count > 0 ? (family, count) : nil
+            }
+        )
+    }
+
+    public var isEmpty: Bool { residualFamilies.isEmpty }
+}
+
+public enum AccountPersistenceReadbackError: Error, Equatable, Sendable {
+    case residualRows(AccountPersistenceModelReadback)
+}
+
+/// Injectable boundary used by account cleanup coordination without exposing a
+/// ModelContext or constructing the production persistence singleton.
+@MainActor
+public protocol AccountPersistenceReadbackVerifying: AnyObject {
+    func accountModelReadback() throws -> AccountPersistenceModelReadback
+    @discardableResult
+    func verifyAccountModelsAreEmpty() throws -> AccountPersistenceModelReadback
+}
+
+/// Account-store effects required by the crash-durable transition participant.
+/// Implementations must make cleanup idempotent for retries and must propagate
+/// storage failures rather than treating an unreadable store as empty.
+@MainActor
+public protocol AccountPersistenceTransitionCleaning:
+    AccountPersistenceReadbackVerifying,
+    Sendable
+{
+    func clearAccountData() throws
+}
+
+/// A synchronous, transport-free inspection used to validate cached-account readability.
+public struct CachedAccountPersistenceInspection: Sendable {
+    public let userIDs: [String]
+    public let currentLevels: [Int]
+    public let subjects: [SubjectSnapshot]
+    public let assignmentCount: Int
+    public let pendingReviewCount: Int
+    public let reviewMutationCount: Int
+
+    public init(
+        userIDs: [String],
+        currentLevels: [Int],
+        subjects: [SubjectSnapshot],
+        assignmentCount: Int,
+        pendingReviewCount: Int,
+        reviewMutationCount: Int
+    ) {
+        self.userIDs = userIDs
+        self.currentLevels = currentLevels
+        self.subjects = subjects
+        self.assignmentCount = assignmentCount
+        self.pendingReviewCount = pendingReviewCount
+        self.reviewMutationCount = reviewMutationCount
+    }
+}
+
+/// One locally derived rolling Recent Mistakes window and its next time-driven change.
+public struct RecentMistakeWindow: Sendable, Hashable {
+    public let subjectIDs: [Int]
+    public let validUntil: Date?
+
+    public init(subjectIDs: [Int], validUntil: Date?) {
+        self.subjectIDs = subjectIDs
+        self.validUntil = validUntil
+    }
+}
+
+@MainActor
+public final class PersistenceManager: AccountPersistenceReadbackVerifying {
+    public let container: ModelContainer
+    public let context: ModelContext
+    private let recentMistakeReviewFetcher: @MainActor (ModelContext) throws -> [PersistentReview]
+
+    /// Test-visible projection of the same registry used to construct the store.
+    static var configuredAccountSchemaFamilies: [AccountPersistenceSchemaFamily] {
+        AccountPersistenceSchemaRegistry.descriptors.map(\.family)
+    }
+
+    /// Test-visible identities from the same descriptors used by the store.
+    static var configuredAccountSchemaModelIdentities: [ObjectIdentifier] {
+        AccountPersistenceSchemaRegistry.descriptors.map {
+            ObjectIdentifier($0.modelType)
+        }
+    }
+
+    private static let sharedInstance: PersistenceManager = {
+        ProductionDependencyConstructionAudit.preconditionProductionMode(.persistenceManager)
+        return PersistenceManager(
+            inMemory: ProcessInfo.processInfo.arguments.contains("-UITesting")
+        )
+    }()
+
+    public static var shared: PersistenceManager {
+        ProductionDependencyConstructionAudit.preconditionProductionMode(.persistenceManager)
+        return sharedInstance
+    }
+
+    public convenience init(inMemory: Bool = false) {
+        self.init(
+            inMemory: inMemory,
+            recentMistakeReviewFetcher: { context in
+                try context.fetch(FetchDescriptor<PersistentReview>())
+            }
+        )
+    }
+
+    init(
+        inMemory: Bool,
+        recentMistakeReviewFetcher: @escaping @MainActor (ModelContext) throws -> [PersistentReview]
+    ) {
+        ProductionDependencyConstructionAudit.preconditionProductionMode(.persistenceManager)
+        self.recentMistakeReviewFetcher = recentMistakeReviewFetcher
+        let schema = AccountPersistenceSchemaRegistry.schema
+
+        // Ensure Application Support directory exists for SwiftData
+        if !inMemory {
+            let fileManager = FileManager.default
+            if let appSupportURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+                try? fileManager.createDirectory(at: appSupportURL, withIntermediateDirectories: true)
+            }
+        }
+
+        let config = ModelConfiguration(isStoredInMemoryOnly: inMemory)
+
+        do {
+            container = try ModelContainer(for: schema, configurations: config)
+            context = ModelContext(container)
+        } catch {
+            fatalError("Failed to create ModelContainer: \(error)")
+        }
+    }
+
+    public func save() throws {
+        try context.save()
+    }
+
+    /// Removes all account-derived data before another API token can be used.
+    public func clearAccountData() throws {
+        try context.delete(model: PersistentReviewSession.self)
+        try context.delete(model: PersistentReviewMutation.self)
+        try context.delete(model: PersistentCompanionQueueItem.self)
+        try context.delete(model: PersistentPendingReview.self)
+        try context.delete(model: PersistentReview.self)
+        try context.delete(model: PersistentStudyMaterial.self)
+        try context.delete(model: PersistentAssignment.self)
+        try context.delete(model: PersistentSubject.self)
+        // Relationship cascade handles normal meanings; this explicit delete also
+        // removes any orphan left by an interrupted or legacy store operation.
+        try context.delete(model: PersistentMeaning.self)
+        try context.delete(model: PersistentUser.self)
+        try save()
+    }
+
+    /// Reads every account-owned schema family and propagates any SwiftData error.
+    public func accountModelReadback() throws -> AccountPersistenceModelReadback {
+        var counts: [AccountPersistenceSchemaFamily: Int] = [:]
+        for descriptor in AccountPersistenceSchemaRegistry.descriptors {
+            guard counts[descriptor.family] == nil else {
+                throw AccountPersistenceSchemaRegistryError.duplicateFamily(descriptor.family)
+            }
+            counts[descriptor.family] = try descriptor.count(context)
+        }
+
+        func requiredCount(_ family: AccountPersistenceSchemaFamily) throws -> Int {
+            guard let count = counts[family] else {
+                throw AccountPersistenceSchemaRegistryError.missingFamily(family)
+            }
+            return count
+        }
+
+        return AccountPersistenceModelReadback(
+            userCount: try requiredCount(.user),
+            subjectCount: try requiredCount(.subject),
+            meaningCount: try requiredCount(.meaning),
+            assignmentCount: try requiredCount(.assignment),
+            reviewCount: try requiredCount(.review),
+            pendingReviewCount: try requiredCount(.pendingReview),
+            reviewMutationCount: try requiredCount(.reviewMutation),
+            reviewSessionCount: try requiredCount(.reviewSession),
+            studyMaterialCount: try requiredCount(.studyMaterial),
+            companionQueueItemCount: try requiredCount(.companionQueueItem)
+        )
+    }
+
+    /// Fails closed until every account-owned schema family has zero rows.
+    @discardableResult
+    public func verifyAccountModelsAreEmpty() throws -> AccountPersistenceModelReadback {
+        let readback = try accountModelReadback()
+        guard readback.isEmpty else {
+            throw AccountPersistenceReadbackError.residualRows(readback)
+        }
+        return readback
+    }
+
+    public func saveUser(_ user: User) {
+        // Delete existing user if any
+        try? context.delete(model: PersistentUser.self)
+        let persistentUser = PersistentUser(from: user)
+        context.insert(persistentUser)
+        try? save()
+    }
+
+    public func fetchUser() -> User? {
+        let descriptor = FetchDescriptor<PersistentUser>()
+        let users = try? context.fetch(descriptor)
+        return users?.first?.toDomain()
+    }
+
+    /// Reads every required cache family without swallowing persistence errors.
+    public func inspectCachedAccount() throws -> CachedAccountPersistenceInspection {
+        let users = try context.fetch(FetchDescriptor<PersistentUser>())
+        let subjects = try context.fetch(FetchDescriptor<PersistentSubject>())
+        let assignments = try context.fetch(FetchDescriptor<PersistentAssignment>())
+        let pendingReviews = try context.fetch(FetchDescriptor<PersistentPendingReview>())
+        let reviewMutations = try context.fetch(FetchDescriptor<PersistentReviewMutation>())
+        return CachedAccountPersistenceInspection(
+            userIDs: users.map(\.id),
+            currentLevels: users.map(\.level),
+            subjects: subjects.map { SubjectSnapshot(from: $0) },
+            assignmentCount: assignments.count,
+            pendingReviewCount: pendingReviews.count,
+            reviewMutationCount: reviewMutations.count
+        )
+    }
+
+    // MARK: - Subjects
+
+    public func saveSubjects(_ subjects: [SubjectData]) {
+        guard !subjects.isEmpty else { return }
+
+        // Fetch existing subjects once to avoid N per-subject fetches during large syncs.
+        let existingSubjects = (try? context.fetch(FetchDescriptor<PersistentSubject>())) ?? []
+        var existingByID: [Int: PersistentSubject] = [:]
+        existingByID.reserveCapacity(existingSubjects.count)
+        for existing in existingSubjects {
+            existingByID[existing.id] = existing
+        }
+
+        for subject in subjects {
+            if let existing = existingByID[subject.id] {
+                context.delete(existing)
+            }
+            context.insert(PersistentSubject(from: subject))
+        }
+        try? save()
+    }
+
+    public func insertSubjects(_ subjects: [SubjectData]) {
+        guard !subjects.isEmpty else { return }
+        for subject in subjects {
+            context.insert(PersistentSubject(from: subject))
+        }
+        try? save()
+    }
+
+    public func replaceAllSubjects(with subjects: [SubjectData]) {
+        try? context.delete(model: PersistentSubject.self)
+        insertSubjects(subjects)
+    }
+
+    public func fetchSubject(id: Int) -> PersistentSubject? {
+        let descriptor = FetchDescriptor<PersistentSubject>(
+            predicate: #Predicate<PersistentSubject> { $0.id == id }
+        )
+        let subjects = try? context.fetch(descriptor)
+        return subjects?.first
+    }
+
+    // MARK: - Assignments
+
+    public func saveAssignments(_ assignments: [Assignment]) {
+        try? saveAssignmentsOrThrow(assignments)
+    }
+
+    /// Upserts Assignments and reports durable-store failures to mutation recovery callers.
+    public func saveAssignmentsOrThrow(_ assignments: [Assignment]) throws {
+        for assignment in assignments {
+            upsertAssignment(assignment)
+        }
+        do {
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    private func upsertAssignment(_ assignment: Assignment) {
+        let assignmentID = assignment.id
+        // Check if assignment already exists
+        let descriptor = FetchDescriptor<PersistentAssignment>(
+            predicate: #Predicate<PersistentAssignment> { $0.id == assignmentID }
+        )
+        if let existing = try? context.fetch(descriptor).first {
+            // Update existing properties
+            existing.subjectID = assignment.data.subjectID
+            existing.subjectType = assignment.data.subjectType.rawValue
+            existing.srsStage = assignment.data.srsStage
+            existing.availableAt = assignment.data.availableAt
+            existing.unlockedAt = assignment.data.unlockedAt
+            existing.startedAt = assignment.data.startedAt
+            existing.passedAt = assignment.data.passedAt
+            existing.burnedAt = assignment.data.burnedAt
+            existing.hidden = assignment.data.hidden
+        } else {
+            // Insert new
+            let persistentAssignment = PersistentAssignment(from: assignment)
+            context.insert(persistentAssignment)
+        }
+    }
+
+    public func fetchAssignment(id: Int) -> PersistentAssignment? {
+        let descriptor = FetchDescriptor<PersistentAssignment>(
+            predicate: #Predicate<PersistentAssignment> { $0.id == id }
+        )
+        let assignments = try? context.fetch(descriptor)
+        return assignments?.first
+    }
+
+    public func fetchAvailableAssignments(before date: Date) -> [PersistentAssignment] {
+        let descriptor = FetchDescriptor<PersistentAssignment>(
+            predicate: #Predicate<PersistentAssignment> {
+                if let availableAt = $0.availableAt {
+                    return availableAt <= date
+                } else {
+                    return false
+                }
+            },
+            sortBy: [SortDescriptor(\.availableAt)]
+        )
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    // MARK: - Snapshot Conversions
+
+    public func fetchSubjectSnapshot(id: Int) -> SubjectSnapshot? {
+        guard let persistent = fetchSubject(id: id) else { return nil }
+        return SubjectSnapshot(from: persistent)
+    }
+
+    public func fetchSubjectSnapshots(ids: [Int]) -> [SubjectSnapshot] {
+        let idSet = Set(ids)
+        let descriptor = FetchDescriptor<PersistentSubject>()
+        let persistents = (try? context.fetch(descriptor)) ?? []
+        return persistents
+            .filter { idSet.contains($0.id) }
+            .map { SubjectSnapshot(from: $0) }
+    }
+
+    public func fetchSubjectSnapshots(level: Int? = nil) -> [SubjectSnapshot] {
+        let persistents = (try? context.fetch(FetchDescriptor<PersistentSubject>())) ?? []
+        return persistents
+            .filter { level == nil || $0.level == level }
+            .map { SubjectSnapshot(from: $0) }
+    }
+
+    public func fetchAssignmentSnapshot(id: Int) -> AssignmentSnapshot? {
+        guard let persistent = fetchAssignment(id: id) else { return nil }
+        return AssignmentSnapshot(from: persistent)
+    }
+
+    public func fetchAvailableAssignmentSnapshots(before date: Date) -> [AssignmentSnapshot] {
+        let persistents = fetchAvailableAssignments(before: date)
+        return persistents.map { AssignmentSnapshot(from: $0) }
+    }
+
+    public func fetchLessonAssignmentSnapshots(now: Date) -> [AssignmentSnapshot] {
+        let descriptor = FetchDescriptor<PersistentAssignment>(
+            predicate: #Predicate<PersistentAssignment> {
+                $0.srsStage == 0 &&
+                $0.startedAt == nil &&
+                $0.unlockedAt != nil &&
+                $0.hidden == false
+            },
+            sortBy: [SortDescriptor(\.unlockedAt)]
+        )
+        let persistents = (try? context.fetch(descriptor)) ?? []
+        return persistents.map { AssignmentSnapshot(from: $0) }
+    }
+
+    public func fetchAssignmentSnapshots() -> [AssignmentSnapshot] {
+        let descriptor = FetchDescriptor<PersistentAssignment>()
+        let persistents = (try? context.fetch(descriptor)) ?? []
+        return persistents.map { AssignmentSnapshot(from: $0) }
+    }
+
+    // MARK: - Reviews
+
+    public func saveReviews(_ reviews: [Review]) throws {
+        for review in reviews {
+            upsertReview(review)
+        }
+        try save()
+    }
+
+    /// Journals a review created by this app. WaniKani returns review ID `0`
+    /// for every submission, so local negative IDs preserve each activity.
+    public func saveSubmittedReview(_ review: Review) throws {
+        insertSubmittedReview(review)
+        try save()
+    }
+
+    private func insertSubmittedReview(_ review: Review) {
+        let reviews = (try? context.fetch(FetchDescriptor<PersistentReview>())) ?? []
+        let nextLocalID = min(-1, (reviews.map(\.id).min() ?? 0) - 1)
+        context.insert(PersistentReview(id: nextLocalID, from: review))
+    }
+
+    private func insertSubmittedReviewIfNeeded(_ review: Review) {
+        let existing = (try? context.fetch(FetchDescriptor<PersistentReview>())) ?? []
+        let alreadyJournaled = existing.contains { stored in
+            stored.assignmentID == review.data.assignmentID &&
+                stored.createdAt == review.data.createdAt &&
+                stored.incorrectMeaningAnswers == review.data.incorrectMeaningAnswers &&
+                stored.incorrectReadingAnswers == review.data.incorrectReadingAnswers
+        }
+        guard !alreadyJournaled else { return }
+        let nextLocalID = min(-1, (existing.map(\.id).min() ?? 0) - 1)
+        context.insert(PersistentReview(id: nextLocalID, from: review))
+    }
+
+    private func upsertReview(_ review: Review) {
+        let reviewID = review.id
+        let descriptor = FetchDescriptor<PersistentReview>(
+            predicate: #Predicate<PersistentReview> { $0.id == reviewID }
+        )
+        if let existing = try? context.fetch(descriptor).first {
+            existing.createdAt = review.data.createdAt
+            existing.incorrectMeaningAnswers = review.data.incorrectMeaningAnswers
+            existing.incorrectReadingAnswers = review.data.incorrectReadingAnswers
+        } else {
+            let persistentReview = PersistentReview(from: review)
+            context.insert(persistentReview)
+        }
+    }
+
+    public func fetchDailyReviewCounts(from startDate: Date, to endDate: Date) -> [Date: Int] {
+        let descriptor = FetchDescriptor<PersistentReview>()
+        let reviews = (try? context.fetch(descriptor)) ?? []
+        var counts: [Date: Int] = [:]
+        let calendar = Calendar.current
+        for review in reviews {
+            guard let date = review.createdAt, date >= startDate, date <= endDate else { continue }
+            let dayStart = calendar.startOfDay(for: date)
+            counts[dayStart, default: 0] += 1
+        }
+        return counts
+    }
+
+    /// Subjects whose most recent Review in the requested window was incorrect.
+    ///
+    /// `validUntil` is the earliest included Review's 24-hour expiry, allowing a
+    /// caller to stop presenting the rolling count before local time passage
+    /// can make it stale.
+    /// Reads the rolling Recent Mistakes window without hiding storage failures.
+    public func fetchRecentMistakeWindowChecked(since startDate: Date) throws -> RecentMistakeWindow {
+        let reviews = try recentMistakeReviewFetcher(context)
+            .filter { ($0.createdAt ?? .distantPast) >= startDate }
+            .sorted { ($0.createdAt ?? .distantPast) > ($1.createdAt ?? .distantPast) }
+
+        var visited = Set<Int>()
+        var subjectIDs: [Int] = []
+        var validUntil: Date?
+        for review in reviews where visited.insert(review.subjectID).inserted {
+            if review.incorrectMeaningAnswers + review.incorrectReadingAnswers > 0 {
+                subjectIDs.append(review.subjectID)
+                if let createdAt = review.createdAt {
+                    let expiration = createdAt.addingTimeInterval(24 * 60 * 60)
+                    validUntil = min(validUntil ?? expiration, expiration)
+                }
+            }
+        }
+        return RecentMistakeWindow(subjectIDs: subjectIDs, validUntil: validUntil)
+    }
+
+    /// Legacy fail-open read retained for source compatibility.
+    @available(
+        *,
+        deprecated,
+        message: "Use fetchRecentMistakeWindowChecked(since:) so storage failures remain visible."
+    )
+    public func fetchRecentMistakeWindow(since startDate: Date) -> RecentMistakeWindow {
+        (try? fetchRecentMistakeWindowChecked(since: startDate))
+            ?? RecentMistakeWindow(subjectIDs: [], validUntil: nil)
+    }
+
+    /// Legacy fail-open subject-ID projection retained for source compatibility.
+    @available(
+        *,
+        deprecated,
+        message: "Use fetchRecentMistakeWindowChecked(since:) so storage failures remain visible."
+    )
+    public func fetchRecentMistakeSubjectIDs(since startDate: Date) -> [Int] {
+        (try? fetchRecentMistakeWindowChecked(since: startDate).subjectIDs) ?? []
+    }
+
+    // MARK: - Pending Reviews
+
+    public func upsertPendingReview(_ snapshot: PendingReviewSnapshot) throws {
+        try applyPendingReview(snapshot)
+        try save()
+    }
+
+    private func applyPendingReview(_ snapshot: PendingReviewSnapshot) throws {
+        let assignmentID = snapshot.assignmentID
+        let descriptor = FetchDescriptor<PersistentPendingReview>(
+            predicate: #Predicate<PersistentPendingReview> { $0.assignmentID == assignmentID }
+        )
+        if let existing = try context.fetch(descriptor).first {
+            existing.subjectID = snapshot.subjectID
+            existing.subjectType = snapshot.subjectType
+            existing.hasReadings = snapshot.hasReadings
+            existing.meaningCompleted = snapshot.meaningCompleted
+            existing.readingCompleted = snapshot.readingCompleted
+            existing.incorrectMeaningAnswers = snapshot.incorrectMeaningAnswers
+            existing.incorrectReadingAnswers = snapshot.incorrectReadingAnswers
+            existing.updatedAt = snapshot.updatedAt
+        } else {
+            context.insert(PersistentPendingReview(
+                assignmentID: snapshot.assignmentID,
+                subjectID: snapshot.subjectID,
+                subjectType: snapshot.subjectType,
+                hasReadings: snapshot.hasReadings,
+                meaningCompleted: snapshot.meaningCompleted,
+                readingCompleted: snapshot.readingCompleted,
+                incorrectMeaningAnswers: snapshot.incorrectMeaningAnswers,
+                incorrectReadingAnswers: snapshot.incorrectReadingAnswers,
+                updatedAt: snapshot.updatedAt
+            ))
+        }
+    }
+
+    /// Legacy fail-open read retained for test compatibility.
+    @available(*, deprecated, message: "Use fetchPendingReviewsChecked() so storage failures remain visible.")
+    public func fetchPendingReviews() -> [PendingReviewSnapshot] {
+        let descriptor = FetchDescriptor<PersistentPendingReview>(
+            sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]
+        )
+        let persistents = (try? context.fetch(descriptor)) ?? []
+        return persistents.map { PendingReviewSnapshot(from: $0) }
+    }
+
+    /// Reads pending Review progress without collapsing storage failures into an empty queue.
+    public func fetchPendingReviewsChecked() throws -> [PendingReviewSnapshot] {
+        let descriptor = FetchDescriptor<PersistentPendingReview>(
+            sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]
+        )
+        return try context.fetch(descriptor).map { PendingReviewSnapshot(from: $0) }
+    }
+
+    public func fetchPendingReview(assignmentID: Int) -> PendingReviewSnapshot? {
+        let descriptor = FetchDescriptor<PersistentPendingReview>(
+            predicate: #Predicate<PersistentPendingReview> { $0.assignmentID == assignmentID }
+        )
+        guard let persistent = try? context.fetch(descriptor).first else { return nil }
+        return PendingReviewSnapshot(from: persistent)
+    }
+
+    public func deletePendingReview(assignmentID: Int) throws {
+        if try applyPendingReviewDelete(assignmentID: assignmentID) {
+            try save()
+        }
+    }
+
+    private func applyPendingReviewDelete(assignmentID: Int) throws -> Bool {
+        let descriptor = FetchDescriptor<PersistentPendingReview>(
+            predicate: #Predicate<PersistentPendingReview> { $0.assignmentID == assignmentID }
+        )
+        if let existing = try context.fetch(descriptor).first {
+            context.delete(existing)
+            return true
+        }
+        return false
+    }
+
+    /// Legacy fail-open count retained for test compatibility.
+    @available(*, deprecated, message: "Use countHalfCompletionsChecked() so storage failures remain visible.")
+    public func countHalfCompletions() -> Int {
+        fetchPendingReviews().filter(\.isHalfComplete).count
+    }
+
+    /// Counts half-complete Review items while preserving any SwiftData read failure.
+    public func countHalfCompletionsChecked() throws -> Int {
+        try fetchPendingReviewsChecked().filter(\.isHalfComplete).count
+    }
+
+    public func prunePendingReviews(validAssignmentIDs: Set<Int>) throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
+        do {
+            let descriptor = FetchDescriptor<PersistentPendingReview>()
+            let persistents = try context.fetch(descriptor)
+            var mutated = false
+            for pending in persistents where !validAssignmentIDs.contains(pending.assignmentID) {
+                context.delete(pending)
+                mutated = true
+            }
+            if mutated {
+                try save()
+            }
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    // MARK: - Review Mutation Journal
+
+    public func saveReviewMutation(_ snapshot: ReviewMutationSnapshot) throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
+        do {
+            try applyReviewMutation(snapshot)
+            try save()
+        } catch {
+            // A masked accepted-marker failure must leave the previously saved
+            // reconciliation boundary visible in this same live context.
+            context.rollback()
+            throw error
+        }
+    }
+
+    private func applyReviewMutation(_ snapshot: ReviewMutationSnapshot) throws {
+        guard snapshot.version == ReviewMutationSnapshot.currentVersion else {
+            throw ReviewMutationError.unsupportedVersion(snapshot.version)
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let payloadData = try encoder.encode(snapshot.payload)
+        let acceptedResultData = try snapshot.acceptedResult.map { try encoder.encode($0) }
+        let assignmentID = snapshot.payload.assignmentID
+        let descriptor = FetchDescriptor<PersistentReviewMutation>(
+            predicate: #Predicate<PersistentReviewMutation> { $0.assignmentID == assignmentID }
+        )
+        if let existing = try context.fetch(descriptor).first {
+            existing.version = snapshot.version
+            existing.payloadData = payloadData
+            existing.phase = snapshot.phase.rawValue
+            existing.acceptedResultData = acceptedResultData
+            existing.statusMessage = snapshot.statusMessage
+            existing.retryAvailableAt = snapshot.retryAvailableAt
+            existing.updatedAt = snapshot.updatedAt
+        } else {
+            context.insert(PersistentReviewMutation(
+                assignmentID: assignmentID,
+                version: snapshot.version,
+                payloadData: payloadData,
+                phase: snapshot.phase.rawValue,
+                acceptedResultData: acceptedResultData,
+                statusMessage: snapshot.statusMessage,
+                retryAvailableAt: snapshot.retryAvailableAt,
+                updatedAt: snapshot.updatedAt
+            ))
+        }
+    }
+
+    public func fetchReviewMutation(assignmentID: Int) throws -> ReviewMutationSnapshot? {
+        let descriptor = FetchDescriptor<PersistentReviewMutation>(
+            predicate: #Predicate<PersistentReviewMutation> { $0.assignmentID == assignmentID }
+        )
+        guard let persistent = try context.fetch(descriptor).first else { return nil }
+        return try decodeReviewMutation(persistent)
+    }
+
+    public func fetchReviewMutations() throws -> [ReviewMutationSnapshot] {
+        let descriptor = FetchDescriptor<PersistentReviewMutation>(
+            sortBy: [SortDescriptor(\.updatedAt)]
+        )
+        return try context.fetch(descriptor).map(decodeReviewMutation)
+    }
+
+    private func decodeReviewMutation(
+        _ persistent: PersistentReviewMutation
+    ) throws -> ReviewMutationSnapshot {
+        guard persistent.version == ReviewMutationSnapshot.currentVersion else {
+            throw ReviewMutationError.unsupportedVersion(persistent.version)
+        }
+        let decoder = JSONDecoder()
+        let payload = try decoder.decode(ReviewMutationPayload.self, from: persistent.payloadData)
+        let acceptedResult = try persistent.acceptedResultData.map {
+            try decoder.decode(ReviewMutationAcceptedResult.self, from: $0)
+        }
+        guard let phase = ReviewMutationPhase(rawValue: persistent.phase) else {
+            throw ReviewMutationError.unsupportedVersion(persistent.version)
+        }
+        return ReviewMutationSnapshot(
+            version: persistent.version,
+            payload: payload,
+            phase: phase,
+            acceptedResult: acceptedResult,
+            statusMessage: persistent.statusMessage,
+            retryAvailableAt: persistent.retryAvailableAt,
+            updatedAt: persistent.updatedAt
+        )
+    }
+
+    public func deleteReviewMutation(assignmentID: Int) throws {
+        if try applyReviewMutationDelete(assignmentID: assignmentID) {
+            try save()
+        }
+    }
+
+    private func applyReviewMutationDelete(assignmentID: Int) throws -> Bool {
+        let descriptor = FetchDescriptor<PersistentReviewMutation>(
+            predicate: #Predicate<PersistentReviewMutation> { $0.assignmentID == assignmentID }
+        )
+        if let existing = try context.fetch(descriptor).first {
+            context.delete(existing)
+            return true
+        }
+        return false
+    }
+
+    /// Applies accepted remote resources, activity, pending cleanup, and mutation
+    /// cleanup in one local transaction. This method never performs transport.
+    public func finalizeAcceptedReviewMutation(_ snapshot: ReviewMutationSnapshot) throws {
+        try finalizeAcceptedReviewMutation(snapshot, sessionSnapshot: nil)
+    }
+
+    /// Applies accepted resources and a non-Undo recovery session atomically.
+    public func finalizeAcceptedReviewMutation(
+        _ snapshot: ReviewMutationSnapshot,
+        sessionSnapshot: ReviewSessionSnapshot
+    ) throws {
+        try finalizeAcceptedReviewMutation(snapshot, sessionSnapshot: Optional(sessionSnapshot))
+    }
+
+    private func finalizeAcceptedReviewMutation(
+        _ snapshot: ReviewMutationSnapshot,
+        sessionSnapshot: ReviewSessionSnapshot?
+    ) throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
+        guard snapshot.phase == .accepted else {
+            throw ReviewMutationError.postForbidden(snapshot.phase)
+        }
+        guard let accepted = snapshot.acceptedResult else {
+            throw ReviewMutationError.missingAcceptedResult
+        }
+        guard let durable = try fetchReviewMutation(
+            assignmentID: snapshot.payload.assignmentID
+        ) else {
+            throw ReviewMutationError.journalMissing(snapshot.payload.assignmentID)
+        }
+        guard durable == snapshot else {
+            throw ReviewMutationError.journalMismatch
+        }
+        do {
+            if let updatedAssignment = accepted.updatedAssignment {
+                upsertAssignment(updatedAssignment)
+            }
+            insertSubmittedReviewIfNeeded(accepted.review)
+
+            let assignmentID = snapshot.payload.assignmentID
+            let pendingDescriptor = FetchDescriptor<PersistentPendingReview>(
+                predicate: #Predicate<PersistentPendingReview> { $0.assignmentID == assignmentID }
+            )
+            if let pending = try context.fetch(pendingDescriptor).first {
+                context.delete(pending)
+            }
+            _ = try applyReviewMutationDelete(assignmentID: assignmentID)
+            if let sessionSnapshot {
+                try applyReviewSession(sessionSnapshot)
+            }
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    // MARK: - Review Session Journal
+
+    public func saveReviewSession(_ snapshot: ReviewSessionSnapshot) throws {
+        try applyReviewSession(snapshot)
+        try save()
+    }
+
+    private func applyReviewSession(_ snapshot: ReviewSessionSnapshot) throws {
+        guard snapshot.version == ReviewSessionSnapshot.currentVersion else {
+            throw ReviewMutationError.unsupportedVersion(snapshot.version)
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(snapshot)
+        let descriptor = FetchDescriptor<PersistentReviewSession>(
+            predicate: #Predicate<PersistentReviewSession> { $0.id == "active" }
+        )
+        if let existing = try context.fetch(descriptor).first {
+            existing.version = snapshot.version
+            existing.snapshotData = data
+            existing.updatedAt = snapshot.savedAt
+        } else {
+            context.insert(PersistentReviewSession(
+                version: snapshot.version,
+                snapshotData: data,
+                updatedAt: snapshot.savedAt
+            ))
+        }
+    }
+
+    public func fetchReviewSession() throws -> ReviewSessionSnapshot? {
+        let descriptor = FetchDescriptor<PersistentReviewSession>(
+            predicate: #Predicate<PersistentReviewSession> { $0.id == "active" }
+        )
+        guard let persistent = try context.fetch(descriptor).first else { return nil }
+        guard ReviewSessionSnapshot.isKnownVersion(persistent.version) else {
+            throw ReviewMutationError.unsupportedVersion(persistent.version)
+        }
+        let snapshot = try JSONDecoder().decode(
+            ReviewSessionSnapshot.self,
+            from: persistent.snapshotData
+        )
+        guard snapshot.version == persistent.version else {
+            throw ReviewMutationError.journalMismatch
+        }
+        return snapshot
+    }
+
+    public func clearReviewSession() throws {
+        try context.delete(model: PersistentReviewSession.self)
+        try save()
+    }
+
+    // MARK: - Active Queue
+
+    public func upsertActiveQueueItem(assignmentID: Int, subjectID: Int,
+                                       subjectType: String, questionType: String) throws {
+        try applyActiveQueueUpsert(
+            assignmentID: assignmentID,
+            subjectID: subjectID,
+            subjectType: subjectType,
+            questionType: questionType
+        )
+        try save()
+    }
+
+    private func applyActiveQueueUpsert(
+        assignmentID: Int,
+        subjectID: Int,
+        subjectType: String,
+        questionType: String
+    ) throws {
+        let itemID = "\(assignmentID)-\(questionType)"
+        let descriptor = FetchDescriptor<PersistentCompanionQueueItem>(
+            predicate: #Predicate<PersistentCompanionQueueItem> { $0.id == itemID }
+        )
+        if try context.fetch(descriptor).first != nil {
+            // Already exists; nothing to update (addedAt stays from original insert)
+        } else {
+            context.insert(PersistentCompanionQueueItem(
+                assignmentID: assignmentID,
+                subjectID: subjectID,
+                subjectType: subjectType,
+                questionType: questionType
+            ))
+        }
+    }
+
+    /// Legacy fail-open read retained for test compatibility.
+    @available(*, deprecated, message: "Use fetchActiveQueueItemsChecked() so storage failures remain visible.")
+    public func fetchActiveQueueItems() -> [ActiveQueueItemSnapshot] {
+        let descriptor = FetchDescriptor<PersistentCompanionQueueItem>(
+            sortBy: [SortDescriptor(\.addedAt)]
+        )
+        let persistents = (try? context.fetch(descriptor)) ?? []
+        return persistents.map { ActiveQueueItemSnapshot(from: $0) }
+    }
+
+    /// Reads the interrupted Review companion queue without hiding storage failures.
+    public func fetchActiveQueueItemsChecked() throws -> [ActiveQueueItemSnapshot] {
+        let descriptor = FetchDescriptor<PersistentCompanionQueueItem>(
+            sortBy: [SortDescriptor(\.addedAt)]
+        )
+        return try context.fetch(descriptor).map { ActiveQueueItemSnapshot(from: $0) }
+    }
+
+    public func deleteActiveQueueItem(assignmentID: Int, questionType: String) throws {
+        if try applyActiveQueueDelete(assignmentID: assignmentID, questionType: questionType) {
+            try save()
+        }
+    }
+
+    private func applyActiveQueueDelete(assignmentID: Int, questionType: String) throws -> Bool {
+        let itemID = "\(assignmentID)-\(questionType)"
+        let descriptor = FetchDescriptor<PersistentCompanionQueueItem>(
+            predicate: #Predicate<PersistentCompanionQueueItem> { $0.id == itemID }
+        )
+        if let existing = try context.fetch(descriptor).first {
+            context.delete(existing)
+            return true
+        }
+        return false
+    }
+
+    /// Saves the graded result and all active-queue changes as one SwiftData transaction.
+    public func persistReviewAnswer(
+        pendingReview: PendingReviewSnapshot,
+        activeQueueUpserts: [ActiveQueueItemSnapshot],
+        activeQueueDeletes: [ActiveQueueItemSnapshot]
+    ) throws {
+        try persistReviewAnswer(
+            pendingReview: pendingReview,
+            activeQueueUpserts: activeQueueUpserts,
+            activeQueueDeletes: activeQueueDeletes,
+            sessionSnapshot: nil
+        )
+    }
+
+    /// Restores pending progress, companion queue rows, and the visible session
+    /// in one SwiftData transaction so interruption cannot expose a split Undo.
+    public func persistReviewUndo(
+        pendingProgress: ReviewPendingProgressMutation,
+        activeQueueUpserts: [ActiveQueueItemSnapshot],
+        activeQueueDeletes: [ActiveQueueItemSnapshot],
+        preparedMutationToDelete: ReviewMutationSnapshot?,
+        sessionSnapshot: ReviewSessionSnapshot
+    ) throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
+        do {
+            switch pendingProgress {
+            case .upsert(let pendingReview):
+                try applyPendingReview(pendingReview)
+            case .delete(let assignmentID):
+                _ = try applyPendingReviewDelete(assignmentID: assignmentID)
+            }
+            for item in activeQueueUpserts {
+                try applyActiveQueueUpsert(
+                    assignmentID: item.assignmentID,
+                    subjectID: item.subjectID,
+                    subjectType: item.subjectType,
+                    questionType: item.questionType
+                )
+            }
+            for item in activeQueueDeletes {
+                _ = try applyActiveQueueDelete(
+                    assignmentID: item.assignmentID,
+                    questionType: item.questionType
+                )
+            }
+            if let preparedMutationToDelete {
+                guard preparedMutationToDelete.phase == .prepared else {
+                    throw ReviewMutationError.postForbidden(preparedMutationToDelete.phase)
+                }
+                guard let durable = try fetchReviewMutation(
+                    assignmentID: preparedMutationToDelete.payload.assignmentID
+                ) else {
+                    throw ReviewMutationError.journalMissing(
+                        preparedMutationToDelete.payload.assignmentID
+                    )
+                }
+                guard durable == preparedMutationToDelete else {
+                    throw ReviewMutationError.journalMismatch
+                }
+                _ = try applyReviewMutationDelete(
+                    assignmentID: preparedMutationToDelete.payload.assignmentID
+                )
+            }
+            try applyReviewSession(sessionSnapshot)
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    /// Saves the final graded answer and its frozen mutation preflight in the
+    /// same SwiftData transaction.
+    public func persistReviewAnswer(
+        pendingReview: PendingReviewSnapshot,
+        activeQueueUpserts: [ActiveQueueItemSnapshot],
+        activeQueueDeletes: [ActiveQueueItemSnapshot],
+        sessionSnapshot: ReviewSessionSnapshot?
+    ) throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
+        do {
+            try applyPendingReview(pendingReview)
+            for item in activeQueueUpserts {
+                try applyActiveQueueUpsert(
+                    assignmentID: item.assignmentID,
+                    subjectID: item.subjectID,
+                    subjectType: item.subjectType,
+                    questionType: item.questionType
+                )
+            }
+            for item in activeQueueDeletes {
+                _ = try applyActiveQueueDelete(
+                    assignmentID: item.assignmentID,
+                    questionType: item.questionType
+                )
+            }
+            if let sessionSnapshot {
+                try applyReviewSession(sessionSnapshot)
+            }
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    public func clearActiveQueue() throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
+        do {
+            let descriptor = FetchDescriptor<PersistentCompanionQueueItem>()
+            let all = try context.fetch(descriptor)
+            for item in all {
+                context.delete(item)
+            }
+            if !all.isEmpty {
+                try save()
+            }
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    public func pruneActiveQueue(validAssignmentIDs: Set<Int>) throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
+        do {
+            let descriptor = FetchDescriptor<PersistentCompanionQueueItem>()
+            let persistents = try context.fetch(descriptor)
+            var mutated = false
+            for item in persistents where !validAssignmentIDs.contains(item.assignmentID) {
+                context.delete(item)
+                mutated = true
+            }
+            if mutated {
+                try save()
+            }
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    // MARK: - Study Materials
+
+    public func saveStudyMaterials(_ materials: [StudyMaterial]) throws {
+        for material in materials {
+            upsertStudyMaterial(material)
+        }
+        try save()
+    }
+
+    /// Replaces the cached Study Material slice covered by a filtered API request.
+    ///
+    /// A requested subject omitted from a successful response has no Study Material,
+    /// so its cached row must not survive as an apparently current synonym source.
+    public func replaceStudyMaterials(
+        _ materials: [StudyMaterial],
+        forRequestedSubjectIDs requestedSubjectIDs: [Int]
+    ) throws {
+        let requestedSubjectIDSet = Set(requestedSubjectIDs)
+        let returnedSubjectIDSet = Set(materials.map(\.data.subjectID))
+
+        do {
+            let cachedMaterials = try context.fetch(FetchDescriptor<PersistentStudyMaterial>())
+            for cachedMaterial in cachedMaterials
+                where requestedSubjectIDSet.contains(cachedMaterial.subjectID)
+                    && !returnedSubjectIDSet.contains(cachedMaterial.subjectID)
+            {
+                context.delete(cachedMaterial)
+            }
+            for material in materials {
+                upsertStudyMaterial(material)
+            }
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    public func saveStudyMaterialSnapshot(_ snapshot: StudyMaterialSnapshot) throws {
+        let subjectID = snapshot.subjectID
+        let descriptor = FetchDescriptor<PersistentStudyMaterial>(
+            predicate: #Predicate<PersistentStudyMaterial> { $0.subjectID == subjectID }
+        )
+        if let existing = try context.fetch(descriptor).first {
+            existing.meaningNote = snapshot.meaningNote
+            existing.readingNote = snapshot.readingNote
+            existing.meaningSynonyms = snapshot.meaningSynonyms
+            existing.updatedAt = snapshot.updatedAt
+        } else {
+            context.insert(PersistentStudyMaterial(
+                subjectID: snapshot.subjectID,
+                meaningNote: snapshot.meaningNote,
+                readingNote: snapshot.readingNote,
+                meaningSynonyms: snapshot.meaningSynonyms,
+                updatedAt: snapshot.updatedAt
+            ))
+        }
+        try save()
+    }
+
+    private func upsertStudyMaterial(_ studyMaterial: StudyMaterial) {
+        let subjectID = studyMaterial.data.subjectID
+        let descriptor = FetchDescriptor<PersistentStudyMaterial>(
+            predicate: #Predicate<PersistentStudyMaterial> { $0.subjectID == subjectID }
+        )
+        if let existing = try? context.fetch(descriptor).first {
+            existing.meaningNote = studyMaterial.data.meaningNote
+            existing.readingNote = studyMaterial.data.readingNote
+            existing.meaningSynonyms = studyMaterial.data.meaningSynonyms
+            existing.updatedAt = studyMaterial.dataUpdatedAt ?? Date()
+        } else {
+            context.insert(PersistentStudyMaterial(from: studyMaterial))
+        }
+    }
+
+    public func fetchStudyMaterial(subjectID: Int) -> StudyMaterialSnapshot? {
+        let descriptor = FetchDescriptor<PersistentStudyMaterial>(
+            predicate: #Predicate<PersistentStudyMaterial> { $0.subjectID == subjectID }
+        )
+        guard let persistent = try? context.fetch(descriptor).first else { return nil }
+        return StudyMaterialSnapshot(from: persistent)
+    }
+
+    public func fetchStudyMaterials(subjectIDs: [Int]? = nil) -> [StudyMaterialSnapshot] {
+        let descriptor = FetchDescriptor<PersistentStudyMaterial>()
+        let persistents = (try? context.fetch(descriptor)) ?? []
+        guard let subjectIDs, !subjectIDs.isEmpty else {
+            return persistents.map { StudyMaterialSnapshot(from: $0) }
+        }
+        let set = Set(subjectIDs)
+        return persistents
+            .filter { set.contains($0.subjectID) }
+            .map { StudyMaterialSnapshot(from: $0) }
+    }
+}
+
+extension PersistenceManager: AccountPersistenceTransitionCleaning {}
