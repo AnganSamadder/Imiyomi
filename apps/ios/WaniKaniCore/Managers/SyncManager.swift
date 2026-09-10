@@ -10,7 +10,12 @@ public enum SyncProgress: Sendable {
     case failed(String)
 }
 
+/// An account-ownership failure from a sync operation.
+///
+/// Cancellation throws `CancellationError`; transport and checked storage
+/// failures retain their original error types while the account remains current.
 public enum SyncManagerError: Error, Equatable, Sendable {
+    /// The captured account generation is no longer authorized to sync.
     case accountChanged
 }
 
@@ -28,6 +33,14 @@ public actor SyncManager {
     private let preferences: PreferencesManager
     private let isCurrentAccount: @MainActor @Sendable () -> Bool
 
+    /// Creates an inactive sync owner for the supplied API, store and preferences.
+    ///
+    /// - Parameter isCurrentAccount: Required MainActor predicate for a fixed
+    ///   captured account revision. It must return false after revocation or owner
+    ///   release. Sync checks it alongside cancellation before writes and metadata.
+    /// - Important: Construction retains the production dependency audit. Sync
+    ///   methods propagate ownership, cancellation, transport and storage errors;
+    ///   construction does not start a request or activate an app route.
     public init(
         api: WaniKaniAPI,
         persistence: PersistenceManager,

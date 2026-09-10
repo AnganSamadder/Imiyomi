@@ -340,6 +340,36 @@ final class SyncManagerTests: XCTestCase {
     }
 
 
+    func test_revocationAfterAssignmentSavePreservesReplacementWatermark() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let client = ControlledSyncClient(responses: fullSyncResponses())
+        let sync = environment.makeSync(client: client)
+        let replacementDate = Date(timeIntervalSince1970: 1_800_000_000)
+        var progress: [String] = []
+
+        do {
+            try await sync.syncEverything { event in
+                progress.append(syncProgressName(event))
+                if case .syncingAssignments(6) = event {
+                    environment.account.revision += 1
+                    environment.preferences.lastSyncDate = replacementDate
+                }
+            }
+            XCTFail("Revocation after assignment save must reject final metadata and completion")
+        } catch {
+            XCTAssertEqual(error as? SyncManagerError, .accountChanged)
+        }
+
+        XCTAssertEqual(environment.faults.saveCount, 4)
+        XCTAssertEqual(try ModelContext(environment.persistence.container).fetchCount(FetchDescriptor<PersistentAssignment>()), 6)
+        XCTAssertEqual(progress.filter { $0 == "assignments:6" }.count, 1)
+        XCTAssertEqual(progress.last, "assignments:6")
+        XCTAssertFalse(progress.contains("completed"))
+        XCTAssertFalse(progress.contains("failed"))
+        XCTAssertEqual(environment.preferences.lastSyncDate, replacementDate)
+    }
+
     func test_incrementalSubjectsPreserveUnchangedCatalogRows() async throws {
         let environment = try SyncTestEnvironment()
         defer { environment.clean() }

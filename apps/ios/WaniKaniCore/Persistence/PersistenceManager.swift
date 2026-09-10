@@ -320,6 +320,10 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         try? saveUserOrThrow(user)
     }
 
+    /// Replaces the cached user and commits once in a clean context.
+    ///
+    /// - Throws: `ReviewAnswerPersistenceError.dirtyPersistenceContext` without
+    ///   touching pending work, or the original fetch/save error after rollback.
     public func saveUserOrThrow(_ user: User) throws {
         guard context.hasChanges == false else {
             throw ReviewAnswerPersistenceError.dirtyPersistenceContext
@@ -365,6 +369,11 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         try? saveSubjectsOrThrow(subjects)
     }
 
+    /// Upserts subjects in a clean context, committing nonempty input once.
+    ///
+    /// - Throws: `ReviewAnswerPersistenceError.dirtyPersistenceContext`, including
+    ///   for empty input, without touching pending work; otherwise propagates the
+    ///   original fetch/save error after rolling back this operation.
     public func saveSubjectsOrThrow(_ subjects: [SubjectData]) throws {
         guard context.hasChanges == false else {
             throw ReviewAnswerPersistenceError.dirtyPersistenceContext
@@ -395,6 +404,11 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         try? insertSubjectsOrThrow(subjects)
     }
 
+    /// Inserts a subject page in a clean context, committing nonempty input once.
+    ///
+    /// - Throws: `ReviewAnswerPersistenceError.dirtyPersistenceContext`, including
+    ///   for empty input, without touching pending work; otherwise propagates the
+    ///   original save error after rolling back this operation.
     public func insertSubjectsOrThrow(_ subjects: [SubjectData]) throws {
         guard context.hasChanges == false else {
             throw ReviewAnswerPersistenceError.dirtyPersistenceContext
@@ -415,6 +429,10 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         try? replaceAllSubjectsOrThrow(with: subjects)
     }
 
+    /// Replaces the catalog in a clean context and saves even for empty input.
+    ///
+    /// - Throws: `ReviewAnswerPersistenceError.dirtyPersistenceContext` without
+    ///   touching pending work, or the original fetch/save error after rollback.
     public func replaceAllSubjectsOrThrow(with subjects: [SubjectData]) throws {
         guard context.hasChanges == false else {
             throw ReviewAnswerPersistenceError.dirtyPersistenceContext
