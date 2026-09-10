@@ -120,10 +120,12 @@ public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, S
         let lhsType = subjectTypeOrder(lhs.object)
         let rhsType = subjectTypeOrder(rhs.object)
         if lhsType != rhsType { return lhsType < rhsType }
-        if let lhsPosition = lhs.lessonPosition,
-           let rhsPosition = rhs.lessonPosition,
-           lhsPosition != rhsPosition {
+        switch (lhs.lessonPosition, rhs.lessonPosition) {
+        case let (lhsPosition?, rhsPosition?) where lhsPosition != rhsPosition:
             return lhsPosition < rhsPosition
+        case (_?, nil): return true
+        case (nil, _?): return false
+        default: break
         }
         let slugOrder = lhs.slug.localizedCaseInsensitiveCompare(rhs.slug)
         if slugOrder != .orderedSame { return slugOrder == .orderedAscending }
