@@ -317,7 +317,7 @@
         "466eee24eb8ac8ef707f09224ec2a1a783916999"
       ],
       "pullRequest": 13,
-      "squashCommit": null,
+      "squashCommit": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
       "requirements": [
         "LESSON-025",
         "LESSON-026",
@@ -366,7 +366,7 @@
         "TODAY-015",
         "TODAY-016"
       ],
-      "scope": "Authenticated Summary reads and static current lesson/review counts, distinct loading/unavailable/zero states, retained counts after refresh failure, and working Refresh, Retry and Account recovery. Scoped account invalidation, response-time calculation, deadline scheduling and fixed error copy are current publication corrections. Native and manual acceptance remain pending; study actions and forecast UI are outside this change.",
+      "scope": "Authenticated Summary reads and static current lesson/review counts, distinct loading/unavailable/zero states, retained counts after refresh failure, and working Refresh, Retry and Account recovery. Scoped account invalidation, response-time calculation, deadline scheduling and fixed error copy are current publication corrections. The actual composed app and test targets compile for arm64 iOS Simulator. Earlier model, transport and UI evidence retains its recorded scope; the Dynamic Type audit remains unresolved. Study actions and forecast UI are outside this change.",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
     }
   ]
