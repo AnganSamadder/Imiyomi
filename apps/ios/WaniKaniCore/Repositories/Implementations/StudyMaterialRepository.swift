@@ -10,10 +10,15 @@ public final class StudyMaterialRepository: StudyMaterialRepositoryProtocol {
     private let persistenceManager: PersistenceManager
     private let shouldPersistMutationResult: @MainActor @Sendable () -> Bool
 
+    /// Creates an inactive repository for one captured account generation.
+    ///
+    /// `shouldPersistMutationResult` is required for all operations, including
+    /// cached reads and request admission. Capture a fixed owner revision and
+    /// return false after revocation or owner release. Construction starts no work.
     public init(
         api: WaniKaniAPI,
         persistenceManager: PersistenceManager,
-        shouldPersistMutationResult: @escaping @MainActor @Sendable () -> Bool = { true }
+        shouldPersistMutationResult: @escaping @MainActor @Sendable () -> Bool
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.studyMaterialRepository)
         self.api = api
@@ -22,10 +27,16 @@ public final class StudyMaterialRepository: StudyMaterialRepositoryProtocol {
     }
 
     public func syncStudyMaterials(subjectIDs: [Int]?) async throws {
-        let materials = try await api.getStudyMaterials(subjectIDs: subjectIDs)
-        guard shouldPersistMutationResult() else {
-            throw MutationPersistenceError.invalidatedAccountGeneration
+        try requireCurrentAccount()
+        let materials: [StudyMaterial]
+        do {
+            materials = try await api.getStudyMaterials(subjectIDs: subjectIDs)
+        } catch {
+            try requireCurrentAccount()
+            throw error
         }
+        // No suspension separates this check from the existing MainActor write.
+        try requireCurrentAccount()
         if let subjectIDs {
             try persistenceManager.replaceStudyMaterials(
                 materials,
@@ -34,10 +45,14 @@ public final class StudyMaterialRepository: StudyMaterialRepositoryProtocol {
         } else {
             try persistenceManager.saveStudyMaterials(materials)
         }
+        try requireCurrentAccount()
     }
 
     public func fetchStudyMaterial(subjectID: Int) async throws -> StudyMaterialSnapshot? {
-        persistenceManager.fetchStudyMaterial(subjectID: subjectID)
+        try requireCurrentAccount()
+        let snapshot = persistenceManager.fetchStudyMaterial(subjectID: subjectID)
+        try requireCurrentAccount()
+        return snapshot
     }
 
     public func upsertStudyMaterial(
@@ -46,12 +61,20 @@ public final class StudyMaterialRepository: StudyMaterialRepositoryProtocol {
         readingNote: String?,
         meaningSynonyms: [String]
     ) async throws -> StudyMaterialSnapshot {
-        let saved = try await api.upsertStudyMaterial(
-            subjectID: subjectID,
-            meaningNote: meaningNote,
-            readingNote: readingNote,
-            meaningSynonyms: meaningSynonyms
-        )
+        try requireCurrentAccount()
+        let saved: StudyMaterial
+        do {
+            saved = try await api.upsertStudyMaterial(
+                subjectID: subjectID,
+                meaningNote: meaningNote,
+                readingNote: readingNote,
+                meaningSynonyms: meaningSynonyms
+            )
+        } catch {
+            try requireCurrentAccount()
+            throw error
+        }
+        try requireCurrentAccount()
         let snapshot = StudyMaterialSnapshot(
             subjectID: saved.data.subjectID,
             meaningNote: saved.data.meaningNote,
@@ -59,10 +82,16 @@ public final class StudyMaterialRepository: StudyMaterialRepositoryProtocol {
             meaningSynonyms: saved.data.meaningSynonyms,
             updatedAt: saved.dataUpdatedAt ?? Date()
         )
+        // The snapshot conversion and write stay in the same checked MainActor turn.
+        try persistenceManager.saveStudyMaterialSnapshot(snapshot)
+        try requireCurrentAccount()
+        return snapshot
+    }
+
+    private func requireCurrentAccount() throws {
+        try Task.checkCancellation()
         guard shouldPersistMutationResult() else {
             throw MutationPersistenceError.invalidatedAccountGeneration
         }
-        try persistenceManager.saveStudyMaterialSnapshot(snapshot)
-        return snapshot
     }
 }
