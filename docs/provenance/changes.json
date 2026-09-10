@@ -138,10 +138,40 @@
         "0aca4504b0411ae27119780eda2b66ead9f24618",
         "65644b7b81bc11b686bda0939c183445f419da4d"
       ],
-      "squashCommit": null,
+      "squashCommit": "b2b24ba4084fe8d0765aca15c77502b0bb066701",
       "requirements": [],
       "scope": "Complete subject, meaning, reading, catalog-state and assignment snapshot value contracts with preserved Codable shape and accepted-answer filtering. Reuses typed subject models. Persistence, catalog UI and study sessions remain separate work.",
       "pullRequest": 1,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+    },
+    {
+      "id": "meaning-reading-answer-grading",
+      "sourceCommits": [
+        "c402f930be4792dae9ae675928ba0f555a17b4cd",
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "0a1fc9b6b616a3b01200a095f361c5e5fdf83364",
+        "997bc69c59887f315c283de979a7536174019ffb",
+        "59ac20754a4efd80e431d6b2c832c485df7125e5",
+        "0999bef4095150192562d91bd792b101848cb199",
+        "586f5a6133aacf3cd0c7205c4750f091771f4549",
+        "0563f89616fbd7b6f1d96315fa5ee78de6751e63",
+        "f2e8e7fca668b7852aeaab3de53b4d3a1cf8b8a4",
+        "eff40fcda882e0ff00f41062f9bef959c7b3b9cc",
+        "b67e40fa2e66248ae267083bc003a08f43d65452"
+      ],
+      "squashCommit": null,
+      "requirements": [
+        "LESSON-020",
+        "REVIEW-008",
+        "REVIEW-032",
+        "REVIEW-033",
+        "REVIEW-034",
+        "REVIEW-037",
+        "REVIEW-038",
+        "EXTRA-019"
+      ],
+      "scope": "Callable meaning and reading grading with accepted alternatives, auxiliary meaning precedence, romaji/script normalization, actionable hints and wrong-question-kind outcomes. Keeps final graded-blacklist and unfinished-n behavior. Session/UI integration and canonical verdicts remain unchanged.",
+      "pullRequest": 5,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
     }
   ]

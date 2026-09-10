@@ -672,7 +672,9 @@
       "area": "Lessons",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "meaning-reading-answer-grading"
+      ]
     },
     {
       "id": "LESSON-021",
@@ -912,7 +914,9 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "meaning-reading-answer-grading"
+      ]
     },
     {
       "id": "REVIEW-009",
@@ -1104,7 +1108,9 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "meaning-reading-answer-grading"
+      ]
     },
     {
       "id": "REVIEW-033",
@@ -1112,7 +1118,9 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "meaning-reading-answer-grading"
+      ]
     },
     {
       "id": "REVIEW-034",
@@ -1120,7 +1128,9 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "meaning-reading-answer-grading"
+      ]
     },
     {
       "id": "REVIEW-035",
@@ -2426,7 +2436,9 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "meaning-reading-answer-grading"
+      ]
     },
     {
       "id": "REVIEW-038",
@@ -2434,7 +2446,9 @@
       "area": "Reviews",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "meaning-reading-answer-grading"
+      ]
     },
     {
       "id": "REVIEW-039",
@@ -2702,7 +2716,9 @@
       "area": "Extra Study",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "meaning-reading-answer-grading"
+      ]
     },
     {
       "id": "EXTRA-020",
