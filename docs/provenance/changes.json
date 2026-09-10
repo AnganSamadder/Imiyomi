@@ -658,9 +658,28 @@
       ],
       "pullRequest": 19,
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
-      "squashCommit": null,
+      "squashCommit": "5ee9ede4568596626866fc721771cef9cdf2191b",
       "requirements": [],
       "scope": "Original callable StudyMaterial repository and API mutation, with post-response account-generation persistence checks and filtered stale-row replacement. Reuses the accepted protocol from PR 18. All three original cases passed under OS network denial after a fixture-only envelope correction; the original type-mismatch failure is preserved separately. No app editing route, shared account factory, durable retry or remote rollback is claimed. Product verdicts remain unchanged."
+    },
+    {
+      "id": "audio-pronunciation-playback-ownership",
+      "sourceCommits": [
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "ee8bea941ecaaba668c71860180082e03cb75a07",
+        "4c4415a8fb9219e8b88c8ebf5909a10303a3230a",
+        "da771d8780cf7963b09be77fba10b7bdb96e8510",
+        "e54bf7c5aded3b886375ba2dfe7382224c207f00",
+        "ff730c64d085e2bca1fdd5068ab63ebe4c360567",
+        "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c",
+        "593f318ff13f1c5044ca58ae8ffbbfed0a24b7fb",
+        "60c1bed51294b727dacc852311a063bf271814ac"
+      ],
+      "pullRequest": 20,
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "squashCommit": null,
+      "requirements": [],
+      "scope": "Complete original AudioPlaybackService and seven original direct cases, unchanged. Native app/test compilation passed; precise fixture-policy exclusions preserve five positive-policy cases and leave two denial cases enabled. The eighth fixture-completion case remains with its original admission/audio composition owner and receives no active credit. Historical audio passes retain their original scope; no current runtime, audible playback, active route or product verdict is claimed."
     }
   ]
 }
