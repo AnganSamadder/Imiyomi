@@ -24,7 +24,7 @@ jobs:
       - name: Compile and test the extracted native module
         env:
           WANIKANI_NETWORK_DENY_ALL: "1"
-        run: swift test --package-path apps/ios --jobs 2 --skip 'TokenVerificationTests|SubjectReadTests|SubjectReadTransportTests|OfficialUsageLoaderTests|SummaryReadTests|OfficialReadTests|OfficialReadGuardTests|SubjectSearchRepositoryTests|PersistenceManagerTests|SyncPersistenceTests|SyncManagerTests|SummaryRepositoryTests|SubjectBrowserRepositoryTests|SubjectRepositoryTests|LessonSessionRepositoryTests|StudyMaterialRepositoryTests|AuthenticationManagerTests|KeychainWrapperTests|ReviewSubmissionAPITests'
+        run: swift test --package-path apps/ios --jobs 2 --skip 'TokenVerificationTests|SubjectReadTests|SubjectReadTransportTests|OfficialUsageLoaderTests|SummaryReadTests|OfficialReadTests|OfficialReadGuardTests|SubjectSearchRepositoryTests|PersistenceManagerTests|SyncPersistenceTests|SyncManagerTests|SummaryRepositoryTests|SubjectBrowserRepositoryTests|SubjectRepositoryTests|LessonSessionRepositoryTests|StudyMaterialRepositoryTests|AuthenticationManagerTests|KeychainWrapperTests|ReviewSubmissionAPITests|ReviewSessionRepositoryTests|ReviewMutationRepositoryTests|ReviewAnswerPersistenceRepositoryTests'
       - name: Verify guarded transport and persistence inside the OS network-deny sandbox
         run: scripts/test-token-verification.sh
       - name: Verify credential transactions inside the OS network-deny sandbox
@@ -63,6 +63,9 @@ jobs:
             -skip-testing:WaniKaniTests/AuthenticationManagerTests \
             -skip-testing:WaniKaniTests/KeychainWrapperTests \
             -skip-testing:WaniKaniTests/ReviewSubmissionAPITests \
+            -skip-testing:WaniKaniTests/ReviewSessionRepositoryTests \
+            -skip-testing:WaniKaniTests/ReviewMutationRepositoryTests \
+            -skip-testing:WaniKaniTests/ReviewAnswerPersistenceRepositoryTests \
             -destination "platform=iOS Simulator,id=$simulator_id" \
             -derivedDataPath "$RUNNER_TEMP/wanikani-derived-data" \
             -resultBundlePath "$RUNNER_TEMP/wanikani-native-tests.xcresult" \
