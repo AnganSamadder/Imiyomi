@@ -554,6 +554,8 @@ final class LessonSessionViewModel: ObservableObject {
     private let pronunciationSelectionSeed: Int
     private let pronunciationAssetPolicy: LessonPronunciationAssetPolicy
     @Published private var questionType: QuestionType = .meaning
+    private(set) var isRetired = false
+    private var sessionIsActive: Bool { !isRetired && !Task.isCancelled }
     private var loadTask: Task<Void, Never>? = nil
     private var loadGeneration: UInt64 = 0
     private var relatedContentGeneration: UInt64 = 0
@@ -877,9 +879,69 @@ final class LessonSessionViewModel: ObservableObject {
         relatedComponentsState.message ?? relatedExamplesState.message
     }
 
+    /// Permanently retires this route instance without deleting its durable intent.
+    /// Account/route owners revoke repository generations before calling this.
+    func retire() {
+        guard !isRetired else { return }
+        isRetired = true
+        loadGeneration &+= 1
+        loadTask?.cancel()
+        loadTask = nil
+        studyMaterialLoadGeneration &+= 1
+        studyMaterialLoadTask?.cancel()
+        studyMaterialLoadTask = nil
+        studyMaterialLoadSubjectID = nil
+        studyMaterialReadySubjectID = nil
+        relatedContentGeneration &+= 1
+        relatedContentOwner = nil
+        initialStudyContentLoadGeneration &+= 1
+        invalidateAndClearUsagePatterns()
+        sessionPersistenceGeneration &+= 1
+        sessionPersistenceTail?.cancel()
+        sessionPersistenceTail = nil
+        isStudyNavigationInFlight = false
+        isLessonPickerLoading = false
+        isStudyMaterialLoading = false
+        isStudyMaterialSaving = false
+        isCheckingAnswer = false
+        isSubmitting = false
+        submissionActivity = nil
+        queueFailure = nil
+        lessonPickerError = nil
+        sessionPersistenceRecovery = nil
+        pendingSessionPersistenceOperation = nil
+        stateBeforePersistenceFailure = nil
+        pendingCompletionAfterPersistenceRecoveryAssignmentID = nil
+        pendingCompletionAssignmentID = nil
+        pendingCompletionStartedAt = nil
+        completionIntentState = nil
+        gradedCorrectAnswer = nil
+        gradedIncorrectAnswer = nil
+        quizReferenceQuestionType = nil
+        isAwaitingCorrectAdvance = false
+        isAwaitingRetryAdvance = false
+        shouldAutoplayAudio = false
+        queue = []
+        availableLessonQueue = []
+        lessonPickerGroups = []
+        lessonPickerLevelGroups = []
+        selectedLessonAssignmentIDs = []
+        quizPrompts = []
+        userAnswer = ""
+        studyMaterial = nil
+        studyMaterialError = nil
+        relatedComponentsState = .idle
+        relatedExamplesState = .idle
+        meaningAnswerSourceReadiness = .notRequired
+        feedback = .none
+        state = .idle
+    }
+
     func load() async {
+        guard sessionIsActive else { return }
         if let loadTask {
             await loadTask.value
+            guard sessionIsActive else { return }
             return
         }
 
@@ -887,9 +949,11 @@ final class LessonSessionViewModel: ObservableObject {
         let generation = loadGeneration
         let task = Task { [self] in
             await performLoad(generation: generation)
+            guard sessionIsActive else { return }
         }
         loadTask = task
         await task.value
+        guard sessionIsActive else { return }
         if loadGeneration == generation {
             loadTask = nil
         }
@@ -905,17 +969,22 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     func retryQueueLoad(at date: Date? = nil) async {
+        guard sessionIsActive else { return }
         guard let queueFailure,
               queueFailure.allowsRetry(at: date ?? now()) else { return }
         await load()
+        guard sessionIsActive else { return }
     }
 
     func prefetchIfNeeded() async {
+        guard sessionIsActive else { return }
         guard state == .idle else { return }
         await load()
+        guard sessionIsActive else { return }
     }
 
     private func performLoad(generation: UInt64) async {
+        guard sessionIsActive else { return }
         invalidateAndClearUsagePatterns()
         studyMaterialLoadGeneration &+= 1
         studyMaterialLoadTask?.cancel()
@@ -940,6 +1009,7 @@ final class LessonSessionViewModel: ObservableObject {
         studyMaterial = nil
         studyMaterialError = nil
         let settings = await repository.fetchStudySettings()
+        guard sessionIsActive else { return }
         guard isCurrentLoad(generation) else { return }
         pronunciationVoicePreference = settings.pronunciationVoicePreference
         shouldAutoplayAudio = settings.lessonAudioAutoplay
@@ -948,15 +1018,18 @@ final class LessonSessionViewModel: ObservableObject {
 
         if let contentReplayRequest {
             await loadContentReplay(contentReplayRequest)
+            guard sessionIsActive else { return }
             return
         }
 
         var initialStudyContentLoadToken: UInt64?
         do {
             let fetchedQueue = try await repository.fetchLessonQueue()
+            guard sessionIsActive else { return }
             guard isCurrentLoad(generation) else { return }
             queue = fetchedQueue
             let savedSession = try await repository.loadPersistedLessonSession()
+            guard sessionIsActive else { return }
             guard isCurrentLoad(generation) else { return }
 
             if let savedSession,
@@ -977,10 +1050,12 @@ final class LessonSessionViewModel: ObservableObject {
                     "WaniKani no longer includes the pending Assignment in this queue. Check its status before continuing."
                 )
                 await persistSession()
+                guard sessionIsActive else { return }
             } else if queue.isEmpty {
                 totalAssignmentCount = 0
                 studyIndex = 0
                 await clearPersistedSession()
+                guard sessionIsActive else { return }
                 guard sessionPersistenceRecovery == nil else { return }
                 state = .empty
             } else if let savedSession {
@@ -1013,6 +1088,7 @@ final class LessonSessionViewModel: ObservableObject {
                    ) {
                     bindMeaningAnswerSource(to: owner)
                     await prepareMeaningAnswerSource(for: owner, retryFailed: false)
+                    guard sessionIsActive else { return }
                 }
                 if let pendingAssignmentID = savedSession.pendingCompletionAssignmentID,
                    let pendingItem = queue.first(where: {
@@ -1024,6 +1100,7 @@ final class LessonSessionViewModel: ObservableObject {
                     )
                     state = .quizzing
                     await loadStudyMaterial(subjectID: pendingItem.subject.id)
+                    guard sessionIsActive else { return }
                     shouldPersistRestoredSession = true
                 } else if savedSession.phase == .studying, canRestoreSavedQueue {
                     questionType = .meaning
@@ -1088,8 +1165,10 @@ final class LessonSessionViewModel: ObservableObject {
                     state = .quizzing
                     if questionType == .meaning {
                         await prepareMeaningAnswerSourceForCurrentPrompt()
+                        guard sessionIsActive else { return }
                     } else {
                         await loadStudyMaterial()
+                        guard sessionIsActive else { return }
                     }
                 } else {
                     studyIndex = 0
@@ -1103,6 +1182,7 @@ final class LessonSessionViewModel: ObservableObject {
                 }
                 if shouldPersistRestoredSession {
                     await persistSession()
+                    guard sessionIsActive else { return }
                 }
             } else {
                 totalAssignmentCount = queue.count
@@ -1111,6 +1191,7 @@ final class LessonSessionViewModel: ObservableObject {
                 initialStudyContentLoadToken = beginInitialStudyContentLoad()
                 state = .studying
                 await persistSession()
+                guard sessionIsActive else { return }
             }
             guard sessionPersistenceRecovery == nil else {
                 if let initialStudyContentLoadToken {
@@ -1120,6 +1201,7 @@ final class LessonSessionViewModel: ObservableObject {
             }
             if state == .studying, let initialStudyContentLoadToken {
                 await loadInitialStudyContent(token: initialStudyContentLoadToken)
+                guard sessionIsActive else { return }
             }
         } catch let error as LessonSessionPersistenceError {
             guard isCurrentLoad(generation) else { return }
@@ -1133,11 +1215,12 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     private func isCurrentLoad(_ generation: UInt64) -> Bool {
-        generation == loadGeneration && !Task.isCancelled
+        sessionIsActive && generation == loadGeneration
     }
 
     @discardableResult
     func startQuiz() async -> StudyToQuizTransition {
+        guard sessionIsActive else { return .unavailable }
         guard contentReplayRequest == nil,
               state == .studying,
               !isStudyNavigationInFlight else {
@@ -1167,34 +1250,42 @@ final class LessonSessionViewModel: ObservableObject {
         )
         state = .quizzing
         await persistSession()
+        guard sessionIsActive else { return .unavailable }
         await prepareMeaningAnswerSourceForCurrentPrompt()
+        guard sessionIsActive else { return .unavailable }
         return .beganQuiz
     }
 
     func showNextStudySubject() async {
+        guard sessionIsActive else { return }
         guard canStudyNextSubject else { return }
         isStudyNavigationInFlight = true
-        defer { isStudyNavigationInFlight = false }
+        defer { if !isRetired { isStudyNavigationInFlight = false } }
         studyIndex += 1
         invalidateAndClearUsagePatterns()
         feedback = .none
         if contentReplayRequest == nil {
             await persistSession()
+            guard sessionIsActive else { return }
         }
         await loadCurrentStudyContent()
+        guard sessionIsActive else { return }
     }
 
     func showPreviousStudySubject() async {
+        guard sessionIsActive else { return }
         guard canStudyPreviousSubject else { return }
         isStudyNavigationInFlight = true
-        defer { isStudyNavigationInFlight = false }
+        defer { if !isRetired { isStudyNavigationInFlight = false } }
         studyIndex -= 1
         invalidateAndClearUsagePatterns()
         feedback = .none
         if contentReplayRequest == nil {
             await persistSession()
+            guard sessionIsActive else { return }
         }
         await loadCurrentStudyContent()
+        guard sessionIsActive else { return }
     }
 
     func finishContentReplay() {
@@ -1209,13 +1300,15 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     func loadLessonPicker() async {
+        guard sessionIsActive else { return }
         guard contentReplayRequest == nil, !isLessonPickerLoading else { return }
         isLessonPickerLoading = true
         lessonPickerError = nil
-        defer { isLessonPickerLoading = false }
+        defer { if !isRetired { isLessonPickerLoading = false } }
 
         do {
             let fetchedQueue = try await repository.fetchAvailableLessonQueue()
+            guard sessionIsActive else { return }
             lessonPickerGroups = Dictionary(grouping: fetchedQueue) { item in
                 "\(item.subject.level)-\(item.subject.object)"
             }
@@ -1249,6 +1342,7 @@ final class LessonSessionViewModel: ObservableObject {
             availableLessonQueue = fetchedQueue
             selectedLessonAssignmentIDs = []
         } catch {
+            guard sessionIsActive else { return }
             availableLessonQueue = []
             lessonPickerGroups = []
             lessonPickerLevelGroups = []
@@ -1258,6 +1352,7 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     private func loadContentReplay(_ request: LessonContentReplayRequest) async {
+        guard sessionIsActive else { return }
         invalidateAndClearUsagePatterns()
         queue = request.orderedSubjects.map { subject in
             // Replay IDs are presentation identities only. The read-only path
@@ -1278,6 +1373,7 @@ final class LessonSessionViewModel: ObservableObject {
         let initialStudyContentLoadToken = beginInitialStudyContentLoad()
         state = .studying
         await loadInitialStudyContent(token: initialStudyContentLoadToken)
+        guard sessionIsActive else { return }
     }
 
     func isLessonSelected(_ assignmentID: Int) -> Bool {
@@ -1322,6 +1418,7 @@ final class LessonSessionViewModel: ObservableObject {
 
     @discardableResult
     func startPickedLessons() async -> Bool {
+        guard sessionIsActive else { return false }
         guard !availableLessonQueue.isEmpty else { return false }
         let selectedIDs = selectedLessonAssignmentIDs.isEmpty
             ? Set(availableLessonQueue.prefix(lessonBatchSize).map(\.assignmentID))
@@ -1345,7 +1442,9 @@ final class LessonSessionViewModel: ObservableObject {
         let initialStudyContentLoadToken = beginInitialStudyContentLoad()
         state = .studying
         await persistSession()
+        guard sessionIsActive else { return false }
         await loadInitialStudyContent(token: initialStudyContentLoadToken)
+        guard sessionIsActive else { return false }
         return true
     }
 
@@ -1368,6 +1467,7 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     func loadUsagePatterns() async {
+        guard sessionIsActive else { return }
         guard state == .studying,
               let subject = currentSubject,
               subject.object == "vocabulary" || subject.object == "kana_vocabulary" else {
@@ -1390,6 +1490,7 @@ final class LessonSessionViewModel: ObservableObject {
 
         do {
             let patterns = try await usagePatternRepository.fetchUsagePatterns(for: subject)
+            guard sessionIsActive else { return }
             guard usagePatternsLoadMayPublish(loadGeneration, subjectID: subjectID) else { return }
             usagePatterns = patterns
             selectedUsagePatternName = patterns.first?.name
@@ -1400,7 +1501,7 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     private func usagePatternsLoadMayPublish(_ generation: UInt, subjectID: Int) -> Bool {
-        generation == usagePatternsLoadGeneration
+        sessionIsActive && generation == usagePatternsLoadGeneration
             && state == .studying
             && currentSubject?.id == subjectID
             && !Task.isCancelled
@@ -1415,10 +1516,12 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     private func loadCurrentStudyContent() async {
+        guard sessionIsActive else { return }
         async let relationships: Void = loadRelatedContent()
         async let material: Void = loadStudyMaterial()
         async let patterns: Void = loadUsagePatterns()
         _ = await (relationships, material, patterns)
+        guard sessionIsActive else { return }
     }
 
     private func beginInitialStudyContentLoad() -> UInt64 {
@@ -1433,11 +1536,14 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     private func loadInitialStudyContent(token: UInt64) async {
+        guard sessionIsActive else { return }
         defer { endInitialStudyContentLoad(token) }
         await loadCurrentStudyContent()
+        guard sessionIsActive else { return }
     }
 
     func loadRelatedContent() async {
+        guard sessionIsActive else { return }
         guard state == .studying, let subject = currentSubject else {
             return
         }
@@ -1481,9 +1587,11 @@ final class LessonSessionViewModel: ObservableObject {
             owner: owner
         )
         _ = await (components, examples)
+        guard sessionIsActive else { return }
     }
 
     func retryRelatedContent(_ family: LessonRelatedContentFamily) async {
+        guard sessionIsActive else { return }
         guard state == .studying,
               let subject = currentSubject,
               let owner = relatedContentOwner,
@@ -1516,9 +1624,11 @@ final class LessonSessionViewModel: ObservableObject {
             retainedSubjects: current.subjects,
             owner: owner
         )
+        guard sessionIsActive else { return }
     }
 
     func loadStudyMaterial() async {
+        guard sessionIsActive else { return }
         guard let subject = currentSubject else {
             studyMaterial = nil
             studyMaterialError = nil
@@ -1527,9 +1637,11 @@ final class LessonSessionViewModel: ObservableObject {
         }
 
         await loadStudyMaterial(subjectID: subject.id)
+        guard sessionIsActive else { return }
     }
 
     private func loadStudyMaterial(subjectID: Int) async {
+        guard sessionIsActive else { return }
         if studyMaterialReadySubjectID == subjectID,
            studyMaterialLoadTask == nil,
            studyMaterialError == nil {
@@ -1577,6 +1689,7 @@ final class LessonSessionViewModel: ObservableObject {
         }
 
         let outcome = await task.value
+        guard sessionIsActive else { return }
         publishStudyMaterialLoad(
             outcome,
             subjectID: subjectID,
@@ -1589,7 +1702,7 @@ final class LessonSessionViewModel: ObservableObject {
         subjectID: Int,
         generation: UInt64
     ) {
-        guard generation == studyMaterialLoadGeneration,
+        guard sessionIsActive, generation == studyMaterialLoadGeneration,
               studyMaterialLoadSubjectID == subjectID else {
             return
         }
@@ -1674,6 +1787,7 @@ final class LessonSessionViewModel: ObservableObject {
         for owner: LessonMeaningAnswerSourceOwner,
         retryFailed: Bool
     ) async {
+        guard sessionIsActive else { return }
         bindMeaningAnswerSource(to: owner)
         switch meaningAnswerSourceReadiness {
         case .ready(let readyOwner) where readyOwner == owner:
@@ -1683,12 +1797,14 @@ final class LessonSessionViewModel: ObservableObject {
         default:
             meaningAnswerSourceReadiness = .pending(owner)
             await loadStudyMaterial(subjectID: owner.subjectID)
+            guard sessionIsActive else { return }
         }
     }
 
     private func prepareMeaningAnswerSourceForCurrentPrompt(
         retryFailed: Bool = false
     ) async {
+        guard sessionIsActive else { return }
         guard state == .quizzing,
               let prompt = quizPrompts.first,
               let owner = meaningAnswerSourceOwner(for: prompt) else {
@@ -1696,6 +1812,7 @@ final class LessonSessionViewModel: ObservableObject {
             return
         }
         await prepareMeaningAnswerSource(for: owner, retryFailed: retryFailed)
+        guard sessionIsActive else { return }
     }
 
     func saveStudyMaterial(
@@ -1703,6 +1820,7 @@ final class LessonSessionViewModel: ObservableObject {
         readingNote: String?,
         meaningSynonyms: [String]
     ) async {
+        guard sessionIsActive else { return }
         guard contentReplayRequest == nil,
               let subjectID = currentSubject?.id,
               !isStudyMaterialSaving else {
@@ -1710,7 +1828,7 @@ final class LessonSessionViewModel: ObservableObject {
         }
         isStudyMaterialSaving = true
         studyMaterialError = nil
-        defer { isStudyMaterialSaving = false }
+        defer { if !isRetired { isStudyMaterialSaving = false } }
 
         do {
             let saved = try await studyMaterialRepository.upsertStudyMaterial(
@@ -1719,15 +1837,18 @@ final class LessonSessionViewModel: ObservableObject {
                 readingNote: normalizedOptionalText(readingNote),
                 meaningSynonyms: normalizedSynonyms(meaningSynonyms)
             )
+            guard sessionIsActive else { return }
             guard currentSubject?.id == subjectID else { return }
             studyMaterial = saved
         } catch {
+            guard sessionIsActive else { return }
             guard currentSubject?.id == subjectID else { return }
             studyMaterialError = error.localizedDescription
         }
     }
 
     func submitCurrentAnswer() async {
+        guard sessionIsActive else { return }
         guard canSubmitCurrentAnswer,
               let subject = currentSubject else {
             return
@@ -1743,8 +1864,9 @@ final class LessonSessionViewModel: ObservableObject {
             if case .failed(let failedOwner, _) = meaningAnswerSourceReadiness,
                failedOwner == owner {
                 isCheckingAnswer = true
-                defer { isCheckingAnswer = false }
+                defer { if !isRetired { isCheckingAnswer = false } }
                 await prepareMeaningAnswerSource(for: owner, retryFailed: true)
+                guard sessionIsActive else { return }
             }
             guard currentMeaningAnswerSourceOwner == owner,
                   userAnswer == answer,
@@ -1780,6 +1902,7 @@ final class LessonSessionViewModel: ObservableObject {
             }
             isAwaitingCorrectAdvance = true
             await persistSession()
+            guard sessionIsActive else { return }
         } else {
             let expected = questionType == .meaning
                 ? (subject.primaryMeaning ?? subject.acceptedMeanings.first ?? "N/A")
@@ -1795,10 +1918,12 @@ final class LessonSessionViewModel: ObservableObject {
                 expectedAnswer: expected
             )
             await persistSession()
+            guard sessionIsActive else { return }
         }
     }
 
     func retryPendingCompletion() async {
+        guard sessionIsActive else { return }
         guard let assignmentID = pendingCompletionAssignmentID,
               !isSubmitting else {
             return
@@ -1814,17 +1939,22 @@ final class LessonSessionViewModel: ObservableObject {
                 assignmentID: assignmentID,
                 answerToRestoreOnFailure: nil
             )
+            guard sessionIsActive else { return }
         } else {
             await reconcilePendingCompletion(assignmentID: assignmentID)
+            guard sessionIsActive else { return }
         }
     }
 
     func persistDraftAnswer() async {
+        guard sessionIsActive else { return }
         guard state == .quizzing else { return }
         await persistSession()
+        guard sessionIsActive else { return }
     }
 
     func recoverSessionPersistence() async {
+        guard sessionIsActive else { return }
         guard let recovery = sessionPersistenceRecovery else { return }
         switch recovery {
         case .retryWrite:
@@ -1837,28 +1967,34 @@ final class LessonSessionViewModel: ObservableObject {
                 state = restoredState
             }
             let didRecover = await enqueueSessionPersistence(operation)
+            guard sessionIsActive else { return }
             if didRecover,
                let assignmentID = pendingCompletionAfterPersistenceRecoveryAssignmentID {
                 pendingCompletionAfterPersistenceRecoveryAssignmentID = nil
                 isSubmitting = true
                 submissionActivity = .saving
                 await submitPersistedLessonCompletion(assignmentID: assignmentID)
+                guard sessionIsActive else { return }
                 submissionActivity = nil
                 isSubmitting = false
             }
             if sessionPersistenceRecovery == nil, restoredState == nil {
                 state = .idle
                 await load()
+                guard sessionIsActive else { return }
             }
         case .resetQuarantine:
             do {
                 try await repository.resetLessonSessionPersistence()
+                guard sessionIsActive else { return }
                 sessionPersistenceRecovery = nil
                 pendingSessionPersistenceOperation = nil
                 stateBeforePersistenceFailure = nil
                 state = .idle
                 await load()
+                guard sessionIsActive else { return }
             } catch {
+                guard sessionIsActive else { return }
                 presentSessionPersistenceFailure(
                     error as? LessonSessionPersistenceError ?? .resetFailed,
                     operation: nil
@@ -1868,6 +2004,7 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     func continueAfterCorrectAnswer() async {
+        guard sessionIsActive else { return }
         guard state == .quizzing, isAwaitingCorrectAdvance else { return }
 
         if let gradedCorrectAnswer,
@@ -1878,6 +2015,7 @@ final class LessonSessionViewModel: ObservableObject {
                 assignmentID: gradedCorrectAnswer.assignmentID,
                 answerToRestoreOnFailure: gradedCorrectAnswer.submittedAnswer
             )
+            guard sessionIsActive else { return }
             return
         }
 
@@ -1892,12 +2030,15 @@ final class LessonSessionViewModel: ObservableObject {
             to: quizPrompts.first.flatMap { meaningAnswerSourceOwner(for: $0) }
         )
         await persistSession()
+        guard sessionIsActive else { return }
         if questionType == .meaning {
             await prepareMeaningAnswerSourceForCurrentPrompt()
+            guard sessionIsActive else { return }
         }
     }
 
     func continueAfterIncorrectAnswer() async {
+        guard sessionIsActive else { return }
         guard state == .quizzing,
               isAwaitingRetryAdvance,
               let assignmentID = quizPrompts.first?.assignmentID else {
@@ -1920,20 +2061,26 @@ final class LessonSessionViewModel: ObservableObject {
             to: quizPrompts.first.flatMap { meaningAnswerSourceOwner(for: $0) }
         )
         await persistSession()
+        guard sessionIsActive else { return }
 
         if questionType == .meaning {
             await prepareMeaningAnswerSourceForCurrentPrompt()
+            guard sessionIsActive else { return }
         } else if currentSubject?.id != previousSubjectID {
             await loadStudyMaterial()
+            guard sessionIsActive else { return }
         }
     }
 
     func nextSubjectWithoutQuiz() async {
+        guard sessionIsActive else { return }
         guard contentReplayRequest == nil else { return }
         await moveToNextSubject()
+        guard sessionIsActive else { return }
     }
 
     private func moveToNextSubject() async {
+        guard sessionIsActive else { return }
         feedback = .none
         quizReferenceQuestionType = nil
         isAwaitingCorrectAdvance = false
@@ -1947,9 +2094,11 @@ final class LessonSessionViewModel: ObservableObject {
         }
 
         await advanceAfterCompletedAssignment()
+        guard sessionIsActive else { return }
     }
 
     private func advanceAfterCompletedAssignment() async {
+        guard sessionIsActive else { return }
         pendingCompletionAssignmentID = nil
         pendingCompletionStartedAt = nil
         completionIntentState = nil
@@ -1966,6 +2115,7 @@ final class LessonSessionViewModel: ObservableObject {
             studyMaterial = nil
             quizPrompts = []
             await clearPersistedSession()
+            guard sessionIsActive else { return }
         } else {
             syncQuestionTypeWithCurrentPrompt()
             bindMeaningAnswerSource(
@@ -1973,10 +2123,13 @@ final class LessonSessionViewModel: ObservableObject {
             )
             state = .quizzing
             await persistSession()
+            guard sessionIsActive else { return }
             if questionType == .meaning {
                 await prepareMeaningAnswerSourceForCurrentPrompt()
+                guard sessionIsActive else { return }
             } else {
                 await loadStudyMaterial()
+                guard sessionIsActive else { return }
             }
         }
     }
@@ -1985,11 +2138,14 @@ final class LessonSessionViewModel: ObservableObject {
         assignmentID: Int,
         answerToRestoreOnFailure: String?
     ) async {
+        guard sessionIsActive else { return }
         isSubmitting = true
         submissionActivity = .saving
         defer {
-            submissionActivity = nil
-            isSubmitting = false
+            if !isRetired {
+                submissionActivity = nil
+                isSubmitting = false
+            }
         }
 
         pendingCompletionAssignmentID = assignmentID
@@ -2000,18 +2156,23 @@ final class LessonSessionViewModel: ObservableObject {
         if let answerToRestoreOnFailure {
             userAnswer = answerToRestoreOnFailure
         }
-        guard await persistSession() else {
+        let didPersist = await persistSession()
+        guard sessionIsActive else { return }
+        guard didPersist else {
             pendingCompletionAfterPersistenceRecoveryAssignmentID = assignmentID
             return
         }
         pendingCompletionAfterPersistenceRecoveryAssignmentID = nil
         await submitPersistedLessonCompletion(assignmentID: assignmentID)
+        guard sessionIsActive else { return }
     }
 
     private func submitPersistedLessonCompletion(assignmentID: Int) async {
+        guard sessionIsActive else { return }
         guard let startedAt = pendingCompletionStartedAt else {
             feedback = .submissionFailed("Lesson progress timestamp is missing.")
             await persistSession()
+            guard sessionIsActive else { return }
             return
         }
         do {
@@ -2019,42 +2180,57 @@ final class LessonSessionViewModel: ObservableObject {
                 assignmentID: assignmentID,
                 startedAt: startedAt
             )
+            guard sessionIsActive else { return }
             await finishReconciledCompletion(assignmentID: assignmentID)
+            guard sessionIsActive else { return }
         } catch {
+            guard sessionIsActive else { return }
             feedback = .submissionFailed(error.localizedDescription)
             await persistSession()
+            guard sessionIsActive else { return }
         }
     }
 
     private func reconcilePendingCompletion(assignmentID: Int) async {
+        guard sessionIsActive else { return }
         isSubmitting = true
         submissionActivity = .checkingStatus
         defer {
-            submissionActivity = nil
-            isSubmitting = false
+            if !isRetired {
+                submissionActivity = nil
+                isSubmitting = false
+            }
         }
 
         completionIntentState = .unknown
         await persistSession()
+        guard sessionIsActive else { return }
 
         do {
-            switch try await repository.reconcileLessonCompletion(assignmentID: assignmentID) {
+            let reconciliation = try await repository.reconcileLessonCompletion(assignmentID: assignmentID)
+            guard sessionIsActive else { return }
+            switch reconciliation {
             case .confirmedStarted:
                 await finishReconciledCompletion(assignmentID: assignmentID)
+                guard sessionIsActive else { return }
             case .confirmedNotStarted:
                 completionIntentState = .confirmedNotStarted
                 feedback = .submissionFailed(
                     "WaniKani confirmed this lesson was not started."
                 )
                 await persistSession()
+                guard sessionIsActive else { return }
             }
         } catch {
+            guard sessionIsActive else { return }
             feedback = .submissionFailed(error.localizedDescription)
             await persistSession()
+            guard sessionIsActive else { return }
         }
     }
 
     private func finishReconciledCompletion(assignmentID: Int) async {
+        guard sessionIsActive else { return }
         pendingCompletionAssignmentID = nil
         pendingCompletionStartedAt = nil
         completionIntentState = nil
@@ -2063,10 +2239,12 @@ final class LessonSessionViewModel: ObservableObject {
         }
         queue.removeAll { $0.assignmentID == assignmentID }
         await advanceAfterCompletedAssignment()
+        guard sessionIsActive else { return }
     }
 
     @discardableResult
     private func persistSession() async -> Bool {
+        guard sessionIsActive else { return false }
         guard !queue.isEmpty || pendingCompletionAssignmentID != nil else {
             return await clearPersistedSession()
         }
@@ -2077,7 +2255,8 @@ final class LessonSessionViewModel: ObservableObject {
 
     @discardableResult
     private func clearPersistedSession() async -> Bool {
-        await enqueueSessionPersistence(.clear)
+        guard sessionIsActive else { return false }
+        return await enqueueSessionPersistence(.clear)
     }
 
     private enum SessionPersistenceOperation: Sendable {
@@ -2092,16 +2271,18 @@ final class LessonSessionViewModel: ObservableObject {
 
     @discardableResult
     private func enqueueSessionPersistence(_ operation: SessionPersistenceOperation) async -> Bool {
+        guard sessionIsActive else { return false }
         sessionPersistenceGeneration &+= 1
         let generation = sessionPersistenceGeneration
         let precedingTask = sessionPersistenceTail
         let repository = repository
-        let task: Task<SessionPersistenceFailure?, Never> = Task { @MainActor in
-            if let precedingFailure = await precedingTask?.value {
-                return SessionPersistenceFailure(
-                    error: precedingFailure.error,
-                    operation: operation
-                )
+        let task: Task<SessionPersistenceFailure?, Never> = Task { @MainActor [weak self] in
+            let precedingFailure = await precedingTask?.value
+            guard self?.sessionIsActive == true else {
+                return SessionPersistenceFailure(error: .replacementFailed, operation: operation)
+            }
+            if let precedingFailure {
+                return SessionPersistenceFailure(error: precedingFailure.error, operation: operation)
             }
             do {
                 switch operation {
@@ -2109,6 +2290,9 @@ final class LessonSessionViewModel: ObservableObject {
                     try await repository.persistLessonSession(snapshot)
                 case .clear:
                     try await repository.discardPersistedLessonSession()
+                }
+                guard self?.sessionIsActive == true else {
+                    return SessionPersistenceFailure(error: .replacementFailed, operation: operation)
                 }
                 return nil
             } catch let error as LessonSessionPersistenceError {
@@ -2119,9 +2303,8 @@ final class LessonSessionViewModel: ObservableObject {
         }
         sessionPersistenceTail = task
         let failure = await task.value
-        if sessionPersistenceGeneration == generation {
-            sessionPersistenceTail = nil
-        }
+        guard sessionIsActive else { return false }
+        if sessionPersistenceGeneration == generation { sessionPersistenceTail = nil }
         if let failure, sessionPersistenceGeneration == generation {
             presentSessionPersistenceFailure(failure.error, operation: failure.operation)
         }
@@ -2681,10 +2864,12 @@ final class LessonSessionViewModel: ObservableObject {
         retainedSubjects: [SubjectSnapshot],
         owner: RelatedContentOwner
     ) async {
+        guard sessionIsActive else { return }
         guard !requestedIDs.isEmpty else { return }
 
         do {
             let fetchedSubjects = try await repository.fetchRelatedSubjects(ids: requestedIDs)
+            guard sessionIsActive else { return }
             guard canPublishRelatedContent(for: owner) else { return }
             let subjects = mergedRelatedSubjects(
                 retainedSubjects + fetchedSubjects,
@@ -2748,7 +2933,7 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     private func canPublishRelatedContent(for owner: RelatedContentOwner) -> Bool {
-        state == .studying && currentSubject?.id == owner.subjectID && relatedContentOwner == owner
+        sessionIsActive && state == .studying && currentSubject?.id == owner.subjectID && relatedContentOwner == owner
     }
 
     private func orderedUniqueIDs(_ ids: [Int]) -> [Int] {
