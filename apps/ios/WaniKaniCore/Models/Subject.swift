@@ -231,6 +231,28 @@ public struct ImageMetadata: Codable, Equatable, Hashable, Sendable {
 
 // MARK: - Radical
 
+public struct Radical: Codable, Equatable, Identifiable {
+    public let id: Int
+    public let object: String
+    public let url: String
+    public let dataUpdatedAt: Date?
+    public let data: RadicalData
+
+    private enum CodingKeys: String, CodingKey {
+        case id, object, url
+        case dataUpdatedAt = "data_updated_at"
+        case data
+    }
+
+    public init(id: Int, object: String, url: String, dataUpdatedAt: Date?, data: RadicalData) {
+        self.id = id
+        self.object = object
+        self.url = url
+        self.dataUpdatedAt = dataUpdatedAt
+        self.data = data
+    }
+}
+
 public struct RadicalData: Codable, Equatable {
     public let createdAt: Date
     public let level: Int
@@ -308,6 +330,28 @@ public struct RadicalData: Codable, Equatable {
 }
 
 // MARK: - Kanji
+
+public struct Kanji: Codable, Equatable, Identifiable {
+    public let id: Int
+    public let object: String
+    public let url: String
+    public let dataUpdatedAt: Date?
+    public let data: KanjiData
+
+    private enum CodingKeys: String, CodingKey {
+        case id, object, url
+        case dataUpdatedAt = "data_updated_at"
+        case data
+    }
+
+    public init(id: Int, object: String, url: String, dataUpdatedAt: Date?, data: KanjiData) {
+        self.id = id
+        self.object = object
+        self.url = url
+        self.dataUpdatedAt = dataUpdatedAt
+        self.data = data
+    }
+}
 
 public struct KanjiData: Codable, Equatable {
     public let createdAt: Date
@@ -410,6 +454,28 @@ public struct KanjiData: Codable, Equatable {
 }
 
 // MARK: - Vocabulary
+
+public struct Vocabulary: Codable, Equatable, Identifiable {
+    public let id: Int
+    public let object: String
+    public let url: String
+    public let dataUpdatedAt: Date?
+    public let data: VocabularyData
+
+    private enum CodingKeys: String, CodingKey {
+        case id, object, url
+        case dataUpdatedAt = "data_updated_at"
+        case data
+    }
+
+    public init(id: Int, object: String, url: String, dataUpdatedAt: Date?, data: VocabularyData) {
+        self.id = id
+        self.object = object
+        self.url = url
+        self.dataUpdatedAt = dataUpdatedAt
+        self.data = data
+    }
+}
 
 public struct VocabularyData: Codable, Equatable {
     public let createdAt: Date
