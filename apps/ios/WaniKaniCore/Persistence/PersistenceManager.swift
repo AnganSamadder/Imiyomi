@@ -440,6 +440,9 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         do {
             // Per-object deletions belong to this context's rollback scope.
             for existing in try context.fetch(FetchDescriptor<PersistentSubject>()) {
+                for meaning in existing.meanings {
+                    _ = (meaning.meaning, meaning.primary, meaning.acceptedAnswer)
+                }
                 context.delete(existing)
             }
             for subject in subjects {
