@@ -198,7 +198,7 @@
         "6dc52a39f250b62168df83668a797f99f32fad11"
       ],
       "pullRequest": 10,
-      "squashCommit": null,
+      "squashCommit": "7aca5206087b8383a00b537c251f86abc42cf621",
       "requirements": [],
       "scope": "Complete original Review response, updated assignment envelope, durable mutation payload/phase/result values and acceptance-coherence check, with four original model tests. No submission, journal storage or queue is activated; product verdicts remain unchanged.",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
@@ -217,7 +217,7 @@
         "9999aef0a7e3c726d5ab8cf4d1f27bc578db2dd3"
       ],
       "pullRequest": 12,
-      "squashCommit": null,
+      "squashCommit": "1c5be5b60ac9ed6ebd471a2ab3e7f429c3016661",
       "requirements": [
         "PROGRESS-003",
         "PROGRESS-004",
@@ -247,7 +247,7 @@
         "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
       ],
       "pullRequest": 11,
-      "squashCommit": null,
+      "squashCommit": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
       "requirements": [
         "LESSON-039",
         "SUBJECT-036"
@@ -271,7 +271,7 @@
         "bec911547e4c27b619593377b636e41f2f130d76"
       ],
       "pullRequest": 2,
-      "squashCommit": null,
+      "squashCommit": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
       "requirements": [
         "AUTH-004",
         "AUTH-005",
