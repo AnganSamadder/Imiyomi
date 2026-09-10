@@ -233,6 +233,9 @@ struct AccountLessonBootstrapTests {
         #expect(auth.apiToken == "fixture-initial-token")
         #expect(runtime.lessonFixture?.defaults.data(forKey: "cachedAccountManifest.v1") == original)
         runtime.coordinator.dismiss()
+        #expect(auth.login(apiKey: "fixture-initial-token") == .authenticated(accountChanged: false))
+        #expect(session.cleanupIncomplete)
+        #expect(session.revision == 1)
         await runtime.openLessons()
         guard case .failed = runtime.bootstrapState else { Issue.record("Incomplete cleanup reopened Lessons"); return }
         clearer.fails = false
@@ -436,6 +439,52 @@ struct AccountLessonBootstrapTests {
         #expect(runtime.lessonViewModel != nil)
     }
 
+    @Test(arguments: [false, true])
+    func actualOwnerSuppressesHeldIdentityAfterClearOrReplacement(replace: Bool) async throws {
+        let runtime = fixture(.lessonsReady)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let controller = try #require(runtime.lessonFixture)
+        controller.defaults.removeObject(forKey: "cachedAccountManifest.v1")
+        let gate = LessonTestGate<String>()
+        controller.verifyUser = { try await gate.wait() }
+        let bootstrap = CountingOwnerBootstrap()
+        controller.bootstrapper = bootstrap
+        let entry = Task { await runtime.openLessons() }
+        await gate.waitUntilStarted()
+        if replace { _ = runtime.authentication.login(apiKey: "fixture-replacement-token") }
+        else { try runtime.session.clearSession() }
+        #expect(runtime.session.revision == 1)
+        #expect(controller.defaults.object(forKey: "lastSyncDate") == nil)
+        gate.release(.success("fixture-lesson-user"))
+        await entry.value
+        #expect(bootstrap.calls == 0)
+        #expect(runtime.bootstrapState == .idle)
+        #expect(runtime.lessonViewModel == nil)
+        #expect(controller.defaults.object(forKey: "cachedAccountManifest.v1") == nil)
+        #expect(controller.defaults.object(forKey: "lastSyncDate") == nil)
+        #expect(controller.defaults.object(forKey: "WaniKani.Account.Settings.SyncAttemptKeys.v1") == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func recorderRejectsEmptyOrUnreadableCompletedSync(unreadable: Bool) async throws {
+        let runtime = fixture(.lessonsReady)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let controller = try #require(runtime.lessonFixture)
+        let before = controller.defaults.data(forKey: "cachedAccountManifest.v1")
+        let bootstrap = CountingOwnerBootstrap()
+        bootstrap.didSync = {
+            controller.inspection = inspection(unreadable ? ["fixture-lesson-user", "other"] : ["fixture-lesson-user"])
+            controller.readback = counts(users: unreadable ? 2 : 1)
+        }
+        controller.bootstrapper = bootstrap
+        await runtime.openLessons()
+        #expect(bootstrap.calls == 1)
+        guard case .failed = runtime.bootstrapState else { Issue.record("Incomplete sync result became ready"); return }
+        #expect(runtime.lessonViewModel == nil)
+        #expect(controller.defaults.data(forKey: "cachedAccountManifest.v1") == before)
+        #expect(runtime.currentSettingsSyncAttempt() != nil)
+    }
+
     private func fixture(_ scenario: AccountFixtureScenario) -> AccountRuntime {
         AccountRuntime.fixture(arguments: ["WaniKani", "-UITesting", "-FixtureAccountScenario", scenario.rawValue],
             environment: ["WANIKANI_UI_TESTING": "1", "WANIKANI_NETWORK_DENY_ALL": "1", "WANIKANI_UI_TEST_RUN_ID": UUID().uuidString])
@@ -499,8 +548,10 @@ private struct OwnerUnusedSummary: SummaryRepositoryProtocol {
 private final class CountingOwnerBootstrap: RootAppBootstrapping {
     var calls = 0
     var failure: NetworkError?
+    var didSync: (@MainActor () -> Void)?
     func bootstrap(apiToken: String, progress: @escaping @MainActor (String) -> Void) async throws {
         calls += 1
         if let failure { throw failure }
+        didSync?()
     }
 }

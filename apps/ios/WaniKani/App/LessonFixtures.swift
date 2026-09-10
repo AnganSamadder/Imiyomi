@@ -58,9 +58,14 @@ final class LessonFixtureController {
     }
 
     func finishSync() {
-        inspection = seededInspection
-        readback = seededReadback
-        repository.queue = seededQueue
+        // Restore the fixed synthetic account only after successful account clear.
+        // Otherwise retain the bootstrap's explicit inspection result, including
+        // empty/unreadable results that the real recorder must reject.
+        if readback.isEmpty {
+            inspection = seededInspection
+            readback = seededReadback
+            repository.queue = seededQueue
+        }
         defaults.set(Date(), forKey: "lastSyncDate")
     }
 
