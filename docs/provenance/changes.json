@@ -202,6 +202,40 @@
       "requirements": [],
       "scope": "Complete original Review response, updated assignment envelope, durable mutation payload/phase/result values and acceptance-coherence check, with four original model tests. No submission, journal storage or queue is activated; product verdicts remain unchanged.",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+    },
+    {
+      "id": "progress-value-calculations",
+      "sourceCommits": [
+        "c402f930be4792dae9ae675928ba0f555a17b4cd",
+        "6df42c38974b298cfb47387bcef4467db8e7e859",
+        "cca0400ba6668640bf33f2f1eac65a8166b26c50",
+        "d7f72abce9800716334095d0ce9db9f1da4aec87",
+        "b6bcfff9e3567163c1e77a83f41526e359e3a8e9",
+        "154ba52fd639e849e4eb32648e53bad7376fbacc",
+        "5d65f0c910eefb3fed7ac3865207da7aa32567f8",
+        "4a8173aead951ee9783b917f62585bdbf06ab358",
+        "9999aef0a7e3c726d5ab8cf4d1f27bc578db2dd3"
+      ],
+      "pullRequest": 12,
+      "squashCommit": null,
+      "requirements": [
+        "PROGRESS-003",
+        "PROGRESS-004",
+        "PROGRESS-005",
+        "PROGRESS-006",
+        "PROGRESS-007",
+        "PROGRESS-015",
+        "PROGRESS-016",
+        "PROGRESS-017",
+        "PROGRESS-018",
+        "PROGRESS-020",
+        "PROGRESS-023",
+        "PROGRESS-025",
+        "PROGRESS-026",
+        "PROGRESS-036"
+      ],
+      "scope": "Complete original ProgressSnapshot calculations over supplied subjects, assignments, reviews and statistics: level/category totals, SRS distribution, daily activity, selected-period counts and percentages, critical/recent lists and optional account origin. Retains full ReviewStatistic wire values and six original tests. Only inherited whitespace is trimmed; acquisition, persistence, widgets and navigation remain separate, and canonical verdicts are unchanged.",
+      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
     }
   ]
 }

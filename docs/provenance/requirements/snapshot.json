@@ -1468,7 +1468,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-004",
@@ -1476,7 +1478,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-005",
@@ -1484,7 +1488,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-006",
@@ -1492,7 +1498,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-007",
@@ -1500,7 +1508,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-008",
@@ -1564,7 +1574,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-016",
@@ -1572,7 +1584,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-017",
@@ -1580,7 +1594,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-018",
@@ -1588,7 +1604,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-019",
@@ -1604,7 +1622,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-021",
@@ -1628,7 +1648,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-024",
@@ -1644,7 +1666,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-026",
@@ -1652,7 +1676,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-027",
@@ -1732,7 +1758,9 @@
       "area": "Progress and statistics",
       "status": "partial",
       "nativeStatus": "implemented",
-      "contributionChangeIds": []
+      "contributionChangeIds": [
+        "progress-value-calculations"
+      ]
     },
     {
       "id": "PROGRESS-037",
