@@ -283,7 +283,7 @@
         "AUTH-017",
         "AUTH-018"
       ],
-      "scope": "Native secure token entry, verification, connected and replacement state, local transaction recovery, confirmed sign-out and return to Kana using the accepted coordinator. Retained account composition, native Form layout and cancellation-action fixes are current publication work. Native and manual acceptance remain pending.",
+      "scope": "Native secure token entry, verification, connected and replacement state, local transaction recovery, confirmed sign-out and return to Kana using the accepted coordinator. Retained composition and task/cancellation fixes are publication work; presentation now restores the original source components. Current composition compilation remains pending, and earlier manual evidence applies only to its recorded source.",
       "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
     }
   ]
