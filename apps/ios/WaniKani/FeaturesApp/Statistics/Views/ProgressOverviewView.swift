@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 import WaniKaniCore
@@ -86,8 +87,10 @@ struct ProgressOverviewView: View {
             guard let error else { return }
             UIAccessibility.post(notification: .announcement, argument: error)
         }
-        .onChange(of: viewModel.itemListConfigurationErrorMessage) { _, error in
+        .onReceive(viewModel.$itemListConfigurationErrorMessage.dropFirst()) { error in
             guard let error else { return }
+            // Reveal each failed save, including repeated messages, but not an old error on return.
+            scrollTarget = "progress-item-list-save-recovery"
             UIAccessibility.post(notification: .announcement, argument: error)
         }
         .onChange(of: viewModel.levelSelectionErrorMessage) { _, error in
@@ -1067,13 +1070,19 @@ struct ProgressOverviewView: View {
         .accessibilityIdentifier("progress-item-list-add")
 
         if let error = viewModel.itemListConfigurationErrorMessage {
-            widgetConfigurationError(error)
-            Button("Retry Item List save") {
-                viewModel.retryItemListConfigurationSave()
+            VStack(alignment: .leading, spacing: AppTheme.spacing) {
+                widgetConfigurationError(error)
+                Button {
+                    viewModel.retryItemListConfigurationSave()
+                } label: {
+                    Text("Retry Item List save")
+                        .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+                }
+                .buttonStyle(.bordered)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("progress-item-list-save-retry")
             }
-            .buttonStyle(.bordered)
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("progress-item-list-save-retry")
+            .id("progress-item-list-save-recovery")
         }
 
         if viewModel.itemListConfigurations.isEmpty {
