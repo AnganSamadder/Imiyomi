@@ -641,6 +641,8 @@ struct RootAppFlowView: View {
     }
 
     private func openSubjectCatalog() {
+        // Explicit entry must work even when the saved navigation state is unchanged.
+        presentedRoute = PresentedRoute(route: .subjects)
         subjectNavigationCoordinator.receive(
             .catalog(
                 selection: SubjectCatalogNavigationSelection(
@@ -652,6 +654,7 @@ struct RootAppFlowView: View {
     }
 
     private func openSubjectSearch() {
+        presentedRoute = PresentedRoute(route: .search)
         subjectNavigationCoordinator.receive(.search(query: subjectSearchViewModel.query))
     }
 
