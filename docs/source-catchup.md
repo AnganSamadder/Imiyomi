@@ -1,4 +1,6 @@
-# Frozen-source catch-up
+# Original frozen-source catch-up
+
+This record covers the first intake through `63aeb043`. The [later catch-up](catchup-2684c1ef.md) accounts for the newly authorized source through `2684c1ef` and the separately retained uncommitted evidence.
 
 The retrospective source packages through PR #66 assemble the selected iOS checkpoint `63aeb0432b56f3cdef9d7bb3591e39c833785724`, with accepted safety adaptations and explicit archive-only exclusions. Publication dates are September 9–10, 2026; original implementation spans January–September and remains recorded in the private archive and each PR. Neither commits nor PRs were backdated.
 
