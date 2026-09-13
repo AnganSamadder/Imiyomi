@@ -61,6 +61,10 @@ struct DashboardHomeView: View {
         .task {
             if viewModel.state == .idle {
                 await viewModel.load()
+            } else {
+                // This view is retained across tabs. Lessons and Reviews may
+                // have changed assignments since Today was last visible.
+                await viewModel.refresh()
             }
         }
         .onAppear {
@@ -197,18 +201,18 @@ struct DashboardHomeView: View {
                 onNavigateToTab(.lessons)
             } label: {
                 AppMetricTile(
-                    label: "Lessons",
+                    label: "Today’s Lessons",
                     value: viewModel.lessonsMetricPresentation.displayValue,
                     tint: WKColor.warning
                 )
             }
             .buttonStyle(.plain)
             .disabled(!viewModel.lessonsMetricPresentation.isActionEnabled)
-            .accessibilityLabel("Lessons")
+            .accessibilityLabel("Today’s Lessons")
             .accessibilityValue(viewModel.lessonsMetricPresentation.accessibilityValue)
             .accessibilityHint(
                 viewModel.lessonsMetricPresentation.isActionEnabled
-                    ? "Starts the available Lessons session"
+                    ? "Opens recommended lessons. An unfinished session resumes first. Advanced selection is available in Lessons."
                     : ""
             )
 
@@ -230,6 +234,14 @@ struct DashboardHomeView: View {
                     ? "Starts the available Reviews session"
                     : ""
             )
+        }
+
+        if let guidance = viewModel.lessonRecommendationGuidance {
+            Text(guidance)
+                .font(.footnote)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("dashboard-lesson-recommendation-guidance")
         }
 
         if viewModel.showsAvailablePriorityReviews {

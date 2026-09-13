@@ -561,6 +561,68 @@ final class LessonSessionRepositoryTests: XCTestCase {
         XCTAssertEqual(queue.map(\.subject.lessonPosition), [1, 2, nil])
     }
 
+    func test_fetchDailyLessonAllowance_countsAcceptedStartsInLocalDayAndResetsAtMidnight() async throws {
+        var localCalendar = Calendar(identifier: .gregorian)
+        localCalendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: -8 * 3_600))
+        let midnight = try XCTUnwrap(localCalendar.date(from: DateComponents(
+            year: 2026, month: 9, day: 9
+        )))
+        var currentDate = midnight.addingTimeInterval(60)
+        preferences.maximumDailyLessons = 2
+        persistenceManager.saveAssignments([
+            makeAssignment(id: 1, subjectID: 101, startedAt: midnight.addingTimeInterval(-60), srsStage: 1),
+            makeAssignment(id: 2, subjectID: 102, startedAt: midnight, srsStage: 1),
+            makeAssignment(id: 3, subjectID: 103, startedAt: nil, srsStage: 0)
+        ])
+        let repository = LessonSessionRepository(
+            persistenceManager: persistenceManager,
+            subjectRepository: subjectRepository,
+            api: WaniKaniAPI(networkClient: networkClient, apiToken: "fixture-token"),
+            preferencesManager: preferences,
+            now: { currentDate },
+            calendar: { localCalendar }
+        )
+
+        let remainingToday = try await repository.fetchDailyLessonAllowance()
+        XCTAssertEqual(remainingToday, 1)
+        currentDate = try XCTUnwrap(localCalendar.date(byAdding: .day, value: 1, to: currentDate))
+        let remainingTomorrow = try await repository.fetchDailyLessonAllowance()
+        XCTAssertEqual(remainingTomorrow, 2)
+        preferences.maximumDailyLessons = 0
+        let zeroAllowance = try await repository.fetchDailyLessonAllowance()
+        XCTAssertEqual(zeroAllowance, 0)
+        XCTAssertTrue(networkClient.capturedEndpoints.isEmpty)
+    }
+
+    func test_fetchLessonQueue_whenDailyAllowanceIsZero_restoresAdvancedSelectionBeforeApplyingCap() async throws {
+        seedAvailableLessons(count: 3)
+        preferences.maximumDailyLessons = 0
+        let emptyRecommendation = try await sut.fetchLessonQueue()
+        let advanced = try await sut.fetchAvailableLessonQueue()
+        XCTAssertTrue(emptyRecommendation.isEmpty)
+        XCTAssertEqual(advanced.map(\.assignmentID), [1, 2, 3])
+        try preferences.saveLessonSession(LessonSessionSnapshot(
+            remainingAssignmentIDs: [3, 1],
+            totalAssignmentCount: 2,
+            phase: .studying,
+            questionType: .meaning,
+            currentStudyAssignmentID: 3
+        ))
+        let reconstructed = LessonSessionRepository(
+            persistenceManager: persistenceManager,
+            subjectRepository: subjectRepository,
+            api: WaniKaniAPI(networkClient: networkClient, apiToken: "fixture-token"),
+            preferencesManager: preferences
+        )
+
+        let restored = try await reconstructed.fetchLessonQueue()
+        XCTAssertEqual(restored.map(\.assignmentID), [3, 1])
+        XCTAssertEqual(try preferences.loadLessonSession()?.currentStudyAssignmentID, 3)
+        let allowance = try await reconstructed.fetchDailyLessonAllowance()
+        XCTAssertEqual(allowance, 0)
+        XCTAssertTrue(networkClient.capturedEndpoints.isEmpty)
+    }
+
     func test_fetchLessonQueue_capsTodaysRecommendationsButAdvancedQueueRemainsAvailable() async throws {
         preferences.lessonsBatchSize = 10
         preferences.maximumDailyLessons = 3

@@ -714,6 +714,102 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertEqual(sut.currentSubject?.id, 101)
     }
 
+    func test_loadLessonPicker_whenReloadIsHeld_rejectsStaleStartAndPreservesSessionAfterEmptyResult() async {
+        let queue = [
+            makeLessonQueueItem(assignmentID: 42, subjectID: 100, object: "radical", level: 1, meaning: "Ground"),
+            makeLessonQueueItem(assignmentID: 43, subjectID: 101, object: "kanji", level: 1, meaning: "School")
+        ]
+        let controlled = ControlledLessonPickerRepository(queue: queue)
+        let viewModel = LessonSessionViewModel(repository: controlled, studyMaterialRepository: studyMaterialRepository)
+        await viewModel.load()
+        await viewModel.loadLessonPicker()
+        viewModel.toggleLessonSelection(43)
+        let savedSession = await controlled.session
+        let savedCount = await controlled.saveCount
+
+        let reload = Task { @MainActor in await viewModel.loadLessonPicker() }
+        await controlled.waitForPickerRequest(2)
+        XCTAssertTrue(viewModel.isLessonPickerLoading)
+        XCTAssertFalse(viewModel.canStartPickedLessons)
+        XCTAssertEqual(viewModel.lessonPickerFooterText, "Loading available lessons…")
+        let staleStart = await viewModel.startPickedLessons()
+        XCTAssertFalse(staleStart)
+        XCTAssertEqual(viewModel.currentSubject?.id, 100)
+        let sessionWhileHeld = await controlled.session
+        let savesWhileHeld = await controlled.saveCount
+        XCTAssertEqual(sessionWhileHeld, savedSession)
+        XCTAssertEqual(savesWhileHeld, savedCount)
+
+        await controlled.resolvePickerRequest(2, with: .success([]))
+        await reload.value
+        XCTAssertFalse(viewModel.isLessonPickerLoading)
+        XCTAssertNil(viewModel.lessonPickerError)
+        XCTAssertFalse(viewModel.hasAvailableLessons)
+        XCTAssertFalse(viewModel.canStartPickedLessons)
+        XCTAssertEqual(viewModel.lessonPickerFooterText, "No lessons are currently available")
+        XCTAssertEqual(viewModel.selectedLessonCount, 0)
+        let emptyStart = await viewModel.startPickedLessons()
+        XCTAssertFalse(emptyStart)
+        XCTAssertEqual(viewModel.currentSubject?.id, 100)
+        let finalSession = await controlled.session
+        let starts = await controlled.startedAssignmentIDs
+        XCTAssertEqual(finalSession, savedSession)
+        XCTAssertTrue(starts.isEmpty)
+    }
+
+    func test_loadLessonPicker_whenCancelled_thenReopenedErrorAndRetry_neverStartsUnreadyQueue() async {
+        let queue = [
+            makeLessonQueueItem(assignmentID: 42, subjectID: 100, object: "radical", level: 1, meaning: "Ground"),
+            makeLessonQueueItem(assignmentID: 43, subjectID: 101, object: "kanji", level: 1, meaning: "School")
+        ]
+        let lateItem = makeLessonQueueItem(
+            assignmentID: 44, subjectID: 102, object: "vocabulary", level: 1, meaning: "School"
+        )
+        let controlled = ControlledLessonPickerRepository(queue: queue)
+        let viewModel = LessonSessionViewModel(repository: controlled, studyMaterialRepository: studyMaterialRepository)
+        await viewModel.load()
+        await viewModel.loadLessonPicker()
+        let savedSession = await controlled.session
+
+        let cancelled = Task { @MainActor in await viewModel.loadLessonPicker() }
+        await controlled.waitForPickerRequest(2)
+        cancelled.cancel()
+        viewModel.cancelLessonPickerLoad()
+
+        let reopened = Task { @MainActor in await viewModel.loadLessonPicker() }
+        await controlled.waitForPickerRequest(3)
+        await controlled.resolvePickerRequest(2, with: .success([lateItem]))
+        await cancelled.value
+        XCTAssertTrue(viewModel.isLessonPickerLoading, "A late dismissed read must not end the reopened read.")
+        XCTAssertFalse(viewModel.lessonPickerGroups.flatMap(\.items).contains { $0.assignmentID == 44 })
+        XCTAssertNil(viewModel.lessonPickerError)
+        let heldStart = await viewModel.startPickedLessons()
+        XCTAssertFalse(heldStart)
+        await controlled.resolvePickerRequest(3, with: .failure(NetworkError.noConnection))
+        await reopened.value
+        XCTAssertNotNil(viewModel.lessonPickerError)
+        XCTAssertFalse(viewModel.canStartPickedLessons)
+        XCTAssertEqual(viewModel.lessonPickerFooterText, "Availability could not be loaded. Retry or cancel.")
+        let failedStart = await viewModel.startPickedLessons()
+        XCTAssertFalse(failedStart)
+        let afterFailure = await controlled.session
+        XCTAssertEqual(afterFailure, savedSession)
+        XCTAssertEqual(viewModel.currentSubject?.id, 100)
+
+        let retry = Task { @MainActor in await viewModel.loadLessonPicker() }
+        await controlled.waitForPickerRequest(4)
+        await controlled.resolvePickerRequest(4, with: .success([queue[1]]))
+        await retry.value
+        XCTAssertNil(viewModel.lessonPickerError)
+        XCTAssertTrue(viewModel.canStartPickedLessons)
+        let readyStart = await viewModel.startPickedLessons()
+        XCTAssertTrue(readyStart)
+        let selectedSession = await controlled.session
+        let starts = await controlled.startedAssignmentIDs
+        XCTAssertEqual(selectedSession?.remainingAssignmentIDs, [43])
+        XCTAssertTrue(starts.isEmpty)
+    }
+
     func test_loadLessonPicker_whenRepositoryOrderIsMixed_groupsLevelThenTypeInDisplayedOrder() async {
         repository.availableQueue = [
             makeLessonQueueItem(
@@ -955,19 +1051,94 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertFalse(sut.canStudyNextSubject)
     }
 
+    func test_load_whenDailyAllowanceIsZero_offersAdvancedSelectionAndPersistsItsQueue() async {
+        repository.studySettings = StudySettingsSnapshot(
+            autoplayAudio: false,
+            lessonBatchSize: 3,
+            maximumDailyLessons: 0,
+            interleaveAdvancedLessons: false,
+            undoButtonEnabled: true,
+            lastSyncDate: nil
+        )
+        repository.mockQueue = []
+        repository.availableQueue = [
+            makeLessonQueueItem(assignmentID: 42, subjectID: 100, object: "radical", level: 1, meaning: "Ground"),
+            makeLessonQueueItem(assignmentID: 43, subjectID: 101, object: "kanji", level: 1, meaning: "School")
+        ]
+
+        await sut.load()
+        XCTAssertEqual(sut.state, .empty)
+        XCTAssertTrue(sut.isDailyLessonAllowanceExhausted)
+        XCTAssertTrue(sut.canOpenLessonPicker)
+        XCTAssertNil(repository.lessonSession)
+        await sut.loadLessonPicker()
+        XCTAssertEqual(sut.availableLessonCount, 2)
+        sut.toggleLessonSelection(43)
+        let didStart = await sut.startPickedLessons()
+
+        XCTAssertTrue(didStart)
+        XCTAssertEqual(sut.state, .studying)
+        XCTAssertEqual(sut.currentSubject?.id, 101)
+        XCTAssertEqual(repository.lessonSession?.remainingAssignmentIDs, [43])
+        XCTAssertEqual(repository.lessonSession?.currentStudyAssignmentID, 43)
+        XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
+    }
+
     func test_startPickedLessons_whenNoLessonsAreAvailable_returnsFalseAndPreservesEmptyState() async {
         repository.mockQueue = []
         repository.availableQueue = []
+        repository.studySettings = StudySettingsSnapshot(
+            autoplayAudio: false, lessonBatchSize: 3, maximumDailyLessons: 0,
+            undoButtonEnabled: true, lastSyncDate: nil
+        )
 
         await sut.load()
         await sut.loadLessonPicker()
 
         XCTAssertEqual(sut.state, .empty)
+        XCTAssertFalse(sut.isDailyLessonAllowanceExhausted)
+        XCTAssertFalse(sut.canOpenLessonPicker)
         XCTAssertFalse(sut.hasAvailableLessons)
         XCTAssertTrue(sut.lessonPickerLevelGroups.isEmpty)
         let didStart = await sut.startPickedLessons()
         XCTAssertFalse(didStart)
         XCTAssertEqual(sut.state, .empty)
+    }
+
+    func test_loadWhenPresented_whenDailyLimitChanges_reloadsEmptyButPreservesActiveSession() async {
+        repository.studySettings = StudySettingsSnapshot(
+            autoplayAudio: false, lessonBatchSize: 3, maximumDailyLessons: 0,
+            undoButtonEnabled: true, lastSyncDate: nil
+        )
+        repository.availableQueue = [
+            makeLessonQueueItem(assignmentID: 42, subjectID: 100, object: "radical", level: 1, meaning: "Ground")
+        ]
+        await sut.loadWhenPresented()
+        XCTAssertEqual(sut.state, .empty)
+        XCTAssertTrue(sut.isDailyLessonAllowanceExhausted)
+
+        repository.studySettings = StudySettingsSnapshot(
+            autoplayAudio: false, lessonBatchSize: 3, maximumDailyLessons: 2,
+            undoButtonEnabled: true, lastSyncDate: nil
+        )
+        repository.mockQueue = repository.availableQueue
+        await sut.loadWhenPresented()
+        XCTAssertEqual(sut.state, .studying)
+        XCTAssertFalse(sut.isDailyLessonAllowanceExhausted)
+        let savedSession = repository.lessonSession
+        let reads = repository.fetchLessonQueueCallCount
+
+        repository.mockQueue = []
+        repository.studySettings = StudySettingsSnapshot(
+            autoplayAudio: false, lessonBatchSize: 3, maximumDailyLessons: 0,
+            undoButtonEnabled: true, lastSyncDate: nil
+        )
+        await sut.loadWhenPresented()
+        XCTAssertEqual(sut.state, .studying)
+        XCTAssertEqual(sut.currentSubject?.id, 100)
+        XCTAssertEqual(repository.lessonSession, savedSession)
+        XCTAssertEqual(repository.fetchLessonQueueCallCount, reads)
+        XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
     }
 
     func test_startPickedLessons_usesPersistedAdvancedInterleavePreference() async {
@@ -5277,6 +5448,84 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertNil(repository.lessonSession)
     }
 
+    func test_startPickedLessons_whenVocabularySaveFails_retryRestoresSelectedContentAndDurableQueue() async throws {
+        let runID = "lesson-picker-save-recovery-\(UUID().uuidString)"
+        let suiteName = "WaniKani.Fixtures.Account.\(runID)"
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+        let initialRoot = UITestDashboardFixture.makeContainer(
+            for: .activeMidLevel,
+            fixtureScenario: .activeMidLevel,
+            fixtureRunID: runID,
+            arguments: []
+        )
+        let initial = initialRoot.makeLessonsViewModel()
+        await initial.load()
+        let original = try await initialRoot.makeFixtureLessonSessionRepository().loadPersistedLessonSession()
+        XCTAssertEqual(original?.remainingAssignmentIDs, [42, 43, 44])
+        XCTAssertEqual(initial.currentSubject?.id, 100)
+
+        let arguments = ["-FixtureLessonPersistenceState", "writeFailsOnce"]
+        let failingRoot = UITestDashboardFixture.makeContainer(
+            for: .activeMidLevel,
+            fixtureScenario: .activeMidLevel,
+            fixtureRunID: runID,
+            arguments: arguments
+        )
+        let viewModel = failingRoot.makeLessonsViewModel()
+        await viewModel.load()
+        XCTAssertEqual(viewModel.state, .studying)
+        XCTAssertTrue(failingRoot.isolation.snapshot().records.filter { $0.kind == .lessonSessionSave }.isEmpty,
+                      "Restoring unchanged study must leave the fail-once write for picker start.")
+        await viewModel.loadLessonPicker()
+        viewModel.toggleLessonSelection(44)
+        let shouldDismissPicker = await viewModel.startPickedLessons()
+
+        XCTAssertTrue(shouldDismissPicker, "The underlying save-recovery screen must remain reachable.")
+        guard case .failed = viewModel.state,
+              case .retryWrite = viewModel.sessionPersistenceRecovery else {
+            return XCTFail("Expected picker selection to stop at explicit save recovery.")
+        }
+        XCTAssertNil(viewModel.currentSubject, "No study subject is presented during save recovery.")
+        let afterFailure = try await failingRoot.makeFixtureLessonSessionRepository().loadPersistedLessonSession()
+        XCTAssertEqual(afterFailure, original, "Failed replacement must preserve the original durable queue.")
+
+        await viewModel.recoverSessionPersistence()
+
+        XCTAssertEqual(viewModel.state, .studying)
+        XCTAssertNil(viewModel.sessionPersistenceRecovery)
+        XCTAssertEqual(viewModel.currentSubject?.id, 102)
+        XCTAssertEqual(viewModel.studyMaterial?.subjectID, 102)
+        XCTAssertEqual(viewModel.relatedComponentsState.status, .loaded)
+        XCTAssertEqual(viewModel.relatedComponents.map(\.id), [204, 101])
+        XCTAssertEqual(viewModel.usagePatterns.map(\.name), ["学校で〜", "学校の〜", "学校に〜"])
+        XCTAssertEqual(viewModel.selectedUsagePattern?.name, "学校で〜")
+        let saved = try await failingRoot.makeFixtureLessonSessionRepository().loadPersistedLessonSession()
+        XCTAssertEqual(saved?.remainingAssignmentIDs, [44])
+        XCTAssertEqual(saved?.currentStudyAssignmentID, 44)
+        let writes = failingRoot.isolation.snapshot().records.filter { $0.kind == .lessonSessionSave }
+        XCTAssertEqual(writes.map(\.result), [.failed("replacementFailed"), .succeeded])
+        XCTAssertEqual(writes.first?.payload, writes.last?.payload)
+
+        let restoredRoot = UITestDashboardFixture.makeContainer(
+            for: .activeMidLevel,
+            fixtureScenario: .activeMidLevel,
+            fixtureRunID: runID,
+            arguments: arguments
+        )
+        let restored = restoredRoot.makeLessonsViewModel()
+        await restored.load()
+        XCTAssertEqual(restored.state, .studying)
+        XCTAssertEqual(restored.currentSubject?.id, 102)
+        XCTAssertEqual(restored.relatedComponents.map(\.id), [204, 101])
+        XCTAssertEqual(restored.usagePatterns, viewModel.usagePatterns)
+        let afterReconstruction = try await restoredRoot.makeFixtureLessonSessionRepository().loadPersistedLessonSession()
+        XCTAssertEqual(afterReconstruction, saved)
+        for root in [initialRoot, failingRoot, restoredRoot] {
+            XCTAssertTrue(root.isolation.snapshot().records.filter { $0.kind == .lessonCompletion }.isEmpty)
+            XCTAssertTrue(root.isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
     func test_persistSession_whenFirstWriteFails_blocksAndRetriesExactSnapshot() async {
         let queue = [
             makeLessonQueueItem(
@@ -5646,6 +5895,51 @@ private actor StaleLessonQueueRepository: LessonSessionRepositoryProtocol {
     func resolveFirstRequest() {
         firstRequestContinuation?.resume()
         firstRequestContinuation = nil
+    }
+}
+
+private actor ControlledLessonPickerRepository: LessonSessionRepositoryProtocol {
+    private let queue: [LessonQueueItemSnapshot]
+    private var requestCount = 0
+    private var requests: [Int: CheckedContinuation<[LessonQueueItemSnapshot], Error>] = [:]
+    private var waiters: [(Int, CheckedContinuation<Void, Never>)] = []
+    private(set) var session: LessonSessionSnapshot?
+    private(set) var saveCount = 0
+    private(set) var startedAssignmentIDs: [Int] = []
+
+    init(queue: [LessonQueueItemSnapshot]) { self.queue = queue }
+    func fetchLessonQueue() async throws -> [LessonQueueItemSnapshot] { queue }
+    func fetchAvailableLessonQueue() async throws -> [LessonQueueItemSnapshot] {
+        requestCount += 1
+        if requestCount == 1 { return queue }
+        let requestID = requestCount
+        // Deliberately return even after caller cancellation, as an uncancellable cache read may.
+        return try await withCheckedThrowingContinuation { continuation in
+            requests[requestID] = continuation
+            let ready = waiters.filter { $0.0 <= requestID }
+            waiters.removeAll { $0.0 <= requestID }
+            ready.forEach { $0.1.resume() }
+        }
+    }
+    func waitForPickerRequest(_ requestID: Int) async {
+        guard requestCount < requestID else { return }
+        await withCheckedContinuation { waiters.append((requestID, $0)) }
+    }
+    func resolvePickerRequest(_ requestID: Int, with result: Result<[LessonQueueItemSnapshot], Error>) {
+        requests.removeValue(forKey: requestID)?.resume(with: result)
+    }
+    func fetchRelatedSubjects(ids _: [Int]) async throws -> [SubjectSnapshot] { [] }
+    func completeLesson(assignmentID: Int, startedAt _: Date) async throws {
+        startedAssignmentIDs.append(assignmentID)
+    }
+    func fetchLessonSession() async -> LessonSessionSnapshot? { session }
+    func saveLessonSession(_ session: LessonSessionSnapshot) async {
+        self.session = session
+        saveCount += 1
+    }
+    func clearLessonSession() async { session = nil }
+    func fetchStudySettings() async -> StudySettingsSnapshot {
+        StudySettingsSnapshot(autoplayAudio: false, lessonBatchSize: 3, undoButtonEnabled: true, lastSyncDate: nil)
     }
 }
 

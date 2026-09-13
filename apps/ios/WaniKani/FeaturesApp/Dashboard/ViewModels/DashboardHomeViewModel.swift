@@ -267,6 +267,8 @@ final class DashboardHomeViewModel: ObservableObject {
     @Published private(set) var recentMistakesCountIsCurrent = false
 
     private let repository: DashboardRepositoryProtocol
+    private let lessonRepository: LessonSessionRepositoryProtocol?
+    @Published private(set) var dailyLessonAllowance: Int?
     private let extraStudyRepository: ExtraStudyRepositoryProtocol?
     private let savedExtraStudySessionProvider:
         @MainActor () -> ExtraStudySavedSessionProjection?
@@ -282,6 +284,7 @@ final class DashboardHomeViewModel: ObservableObject {
 
     init(
         repository: DashboardRepositoryProtocol,
+        lessonRepository: LessonSessionRepositoryProtocol? = nil,
         extraStudyRepository: ExtraStudyRepositoryProtocol? = nil,
         clock: DashboardClock = SystemDashboardClock(),
         calendar: Calendar = .current,
@@ -295,6 +298,7 @@ final class DashboardHomeViewModel: ObservableObject {
             ?? InMemoryDashboardForecastConfigurationStore()
         let forecastConfiguration = resolvedForecastConfigurationStore.loadConfiguration()
         self.repository = repository
+        self.lessonRepository = lessonRepository
         self.extraStudyRepository = extraStudyRepository
         self.savedExtraStudySessionProvider = savedExtraStudySessionProvider
         self.clock = clock
@@ -738,10 +742,12 @@ final class DashboardHomeViewModel: ObservableObject {
             async let summaryRequest = repository.fetchDashboardSummary()
             async let assignmentsRequest = repository.fetchDashboardAssignments()
             async let progressRequest = repository.fetchDashboardProgress(now: now)
-            let (summary, assignments, progressSnapshot) = try await (
+            async let allowanceRequest = lessonRepository?.fetchDailyLessonAllowance()
+            let (summary, assignments, progressSnapshot, allowance) = try await (
                 summaryRequest,
                 assignmentsRequest,
-                progressRequest
+                progressRequest,
+                allowanceRequest
             )
             let loadedForecast = DashboardForecast(summary: summary.data, now: now)
             let loadedAssignmentForecast = AssignmentReviewForecast(
@@ -758,6 +764,7 @@ final class DashboardHomeViewModel: ObservableObject {
             // user dismissal or newer selection made during refresh wins.
             let selectedForecastDay = selectedForecastDayDetail?.day
             forecast = loadedForecast
+            dailyLessonAllowance = allowance
             reviewAssignments = assignments
             next24HourForecastHours = makeNext24HourForecastHours(
                 forecast: loadedForecast,
@@ -851,7 +858,16 @@ final class DashboardHomeViewModel: ObservableObject {
     }
 
     var lessonsCount: Int {
+        min(availableLessonsCount, dailyLessonAllowance ?? availableLessonsCount)
+    }
+
+    var availableLessonsCount: Int {
         forecast?.availableLessonsCount ?? 0
+    }
+
+    var lessonRecommendationGuidance: String? {
+        guard state == .loaded, dailyLessonAllowance != nil else { return nil }
+        return "\(lessonsCount) recommended today · \(availableLessonsCount) available in Advanced. An unfinished session resumes first."
     }
 
     var reviewsCount: Int {
