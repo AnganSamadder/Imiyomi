@@ -1,0 +1,207 @@
+name: WaniKani
+
+options:
+  bundleIdPrefix: com.angansamadder
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "15.0"
+
+configs:
+  Debug: debug
+  Release: release
+
+targets:
+  WaniKani:
+    type: application
+    platform: iOS
+    info:
+      path: WaniKani/App/Info.plist
+      properties:
+        CFBundleDisplayName: WaniKani
+        CFBundleURLTypes:
+          - CFBundleTypeRole: Viewer
+            CFBundleURLName: com.angansamadder.wanikani.subject-navigation
+            CFBundleURLSchemes:
+              - wanikani
+        NSUserActivityTypes:
+          - com.angansamadder.wanikani.subject-navigation
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    sources:
+      - WaniKani/Features
+      - path: WaniKani/App
+        excludes:
+          - Info.plist
+      - WaniKani/Shared
+      - WaniKani/Generated
+      - WaniKani/FeaturesApp
+      - WaniKani/AppFlow
+      - WaniKani/SharedApp
+    dependencies:
+      - target: WaniKaniCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani
+        INFOPLIST_FILE: ${WANIKANI_INFO_PLIST_BUILD_PATH}
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_EMIT_LOC_STRINGS: YES
+        STRING_CATALOG_GENERATE_SYMBOLS: YES
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: "39YTAJZTZ6"
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+  WaniKaniCore:
+    type: framework
+    platform: iOS
+    sources:
+      - WaniKaniCore
+    resources:
+      - WaniKaniCore/Resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.core
+        INFOPLIST_GENERATION_MODE: GeneratedFile
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SKIP_INSTALL: YES
+        DEFINES_MODULE: YES
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: "39YTAJZTZ6"
+        ENABLE_MODULE_VERIFIER: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+  WaniKaniTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - WaniKaniTests
+    dependencies:
+      - target: WaniKani
+      - target: WaniKaniCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.tests
+        INFOPLIST_GENERATION_MODE: GeneratedFile
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: "39YTAJZTZ6"
+
+  WaniKaniAuthenticationContractTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - WaniKaniTests/SecurityTests/AuthenticationManagerTests.swift
+    dependencies:
+      - target: WaniKaniCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.authentication-contract-tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: ""
+        BUNDLE_LOADER: ""
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: "39YTAJZTZ6"
+
+  WaniKaniUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - WaniKaniUITests
+    dependencies:
+      - target: WaniKani
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.uitests
+        INFOPLIST_GENERATION_MODE: GeneratedFile
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: WaniKani
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: "39YTAJZTZ6"
+
+schemes:
+  WaniKani-AuthenticationContracts:
+    build:
+      targets:
+        WaniKaniCore: [test]
+        WaniKaniAuthenticationContractTests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: false
+      environmentVariables:
+        WANIKANI_NETWORK_DENY_ALL: "1"
+      targets:
+        - WaniKaniAuthenticationContractTests
+
+  WaniKani:
+    build:
+      targets:
+        WaniKani: all
+        WaniKaniCore: [run, test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - WaniKaniTests
+        - WaniKaniUITests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+  WaniKani-Unit:
+    build:
+      targets:
+        WaniKani: all
+        WaniKaniCore: [run, test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - WaniKaniTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+  WaniKani-StrictFixtureAudit:
+    build:
+      targets:
+        WaniKani: all
+        WaniKaniCore: [run, test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      commandLineArguments:
+        "-FixtureAccount": true
+        "-FixtureAccountAuthenticated": true
+        "-FixtureResetPersistentState": true
+      environmentVariables:
+        WANIKANI_UI_TESTING: "1"
+        WANIKANI_UI_TEST_RUN_ID: "$(STRICT_FIXTURE_AUDIT_RUN_ID)"
+        WANIKANI_NETWORK_DENY_ALL: "1"
+      targets:
+        - WaniKaniTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
