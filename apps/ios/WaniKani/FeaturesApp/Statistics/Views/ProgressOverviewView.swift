@@ -36,12 +36,23 @@ struct ProgressOverviewView: View {
             content
         }
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if viewModel.isRefreshing {
                     Button(action: {}) {
-                        ProgressView()
+                        ZStack {
+                            Circle().fill(WKColor.kanji)
+                            ProgressView()
+                                .tint(.black)
+                        }
+                        .frame(width: 32, height: 32)
+                        .frame(width: 44, height: 44)
                     }
+                    .buttonStyle(.plain)
+                    .tint(.black)
                     .disabled(true)
                     .accessibilityLabel("Refreshing Progress")
                     .accessibilityIdentifier("progress-refreshing")
@@ -49,9 +60,20 @@ struct ProgressOverviewView: View {
                     Button {
                         Task { await viewModel.refresh() }
                     } label: {
-                        Label("Refresh Progress", systemImage: "arrow.clockwise")
+                        ZStack {
+                            Circle().fill(WKColor.kanji)
+                            Image(systemName: "arrow.clockwise")
+                                .renderingMode(.original)
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(.black)
+                        }
+                        .frame(width: 32, height: 32)
+                        .frame(width: 44, height: 44)
                     }
+                    .buttonStyle(.plain)
+                    .tint(.black)
                     .disabled(viewModel.state == .loading)
+                    .accessibilityLabel("Refresh Progress")
                     .accessibilityIdentifier("progress-refresh")
                 }
             }
