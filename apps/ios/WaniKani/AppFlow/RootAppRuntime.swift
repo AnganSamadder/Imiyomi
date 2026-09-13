@@ -180,6 +180,7 @@ final class AppAuthenticationSession: ObservableObject {
     private let fixtureAccountDefaults: UserDefaults?
     private let invalidateFixtureAccountState: (@MainActor () -> Void)?
     private let clearProductionAccountState: (@MainActor () -> Void)?
+    private let checkedAccountCleanup: (@MainActor () throws -> Void)?
     private var fixtureLoginFailure: AuthenticationTransactionFailure?
     private var fixtureLogoutFailure: AuthenticationTransactionFailure?
 
@@ -203,7 +204,8 @@ final class AppAuthenticationSession: ObservableObject {
         invalidateFixtureAccountState: (@MainActor () -> Void)?,
         clearProductionAccountState: (@MainActor () -> Void)?,
         fixtureLoginFailure: AuthenticationTransactionFailure? = nil,
-        fixtureLogoutFailure: AuthenticationTransactionFailure? = nil
+        fixtureLogoutFailure: AuthenticationTransactionFailure? = nil,
+        checkedAccountCleanup: (@MainActor () throws -> Void)? = nil
     ) {
         self.isAuthenticated = isAuthenticated
         transactionFailure = productionManager?.transactionFailure
@@ -217,10 +219,12 @@ final class AppAuthenticationSession: ObservableObject {
         self.clearProductionAccountState = clearProductionAccountState
         self.fixtureLoginFailure = fixtureLoginFailure
         self.fixtureLogoutFailure = fixtureLogoutFailure
+        self.checkedAccountCleanup = checkedAccountCleanup
     }
 
     static func production(
         _ manager: AuthenticationManager,
+        checkedAccountCleanup: @escaping @MainActor () throws -> Void = {},
         clearAccountState: @escaping @MainActor () -> Void = {}
     ) -> AppAuthenticationSession {
         ProductionDependencyConstructionAudit.preconditionProductionMode(
@@ -235,7 +239,8 @@ final class AppAuthenticationSession: ObservableObject {
             fixtureAccountSuiteName: nil,
             fixtureAccountDefaults: nil,
             invalidateFixtureAccountState: nil,
-            clearProductionAccountState: clearAccountState
+            clearProductionAccountState: clearAccountState,
+            checkedAccountCleanup: checkedAccountCleanup
         )
     }
 
@@ -246,7 +251,8 @@ final class AppAuthenticationSession: ObservableObject {
         accountDefaults: UserDefaults,
         invalidateAccountState: @escaping @MainActor () -> Void = {},
         loginFailure: AuthenticationTransactionFailure? = nil,
-        logoutFailure: AuthenticationTransactionFailure? = nil
+        logoutFailure: AuthenticationTransactionFailure? = nil,
+        checkedAccountCleanup: @escaping @MainActor () throws -> Void = {}
     ) -> AppAuthenticationSession {
         fixture(
             authenticated: authenticated,
@@ -256,7 +262,8 @@ final class AppAuthenticationSession: ObservableObject {
             accountDefaults: accountDefaults,
             invalidateAccountState: invalidateAccountState,
             loginFailure: loginFailure,
-            logoutFailure: logoutFailure
+            logoutFailure: logoutFailure,
+            checkedAccountCleanup: checkedAccountCleanup
         )
     }
 
@@ -268,7 +275,8 @@ final class AppAuthenticationSession: ObservableObject {
         accountDefaults: UserDefaults,
         invalidateAccountState: @escaping @MainActor () -> Void = {},
         loginFailure: AuthenticationTransactionFailure? = nil,
-        logoutFailure: AuthenticationTransactionFailure? = nil
+        logoutFailure: AuthenticationTransactionFailure? = nil,
+        checkedAccountCleanup: @escaping @MainActor () throws -> Void = {}
     ) -> AppAuthenticationSession {
         AppAuthenticationSession(
             isAuthenticated: authenticated,
@@ -281,7 +289,8 @@ final class AppAuthenticationSession: ObservableObject {
             invalidateFixtureAccountState: invalidateAccountState,
             clearProductionAccountState: nil,
             fixtureLoginFailure: loginFailure,
-            fixtureLogoutFailure: logoutFailure
+            fixtureLogoutFailure: logoutFailure,
+            checkedAccountCleanup: checkedAccountCleanup
         )
     }
 
@@ -289,7 +298,9 @@ final class AppAuthenticationSession: ObservableObject {
     func login(apiKey: String) -> AuthenticationTransactionResult {
         if let productionManager {
             let hadAuthenticatedAccount = productionManager.isAuthenticated
-            let result = productionManager.login(apiKey: apiKey)
+            let result = productionManager.login(apiKey: apiKey) {
+                try checkedAccountCleanup?()
+            }
             isAuthenticated = productionManager.isAuthenticated
             switch result {
             case .authenticated(accountChanged: true):
@@ -304,6 +315,11 @@ final class AppAuthenticationSession: ObservableObject {
                     // persistence before saving the replacement. Rotate root
                     // generations even when that save does not complete.
                     clearProductionAccountState?()
+                    accountRevision += 1
+                } else if failure == .accountClear, hadAuthenticatedAccount {
+                    // Cleanup may have revoked navigation leases or partially
+                    // cleared files. Rebuild owners without clearing unrelated
+                    // preferences when the credential transition did not commit.
                     accountRevision += 1
                 }
                 transactionFailure = failure
@@ -324,6 +340,15 @@ final class AppAuthenticationSession: ObservableObject {
 
         let currentToken = fixtureToken
         let accountChanged = currentToken != apiKey
+        if accountChanged {
+            do { try checkedAccountCleanup?() }
+            catch {
+                transactionFailure = .accountClear
+                accountRevision += 1
+                fixtureIsolation?.recordMutation(kind: .authenticationLogin, result: .failed("account-clear"))
+                return .failed(.accountClear)
+            }
+        }
         if accountChanged,
            let fixtureAccountSuiteName,
            let fixtureAccountDefaults {
@@ -347,7 +372,9 @@ final class AppAuthenticationSession: ObservableObject {
     @discardableResult
     func logout() -> AuthenticationTransactionResult {
         if let productionManager {
-            let result = productionManager.logout()
+            let result = productionManager.logout {
+                try checkedAccountCleanup?()
+            }
             isAuthenticated = productionManager.isAuthenticated
             switch result {
             case .signedOut:
@@ -359,6 +386,8 @@ final class AppAuthenticationSession: ObservableObject {
                     // deletion is attempted. Invalidate stale async owners even
                     // when the credential remains and sign-out must be retried.
                     clearProductionAccountState?()
+                    accountRevision += 1
+                } else if failure == .accountClear {
                     accountRevision += 1
                 }
                 transactionFailure = failure
@@ -378,6 +407,13 @@ final class AppAuthenticationSession: ObservableObject {
             return .failed(failure)
         }
 
+        do { try checkedAccountCleanup?() }
+        catch {
+            transactionFailure = .accountClear
+            accountRevision += 1
+            fixtureIsolation?.recordMutation(kind: .authenticationLogout, result: .failed("account-clear"))
+            return .failed(.accountClear)
+        }
         fixtureToken = nil
         isAuthenticated = false
         if let fixtureAccountSuiteName, let fixtureAccountDefaults {
@@ -1642,6 +1678,7 @@ struct RootAppRuntime {
             preconditionFailure("Only a fixture runtime can dispose fixture state.")
         }
         fixtureContainer.invalidateSubjectStudyMaterialAccountGeneration()
+        fixtureContainer.communityNavigationStorage.revoke()
         Self.disposeFixtureState(runID: runID)
     }
     #endif
@@ -1773,6 +1810,7 @@ struct RootAppRuntime {
         return RootAppRuntime(
             authentication: .production(
                 AuthenticationManager.shared,
+                checkedAccountCleanup: container.clearCommunityNavigationBeforeAccountTransition,
                 clearAccountState: container.clearAccountScopedState
             ),
             themeController: .shared,
@@ -2014,7 +2052,8 @@ struct RootAppRuntime {
                 loginFailure: authenticationFailureScript.loginFailure,
                 logoutFailure: resumesPendingSignOut
                     ? nil
-                    : authenticationFailureScript.logoutFailure
+                    : authenticationFailureScript.logoutFailure,
+                checkedAccountCleanup: container.communityNavigationStorage.clear
             )
         }
         let themeController = admissionConstruct(
@@ -2632,6 +2671,13 @@ struct RootAppRuntime {
             "Fixture disposal requires an explicit valid run identifier."
         )
         HermeticFixtureRootAdmissionRegistry.remove(runID: runID)
+        do {
+            try CommunityNavigationStorageOwner(
+                directoryURL: CommunityNavigationStorageOwner.directory(fixtureRunID: runID)
+            ).clear()
+        } catch {
+            preconditionFailure("Unable to clear the exact fixture Community navigation namespace.")
+        }
         for suiteName in [
             "WaniKani.Fixtures.Account.\(runID)",
             "WaniKani.Fixtures.Theme.\(runID)"
