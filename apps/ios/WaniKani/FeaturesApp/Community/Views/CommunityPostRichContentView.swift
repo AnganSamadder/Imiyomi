@@ -318,6 +318,7 @@ private struct CommunityPostMediaView: View {
 }
 
 private struct CommunityPostDocumentLinksView: View {
+    @Environment(\.colorScheme) private var colorScheme
     let links: [CommunityPostLink]
     let postID: Int
     let accessibilityIdentifier: String
@@ -421,7 +422,11 @@ private struct CommunityPostDocumentLinksView: View {
                         .font(.caption)
                 }
             }
-            .foregroundStyle(.red)
+            .foregroundStyle(
+                colorScheme == .dark
+                    ? Color(red: 1.0, green: 0.45, blue: 0.42)
+                    : AppTheme.errorText(for: colorScheme)
+            )
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(link.label), unsafe link blocked")
