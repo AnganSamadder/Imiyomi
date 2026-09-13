@@ -4658,6 +4658,122 @@ final class LessonSessionViewModelTests: XCTestCase {
         }
     }
 
+    func test_kanaChartEdits_preserveReadingOwnerAndRestoreUnicodeDraftWithoutGrading() async throws {
+        repository.mockQueue = [
+            makeLessonQueueItem(
+                assignmentID: 44, subjectID: 102, object: "vocabulary", level: 1,
+                meaning: "School",
+                readings: [ReadingSnapshot(reading: "がっこう", primary: true, acceptedAnswer: true)]
+            )
+        ]
+        repository.lessonSession = LessonSessionSnapshot(
+            remainingAssignmentIDs: [44], totalAssignmentCount: 1,
+            phase: .quizzing, questionType: .reading,
+            quizPrompts: [LessonQuizPromptSnapshot(assignmentID: 44, questionType: .reading)],
+            draftAnswer: "ほn"
+        )
+        await sut.load()
+        let owner = try XCTUnwrap(sut.kanaChartOwner)
+        XCTAssertEqual(sut.userAnswer, "ほn", "Opening the chart must not finalize the draft.")
+
+        sut.appendKana("や", owner: owner)
+        XCTAssertEqual(sut.userAnswer, "ほんや")
+        sut.appendKana("か\u{3099}", owner: owner)
+        sut.deleteLastKana(owner: owner)
+        XCTAssertEqual(sut.userAnswer, "ほんや", "Backspace must remove the combining dakuten with its kana.")
+        XCTAssertEqual(sut.kanaChartOwner, owner)
+        XCTAssertEqual(sut.feedback, .none)
+        XCTAssertEqual(sut.primaryQuizActionTitle, "Submit")
+        await sut.persistDraftAnswer()
+
+        let reconstructed = LessonSessionViewModel(
+            repository: repository, studyMaterialRepository: studyMaterialRepository
+        )
+        await reconstructed.load()
+        XCTAssertEqual(reconstructed.currentSubject?.id, 102)
+        XCTAssertEqual(reconstructed.questionLabel, "Reading")
+        XCTAssertEqual(reconstructed.userAnswer, "ほんや")
+        XCTAssertEqual(reconstructed.feedback, .none)
+        let restoredOwner = try XCTUnwrap(reconstructed.kanaChartOwner)
+        for _ in 0..<4 { reconstructed.deleteLastKana(owner: restoredOwner) }
+        XCTAssertEqual(reconstructed.userAnswer, "", "Empty Backspace must be a no-op.")
+        await reconstructed.persistDraftAnswer()
+
+        let emptyDraft = LessonSessionViewModel(
+            repository: repository, studyMaterialRepository: studyMaterialRepository
+        )
+        await emptyDraft.load()
+        XCTAssertEqual(emptyDraft.userAnswer, "")
+        XCTAssertEqual(emptyDraft.currentSubject?.id, 102)
+        XCTAssertEqual(emptyDraft.questionLabel, "Reading")
+        XCTAssertNotNil(emptyDraft.kanaChartOwner)
+        XCTAssertEqual(emptyDraft.feedback, .none)
+        XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
+        XCTAssertTrue(repository.completedLessonAssignmentIDs.isEmpty)
+    }
+
+    func test_kanaChartEdits_rejectStaleOwnerMeaningFeedbackAndReplay() async throws {
+        let item = makeLessonQueueItem(
+            assignmentID: 44, subjectID: 102, object: "vocabulary", level: 1,
+            meaning: "School",
+            readings: [ReadingSnapshot(reading: "がっこう", primary: true, acceptedAnswer: true)]
+        )
+        repository.mockQueue = [item]
+        await sut.load()
+        XCTAssertNil(sut.kanaChartOwner)
+        await sut.startQuiz()
+        sut.userAnswer = "school"
+        XCTAssertNil(sut.kanaChartOwner, "Meaning input must not expose the reading chart.")
+        await sut.submitCurrentAnswer()
+        XCTAssertNil(sut.kanaChartOwner, "Correct feedback is not editable.")
+        await sut.continueAfterCorrectAnswer()
+        let originalOwner = try XCTUnwrap(sut.kanaChartOwner)
+
+        // Re-loading the same reading must invalidate callbacks from the old presentation.
+        await sut.load()
+        let currentOwner = try XCTUnwrap(sut.kanaChartOwner)
+        XCTAssertNotEqual(currentOwner, originalOwner)
+        sut.userAnswer = "ほn"
+        sut.appendKana("や", owner: originalOwner)
+        sut.deleteLastKana(owner: originalOwner)
+        XCTAssertEqual(sut.userAnswer, "ほn")
+
+        sut.userAnswer = "wrong"
+        await sut.submitCurrentAnswer()
+        XCTAssertTrue(sut.isAwaitingRetryAdvance)
+        XCTAssertNil(sut.kanaChartOwner)
+        sut.appendKana("や", owner: currentOwner)
+        sut.deleteLastKana(owner: currentOwner)
+        XCTAssertEqual(sut.userAnswer, "wrong")
+
+        repository.lessonSession = LessonSessionSnapshot(
+            remainingAssignmentIDs: [44], totalAssignmentCount: 1,
+            phase: .quizzing, questionType: .meaning,
+            quizPrompts: [LessonQuizPromptSnapshot(assignmentID: 44, questionType: .meaning)],
+            draftAnswer: "school"
+        )
+        await sut.load()
+        XCTAssertNil(sut.kanaChartOwner)
+        sut.appendKana("や", owner: currentOwner)
+        sut.deleteLastKana(owner: currentOwner)
+        XCTAssertEqual(sut.userAnswer, "school")
+
+        let replay = LessonSessionViewModel(
+            repository: repository, studyMaterialRepository: studyMaterialRepository,
+            contentReplayRequest: LessonContentReplayRequest(
+                orderedSubjectIDs: [102], subjects: [item.subject]
+            )
+        )
+        await replay.load()
+        replay.userAnswer = "unchanged"
+        XCTAssertNil(replay.kanaChartOwner)
+        replay.appendKana("や", owner: currentOwner)
+        replay.deleteLastKana(owner: currentOwner)
+        XCTAssertEqual(replay.userAnswer, "unchanged")
+        XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
+        XCTAssertTrue(repository.completedLessonAssignmentIDs.isEmpty)
+    }
+
     func test_load_afterDraftAnswerWasPersisted_restoresQuizAnswer() async {
         repository.mockQueue = [
             makeLessonQueueItem(

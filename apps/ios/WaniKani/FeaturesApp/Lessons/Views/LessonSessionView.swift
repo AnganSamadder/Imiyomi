@@ -509,6 +509,11 @@ private struct LessonPickerPresentation: Identifiable, Equatable {
     let id: Int
 }
 
+private struct LessonKanaChartPresentation: Identifiable {
+    let id = UUID()
+    let owner: LessonSessionViewModel.KanaChartOwner
+}
+
 struct LessonStudySubjectAccessibilityPresentation: Equatable {
     let progressText: String
     let subject: LessonRelatedSubjectPresentation
@@ -615,6 +620,8 @@ struct LessonSessionView: View {
     @State private var lessonPickerPresentation: LessonPickerPresentation?
     @State private var isStudyMaterialPresented = false
     @State private var isQuizReferencePresented = false
+    @State private var kanaChartPresentation: LessonKanaChartPresentation?
+    @State private var kanaChartDismissalOwner: LessonSessionViewModel.KanaChartOwner?
     @State private var lessonScrollTarget: String?
     @State private var audioPlaybackPolicy = LessonAudioPlaybackPolicy()
     @State private var studyAccessibilityFocusIntent = LessonStudyAccessibilityFocusIntent()
@@ -668,10 +675,14 @@ struct LessonSessionView: View {
 
     private var quizEntryLayout: AnyLayout {
         if usesInlineCompactSubmit {
-            AnyLayout(HStackLayout(alignment: .bottom, spacing: 10))
+            AnyLayout(HStackLayout(alignment: .top, spacing: 10))
         } else {
             AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
         }
+    }
+
+    private var usesCompactAccessibilityInput: Bool {
+        usesInlineCompactSubmit && dynamicTypeSize.isAccessibilitySize
     }
 
     init(
@@ -688,7 +699,7 @@ struct LessonSessionView: View {
         self.isRouteActive = isRouteActive
     }
 
-    var body: some View {
+    private var lessonScreen: some View {
         AppScreen(
             title: viewModel.subjectPresentation?.headerTitle ?? "Lessons",
             subtitle: screenSubtitle,
@@ -821,7 +832,33 @@ struct LessonSessionView: View {
                     }
             }
         }
+    }
+
+    private var navigationLessonScreen: some View {
+        lessonScreen
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let owner = viewModel.kanaChartOwner {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        isAnswerFocused = false
+                        isAnswerAccessibilityFocused = false
+                        kanaChartDismissalOwner = owner
+                        kanaChartPresentation = LessonKanaChartPresentation(owner: owner)
+                    } label: {
+                        Text("Kana Chart")
+                            .font(.body)
+                            .foregroundStyle(Color.primary)
+                    }
+                    .accessibilityIdentifier("lesson-kana-chart-button")
+                    .accessibilityHint("Opens kana and typing hints without submitting your answer.")
+                }
+            }
+        }
+    }
+
+    private var lifecycleLessonScreen: some View {
+        navigationLessonScreen
         .task(id: isRouteActive) {
             guard isRouteActive else { return }
             await viewModel.loadWhenPresented()
@@ -861,6 +898,10 @@ struct LessonSessionView: View {
                 )
             )
         }
+    }
+
+    private var quizStateLessonScreen: some View {
+        lifecycleLessonScreen
         .onChange(of: viewModel.state) { previousState, state in
             switch LessonQueueAccessibilityFocusPolicy.target(
                 from: previousState,
@@ -904,8 +945,23 @@ struct LessonSessionView: View {
                 onContentReplayPositionChanged?(nil)
             }
         }
+    }
+
+    private var inputObservedLessonScreen: some View {
+        quizStateLessonScreen
         .onChange(of: viewModel.userAnswer) { _, _ in
             Task { await viewModel.persistDraftAnswer() }
+        }
+        .onChange(of: viewModel.kanaChartOwner) { _, owner in
+            guard let presentation = kanaChartPresentation,
+                  presentation.owner != owner else { return }
+            kanaChartDismissalOwner = nil
+            kanaChartPresentation = nil
+        }
+        .onChange(of: isRouteActive) { _, isActive in
+            guard !isActive else { return }
+            kanaChartDismissalOwner = nil
+            kanaChartPresentation = nil
         }
         .onChange(of: viewModel.canAcceptAnswerInput) { wasAvailable, isAvailable in
             guard !wasAvailable, isAvailable, viewModel.feedback == .none else { return }
@@ -926,6 +982,10 @@ struct LessonSessionView: View {
                 ? quizInputScrollTarget
                 : quizFeedbackScrollTarget
         }
+    }
+
+    private var observedLessonScreen: some View {
+        inputObservedLessonScreen
         .onChange(of: viewModel.feedback, initial: true) { _, feedback in
             guard feedback != .none else {
                 isQuizFeedbackAccessibilityFocused = false
@@ -947,6 +1007,10 @@ struct LessonSessionView: View {
             prepareForQuizReferencePresentation()
             isQuizReferencePresented = true
         }
+    }
+
+    var body: some View {
+        observedLessonScreen
         .sheet(
             item: $lessonPickerPresentation,
             onDismiss: restoreStudySubjectAccessibilityFocusAfterPickerDismissal
@@ -964,6 +1028,20 @@ struct LessonSessionView: View {
                 LessonStudyMaterialSheet(subject: subject, viewModel: viewModel)
                     .presentationDetents([.large])
             }
+        }
+        .sheet(item: $kanaChartPresentation, onDismiss: restoreAnswerFocusAfterKanaChart) { presentation in
+            ReviewKanaChartView(
+                answer: viewModel.userAnswer,
+                onInsert: { kana in
+                    guard isRouteActive, kanaChartPresentation?.id == presentation.id else { return }
+                    viewModel.appendKana(kana, owner: presentation.owner)
+                },
+                onBackspace: {
+                    guard isRouteActive, kanaChartPresentation?.id == presentation.id else { return }
+                    viewModel.deleteLastKana(owner: presentation.owner)
+                }
+            )
+            .presentationDetents([.large])
         }
         .sheet(
             isPresented: $isQuizReferencePresented,
@@ -1097,7 +1175,7 @@ struct LessonSessionView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     quizEntryLayout {
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: usesCompactAccessibilityInput ? 4 : 10) {
                             quizAnswerContent
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1912,8 +1990,9 @@ struct LessonSessionView: View {
         .focused($isAnswerFocused)
         .disabled(!viewModel.canAcceptAnswerInput)
         .font(.title3)
-        .padding(.vertical, 10)
+        .padding(.vertical, usesCompactAccessibilityInput ? 4 : 10)
         .padding(.horizontal, 12)
+        .frame(minHeight: usesCompactAccessibilityInput ? 44 : nil)
         .background(Color(.tertiarySystemBackground))
         .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2), style: .continuous))
         .accessibilityIdentifier("lesson-answer-field")
@@ -1933,12 +2012,25 @@ struct LessonSessionView: View {
         }
     }
 
-    private func focusQuizAnswerAfterTransition() {
+    private func restoreAnswerFocusAfterKanaChart() {
+        let owner = kanaChartDismissalOwner
+        kanaChartDismissalOwner = nil
+        guard let owner, viewModel.kanaChartOwner == owner else { return }
+        focusQuizAnswerAfterTransition(chartOwner: owner)
+    }
+
+    private func focusQuizAnswerAfterTransition(
+        chartOwner: LessonSessionViewModel.KanaChartOwner? = nil
+    ) {
+        guard isRouteActive, kanaChartPresentation == nil else { return }
         // Normal questions keep their identity; large recovery states prioritize the editable answer.
         lessonScrollTarget = quizInputScrollTarget
         Task { @MainActor in
             await Task.yield()
-            guard viewModel.state == .quizzing,
+            guard isRouteActive,
+                  kanaChartPresentation == nil,
+                  chartOwner == nil || viewModel.kanaChartOwner == chartOwner,
+                  viewModel.state == .quizzing,
                   viewModel.feedback == .none,
                   viewModel.canAcceptAnswerInput else { return }
             isQuizFeedbackAccessibilityFocused = false
