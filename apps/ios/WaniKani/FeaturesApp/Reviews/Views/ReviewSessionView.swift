@@ -160,6 +160,12 @@ struct ReviewSessionView: View {
         WKColor.kanji
     }
 
+    private var isAnswerRecoveryPresented: Bool {
+        viewModel.state == .ready
+            && viewModel.phase == .answering
+            && viewModel.submissionError != nil
+    }
+
     private var headerTint: Color? {
         guard let type = viewModel.currentSubject?.object ?? viewModel.prompt?.subjectType else {
             return nil
@@ -243,7 +249,9 @@ struct ReviewSessionView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if viewModel.state == .ready, viewModel.phase == .answering {
+            if viewModel.state == .ready,
+               viewModel.phase == .answering,
+               !isAnswerRecoveryPresented {
                 // Keep Submit outside the scrolling content covered by the keyboard accessory.
                 actionButtons
                     .padding(.horizontal, AppTheme.screenPadding)
@@ -254,7 +262,7 @@ struct ReviewSessionView: View {
                     }
             }
         }
-        .scrollDismissesKeyboard(.immediately)
+        .scrollDismissesKeyboard(isAnswerRecoveryPresented ? .never : .immediately)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
         .toolbar(viewModel.state == .complete ? .hidden : .visible, for: .tabBar)
@@ -693,7 +701,7 @@ struct ReviewSessionView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(viewModel.prompt?.placeholder ?? "Enter answer")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
             Group {
                 if viewModel.prompt?.questionType == .reading {
@@ -730,9 +738,17 @@ struct ReviewSessionView: View {
             if let submissionError = viewModel.submissionError {
                 Label(submissionError, systemImage: "externaldrive.badge.exclamationmark")
                     .font(.subheadline)
-                    .foregroundStyle(AppTheme.errorText(for: colorScheme))
+                    .foregroundStyle(
+                        colorScheme == .dark
+                            ? AppTheme.primaryText(for: colorScheme)
+                            : AppTheme.errorText(for: colorScheme)
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("review-answer-persistence-error")
                     .accessibilityFocused($focusedAnswerFeedback, equals: .submissionError)
+
+                // Scroll the error and its action together while the draft remains editable.
+                actionButtons
             }
 
             if let correction = viewModel.answerFeedbackHint,
