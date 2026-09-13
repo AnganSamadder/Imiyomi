@@ -632,6 +632,9 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     var progressText: String {
+        if state == .complete {
+            return "\(totalAssignmentCount)/\(totalAssignmentCount)"
+        }
         guard !queue.isEmpty else { return "0/0" }
         if state == .studying {
             let completedCount = max(0, totalAssignmentCount - queue.count)

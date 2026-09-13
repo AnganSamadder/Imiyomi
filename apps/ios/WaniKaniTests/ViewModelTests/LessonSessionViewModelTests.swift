@@ -37,6 +37,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         await sut.load()
 
         XCTAssertEqual(sut.state, .empty)
+        XCTAssertEqual(sut.progressText, "0/0")
         XCTAssertNil(repository.lessonSession)
 
         let reconstructed = LessonSessionViewModel(
@@ -46,6 +47,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         await reconstructed.load()
 
         XCTAssertEqual(reconstructed.state, .empty)
+        XCTAssertEqual(reconstructed.progressText, "0/0")
         XCTAssertNil(repository.lessonSession)
         XCTAssertEqual(repository.fetchLessonQueueCallCount, 2)
     }
@@ -112,6 +114,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         sut.finishContentReplay()
 
         XCTAssertEqual(sut.state, .complete)
+        XCTAssertEqual(sut.progressText, "2/2")
         XCTAssertTrue(repository.completedLessonAssignmentIDs.isEmpty)
         XCTAssertEqual(repository.lessonSession, ordinarySession)
     }
@@ -2581,6 +2584,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         await sut.continueAfterCorrectAnswer()
 
         XCTAssertEqual(sut.state, .complete)
+        XCTAssertEqual(sut.progressText, "1/1")
         XCTAssertEqual(repository.completedLessonAssignmentIDs, [42])
     }
 
