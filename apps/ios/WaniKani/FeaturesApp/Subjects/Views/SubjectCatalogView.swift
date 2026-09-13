@@ -4,6 +4,7 @@ import WaniKaniCore
 struct SubjectCatalogView: View {
     @ObservedObject private var viewModel: SubjectCatalogViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
     private let makeDetailViewModel: @MainActor (Int) -> SubjectDetailViewModel
 
     init(
@@ -73,11 +74,11 @@ struct SubjectCatalogView: View {
             if let progress = viewModel.selectedLevelProgress {
                 Text("\(progress.subjectTypeName) · \(progress.summary)")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             } else {
                 Text(viewModel.selectedType.displayName)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
         }
         .accessibilityElement(children: .ignore)
