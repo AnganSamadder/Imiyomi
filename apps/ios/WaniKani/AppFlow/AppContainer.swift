@@ -2340,7 +2340,7 @@ struct UITestDashboardAppContainer:
 
     @MainActor
     private func makeFixtureProgressItemListConfigurationStore()
-        -> UserDefaultsProgressItemListConfigurationStore {
+        -> any ProgressItemListConfigurationStore {
         let defaults = fixtureDefaults
         let key = AppContainer.fixtureProgressItemListConfigurationKey
         let seededKey = "\(key).seeded"
@@ -2348,7 +2348,9 @@ struct UITestDashboardAppContainer:
             defaults: defaults,
             key: key
         )
-        guard !defaults.bool(forKey: seededKey) else { return store }
+        guard !defaults.bool(forKey: seededKey) else {
+            return wrapFixtureProgressItemListStoreIfNeeded(store)
+        }
 
         let configurations: [ProgressItemListConfiguration]
         if fixtureArguments.contains("-FixtureProgressItemListsAllRemoved") {
@@ -2384,7 +2386,21 @@ struct UITestDashboardAppContainer:
         }
         store.saveConfigurations(configurations)
         defaults.set(true, forKey: seededKey)
-        return store
+        return wrapFixtureProgressItemListStoreIfNeeded(store)
+    }
+
+    @MainActor
+    private func wrapFixtureProgressItemListStoreIfNeeded(
+        _ store: UserDefaultsProgressItemListConfigurationStore
+    ) -> any ProgressItemListConfigurationStore {
+        guard fixtureArguments.contains("-FixtureProgressItemListSaveFailureOnce") else {
+            return store
+        }
+        return FixtureFailOnceProgressItemListConfigurationStore(
+            base: store,
+            defaults: fixtureDefaults,
+            consumedKey: "\(AppContainer.fixtureProgressItemListConfigurationKey).saveFailureOnce.consumed"
+        )
     }
 
     @MainActor
@@ -2823,7 +2839,11 @@ struct UITestDashboardAppContainer:
         let failureOwner: AudioPlaybackOwner? =
             audioVerificationSelection == .extraStudyFailureOnce ? .extraStudy : nil
         return isolation.makeDeniedAudioService(
-            failsFirstLocalPlaybackFor: failureOwner
+            failsFirstLocalPlaybackFor: failureOwner,
+            // Hold this synthetic recovery player so manual Home/return checks
+            // distinguish lifecycle stopping from a three-second natural end.
+            naturalCompletionDelay: audioVerificationSelection == .extraStudyFailureOnce
+                ? nil : .seconds(3)
         )
     }
 
