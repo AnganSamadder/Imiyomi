@@ -46,7 +46,7 @@ struct ReviewKanaChartView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Current answer")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.primary)
                         Text(answer.isEmpty ? "Tap kana below" : answer)
                             .font(.title2.weight(.semibold))
                             .accessibilityIdentifier("review-kana-current-answer")
