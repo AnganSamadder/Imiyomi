@@ -1775,6 +1775,29 @@ enum UITestLessonPersistenceState: String, Equatable, Sendable {
     }
 }
 
+enum FixtureCommunityLinkPlanSelection {
+    enum Error: Swift.Error, Equatable {
+        case duplicateSelector
+        case conflictingSelectors
+    }
+
+    static func resolve(arguments: [String]) throws -> CommunityLinkFixturePlan {
+        let outcomes = "-FixtureCommunityLinkOutcomes"
+        let failure = "-FixtureCommunityCopyFailure"
+        let selectors = [outcomes, failure]
+        guard selectors.allSatisfy({ selector in arguments.filter { $0 == selector }.count <= 1 }) else {
+            throw Error.duplicateSelector
+        }
+        let selected = selectors.filter(arguments.contains)
+        guard selected.count <= 1 else { throw Error.conflictingSelectors }
+        switch selected.first {
+        case outcomes: return .interactionOutcomes
+        case failure: return .copyFailure
+        default: return .blocked
+        }
+    }
+}
+
 struct UITestDashboardAppContainer:
     AppContainerProtocol,
     RootReviewFixtureLifecycleRuntimeProviding {
@@ -2492,6 +2515,12 @@ struct UITestDashboardAppContainer:
     @MainActor
     func makeCommunityViewModel() -> CommunityHubViewModel {
         let partition = CommunitySnapshotPartition(rawValue: fixtureRunID)
+        let linkPlan: CommunityLinkFixturePlan
+        do {
+            linkPlan = try FixtureCommunityLinkPlanSelection.resolve(arguments: fixtureArguments)
+        } catch {
+            preconditionFailure("Fixture Community link actions require one unambiguous local plan.")
+        }
         let recoveryScope = CommunityPaginationRecoveryScope(
             account: subjectNavigationAccountScope() ?? "fixture.invalid",
             run: fixtureRunID
@@ -2563,7 +2592,8 @@ struct UITestDashboardAppContainer:
                 defaults: fixtureDefaults,
                 key: AppContainer.fixtureCommunityEditingTransactionKey
             ),
-            editingReconciler: editingAccess.reconciler
+            editingReconciler: editingAccess.reconciler,
+            linkActions: .isolatedFixture(plan: linkPlan)
         )
     }
 
