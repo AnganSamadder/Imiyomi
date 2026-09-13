@@ -1710,7 +1710,7 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.feedback, .correct)
         XCTAssertEqual(sut.state, .quizzing)
-        XCTAssertEqual(sut.questionLabel, "Meaning")
+        XCTAssertEqual(sut.questionLabel, "Radical Name")
         XCTAssertEqual(sut.primaryQuizActionTitle, "Continue")
         XCTAssertTrue(repository.completedLessonAssignmentIDs.isEmpty)
 
@@ -2049,7 +2049,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
     }
 
-    func test_showNextStudySubject_whenPriorMaterialFetchIsHeld_cancelsPriorOwnerAndPublishesNext() async {
+    func test_showNextStudySubject_whenInitialMaterialFetchIsHeld_blocksUntilReadyThenPublishesNext() async {
         repository.mockQueue = [
             makeLessonQueueItem(
                 assignmentID: 43,
@@ -2075,15 +2075,43 @@ final class LessonSessionViewModelTests: XCTestCase {
         let loadTask = Task { await sut.load() }
         await controlledStudyMaterials.waitForRequest(1)
         XCTAssertEqual(sut.currentSubject?.id, 101)
+        XCTAssertTrue(sut.isStudyNavigationInFlight)
+        XCTAssertFalse(sut.canStudyNextSubject)
+
+        await sut.showNextStudySubject()
+        let heldRequestCount = await controlledStudyMaterials.requestCount()
+        let firstRequestWasCancelled = await controlledStudyMaterials.wasRequestCancelled(1)
+        XCTAssertEqual(heldRequestCount, 1)
+        XCTAssertFalse(firstRequestWasCancelled)
+        XCTAssertEqual(sut.currentSubject?.id, 101)
+        XCTAssertTrue(sut.isStudyNavigationInFlight)
+        XCTAssertNil(sut.studyMaterial)
+
+        await controlledStudyMaterials.resolveRequest(
+            1,
+            with: .success(
+                StudyMaterialSnapshot(
+                    subjectID: 101,
+                    meaningNote: nil,
+                    readingNote: nil,
+                    meaningSynonyms: ["Floor"],
+                    updatedAt: Date(timeIntervalSince1970: 1)
+                )
+            )
+        )
+        await loadTask.value
+        XCTAssertEqual(sut.currentSubject?.id, 101)
+        XCTAssertEqual(sut.studyMaterial?.subjectID, 101)
+        XCTAssertFalse(sut.isStudyNavigationInFlight)
+        XCTAssertTrue(sut.canStudyNextSubject)
 
         let nextSubjectTask = Task { await sut.showNextStudySubject() }
         await controlledStudyMaterials.waitForRequest(2)
-        await controlledStudyMaterials.waitForCancellation(of: 1)
-
-        let firstRequestWasCancelled = await controlledStudyMaterials.wasRequestCancelled(1)
         let requestedSubjectIDs = await controlledStudyMaterials.requestedSubjectIDs()
-        XCTAssertTrue(firstRequestWasCancelled)
         XCTAssertEqual(requestedSubjectIDs, [101, 102])
+        XCTAssertEqual(sut.currentSubject?.id, 102)
+        XCTAssertNil(sut.studyMaterial)
+        XCTAssertTrue(sut.isStudyNavigationInFlight)
         await controlledStudyMaterials.resolveRequest(
             2,
             with: .success(
@@ -2097,11 +2125,12 @@ final class LessonSessionViewModelTests: XCTestCase {
             )
         )
         await nextSubjectTask.value
-        await loadTask.value
 
         XCTAssertEqual(sut.currentSubject?.id, 102)
         XCTAssertEqual(sut.studyMaterial?.subjectID, 102)
         XCTAssertNil(sut.studyMaterialError)
+        XCTAssertFalse(sut.isStudyNavigationInFlight)
+        XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
     }
 
     func test_submitCurrentAnswer_whenMeaningIsCorrect_holdsGradedPromptUntilContinue() async {
@@ -2134,6 +2163,7 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.feedback, .correct)
         XCTAssertEqual(sut.questionLabel, "Meaning")
+        XCTAssertEqual(sut.questionPlaceholder, "Type the meaning")
         XCTAssertEqual(sut.primaryQuizActionTitle, "Continue")
         XCTAssertTrue(sut.isAwaitingCorrectAdvance)
         XCTAssertEqual(sut.userAnswer, "Educational Institution")
@@ -2158,6 +2188,7 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.feedback, .none)
         XCTAssertEqual(sut.questionLabel, "Reading")
+        XCTAssertEqual(sut.questionPlaceholder, "Type the reading")
         XCTAssertEqual(sut.primaryQuizActionTitle, "Submit")
         XCTAssertFalse(sut.isAwaitingCorrectAdvance)
         XCTAssertEqual(sut.userAnswer, "")
@@ -2564,6 +2595,8 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertEqual(transition, .beganQuiz)
         XCTAssertEqual(sut.state, .quizzing)
         XCTAssertEqual(sut.quizProgressText, "Subject 1/1 • Meaning 1/2")
+        XCTAssertEqual(sut.quizQuestionProgressText, "1/2")
+        XCTAssertEqual(sut.questionPlaceholder, "Type the meaning")
 
         sut.userAnswer = "Part"
         await sut.submitCurrentAnswer()
@@ -2573,6 +2606,8 @@ final class LessonSessionViewModelTests: XCTestCase {
         await sut.continueAfterCorrectAnswer()
         XCTAssertEqual(sut.questionLabel, "Reading")
         XCTAssertEqual(sut.quizProgressText, "Subject 1/1 • Reading 2/2")
+        XCTAssertEqual(sut.quizQuestionProgressText, "2/2")
+        XCTAssertEqual(sut.questionPlaceholder, "Type the reading")
 
         sut.userAnswer = "ぶ"
         await sut.submitCurrentAnswer()
@@ -5155,17 +5190,23 @@ final class LessonSessionViewModelTests: XCTestCase {
         await sut.load()
         await sut.showNextStudySubject()
         await sut.startQuiz()
-        XCTAssertEqual(sut.quizProgressText, "Subject 1/2 • Meaning 1/1")
+        XCTAssertEqual(sut.questionLabel, "Radical Name")
+        XCTAssertEqual(sut.questionPlaceholder, "Type the name")
+        XCTAssertEqual(sut.quizProgressText, "Subject 1/2 • Radical Name 1/1")
+        XCTAssertEqual(sut.quizQuestionProgressText, "1/1")
 
         sut.userAnswer = "Ground"
         await sut.submitCurrentAnswer()
-        XCTAssertEqual(sut.quizProgressText, "Subject 1/2 • Meaning 1/1")
+        XCTAssertEqual(sut.questionLabel, "Radical Name")
+        XCTAssertEqual(sut.quizProgressText, "Subject 1/2 • Radical Name 1/1")
         await sut.continueAfterCorrectAnswer()
 
         XCTAssertEqual(sut.state, .quizzing)
         XCTAssertEqual(sut.currentSubject?.id, 106)
         XCTAssertEqual(sut.progressText, "2/2")
-        XCTAssertEqual(sut.quizProgressText, "Subject 2/2 • Meaning 1/1")
+        XCTAssertEqual(sut.questionLabel, "Radical Name")
+        XCTAssertEqual(sut.questionPlaceholder, "Type the name")
+        XCTAssertEqual(sut.quizProgressText, "Subject 2/2 • Radical Name 1/1")
 
         sut.userAnswer = "Two"
         await sut.submitCurrentAnswer()

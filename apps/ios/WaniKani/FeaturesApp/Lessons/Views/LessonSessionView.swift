@@ -643,6 +643,14 @@ struct LessonSessionView: View {
         verticalSizeClass == .compact
     }
 
+    private var quizInputScrollTarget: String {
+        if dynamicTypeSize.isAccessibilitySize, viewModel.answerLookupErrorMessage != nil {
+            // Tall recovery copy needs the answer and retry controls ahead of the identity card.
+            return "lesson-quiz-answer-context"
+        }
+        return "lesson-quiz-input-context"
+    }
+
     private var quizCardLayout: AnyLayout {
         if usesCompactQuizLayout {
             AnyLayout(HStackLayout(alignment: .top, spacing: 16))
@@ -685,9 +693,21 @@ struct LessonSessionView: View {
             title: viewModel.subjectPresentation?.headerTitle ?? "Lessons",
             subtitle: screenSubtitle,
             headerTint: viewModel.currentSubject.map { WKColor.forSubjectType($0.object) },
+            showsHeader: viewModel.state != .quizzing,
             scrollTarget: $lessonScrollTarget
         ) {
-            AppSectionTitle(icon: "book.fill", text: phaseTitle)
+            if viewModel.state == .quizzing {
+                if !usesCompactQuizLayout {
+                    let heading = "\(phaseTitle) • \(viewModel.quizProgressText)"
+                    Text(heading.uppercased())
+                        .font(.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(.primary)
+                        .accessibilityLabel(heading)
+                }
+            } else {
+                AppSectionTitle(icon: "book.fill", text: phaseTitle)
+            }
 
             switch viewModel.state {
             case .idle, .loading:
@@ -890,14 +910,14 @@ struct LessonSessionView: View {
                   viewModel.feedback == .none,
                   viewModel.canAcceptAnswerInput,
                   isAnswerFocused else { return }
-            // Reveal the whole quiz card again after the keyboard reduces the viewport.
-            lessonScrollTarget = "lesson-quiz-input-context"
+            // Preserve the actionable recovery region when large text exceeds the viewport.
+            lessonScrollTarget = quizInputScrollTarget
         }
         .onChange(of: verticalSizeClass) { _, _ in
             guard viewModel.state == .quizzing else { return }
             // Rotation changes the card layout, not ownership of the active native field.
             lessonScrollTarget = viewModel.feedback == .none
-                ? "lesson-quiz-input-context"
+                ? quizInputScrollTarget
                 : quizFeedbackScrollTarget
         }
         .onChange(of: viewModel.feedback, initial: true) { _, feedback in
@@ -1043,7 +1063,7 @@ struct LessonSessionView: View {
                         )
                             .frame(maxWidth: .infinity)
                             .frame(height: 64)
-                            .padding(.vertical, 10)
+                            .padding(.vertical, usesCompactQuizLayout ? 0 : 10)
                             .background(WKColor.forSubjectType(subject.object))
                             .compositingGroup()
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -1057,6 +1077,13 @@ struct LessonSessionView: View {
                                 foreground: .primary
                             )
                             AppTagPill(title: "Level \(subject.level)", tint: WKColor.kanji, foreground: .primary)
+                            if usesCompactQuizLayout {
+                                Text(viewModel.progressText)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityLabel("Subject \(viewModel.progressText)")
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1073,6 +1100,7 @@ struct LessonSessionView: View {
                             .id("lesson-quiz-actions")
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .id("lesson-quiz-answer-context")
                 }
             }
         }
@@ -1855,10 +1883,16 @@ struct LessonSessionView: View {
 
     @ViewBuilder
     private var quizAnswerContent: some View {
-        Text(viewModel.questionLabel)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.primary)
-            .accessibilityIdentifier("lesson-question-label")
+        HStack(spacing: 10) {
+            Text(viewModel.questionLabel)
+                .accessibilityIdentifier("lesson-question-label")
+            if usesCompactQuizLayout {
+                Text(viewModel.quizQuestionProgressText)
+                    .accessibilityLabel("Question \(viewModel.quizQuestionProgressText)")
+            }
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.primary)
         RomajiTextField(
             text: $viewModel.userAnswer,
             placeholder: viewModel.questionPlaceholder,
@@ -1891,8 +1925,8 @@ struct LessonSessionView: View {
     }
 
     private func focusQuizAnswerAfterTransition() {
-        // Keep the subject, question and input together when the keyboard reduces the viewport.
-        lessonScrollTarget = "lesson-quiz-input-context"
+        // Normal questions keep their identity; large recovery states prioritize the editable answer.
+        lessonScrollTarget = quizInputScrollTarget
         Task { @MainActor in
             await Task.yield()
             guard viewModel.state == .quizzing,
@@ -2429,7 +2463,14 @@ private struct LessonQuizReferenceSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text("Done")
+                            .font(.body)
+                            .foregroundStyle(Color.primary)
+                    }
+                    .tint(Color.primary)
                 }
             }
         }
@@ -2462,6 +2503,20 @@ private struct LessonQuizReferenceSheet: View {
         if let note = studyMaterial?.meaningNote, !note.isEmpty {
             AppSectionTitle(icon: "note.text", text: "Your Meaning Note")
             AppCard { Text(note) }
+        }
+
+        // Missing or foreign-subject material does not establish an empty list.
+        if let material = studyMaterial, material.subjectID == subject.id {
+            AppSectionTitle(icon: "quote.bubble.fill", text: "User Synonyms")
+            AppCard {
+                Text(
+                    material.meaningSynonyms.isEmpty
+                        ? "No user synonyms added"
+                        : material.meaningSynonyms.joined(separator: " • ")
+                )
+                .font(.body)
+                .accessibilityIdentifier("lesson-quiz-reference-user-synonyms")
+            }
         }
     }
 
@@ -2618,8 +2673,16 @@ private struct LessonStudyMaterialSheet: View {
 
 private struct LessonPickerView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var viewModel: LessonSessionViewModel
     let onSuccessfulStart: () -> Void
+
+    private var actionTextTint: Color {
+        // Keep pink text legible on both the grouped rows and section backgrounds.
+        colorScheme == .dark
+            ? Color(red: 1, green: 112.0 / 255, blue: 207.0 / 255) // #FF70CF
+            : Color(red: 184.0 / 255, green: 0, blue: 122.0 / 255) // #B8007A
+    }
 
     var body: some View {
         NavigationStack {
@@ -2632,10 +2695,12 @@ private struct LessonPickerView: View {
                         Label("Unable to load lessons", systemImage: "exclamationmark.triangle.fill")
                     } description: {
                         Text(message)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     } actions: {
                         Button("Retry") {
                             Task { await viewModel.loadLessonPicker() }
                         }
+                        .tint(actionTextTint)
                     }
                 } else {
                     lessonList
@@ -2646,6 +2711,7 @@ private struct LessonPickerView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .tint(actionTextTint)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -2662,11 +2728,12 @@ private struct LessonPickerView: View {
             Section {
                 Text("Select items to build your lesson queue, or let the app use your configured batch size. Interleave mixes subject types while preserving level order.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
                 Button(viewModel.areAllAvailableLessonsSelected ? "Deselect All" : "Select All") {
                     viewModel.toggleAllAvailableLessons()
                 }
+                .tint(actionTextTint)
                 .accessibilityIdentifier("lesson-picker-select-all")
                 .accessibilityValue(
                     "\(viewModel.selectedLessonCount) of \(viewModel.availableLessonCount) selected"
@@ -2685,6 +2752,7 @@ private struct LessonPickerView: View {
                         Label("No Lessons Available", systemImage: "tray")
                     } description: {
                         Text("Your lesson queue is empty. New lessons will appear here after they unlock.")
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("lesson-picker-empty-state")
@@ -2699,12 +2767,14 @@ private struct LessonPickerView: View {
                 } header: {
                     HStack {
                         Text(levelGroup.title)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                         Spacer()
                         Button(viewModel.areAllLessonsSelected(in: levelGroup)
                             ? "Deselect Level"
                             : "Select All") {
                             viewModel.toggleAllLessons(in: levelGroup)
                         }
+                        .tint(actionTextTint)
                         .font(.caption.weight(.semibold))
                         .textCase(nil)
                         .accessibilityLabel(
@@ -2728,6 +2798,7 @@ private struct LessonPickerView: View {
                 Button(viewModel.areAllLessonsSelected(in: group) ? "Deselect All" : "Select All") {
                     viewModel.toggleAllLessons(in: group)
                 }
+                .tint(actionTextTint)
                 .font(.subheadline.weight(.semibold))
                 .accessibilityLabel(
                     "\(viewModel.areAllLessonsSelected(in: group) ? "Deselect" : "Select all") " +
@@ -2753,7 +2824,7 @@ private struct LessonPickerView: View {
                                 .foregroundStyle(.primary)
                             Text(LessonSubjectTypePresentation.itemTitle(for: item.subject.object))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                         }
                         Spacer()
                     }
@@ -2782,7 +2853,7 @@ private struct LessonPickerView: View {
                     ? "Configured batch size will be used"
                     : "\(viewModel.selectedLessonCount) selected")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             AppPrimaryButton(title: "Batch, Please") {
                 Task {
                     if await viewModel.startPickedLessons() {

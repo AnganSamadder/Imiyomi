@@ -645,13 +645,17 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     var quizProgressText: String {
-        guard state == .quizzing, let subject = currentSubject else {
+        guard state == .quizzing, currentSubject != nil else {
             return "Subject \(progressText)"
         }
+        return "Subject \(progressText) • \(questionLabel) \(quizQuestionProgressText)"
+    }
 
+    var quizQuestionProgressText: String {
+        guard state == .quizzing, let subject = currentSubject else { return "0/0" }
         let questionCount = subject.hasReadings ? 2 : 1
         let questionPosition = subject.hasReadings && questionType == .reading ? 2 : 1
-        return "Subject \(progressText) • \(questionLabel) \(questionPosition)/\(questionCount)"
+        return "\(questionPosition)/\(questionCount)"
     }
 
     var canStudyPreviousSubject: Bool {
@@ -718,11 +722,17 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     var questionLabel: String {
-        questionType == .meaning ? "Meaning" : "Reading"
+        if questionType == .meaning, currentSubject?.object == "radical" {
+            return "Radical Name"
+        }
+        return questionType == .meaning ? "Meaning" : "Reading"
     }
 
     var questionPlaceholder: String {
-        questionType == .meaning ? "Type the meaning" : "Type the reading"
+        if questionType == .meaning, currentSubject?.object == "radical" {
+            return "Type the name"
+        }
+        return questionType == .meaning ? "Type the meaning" : "Type the reading"
     }
 
     var primaryQuizActionTitle: String {
