@@ -1971,7 +1971,10 @@ struct UITestDashboardAppContainer:
                 defaults: fixtureDefaults,
                 isolation: isolation
             ),
-            studyMaterialRepository: UITestLessonStudyMaterialRepository(isolation: isolation),
+            studyMaterialRepository: UITestLessonStudyMaterialRepository(
+                acceptedMaterialRepository: makeFixtureSubjectStudyMaterialRepository(),
+                meaningSourceFixture: lessonMeaningSourceFixture
+            ),
             usagePatternRepository: UITestUsagePatternRepository(),
             pronunciationSelectionSeed: 0,
             pronunciationAssetPolicy: .hermeticFixture
@@ -2000,7 +2003,9 @@ struct UITestDashboardAppContainer:
                 defaults: fixtureDefaults,
                 isolation: isolation
             ),
-            studyMaterialRepository: UITestLessonStudyMaterialRepository(isolation: isolation),
+            studyMaterialRepository: UITestLessonStudyMaterialRepository(
+                acceptedMaterialRepository: makeFixtureSubjectStudyMaterialRepository()
+            ),
             usagePatternRepository: UITestUsagePatternRepository(),
             pronunciationSelectionSeed: 0,
             pronunciationAssetPolicy: .hermeticFixture,
@@ -2665,6 +2670,14 @@ struct UITestDashboardAppContainer:
             defaults: fixtureDefaults,
             isolation: isolation
         )
+    }
+
+    private var lessonMeaningSourceFixture: UITestLessonMeaningSourceFixture? {
+        guard let fixtureScriptExecutor,
+              case .validation(.lessonMeaningSource, let script) = fixtureScriptSelection?.selector else {
+            return nil
+        }
+        return UITestLessonMeaningSourceFixture(script: script, executor: fixtureScriptExecutor)
     }
 
     private var lessonQueueReadFixture: UITestLessonQueueReadFixture? {
@@ -6957,13 +6970,56 @@ actor UITestLessonRecoveryState {
     }
 }
 
+private struct UITestLessonMeaningSourceFixture: Sendable {
+    let script: HermeticFixtureValidationScript
+    let executor: HermeticFixtureScriptExecutor
+
+    private struct UnavailableSource: LocalizedError {
+        var errorDescription: String? { "The fixture meaning answer source is unavailable." }
+    }
+
+    func beforeRequest() async throws {
+        try Task.checkCancellation()
+        let result = try await executor.executeValidation(surface: .lessonMeaningSource, script: script)
+        try Task.checkCancellation()
+        switch result.terminal {
+        case .resolved(.accepted):
+            return
+        case .resolved(.rejected), .resolved(.unknown):
+            // An unavailable lookup is not an empty synonym set or an answer grade.
+            throw UnavailableSource()
+        case .failed(.offline):
+            throw NetworkError.noConnection
+        case .failed(.serverUnavailable(let statusCode)):
+            throw NetworkError.serverError(statusCode: statusCode)
+        case .failed(.rateLimited(let retryAfterSeconds)):
+            throw NetworkError.rateLimited(retryAfter: retryAfterSeconds)
+        }
+    }
+}
+
 private struct UITestLessonStudyMaterialRepository: StudyMaterialRepositoryProtocol {
-    let isolation: FixtureIsolationBoundary
+    let acceptedMaterialRepository: UITestSubjectStudyMaterialRepository
+    let meaningSourceFixture: UITestLessonMeaningSourceFixture?
+
+    init(
+        acceptedMaterialRepository: UITestSubjectStudyMaterialRepository,
+        meaningSourceFixture: UITestLessonMeaningSourceFixture? = nil
+    ) {
+        self.acceptedMaterialRepository = acceptedMaterialRepository
+        self.meaningSourceFixture = meaningSourceFixture
+    }
 
     func syncStudyMaterials(subjectIDs _: [Int]?) async throws {}
 
     func fetchStudyMaterial(subjectID: Int) async throws -> StudyMaterialSnapshot? {
-        switch subjectID {
+        try await meaningSourceFixture?.beforeRequest()
+        // Explicit empty edits override seeds. The captured repository also keeps
+        // this factory bound to its original account generation after sign-out.
+        if let accepted = try await acceptedMaterialRepository.acceptedResult(subjectID: subjectID) {
+            return accepted.snapshot
+        }
+        return switch subjectID {
         case 100:
             StudyMaterialSnapshot(
                 subjectID: subjectID,
@@ -6999,22 +7055,11 @@ private struct UITestLessonStudyMaterialRepository: StudyMaterialRepositoryProto
         readingNote: String?,
         meaningSynonyms: [String]
     ) async throws -> StudyMaterialSnapshot {
-        isolation.recordMutation(
-            kind: .studyMaterialUpdate,
-            targetID: String(subjectID),
-            payload: [
-                "meaningNote": meaningNote ?? "",
-                "readingNote": readingNote ?? "",
-                "meaningSynonyms": meaningSynonyms.joined(separator: "|")
-            ],
-            result: .succeeded
-        )
-        return StudyMaterialSnapshot(
+        try await acceptedMaterialRepository.upsertStudyMaterial(
             subjectID: subjectID,
             meaningNote: meaningNote,
             readingNote: readingNote,
-            meaningSynonyms: meaningSynonyms,
-            updatedAt: UITestDashboardFixture.now
+            meaningSynonyms: meaningSynonyms
         )
     }
 }

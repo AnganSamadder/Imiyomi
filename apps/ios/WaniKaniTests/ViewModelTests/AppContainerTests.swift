@@ -7197,6 +7197,124 @@ final class AppContainerTests: XCTestCase {
         XCTAssertTrue(container.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    func test_fixtureLessonStudyMaterial_whenEditedOrCleared_survivesSubjectChangesQuizAndRootReconstruction() async throws {
+        for synonyms in [["Substrate", "Earth"], []] {
+            let runID = "lesson-material-relaunch-\(UUID().uuidString)"
+            let container = makeFixtureContainer(scenario: .activeMidLevel, runID: runID)
+            let first = container.makeLessonsViewModel()
+            await first.load()
+            XCTAssertEqual(first.state, .studying)
+            XCTAssertEqual(first.currentSubject?.id, 100)
+            XCTAssertEqual(first.studyMaterial?.meaningSynonyms, ["Floor"])
+
+            let meaningNote = synonyms.isEmpty ? nil : "Saved ground meaning note"
+            let readingNote = synonyms.isEmpty ? nil : "Saved ground reading note"
+            await first.saveStudyMaterial(
+                meaningNote: meaningNote,
+                readingNote: readingNote,
+                meaningSynonyms: synonyms
+            )
+            XCTAssertNil(first.studyMaterialError)
+
+            func assertSavedMaterial(
+                _ viewModel: LessonSessionViewModel,
+                file: StaticString = #filePath,
+                line: UInt = #line
+            ) {
+                XCTAssertEqual(viewModel.currentSubject?.id, 100, file: file, line: line)
+                XCTAssertEqual(viewModel.studyMaterial?.subjectID, 100, file: file, line: line)
+                XCTAssertEqual(viewModel.studyMaterial?.meaningNote, meaningNote, file: file, line: line)
+                XCTAssertEqual(viewModel.studyMaterial?.readingNote, readingNote, file: file, line: line)
+                XCTAssertEqual(viewModel.studyMaterial?.meaningSynonyms, synonyms, file: file, line: line)
+            }
+            assertSavedMaterial(first)
+
+            // Leaving the owner must exercise repository reads, not the one-subject VM cache.
+            await first.showNextStudySubject()
+            XCTAssertEqual(first.currentSubject?.id, 101)
+            XCTAssertEqual(first.studyMaterial?.meaningSynonyms, ["Academy"])
+            await first.showPreviousStudySubject()
+            assertSavedMaterial(first)
+
+            await first.showNextStudySubject()
+            await first.showNextStudySubject()
+            XCTAssertEqual(first.currentSubject?.id, 102)
+            XCTAssertEqual(first.studyMaterial?.meaningSynonyms, ["Educational Institution"])
+            let transition = await first.startQuiz()
+            XCTAssertEqual(transition, .beganQuiz)
+            XCTAssertEqual(first.state, .quizzing)
+            assertSavedMaterial(first)
+
+            let reconstructed = makeFixtureContainer(scenario: .activeMidLevel, runID: runID)
+            let restored = reconstructed.makeLessonsViewModel()
+            await restored.load()
+            XCTAssertEqual(restored.state, .quizzing)
+            assertSavedMaterial(restored)
+
+            XCTAssertEqual(container.isolation.snapshot().records.filter {
+                $0.kind == .studyMaterialUpdate && $0.targetID == "100"
+            }.count, 1)
+            for root in [container, reconstructed] {
+                let snapshot = root.isolation.snapshot()
+                XCTAssertTrue(snapshot.externalRequests.isEmpty)
+                XCTAssertFalse(snapshot.records.contains { $0.kind == .lessonCompletion })
+            }
+        }
+    }
+
+    func test_fixtureLessonStudyMaterial_whenRunDiffersOrIsDisposed_doesNotRestoreAnotherRunEdits() async throws {
+        let runID = "lesson-material-isolation-\(UUID().uuidString)"
+        let firstContainer = makeFixtureContainer(scenario: .activeMidLevel, runID: runID)
+        let first = firstContainer.makeLessonsViewModel()
+        await first.load()
+        let baseline = try XCTUnwrap(first.studyMaterial)
+        await first.saveStudyMaterial(
+            meaningNote: "Only this fixture account",
+            readingNote: nil,
+            meaningSynonyms: []
+        )
+        XCTAssertNil(first.studyMaterialError)
+
+        // Prove there is a durable override before checking that isolation removes it.
+        let sameRun = makeFixtureContainer(scenario: .activeMidLevel, runID: runID)
+        let restored = sameRun.makeLessonsViewModel()
+        await restored.load()
+        XCTAssertEqual(restored.studyMaterial?.meaningNote, "Only this fixture account")
+        XCTAssertEqual(restored.studyMaterial?.meaningSynonyms, [])
+
+        let otherRun = makeFixtureContainer(scenario: .activeMidLevel)
+        let isolated = otherRun.makeLessonsViewModel()
+        await isolated.load()
+        XCTAssertEqual(isolated.studyMaterial, baseline)
+
+        firstContainer.invalidateSubjectStudyMaterialAccountGeneration()
+        sameRun.invalidateSubjectStudyMaterialAccountGeneration()
+        RootAppRuntime.disposeFixtureState(runID: runID)
+
+        let writesBeforeStaleSave = firstContainer.isolation.snapshot().records.filter {
+            $0.kind == .studyMaterialUpdate
+        }.count
+        await first.saveStudyMaterial(
+            meaningNote: "Stale owner edit",
+            readingNote: nil,
+            meaningSynonyms: ["Stale synonym"]
+        )
+        XCTAssertNotNil(first.studyMaterialError)
+        XCTAssertEqual(firstContainer.isolation.snapshot().records.filter {
+            $0.kind == .studyMaterialUpdate
+        }.count, writesBeforeStaleSave)
+
+        let disposedRun = makeFixtureContainer(scenario: .activeMidLevel, runID: runID)
+        let fresh = disposedRun.makeLessonsViewModel()
+        await fresh.load()
+        XCTAssertEqual(fresh.studyMaterial, baseline)
+        for root in [firstContainer, sameRun, otherRun, disposedRun] {
+            let snapshot = root.isolation.snapshot()
+            XCTAssertTrue(snapshot.externalRequests.isEmpty)
+            XCTAssertFalse(snapshot.records.contains { $0.kind == .lessonCompletion })
+        }
+    }
+
     func test_fixtureSubjectStudyMaterial_whenAcceptedAndRootReconstructed_restoresEditedMaterial() async throws {
         let runID = "subject-material-relaunch-\(UUID().uuidString)"
         generatedFixtureSuiteNames.insert("WaniKani.Fixtures.Account.\(runID)")

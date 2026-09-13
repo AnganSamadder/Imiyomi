@@ -1936,6 +1936,13 @@ struct RootAppRuntime {
         } else {
             heldLessonQueueSelector = nil
         }
+        let heldLessonMeaningSourceSelector: HermeticFixtureScriptSelector?
+        if case .validation(.lessonMeaningSource, let script) = fixtureScriptSelection?.selector,
+           script.gate == .heldUntilReleased {
+            heldLessonMeaningSourceSelector = .validation(surface: .lessonMeaningSource, script: script)
+        } else {
+            heldLessonMeaningSourceSelector = nil
+        }
         let heldReadSelector: HermeticFixtureScriptSelector?
         if case .read(let surface, let script) = fixtureScriptSelection?.selector,
            script.gate == .heldUntilReleased,
@@ -1947,7 +1954,8 @@ struct RootAppRuntime {
         let manualLoadingController: FixtureManualLoadingController?
         if arguments.contains("-FixtureManualLoadingControl"),
            container.settingsLoadGate != nil || container.extraStudyReadGate != nil
-               || heldLessonQueueSelector != nil || heldReadSelector != nil {
+               || heldLessonQueueSelector != nil || heldLessonMeaningSourceSelector != nil
+               || heldReadSelector != nil {
             manualLoadingController = FixtureManualLoadingController {
                 if let heldLessonQueueSelector, let fixtureScriptExecutor {
                     do {
@@ -1957,6 +1965,16 @@ struct RootAppRuntime {
                     } catch {
                         preconditionFailure(
                             "Unable to release the selected Lesson queue fixture script."
+                        )
+                    }
+                } else if let heldLessonMeaningSourceSelector, let fixtureScriptExecutor {
+                    do {
+                        _ = try await fixtureScriptExecutor.release(heldLessonMeaningSourceSelector)
+                    } catch HermeticFixtureScriptContractError.releaseAlreadyArmed(_) {
+                        // A repeated QA tap must not crash or consume another attempt.
+                    } catch {
+                        preconditionFailure(
+                            "Unable to release the selected Lesson meaning source fixture script."
                         )
                     }
                 } else if let heldReadSelector, let fixtureScriptExecutor {
