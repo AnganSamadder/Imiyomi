@@ -1058,6 +1058,7 @@ struct ProgressOverviewView: View {
             }
         } label: {
             Label("Add Item List", systemImage: "plus")
+                .foregroundStyle(.black)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
@@ -1129,6 +1130,7 @@ struct ProgressOverviewView: View {
                     presentedItemList = configuration
                 } label: {
                     Label("Show All", systemImage: "list.bullet")
+                        .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
@@ -1338,23 +1340,22 @@ struct ProgressOverviewView: View {
 
     private func subjectListRow(_ item: ProgressSubjectItem) -> some View {
         HStack(spacing: 12) {
-            SubjectGlyphView(subject: item.subject)
-                .frame(width: 48, height: 48)
-                .background(WKColor.forSubjectType(item.subject.object))
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            ProgressItemListGlyph(subject: item.subject)
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.subject.primaryMeaning ?? item.subject.slug)
                     .font(.subheadline.weight(.semibold))
                 Text("Level \(item.subject.level) · \(item.subject.object.capitalized)")
                     .font(.caption)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                if dynamicTypeSize.isAccessibilitySize {
+                    subjectListMetadata(item)
+                }
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
             Spacer()
-            if let percentage = item.percentageCorrect {
-                Text("\(percentage)%").font(.subheadline.monospacedDigit())
-            } else if let date = item.date {
-                Text(date, format: .dateTime.month(.abbreviated).day())
-                    .font(.caption.monospacedDigit())
+            if !dynamicTypeSize.isAccessibilitySize {
+                subjectListMetadata(item)
             }
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.bold))
@@ -1363,6 +1364,16 @@ struct ProgressOverviewView: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("progress-item-\(item.id)")
+    }
+
+    @ViewBuilder
+    private func subjectListMetadata(_ item: ProgressSubjectItem) -> some View {
+        if let percentage = item.percentageCorrect {
+            Text("\(percentage)%").font(.subheadline.monospacedDigit())
+        } else if let date = item.date {
+            Text(date, format: .dateTime.month(.abbreviated).day())
+                .font(.caption.monospacedDigit())
+        }
     }
 
     private func srsColor(_ category: ProgressSRSCategory) -> Color {
@@ -1406,9 +1417,24 @@ private struct ProgressLockedNextLevelCard: View {
     }
 }
 
+private struct ProgressItemListGlyph: View {
+    @ScaledMetric(relativeTo: .title2) private var size = 48.0
+    let subject: SubjectSnapshot
+
+    var body: some View {
+        SubjectGlyphView(subject: subject)
+            .lineLimit(1)
+            .minimumScaleFactor(0.25)
+            .frame(width: max(48, size), height: max(48, size))
+            .background(WKColor.forSubjectType(subject.object))
+            .clipShape(.rect(cornerRadius: 8))
+    }
+}
+
 private struct ProgressItemListAllView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let itemList: ProgressOverviewViewModel.ItemList
     let items: [ProgressSubjectItem]
@@ -1425,6 +1451,7 @@ private struct ProgressItemListAllView: View {
                     Text("\(items.count) \(items.count == 1 ? "item" : "items")")
                 } footer: {
                     Text(metadataExplanation)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
             }
             .navigationTitle(title)
@@ -1458,20 +1485,24 @@ private struct ProgressItemListAllView: View {
 
     private func row(_ item: ProgressSubjectItem) -> some View {
         HStack(spacing: 12) {
-            SubjectGlyphView(subject: item.subject)
-                .frame(width: 48, height: 48)
-                .background(WKColor.forSubjectType(item.subject.object))
-                .clipShape(.rect(cornerRadius: 8))
+            ProgressItemListGlyph(subject: item.subject)
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.subject.primaryMeaning ?? item.subject.slug)
                     .font(.headline)
-                Text("Level \(item.subject.level) · \(item.subject.object.capitalized)")
+                Text(SubjectDetailIdentityPresentation(subject: item.subject).contextText)
                     .font(.caption)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                if dynamicTypeSize.isAccessibilitySize {
+                    metadata(item)
+                }
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
             Spacer(minLength: 12)
-            metadata(item)
-                .multilineTextAlignment(.trailing)
+            if !dynamicTypeSize.isAccessibilitySize {
+                metadata(item)
+                    .multilineTextAlignment(.trailing)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel(for: item))
@@ -1523,7 +1554,8 @@ private struct ProgressItemListAllView: View {
 
     private func accessibilityLabel(for item: ProgressSubjectItem) -> String {
         let subject = item.subject.primaryMeaning ?? item.subject.slug
-        let context = "Level \(item.subject.level), \(item.subject.object.capitalized)"
+        let typeLabel = SubjectDetailIdentityPresentation(subject: item.subject).subjectTypeLabel
+        let context = "Level \(item.subject.level), \(typeLabel)"
         switch itemList {
         case .critical:
             let percentage = item.percentageCorrect.map { "\($0) percent correct" }
