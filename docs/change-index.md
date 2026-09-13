@@ -1,5 +1,7 @@
 # Application development changes
 
+The [September 13 catch-up](catchup-2684c1ef.md) records the later 215-commit intake through `2684c1ef`. The changes below describe the original source publication and its earlier validation boundaries.
+
 The initial accepted PRs were reviewed in the [publication archive](https://github.com/AnganSamadder/wanikani-mobile-archive). This repository retains their exact accepted main ancestry through `6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf`; those merges are not replayed under new PR numbers. New contributions identify their repository in the change ledger.
 
 This index follows focused publication PRs. Original implementation, integration and verification dates stay distinct from publication dates. Each row contributes to a capability; merging one row does not promote the overall product requirement.

@@ -1,0 +1,1305 @@
+{
+  "sourceCheckpoint": "2684c1efda92e970a8506656b9b61a85ad8b64c9",
+  "priorSourceCheckpoint": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
+  "publicationBase": "5a8ac8f876d42da24938f2dff95c808a83df2c60",
+  "acceptedSHA": "00337a1a3be58c7eeeb2d78fb9da45c9d2c53ef9",
+  "pathCount": 38,
+  "paths": [
+    {
+      "sourcePath": "WaniKani.xcodeproj/project.pbxproj",
+      "publicationPath": null,
+      "disposition": "generated-duplicate-local-only",
+      "sourceBlob": "211d84df884b2243f715980f9b1af7c1497e663b",
+      "originalCommits": [
+        "22a1e364690e1d95ddcc9a0ee4d55d08ec9f9332"
+      ],
+      "preparedCommits": [],
+      "publications": [],
+      "result": "explicit-local-retention",
+      "sourceMappingResult": "generated duplicate indexed by frozen/prior blobs and original commit manifest"
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/Tests/parity-status-tests.py",
+      "publicationPath": "apps/ios/Scripts/Tests/parity-status-tests.py",
+      "disposition": "exact",
+      "sourceBlob": "c5b8ef1f2034406e871161e08e8f939445c9b664",
+      "originalCommits": [
+        "5dfd58ca396df04e37a686c18fe900f5980595bd"
+      ],
+      "preparedCommits": [
+        "e2324005c4d536946a49838c5f5ab60c095b41ef"
+      ],
+      "publications": [
+        {
+          "pr": 103,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/103",
+          "squash": "de82354afa182f5dc444fda1aa7e067aa10b2cc3"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "5473c8678d1b285c3e59aab0fdc4151c3dd243d7",
+      "endpointBlob": "c5b8ef1f2034406e871161e08e8f939445c9b664",
+      "acceptedBlob": "c5b8ef1f2034406e871161e08e8f939445c9b664"
+    },
+    {
+      "sourcePath": "apps/ios/Scripts/parity-status.py",
+      "publicationPath": "apps/ios/Scripts/parity-status.py",
+      "disposition": "exact",
+      "sourceBlob": "9ceb385fa13355c433b3d0c2742bf2c007af1c70",
+      "originalCommits": [
+        "5dfd58ca396df04e37a686c18fe900f5980595bd"
+      ],
+      "preparedCommits": [
+        "e2324005c4d536946a49838c5f5ab60c095b41ef"
+      ],
+      "publications": [
+        {
+          "pr": 103,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/103",
+          "squash": "de82354afa182f5dc444fda1aa7e067aa10b2cc3"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "5473c8678d1b285c3e59aab0fdc4151c3dd243d7",
+      "endpointBlob": "9ceb385fa13355c433b3d0c2742bf2c007af1c70",
+      "acceptedBlob": "9ceb385fa13355c433b3d0c2742bf2c007af1c70"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/AppContainer.swift",
+      "publicationPath": "apps/ios/WaniKani/AppFlow/AppContainer.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "1af7ef77a47c39bd6b74e8c13f2d30a6d48cee3b",
+      "originalCommits": [
+        "94629fff29aafb8f68d78015c471085fd76f5093",
+        "8fdd92290a7690fcb8316e1053272fe94524077d",
+        "338ab3274964c2efab786611c8229d5bfe567f8a",
+        "10884bfd38432d3bf6f6099f0dc4e9b50bb8f756",
+        "83340d5ec347c46fdda259c2db8729d7cb520702",
+        "760736664845e69ce0fbb075e0c0aa3bb51d7a89",
+        "75407a789c1e89d01638fd4373749e406c003c9e",
+        "d435242a2b1a44a7aaca7bd3cc1adf8b863f2704",
+        "10da2101883b69a737dc76e01f02fc6e55704d53",
+        "e78263536a287c51575bf34066b29218e06a07ff"
+      ],
+      "preparedCommits": [
+        "2c913f483326f6c3c39c23308e31f121d84a9ca4",
+        "3901e88ca3a062edf444f1fa20fa13b848bbbada",
+        "f1d77b3a6928e3820dbde994d935cc24cf0053ed",
+        "02c3153d63804837d41314eed95e3798f68554b2",
+        "ed1aea9b5ea36f9d47376119038ed89d2b091e63",
+        "6c500688c5292a4941accf13b1173d87fa853a92"
+      ],
+      "publications": [
+        {
+          "pr": 70,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/70",
+          "squash": "3f6abf54fbe794c7cfb8c79f3572dd2bbd7cd864"
+        },
+        {
+          "pr": 75,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/75",
+          "squash": "fd8502b8b5188d09745d8cb90ad157bd7f97e6c2"
+        },
+        {
+          "pr": 76,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/76",
+          "squash": "ce8dd5a320a9e45d2863939d47b8d953e9ff61e8"
+        },
+        {
+          "pr": 78,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/78",
+          "squash": "179626c2644158c3eabce386c0a53e5bf8d20e16"
+        },
+        {
+          "pr": 85,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/85",
+          "squash": "ce8c5f87d46933d2dcd7e627baea823bb5fb442a"
+        },
+        {
+          "pr": 94,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/94",
+          "squash": "d3ff64c436f8d466ed88458ab60515664518bc3a"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-lines-retained; inherited adaptation preserved",
+      "endpoint": "ece000949193e6f89f9d252155464abcf890843b",
+      "endpointBlob": "cf1358b94d34023544d72c737922583d16471127",
+      "acceptedBlob": "cf1358b94d34023544d72c737922583d16471127"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/RootAppRuntime.swift",
+      "publicationPath": "apps/ios/WaniKani/AppFlow/RootAppRuntime.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "bdfe8e8438586a87363b4054f9e899a404900477",
+      "originalCommits": [
+        "94629fff29aafb8f68d78015c471085fd76f5093",
+        "75407a789c1e89d01638fd4373749e406c003c9e"
+      ],
+      "preparedCommits": [
+        "2c913f483326f6c3c39c23308e31f121d84a9ca4",
+        "ed1aea9b5ea36f9d47376119038ed89d2b091e63"
+      ],
+      "publications": [
+        {
+          "pr": 70,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/70",
+          "squash": "3f6abf54fbe794c7cfb8c79f3572dd2bbd7cd864"
+        },
+        {
+          "pr": 85,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/85",
+          "squash": "ce8c5f87d46933d2dcd7e627baea823bb5fb442a"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-lines-retained; inherited adaptation preserved",
+      "endpoint": "ece000949193e6f89f9d252155464abcf890843b",
+      "endpointBlob": "4d143f59b527c8da543781829d2691c917e92680",
+      "acceptedBlob": "4d143f59b527c8da543781829d2691c917e92680"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/AppFlow/RootAppView.swift",
+      "publicationPath": "apps/ios/WaniKani/AppFlow/RootAppView.swift",
+      "disposition": "exact",
+      "sourceBlob": "7dc0bd6ab46b7e2e649bf04273be803407a8b2d5",
+      "originalCommits": [
+        "d41b8c6ab1a5cd90ce43798f1e59780c14bf2eec",
+        "4b78b8521a92dd0e203cc5f7f5dbaf4e0eebb932",
+        "75407a789c1e89d01638fd4373749e406c003c9e",
+        "56f392e7b94f3705c196257bc853c9c5e9910e07",
+        "ac0a6e5975f65b5ad987514bd0f999272467c845"
+      ],
+      "preparedCommits": [
+        "da1e3012d6bc26f7a343c6aa55aef4d59cd6d6b2",
+        "81f971b8543ac972fe830eadaeeb09b9ecaf195a",
+        "ed1aea9b5ea36f9d47376119038ed89d2b091e63",
+        "ece000949193e6f89f9d252155464abcf890843b"
+      ],
+      "publications": [
+        {
+          "pr": 71,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/71",
+          "squash": "1ba1f642e7cf88629a90911028c54ffff4c0ba1f"
+        },
+        {
+          "pr": 80,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/80",
+          "squash": "e249121bf4f324255051921e0dd437a247f58490"
+        },
+        {
+          "pr": 85,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/85",
+          "squash": "ce8c5f87d46933d2dcd7e627baea823bb5fb442a"
+        },
+        {
+          "pr": 95,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/95",
+          "squash": "64bf929d9f1c91ce443692d7d319f9263ba59067"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "ece000949193e6f89f9d252155464abcf890843b",
+      "endpointBlob": "7dc0bd6ab46b7e2e649bf04273be803407a8b2d5",
+      "acceptedBlob": "7dc0bd6ab46b7e2e649bf04273be803407a8b2d5"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityLinkContracts.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityLinkContracts.swift",
+      "disposition": "exact",
+      "sourceBlob": "f875bbbcd6652cf7b64de7fac2324f67fcce8836",
+      "originalCommits": [
+        "c2c41c766295f9903fc517a418d617ccbcefb202",
+        "6a751a469e099ad3f6d282252be084f77e604a99",
+        "9840f9706446f7f23b5b6ed5ae9c6feeb2fbc77d"
+      ],
+      "preparedCommits": [
+        "54eb1f38e4372846965560c55c7ff7578e5f74c3",
+        "af581236eed365ab45c27c75a529692ee1fffd2e"
+      ],
+      "publications": [
+        {
+          "pr": 77,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/77",
+          "squash": "8899b7bc983800663fabad5c110c54cd916ac9cb"
+        },
+        {
+          "pr": 82,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/82",
+          "squash": "71691096087be43f4e01c5b14645f9cabf0abd21"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "d8e325d744dc89b07d770f225fa067040c802f71",
+      "endpointBlob": "f875bbbcd6652cf7b64de7fac2324f67fcce8836",
+      "acceptedBlob": "f875bbbcd6652cf7b64de7fac2324f67fcce8836"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityParityFixturePayloads.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityParityFixturePayloads.swift",
+      "disposition": "exact",
+      "sourceBlob": "cf938e56ee4aadd67bda7c71606f5a116143bcfd",
+      "originalCommits": [
+        "cf2c294733fedd4a8848ddd813599b0dffa31b59"
+      ],
+      "preparedCommits": [
+        "af581236eed365ab45c27c75a529692ee1fffd2e"
+      ],
+      "publications": [
+        {
+          "pr": 82,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/82",
+          "squash": "71691096087be43f4e01c5b14645f9cabf0abd21"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "d8e325d744dc89b07d770f225fa067040c802f71",
+      "endpointBlob": "cf938e56ee4aadd67bda7c71606f5a116143bcfd",
+      "acceptedBlob": "cf938e56ee4aadd67bda7c71606f5a116143bcfd"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityExternalLinkConfirmationSheet.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityExternalLinkConfirmationSheet.swift",
+      "disposition": "exact",
+      "sourceBlob": "2b8f3b6719a4f2343f4d704db7b14192e3a28f7b",
+      "originalCommits": [
+        "c2c41c766295f9903fc517a418d617ccbcefb202",
+        "8f6985dea635daaa535030b3f775531e5b29ae1a",
+        "d3262eb2525149c08784891a6db01e049fddada9",
+        "efea20160288c0f8fe7d9a41fa7da787e16c788f",
+        "0825fdfcf8f1a75d803e25a54dfcf9187a4005e6"
+      ],
+      "preparedCommits": [
+        "54eb1f38e4372846965560c55c7ff7578e5f74c3",
+        "d8e325d744dc89b07d770f225fa067040c802f71"
+      ],
+      "publications": [
+        {
+          "pr": 77,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/77",
+          "squash": "8899b7bc983800663fabad5c110c54cd916ac9cb"
+        },
+        {
+          "pr": 99,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/99",
+          "squash": "a770132e92dc9c18833e6090f6fd975a2ecfafd0"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "d8e325d744dc89b07d770f225fa067040c802f71",
+      "endpointBlob": "2b8f3b6719a4f2343f4d704db7b14192e3a28f7b",
+      "acceptedBlob": "2b8f3b6719a4f2343f4d704db7b14192e3a28f7b"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "2dd294fb04ead6c6f2d8e65524f305b406bb88d5",
+      "originalCommits": [
+        "c2c41c766295f9903fc517a418d617ccbcefb202",
+        "6a751a469e099ad3f6d282252be084f77e604a99",
+        "f54573aeaf4fe32001711ac6e5d580383696023e",
+        "582761aa8db7e6502d99adb96e86600e31e4921b",
+        "da6542f7777817caba41fdcde9f7302fc3838fc5",
+        "7562b0450a4e82367f4d22bb1273ce0be1e49a19",
+        "680224c666c5461492db8ec331875bede4d4d82d",
+        "142703821e9a294c8bb1b0b41de6c3c11dcd12ef",
+        "caf59f183f44734f37557430c6efea70add7560d",
+        "87dc914ffcccb484bed109e234b7104bbe0da984",
+        "844c44c33eb744c4a260d339f3934ffea3be238d",
+        "8f6985dea635daaa535030b3f775531e5b29ae1a",
+        "efea20160288c0f8fe7d9a41fa7da787e16c788f",
+        "283773eaf1393950c11650df6bc61ba11bd28da3"
+      ],
+      "preparedCommits": [
+        "54eb1f38e4372846965560c55c7ff7578e5f74c3",
+        "af581236eed365ab45c27c75a529692ee1fffd2e",
+        "abec15b7ae1e5ba1ab9c4502398b991243828759",
+        "d8e325d744dc89b07d770f225fa067040c802f71"
+      ],
+      "publications": [
+        {
+          "pr": 77,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/77",
+          "squash": "8899b7bc983800663fabad5c110c54cd916ac9cb"
+        },
+        {
+          "pr": 82,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/82",
+          "squash": "71691096087be43f4e01c5b14645f9cabf0abd21"
+        },
+        {
+          "pr": 98,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/98",
+          "squash": "e02df412ecdadc616d670d7d31c1a28d8fad422c"
+        },
+        {
+          "pr": 99,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/99",
+          "squash": "a770132e92dc9c18833e6090f6fd975a2ecfafd0"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-lines-retained; inherited adaptation preserved",
+      "endpoint": "d8e325d744dc89b07d770f225fa067040c802f71",
+      "endpointBlob": "ae176ab93ba48aa0cb334650eaf19b5a3690cda4",
+      "acceptedBlob": "ae176ab93ba48aa0cb334650eaf19b5a3690cda4"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityPostRichContentView.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityPostRichContentView.swift",
+      "disposition": "exact",
+      "sourceBlob": "e0aa2498b7d77357da4d0364bb86cc1fb9e15ed0",
+      "originalCommits": [
+        "6a751a469e099ad3f6d282252be084f77e604a99",
+        "be73455b4277e6bf1633c852bec12124835cbf60",
+        "403b01e699502274a063ccb7eecbfdae20819946"
+      ],
+      "preparedCommits": [
+        "af581236eed365ab45c27c75a529692ee1fffd2e",
+        "d8e325d744dc89b07d770f225fa067040c802f71"
+      ],
+      "publications": [
+        {
+          "pr": 82,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/82",
+          "squash": "71691096087be43f4e01c5b14645f9cabf0abd21"
+        },
+        {
+          "pr": 99,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/99",
+          "squash": "a770132e92dc9c18833e6090f6fd975a2ecfafd0"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "d8e325d744dc89b07d770f225fa067040c802f71",
+      "endpointBlob": "e0aa2498b7d77357da4d0364bb86cc1fb9e15ed0",
+      "acceptedBlob": "e0aa2498b7d77357da4d0364bb86cc1fb9e15ed0"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Dashboard/ViewModels/DashboardHomeViewModel.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Dashboard/ViewModels/DashboardHomeViewModel.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "8720fa4623c89533e941257b29de855c6dbb1eff",
+      "originalCommits": [
+        "10884bfd38432d3bf6f6099f0dc4e9b50bb8f756"
+      ],
+      "preparedCommits": [
+        "54c844db75505d6f59e9e40d4e029e69c7e0e809"
+      ],
+      "publications": [
+        {
+          "pr": 74,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/74",
+          "squash": "d82e7f5dbd3a5f142fd4e66efa0865be82b7c924"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-lines-retained; inherited adaptation preserved",
+      "endpoint": "2127b7e9011b8e8b93caedb8fa37d4cb883abfb3",
+      "endpointBlob": "9e8bc6c6af6a425c16f76cced415eea793fa78b2",
+      "acceptedBlob": "9e8bc6c6af6a425c16f76cced415eea793fa78b2"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Dashboard/Views/DashboardHomeView.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Dashboard/Views/DashboardHomeView.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "2021d61674cbb49ee815e19c1211d8dc98234904",
+      "originalCommits": [
+        "338ab3274964c2efab786611c8229d5bfe567f8a",
+        "10884bfd38432d3bf6f6099f0dc4e9b50bb8f756"
+      ],
+      "preparedCommits": [
+        "54c844db75505d6f59e9e40d4e029e69c7e0e809"
+      ],
+      "publications": [
+        {
+          "pr": 74,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/74",
+          "squash": "d82e7f5dbd3a5f142fd4e66efa0865be82b7c924"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-lines-retained; inherited adaptation preserved",
+      "endpoint": "2127b7e9011b8e8b93caedb8fa37d4cb883abfb3",
+      "endpointBlob": "d3ff1e12fe4c83ab0aee3a1e6b659d0637fbf372",
+      "acceptedBlob": "d3ff1e12fe4c83ab0aee3a1e6b659d0637fbf372"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/ExtraStudy/Views/ExtraStudyView.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/ExtraStudy/Views/ExtraStudyView.swift",
+      "disposition": "exact",
+      "sourceBlob": "898591c2a328543ce76451af66be87a109ff62a6",
+      "originalCommits": [
+        "1a1a759b0c3a50ad68f3571b4f520894a9eba9b8",
+        "a7b802c8f6989b7dc80518ca607187446c09cbf8",
+        "9ed044068d056cd16df2b44c81b1a594ad527aa6",
+        "a8d35e3181737cfb2e8aac5f570e055db30379f4",
+        "427b53810fc5adf30305780a7fde180a2b17cb49",
+        "8cdf46e5ecd98d99069458e36fb07541be8e36a9",
+        "dcc051998dc15e9fcd232f940bdd93aa61169098",
+        "e51dcb0e3c83c007aa867bc36feaee23ee741f74",
+        "1fc9609610ed0668f1da2ed51a563a80788a2427",
+        "b7c9cfd0a6a5113bfaf48dac1a02b94a932055e6",
+        "c9f41c78279e8103e4460be3ce762fe532d54bf5",
+        "68ef91f1a94c848a4f2a88310b8bc020de1e8f20"
+      ],
+      "preparedCommits": [
+        "7e8957f3b6dc1ab9a4ea48362cc0fea0ba0b63e8"
+      ],
+      "publications": [
+        {
+          "pr": 69,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/69",
+          "squash": "e49db1f31bd969a4f2e5c155dff41c63b37f6432"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "d1aac299fbc448cdadffccc9d5dc77a73af750d3",
+      "endpointBlob": "898591c2a328543ce76451af66be87a109ff62a6",
+      "acceptedBlob": "898591c2a328543ce76451af66be87a109ff62a6"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Lessons/ViewModels/LessonSessionViewModel.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Lessons/ViewModels/LessonSessionViewModel.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "60579a8813c3d0acb9e6a975ac6142efe70c464f",
+      "originalCommits": [
+        "27d16ff8321908c06eed89ef47fc8df5bc99fc88",
+        "a6f2769b20aaa49cd46a557465a8f3a23c07b3d2",
+        "f143063e6658d3fca97a2465709bfc906c93a58d",
+        "8fe6f66f1f8ec21505cb2f06983e92f4190a5cf2",
+        "3491a5fe83ea26964c9955041a559cea362b16c7",
+        "af2d8dfd991f86350b85833151b5618f8bdbe4f5",
+        "da6fb0246ea9c9c6b53d79127c4ec6dabdf9e2c4"
+      ],
+      "preparedCommits": [
+        "4f4c0f9634ac5494e3702f7a5b2635fdb002727c",
+        "fac1c7e7e800307181e0d746b56be9a68f2e2d33",
+        "54c844db75505d6f59e9e40d4e029e69c7e0e809",
+        "2127b7e9011b8e8b93caedb8fa37d4cb883abfb3"
+      ],
+      "publications": [
+        {
+          "pr": 68,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/68",
+          "squash": "a6739eade5fe66dc9a812d9405de84d37efd650d"
+        },
+        {
+          "pr": 73,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/73",
+          "squash": "a5a9a8f2d3db418a5d7bb054f0aa84d9c62b8e8f"
+        },
+        {
+          "pr": 74,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/74",
+          "squash": "d82e7f5dbd3a5f142fd4e66efa0865be82b7c924"
+        },
+        {
+          "pr": 88,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/88",
+          "squash": "55b903dc0d27bb17dcdd8ecf9ed783695e9b8a65"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-retained-with-reviewed-session-and-retirement-guards",
+      "endpoint": "2127b7e9011b8e8b93caedb8fa37d4cb883abfb3",
+      "endpointBlob": "9e512455b55cc8c2dba949d6cb9999edc1f893ad",
+      "acceptedBlob": "9e512455b55cc8c2dba949d6cb9999edc1f893ad"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Lessons/Views/LessonSessionView.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Lessons/Views/LessonSessionView.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "36f1e517c6c405779326bdb6a904cc245b329020",
+      "originalCommits": [
+        "55e79ea16f73faa09c772c075f770d851669ac59",
+        "730102e1b2cb95c236aafb8408f350ff6c1e2ac4",
+        "7ba09f4b304a6d8466c170a994de0511300086b9",
+        "c872bb90e7bb98f60093396f9c8b5de93bd616a9",
+        "a6f2769b20aaa49cd46a557465a8f3a23c07b3d2",
+        "a2a5503a5e52e16c23221698de0e5e5072fafb3f",
+        "453afca19e6b70836c00bc48ec27ec6ab7457ee0",
+        "02527e9a763c45345c64feb0cc3cae4d4a7662ee",
+        "3ade18b94c6e5611805703f239787fca802d86cb",
+        "92cfdf8e3b71c741a43204c80436b0a0b5242afb",
+        "338ab3274964c2efab786611c8229d5bfe567f8a",
+        "3ec27f767cdd0a14901ea34a2abf53faf1d10aad",
+        "8fe6f66f1f8ec21505cb2f06983e92f4190a5cf2",
+        "3491a5fe83ea26964c9955041a559cea362b16c7",
+        "76aca64083ffdc5ce55deb3afcd049d66ca170fa",
+        "74dfc3b1bdca396c2014327e46efebd33584bc87",
+        "c2f20a23be84952b75c8b47fdb110c74e63c4433",
+        "6fe1f5fc2fd51e1e573994b0de958410a757e423",
+        "0139b964aab4a11846692927435f00249c3f4d2a",
+        "da6fb0246ea9c9c6b53d79127c4ec6dabdf9e2c4",
+        "8eff8dbb931a73d725b45f0f7e90b0f92438a5fe",
+        "ec9a7c3dc580bcb4244f21bf011a63b00ddeed5f",
+        "e05d656b3c82359c2dadbc25ec3af9e60327ae7f"
+      ],
+      "preparedCommits": [
+        "fac1c7e7e800307181e0d746b56be9a68f2e2d33",
+        "54c844db75505d6f59e9e40d4e029e69c7e0e809",
+        "2127b7e9011b8e8b93caedb8fa37d4cb883abfb3"
+      ],
+      "publications": [
+        {
+          "pr": 73,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/73",
+          "squash": "a5a9a8f2d3db418a5d7bb054f0aa84d9c62b8e8f"
+        },
+        {
+          "pr": 74,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/74",
+          "squash": "d82e7f5dbd3a5f142fd4e66efa0865be82b7c924"
+        },
+        {
+          "pr": 88,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/88",
+          "squash": "55b903dc0d27bb17dcdd8ecf9ed783695e9b8a65"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-lines-retained; inherited adaptation preserved",
+      "endpoint": "2127b7e9011b8e8b93caedb8fa37d4cb883abfb3",
+      "endpointBlob": "fa57f1e45764fb85a874d255ac8febe9bac7061d",
+      "acceptedBlob": "fa57f1e45764fb85a874d255ac8febe9bac7061d"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/Components/RomajiTextField.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Reviews/Components/RomajiTextField.swift",
+      "disposition": "exact",
+      "sourceBlob": "79d6baa404d1210546f3d21c40cccb315e228d40",
+      "originalCommits": [
+        "aae2dd3228603352b9e9a8efaece4823b0055757"
+      ],
+      "preparedCommits": [
+        "d1aac299fbc448cdadffccc9d5dc77a73af750d3"
+      ],
+      "publications": [
+        {
+          "pr": 96,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/96",
+          "squash": "211eb99163e8ba63a129a88221937fe4c1ff42f9"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "d1aac299fbc448cdadffccc9d5dc77a73af750d3",
+      "endpointBlob": "79d6baa404d1210546f3d21c40cccb315e228d40",
+      "acceptedBlob": "79d6baa404d1210546f3d21c40cccb315e228d40"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/Views/ReviewKanaChartView.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Reviews/Views/ReviewKanaChartView.swift",
+      "disposition": "exact",
+      "sourceBlob": "1be1b6dea313ba8326a9e33cb625abc020ae278a",
+      "originalCommits": [
+        "13d14ae70486cb54ca1a862cd9b0ed140705dd5b"
+      ],
+      "preparedCommits": [
+        "1d13d30a929cf2ea5a2f484edbedbeda52897433"
+      ],
+      "publications": [
+        {
+          "pr": 90,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/90",
+          "squash": "616b7d3e85981b31c434ee71d0fa14cbbec30824"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "d1aac299fbc448cdadffccc9d5dc77a73af750d3",
+      "endpointBlob": "1be1b6dea313ba8326a9e33cb625abc020ae278a",
+      "acceptedBlob": "1be1b6dea313ba8326a9e33cb625abc020ae278a"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Reviews/Views/ReviewSessionView.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Reviews/Views/ReviewSessionView.swift",
+      "disposition": "exact",
+      "sourceBlob": "10492b360060804c9d481cba29b6c0dd97dc84f2",
+      "originalCommits": [
+        "8ad8d88c9c54aa5f4aa5e3a998a4eced941f8f6f",
+        "2e50e5695bfd39bda49cdfc133c4a0153e34e850",
+        "0124143b012d484eb4f470b23de4239d9fb8f221",
+        "a54f4a3b6efa722aab55c516cf502a62001791e7",
+        "44db9c109106cce4f24456a06278726d7d25cd8c"
+      ],
+      "preparedCommits": [
+        "92974cd926f96d70c8a494909ce7e3233721c505",
+        "bdf3231e14e0e674507833929698a33733ee6209"
+      ],
+      "publications": [
+        {
+          "pr": 87,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/87",
+          "squash": "9ec50e7d98d3fad1dc70b3427bc262d5b90fe8a0"
+        },
+        {
+          "pr": 92,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/92",
+          "squash": "75a3f7be37cddcd59499baf454142a6428f00e2b"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "d1aac299fbc448cdadffccc9d5dc77a73af750d3",
+      "endpointBlob": "10492b360060804c9d481cba29b6c0dd97dc84f2",
+      "acceptedBlob": "10492b360060804c9d481cba29b6c0dd97dc84f2"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Settings/Views/SettingsHubView.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Settings/Views/SettingsHubView.swift",
+      "disposition": "exact",
+      "sourceBlob": "6cf09ae29a4f5d48bd9e36aaf278bbb4ec2730ff",
+      "originalCommits": [
+        "75407a789c1e89d01638fd4373749e406c003c9e",
+        "ba63b24255f3c035d829fd9adbd67a83fc377007"
+      ],
+      "preparedCommits": [
+        "f6fc3cba25fea6b0e5198bffbb497f560d11d3f5",
+        "eafba0e41343b8604d55cf2670e6924c037e7373"
+      ],
+      "publications": [
+        {
+          "pr": 84,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/84",
+          "squash": "f30c4d9c3ed9d7ac4937d0cbcd078df3ad8065b6"
+        },
+        {
+          "pr": 89,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/89",
+          "squash": "f9b3894e66f3308c2ca389743e7a9ee510ea8a77"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "df1a84642c7759241e494c9a49d9be0752c5b31e",
+      "endpointBlob": "6cf09ae29a4f5d48bd9e36aaf278bbb4ec2730ff",
+      "acceptedBlob": "6cf09ae29a4f5d48bd9e36aaf278bbb4ec2730ff"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Statistics/ViewModels/ProgressOverviewViewModel.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Statistics/ViewModels/ProgressOverviewViewModel.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "542f18edb5fa80e0669c003a59b4a9e51a1bb50b",
+      "originalCommits": [
+        "0494364ec05230c06e92deee706687fd2d071695"
+      ],
+      "preparedCommits": [
+        "ea41dd1bea6ddab702584bed0403c230bb067d40"
+      ],
+      "publications": [
+        {
+          "pr": 93,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/93",
+          "squash": "3206338d27068ed54c616f383161ab9903882787"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-lines-retained; inherited adaptation preserved",
+      "endpoint": "df1a84642c7759241e494c9a49d9be0752c5b31e",
+      "endpointBlob": "f168034ecc5b4f3e156b1714628a127a942df4f4",
+      "acceptedBlob": "f168034ecc5b4f3e156b1714628a127a942df4f4"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Statistics/Views/ProgressOverviewView.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Statistics/Views/ProgressOverviewView.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "f447cbac5868381a6ba4c48d683f219b323f80a0",
+      "originalCommits": [
+        "b7bdd1f8be1eb961adc3ce84b2b07996d79ae9d4",
+        "929aa8f3b51abdbf5b36b459c563a9c284773371",
+        "2a0dc8632dbdbecaf2b79a357522f48e69fa4043",
+        "efd8539966fd7ac4445088fb2b9543f6f3fad3a7",
+        "2b80e83055d64733beb9171561fced9862491164",
+        "85cf2b0f7dbdcf2780c65a7c7dfce746dde63eb8",
+        "4de9c224084fca1cd837e2dfda9504ea60dd58b2",
+        "38ee994e9bc2b0097fbfb7b267ff1658f7e93b2f"
+      ],
+      "preparedCommits": [
+        "5a5b786255389ae10780cf4711fac29096596228",
+        "ea41dd1bea6ddab702584bed0403c230bb067d40",
+        "df1a84642c7759241e494c9a49d9be0752c5b31e"
+      ],
+      "publications": [
+        {
+          "pr": 79,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/79",
+          "squash": "50ddf7938078ec5b2feb53124b691c64ad751fd4"
+        },
+        {
+          "pr": 93,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/93",
+          "squash": "3206338d27068ed54c616f383161ab9903882787"
+        },
+        {
+          "pr": 97,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/97",
+          "squash": "09f6b2978b713482595a83c0c6d9e0376ef327dd"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-lines-retained; inherited adaptation preserved",
+      "endpoint": "df1a84642c7759241e494c9a49d9be0752c5b31e",
+      "endpointBlob": "5ea784c64d4e0558731b2237009836b4bcd4303b",
+      "acceptedBlob": "5ea784c64d4e0558731b2237009836b4bcd4303b"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectCatalogView.swift",
+      "publicationPath": "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectCatalogView.swift",
+      "disposition": "exact",
+      "sourceBlob": "4d4681336ef59561a6e28ab2d463a10243e69c07",
+      "originalCommits": [
+        "00b71ce8005f01e278c9498e71fc20784b4d2aa3",
+        "79297ad3e41e31488eee53a61f99fd020ce06e58",
+        "547f7e2ee9acff5aeb7087ad3815b15ee0724dd6"
+      ],
+      "preparedCommits": [
+        "9398a531487d18f2a176222245e615e9cc834492",
+        "53d90311630012b3fecee688809f1b7d94660d18",
+        "64f4f307dab262a27b4ec28fb2d4ab68034dd706"
+      ],
+      "publications": [
+        {
+          "pr": 81,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/81",
+          "squash": "1e7458b44c3a8e2ee0b54beb518a3b0fb5ee73fc"
+        },
+        {
+          "pr": 86,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/86",
+          "squash": "6fd85f955bd96b53be76e4cc859528533eb153a2"
+        },
+        {
+          "pr": 91,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/91",
+          "squash": "6e7e275e756a6c405cb342ca99995eed5ab2366c"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "df1a84642c7759241e494c9a49d9be0752c5b31e",
+      "endpointBlob": "4d4681336ef59561a6e28ab2d463a10243e69c07",
+      "acceptedBlob": "4d4681336ef59561a6e28ab2d463a10243e69c07"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKani/SharedApp/WKMarkupText.swift",
+      "publicationPath": "apps/ios/WaniKani/SharedApp/WKMarkupText.swift",
+      "disposition": "exact",
+      "sourceBlob": "fcd218f3d3cd9eb1b7c60d38b11eea9424526f0d",
+      "originalCommits": [
+        "0139b964aab4a11846692927435f00249c3f4d2a"
+      ],
+      "preparedCommits": [
+        "6653b99080d12af4348ff8acd0a030675a11952e"
+      ],
+      "publications": [
+        {
+          "pr": 72,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/72",
+          "squash": "89ff8b502f2b2497f514a47da2a1d26e611e6734"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "d1aac299fbc448cdadffccc9d5dc77a73af750d3",
+      "endpointBlob": "fcd218f3d3cd9eb1b7c60d38b11eea9424526f0d",
+      "acceptedBlob": "fcd218f3d3cd9eb1b7c60d38b11eea9424526f0d"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Repositories/Implementations/V2RepositoryImplementations.swift",
+      "publicationPath": "apps/ios/WaniKaniCore/Repositories/Implementations/LessonSessionRepository.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "ef92eaf370fcb15b4f29216fb1d5323c9fd46d36",
+      "originalCommits": [
+        "5ee662faf6126b2b941d0b8e0d2ee7bac7d1132c",
+        "8fe6f66f1f8ec21505cb2f06983e92f4190a5cf2"
+      ],
+      "preparedCommits": [
+        "54c844db75505d6f59e9e40d4e029e69c7e0e809"
+      ],
+      "publications": [
+        {
+          "pr": 74,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/74",
+          "squash": "d82e7f5dbd3a5f142fd4e66efa0865be82b7c924"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-lines-retained; inherited adaptation preserved",
+      "endpoint": "2127b7e9011b8e8b93caedb8fa37d4cb883abfb3",
+      "endpointBlob": "8e5a20985731fce8c5b7ce58f8ec36893b4f51fc",
+      "acceptedBlob": "8e5a20985731fce8c5b7ce58f8ec36893b4f51fc"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Repositories/Interfaces/V2Repositories.swift",
+      "publicationPath": "apps/ios/WaniKaniCore/Repositories/Interfaces/LessonSessionRepositoryProtocol.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "d2623e22791f988d51ff4caab1255c8c124cc597",
+      "originalCommits": [
+        "5ee662faf6126b2b941d0b8e0d2ee7bac7d1132c"
+      ],
+      "preparedCommits": [
+        "54c844db75505d6f59e9e40d4e029e69c7e0e809"
+      ],
+      "publications": [
+        {
+          "pr": 74,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/74",
+          "squash": "d82e7f5dbd3a5f142fd4e66efa0865be82b7c924"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-lines-retained; inherited adaptation preserved",
+      "endpoint": "2127b7e9011b8e8b93caedb8fa37d4cb883abfb3",
+      "endpointBlob": "31089f3e80a1efd45e81d17598c6886e8c48604b",
+      "acceptedBlob": "31089f3e80a1efd45e81d17598c6886e8c48604b"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniCore/Security/AuthenticationManager.swift",
+      "publicationPath": "source-unintegrated/intake-2684c1ef/apps/ios/WaniKaniCore/Security/AuthenticationManager.swift",
+      "disposition": "unintegrated",
+      "sourceBlob": "9b78dd511351054e0311c28ef3817cdcd5646f0c",
+      "originalCommits": [
+        "bd1407e15991e43e492c737e94c416b371e4e620"
+      ],
+      "preparedCommits": [
+        "5b355125caa6aa0ba693930a4d8c2c43422ed617"
+      ],
+      "publications": [
+        {
+          "pr": 83,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/83",
+          "squash": "844290ac1570afb0dc799fd10b274cc6a0668818"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "ece000949193e6f89f9d252155464abcf890843b",
+      "endpointBlob": "9b78dd511351054e0311c28ef3817cdcd5646f0c",
+      "acceptedBlob": "9b78dd511351054e0311c28ef3817cdcd5646f0c"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureScriptRootAdoptionTests.swift",
+      "publicationPath": "apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureScriptRootAdoptionTests.swift",
+      "disposition": "exact",
+      "sourceBlob": "9cedc7ec160c011222138e5e8c8d26f63ca23cdf",
+      "originalCommits": [
+        "94629fff29aafb8f68d78015c471085fd76f5093",
+        "76d69da518193bf14ca693c97ec89d8095b12a47",
+        "4b71524a7bc4e6f96bb37d6b6c86592f052d8f82",
+        "5d53bab75ec293375430c749e8fe299ed3e5d792"
+      ],
+      "preparedCommits": [
+        "e18014c8c294988f45eea6129caddf7ed8e1dea5"
+      ],
+      "publications": [
+        {
+          "pr": 100,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/100",
+          "squash": "efd9abb09b252cd29afe2131b0a4591d856fc7e9"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "be52e36d27e1b5ac2e0f960d41b25f72ee7332b8",
+      "endpointBlob": "9cedc7ec160c011222138e5e8c8d26f63ca23cdf",
+      "acceptedBlob": "9cedc7ec160c011222138e5e8c8d26f63ca23cdf"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift",
+      "publicationPath": "apps/ios/WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift",
+      "disposition": "exact",
+      "sourceBlob": "ec367f491f26c37825204a75868fea34fedaeaa3",
+      "originalCommits": [
+        "f05fbfcc5badf254177fb043a56980b2df2330d4",
+        "760736664845e69ce0fbb075e0c0aa3bb51d7a89"
+      ],
+      "preparedCommits": [
+        "be52e36d27e1b5ac2e0f960d41b25f72ee7332b8"
+      ],
+      "publications": [
+        {
+          "pr": 101,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/101",
+          "squash": "d3807f98ad2a8d1b3bfe7ab37561e37d9b3c0666"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "be52e36d27e1b5ac2e0f960d41b25f72ee7332b8",
+      "endpointBlob": "ec367f491f26c37825204a75868fea34fedaeaa3",
+      "acceptedBlob": "ec367f491f26c37825204a75868fea34fedaeaa3"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/RepositoryTests/CommunityRepositoryTests.swift",
+      "publicationPath": "apps/ios/WaniKaniTests/RepositoryTests/CommunityRepositoryTests.swift",
+      "disposition": "exact",
+      "sourceBlob": "64a99867ce1aa257fa763bf028ce59ca34fc08c1",
+      "originalCommits": [
+        "c2c41c766295f9903fc517a418d617ccbcefb202",
+        "6a751a469e099ad3f6d282252be084f77e604a99",
+        "9840f9706446f7f23b5b6ed5ae9c6feeb2fbc77d",
+        "cf2c294733fedd4a8848ddd813599b0dffa31b59",
+        "492b0941c74e10cf263b4fa21789101686da937d",
+        "90eca6cc623ae601461cea09c9cd7ce28f10578b"
+      ],
+      "preparedCommits": [
+        "54eb1f38e4372846965560c55c7ff7578e5f74c3",
+        "af581236eed365ab45c27c75a529692ee1fffd2e"
+      ],
+      "publications": [
+        {
+          "pr": 77,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/77",
+          "squash": "8899b7bc983800663fabad5c110c54cd916ac9cb"
+        },
+        {
+          "pr": 82,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/82",
+          "squash": "71691096087be43f4e01c5b14645f9cabf0abd21"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "d8e325d744dc89b07d770f225fa067040c802f71",
+      "endpointBlob": "64a99867ce1aa257fa763bf028ce59ca34fc08c1",
+      "acceptedBlob": "64a99867ce1aa257fa763bf028ce59ca34fc08c1"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/RepositoryTests/LessonSessionRepositoryTests.swift",
+      "publicationPath": "apps/ios/WaniKaniTests/RepositoryTests/LessonSessionRepositoryTests.swift",
+      "disposition": "exact",
+      "sourceBlob": "ff4521309e1b5b33709266a7525c583857789e9a",
+      "originalCommits": [
+        "1ae6aaa76d2bfad6d9d3f75093f531b92e0d4aa8"
+      ],
+      "preparedCommits": [
+        "54c844db75505d6f59e9e40d4e029e69c7e0e809"
+      ],
+      "publications": [
+        {
+          "pr": 74,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/74",
+          "squash": "d82e7f5dbd3a5f142fd4e66efa0865be82b7c924"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "2127b7e9011b8e8b93caedb8fa37d4cb883abfb3",
+      "endpointBlob": "ff4521309e1b5b33709266a7525c583857789e9a",
+      "acceptedBlob": "ff4521309e1b5b33709266a7525c583857789e9a"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/SecurityTests/AuthenticationManagerTests.swift",
+      "publicationPath": "source-unintegrated/intake-2684c1ef/apps/ios/WaniKaniTests/SecurityTests/AuthenticationManagerTests.swift",
+      "disposition": "unintegrated",
+      "sourceBlob": "42d3ce1efe9c7a7fb1e020886ea7be62f9222cdc",
+      "originalCommits": [
+        "bd1407e15991e43e492c737e94c416b371e4e620"
+      ],
+      "preparedCommits": [
+        "5b355125caa6aa0ba693930a4d8c2c43422ed617"
+      ],
+      "publications": [
+        {
+          "pr": 83,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/83",
+          "squash": "844290ac1570afb0dc799fd10b274cc6a0668818"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "ece000949193e6f89f9d252155464abcf890843b",
+      "endpointBlob": "42d3ce1efe9c7a7fb1e020886ea7be62f9222cdc",
+      "acceptedBlob": "42d3ce1efe9c7a7fb1e020886ea7be62f9222cdc"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift",
+      "publicationPath": "apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift",
+      "disposition": "exact",
+      "sourceBlob": "62b4fdf73841430d63a95905cfb673a19acd8651",
+      "originalCommits": [
+        "8fdd92290a7690fcb8316e1053272fe94524077d",
+        "4de53180976f55535a401ffd637759ca394968f7",
+        "53f796eb359a0155190daab54a4478c971c7561e",
+        "10884bfd38432d3bf6f6099f0dc4e9b50bb8f756",
+        "75407a789c1e89d01638fd4373749e406c003c9e",
+        "d435242a2b1a44a7aaca7bd3cc1adf8b863f2704",
+        "e78263536a287c51575bf34066b29218e06a07ff"
+      ],
+      "preparedCommits": [
+        "2c913f483326f6c3c39c23308e31f121d84a9ca4",
+        "3901e88ca3a062edf444f1fa20fa13b848bbbada",
+        "ed1aea9b5ea36f9d47376119038ed89d2b091e63",
+        "6c500688c5292a4941accf13b1173d87fa853a92"
+      ],
+      "publications": [
+        {
+          "pr": 70,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/70",
+          "squash": "3f6abf54fbe794c7cfb8c79f3572dd2bbd7cd864"
+        },
+        {
+          "pr": 75,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/75",
+          "squash": "fd8502b8b5188d09745d8cb90ad157bd7f97e6c2"
+        },
+        {
+          "pr": 85,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/85",
+          "squash": "ce8c5f87d46933d2dcd7e627baea823bb5fb442a"
+        },
+        {
+          "pr": 94,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/94",
+          "squash": "d3ff64c436f8d466ed88458ab60515664518bc3a"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "ece000949193e6f89f9d252155464abcf890843b",
+      "endpointBlob": "62b4fdf73841430d63a95905cfb673a19acd8651",
+      "acceptedBlob": "62b4fdf73841430d63a95905cfb673a19acd8651"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/LessonSessionViewModelTests.swift",
+      "publicationPath": "apps/ios/WaniKaniTests/ViewModelTests/LessonSessionViewModelTests.swift",
+      "disposition": "patch-mapped",
+      "sourceBlob": "bb0354a6355dcfca7f58fe0650d73667a83f6c35",
+      "originalCommits": [
+        "6c6e918518e8318d703051012ac08febee4f3b22",
+        "a6f2769b20aaa49cd46a557465a8f3a23c07b3d2",
+        "f143063e6658d3fca97a2465709bfc906c93a58d",
+        "58fc285c876a2b290b4a883ba67dc7515ab7ca38",
+        "3ade18b94c6e5611805703f239787fca802d86cb",
+        "1ae6aaa76d2bfad6d9d3f75093f531b92e0d4aa8",
+        "8fe6f66f1f8ec21505cb2f06983e92f4190a5cf2",
+        "2299f28d1e944a01775d3f19116eb19f6f1c6a2b",
+        "3491a5fe83ea26964c9955041a559cea362b16c7",
+        "6cbcd817adb94676e02f8ff08e808c3e824ec0ad",
+        "c2c9f32c12c553b5e60f42a1548fadd3aaeb3911",
+        "334cfd21ebdccdd18531e3b959b3dce6a78e91be"
+      ],
+      "preparedCommits": [
+        "4f4c0f9634ac5494e3702f7a5b2635fdb002727c",
+        "fac1c7e7e800307181e0d746b56be9a68f2e2d33",
+        "54c844db75505d6f59e9e40d4e029e69c7e0e809",
+        "2127b7e9011b8e8b93caedb8fa37d4cb883abfb3"
+      ],
+      "publications": [
+        {
+          "pr": 68,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/68",
+          "squash": "a6739eade5fe66dc9a812d9405de84d37efd650d"
+        },
+        {
+          "pr": 73,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/73",
+          "squash": "a5a9a8f2d3db418a5d7bb054f0aa84d9c62b8e8f"
+        },
+        {
+          "pr": 74,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/74",
+          "squash": "d82e7f5dbd3a5f142fd4e66efa0865be82b7c924"
+        },
+        {
+          "pr": 88,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/88",
+          "squash": "55b903dc0d27bb17dcdd8ecf9ed783695e9b8a65"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "all-original-delta-lines-retained; inherited adaptation preserved",
+      "endpoint": "2127b7e9011b8e8b93caedb8fa37d4cb883abfb3",
+      "endpointBlob": "3fc8a40864cfa6849a2332f7c897c40ba6899595",
+      "acceptedBlob": "3fc8a40864cfa6849a2332f7c897c40ba6899595"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift",
+      "publicationPath": "apps/ios/WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift",
+      "disposition": "exact",
+      "sourceBlob": "3800b2461c5c87c77ac89901311e09add63e4aa7",
+      "originalCommits": [
+        "0494364ec05230c06e92deee706687fd2d071695",
+        "864dcf593bcd928e0984d586cf3cac46ec6b4143"
+      ],
+      "preparedCommits": [
+        "ea41dd1bea6ddab702584bed0403c230bb067d40"
+      ],
+      "publications": [
+        {
+          "pr": 93,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/93",
+          "squash": "3206338d27068ed54c616f383161ab9903882787"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "df1a84642c7759241e494c9a49d9be0752c5b31e",
+      "endpointBlob": "3800b2461c5c87c77ac89901311e09add63e4aa7",
+      "acceptedBlob": "3800b2461c5c87c77ac89901311e09add63e4aa7"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionAccessibilityFocusPolicyTests.swift",
+      "publicationPath": "apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionAccessibilityFocusPolicyTests.swift",
+      "disposition": "exact",
+      "sourceBlob": "25377e4c18dfc9d7dc4f1ea40af20fb644c2afc7",
+      "originalCommits": [
+        "8ad8d88c9c54aa5f4aa5e3a998a4eced941f8f6f"
+      ],
+      "preparedCommits": [
+        "92974cd926f96d70c8a494909ce7e3233721c505"
+      ],
+      "publications": [
+        {
+          "pr": 87,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/87",
+          "squash": "9ec50e7d98d3fad1dc70b3427bc262d5b90fe8a0"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "d1aac299fbc448cdadffccc9d5dc77a73af750d3",
+      "endpointBlob": "25377e4c18dfc9d7dc4f1ea40af20fb644c2afc7",
+      "acceptedBlob": "25377e4c18dfc9d7dc4f1ea40af20fb644c2afc7"
+    },
+    {
+      "sourcePath": "apps/ios/WaniKaniUITests/WaniKaniUITests.swift",
+      "publicationPath": "apps/ios/WaniKaniUITests/WaniKaniUITests.swift",
+      "disposition": "exact",
+      "sourceBlob": "e3439911e44cb9a3a3337cbcad50d002d02b0200",
+      "originalCommits": [
+        "efe28a4eb0205e5029a5bcc0123c24b53026d11f",
+        "9ed044068d056cd16df2b44c81b1a594ad527aa6",
+        "1de6a0500531f633208c17e8a0d877728a622b5b",
+        "d089e20b2cdf0320c262cece6b025697671c4d78",
+        "da41242c745e351fba66d87b219e2d316c6ad600",
+        "a331e73259670e56ee404f94ee1faab4be1d2a81",
+        "e0251103abacefc6526c2425026b424b4eaa9003",
+        "a107be6a9a55857dc729708c9dda581be2c45f01",
+        "9fd303f52e402b9bc10de7ac3049a7a32921cc06",
+        "c295a665c0a3d951ae36eb8c61945b86c81833c5",
+        "dd6e1bf58e3326a02cca315802f3e0f06a9140ed",
+        "7b00496ee33e2211c7615702f0d853101d01d342",
+        "af02e1857ca3c4481ad0b77d62c3b50e7bcc08f1",
+        "a4d9afd90905ccf8b8935aabc9937746d9915d75",
+        "042bdc193300025ad8d90940ba387215fe9bbc2c",
+        "604715eeccb4e29101ddad77a1a7d09399941b16",
+        "02527e9a763c45345c64feb0cc3cae4d4a7662ee",
+        "3ade18b94c6e5611805703f239787fca802d86cb",
+        "d41b8c6ab1a5cd90ce43798f1e59780c14bf2eec",
+        "67a4b5703c5405a23e5f9b7458c4e092c6f7bb9a",
+        "10884bfd38432d3bf6f6099f0dc4e9b50bb8f756",
+        "4b78b8521a92dd0e203cc5f7f5dbaf4e0eebb932",
+        "96560bfcc35696a722404252e5ae0f1cdc9a0b59",
+        "efd8539966fd7ac4445088fb2b9543f6f3fad3a7",
+        "a84658e5fd7db394d1b549a57a78555474fbe9f8"
+      ],
+      "preparedCommits": [
+        "6ef7a34a260651fc8a6a04396dca3b9a4b83907c"
+      ],
+      "publications": [
+        {
+          "pr": 102,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/102",
+          "squash": "6f1cada19bb11a846e5c57ca5c1f8a5099064e9f"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "be52e36d27e1b5ac2e0f960d41b25f72ee7332b8",
+      "endpointBlob": "e3439911e44cb9a3a3337cbcad50d002d02b0200",
+      "acceptedBlob": "e3439911e44cb9a3a3337cbcad50d002d02b0200"
+    },
+    {
+      "sourcePath": "apps/ios/project.yml",
+      "publicationPath": "source-unintegrated/intake-2684c1ef/apps/ios/project.yml",
+      "disposition": "unintegrated",
+      "sourceBlob": "42949d44c3b823a992b29772ee19b10e81f62d9d",
+      "originalCommits": [
+        "22a1e364690e1d95ddcc9a0ee4d55d08ec9f9332"
+      ],
+      "preparedCommits": [
+        "2adbc9068ca598755d712e3eb520a80130bf5294"
+      ],
+      "publications": [
+        {
+          "pr": 83,
+          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/83",
+          "squash": "844290ac1570afb0dc799fd10b274cc6a0668818"
+        }
+      ],
+      "result": "matches-released-endpoint",
+      "sourceMappingResult": "exact-frozen-source",
+      "endpoint": "2adbc9068ca598755d712e3eb520a80130bf5294",
+      "endpointBlob": "42949d44c3b823a992b29772ee19b10e81f62d9d",
+      "acceptedBlob": "42949d44c3b823a992b29772ee19b10e81f62d9d"
+    }
+  ],
+  "currentRequirementProjection": {
+    "paths": [
+      {
+        "path": "docs/provenance/requirements/current-2684c1ef.json",
+        "expectedBlob": "f14353ddfdf676a100cf598a3b0662db2cd601d6",
+        "acceptedBlob": "f14353ddfdf676a100cf598a3b0662db2cd601d6",
+        "match": true
+      },
+      {
+        "path": "docs/provenance/requirements/current-2684c1ef.md",
+        "expectedBlob": "5dc3a878b8b5f33540ba2a38ce00d1375b6fd5ba",
+        "acceptedBlob": "5dc3a878b8b5f33540ba2a38ce00d1375b6fd5ba",
+        "match": true
+      }
+    ],
+    "rowsMatchCanonical": true,
+    "inventoryHashMatches": true,
+    "requirementCount": 357,
+    "counts": {
+      "blocked-verification": 5,
+      "missing": 4,
+      "partial": 346,
+      "verified": 2
+    },
+    "publication": {
+      "pr": 104,
+      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/104",
+      "squash": "00337a1a3be58c7eeeb2d78fb9da45c9d2c53ef9"
+    }
+  },
+  "historicalSnapshot": {
+    "path": "docs/provenance/requirements/snapshot.json",
+    "baseBlob": "8d25122432a7184b2d366737e6847c7ba0ada7bc",
+    "acceptedBlob": "8d25122432a7184b2d366737e6847c7ba0ada7bc",
+    "unchanged": true,
+    "requirementCount": 352
+  },
+  "evidenceDisposition": {
+    "committedChangedPaths": 1674,
+    "committedVersions": 3516,
+    "uncommittedFiles": 9,
+    "uncommittedObservedAt": "2026-09-13T22:26:18.260800+00:00",
+    "disposition": "Raw committed and uncommitted evidence retained locally; sanitized current projection published."
+  },
+  "generatedProject": {
+    "sourcePath": "WaniKani.xcodeproj/project.pbxproj",
+    "sourceBlob": "211d84df884b2243f715980f9b1af7c1497e663b",
+    "disposition": "Generated duplicate retained in local original Git intake with complete 215-commit provenance; not pushed."
+  },
+  "gapCount": 0,
+  "limits": [
+    "Source/diff reconciliation only. No builds, tests, Simulator runs or member audits.",
+    "Original authentication files and hostless configuration remain unintegrated.",
+    "Raw evidence remains local and was not copied or audited again.",
+    "Recorded failures and pending runtime/accessibility verification remain unresolved."
+  ]
+}
