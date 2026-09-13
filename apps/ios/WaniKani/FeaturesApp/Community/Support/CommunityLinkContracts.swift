@@ -24,6 +24,266 @@ struct CommunityTopicNavigationDestination: Hashable, Sendable {
     }
 }
 
+/// One path type keeps topic and profile pushes compatible with a bound stack.
+enum CommunityNavigationDestination: Hashable, Sendable {
+    case topic(CommunityTopicNavigationDestination)
+    case user(CommunityUserSearchResult)
+}
+
+enum CommunityNavigationPersistenceIssue: Equatable {
+    case invalidScope
+    case invalidSnapshot
+    case unsupportedVersion
+    case scopeMismatch
+    case invalidCurrentPath
+    case saveFailed
+    case resetFailed
+
+    var message: String {
+        switch self {
+        case .invalidScope: "Community navigation cannot be saved without an account scope."
+        case .invalidSnapshot: "Saved Community navigation is unreadable. It has not been changed."
+        case .unsupportedVersion: "Saved Community navigation uses a newer format. It has not been changed."
+        case .scopeMismatch: "Saved Community navigation belongs to another account or fixture run. It was not opened."
+        case .invalidCurrentPath: "This Community path cannot be saved. Return to an earlier topic and try again."
+        case .saveFailed: "Community navigation was not saved. Your current topic is still open."
+        case .resetFailed: "Saved Community navigation could not be cleared. Try again."
+        }
+    }
+
+    var offersReset: Bool {
+        switch self {
+        case .invalidSnapshot, .unsupportedVersion, .resetFailed: true
+        default: false
+        }
+    }
+}
+
+@MainActor
+protocol CommunityNavigationStateStoreProtocol: AnyObject {
+    var isDurable: Bool { get }
+    func loadData() -> Data?
+    /// A false result must leave the previous committed value intact.
+    func saveData(_ data: Data) -> Bool
+    func removeData() -> Bool
+}
+
+@MainActor
+final class InMemoryCommunityNavigationStateStore: CommunityNavigationStateStoreProtocol {
+    let isDurable = false
+    var shouldFailSave = false
+    private var data: Data?
+
+    init(data: Data? = nil) { self.data = data }
+    func loadData() -> Data? { data }
+    func saveData(_ data: Data) -> Bool {
+        guard !shouldFailSave else { return false }
+        self.data = data
+        return true
+    }
+    func removeData() -> Bool {
+        guard !shouldFailSave else { return false }
+        data = nil
+        return true
+    }
+}
+
+/// Acknowledges the filesystem write/atomic replacement, not an fsync or
+/// power-loss guarantee. Root supplies an exact scoped URL and creates its parent
+/// directory; this adapter never searches for storage or falls back elsewhere.
+@MainActor
+final class AtomicFileCommunityNavigationStateStore: CommunityNavigationStateStoreProtocol {
+    let isDurable = true
+    private let fileURL: URL
+    private let manager = FileManager()
+
+    init(fileURL: URL) { self.fileURL = fileURL }
+
+    func loadData() -> Data? {
+        do {
+            switch try targetState() {
+            case .missing: return nil
+            case .regular: return try Data(contentsOf: fileURL)
+            case .unsupported: return Data()
+            }
+        } catch {
+            // An unreadable record must not be treated as an absent record and
+            // silently replaced by a new path.
+            return Data()
+        }
+    }
+
+    func saveData(_ data: Data) -> Bool {
+        do {
+            guard try targetState() != .unsupported else { return false }
+            try data.write(to: fileURL, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    func removeData() -> Bool {
+        do {
+            switch try targetState() {
+            case .missing: return true
+            case .unsupported: return false
+            case .regular:
+                try manager.removeItem(at: fileURL)
+                return true
+            }
+        } catch { return false }
+    }
+
+    private enum TargetState: Equatable { case missing, regular, unsupported }
+
+    private func targetState() throws -> TargetState {
+        guard fileURL.isFileURL, !fileURL.hasDirectoryPath else { return .unsupported }
+        do {
+            let attributes = try manager.attributesOfItem(atPath: fileURL.path)
+            return attributes[.type] as? FileAttributeType == .typeRegular ? .regular : .unsupported
+        } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+            if let parent = try? manager.attributesOfItem(atPath: fileURL.deletingLastPathComponent().path),
+               parent[.type] as? FileAttributeType != .typeDirectory {
+                return .unsupported
+            }
+            return .missing
+        }
+    }
+}
+
+/// Persists only topic ancestry. Profile destinations remain in the live path,
+/// but neither profile data nor any external presentation is part of the record.
+@MainActor
+final class CommunityNavigationPersistence {
+    private struct Frame: Codable, Equatable {
+        let topicID: Int
+        let title: String
+        let postNumber: Int?
+        var filter: CommunityTopicPostFilter
+
+        init(destination: CommunityTopicNavigationDestination) {
+            topicID = destination.topic.id
+            title = String(destination.topic.title.prefix(512))
+            postNumber = destination.requestedPostNumber
+            filter = .all
+        }
+
+        var isValid: Bool {
+            topicID > 0 && !title.isEmpty && title.count <= 512
+                && (postNumber.map { (1...1_000_000).contains($0) } ?? true)
+        }
+
+        var destination: CommunityTopicNavigationDestination {
+            CommunityTopicNavigationDestination(
+                topic: CommunityTopic(id: topicID, title: title, postsCount: 0),
+                postNumber: postNumber
+            )
+        }
+    }
+
+    private struct Header: Decodable { let version: Int; let scope: String }
+    private struct Snapshot: Codable { let version: Int; let scope: String; let frames: [Frame] }
+    private(set) var path: [CommunityNavigationDestination] = []
+    private(set) var issue: CommunityNavigationPersistenceIssue?
+    var isDurable: Bool { store?.isDurable == true && scope != nil && issue != .invalidScope }
+    private let store: (any CommunityNavigationStateStoreProtocol)?
+    private let scope: String?
+    private var frames: [Frame] = []
+    private var preservesStoredRecord = false
+
+    init(store: (any CommunityNavigationStateStoreProtocol)?, scope: String?) {
+        self.store = store
+        self.scope = scope
+        guard store != nil else { return }
+        guard let scope, !scope.isEmpty, scope.count <= 256,
+              scope == scope.trimmingCharacters(in: .whitespacesAndNewlines) else {
+            issue = .invalidScope
+            preservesStoredRecord = true
+            return
+        }
+        guard let data = store?.loadData() else { return }
+        preservesStoredRecord = true
+        guard data.count <= 131_072,
+              let header = try? JSONDecoder().decode(Header.self, from: data) else {
+            issue = .invalidSnapshot
+            return
+        }
+        guard header.scope == scope else { issue = .scopeMismatch; return }
+        guard header.version <= 1 else { issue = .unsupportedVersion; return }
+        guard header.version == 1,
+              let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data),
+              snapshot.frames.count <= 32, snapshot.frames.allSatisfy(\.isValid) else {
+            issue = .invalidSnapshot
+            return
+        }
+        frames = snapshot.frames
+        path = frames.map { .topic($0.destination) }
+        preservesStoredRecord = false
+    }
+
+    func updatePath(_ newPath: [CommunityNavigationDestination]) {
+        guard newPath != path else { return }
+        let oldFrames = frames
+        var keepsPrefix = true
+        var updatedFrames: [Frame] = []
+        for entry in newPath {
+            guard case .topic(let destination) = entry else { break }
+            let index = updatedFrames.count
+            if keepsPrefix, oldFrames.indices.contains(index),
+               oldFrames[index].destination == destination {
+                updatedFrames.append(oldFrames[index])
+            } else {
+                keepsPrefix = false
+                updatedFrames.append(Frame(destination: destination))
+            }
+        }
+        let didChangeSnapshot = frames != updatedFrames
+        path = newPath
+        frames = updatedFrames
+        if didChangeSnapshot || issue == .saveFailed { persist() }
+    }
+
+    func filter(for destination: CommunityTopicNavigationDestination) -> CommunityTopicPostFilter {
+        frames.last(where: { $0.destination == destination })?.filter ?? .all
+    }
+
+    func setFilter(_ filter: CommunityTopicPostFilter, for destination: CommunityTopicNavigationDestination) {
+        guard let index = frames.lastIndex(where: { $0.destination == destination }),
+              frames[index].filter != filter else { return }
+        frames[index].filter = filter
+        persist()
+    }
+
+    func retrySave() { persist() }
+
+    func resetSavedNavigation() -> Bool {
+        guard issue != .invalidScope, issue != .scopeMismatch, let store else { return false }
+        guard store.removeData() else { issue = .resetFailed; return false }
+        path = []
+        frames = []
+        issue = nil
+        preservesStoredRecord = false
+        return true
+    }
+
+    private func persist() {
+        guard !preservesStoredRecord, let store, let scope else { return }
+        guard frames.count <= 32, frames.allSatisfy(\.isValid) else {
+            issue = .invalidCurrentPath
+            return
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(Snapshot(version: 1, scope: scope, frames: frames)),
+              data.count <= 131_072 else {
+            issue = .invalidCurrentPath
+            return
+        }
+        issue = store.saveData(data) ? nil : .saveFailed
+    }
+}
+
 enum CommunityTopicNavigationAnchor {
     static let relatedTopics = "community-related-topics"
 

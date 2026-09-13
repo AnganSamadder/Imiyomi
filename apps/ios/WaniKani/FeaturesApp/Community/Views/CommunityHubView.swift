@@ -1826,6 +1826,19 @@ final class CommunityHubViewModel: ObservableObject {
 
     private let repository: CommunityRepositoryProtocol
     let linkActions: CommunityLinkActionAdapter
+    private let navigationPersistence: CommunityNavigationPersistence
+    @Published var navigationPath: [CommunityNavigationDestination] = [] {
+        didSet {
+            if oldValue != navigationPath {
+                // Revoke the old destination before SwiftUI schedules the next
+                // task; a late response must not publish between push and load.
+                _ = beginTopicRequest()
+            }
+            navigationPersistence.updatePath(navigationPath)
+            navigationPersistenceIssue = navigationPersistence.issue
+        }
+    }
+    @Published private(set) var navigationPersistenceIssue: CommunityNavigationPersistenceIssue?
     private let clock: CommunityClockProtocol
     private let loadsNativePreview: Bool
     private let snapshotStore: CommunitySnapshotStoreProtocol?
@@ -3140,11 +3153,14 @@ final class CommunityHubViewModel: ObservableObject {
         editingTransactionStore: CommunityEditingTransactionStoreProtocol? = nil,
         editingReconciler: CommunityEditingReconcilerProtocol? = nil,
         editingMutationIDProvider: @escaping @MainActor () -> String = { UUID().uuidString },
-        linkActions: CommunityLinkActionAdapter? = nil
+        linkActions: CommunityLinkActionAdapter? = nil,
+        navigationStore: (any CommunityNavigationStateStoreProtocol)? = nil,
+        navigationScope: String? = nil
     ) {
         let resolvedClock = clock ?? SystemCommunityClock()
         self.repository = repository
         self.linkActions = linkActions ?? .resolvedForCurrentProcess()
+        navigationPersistence = CommunityNavigationPersistence(store: navigationStore, scope: navigationScope)
         self.clock = resolvedClock
         self.loadsNativePreview = loadsNativePreview
         self.snapshotStore = snapshotStore
@@ -3185,6 +3201,41 @@ final class CommunityHubViewModel: ObservableObject {
         state = loadsNativePreview ? .idle : .handoffOnly
         categoryState = loadsNativePreview ? .idle : .handoffOnly
         stableCategoryState = loadsNativePreview ? .idle : .handoffOnly
+        navigationPath = navigationPersistence.path
+        navigationPersistenceIssue = navigationPersistence.issue
+    }
+
+    var hasDurableNavigationStore: Bool { navigationPersistence.isDurable }
+
+    func navigationFilter(for destination: CommunityTopicNavigationDestination) -> CommunityTopicPostFilter {
+        navigationPersistence.filter(for: destination)
+    }
+
+    func setNavigationFilter(_ filter: CommunityTopicPostFilter, for destination: CommunityTopicNavigationDestination) {
+        guard navigationPath.last == .topic(destination) else { return }
+        if navigationFilter(for: destination) != filter { _ = beginTopicRequest() }
+        objectWillChange.send()
+        navigationPersistence.setFilter(filter, for: destination)
+        navigationPersistenceIssue = navigationPersistence.issue
+    }
+
+    func loadNavigationDestination(_ destination: CommunityTopicNavigationDestination) async {
+        // Restoring several frames can instantiate ancestor views too. Only the
+        // visible topic may replace the shared topic detail projection.
+        guard navigationPath.last == .topic(destination) else { return }
+        await loadTopic(id: destination.topic.id, filter: navigationFilter(for: destination))
+    }
+
+    func retryNavigationSave() {
+        navigationPersistence.retrySave()
+        navigationPersistenceIssue = navigationPersistence.issue
+    }
+
+    func resetSavedNavigation() {
+        if navigationPersistence.resetSavedNavigation() {
+            navigationPath = []
+        }
+        navigationPersistenceIssue = navigationPersistence.issue
     }
 
     func load() async {
@@ -6004,6 +6055,7 @@ struct CommunityHubView: View {
             showsHeader: false,
             scrollTarget: $hubScrollTarget
         ) {
+            CommunityNavigationPersistenceNotice(viewModel: viewModel)
             Text("Official WaniKani discussions")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
@@ -6018,11 +6070,13 @@ struct CommunityHubView: View {
         }
         .navigationTitle("Community")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: CommunityTopicNavigationDestination.self) { destination in
-            CommunityTopicDetailView(destination: destination, viewModel: viewModel)
-        }
-        .navigationDestination(for: CommunityUserSearchResult.self) { user in
-            CommunityUserSearchResultView(user: user)
+        .navigationDestination(for: CommunityNavigationDestination.self) { destination in
+            switch destination {
+            case .topic(let topic):
+                CommunityTopicDetailView(destination: topic, viewModel: viewModel)
+            case .user(let user):
+                CommunityUserSearchResultView(user: user)
+            }
         }
         .refreshable { await viewModel.retry() }
         .onChange(of: viewModel.selectedSection) {
@@ -6047,6 +6101,7 @@ struct CommunityHubView: View {
 
     private func apply(_ request: CommunityNativeNavigationRequest) async {
         defer { onNavigationRequestHandled(request.id) }
+        viewModel.navigationPath = []
         switch request.destination {
         case .forums:
             await viewModel.load()
@@ -6738,7 +6793,7 @@ struct CommunityHubView: View {
                         Divider()
                             .accessibilityHidden(true)
                         NavigationLink(
-                            value: CommunityTopicNavigationDestination(topic: topic)
+                            value: CommunityNavigationDestination.topic(CommunityTopicNavigationDestination(topic: topic))
                         ) {
                             CommunityCategoryCatalogTopicRow(topic: topic)
                         }
@@ -6874,10 +6929,10 @@ struct CommunityHubView: View {
                 ForEach(viewModel.topicPostSearchResults, id: \.id) { result in
                     AppCard {
                         NavigationLink(
-                            value: CommunityTopicNavigationDestination(
+                            value: CommunityNavigationDestination.topic(CommunityTopicNavigationDestination(
                                 topic: result.topic,
                                 postNumber: result.postNumber
-                            )
+                            ))
                         ) {
                             CommunityTopicPostSearchRow(
                                 result: result,
@@ -6909,7 +6964,7 @@ struct CommunityHubView: View {
                     spacing: 12
                 ) {
                     ForEach(viewModel.userSearchResults, id: \.id) { result in
-                        NavigationLink(value: result) {
+                        NavigationLink(value: CommunityNavigationDestination.user(result)) {
                             CommunityUserSearchCard(user: result)
                         }
                         .buttonStyle(.plain)
@@ -7016,7 +7071,7 @@ struct CommunityHubView: View {
                     ForEach(viewModel.visibleTopics, id: \.id) { topic in
                         VStack(alignment: .leading, spacing: 0) {
                             NavigationLink(
-                                value: CommunityTopicNavigationDestination(topic: topic)
+                                value: CommunityNavigationDestination.topic(CommunityTopicNavigationDestination(topic: topic))
                             ) {
                                 CommunityTopicRow(
                                     topic: topic,
@@ -8194,7 +8249,7 @@ private struct CommunityRelatedTopicsSection: View {
             ForEach(presentations, id: \.topic.id) { presentation in
                 AppCard {
                     NavigationLink(
-                        value: CommunityTopicNavigationDestination(topic: presentation.topic)
+                        value: CommunityNavigationDestination.topic(CommunityTopicNavigationDestination(topic: presentation.topic))
                     ) {
                         CommunityRelatedTopicRow(presentation: presentation)
                     }
@@ -8269,20 +8324,55 @@ private struct SystemCommunityClipboardWriter: CommunityClipboardWriting {
     }
 }
 
+private struct CommunityNavigationPersistenceNotice: View {
+    @ObservedObject var viewModel: CommunityHubViewModel
+    @State private var confirmsReset = false
+
+    var body: some View {
+        if let issue = viewModel.navigationPersistenceIssue {
+            AppCard {
+                Label("Navigation Not Saved", systemImage: "exclamationmark.triangle")
+                    .font(.headline)
+                Text(issue.message)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                if issue.offersReset {
+                    Button("Reset Saved Navigation", role: .destructive) { confirmsReset = true }
+                        .buttonStyle(.bordered)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("community-navigation-reset")
+                } else if issue == .saveFailed {
+                    Button("Retry Saving Navigation") { viewModel.retryNavigationSave() }
+                        .buttonStyle(.bordered)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("community-navigation-save-retry")
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("community-navigation-save-status")
+            .confirmationDialog("Reset saved Community navigation?", isPresented: $confirmsReset) {
+                Button("Reset Saved Navigation", role: .destructive) { viewModel.resetSavedNavigation() }
+                Button("Cancel", role: .cancel) { }
+            } message: {
+                Text("This clears only the saved topic path and filters. It does not change posts, drafts, or account settings.")
+            }
+        }
+    }
+}
+
 private struct CommunityTopicDetailView: View {
     let destination: CommunityTopicNavigationDestination
     @ObservedObject var viewModel: CommunityHubViewModel
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var linkSession = CommunityLinkPresentationSession()
     @State private var scrollTarget: String?
     @State private var postNavigationOutcome: CommunityHubViewModel.PostNavigationOutcome?
-    @State private var selectedPostFilter = CommunityTopicPostFilter.all
     @State private var hasAppeared = false
 
     private var topic: CommunityTopic { destination.topic }
     private var linkFeedback: CommunityLinkFeedback? { linkSession.feedback }
+    private var selectedPostFilter: CommunityTopicPostFilter { viewModel.navigationFilter(for: destination) }
 
     var body: some View {
         AppScreen(
@@ -8290,6 +8380,7 @@ private struct CommunityTopicDetailView: View {
             subtitle: "Community topic",
             scrollTarget: $scrollTarget
         ) {
+            CommunityNavigationPersistenceNotice(viewModel: viewModel)
             topicStateContent
         }
         .navigationTitle("Topic")
@@ -8311,7 +8402,6 @@ private struct CommunityTopicDetailView: View {
             linkSession.invalidate()
             postNavigationOutcome = nil
             scrollTarget = nil
-            selectedPostFilter = .all
         }
         .onChange(of: dynamicTypeSize) {
             scrollTarget = AppScreenScrollAnchor.header
@@ -8488,15 +8578,15 @@ private struct CommunityTopicDetailView: View {
                         postID: post.id,
                         allowsFixtureMedia: viewModel.allowsFixtureRichContentMedia,
                         onShowCommunityHome: {
+                            viewModel.navigationPath = []
                             Task {
                                 await viewModel.showLatest()
-                                dismiss()
                             }
                         },
                         onSelectCategory: { category in
+                            viewModel.navigationPath = []
                             Task {
                                 await viewModel.selectCategory(category)
-                                dismiss()
                             }
                         },
                         onRequestExternalConfirmation: { confirmation in
@@ -8647,6 +8737,7 @@ private struct CommunityTopicDetailView: View {
 
     private func prepareRequestedPostNavigation() async {
         guard let postNumber = destination.requestedPostNumber,
+              viewModel.navigationPath.last == .topic(destination),
               viewModel.topicDetail?.topic.id == topic.id else {
             return
         }
@@ -8655,20 +8746,21 @@ private struct CommunityTopicDetailView: View {
             topicID: topic.id,
             postNumber: postNumber
         )
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, viewModel.navigationPath.last == .topic(destination) else { return }
         postNavigationOutcome = outcome
         if case .ready(let anchor) = outcome {
             await Task.yield()
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, viewModel.navigationPath.last == .topic(destination) else { return }
             scrollTarget = anchor
         }
     }
 
     private func loadDestination() async {
+        guard viewModel.navigationPath.last == .topic(destination) else { return }
         postNavigationOutcome = nil
         scrollTarget = nil
-        await viewModel.loadTopic(id: topic.id, filter: selectedPostFilter)
-        guard !Task.isCancelled else { return }
+        await viewModel.loadNavigationDestination(destination)
+        guard !Task.isCancelled, viewModel.navigationPath.last == .topic(destination) else { return }
         await prepareRequestedPostNavigation()
     }
 
@@ -8684,7 +8776,7 @@ private struct CommunityTopicDetailView: View {
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     Button("Show All Posts") {
-                        selectedPostFilter = .all
+                        viewModel.setNavigationFilter(.all, for: destination)
                         Task { await loadDestination() }
                     }
                     .buttonStyle(.borderedProminent)
@@ -8696,7 +8788,7 @@ private struct CommunityTopicDetailView: View {
                 .accessibilityIdentifier("community-topic-top-replies-status")
             } else {
                 Button("Show Top Replies", systemImage: "line.3.horizontal.decrease.circle") {
-                    selectedPostFilter = .topReplies
+                    viewModel.setNavigationFilter(.topReplies, for: destination)
                     Task { await loadDestination() }
                 }
                 .buttonStyle(.bordered)
@@ -9312,22 +9404,22 @@ private struct CommunityTopicDetailView: View {
     @ViewBuilder
     private var detailUnavailableDestinations: some View {
         Button("Home") {
-            dismiss()
+            viewModel.navigationPath = []
             Task { await viewModel.showLatest() }
         }
         .buttonStyle(.bordered)
         Button("Search") {
             viewModel.showSearch()
-            dismiss()
+            viewModel.navigationPath = []
         }
         .buttonStyle(.bordered)
         Button("Popular") {
-            dismiss()
+            viewModel.navigationPath = []
             Task { await viewModel.showTop(period: .weekly) }
         }
         .buttonStyle(.bordered)
         Button("Recent") {
-            dismiss()
+            viewModel.navigationPath = []
             Task { await viewModel.showLatest() }
         }
         .buttonStyle(.bordered)
