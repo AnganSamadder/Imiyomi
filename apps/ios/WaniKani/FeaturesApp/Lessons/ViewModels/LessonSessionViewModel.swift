@@ -508,9 +508,13 @@ final class LessonSessionViewModel: ObservableObject {
     @Published private(set) var selectedLessonAssignmentIDs: Set<Int> = []
     @Published private(set) var isLessonPickerLoading = false
     @Published private(set) var lessonPickerError: String?
+    @Published private(set) var hasLoadedLessonPicker = false
+    @Published private(set) var isStartingPickedLessons = false
+    private var lessonPickerLoadGeneration: UInt64 = 0
     @Published private(set) var relatedComponentsState = LessonRelatedContentState.idle
     @Published private(set) var relatedExamplesState = LessonRelatedContentState.idle
     @Published private(set) var studyMaterial: StudyMaterialSnapshot?
+    @Published private(set) var isDailyLessonAllowanceExhausted = false
     @Published private(set) var isStudyMaterialLoading = false
     @Published private(set) var isStudyMaterialSaving = false
     @Published private(set) var studyMaterialError: String?
@@ -702,7 +706,10 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     var canOpenLessonPicker: Bool {
-        contentReplayRequest == nil && state == .studying && studyIndex == 0
+        contentReplayRequest == nil && (
+            (state == .studying && studyIndex == 0)
+                || (state == .empty && isDailyLessonAllowanceExhausted)
+        )
     }
 
     var selectedLessonCount: Int {
@@ -715,6 +722,23 @@ final class LessonSessionViewModel: ObservableObject {
 
     var hasAvailableLessons: Bool {
         !availableLessonQueue.isEmpty
+    }
+
+    var canStartPickedLessons: Bool {
+        contentReplayRequest == nil && hasLoadedLessonPicker
+            && !isLessonPickerLoading && lessonPickerError == nil
+            && !isStartingPickedLessons && hasAvailableLessons
+    }
+
+    var lessonPickerFooterText: String {
+        if isStartingPickedLessons { return "Preparing selected lessons…" }
+        if isLessonPickerLoading { return "Loading available lessons…" }
+        if lessonPickerError != nil { return "Availability could not be loaded. Retry or cancel." }
+        if !hasLoadedLessonPicker { return "Checking available lessons…" }
+        if !hasAvailableLessons { return "No lessons are currently available" }
+        return selectedLessonCount == 0
+            ? "Configured batch size will be used"
+            : "\(selectedLessonCount) selected"
     }
 
     var areAllAvailableLessonsSelected: Bool {
@@ -950,6 +974,17 @@ final class LessonSessionViewModel: ObservableObject {
         state = .idle
     }
 
+    func loadWhenPresented() async {
+        guard sessionIsActive else { return }
+        // Settings and the local day can change while another tab is visible.
+        // Active or recovery sessions keep their owner, draft, and saved queue.
+        guard state == .idle || (
+            contentReplayRequest == nil && sessionPersistenceRecovery == nil
+                && (state == .empty || state == .complete)
+        ) else { return }
+        await load()
+    }
+
     func load() async {
         guard sessionIsActive else { return }
         if let loadTask {
@@ -999,6 +1034,7 @@ final class LessonSessionViewModel: ObservableObject {
     private func performLoad(generation: UInt64) async {
         guard sessionIsActive else { return }
         invalidateAndClearUsagePatterns()
+        isDailyLessonAllowanceExhausted = false
         studyMaterialLoadGeneration &+= 1
         studyMaterialLoadTask?.cancel()
         studyMaterialLoadTask = nil
@@ -1065,6 +1101,15 @@ final class LessonSessionViewModel: ObservableObject {
                 await persistSession()
                 guard sessionIsActive else { return }
             } else if queue.isEmpty {
+                let allowance = try await repository.fetchDailyLessonAllowance()
+                guard sessionIsActive else { return }
+                guard isCurrentLoad(generation) else { return }
+                if allowance == 0 {
+                    let available = try await repository.fetchAvailableLessonQueue()
+                    guard sessionIsActive else { return }
+                    guard isCurrentLoad(generation) else { return }
+                    isDailyLessonAllowanceExhausted = !available.isEmpty
+                }
                 totalAssignmentCount = 0
                 studyIndex = 0
                 await clearPersistedSession()
@@ -1314,14 +1359,24 @@ final class LessonSessionViewModel: ObservableObject {
 
     func loadLessonPicker() async {
         guard sessionIsActive else { return }
-        guard contentReplayRequest == nil, !isLessonPickerLoading else { return }
+        guard contentReplayRequest == nil, !isLessonPickerLoading,
+              !isStartingPickedLessons, !Task.isCancelled else { return }
+        lessonPickerLoadGeneration &+= 1
+        let generation = lessonPickerLoadGeneration
         isLessonPickerLoading = true
         lessonPickerError = nil
-        defer { if !isRetired { isLessonPickerLoading = false } }
+        hasLoadedLessonPicker = false
+        clearLessonPickerAvailability()
+        defer {
+            if !isRetired, generation == lessonPickerLoadGeneration {
+                isLessonPickerLoading = false
+            }
+        }
 
         do {
             let fetchedQueue = try await repository.fetchAvailableLessonQueue()
             guard sessionIsActive else { return }
+            guard generation == lessonPickerLoadGeneration, !Task.isCancelled else { return }
             lessonPickerGroups = Dictionary(grouping: fetchedQueue) { item in
                 "\(item.subject.level)-\(item.subject.object)"
             }
@@ -1354,14 +1409,31 @@ final class LessonSessionViewModel: ObservableObject {
             // Grouping is presentation-only and must not redefine the study queue.
             availableLessonQueue = fetchedQueue
             selectedLessonAssignmentIDs = []
+            hasLoadedLessonPicker = true
         } catch {
             guard sessionIsActive else { return }
-            availableLessonQueue = []
-            lessonPickerGroups = []
-            lessonPickerLevelGroups = []
-            selectedLessonAssignmentIDs = []
+            guard generation == lessonPickerLoadGeneration,
+                  !Task.isCancelled, !(error is CancellationError) else { return }
+            clearLessonPickerAvailability()
             lessonPickerError = error.localizedDescription
         }
+    }
+
+    func cancelLessonPickerLoad() {
+        guard sessionIsActive else { return }
+        // A dismissed sheet no longer owns publication, even if its read ignores cancellation.
+        lessonPickerLoadGeneration &+= 1
+        isLessonPickerLoading = false
+        hasLoadedLessonPicker = false
+        lessonPickerError = nil
+        clearLessonPickerAvailability()
+    }
+
+    private func clearLessonPickerAvailability() {
+        availableLessonQueue = []
+        lessonPickerGroups = []
+        lessonPickerLevelGroups = []
+        selectedLessonAssignmentIDs = []
     }
 
     private func loadContentReplay(_ request: LessonContentReplayRequest) async {
@@ -1432,7 +1504,9 @@ final class LessonSessionViewModel: ObservableObject {
     @discardableResult
     func startPickedLessons() async -> Bool {
         guard sessionIsActive else { return false }
-        guard !availableLessonQueue.isEmpty else { return false }
+        guard canStartPickedLessons else { return false }
+        isStartingPickedLessons = true
+        defer { if !isRetired { isStartingPickedLessons = false } }
         let selectedIDs = selectedLessonAssignmentIDs.isEmpty
             ? Set(availableLessonQueue.prefix(lessonBatchSize).map(\.assignmentID))
             : selectedLessonAssignmentIDs
@@ -1979,8 +2053,26 @@ final class LessonSessionViewModel: ObservableObject {
             if let restoredState {
                 state = restoredState
             }
+            let studySubjectID = state == .studying ? currentSubject?.id : nil
+            let studyContentToken = studySubjectID.map { _ in beginInitialStudyContentLoad() }
+            defer {
+                if let studyContentToken, !isRetired {
+                    endInitialStudyContentLoad(studyContentToken)
+                }
+            }
             let didRecover = await enqueueSessionPersistence(operation)
             guard sessionIsActive else { return }
+            if didRecover,
+               let studyContentToken,
+               studyContentToken == initialStudyContentLoadGeneration,
+               state == .studying,
+               currentSubject?.id == studySubjectID,
+               !Task.isCancelled {
+                // Failed writes skip study-only content loaders. Reload the
+                // recovered owner before allowing study navigation again.
+                await loadCurrentStudyContent()
+                guard sessionIsActive else { return }
+            }
             if didRecover,
                let assignmentID = pendingCompletionAfterPersistenceRecoveryAssignmentID {
                 pendingCompletionAfterPersistenceRecoveryAssignmentID = nil

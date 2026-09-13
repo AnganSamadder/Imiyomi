@@ -27,6 +27,8 @@ public enum LessonCompletionReconciliationError: LocalizedError, Equatable, Send
 public protocol LessonSessionRepositoryProtocol: Sendable {
     func fetchLessonQueue() async throws -> [LessonQueueItemSnapshot]
     func fetchAvailableLessonQueue() async throws -> [LessonQueueItemSnapshot]
+    /// Remaining daily recommendation, independent of batch size, Advanced selection, or a saved session.
+    func fetchDailyLessonAllowance() async throws -> Int
     func fetchRelatedSubjects(ids: [Int]) async throws -> [SubjectSnapshot]
     func completeLesson(assignmentID: Int, startedAt: Date) async throws
     func reconcileLessonCompletion(
@@ -53,6 +55,12 @@ public protocol LessonSessionRepositoryProtocol: Sendable {
 }
 
 public extension LessonSessionRepositoryProtocol {
+    /// Repositories without an accepted-start history retain the configured recommendation.
+    func fetchDailyLessonAllowance() async throws -> Int {
+        let settings = await fetchStudySettings()
+        return min(max(settings.maximumDailyLessons, 0), 100)
+    }
+
     func loadPersistedLessonSession() async throws -> LessonSessionSnapshot? {
         await fetchLessonSession()
     }

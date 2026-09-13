@@ -10,6 +10,8 @@ public final class LessonSessionRepository: LessonSessionRepositoryProtocol {
     private let assignmentStartCoordinator: LessonAssignmentStartCoordinator
     private let assignmentStartAccountScope: String
     private let assignmentStartGeneration: UInt64
+    private let now: () -> Date
+    private let calendar: () -> Calendar
 
     public init(
         persistenceManager: PersistenceManager,
@@ -18,7 +20,9 @@ public final class LessonSessionRepository: LessonSessionRepositoryProtocol {
         preferencesManager: PreferencesManager? = nil,
         persistAssignment: ((Assignment) throws -> Void)? = nil,
         assignmentStartCoordinator: LessonAssignmentStartCoordinator? = nil,
-        assignmentStartAccountScope: String = "default"
+        assignmentStartAccountScope: String = "default",
+        now: @escaping () -> Date = Date.init,
+        calendar: @escaping () -> Calendar = { .current }
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.lessonSessionRepository)
         self.persistenceManager = persistenceManager
@@ -32,6 +36,8 @@ public final class LessonSessionRepository: LessonSessionRepositoryProtocol {
             ?? LessonAssignmentStartCoordinator()
         self.assignmentStartAccountScope = assignmentStartAccountScope
         self.assignmentStartGeneration = self.assignmentStartCoordinator.currentGeneration()
+        self.now = now
+        self.calendar = calendar
     }
 
     public func fetchLessonQueue() async throws -> [LessonQueueItemSnapshot] {
@@ -52,19 +58,27 @@ public final class LessonSessionRepository: LessonSessionRepositoryProtocol {
 
         let settings = authoritativeStudySettings()
         let batchSize = min(max(settings.lessonBatchSize, 3), 10)
-        let calendar = Calendar.current
-        let now = Date()
+        let dailyRemaining = try await fetchDailyLessonAllowance()
+        try requireCurrentAccountGeneration()
+        return Array(sortedQueue.prefix(min(batchSize, dailyRemaining)))
+    }
+
+    /// Counts confirmed local assignment starts using the device's current calendar day.
+    public func fetchDailyLessonAllowance() async throws -> Int {
+        try requireCurrentAccountGeneration()
+        let settings = authoritativeStudySettings()
+        let calendar = calendar()
+        let now = now()
         let lessonsStartedToday = persistenceManager.fetchAssignmentSnapshots().count { assignment in
             guard let startedAt = assignment.startedAt else { return false }
             return calendar.isDate(startedAt, inSameDayAs: now)
         }
-        let dailyRemaining = max(0, settings.maximumDailyLessons - lessonsStartedToday)
-        return Array(sortedQueue.prefix(min(batchSize, dailyRemaining)))
+        return max(0, min(max(settings.maximumDailyLessons, 0), 100) - lessonsStartedToday)
     }
 
     public func fetchAvailableLessonQueue() async throws -> [LessonQueueItemSnapshot] {
         try requireCurrentAccountGeneration()
-        let assignments = persistenceManager.fetchLessonAssignmentSnapshots(now: Date())
+        let assignments = persistenceManager.fetchLessonAssignmentSnapshots(now: now())
         let subjectIDs = assignments.map(\.subjectID)
         let fetchedSubjects = try await subjectRepository.fetchSubjects(ids: subjectIDs)
         try requireCurrentAccountGeneration()

@@ -719,16 +719,23 @@ struct LessonSessionView: View {
                     .accessibilityIdentifier("lesson-loading")
             case .empty:
                 AppCard {
-                    Text(viewModel.isContentReplay ? "No lesson content to redo" : "No lessons available")
+                    Text(viewModel.isDailyLessonAllowanceExhausted
+                        ? "No recommended lessons remaining today"
+                        : viewModel.isContentReplay ? "No lesson content to redo" : "No lessons available")
                         .font(.headline.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
                     Text(
-                        viewModel.isContentReplay
+                        viewModel.isDailyLessonAllowanceExhausted
+                            ? "You can still choose unlocked lessons with the Advanced Lesson Picker."
+                            : viewModel.isContentReplay
                             ? "None of the requested Recent Mistake subjects are available on this device."
-                            : "When assignments unlock, they will appear here."
+                            : "More lessons unlock as you progress through Reviews. Check Today for upcoming reviews or revisit Recent Lessons in Extra Study."
                     )
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    if viewModel.canOpenLessonPicker {
+                        advancedLessonPickerButton
+                    }
                     if let onReturnToToday {
                         AppPrimaryButton(title: "Return to Today", action: onReturnToToday)
                             .accessibilityIdentifier("lesson-empty-return-to-today")
@@ -762,7 +769,7 @@ struct LessonSessionView: View {
                             .font(.headline.weight(.semibold))
                         Text(message)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                             .accessibilityIdentifier("lesson-error")
                         if viewModel.sessionPersistenceRecovery != nil {
                             AppPrimaryButton(
@@ -815,10 +822,9 @@ struct LessonSessionView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if viewModel.state == .idle {
-                await viewModel.load()
-            }
+        .task(id: isRouteActive) {
+            guard isRouteActive else { return }
+            await viewModel.loadWhenPresented()
         }
         .onAppear {
             let actions = audioPlaybackPolicy.presentationDidAppear(
@@ -986,6 +992,8 @@ struct LessonSessionView: View {
             return "Study \(viewModel.progressText)"
         case .quizzing:
             return "Quiz • \(viewModel.quizProgressText)"
+        case .empty:
+            return viewModel.isContentReplay ? "0 subjects to redo" : "0 lessons • 0 quiz questions"
         default:
             return viewModel.progressText
         }
@@ -1137,9 +1145,14 @@ struct LessonSessionView: View {
             HStack(spacing: 10) {
                 AppTagPill(
                     title: Self.subjectTypeLabel(for: subject),
-                    tint: WKColor.forSubjectType(subject.object)
+                    tint: WKColor.forSubjectType(subject.object),
+                    foreground: AppTheme.primaryText(for: colorScheme)
                 )
-                AppTagPill(title: "Level \(subject.level)", tint: WKColor.kanji)
+                AppTagPill(
+                    title: "Level \(subject.level)",
+                    tint: WKColor.kanji,
+                    foreground: AppTheme.primaryText(for: colorScheme)
+                )
             }
         }
         .id("lesson-study-phase")
@@ -1147,16 +1160,7 @@ struct LessonSessionView: View {
         studySectionNavigator(for: subject)
 
         if viewModel.canOpenLessonPicker {
-            Button {
-                presentLessonPicker()
-            } label: {
-                Label("Advanced Lesson Picker", systemImage: "slider.horizontal.3")
-                    .font(.headline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-            }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("lesson-picker-button")
+            advancedLessonPickerButton
         }
 
         if !subject.componentSubjectIDs.isEmpty {
@@ -1188,7 +1192,7 @@ struct LessonSessionView: View {
                             .foregroundStyle(
                                 presentation.accepted
                                     ? AppTheme.secondaryText(for: colorScheme)
-                                    : WKColor.warning
+                                    : AppTheme.primaryText(for: colorScheme)
                             )
                             .accessibilityIdentifier("lesson-meaning-\(presentation.id)")
                     }
@@ -1308,7 +1312,10 @@ struct LessonSessionView: View {
                 )
             )
             AppCard {
-                WKMarkupText(text: readingMnemonic.text)
+                WKMarkupText(
+                    text: readingMnemonic.text,
+                    readingForeground: AppTheme.primaryText(for: colorScheme)
+                )
                     .accessibilityIdentifier("lesson-reading-mnemonic")
                 if let hint = readingMnemonic.hint {
                     let identity = LessonHintIdentity(subjectID: subject.id, family: .reading)
@@ -1430,6 +1437,7 @@ struct LessonSessionView: View {
                             } label: {
                                 Text(section.title)
                                     .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                                     .padding(.horizontal, 4)
                             }
                             .buttonStyle(.bordered)
@@ -1607,7 +1615,7 @@ struct LessonSessionView: View {
             } label: {
                 Text(pattern.name)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? Color.white : WKColor.vocabulary)
+                    .foregroundStyle(isSelected ? Color.white : AppTheme.primaryText(for: colorScheme))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(
                         maxWidth: fillAvailableWidth ? .infinity : nil,
@@ -1674,6 +1682,7 @@ struct LessonSessionView: View {
                         isStudyMaterialPresented = true
                     } label: {
                         Label("Edit Study Material", systemImage: "square.and.pencil")
+                            .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
@@ -1955,6 +1964,20 @@ struct LessonSessionView: View {
             state: viewModel.state
         ) else { return }
         focusStudySubjectAfterTransition(subjectID: subjectID)
+    }
+
+    private var advancedLessonPickerButton: some View {
+        Button {
+            presentLessonPicker()
+        } label: {
+            Label("Advanced Lesson Picker", systemImage: "slider.horizontal.3")
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(Color.primary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("lesson-picker-button")
     }
 
     private func presentLessonPicker() {
@@ -2674,6 +2697,7 @@ private struct LessonStudyMaterialSheet: View {
 private struct LessonPickerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @State private var reloadGeneration = 0
     @ObservedObject var viewModel: LessonSessionViewModel
     let onSuccessfulStart: () -> Void
 
@@ -2687,9 +2711,13 @@ private struct LessonPickerView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if viewModel.isLessonPickerLoading {
-                    ProgressView("Loading available lessons...")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if viewModel.isLessonPickerLoading
+                    || (!viewModel.hasLoadedLessonPicker && viewModel.lessonPickerError == nil) {
+                    ProgressView {
+                        Text("Loading available lessons...")
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let message = viewModel.lessonPickerError {
                     ContentUnavailableView {
                         Label("Unable to load lessons", systemImage: "exclamationmark.triangle.fill")
@@ -2698,7 +2726,7 @@ private struct LessonPickerView: View {
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     } actions: {
                         Button("Retry") {
-                            Task { await viewModel.loadLessonPicker() }
+                            reloadGeneration += 1
                         }
                         .tint(actionTextTint)
                     }
@@ -2718,8 +2746,11 @@ private struct LessonPickerView: View {
                 pickerFooter
             }
         }
-        .task {
+        .task(id: reloadGeneration) {
             await viewModel.loadLessonPicker()
+        }
+        .onDisappear {
+            viewModel.cancelLessonPickerLoad()
         }
     }
 
@@ -2749,7 +2780,14 @@ private struct LessonPickerView: View {
             if !viewModel.hasAvailableLessons {
                 Section {
                     ContentUnavailableView {
-                        Label("No Lessons Available", systemImage: "tray")
+                        Label {
+                            Text("No Lessons Available")
+                                .lineLimit(nil)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "tray")
+                        }
                     } description: {
                         Text("Your lesson queue is empty. New lessons will appear here after they unlock.")
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
@@ -2847,11 +2885,7 @@ private struct LessonPickerView: View {
 
     private var pickerFooter: some View {
         VStack(spacing: 8) {
-            Text(!viewModel.hasAvailableLessons
-                ? "No lessons are currently available"
-                : viewModel.selectedLessonCount == 0
-                    ? "Configured batch size will be used"
-                    : "\(viewModel.selectedLessonCount) selected")
+            Text(viewModel.lessonPickerFooterText)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             AppPrimaryButton(title: "Batch, Please") {
@@ -2863,7 +2897,7 @@ private struct LessonPickerView: View {
                 }
             }
             .accessibilityIdentifier("lesson-picker-batch-button")
-            .disabled(!viewModel.hasAvailableLessons)
+            .disabled(!viewModel.canStartPickedLessons)
         }
         .padding(.horizontal, AppTheme.screenPadding)
         .padding(.vertical, 10)
