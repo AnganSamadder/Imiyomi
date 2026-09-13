@@ -6,17 +6,22 @@ struct CommunityExternalLinkConfirmationSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     let confirmation: CommunityExternalLinkConfirmation
-    @Binding var feedback: CommunityLinkFeedback?
+    let linkActions: CommunityLinkActionAdapter
+    let onResult: (CommunityLinkActionOutcome, Bool) -> Void
     let systemActionPolicy: CommunitySystemActionPolicy
     @State private var result: CommunityLinkActionOutcome?
+    @State private var resultIsSimulated = false
+    @State private var isOpening = false
 
     init(
         confirmation: CommunityExternalLinkConfirmation,
-        feedback: Binding<CommunityLinkFeedback?>,
+        linkActions: CommunityLinkActionAdapter,
+        onResult: @escaping (CommunityLinkActionOutcome, Bool) -> Void,
         systemActionPolicy: CommunitySystemActionPolicy = .currentProcess
     ) {
         self.confirmation = confirmation
-        _feedback = feedback
+        self.linkActions = linkActions
+        self.onResult = onResult
         self.systemActionPolicy = systemActionPolicy
     }
 
@@ -37,12 +42,17 @@ struct CommunityExternalLinkConfirmationSheet: View {
                     Text("The app will not include your WaniKani API token or Community session in this handoff.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                    if linkActions.simulatesInteractionOutcomes {
+                        Text("Local fixture: Continue simulates a rejected open request. No browser will open.")
+                            .font(.subheadline)
+                            .accessibilityIdentifier("community-external-link-simulation")
+                    }
                     if let result {
-                        Label(result.message, systemImage: result.symbolName)
+                        Label(resultMessage(result), systemImage: result.symbolName)
                             .font(.footnote)
                             .foregroundStyle(result.isFailure ? Color.red : Color.secondary)
                             .accessibilityAddTraits(.updatesFrequently)
-                            .accessibilityLabel(result.message)
+                            .accessibilityLabel(resultMessage(result))
                             .accessibilityIdentifier("community-external-link-result")
                     }
                 }
@@ -56,21 +66,36 @@ struct CommunityExternalLinkConfirmationSheet: View {
                     Button("Continue in Browser", action: continueInBrowser)
                         .buttonStyle(.borderedProminent)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .disabled(result != nil)
-                        .accessibilityHint("Opens \(confirmation.host) outside the app")
+                        .disabled(result != nil || isOpening)
+                        .accessibilityHint(linkActions.isIsolated
+                            ? "Handles this request locally without opening a browser"
+                            : "Opens \(confirmation.host) outside the app")
                         .accessibilityIdentifier("community-external-link-continue")
                     Button(result == nil ? "Cancel" : "Done", role: .cancel, action: cancelOrDismiss)
                     .buttonStyle(.bordered)
                     .frame(maxWidth: .infinity, minHeight: 44)
+                    .disabled(isOpening)
                     .accessibilityIdentifier("community-external-link-cancel")
                 }
                 .padding()
                 .background(.bar)
             }
         }
+        .interactiveDismissDisabled(isOpening)
     }
 
     private func continueInBrowser() {
+        guard result == nil, !isOpening else { return }
+        switch linkActions.externalDisposition(for: confirmation) {
+        case .blocked(let outcome):
+            record(outcome)
+            return
+        case .simulated(let outcome):
+            record(outcome, isSimulated: true)
+            return
+        case .system:
+            break
+        }
         switch CommunityExternalHandoffPreflight.decision(
             for: confirmation,
             systemActionPolicy: systemActionPolicy
@@ -81,7 +106,9 @@ struct CommunityExternalLinkConfirmationSheet: View {
         case .allowed:
             break
         }
+        isOpening = true
         openURL(confirmation.url) { accepted in
+            isOpening = false
             record(
                 accepted
                     ? .externalAccepted(host: confirmation.host)
@@ -97,13 +124,71 @@ struct CommunityExternalLinkConfirmationSheet: View {
         dismiss()
     }
 
-    private func record(_ outcome: CommunityLinkActionOutcome) {
+    private func resultMessage(_ outcome: CommunityLinkActionOutcome) -> String {
+        CommunityLinkFeedback(
+            sourceID: confirmation.feedbackID, outcome: outcome, isSimulated: resultIsSimulated
+        ).message
+    }
+
+    private func record(_ outcome: CommunityLinkActionOutcome, isSimulated: Bool = false) {
+        guard result == nil else { return }
         result = outcome
-        feedback = CommunityLinkFeedback(
-            sourceID: confirmation.feedbackID,
-            outcome: outcome
-        )
-        AccessibilityNotification.Announcement(outcome.message).post()
+        resultIsSimulated = isSimulated
+        onResult(outcome, isSimulated)
+    }
+}
+
+/// An inert native presentation for manual fixture outcomes. It contains no
+/// activity-controller factory, external URL action, or destination picker.
+struct CommunityFixtureShareSheet: View {
+    let request: CommunityShareRequest
+    let onResult: (CommunityLinkActionOutcome) -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Local share simulation")
+                        .font(.headline)
+                    Text("No system share sheet or external destination is used. Choose a simulated result or cancel.")
+                    Text(request.url.absoluteString)
+                        .font(.callout.monospaced())
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Simulate Sharing Failure") {
+                        complete(.shareFailed(kind: request.kind))
+                    }
+                    .buttonStyle(.bordered)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("community-fixture-share-failure")
+                    Button("Simulate Sharing Completion") {
+                        complete(.shareCompleted(kind: request.kind))
+                    }
+                    .buttonStyle(.bordered)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("community-fixture-share-completion")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+            }
+            .navigationTitle("Share \(request.kind.title)")
+            .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                Button("Cancel", role: .cancel) {
+                    complete(.shareCancelled(kind: request.kind))
+                }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding()
+                .background(.bar)
+                .accessibilityIdentifier("community-fixture-share-cancel")
+            }
+        }
+        .accessibilityIdentifier("community-fixture-share-sheet")
+    }
+
+    private func complete(_ outcome: CommunityLinkActionOutcome) {
+        onResult(CommunityCanonicalLinkPolicy.isValidCanonicalURL(request.url, kind: request.kind)
+            ? outcome : .shareFailed(kind: request.kind))
     }
 }
 

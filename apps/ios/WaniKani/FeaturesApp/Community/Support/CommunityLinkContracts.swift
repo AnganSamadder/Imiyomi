@@ -431,6 +431,166 @@ enum CommunityCanonicalLinkAction {
 struct CommunityLinkFeedback: Equatable, Sendable {
     let sourceID: String
     let outcome: CommunityLinkActionOutcome
+    var isSimulated = false
+
+    var message: String {
+        guard isSimulated else { return outcome.message }
+        switch outcome {
+        case .copySucceeded(let kind):
+            return "Local fixture: \(kind.title) link recorded. System clipboard unchanged."
+        case .copyFailed:
+            return "Local fixture: \(outcome.message) System clipboard unchanged."
+        case .shareCompleted, .shareCancelled, .shareFailed:
+            return "Simulated result: \(outcome.message) No system share activity was started."
+        case .externalAccepted, .externalDeclined:
+            return "Simulated result: \(outcome.message) No browser request was sent."
+        default:
+            return outcome.message
+        }
+    }
+}
+
+enum CommunityLinkFixturePlan: Equatable, Sendable {
+    case blocked
+    case interactionOutcomes
+    case copyFailure
+}
+
+enum CommunityShareDisposition: Equatable {
+    case system
+    case simulated
+    case blocked(CommunityLinkActionOutcome)
+}
+
+enum CommunityExternalDisposition: Equatable {
+    case system
+    case simulated(CommunityLinkActionOutcome)
+    case blocked(CommunityLinkActionOutcome)
+}
+
+/// Root-selected action boundaries. Explicit fixtures remain local even if process
+/// flags are absent; production system presentation still performs its own preflight.
+@MainActor
+final class CommunityLinkActionAdapter {
+    let fixturePlan: CommunityLinkFixturePlan?
+    private(set) var copiedValues: [String] = []
+    private(set) var simulatedExternalRequests: [URL] = []
+
+    private init(fixturePlan: CommunityLinkFixturePlan?) {
+        self.fixturePlan = fixturePlan
+    }
+
+    static func isolatedFixture(plan: CommunityLinkFixturePlan = .blocked) -> CommunityLinkActionAdapter {
+        CommunityLinkActionAdapter(fixturePlan: plan)
+    }
+
+    static func resolvedForCurrentProcess() -> CommunityLinkActionAdapter {
+        CommunitySystemActionPolicy.currentProcess == .allowed
+            ? CommunityLinkActionAdapter(fixturePlan: nil)
+            : isolatedFixture()
+    }
+
+    var isIsolated: Bool { fixturePlan != nil || CommunitySystemActionPolicy.currentProcess != .allowed }
+    var simulatesInteractionOutcomes: Bool { fixturePlan == .interactionOutcomes }
+
+    func copy(
+        _ url: URL,
+        kind: CommunityCanonicalLinkKind,
+        systemWriter: () -> any CommunityClipboardWriting
+    ) -> CommunityLinkActionOutcome {
+        guard CommunityCanonicalLinkPolicy.isValidCanonicalURL(url, kind: kind) else {
+            return .copyFailed(kind: kind)
+        }
+        if isIsolated {
+            guard fixturePlan != .copyFailure else { return .copyFailed(kind: kind) }
+            copiedValues.append(url.absoluteString)
+            return .copySucceeded(kind: kind)
+        }
+        return CommunityCanonicalLinkAction.copy(url, kind: kind, using: systemWriter())
+    }
+
+    func shareDisposition(for request: CommunityShareRequest) -> CommunityShareDisposition {
+        guard CommunityCanonicalLinkPolicy.isValidCanonicalURL(request.url, kind: request.kind) else {
+            return .blocked(.shareFailed(kind: request.kind))
+        }
+        if simulatesInteractionOutcomes { return .simulated }
+        return isIsolated ? .blocked(.shareFixtureBlocked(kind: request.kind)) : .system
+    }
+
+    func externalDisposition(for confirmation: CommunityExternalLinkConfirmation) -> CommunityExternalDisposition {
+        guard CommunityLinkPolicy.destination(for: confirmation.url)
+            == .externalConfirmation(host: confirmation.host) else {
+            return .blocked(.externalPolicyBlocked)
+        }
+        if simulatesInteractionOutcomes {
+            simulatedExternalRequests.append(confirmation.url)
+            return .simulated(.externalDeclined(host: confirmation.host))
+        }
+        return isIsolated ? .blocked(.externalFixtureBlocked(host: confirmation.host)) : .system
+    }
+}
+
+struct CommunityLinkPresentation: Identifiable {
+    enum Content {
+        case share(CommunityShareRequest)
+        case external(CommunityExternalLinkConfirmation)
+    }
+
+    let id = UUID()
+    let content: Content
+
+    var sourceID: String {
+        switch content {
+        case .share(let request): request.feedbackID
+        case .external(let confirmation): confirmation.feedbackID
+        }
+    }
+
+    var cancellation: CommunityLinkActionOutcome {
+        switch content {
+        case .share(let request): .shareCancelled(kind: request.kind)
+        case .external(let confirmation): .externalCancelled(host: confirmation.host)
+        }
+    }
+}
+
+/// One terminal result per presentation, including interactive dismissal. A new
+/// presentation gets a fresh identity even when the URL and source are unchanged.
+struct CommunityLinkPresentationSession {
+    private(set) var active: CommunityLinkPresentation?
+    var feedback: CommunityLinkFeedback?
+    private var hasFinished = false
+
+    @discardableResult
+    mutating func present(_ content: CommunityLinkPresentation.Content) -> CommunityLinkPresentation {
+        let presentation = CommunityLinkPresentation(content: content)
+        active = presentation
+        hasFinished = false
+        feedback = nil
+        return presentation
+    }
+
+    @discardableResult
+    mutating func finish(id: UUID, outcome: CommunityLinkActionOutcome, isSimulated: Bool) -> Bool {
+        guard let active, active.id == id, !hasFinished else { return false }
+        hasFinished = true
+        feedback = CommunityLinkFeedback(sourceID: active.sourceID, outcome: outcome, isSimulated: isSimulated)
+        return true
+    }
+
+    @discardableResult
+    mutating func dismiss(id: UUID, isSimulated: Bool) -> Bool {
+        guard let active, active.id == id else { return false }
+        let recorded = finish(id: id, outcome: active.cancellation, isSimulated: isSimulated)
+        self.active = nil
+        return recorded
+    }
+
+    mutating func invalidate() {
+        active = nil
+        feedback = nil
+        hasFinished = false
+    }
 }
 
 struct CommunityShareRequest: Identifiable, Equatable, Sendable {
