@@ -30,14 +30,20 @@ struct RomajiTextField: UIViewRepresentable {
         textField.inputAccessoryView = context.coordinator.makeKeyboardToolbar()
         textField.adjustsFontForContentSizeCategory = true
         textField.font = .preferredFont(forTextStyle: .title3)
-        textField.placeholder = placeholder
+        textField.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [.foregroundColor: UIColor.label]
+        )
         textField.text = text
         return textField
     }
 
     func updateUIView(_ textField: UITextField, context: Context) {
         context.coordinator.parent = self
-        textField.placeholder = placeholder
+        textField.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [.foregroundColor: UIColor.label]
+        )
 
         if textField.text != text {
             textField.text = text
