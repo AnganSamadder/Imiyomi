@@ -3,6 +3,7 @@ import SwiftUI
 struct WKMarkupText: View {
     let text: String
     var font: Font = .body
+    var readingForeground: Color? = nil
 
     var body: some View {
         Text(renderedText)
@@ -39,7 +40,9 @@ struct WKMarkupText: View {
             let tag = nsText.substring(with: match.range(at: 1))
             let value = nsText.substring(with: match.range(at: 2))
             var highlighted = AttributedString(value)
-            highlighted.foregroundColor = highlightColor(for: tag)
+            highlighted.foregroundColor = tag == "reading"
+                ? (readingForeground ?? highlightColor(for: tag))
+                : highlightColor(for: tag)
             highlighted.backgroundColor = highlightColor(for: tag).opacity(0.16)
             composed.append(highlighted)
             cursor = matchRange.location + matchRange.length
