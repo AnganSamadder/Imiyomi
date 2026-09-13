@@ -78,17 +78,33 @@ struct ReviewPresentationDependencies {
 enum ReviewAnswerAccessibilityFocusTarget: Hashable {
     case correction
     case result
+    case submissionError
 }
 
 enum ReviewAnswerAccessibilityFocusPolicy {
     static func target(
         phase: ReviewSessionViewModel.ReviewPhase,
-        hasCorrection: Bool
+        hasCorrection: Bool,
+        hasSubmissionError: Bool = false
     ) -> ReviewAnswerAccessibilityFocusTarget? {
         if phase == .feedback {
             return .result
         }
+        if hasSubmissionError {
+            return .submissionError
+        }
         return hasCorrection ? .correction : nil
+    }
+}
+
+enum ReviewAnswerInputFocusPolicy {
+    static func shouldFocus(
+        isReady: Bool,
+        phase: ReviewSessionViewModel.ReviewPhase,
+        hasSubmissionError: Bool,
+        isKanaChartPresented: Bool
+    ) -> Bool {
+        isReady && phase == .answering && !hasSubmissionError && !isKanaChartPresented
     }
 }
 
@@ -261,11 +277,10 @@ struct ReviewSessionView: View {
             if viewModel.state == .idle {
                 await viewModel.load()
             }
-            await prefetchEnrichmentIfNeeded(for: viewModel.currentSubject)
-            if viewModel.state == .ready, viewModel.phase == .answering {
-                isInputFocused = true
-            }
+            // Establish initial focus before enrichment can suspend an interactive session.
+            restoreAnswerInputFocus()
             updateAnswerAccessibilityFocus()
+            await prefetchEnrichmentIfNeeded(for: viewModel.currentSubject)
         }
         .onChange(of: viewModel.navigateToTab) { _, newRoute in
             if let route = newRoute {
@@ -278,13 +293,20 @@ struct ReviewSessionView: View {
             }
         }
         .onChange(of: viewModel.phase) { _, phase in
-            isInputFocused = phase == .answering && !showingKanaChart
+            restoreAnswerInputFocus()
             if phase == .feedback {
                 autoplayPronunciationIfNeeded()
             }
             updateAnswerAccessibilityFocus()
         }
         .onChange(of: viewModel.answerCorrection) { _, _ in
+            updateAnswerAccessibilityFocus()
+        }
+        .onChange(of: viewModel.submissionError) { _, error in
+            if error != nil, viewModel.phase == .answering {
+                // Show recovery first; a deliberate field tap can still resume editing.
+                isInputFocused = false
+            }
             updateAnswerAccessibilityFocus()
         }
         .onChange(of: viewModel.userAnswer) { _, _ in
@@ -295,8 +317,8 @@ struct ReviewSessionView: View {
             Task { await viewModel.persistVisibleSessionFromView() }
         }
         .onChange(of: showingKanaChart) { _, isPresented in
-            if !isPresented, viewModel.phase == .answering {
-                isInputFocused = true
+            if !isPresented {
+                restoreAnswerInputFocus()
             }
         }
         .environmentObject(audioService)
@@ -710,6 +732,7 @@ struct ReviewSessionView: View {
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.errorText(for: colorScheme))
                     .accessibilityIdentifier("review-answer-persistence-error")
+                    .accessibilityFocused($focusedAnswerFeedback, equals: .submissionError)
             }
 
             if let correction = viewModel.answerFeedbackHint,
@@ -876,11 +899,23 @@ struct ReviewSessionView: View {
         }
     }
 
-    private func updateAnswerAccessibilityFocus() {
-        focusedAnswerFeedback = ReviewAnswerAccessibilityFocusPolicy.target(
+    private func restoreAnswerInputFocus() {
+        isInputFocused = ReviewAnswerInputFocusPolicy.shouldFocus(
+            isReady: viewModel.state == .ready,
             phase: viewModel.phase,
-            hasCorrection: viewModel.answerCorrection != nil
+            hasSubmissionError: viewModel.submissionError != nil,
+            isKanaChartPresented: showingKanaChart
         )
+    }
+
+    private func updateAnswerAccessibilityFocus() {
+        let target = ReviewAnswerAccessibilityFocusPolicy.target(
+            phase: viewModel.phase,
+            hasCorrection: viewModel.answerCorrection != nil,
+            hasSubmissionError: viewModel.submissionError != nil
+        )
+        guard focusedAnswerFeedback != target else { return }
+        focusedAnswerFeedback = target
     }
 
     // MARK: - Enrichment prefetch
