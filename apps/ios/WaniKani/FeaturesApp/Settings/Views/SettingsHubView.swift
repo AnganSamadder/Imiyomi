@@ -729,7 +729,11 @@ struct SettingsHubView: View {
                             systemImage: "exclamationmark.triangle.fill"
                         )
                         .font(.headline.weight(.semibold))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(
+                            colorScheme == .dark
+                                ? AppTheme.primaryText(for: colorScheme)
+                                : AppTheme.errorText(for: colorScheme)
+                        )
 
                         Text(viewModel.saveStatusMessage ?? "Retry the same preference value.")
                             .font(.subheadline)
@@ -745,6 +749,7 @@ struct SettingsHubView: View {
                             }
                         }
                         .buttonStyle(.borderedProminent)
+                        .foregroundStyle(AppTheme.primaryText(for: .light))
                         .accessibilityIdentifier("settings-save-retry")
                         .accessibilityHint("Attempts to save every listed unsaved preference again")
 
@@ -755,6 +760,7 @@ struct SettingsHubView: View {
                                 }
                             }
                             .buttonStyle(.bordered)
+                            .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                             .accessibilityIdentifier("settings-save-revert")
                             .accessibilityHint("Restores only this preference to its last saved value")
                         }
