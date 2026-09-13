@@ -5976,6 +5976,33 @@ final class AppContainerTests: XCTestCase {
         XCTAssertTrue(mixedContainer.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    func test_fixtureProgressItemListFailure_whenRootReconstructs_preservesSeedAndConsumedBudget() throws {
+        let runID = "progress-item-list-save-failure-\(UUID().uuidString)"
+        let arguments = ["-FixtureProgressItemListsDuplicate", "-FixtureProgressItemListSaveFailureOnce"]
+        let firstContainer = makeFixtureContainer(scenario: .activeMidLevel, runID: runID, arguments: arguments)
+        let first = firstContainer.makeProgressOverviewViewModel()
+        let seeded = first.itemListConfigurations
+        XCTAssertEqual(seeded.map(\.category), [.critical, .critical])
+        let secondary = try XCTUnwrap(seeded.last?.id)
+
+        first.setItemListCategory(.recentlyUnlocked, for: secondary)
+        XCTAssertEqual(first.itemListConfigurations, seeded)
+        XCTAssertNotNil(first.itemListConfigurationErrorMessage)
+        first.retryItemListConfigurationSave()
+        XCTAssertEqual(first.itemListConfigurations.first, seeded.first)
+        XCTAssertEqual(first.itemListConfigurations.last?.category, .recentlyUnlocked)
+        XCTAssertNil(first.itemListConfigurationErrorMessage)
+
+        let restoredContainer = makeFixtureContainer(scenario: .activeMidLevel, runID: runID, arguments: arguments)
+        let restored = restoredContainer.makeProgressOverviewViewModel()
+        XCTAssertEqual(restored.itemListConfigurations, first.itemListConfigurations)
+        restored.setItemListTheme(.crabCandy, for: secondary)
+        XCTAssertEqual(restored.itemListConfigurations.last?.theme, .crabCandy)
+        XCTAssertNil(restored.itemListConfigurationErrorMessage)
+        XCTAssertTrue(firstContainer.isolation.snapshot().externalRequests.isEmpty)
+        XCTAssertTrue(restoredContainer.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     func test_fixtureProgressItemListConfiguration_whenRootReconstructs_restoresSameRunAndClearsOnLogout() throws {
         let runID = "progress-item-lists-account-a-\(UUID().uuidString)"
         let otherRunID = "progress-item-lists-account-b-\(UUID().uuidString)"
