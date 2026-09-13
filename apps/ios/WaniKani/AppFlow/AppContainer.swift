@@ -2657,6 +2657,8 @@ struct UITestDashboardAppContainer:
             relatedSubjects: lessonRelatedSubjects,
             recoveryState: lessonRecoveryState,
             queueReadFixture: lessonQueueReadFixture,
+            queueReadOnlyForPicker: fixtureArguments.contains("-FixtureLessonPickerQueueOnly"),
+            pickerReturnsEmpty: fixtureArguments.contains("-FixtureLessonPickerEmpty"),
             completionFailureAssignmentID: lessonCompletionFailureAssignmentID,
             completionScript: lessonCompletionScript,
             relatedSubjectsDelayIDs: relationshipFixture.delayIDs,
@@ -6442,6 +6444,8 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     let relatedSubjects: [SubjectSnapshot]
     let recoveryState: UITestLessonRecoveryState?
     private let queueReadFixture: UITestLessonQueueReadFixture?
+    private let queueReadOnlyForPicker: Bool
+    private let pickerReturnsEmpty: Bool
     let completionFailureAssignmentID: Int?
     let completionScript: UITestLessonCompletionScript?
     let relatedSubjectsDelayIDs: Set<Int>
@@ -6461,6 +6465,8 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         relatedSubjects: [SubjectSnapshot],
         recoveryState: UITestLessonRecoveryState?,
         queueReadFixture: UITestLessonQueueReadFixture? = nil,
+        queueReadOnlyForPicker: Bool = false,
+        pickerReturnsEmpty: Bool = false,
         completionFailureAssignmentID: Int?,
         completionScript: UITestLessonCompletionScript?,
         relatedSubjectsDelayIDs: Set<Int> = [],
@@ -6477,6 +6483,12 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         self.relatedSubjects = relatedSubjects
         self.recoveryState = recoveryState
         self.queueReadFixture = queueReadFixture
+        self.queueReadOnlyForPicker = queueReadOnlyForPicker
+        self.pickerReturnsEmpty = pickerReturnsEmpty
+        precondition(
+            !queueReadOnlyForPicker || queueReadFixture != nil,
+            "Picker-only queue reads require an explicit typed fixture script."
+        )
         precondition(
             recoveryState == nil || queueReadFixture == nil,
             "Legacy and typed Lesson queue recovery cannot both own one repository."
@@ -6541,7 +6553,9 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     }
 
     func fetchLessonQueue() async throws -> [LessonQueueItemSnapshot] {
-        try await queueReadFixture?.beforeRequest()
+        if !queueReadOnlyForPicker {
+            try await queueReadFixture?.beforeRequest()
+        }
         try await recoveryState?.beforeRequest()
 
         let availableQueue = availableLessonQueue()
@@ -6578,7 +6592,11 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     func fetchAvailableLessonQueue() async throws -> [LessonQueueItemSnapshot] {
         try await queueReadFixture?.beforeRequest()
         try await recoveryState?.beforeRequest()
-        return availableLessonQueue()
+        // Model a fresh availability read becoming empty after a study snapshot
+        // was loaded. The ordinary queue and its saved session stay untouched.
+        // This read also serves the zero-cap probe; scoped picker scenarios use
+        // a positive daily maximum so opening study does not consume the script.
+        return pickerReturnsEmpty ? [] : availableLessonQueue()
     }
 
     private func availableLessonQueue() -> [LessonQueueItemSnapshot] {
