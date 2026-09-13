@@ -1825,6 +1825,7 @@ final class CommunityHubViewModel: ObservableObject {
     @Published var googleFallbackQuery = ""
 
     private let repository: CommunityRepositoryProtocol
+    let linkActions: CommunityLinkActionAdapter
     private let clock: CommunityClockProtocol
     private let loadsNativePreview: Bool
     private let snapshotStore: CommunitySnapshotStoreProtocol?
@@ -3138,10 +3139,12 @@ final class CommunityHubViewModel: ObservableObject {
         editingDraftStore: CommunityEditingDraftStoreProtocol? = nil,
         editingTransactionStore: CommunityEditingTransactionStoreProtocol? = nil,
         editingReconciler: CommunityEditingReconcilerProtocol? = nil,
-        editingMutationIDProvider: @escaping @MainActor () -> String = { UUID().uuidString }
+        editingMutationIDProvider: @escaping @MainActor () -> String = { UUID().uuidString },
+        linkActions: CommunityLinkActionAdapter? = nil
     ) {
         let resolvedClock = clock ?? SystemCommunityClock()
         self.repository = repository
+        self.linkActions = linkActions ?? .resolvedForCurrentProcess()
         self.clock = resolvedClock
         self.loadsNativePreview = loadsNativePreview
         self.snapshotStore = snapshotStore
@@ -8272,15 +8275,14 @@ private struct CommunityTopicDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var linkFeedback: CommunityLinkFeedback?
-    @State private var externalLinkConfirmation: CommunityExternalLinkConfirmation?
-    @State private var shareRequest: CommunityShareRequest?
+    @State private var linkSession = CommunityLinkPresentationSession()
     @State private var scrollTarget: String?
     @State private var postNavigationOutcome: CommunityHubViewModel.PostNavigationOutcome?
     @State private var selectedPostFilter = CommunityTopicPostFilter.all
     @State private var hasAppeared = false
 
     private var topic: CommunityTopic { destination.topic }
+    private var linkFeedback: CommunityLinkFeedback? { linkSession.feedback }
 
     var body: some View {
         AppScreen(
@@ -8306,7 +8308,7 @@ private struct CommunityTopicDetailView: View {
             Task { await loadDestination() }
         }
         .onChange(of: destination) {
-            linkFeedback = nil
+            linkSession.invalidate()
             postNavigationOutcome = nil
             scrollTarget = nil
             selectedPostFilter = .all
@@ -8334,18 +8336,8 @@ private struct CommunityTopicDetailView: View {
         ) {
             CommunityEditingView(viewModel: viewModel.editing)
         }
-        .sheet(item: $externalLinkConfirmation) { confirmation in
-            CommunityExternalLinkConfirmationSheet(
-                confirmation: confirmation,
-                feedback: $linkFeedback
-            )
-                .presentationDetents([.medium, .large])
-        }
-        .sheet(item: $shareRequest) { request in
-            CommunityActivityShareSheet(request: request) { outcome in
-                recordLinkFeedback(outcome, sourceID: request.feedbackID)
-                shareRequest = nil
-            }
+        .sheet(item: linkPresentationBinding) { presentation in
+            linkPresentationContent(presentation)
         }
         .confirmationDialog(
             "Switch reply destination?",
@@ -8508,7 +8500,7 @@ private struct CommunityTopicDetailView: View {
                             }
                         },
                         onRequestExternalConfirmation: { confirmation in
-                            externalLinkConfirmation = confirmation
+                            linkSession.present(.external(confirmation))
                         }
                     )
                     if let linkFeedback,
@@ -9077,13 +9069,6 @@ private struct CommunityTopicDetailView: View {
         .accessibilityIdentifier("community-copy-\(kind.rawValue)-link")
 
         Button {
-            guard CommunitySystemActionPolicy.currentProcess == .allowed else {
-                recordLinkFeedback(
-                    .shareFixtureBlocked(kind: kind),
-                    sourceID: feedbackID
-                )
-                return
-            }
             guard let validatedRequest = CommunityCanonicalLinkAction.shareRequest(
                 url,
                 title: title,
@@ -9093,13 +9078,20 @@ private struct CommunityTopicDetailView: View {
                 recordLinkFeedback(.shareFailed(kind: kind), sourceID: feedbackID)
                 return
             }
-            shareRequest = validatedRequest
+            switch viewModel.linkActions.shareDisposition(for: validatedRequest) {
+            case .blocked(let outcome):
+                recordLinkFeedback(outcome, sourceID: feedbackID)
+            case .system, .simulated:
+                linkSession.present(.share(validatedRequest))
+            }
         } label: {
             Label("Share \(kind.title)", systemImage: "square.and.arrow.up")
         }
         .buttonStyle(.bordered)
         .frame(minHeight: 44)
-        .accessibilityHint("Opens the system share sheet with the canonical Community link")
+        .accessibilityHint(viewModel.linkActions.isIsolated
+            ? "Handles the canonical link locally without starting a system share activity"
+            : "Opens the system share sheet with the canonical Community link")
         .accessibilityIdentifier("community-share-\(kind.rawValue)")
     }
 
@@ -9109,25 +9101,78 @@ private struct CommunityTopicDetailView: View {
         feedbackID: String
     ) {
         recordLinkFeedback(
-            CommunityCanonicalLinkAction.copy(
+            viewModel.linkActions.copy(
                 url,
-                kind: kind,
-                using: SystemCommunityClipboardWriter()
-            ),
-            sourceID: feedbackID
+                kind: kind
+            ) { SystemCommunityClipboardWriter() },
+            sourceID: feedbackID,
+            isSimulated: viewModel.linkActions.isIsolated
         )
     }
 
     private func recordLinkFeedback(
         _ outcome: CommunityLinkActionOutcome,
-        sourceID: String
+        sourceID: String,
+        isSimulated: Bool = false
     ) {
-        linkFeedback = CommunityLinkFeedback(sourceID: sourceID, outcome: outcome)
-        AccessibilityNotification.Announcement(outcome.message).post()
+        linkSession.feedback = CommunityLinkFeedback(sourceID: sourceID, outcome: outcome, isSimulated: isSimulated)
+        announceLinkFeedback()
+    }
+
+    private var linkPresentationBinding: Binding<CommunityLinkPresentation?> {
+        let presentationID = linkSession.active?.id
+        return Binding(
+            get: { linkSession.active },
+            set: { newValue in
+                guard case nil = newValue, let presentationID else { return }
+                if linkSession.dismiss(id: presentationID, isSimulated: viewModel.linkActions.simulatesInteractionOutcomes) {
+                    announceLinkFeedback()
+                }
+            }
+        )
+    }
+
+    @ViewBuilder
+    private func linkPresentationContent(_ presentation: CommunityLinkPresentation) -> some View {
+        switch presentation.content {
+        case .external(let confirmation):
+            CommunityExternalLinkConfirmationSheet(
+                confirmation: confirmation,
+                linkActions: viewModel.linkActions,
+                onResult: { outcome, isSimulated in
+                    finishLinkPresentation(presentation.id, outcome: outcome, isSimulated: isSimulated)
+                }
+            )
+            .presentationDetents([.medium, .large])
+        case .share(let request):
+            if viewModel.linkActions.simulatesInteractionOutcomes {
+                CommunityFixtureShareSheet(request: request) { outcome in
+                    finishLinkPresentation(presentation.id, outcome: outcome, isSimulated: true)
+                    linkSession.dismiss(id: presentation.id, isSimulated: true)
+                }
+            } else {
+                CommunityActivityShareSheet(request: request) { outcome in
+                    finishLinkPresentation(presentation.id, outcome: outcome, isSimulated: false)
+                    linkSession.dismiss(id: presentation.id, isSimulated: false)
+                }
+            }
+        }
+    }
+
+    private func finishLinkPresentation(_ id: UUID, outcome: CommunityLinkActionOutcome, isSimulated: Bool) {
+        if linkSession.finish(id: id, outcome: outcome, isSimulated: isSimulated) {
+            announceLinkFeedback()
+        }
+    }
+
+    private func announceLinkFeedback() {
+        if let feedback = linkSession.feedback {
+            AccessibilityNotification.Announcement(feedback.message).post()
+        }
     }
 
     private func linkFeedbackLabel(_ feedback: CommunityLinkFeedback) -> some View {
-        Label(feedback.outcome.message, systemImage: feedback.outcome.symbolName)
+        Label(feedback.message, systemImage: feedback.outcome.symbolName)
             .font(.caption)
             .foregroundStyle(
                 feedback.outcome.isFailure
@@ -9136,7 +9181,7 @@ private struct CommunityTopicDetailView: View {
             )
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(feedback.outcome.message)
+            .accessibilityLabel(feedback.message)
             .accessibilityAddTraits(.updatesFrequently)
     }
 

@@ -1545,6 +1545,104 @@ final class CommunityRepositoryTests: XCTestCase {
         )
     }
 
+    @MainActor
+    func test_linkActionAdapter_whenExplicitFixture_recordsCanonicalCopyWithoutSystemWriter() throws {
+        let adapter = CommunityLinkActionAdapter.isolatedFixture()
+        let url = try XCTUnwrap(URL(string: "https://community.wanikani.com/t/welcome/42/3"))
+        let systemWriter = CommunityClipboardStub(result: true)
+        var factoryCalls = 0
+        let result = adapter.copy(url, kind: .post) {
+            factoryCalls += 1
+            return systemWriter
+        }
+        XCTAssertEqual(result, .copySucceeded(kind: .post))
+        XCTAssertEqual(adapter.copiedValues, [url.absoluteString])
+        XCTAssertEqual(factoryCalls, 0)
+        XCTAssertTrue(systemWriter.values.isEmpty)
+
+        let unsafe = try XCTUnwrap(URL(string: "https://example.com/t/welcome/42/3"))
+        XCTAssertEqual(adapter.copy(unsafe, kind: .post) {
+            factoryCalls += 1
+            return systemWriter
+        }, .copyFailed(kind: .post))
+        XCTAssertEqual(adapter.copiedValues, [url.absoluteString])
+        XCTAssertEqual(factoryCalls, 0)
+
+        let failure = CommunityLinkActionAdapter.isolatedFixture(plan: .copyFailure)
+        XCTAssertEqual(failure.copy(url, kind: .post) {
+            factoryCalls += 1
+            return systemWriter
+        }, .copyFailed(kind: .post))
+        XCTAssertTrue(failure.copiedValues.isEmpty)
+        XCTAssertEqual(factoryCalls, 0)
+    }
+
+    @MainActor
+    func test_linkActionAdapter_whenFixtureOutcomesSelected_neverSelectsSystemDispatch() throws {
+        let request = CommunityShareRequest(
+            url: try XCTUnwrap(URL(string: "https://community.wanikani.com/t/welcome/42")),
+            title: "Welcome", kind: .topic, feedbackID: "topic"
+        )
+        let confirmation = CommunityExternalLinkConfirmation(
+            url: try XCTUnwrap(URL(string: "https://knowledge.wanikani.com/getting-started/")),
+            label: "Guide", host: "knowledge.wanikani.com", feedbackID: "external-post-101"
+        )
+        let ordinary = CommunityLinkActionAdapter.isolatedFixture()
+        XCTAssertEqual(ordinary.shareDisposition(for: request), .blocked(.shareFixtureBlocked(kind: .topic)))
+        XCTAssertEqual(ordinary.externalDisposition(for: confirmation), .blocked(.externalFixtureBlocked(host: confirmation.host)))
+
+        let simulated = CommunityLinkActionAdapter.isolatedFixture(plan: .interactionOutcomes)
+        XCTAssertEqual(simulated.shareDisposition(for: request), .simulated)
+        XCTAssertEqual(simulated.externalDisposition(for: confirmation), .simulated(.externalDeclined(host: confirmation.host)))
+        XCTAssertEqual(simulated.simulatedExternalRequests, [confirmation.url])
+        let stale = CommunityExternalLinkConfirmation(
+            url: try XCTUnwrap(URL(string: "https://wanikani.com.attacker.example/path")),
+            label: confirmation.label, host: confirmation.host, feedbackID: confirmation.feedbackID
+        )
+        XCTAssertEqual(simulated.externalDisposition(for: stale), .blocked(.externalPolicyBlocked))
+        XCTAssertEqual(simulated.simulatedExternalRequests, [confirmation.url])
+        let invalidShare = CommunityShareRequest(
+            url: confirmation.url, title: request.title, kind: .topic, feedbackID: request.feedbackID
+        )
+        XCTAssertEqual(simulated.shareDisposition(for: invalidShare), .blocked(.shareFailed(kind: .topic)))
+    }
+
+    func test_linkPresentationSession_whenDismissedOrReplaced_cancelsOnceAndRejectsStaleResult() throws {
+        let request = CommunityShareRequest(
+            url: try XCTUnwrap(URL(string: "https://community.wanikani.com/t/welcome/42/3")),
+            title: "Welcome", kind: .post, feedbackID: "post-101"
+        )
+        var session = CommunityLinkPresentationSession()
+        let first = session.present(.share(request))
+        XCTAssertTrue(session.dismiss(id: first.id, isSimulated: true))
+        XCTAssertEqual(session.feedback?.outcome, .shareCancelled(kind: .post))
+        XCTAssertEqual(session.feedback?.sourceID, "post-101")
+        XCTAssertFalse(session.dismiss(id: first.id, isSimulated: true))
+        XCTAssertFalse(session.finish(id: first.id, outcome: .shareCompleted(kind: .post), isSimulated: true))
+        let second = session.present(.share(request))
+        XCTAssertNotEqual(first.id, second.id)
+        XCTAssertFalse(session.dismiss(id: first.id, isSimulated: true))
+        XCTAssertEqual(session.active?.id, second.id)
+        XCTAssertFalse(session.finish(id: first.id, outcome: .shareFailed(kind: .post), isSimulated: true))
+        XCTAssertTrue(session.finish(id: second.id, outcome: .shareFailed(kind: .post), isSimulated: true))
+        XCTAssertFalse(session.dismiss(id: second.id, isSimulated: true))
+        XCTAssertNil(session.active)
+        XCTAssertEqual(session.feedback?.outcome, .shareFailed(kind: .post))
+
+        let confirmation = CommunityExternalLinkConfirmation(
+            url: try XCTUnwrap(URL(string: "https://knowledge.wanikani.com/")),
+            label: "Guide", host: "knowledge.wanikani.com", feedbackID: "external-post-101"
+        )
+        let external = session.present(.external(confirmation))
+        XCTAssertTrue(session.dismiss(id: external.id, isSimulated: false))
+        XCTAssertEqual(session.feedback?.outcome, .externalCancelled(host: confirmation.host))
+        let pending = session.present(.external(confirmation))
+        session.invalidate()
+        XCTAssertFalse(session.finish(id: pending.id, outcome: .externalDeclined(host: confirmation.host), isSimulated: false))
+        XCTAssertNil(session.feedback)
+        XCTAssertNil(CommunityLinkPresentationSession().active, "A recreated detail must not replay a pending system action.")
+    }
+
     func test_shareOutcome_whenCompletionReturnsError_prioritizesFailureOverCompletedFlag() {
         XCTAssertEqual(
             CommunityLinkActionOutcome.shareResult(
