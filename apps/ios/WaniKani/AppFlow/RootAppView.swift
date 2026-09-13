@@ -361,8 +361,16 @@ struct RootAppFlowView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             ForEach(container.routeCatalog.filter(\.isPrimaryTab), id: \.route) { descriptor in
-                NavigationStack {
-                    primaryRootView(for: descriptor.route)
+                Group {
+                    if descriptor.route == .community {
+                        NavigationStack(path: $communityViewModel.navigationPath) {
+                            primaryRootView(for: descriptor.route)
+                        }
+                    } else {
+                        NavigationStack {
+                            primaryRootView(for: descriptor.route)
+                        }
+                    }
                 }
                 .tabItem {
                     Label(descriptor.label, systemImage: descriptor.systemImage)
@@ -406,6 +414,10 @@ struct RootAppFlowView: View {
             Group {
                 if destination.route == .subjects || destination.route == .search {
                     NavigationStack(path: $subjectNavigationPath) {
+                        presentedRouteContent(for: destination.route)
+                    }
+                } else if destination.route == .community {
+                    NavigationStack(path: $communityViewModel.navigationPath) {
                         presentedRouteContent(for: destination.route)
                     }
                 } else {
@@ -535,6 +547,7 @@ struct RootAppFlowView: View {
                 entitlementSourceState: container.currentSettingsEntitlementSourceState,
                 onOpenSubjects: openSubjectCatalog,
                 onOpenSearch: openSubjectSearch,
+                onOpenCommunity: { navigate(to: .community) },
                 onSignOut: onSignOut,
                 extraStudyLessonReplayRouting: lessonReplayRouting,
                 notificationSettingsRecoveryRecorder: notificationSettingsRecoveryRecorder,

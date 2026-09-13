@@ -828,8 +828,153 @@ final class AppContainerTests: XCTestCase {
         XCTAssertEqual(firstTopic.id, CommunityParityFixturePayloads.topicID)
         XCTAssertEqual(detail.relatedTopics.map(\.id), CommunityParityFixturePayloads.relatedTopicIDs)
         XCTAssertEqual(detail.relatedTopics.count, 7)
-        XCTAssertEqual(links.count, 12)
+        XCTAssertEqual(links.count, 10, "Two additional controls belong to nested disclosures, not the root group.")
+        XCTAssertTrue(links.contains { $0.destination == .topic(topicID: 9101, postNumber: 2) })
         XCTAssertTrue(links.contains { $0.destination == .rejected })
+        XCTAssertTrue(try XCTUnwrap(runtime.fixtureIsolation).snapshot().externalRequests.isEmpty)
+    }
+
+    func test_communityNavigationOwner_whenRecreated_restoresExactScopeAndRevokesClearedWriters() throws {
+        let directory = FileManager().temporaryDirectory.resolvingSymlinksInPath()
+            .appendingPathComponent("community-owner-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager().removeItem(at: directory) }
+        let owner = CommunityNavigationStorageOwner(directoryURL: directory)
+        let first = owner.store(scope: "account-a")
+        guard first.isDurable else {
+            XCTFail(owner.preparationFailureDiagnostic ?? "No directory diagnostic")
+            return
+        }
+        let bytes = Data("saved topic path".utf8)
+        XCTAssertTrue(first.saveData(bytes))
+        let recreated = CommunityNavigationStorageOwner(directoryURL: directory)
+        XCTAssertEqual(recreated.store(scope: "account-a").loadData(), bytes)
+        XCTAssertNil(recreated.store(scope: "account-b").loadData())
+        recreated.revoke() // Models the ended process; only the live owner may write.
+
+        try owner.clear()
+        XCTAssertFalse(first.isDurable)
+        XCTAssertFalse(first.saveData(Data("stale write".utf8)))
+        XCTAssertFalse(first.removeData())
+        XCTAssertTrue(try FileManager().contentsOfDirectory(atPath: directory.path).isEmpty)
+        let current = owner.store(scope: "account-a")
+        XCTAssertTrue(current.saveData(bytes))
+        XCTAssertFalse(first.saveData(Data("old epoch".utf8)))
+        XCTAssertEqual(current.loadData(), bytes)
+    }
+
+    func test_communityNavigationOwner_whenParentBlockedOrSymlinked_failsClosed() throws {
+        let parent = FileManager().temporaryDirectory.resolvingSymlinksInPath()
+            .appendingPathComponent("community-parent-\(UUID().uuidString)", isDirectory: true)
+        try FileManager().createDirectory(at: parent, withIntermediateDirectories: false)
+        defer { try? FileManager().removeItem(at: parent) }
+        let blocker = parent.appendingPathComponent("blocked")
+        let bytes = Data("preserve unrelated object".utf8)
+        try bytes.write(to: blocker)
+        let blocked = CommunityNavigationStorageOwner(directoryURL: blocker.appendingPathComponent("child"))
+        XCTAssertFalse(blocked.store(scope: "account").isDurable)
+        XCTAssertFalse(blocked.store(scope: "account").saveData(Data([1])))
+        XCTAssertThrowsError(try blocked.clear())
+        XCTAssertEqual(try Data(contentsOf: blocker), bytes)
+
+        let target = parent.appendingPathComponent("target", isDirectory: true)
+        try FileManager().createDirectory(at: target, withIntermediateDirectories: false)
+        let link = parent.appendingPathComponent("link", isDirectory: true)
+        try FileManager().createSymbolicLink(at: link, withDestinationURL: target)
+        let linked = CommunityNavigationStorageOwner(directoryURL: link.appendingPathComponent("child"))
+        XCTAssertFalse(linked.store(scope: "account").saveData(Data([2])))
+        XCTAssertThrowsError(try linked.clear())
+        XCTAssertTrue(try FileManager().contentsOfDirectory(atPath: target.path).isEmpty)
+    }
+
+    func test_communityNavigationOwner_whenFixtureSaveFailsOnce_preservesCommittedFileBeforeRetry() throws {
+        let directory = FileManager().temporaryDirectory.resolvingSymlinksInPath()
+            .appendingPathComponent("community-save-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager().removeItem(at: directory) }
+        let original = CommunityNavigationStorageOwner(directoryURL: directory)
+        let oldBytes = Data("original parent path".utf8)
+        let initialStore = original.store(scope: "fixture-run")
+        guard initialStore.isDurable else {
+            XCTFail(original.preparationFailureDiagnostic ?? "No directory diagnostic")
+            return
+        }
+        XCTAssertTrue(initialStore.saveData(oldBytes))
+        original.revoke()
+        let owner = CommunityNavigationStorageOwner(directoryURL: directory, failFirstSave: true)
+        let store = owner.store(scope: "fixture-run")
+        let newBytes = Data("new child path".utf8)
+        XCTAssertFalse(store.saveData(newBytes))
+        XCTAssertEqual(store.loadData(), oldBytes)
+        XCTAssertTrue(store.saveData(newBytes))
+        XCTAssertEqual(store.loadData(), newBytes)
+    }
+
+    func test_fixtureCommunityNavigation_whenRelaunchedAndSignedOut_restoresThenRejectsRetainedViewModelWrites() async throws {
+        let runID = "community-path-root-\(UUID().uuidString)"
+        let arguments = ["-FixtureAccount", "-FixtureAccountAuthenticated"]
+        let environment = ["WANIKANI_UI_TEST_RUN_ID": runID, "WANIKANI_NETWORK_DENY_ALL": "1"]
+        let first = RootAppRuntime.fixture(scenario: .communityLoaded, arguments: arguments, environment: environment)
+        let firstContainer = try XCTUnwrap(first.container as? UITestDashboardAppContainer)
+        let stale = first.container.makeCommunityViewModel()
+        let parent = CommunityTopicNavigationDestination(topic: CommunityTopic(id: 9001, title: "Fixture parent", postsCount: 0))
+        let child = CommunityTopicNavigationDestination(topic: CommunityTopic(id: 9101, title: "Fixture child", postsCount: 0), postNumber: 2)
+        stale.navigationPath = [.topic(parent)]
+        stale.setNavigationFilter(.topReplies, for: parent)
+        stale.navigationPath.append(.topic(child))
+        XCTAssertNil(stale.navigationPersistenceIssue)
+        firstContainer.communityNavigationStorage.revoke()
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+
+        let restored = RootAppRuntime.fixture(scenario: .communityLoaded, arguments: arguments, environment: environment)
+        defer { restored.disposeFixtureState() }
+        let viewModel = restored.container.makeCommunityViewModel()
+        XCTAssertEqual(viewModel.navigationPath, [.topic(parent), .topic(child)])
+        XCTAssertEqual(viewModel.navigationFilter(for: parent), .topReplies)
+        await viewModel.loadNavigationDestination(child)
+        XCTAssertEqual(viewModel.topicDetail?.topic.id, 9101)
+        XCTAssertEqual(restored.authentication.logout(), .signedOut)
+        viewModel.navigationPath = [.topic(parent)]
+        viewModel.retryNavigationSave()
+        stale.navigationPath = []
+        stale.retryNavigationSave()
+        XCTAssertEqual(viewModel.navigationPersistenceIssue, .saveFailed)
+        let directory = try XCTUnwrap(CommunityNavigationStorageOwner.directory(fixtureRunID: runID))
+        XCTAssertTrue(try FileManager().contentsOfDirectory(atPath: directory.path).isEmpty)
+        XCTAssertTrue(try XCTUnwrap(restored.fixtureIsolation).snapshot().externalRequests.isEmpty)
+        XCTAssertTrue(try XCTUnwrap(first.fixtureIsolation).snapshot().externalRequests.isEmpty)
+    }
+
+    func test_fixtureCommunityNavigation_whenCleanupFails_keepsIdentityAndUnknownFileUntilRetry() throws {
+        let runID = "community-path-cleanup-\(UUID().uuidString)"
+        let runtime = RootAppRuntime.fixture(
+            scenario: .communityLoaded,
+            arguments: ["-FixtureAccount", "-FixtureAccountAuthenticated"],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID, "WANIKANI_NETWORK_DENY_ALL": "1"]
+        )
+        let viewModel = runtime.container.makeCommunityViewModel()
+        let topic = CommunityTopicNavigationDestination(topic: CommunityTopic(id: 9001, title: "Fixture parent", postsCount: 0))
+        viewModel.navigationPath = [.topic(topic)]
+        let directory = try XCTUnwrap(CommunityNavigationStorageOwner.directory(fixtureRunID: runID))
+        let unknown = directory.appendingPathComponent("do-not-delete.txt")
+        let bytes = Data("unknown local object".utf8)
+        try bytes.write(to: unknown)
+        defer {
+            try? FileManager().removeItem(at: unknown)
+            runtime.disposeFixtureState()
+        }
+        let token = runtime.authentication.apiToken
+        XCTAssertEqual(runtime.authentication.logout(), .failed(.accountClear))
+        XCTAssertTrue(runtime.authentication.isAuthenticated)
+        XCTAssertEqual(runtime.authentication.apiToken, token)
+        XCTAssertEqual(try Data(contentsOf: unknown), bytes)
+        viewModel.navigationPath = []
+        viewModel.retryNavigationSave()
+        XCTAssertEqual(viewModel.navigationPersistenceIssue, .saveFailed)
+        XCTAssertNotNil(runtime.container.makeCommunityViewModel().navigationPersistenceIssue)
+        try FileManager().removeItem(at: unknown)
+        XCTAssertEqual(runtime.authentication.logout(), .signedOut)
+        viewModel.navigationPath = [.topic(topic)]
+        viewModel.retryNavigationSave()
+        XCTAssertTrue(try FileManager().contentsOfDirectory(atPath: directory.path).isEmpty)
         XCTAssertTrue(try XCTUnwrap(runtime.fixtureIsolation).snapshot().externalRequests.isEmpty)
     }
 
@@ -6700,6 +6845,32 @@ final class AppContainerTests: XCTestCase {
         XCTAssertEqual(accountClearCount, 2)
     }
 
+    func test_productionAuthenticationSession_whenSessionClearFails_doesNotRunTrailingPostTransitionCallback() {
+        let credentials = RootAuthCredentialStore()
+        let sessionCleaner = RootAuthSessionCleaner()
+        let manager = AuthenticationManager(keychain: credentials, sessionManager: sessionCleaner)
+        var checkedCleanupCount = 0
+        var postTransitionCount = 0
+        let sut = AppAuthenticationSession.production(manager, checkedAccountCleanup: {
+            checkedCleanupCount += 1
+        }) {
+            postTransitionCount += 1
+        }
+        XCTAssertEqual(sut.login(apiKey: "wk_first"), .authenticated(accountChanged: false))
+        sessionCleaner.clearError = RootAuthSessionCleaner.Failure.clear
+
+        XCTAssertEqual(sut.login(apiKey: "wk_second"), .failed(.accountClear))
+        XCTAssertEqual(checkedCleanupCount, 1)
+        XCTAssertEqual(postTransitionCount, 0)
+        XCTAssertEqual(sut.apiToken, "wk_first")
+        XCTAssertTrue(sut.isAuthenticated)
+
+        sessionCleaner.clearError = nil
+        XCTAssertEqual(sut.login(apiKey: "wk_second"), .authenticated(accountChanged: true))
+        XCTAssertEqual(checkedCleanupCount, 2)
+        XCTAssertEqual(postTransitionCount, 1)
+    }
+
     func test_productionAuthenticationSession_whenReplacementCredentialSaveFails_stillInvalidatesClearedAccountState() {
         let credentials = RootAuthCredentialStore()
         let manager = AuthenticationManager(
@@ -8143,5 +8314,9 @@ private final class RootAuthCredentialStore: CredentialStoring {
 
 @MainActor
 private final class RootAuthSessionCleaner: SessionClearing {
-    func clearSession() throws {}
+    enum Failure: Error { case clear }
+    var clearError: Error?
+    func clearSession() throws {
+        if let clearError { throw clearError }
+    }
 }

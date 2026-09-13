@@ -368,6 +368,180 @@ final class UserDefaultsLessonContentReplayPositionStore {
     }
 }
 
+/// Owns exact local navigation files and revocable access, never credentials or transport.
+@MainActor
+final class CommunityNavigationStorageOwner {
+    enum StorageFailure: Error { case unavailable }
+    nonisolated let directoryURL: URL?
+    nonisolated private let failFirstSave: Bool
+    private var issuedStores: [LeasedStore] = []
+    private var permitsNewStores = true
+#if DEBUG
+    private(set) var preparationFailureDiagnostic: String?
+    private var invalidAncestorDiagnostic: String?
+#endif
+
+    nonisolated init(directoryURL: URL?, failFirstSave: Bool = false) {
+        self.directoryURL = directoryURL
+        self.failFirstSave = failFirstSave
+    }
+
+    nonisolated static func directory(fixtureRunID: String? = nil, testScope: String? = nil) -> URL? {
+        guard let suppliedSupport = FileManager().urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        // iOS may return /var, which is a platform-owned alias of /private/var.
+        // Canonicalize that trusted base before adding our controlled namespace.
+        let support = suppliedSupport.resolvingSymlinksInPath()
+        if let fixtureRunID {
+            return support.appendingPathComponent("WaniKaniFixtureCommunityNavigation", isDirectory: true)
+                .appendingPathComponent(digest(fixtureRunID), isDirectory: true)
+        }
+        let production = support.appendingPathComponent("WaniKaniCommunityNavigation", isDirectory: true)
+        return testScope.map { production.appendingPathComponent(digest($0), isDirectory: true) }
+            ?? production.appendingPathComponent("accounts-v1", isDirectory: true)
+    }
+
+    nonisolated private static func digest(_ value: String) -> String {
+        SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    func store(scope: String?) -> any CommunityNavigationStateStoreProtocol {
+        guard permitsNewStores, let scope, !scope.isEmpty, let directoryURL else { return UnavailableStore() }
+        do { try prepareDirectory(directoryURL) }
+        catch { return UnavailableStore() }
+        let store = LeasedStore(
+            raw: AtomicFileCommunityNavigationStateStore(
+                fileURL: directoryURL.appendingPathComponent(Self.digest(scope) + ".json")
+            ),
+            failsNextSave: failFirstSave && issuedStores.isEmpty
+        )
+        issuedStores.append(store)
+        return store
+    }
+
+    /// Revocation precedes every deletion attempt, including a failed attempt.
+    /// Only this owner can remove files after a view model's lease is revoked.
+    func clear() throws {
+        revoke()
+        guard let directoryURL else { throw StorageFailure.unavailable }
+        let manager = FileManager()
+        do {
+            try verifyExistingAncestors(directoryURL)
+            let entries: [URL]
+            do {
+                entries = try manager.contentsOfDirectory(at: directoryURL, includingPropertiesForKeys: nil)
+            } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+                permitsNewStores = true
+                return
+            }
+            // The namespace is dedicated. Unknown objects are never deletion instructions.
+            guard entries.allSatisfy({ url in
+                url.lastPathComponent.range(of: "^[a-f0-9]{64}\\.json$", options: .regularExpression) != nil
+                    && (try? manager.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType) == .typeRegular
+            }) else { throw StorageFailure.unavailable }
+            for url in entries {
+                guard AtomicFileCommunityNavigationStateStore(fileURL: url).removeData() else {
+                    throw StorageFailure.unavailable
+                }
+            }
+            permitsNewStores = true
+        } catch { throw StorageFailure.unavailable }
+    }
+
+    func revoke() {
+        permitsNewStores = false
+        issuedStores.forEach { $0.isCurrent = false }
+        issuedStores.removeAll()
+    }
+
+    private func prepareDirectory(_ url: URL) throws {
+        var stage = "verify-before-create"
+#if DEBUG
+        invalidAncestorDiagnostic = nil
+#endif
+        do {
+            try verifyExistingAncestors(url)
+            stage = "create-directory"
+            try FileManager().createDirectory(at: url, withIntermediateDirectories: true)
+            stage = "verify-after-create"
+            try verifyExistingAncestors(url)
+#if DEBUG
+            preparationFailureDiagnostic = nil
+#endif
+        } catch {
+#if DEBUG
+            let cocoa = error as NSError
+            // Keep diagnostics useful to hosted tests without recording account paths.
+            preparationFailureDiagnostic = "\(stage): \(cocoa.domain) code \(cocoa.code)"
+                + (invalidAncestorDiagnostic.map { "; \($0)" } ?? "")
+#endif
+            throw error
+        }
+    }
+
+    private func verifyExistingAncestors(_ url: URL) throws {
+        guard url.isFileURL else { throw StorageFailure.unavailable }
+        let manager = FileManager()
+        var candidate = url.standardizedFileURL
+#if DEBUG
+        var ancestorDepth = 0
+#endif
+        while true {
+            do {
+                let attributes = try manager.attributesOfItem(atPath: candidate.path)
+                guard attributes[.type] as? FileAttributeType == .typeDirectory else {
+#if DEBUG
+                    let type = (attributes[.type] as? FileAttributeType)?.rawValue ?? "unknown"
+                    invalidAncestorDiagnostic = "ancestor depth \(ancestorDepth), type \(type)"
+#endif
+                    throw StorageFailure.unavailable
+                }
+            } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+                // A missing parent may be created; a symlink or other object may not be followed.
+            }
+            // Foundation can produce /.. when deleting the last component of /.
+            // Verify the filesystem root, then stop rather than walking above it.
+            if candidate.path == "/" { break }
+            let parent = candidate.deletingLastPathComponent()
+            if parent.path == candidate.path { break }
+            candidate = parent
+#if DEBUG
+            ancestorDepth += 1
+#endif
+        }
+    }
+
+    private final class LeasedStore: CommunityNavigationStateStoreProtocol {
+        var isCurrent = true
+        private let raw: AtomicFileCommunityNavigationStateStore
+        private var failsNextSave: Bool
+        var isDurable: Bool { isCurrent }
+        init(raw: AtomicFileCommunityNavigationStateStore, failsNextSave: Bool) {
+            self.raw = raw
+            self.failsNextSave = failsNextSave
+        }
+        func loadData() -> Data? { isCurrent ? raw.loadData() : Data() }
+        func saveData(_ data: Data) -> Bool {
+            guard isCurrent else { return false }
+            if failsNextSave {
+                failsNextSave = false
+                return false
+            }
+            return raw.saveData(data)
+        }
+        func removeData() -> Bool { isCurrent && raw.removeData() }
+    }
+
+    private final class UnavailableStore: CommunityNavigationStateStoreProtocol {
+        let isDurable = false
+        // An unavailable store must surface preserved/unreadable state, not look empty.
+        func loadData() -> Data? { Data() }
+        func saveData(_: Data) -> Bool { false }
+        func removeData() -> Bool { false }
+    }
+}
+
 struct AppContainer: AppContainerProtocol {
     static let fixtureExtraStudySessionKey = "WaniKani.Fixture.ExtraStudy.Session.v1"
     static let fixtureForecastConfigurationKey = "WaniKani.Fixture.Dashboard.ForecastConfiguration.v1"
@@ -449,6 +623,7 @@ struct AppContainer: AppContainerProtocol {
         AccountGenerationStudyMaterialRepositoryFactory?
     private let subjectStudyMaterialMutationStores: SubjectStudyMaterialMutationStoreRegistry
     private let lessonAssignmentStartCoordinator: LessonAssignmentStartCoordinator
+    private let communityNavigationStorage: CommunityNavigationStorageOwner
 
     init(
         progressRepository: ProgressRepositoryProtocol? = nil,
@@ -467,6 +642,9 @@ struct AppContainer: AppContainerProtocol {
         self.injectedStudyMaterialRepositoryFactory = studyMaterialRepositoryFactory
         self.subjectStudyMaterialMutationStores = SubjectStudyMaterialMutationStoreRegistry()
         self.lessonAssignmentStartCoordinator = LessonAssignmentStartCoordinator()
+        self.communityNavigationStorage = CommunityNavigationStorageOwner(
+            directoryURL: CommunityNavigationStorageOwner.directory(testScope: accountDefaultsSuiteName)
+        )
     }
 
     @MainActor
@@ -815,6 +993,11 @@ struct AppContainer: AppContainerProtocol {
             }
             defaults.removeObject(forKey: registryKey)
         }
+    }
+
+    @MainActor
+    func clearCommunityNavigationBeforeAccountTransition() throws {
+        try communityNavigationStorage.clear()
     }
 
     @MainActor
@@ -1239,7 +1422,9 @@ struct AppContainer: AppContainerProtocol {
             pendingMutationStore: makeAccountScopedCommunityPendingMutationStore(),
             advancedSearchStateStore: makeAccountScopedCommunityAdvancedSearchStateStore(),
             topicCreationAccess: .signedOut,
-            editingAccess: .signedOut
+            editingAccess: .signedOut,
+            navigationStore: communityNavigationStorage.store(scope: accountScope),
+            navigationScope: accountScope
         )
     }
 
@@ -1834,6 +2019,7 @@ struct UITestDashboardAppContainer:
     let rootReviewFixtureLifecycleRuntime: RootReviewFixtureLifecycleRuntime?
     let settingsLoadGate: UITestFixtureLoadGate?
     let extraStudyReadGate: UITestFixtureLoadGate?
+    let communityNavigationStorage: CommunityNavigationStorageOwner
 
     var runtimeDependencyMode: RuntimeDependencyMode {
         .fixture(runID: fixtureRunID)
@@ -2593,7 +2779,9 @@ struct UITestDashboardAppContainer:
                 key: AppContainer.fixtureCommunityEditingTransactionKey
             ),
             editingReconciler: editingAccess.reconciler,
-            linkActions: .isolatedFixture(plan: linkPlan)
+            linkActions: .isolatedFixture(plan: linkPlan),
+            navigationStore: communityNavigationStorage.store(scope: subjectNavigationAccountScope()),
+            navigationScope: subjectNavigationAccountScope()
         )
     }
 
@@ -7694,7 +7882,11 @@ enum UITestDashboardFixture {
             fixtureScriptExecutor: fixtureScriptExecutor,
             rootReviewFixtureLifecycleRuntime: rootReviewFixtureLifecycleRuntime,
             settingsLoadGate: settingsLoadGate,
-            extraStudyReadGate: extraStudyReadGate
+            extraStudyReadGate: extraStudyReadGate,
+            communityNavigationStorage: CommunityNavigationStorageOwner(
+                directoryURL: CommunityNavigationStorageOwner.directory(fixtureRunID: resolvedRunID),
+                failFirstSave: arguments.contains("-FixtureCommunityNavigationSaveFailureOnce")
+            )
         )
     }
 
