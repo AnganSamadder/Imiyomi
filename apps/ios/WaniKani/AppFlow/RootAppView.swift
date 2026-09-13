@@ -494,15 +494,20 @@ struct RootAppFlowView: View {
                 }
             )
         case .reviews:
-            let reviewScope = reviewEffectCoordinator.requireActiveScope()
-            ReviewSessionView(
-                viewModel: reviewScope.viewModel,
-                presentationDependencies: reviewPresentationDependencies,
-                onNavigateToTab: { route in
-                    navigate(to: route)
-                }
-            )
-            .id(reviewScope.generation.rawValue)
+            // SwiftUI may reevaluate this tab while the signed-out parent is
+            // removing it. A drained scope must not be required or recreated.
+            if let reviewScope = reviewEffectCoordinator.activeScope {
+                ReviewSessionView(
+                    viewModel: reviewScope.viewModel,
+                    presentationDependencies: reviewPresentationDependencies,
+                    onNavigateToTab: { route in
+                        navigate(to: route)
+                    }
+                )
+                .id(reviewScope.generation.rawValue)
+            } else {
+                ProgressView("Closing Account")
+            }
         case .lessons:
             LessonSessionView(
                 viewModel: lessonsViewModel,
@@ -810,13 +815,12 @@ struct RootAppFlowView: View {
     }
 
     private func prefetchQueuesIfNeeded() async {
-        guard !didPrefetchQueues else { return }
+        guard !didPrefetchQueues,
+              !Task.isCancelled,
+              let reviewScope = reviewEffectCoordinator.activeScope else { return }
         didPrefetchQueues = true
 
-        async let reviewsPrefetch: Void = reviewEffectCoordinator
-            .requireActiveScope()
-            .viewModel
-            .prefetchIfNeeded()
+        async let reviewsPrefetch: Void = reviewScope.viewModel.prefetchIfNeeded()
         async let lessonsPrefetch: Void = lessonsViewModel.prefetchIfNeeded()
         _ = await (reviewsPrefetch, lessonsPrefetch)
     }
