@@ -112,6 +112,7 @@ struct SettingsHubView: View {
     private let notificationSettingsRecoveryRecorder: any NotificationSettingsRecoveryRecording
     let onOpenSubjects: @MainActor () -> Void
     let onOpenSearch: @MainActor () -> Void
+    let onOpenCommunity: @MainActor () -> Void
     let onSignOut: @MainActor () -> Void
     private let onRetrySync: @MainActor () async -> Void
     @Environment(\.colorScheme) private var colorScheme
@@ -135,6 +136,7 @@ struct SettingsHubView: View {
         entitlementSourceState: @escaping @MainActor () -> WaniKaniEntitlementSourceState?,
         onOpenSubjects: @escaping @MainActor () -> Void,
         onOpenSearch: @escaping @MainActor () -> Void,
+        onOpenCommunity: @escaping @MainActor () -> Void = {},
         onSignOut: @escaping @MainActor () -> Void,
         extraStudyLessonReplayRouting: ExtraStudyLessonReplayRouting? = nil,
         notificationSettingsRecoveryRecorder: (any NotificationSettingsRecoveryRecording)? = nil,
@@ -153,6 +155,7 @@ struct SettingsHubView: View {
         self.entitlementSourceState = entitlementSourceState
         self.onOpenSubjects = onOpenSubjects
         self.onOpenSearch = onOpenSearch
+        self.onOpenCommunity = onOpenCommunity
         self.onSignOut = onSignOut
         self.extraStudyLessonReplayRouting = extraStudyLessonReplayRouting
         self.notificationSettingsRecoveryRecorder = notificationSettingsRecoveryRecorder
@@ -528,14 +531,7 @@ struct SettingsHubView: View {
 
             AppSectionTitle(icon: "person.crop.circle.badge.checkmark", text: "Account and App")
             AppCard {
-                NavigationLink("Community") {
-                    CommunityHubView(
-                        viewModel: communityViewModel,
-                        sessionViewModel: communitySessionViewModel,
-                        onAuthorizationBoundary: onCommunityAuthorizationBoundary,
-                        onRevocationBoundary: onCommunityRevocationBoundary
-                    )
-                }
+                Button("Community", action: onOpenCommunity)
                     .foregroundStyle(.primary)
                     .tint(Color.primary)
                 NavigationLink("Authentication") {
