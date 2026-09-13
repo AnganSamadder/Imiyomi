@@ -777,7 +777,7 @@ final class HermeticFixtureScriptRootAdoptionTests: XCTestCase {
         await firstViewModel.load()
         XCTAssertEqual(
             firstViewModel.state,
-            .failed(NetworkError.noConnection.localizedDescription)
+            .failed("You appear to be offline. Reconnect and try again.")
         )
         XCTAssertEqual(firstRuntime.fixtureIsolation?.snapshot().externalRequests, [])
 
@@ -794,6 +794,160 @@ final class HermeticFixtureScriptRootAdoptionTests: XCTestCase {
         let attemptCount = try await executor.consumedAttemptCount(for: selector)
         XCTAssertEqual(attemptCount, 2)
         XCTAssertEqual(reconstructedRuntime.fixtureIsolation?.snapshot().externalRequests, [])
+    }
+
+    func test_fixtureRoot_heldLessonMeaningSourcePreservesDraftThenRetriesWithoutMutation()
+        async throws {
+        let script = try HermeticFixtureValidationScript(
+            gate: .heldUntilReleased,
+            outcome: .failsOnce(.offline, then: .accepted)
+        )
+        let selector = HermeticFixtureScriptSelector.validation(
+            surface: .lessonMeaningSource, script: script
+        )
+        let runID = "root-lesson-meaning-held-\(UUID().uuidString)"
+        runIDs.append(runID)
+        let runtime = makeLessonMeaningRuntime(selector: selector, runID: runID)
+        let executor = try XCTUnwrap(runtime.fixtureScriptExecutor)
+        // Unwrap before starting a held task so a missing root connection fails promptly.
+        let control = try XCTUnwrap(runtime.fixtureManualLoadingController)
+        let viewModel = runtime.container.makeLessonsViewModel()
+        let load = Task { await viewModel.load() }
+        try await waitForLessonMeaningLookup(executor, selector: selector)
+        let owner = LessonMeaningAnswerSourceOwner(assignmentID: 42, subjectID: 100)
+        // Restoration validates meaning data before publishing the saved quiz.
+        // The durable owner/draft must remain intact while the root is loading.
+        XCTAssertEqual(viewModel.state, .loading)
+        XCTAssertEqual(viewModel.meaningAnswerSourceReadiness, .pending(owner))
+        let container = try XCTUnwrap(runtime.container as? UITestDashboardAppContainer)
+        let saved = await container.makeFixtureLessonSessionRepository().fetchLessonSession()
+        XCTAssertEqual(saved?.remainingAssignmentIDs.first, owner.assignmentID)
+        XCTAssertEqual(saved?.draftAnswer, "gro")
+        XCTAssertNil(saved?.gradedCorrectAnswer)
+        XCTAssertNil(saved?.gradedIncorrectAnswer)
+        XCTAssertEqual(viewModel.feedback, .none)
+        XCTAssertFalse(viewModel.canAcceptAnswerInput)
+        await viewModel.submitCurrentAnswer()
+        let heldAttempts = try await executor.consumedAttemptCount(for: selector)
+        XCTAssertEqual(heldAttempts, 0)
+
+        await control.releaseHeldLoads()
+        await load.value
+        XCTAssertEqual(
+            viewModel.meaningAnswerSourceReadiness,
+            .failed(owner, NetworkError.noConnection.localizedDescription)
+        )
+        XCTAssertEqual(viewModel.userAnswer, "gro")
+        XCTAssertEqual(viewModel.feedback, .none)
+        XCTAssertTrue(viewModel.canAcceptAnswerInput)
+        XCTAssertEqual(viewModel.primaryQuizActionTitle, "Retry Check")
+        viewModel.userAnswer = "floor"
+        await viewModel.persistDraftAnswer()
+        let retry = Task { await viewModel.submitCurrentAnswer() }
+        try await waitForLessonMeaningLookup(executor, selector: selector)
+        XCTAssertEqual(viewModel.meaningAnswerSourceReadiness, .pending(owner))
+        XCTAssertEqual(viewModel.userAnswer, "floor")
+        XCTAssertEqual(viewModel.primaryQuizActionTitle, "Checking...")
+        XCTAssertFalse(viewModel.canAcceptAnswerInput)
+        await viewModel.submitCurrentAnswer()
+        await control.releaseHeldLoads()
+        await retry.value
+        XCTAssertEqual(viewModel.meaningAnswerSourceReadiness, .ready(owner))
+        XCTAssertEqual(viewModel.userAnswer, "floor")
+        XCTAssertEqual(viewModel.feedback, .correct)
+        XCTAssertTrue(viewModel.isAwaitingCorrectAdvance)
+        let attempts = try await executor.consumedAttemptCount(for: selector)
+        XCTAssertEqual(attempts, 2)
+        let audit = try XCTUnwrap(runtime.fixtureIsolation?.snapshot())
+        XCTAssertEqual(audit.externalRequests, [])
+        XCTAssertEqual(audit.records.filter { $0.kind != .lessonSessionSave }, [])
+    }
+
+    func test_fixtureRoot_lessonMeaningFailureRelaunchPreservesDraftAndConsumedAttempt()
+        async throws {
+        let script = try HermeticFixtureValidationScript(
+            gate: .immediate,
+            outcome: .failsOnce(.offline, then: .accepted)
+        )
+        let selector = HermeticFixtureScriptSelector.validation(
+            surface: .lessonMeaningSource, script: script
+        )
+        let runID = "root-lesson-meaning-relaunch-\(UUID().uuidString)"
+        runIDs.append(runID)
+        let runtime = makeLessonMeaningRuntime(selector: selector, runID: runID)
+        let viewModel = runtime.container.makeLessonsViewModel()
+        await viewModel.load()
+        XCTAssertEqual(viewModel.primaryQuizActionTitle, "Retry Check")
+        viewModel.userAnswer = "floor"
+        await viewModel.persistDraftAnswer()
+        XCTAssertEqual(viewModel.feedback, .none)
+        XCTAssertEqual(
+            runtime.fixtureIsolation?.snapshot().records.filter { $0.kind != .lessonSessionSave }, []
+        )
+        XCTAssertEqual(runtime.fixtureIsolation?.snapshot().externalRequests, [])
+
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let reconstructed = makeLessonMeaningRuntime(selector: selector, runID: runID)
+        let restored = reconstructed.container.makeLessonsViewModel()
+        await restored.load()
+        XCTAssertEqual(restored.state, .quizzing)
+        XCTAssertEqual(
+            restored.meaningAnswerSourceReadiness,
+            .ready(LessonMeaningAnswerSourceOwner(assignmentID: 42, subjectID: 100))
+        )
+        XCTAssertEqual(restored.userAnswer, "floor")
+        XCTAssertEqual(restored.feedback, .none)
+        XCTAssertEqual(restored.primaryQuizActionTitle, "Submit")
+        await restored.submitCurrentAnswer()
+        XCTAssertEqual(restored.feedback, .correct)
+        let executor = try XCTUnwrap(reconstructed.fixtureScriptExecutor)
+        let attempts = try await executor.consumedAttemptCount(for: selector)
+        XCTAssertEqual(attempts, 2)
+        XCTAssertEqual(
+            reconstructed.fixtureIsolation?.snapshot().records.filter { $0.kind != .lessonSessionSave }, []
+        )
+        XCTAssertEqual(reconstructed.fixtureIsolation?.snapshot().externalRequests, [])
+    }
+
+    private func makeLessonMeaningRuntime(
+        selector: HermeticFixtureScriptSelector,
+        runID: String
+    ) -> RootAppRuntime {
+        let arguments = [
+            "WaniKaniTests", "-FixtureAccount", "-FixtureAccountAuthenticated", "-UITesting",
+            "-FixtureAccountScenario", FixtureAccountScenario.interruptedSession.rawValue,
+            FixtureScriptLaunchSelection.argument, selector.stateKey.storageIdentifier,
+            "-FixtureManualLoadingControl"
+        ]
+        let environment = [
+            "WANIKANI_UI_TESTING": "1", "WANIKANI_NETWORK_DENY_ALL": "1",
+            "WANIKANI_UI_TEST_RUN_ID": runID
+        ]
+        return RootAppRuntime.make(
+            arguments: arguments,
+            environment: environment,
+            makeFixtureScriptCapability: { accountID in
+                try .testingFixtureProcess(
+                    arguments: arguments, environment: environment,
+                    boundaryIsActive: true, accountID: accountID
+                )
+            },
+            makeProductionRuntime: {
+                XCTFail("Lesson meaning lookup constructed production root.")
+                fatalError("Lesson meaning lookup constructed production root.")
+            }
+        )
+    }
+
+    private func waitForLessonMeaningLookup(
+        _ executor: HermeticFixtureScriptExecutor,
+        selector: HermeticFixtureScriptSelector
+    ) async throws {
+        for _ in 0..<1_000 {
+            if try await executor.waitingExecutionCount(for: selector) == 1 { return }
+            await Task.yield()
+        }
+        XCTFail("The actual Lesson view model did not reach the selected meaning lookup gate.")
     }
 
     func test_fixtureRoot_heldLessonQueueFailureUsesExactManualReleaseControl()
@@ -1750,16 +1904,72 @@ final class HermeticFixtureScriptRootAdoptionTests: XCTestCase {
         )
     }
 
+    func test_fixtureRoot_pickerReadFailureAndEmptyResultPreserveTheStudySession() async throws {
+        for emptyPicker in [false, true] {
+            let selector = HermeticFixtureScriptSelector.lessonQueueRead(.offlineOnce)
+            let runID = "root-picker-read-\(emptyPicker)-\(UUID().uuidString)"
+            runIDs.append(runID)
+            let runtime = makeFixtureRuntime(
+                selector: selector,
+                runID: runID,
+                productionFailure: "Picker read fixture constructed production dependencies.",
+                extraArguments: ["-FixtureLessonPickerQueueOnly"] +
+                    (emptyPicker ? ["-FixtureLessonPickerEmpty"] : [])
+            )
+            let model = runtime.container.makeLessonsViewModel()
+            await model.load()
+            XCTAssertEqual(model.state, .studying)
+            XCTAssertTrue(model.canOpenLessonPicker)
+            let originalSubjectID = model.currentSubject?.id
+            let originalProgress = model.progressText
+            let originalMutationCount = runtime.fixtureIsolation?.snapshot().records.count
+            let executor = try XCTUnwrap(runtime.fixtureScriptExecutor)
+            let beforePicker = try await executor.consumedAttemptCount(for: selector)
+            XCTAssertEqual(beforePicker, 0, "Ordinary study must not consume the picker script.")
+
+            await model.loadLessonPicker()
+            XCTAssertEqual(model.lessonPickerError, NetworkError.noConnection.localizedDescription)
+            XCTAssertFalse(model.hasAvailableLessons)
+            let startedAfterFailure = await model.startPickedLessons()
+            XCTAssertFalse(startedAfterFailure)
+            XCTAssertEqual(model.currentSubject?.id, originalSubjectID)
+            XCTAssertEqual(model.progressText, originalProgress)
+
+            await model.loadLessonPicker()
+            XCTAssertNil(model.lessonPickerError)
+            XCTAssertEqual(model.hasAvailableLessons, !emptyPicker)
+            if emptyPicker {
+                let startedEmpty = await model.startPickedLessons()
+                XCTAssertFalse(startedEmpty)
+            }
+            XCTAssertEqual(model.currentSubject?.id, originalSubjectID)
+            XCTAssertEqual(model.progressText, originalProgress)
+            let restored = runtime.container.makeLessonsViewModel()
+            XCTAssertEqual(runtime.fixtureIsolation?.snapshot().records.count, originalMutationCount)
+            await restored.load()
+            XCTAssertEqual(restored.state, .studying)
+            XCTAssertEqual(restored.currentSubject?.id, originalSubjectID)
+            XCTAssertEqual(restored.progressText, originalProgress)
+            let finalAttempts = try await executor.consumedAttemptCount(for: selector)
+            XCTAssertEqual(finalAttempts, 2)
+            XCTAssertEqual(runtime.fixtureIsolation?.snapshot().externalRequests, [])
+            XCTAssertTrue(runtime.fixtureIsolation?.snapshot().records.contains {
+                $0.kind == .lessonCompletion
+            } == false)
+        }
+    }
+
     private func makeFixtureRuntime(
         selector: HermeticFixtureScriptSelector,
         runID: String,
-        productionFailure: String
+        productionFailure: String,
+        extraArguments: [String] = []
     ) -> RootAppRuntime {
         let arguments = [
             "WaniKaniTests",
             "-FixtureAccountScenario", FixtureAccountScenario.activeMidLevel.rawValue,
             FixtureScriptLaunchSelection.argument, selector.stateKey.storageIdentifier
-        ]
+        ] + extraArguments
         let environment = ["WANIKANI_UI_TEST_RUN_ID": runID]
         return RootAppRuntime.make(
             arguments: arguments,
