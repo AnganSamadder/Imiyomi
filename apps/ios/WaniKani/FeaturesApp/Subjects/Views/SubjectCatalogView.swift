@@ -29,6 +29,7 @@ struct SubjectCatalogView: View {
                         }
                     }
                     .pickerStyle(.menu)
+                    .modifier(CatalogPickerContrast())
                     .accessibilityIdentifier("subject-catalog-type-picker")
                 }
 
@@ -41,6 +42,7 @@ struct SubjectCatalogView: View {
                         }
                     }
                     .pickerStyle(.menu)
+                    .modifier(CatalogPickerContrast())
                     .accessibilityIdentifier("subject-catalog-level-picker")
                     .onChange(of: viewModel.selectedLevel) { _, level in
                         Task { await viewModel.load(level: level) }
@@ -196,6 +198,18 @@ struct SubjectCatalogView: View {
 
     private var catalogCardMinimumWidth: CGFloat {
         dynamicTypeSize.isAccessibilitySize ? 140 : 100
+    }
+}
+
+private struct CatalogPickerContrast: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        if colorScheme == .light {
+            content.tint(AppTheme.primaryText(for: colorScheme))
+        } else {
+            content
+        }
     }
 }
 
