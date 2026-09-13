@@ -47,6 +47,7 @@ struct SubjectCatalogView: View {
                     }
                 }
             }
+            .labeledContentStyle(CatalogFilterLabeledContentStyle())
 
             catalogLevelHeader
             catalogSections
@@ -195,6 +196,29 @@ struct SubjectCatalogView: View {
 
     private var catalogCardMinimumWidth: CGFloat {
         dynamicTypeSize.isAccessibilitySize ? 140 : 100
+    }
+}
+
+private struct CatalogFilterLabeledContentStyle: LabeledContentStyle {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func makeBody(configuration: Configuration) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                configuration.label
+                configuration.content
+                    .labelsHidden()
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            LabeledContent {
+                configuration.content
+            } label: {
+                configuration.label
+            }
+            .labeledContentStyle(.automatic)
+        }
     }
 }
 
