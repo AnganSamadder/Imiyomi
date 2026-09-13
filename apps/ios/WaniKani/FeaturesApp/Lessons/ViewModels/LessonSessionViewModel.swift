@@ -460,6 +460,12 @@ final class LessonSessionViewModel: ObservableObject {
         case reading
     }
 
+    struct KanaChartOwner: Equatable {
+        let assignmentID: Int
+        let subjectID: Int
+        let loadGeneration: UInt64
+    }
+
     enum Feedback: Equatable {
         case none
         case correct
@@ -829,6 +835,32 @@ final class LessonSessionViewModel: ObservableObject {
     var canSubmitCurrentAnswer: Bool {
         canAcceptAnswerInput
             && !userAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var kanaChartOwner: KanaChartOwner? {
+        guard canAcceptAnswerInput,
+              questionType == .reading,
+              !isContentReplay,
+              let prompt = quizPrompts.first,
+              let subject = currentSubject else { return nil }
+        return KanaChartOwner(
+            assignmentID: prompt.assignmentID,
+            subjectID: subject.id,
+            loadGeneration: loadGeneration
+        )
+    }
+
+    func appendKana(_ kana: String, owner: KanaChartOwner) {
+        guard kanaChartOwner == owner else { return }
+        // Explicit selection commits a pending roman prefix, but leaves existing kana unchanged.
+        userAnswer = RomajiKanaConverter.convert(
+            userAnswer, targetScript: readingInputScript ?? .hiragana
+        ) + kana
+    }
+
+    func deleteLastKana(owner: KanaChartOwner) {
+        guard kanaChartOwner == owner, !userAnswer.isEmpty else { return }
+        userAnswer.removeLast()
     }
 
     var canPerformPrimaryQuizAction: Bool {
