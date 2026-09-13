@@ -30,6 +30,10 @@ private struct FailingFixtureAudioAssetProvider: FixtureSilentAudioAssetProvidin
     }
 }
 
+private struct RejectedRootCommunityClipboard: CommunityClipboardWriting {
+    func copy(_ value: String) -> Bool { false }
+}
+
 @MainActor
 struct RootFactoryScenarioIsolationTests {
     private struct CredentialFailureCase {
@@ -164,6 +168,64 @@ struct RootFactoryScenarioIsolationTests {
                 arguments: ["-FixtureAccount"],
                 audioAssetProvider: FailingFixtureAudioAssetProvider()
             )
+        }
+    }
+
+    @Test("Community root explicitly selects local link outcomes", arguments: [
+        "", "-FixtureCommunityLinkOutcomes", "-FixtureCommunityCopyFailure"
+    ])
+    func communityRootLinkActionsRemainLocal(selector: String) async throws {
+        let runID = "wave131-community-links-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        var arguments = rootArguments(scenario: .communityLoaded)
+        if !selector.isEmpty { arguments.append(selector) }
+        let runtime = RootAppRuntime.make(
+            arguments: arguments,
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: { preconditionFailure("Community fixture selected production.") }
+        )
+        let model = runtime.container.makeCommunityViewModel()
+        let adapter = model.linkActions
+        let plan: CommunityLinkFixturePlan = switch selector {
+        case "-FixtureCommunityLinkOutcomes": .interactionOutcomes
+        case "-FixtureCommunityCopyFailure": .copyFailure
+        default: .blocked
+        }
+        #expect(adapter.fixturePlan == plan)
+        let url = try #require(URL(string: "https://community.wanikani.com/t/fixture-navigation/9001/1"))
+        var systemFactoryCalls = 0
+        let copy = adapter.copy(url, kind: .post) {
+            systemFactoryCalls += 1
+            return RejectedRootCommunityClipboard()
+        }
+        #expect(copy == (plan == .copyFailure ? .copyFailed(kind: .post) : .copySucceeded(kind: .post)))
+        #expect(adapter.copiedValues == (plan == .copyFailure ? [] : [url.absoluteString]))
+        #expect(systemFactoryCalls == 0)
+        let request = CommunityShareRequest(url: url, title: "Fixture", kind: .post, feedbackID: "post-8001")
+        #expect(adapter.shareDisposition(for: request) == (plan == .interactionOutcomes
+            ? .simulated : .blocked(.shareFixtureBlocked(kind: .post))))
+        let confirmation = CommunityExternalLinkConfirmation(
+            url: try #require(URL(string: "https://knowledge.wanikani.com/getting-started/")),
+            label: "Guide", host: "knowledge.wanikani.com", feedbackID: "post-8001"
+        )
+        #expect(adapter.externalDisposition(for: confirmation) == (plan == .interactionOutcomes
+            ? .simulated(.externalDeclined(host: confirmation.host))
+            : .blocked(.externalFixtureBlocked(host: confirmation.host))))
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+    }
+
+    @Test("Community link plans reject duplicate and conflicting fixture selectors")
+    func communityLinkPlanRejectsAmbiguousSelection() throws {
+        let outcomes = "-FixtureCommunityLinkOutcomes"
+        let failure = "-FixtureCommunityCopyFailure"
+        #expect(throws: FixtureCommunityLinkPlanSelection.Error.duplicateSelector) {
+            try FixtureCommunityLinkPlanSelection.resolve(arguments: [outcomes, outcomes])
+        }
+        #expect(throws: FixtureCommunityLinkPlanSelection.Error.duplicateSelector) {
+            try FixtureCommunityLinkPlanSelection.resolve(arguments: [failure, failure])
+        }
+        #expect(throws: FixtureCommunityLinkPlanSelection.Error.conflictingSelectors) {
+            try FixtureCommunityLinkPlanSelection.resolve(arguments: [outcomes, failure])
         }
     }
 
