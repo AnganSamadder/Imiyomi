@@ -418,7 +418,10 @@ struct RootAppFlowView: View {
                     }
                 } else if destination.route == .community {
                     NavigationStack(path: $communityViewModel.navigationPath) {
-                        presentedRouteContent(for: destination.route)
+                        primaryRootView(
+                            for: destination.route,
+                            onCommunityDismiss: { presentedRoute = nil }
+                        )
                     }
                 } else {
                     NavigationStack {
@@ -479,7 +482,10 @@ struct RootAppFlowView: View {
     }
 
     @ViewBuilder
-    private func primaryRootView(for route: AppRoute) -> some View {
+    private func primaryRootView(
+        for route: AppRoute,
+        onCommunityDismiss: (@MainActor () -> Void)? = nil
+    ) -> some View {
         switch route {
         case .dashboard:
             DashboardHomeView(
@@ -575,7 +581,8 @@ struct RootAppFlowView: View {
                 onAuthorizationBoundary: container.handleCommunityAuthorizationBoundary,
                 onRevocationBoundary: container.handleCommunityRevocationBoundary,
                 navigationRequest: communityNavigationRequest,
-                onNavigationRequestHandled: handleCommunityNavigationRequest
+                onNavigationRequestHandled: handleCommunityNavigationRequest,
+                onDismiss: onCommunityDismiss
             )
         }
     }
