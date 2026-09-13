@@ -1,4 +1,5 @@
 import XCTest
+import Testing
 import SwiftUI
 @testable import WaniKani
 @testable import WaniKaniCore
@@ -2385,3 +2386,111 @@ private final class ControllableProgressItemListConfigurationStore:
         return result
     }
 }
+
+#if DEBUG
+@MainActor
+struct ProgressItemListFailureFixtureTests {
+    @Test
+    func test_failedConfiguration_preservesBytesRetriesExactInstanceAndDoesNotRearm() throws {
+        let suiteName = "ProgressItemListFailureFixtureTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let key = "item-lists"
+        let consumedKey = "\(key).saveFailureOnce.consumed"
+        let original = [
+            ProgressItemListConfiguration(id: "primary", category: .critical, theme: .bloodAndMatcha),
+            ProgressItemListConfiguration(id: "secondary", category: .critical, theme: .pastelProphecy)
+        ]
+        let base = UserDefaultsProgressItemListConfigurationStore(defaults: defaults, key: key)
+        try #require(base.saveConfigurations(original))
+        let fixture = FixtureFailOnceProgressItemListConfigurationStore(
+            base: base, defaults: defaults, consumedKey: consumedKey
+        )
+        try #require(fixture.saveConfigurations(original))
+        #expect(!defaults.bool(forKey: consumedKey))
+        let viewModel = ProgressOverviewViewModel(
+            repository: ProgressRepositoryMock(),
+            itemListConfigurationStore: fixture
+        )
+        var intended = original
+        intended[1].category = .recentlyUnlocked
+        let committedBytes = try #require(defaults.data(forKey: key))
+
+        viewModel.setItemListCategory(.recentlyUnlocked, for: "secondary")
+
+        #expect(viewModel.itemListConfigurations == original)
+        #expect(viewModel.selectedItemList == .critical)
+        #expect(viewModel.itemListConfigurationErrorMessage != nil)
+        #expect(defaults.data(forKey: key) == committedBytes)
+
+        viewModel.retryItemListConfigurationSave()
+
+        #expect(viewModel.itemListConfigurations == intended)
+        #expect(viewModel.selectedItemList == .recentlyUnlocked)
+        #expect(viewModel.itemListConfigurationErrorMessage == nil)
+        #expect(base.loadConfigurations() == intended)
+
+        let restored = ProgressOverviewViewModel(
+            repository: ProgressRepositoryMock(),
+            itemListConfigurationStore: FixtureFailOnceProgressItemListConfigurationStore(
+                base: UserDefaultsProgressItemListConfigurationStore(defaults: defaults, key: key),
+                defaults: defaults,
+                consumedKey: consumedKey
+            )
+        )
+        #expect(restored.itemListConfigurations == intended)
+        restored.setItemListTheme(.crabCandy, for: "secondary")
+        intended[1].theme = .crabCandy
+        #expect(restored.itemListConfigurations == intended)
+        #expect(restored.itemListConfigurationErrorMessage == nil)
+        #expect(base.loadConfigurations() == intended)
+
+        let otherKey = "other-item-lists"
+        let otherBase = UserDefaultsProgressItemListConfigurationStore(defaults: defaults, key: otherKey)
+        try #require(otherBase.saveConfigurations(original))
+        let otherFixture = FixtureFailOnceProgressItemListConfigurationStore(
+            base: otherBase, defaults: defaults, consumedKey: "\(otherKey).saveFailureOnce.consumed"
+        )
+        #expect(!otherFixture.saveConfigurations(intended))
+        #expect(otherBase.loadConfigurations() == original)
+        #expect(base.loadConfigurations() == intended)
+    }
+
+    @Test
+    func test_consumedFailure_stillPropagatesUnderlyingSaveFailureBeforeRetry() throws {
+        let suiteName = "ProgressItemListFailureFixtureTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let original = ProgressItemListConfiguration.defaultConfigurations
+        let base = ControllableProgressItemListConfigurationStore(
+            configurations: original, saveResults: [false, true]
+        )
+        let viewModel = ProgressOverviewViewModel(
+            repository: ProgressRepositoryMock(),
+            itemListConfigurationStore: FixtureFailOnceProgressItemListConfigurationStore(
+                base: base, defaults: defaults, consumedKey: "item-lists.failure.consumed"
+            )
+        )
+        let addedID = viewModel.addItemList(category: .recentlyBurned)
+        #expect(base.saveAttempts.isEmpty)
+        #expect(viewModel.itemListConfigurations == original)
+
+        viewModel.retryItemListConfigurationSave()
+
+        #expect(base.saveAttempts.count == 1)
+        #expect(viewModel.itemListConfigurations == original)
+        #expect(viewModel.itemListConfigurationErrorMessage != nil)
+        #expect(base.loadConfigurations() == original)
+
+        viewModel.retryItemListConfigurationSave()
+
+        let intended = original + [ProgressItemListConfiguration(
+            id: addedID, category: .recentlyBurned, theme: .bloodAndMatcha
+        )]
+        #expect(base.saveAttempts == [intended, intended])
+        #expect(viewModel.itemListConfigurations == intended)
+        #expect(base.loadConfigurations() == intended)
+        #expect(viewModel.itemListConfigurationErrorMessage == nil)
+    }
+}
+#endif

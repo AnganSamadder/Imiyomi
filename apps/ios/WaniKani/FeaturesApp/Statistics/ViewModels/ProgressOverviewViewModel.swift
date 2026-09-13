@@ -833,6 +833,36 @@ final class UserDefaultsProgressItemListConfigurationStore: ProgressItemListConf
     }
 }
 
+#if DEBUG
+/// Root opts in after seeding an isolated fixture store; production never wraps its store.
+@MainActor
+final class FixtureFailOnceProgressItemListConfigurationStore: ProgressItemListConfigurationStore {
+    private let base: any ProgressItemListConfigurationStore
+    private let defaults: UserDefaults
+    private let consumedKey: String
+
+    init(base: any ProgressItemListConfigurationStore, defaults: UserDefaults, consumedKey: String) {
+        precondition(!consumedKey.isEmpty, "Item List failure requires an explicit fixture-scoped key.")
+        self.base = base
+        self.defaults = defaults
+        self.consumedKey = consumedKey
+    }
+
+    func loadConfigurations() -> [ProgressItemListConfiguration] {
+        base.loadConfigurations()
+    }
+
+    @discardableResult
+    func saveConfigurations(_ configurations: [ProgressItemListConfiguration]) -> Bool {
+        if !defaults.bool(forKey: consumedKey), configurations != base.loadConfigurations() {
+            defaults.set(true, forKey: consumedKey)
+            return false
+        }
+        return base.saveConfigurations(configurations)
+    }
+}
+#endif
+
 enum ProgressDaysStudiedVoidTheme: String, Codable, CaseIterable, Identifiable, Sendable {
     case automatic
     case deepSpace
