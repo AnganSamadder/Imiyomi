@@ -40,13 +40,40 @@ struct ExtraStudyView: View {
     @ObservedObject var viewModel: ExtraStudyViewModel
     @EnvironmentObject private var audioService: AudioPlaybackService
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var isAnswerFocused: Bool
+    @State private var answerFocusTask: Task<Void, Never>?
+    @State private var studyScrollTarget: String?
     @State private var isCorruptSessionResetConfirmationPresented = false
     @State private var lessonReplayPresentation: LessonReplayPresentation?
     @State private var subjectDetailPresentation: SubjectDetailPresentation?
     private let lessonReplayRouting: ExtraStudyLessonReplayRouting?
+
+    private var studyCardLayout: AnyLayout {
+        verticalSizeClass == .compact
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: AppTheme.spacing))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.spacing))
+    }
+
+    private var usesInlineStudySubmit: Bool {
+        verticalSizeClass == .compact
+            && viewModel.feedback == .none
+            && !viewModel.isSessionInteractionBlockedByPersistence
+    }
+
+    private var studyEntryLayout: AnyLayout {
+        usesInlineStudySubmit
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+    }
+
+    private var usesCompactAccessibilityInput: Bool {
+        usesInlineStudySubmit && dynamicTypeSize.isAccessibilitySize
+    }
 
     init(
         viewModel: ExtraStudyViewModel,
@@ -57,7 +84,11 @@ struct ExtraStudyView: View {
     }
 
     var body: some View {
-        AppScreen(title: "Extra Study", subtitle: "Optional practice that never changes your SRS") {
+        AppScreen(
+            title: "Extra Study",
+            subtitle: "Optional practice that never changes your SRS",
+            scrollTarget: $studyScrollTarget
+        ) {
             if let issue = viewModel.sessionPersistenceIssue {
                 sessionPersistenceIssueCard(issue)
             }
@@ -105,6 +136,9 @@ struct ExtraStudyView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                cancelAnswerFocusRequest()
+            }
             guard ExtraStudySceneLifecycle.handle(
                 phase,
                 audioService: audioService
@@ -113,6 +147,33 @@ struct ExtraStudyView: View {
             }
             Task {
                 await viewModel.refreshRecentMistakesOnForeground()
+            }
+        }
+        .onChange(of: isAnswerFocused) { _, focused in
+            if focused {
+                revealStudyAnswer()
+            }
+        }
+        .onChange(of: viewModel.userAnswer) { _, _ in
+            // Preserve the whole answer/action context while native caret placement reconciles.
+            if isAnswerFocused {
+                revealStudyAnswer()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+            // Re-request the answer context after the keyboard reduces the scroll viewport.
+            if isAnswerFocused {
+                revealStudyAnswer()
+            }
+        }
+        .onChange(of: verticalSizeClass) { _, _ in
+            if isAnswerFocused {
+                revealStudyAnswer()
+            }
+        }
+        .onChange(of: dynamicTypeSize) { _, _ in
+            if isAnswerFocused {
+                revealStudyAnswer()
             }
         }
         .confirmationDialog(
@@ -166,6 +227,7 @@ struct ExtraStudyView: View {
             )
         }
         .onDisappear {
+            cancelAnswerFocusRequest()
             viewModel.cancelLoadForRouteExit()
             audioService.stop(owner: .extraStudy)
         }
@@ -449,76 +511,37 @@ struct ExtraStudyView: View {
             }
 
             if let subject = viewModel.currentSubject {
-                let subjectPresentation = ExtraStudySubjectPresentation(subject: subject)
                 AppCard {
-                    ZStack {
-                        SubjectGlyphView(subject: subject, font: .largeTitle.bold())
-                    }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 88)
-                        .padding(.vertical, 8)
-                        .background(WKColor.forSubjectType(subject.object))
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(subjectPresentation.displayName)
-                        .accessibilityIdentifier("extra-study-prompt")
-
-                    Text(
-                        "\(subjectPresentation.subjectTypeLabel) • "
-                            + subjectPresentation.levelText
-                    )
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                        .accessibilityLabel(subjectPresentation.identityAccessibilityLabel)
-                        .accessibilityIdentifier("extra-study-subject-identity")
-
-                    Text(viewModel.questionLabel)
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                        .accessibilityIdentifier("extra-study-question")
-
-                    Group {
-                        if let readingInputScript = viewModel.readingInputScript {
-                            RomajiTextField(
-                                text: $viewModel.userAnswer,
-                                placeholder: viewModel.answerPlaceholder,
-                                targetScript: readingInputScript,
-                                onSubmit: submitAnswer,
-                                onDismiss: { isAnswerFocused = false }
-                            )
-                            .focused($isAnswerFocused)
-                            .accessibilityIdentifier("extra-study-answer")
-                        } else {
-                            TextField(viewModel.answerPlaceholder, text: $viewModel.userAnswer)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .focused($isAnswerFocused)
-                                .onSubmit(submitAnswer)
-                                .keyboardDoneButton(action: submitAnswer)
-                                .accessibilityIdentifier("extra-study-answer")
+                    // Change axes without replacing the active native answer field.
+                    studyCardLayout {
+                        studySubjectIdentity(subject)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        studyEntryLayout {
+                            VStack(alignment: .leading, spacing: usesCompactAccessibilityInput ? 4 : 10) {
+                                studyAnswerInput
+                                feedback
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            primaryStudyAction
+                                .fixedSize(horizontal: usesInlineStudySubmit, vertical: true)
                         }
+                        // The native field must not stretch to the neighboring glyph's height.
+                        .fixedSize(horizontal: false, vertical: usesInlineStudySubmit)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .disabled(
-                        viewModel.feedback != .none
-                            || viewModel.isSessionInteractionBlockedByPersistence
-                    )
-                    .font(.title3)
-                    .padding(.vertical, 10)
-                    .padding(.horizontal, 12)
-                    .background(Color(.tertiarySystemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2)))
+                }
+                .id("extra-study-answer-context")
 
-                    feedback
-
+                AppCard {
                     Button {
                         subjectDetailPresentation = SubjectDetailPresentation(subject: subject)
                     } label: {
                         Label("Subject Details", systemImage: "info.circle.fill")
                             .frame(maxWidth: .infinity, minHeight: 44)
+                            .foregroundStyle(Color.primary)
                     }
                     .buttonStyle(.bordered)
+                    .tint(Color.primary)
                     .accessibilityHint(
                         "Shows local study content without changing this answer or progress"
                     )
@@ -556,8 +579,10 @@ struct ExtraStudyView: View {
                                     : "speaker.wave.2.fill"
                             )
                             .frame(maxWidth: .infinity, minHeight: 44)
+                            .foregroundStyle(Color.primary)
                         }
                         .buttonStyle(.bordered)
+                        .tint(Color.primary)
                         .accessibilityHint(
                             playbackFailed
                                 ? "Retries the same pronunciation without changing study progress"
@@ -581,32 +606,148 @@ struct ExtraStudyView: View {
                     }
                 }
 
-                AppPrimaryButton(title: viewModel.primaryActionTitle) {
-                    if viewModel.feedback == .none {
-                        isAnswerFocused = false
-                        viewModel.submitAnswer()
-                    } else {
-                        audioService.stop(owner: .extraStudy)
-                        viewModel.continueAfterFeedback()
-                        isAnswerFocused = viewModel.isStudying
-                    }
-                }
-                .disabled(
-                    viewModel.isSessionInteractionBlockedByPersistence
-                        || (viewModel.feedback == .none
-                            && viewModel.userAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                )
-                .accessibilityIdentifier("extra-study-primary-action")
-
                 endSessionButton
             }
         }
         .onAppear { isAnswerFocused = viewModel.feedback == .none }
     }
 
+    private func studySubjectIdentity(_ subject: SubjectSnapshot) -> some View {
+        let presentation = ExtraStudySubjectPresentation(subject: subject)
+        return VStack(alignment: .leading, spacing: 10) {
+            ZStack {
+                SubjectGlyphView(subject: subject, font: .largeTitle.bold())
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: verticalSizeClass == .compact ? 64 : 88)
+            .padding(.vertical, verticalSizeClass == .compact ? 0 : 8)
+            .background(WKColor.forSubjectType(subject.object))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(presentation.displayName)
+            .accessibilityIdentifier("extra-study-prompt")
+
+            Text("\(presentation.subjectTypeLabel) • \(presentation.levelText)")
+                .font(.caption.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .accessibilityLabel(presentation.identityAccessibilityLabel)
+                .accessibilityIdentifier("extra-study-subject-identity")
+        }
+    }
+
+    @ViewBuilder
+    private var studyAnswerInput: some View {
+        Text(viewModel.questionLabel)
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity)
+            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            .accessibilityIdentifier("extra-study-question")
+
+        // Keep the same native field attached across question types.
+        RomajiTextField(
+            text: $viewModel.userAnswer,
+            placeholder: viewModel.answerPlaceholder,
+            targetScript: viewModel.readingInputScript,
+            onSubmit: submitAnswer,
+            onDismiss: {
+                if viewModel.readingInputScript == nil {
+                    // Meaning's existing Done action submits; Reading's dismisses.
+                    submitAnswer()
+                } else {
+                    cancelAnswerFocusRequest()
+                    isAnswerFocused = false
+                }
+            }
+        )
+        .focused($isAnswerFocused)
+        .accessibilityIdentifier("extra-study-answer")
+        .disabled(
+            viewModel.feedback != .none
+                || viewModel.isSessionInteractionBlockedByPersistence
+        )
+        .font(.title3)
+        .padding(.vertical, usesCompactAccessibilityInput ? 4 : 10)
+        .padding(.horizontal, 12)
+        .frame(minHeight: usesCompactAccessibilityInput ? 44 : nil)
+        .background(Color(.tertiarySystemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2)))
+    }
+
+    private var primaryStudyAction: some View {
+        let isDisabled = viewModel.isSessionInteractionBlockedByPersistence
+            || (viewModel.feedback == .none
+                && viewModel.userAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        return Button {
+            if viewModel.feedback == .none {
+                submitAnswer()
+            } else {
+                audioService.stop(owner: .extraStudy)
+                viewModel.continueAfterFeedback()
+                requestAnswerFocusAfterTransition()
+            }
+        } label: {
+            Text(viewModel.primaryActionTitle)
+                .font(.headline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                // Keep the inline label inside its painted, tappable button bounds.
+                .padding(.horizontal, 12)
+                .padding(.vertical, 14)
+                .foregroundStyle(colorScheme == .dark && (isDisabled || !isEnabled) ? Color.white : Color.black)
+                .background(AppTheme.accent)
+                .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .accessibilityIdentifier("extra-study-primary-action")
+    }
+
+    private func revealStudyAnswer() {
+        guard scenePhase == .active,
+              viewModel.isSessionPresented,
+              viewModel.isStudying,
+              viewModel.feedback == .none,
+              !viewModel.isSessionInteractionBlockedByPersistence,
+              viewModel.endSessionConfirmation == nil,
+              subjectDetailPresentation == nil,
+              lessonReplayPresentation == nil else { return }
+        studyScrollTarget = "extra-study-answer-context"
+    }
+
     private func submitAnswer() {
+        cancelAnswerFocusRequest()
         isAnswerFocused = false
         viewModel.submitAnswer()
+    }
+
+    private func requestAnswerFocusAfterTransition() {
+        cancelAnswerFocusRequest()
+        guard let subjectID = viewModel.currentSubject?.id,
+              let mode = viewModel.selectedMode else { return }
+        let questionType = viewModel.questionType
+        answerFocusTask = Task { @MainActor in
+            guard viewModel.isSessionPresented else { return }
+            // Give the stable field's enabled state a chance to update before one focus request.
+            await Task.yield()
+            guard !Task.isCancelled,
+                  scenePhase == .active,
+                  viewModel.isSessionPresented,
+                  viewModel.isStudying,
+                  viewModel.currentSubject?.id == subjectID,
+                  viewModel.selectedMode == mode,
+                  viewModel.questionType == questionType,
+                  viewModel.feedback == .none,
+                  !viewModel.isSessionInteractionBlockedByPersistence,
+                  viewModel.endSessionConfirmation == nil,
+                  subjectDetailPresentation == nil,
+                  lessonReplayPresentation == nil else { return }
+            isAnswerFocused = true
+        }
+    }
+
+    private func cancelAnswerFocusRequest() {
+        answerFocusTask?.cancel()
+        answerFocusTask = nil
     }
 
     private func autoplayPronunciationIfNeeded() {
@@ -710,7 +851,14 @@ struct ExtraStudyView: View {
             .accessibilityIdentifier("extra-study-completion-dismiss")
             endSessionButton
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("extra-study-complete")
+        .id("extra-study-completion-context")
+        .onAppear {
+            cancelAnswerFocusRequest()
+            isAnswerFocused = false
+            studyScrollTarget = "extra-study-completion-context"
+        }
     }
 
     private var endSessionButton: some View {
