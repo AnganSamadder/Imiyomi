@@ -8474,7 +8474,7 @@ private struct CommunityTopicDetailView: View {
         ) {
             CommunityEditingView(viewModel: viewModel.editing)
         }
-        .sheet(item: linkPresentationBinding) { presentation in
+        .sheet(item: linkPresentationBinding, onDismiss: revealPostLinkFeedback) { presentation in
             linkPresentationContent(presentation)
         }
         .confirmationDialog(
@@ -8809,6 +8809,9 @@ private struct CommunityTopicDetailView: View {
         // its prepared anchor so a successful retry can return to that post.
         if viewModel.navigationPersistenceIssue == .saveFailed {
             scrollTarget = CommunityNavigationPersistenceNotice.scrollAnchor
+        } else if let anchor = postLinkFeedbackAnchor {
+            // A dismissal-triggered reload must not hide its retained receipt.
+            scrollTarget = anchor
         } else if viewModel.topicDetail?.topic.id == topic.id,
                   let postNavigationOutcome,
                   case .ready(let anchor) = postNavigationOutcome {
@@ -9002,10 +9005,6 @@ private struct CommunityTopicDetailView: View {
                 .font(.caption)
                 .accessibilityIdentifier("community-post-edit-result-\(post.id)")
         }
-        if let linkFeedback, linkFeedback.sourceID == "post-\(post.id)" {
-            linkFeedbackLabel(linkFeedback)
-                .accessibilityIdentifier("community-post-link-result-\(post.id)")
-        }
     }
 
     private enum PostActionFamily: Equatable {
@@ -9147,6 +9146,12 @@ private struct CommunityTopicDetailView: View {
                 feedbackID: "post-\(post.id)"
             )
         }
+        if let linkFeedback, linkFeedback.sourceID == "post-\(post.id)" {
+            linkFeedbackLabel(linkFeedback)
+                .accessibilityIdentifier("community-post-link-result-\(post.id)")
+                .id("community-post-link-result-\(post.id)")
+                .onAppear { revealPostLinkFeedback() }
+        }
 
         Button {
             Task { await viewModel.toggleLike(for: post) }
@@ -9216,6 +9221,7 @@ private struct CommunityTopicDetailView: View {
             copyCanonicalLink(url, kind: kind, feedbackID: feedbackID)
         } label: {
             Label("Copy \(kind.title) Link", systemImage: "doc.on.doc")
+                .foregroundStyle(Color.primary)
         }
         .buttonStyle(.bordered)
         .frame(minHeight: 44)
@@ -9240,6 +9246,7 @@ private struct CommunityTopicDetailView: View {
             }
         } label: {
             Label("Share \(kind.title)", systemImage: "square.and.arrow.up")
+                .foregroundStyle(Color.primary)
         }
         .buttonStyle(.bordered)
         .frame(minHeight: 44)
@@ -9271,6 +9278,26 @@ private struct CommunityTopicDetailView: View {
     ) {
         linkSession.feedback = CommunityLinkFeedback(sourceID: sourceID, outcome: outcome, isSimulated: isSimulated)
         announceLinkFeedback()
+        // Direct Copy/blocked Share may repeat the same outcome without a new label.
+        revealPostLinkFeedback()
+    }
+
+    private var postLinkFeedbackAnchor: String? {
+        guard linkSession.active == nil,
+              viewModel.navigationPath.last == .topic(destination),
+              viewModel.topicDetail?.topic.id == topic.id,
+              let linkFeedback,
+              let post = viewModel.visiblePosts.first(where: { linkFeedback.sourceID == "post-\($0.id)" }) else {
+            return nil
+        }
+        return "community-post-link-result-\(post.id)"
+    }
+
+    private func revealPostLinkFeedback() {
+        guard let anchor = postLinkFeedbackAnchor else { return }
+        scrollTarget = viewModel.navigationPersistenceIssue == .saveFailed
+            ? CommunityNavigationPersistenceNotice.scrollAnchor
+            : anchor
     }
 
     private var linkPresentationBinding: Binding<CommunityLinkPresentation?> {
@@ -9297,7 +9324,6 @@ private struct CommunityTopicDetailView: View {
                     finishLinkPresentation(presentation.id, outcome: outcome, isSimulated: isSimulated)
                 }
             )
-            .presentationDetents([.medium, .large])
         case .share(let request):
             if viewModel.linkActions.simulatesInteractionOutcomes {
                 CommunityFixtureShareSheet(request: request) { outcome in
@@ -9330,7 +9356,9 @@ private struct CommunityTopicDetailView: View {
             .font(.caption)
             .foregroundStyle(
                 feedback.outcome.isFailure
-                    ? AppTheme.errorText(for: colorScheme)
+                    ? (colorScheme == .dark
+                        ? Color(red: 1.0, green: 0.45, blue: 0.42)
+                        : AppTheme.errorText(for: colorScheme))
                     : AppTheme.secondaryText(for: colorScheme)
             )
             .fixedSize(horizontal: false, vertical: true)

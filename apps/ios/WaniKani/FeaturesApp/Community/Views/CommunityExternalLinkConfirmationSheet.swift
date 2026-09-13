@@ -5,6 +5,8 @@ import UIKit
 struct CommunityExternalLinkConfirmationSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
     let confirmation: CommunityExternalLinkConfirmation
     let linkActions: CommunityLinkActionAdapter
     let onResult: (CommunityLinkActionOutcome, Bool) -> Void
@@ -12,6 +14,7 @@ struct CommunityExternalLinkConfirmationSheet: View {
     @State private var result: CommunityLinkActionOutcome?
     @State private var resultIsSimulated = false
     @State private var isOpening = false
+    private let resultAnchor = "community-external-link-result-anchor"
 
     init(
         confirmation: CommunityExternalLinkConfirmation,
@@ -27,37 +30,42 @@ struct CommunityExternalLinkConfirmationSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Label("External website", systemImage: "safari.fill")
-                        .font(.headline)
-                    Text(confirmation.label)
-                        .font(.body.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(confirmation.host)
-                        .font(.body.monospaced())
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel("Destination domain, \(confirmation.host)")
-                    Text("The app will not include your WaniKani API token or Community session in this handoff.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    if linkActions.simulatesInteractionOutcomes {
-                        Text("Local fixture: Continue simulates a rejected open request. No browser will open.")
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Label("External website", systemImage: "safari.fill")
+                            .font(.headline)
+                        Text(confirmation.label)
+                            .font(.body.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                        CommunityDestinationHostname(host: confirmation.host)
+                        Text("The app will not include your WaniKani API token or Community session in this handoff.")
                             .font(.subheadline)
-                            .accessibilityIdentifier("community-external-link-simulation")
+                            .foregroundStyle(Color.primary)
+                        if linkActions.simulatesInteractionOutcomes {
+                            Text("Local fixture: Continue simulates a rejected open request. No browser will open.")
+                                .font(.subheadline)
+                                .accessibilityIdentifier("community-external-link-simulation")
+                        }
+                        if let result {
+                            Label(resultMessage(result), systemImage: result.symbolName)
+                                .font(.footnote)
+                                .foregroundStyle(result.isFailure ? AppTheme.errorText(for: colorScheme) : Color.secondary)
+                                .accessibilityAddTraits(.updatesFrequently)
+                                .accessibilityLabel(resultMessage(result))
+                                .accessibilityIdentifier("community-external-link-result")
+                                .id(resultAnchor)
+                                .task(id: dynamicTypeSize) {
+                                    // Wait for the inserted result and any text-size reflow.
+                                    await Task.yield()
+                                    guard !Task.isCancelled else { return }
+                                    proxy.scrollTo(resultAnchor, anchor: .bottom)
+                                }
+                        }
                     }
-                    if let result {
-                        Label(resultMessage(result), systemImage: result.symbolName)
-                            .font(.footnote)
-                            .foregroundStyle(result.isFailure ? Color.red : Color.secondary)
-                            .accessibilityAddTraits(.updatesFrequently)
-                            .accessibilityLabel(resultMessage(result))
-                            .accessibilityIdentifier("community-external-link-result")
-                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
             }
             .navigationTitle("Open External Link?")
             .navigationBarTitleDisplayMode(.inline)
@@ -71,7 +79,10 @@ struct CommunityExternalLinkConfirmationSheet: View {
                             ? "Handles this request locally without opening a browser"
                             : "Opens \(confirmation.host) outside the app")
                         .accessibilityIdentifier("community-external-link-continue")
-                    Button(result == nil ? "Cancel" : "Done", role: .cancel, action: cancelOrDismiss)
+                    Button(role: .cancel, action: cancelOrDismiss) {
+                        Text(result == nil ? "Cancel" : "Done")
+                            .foregroundStyle(Color.primary)
+                    }
                     .buttonStyle(.bordered)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .disabled(isOpening)
@@ -81,6 +92,10 @@ struct CommunityExternalLinkConfirmationSheet: View {
                 .background(.bar)
             }
         }
+        .presentationDetents(
+            dynamicTypeSize.isAccessibilitySize || linkActions.simulatesInteractionOutcomes
+                ? [.large] : [.medium, .large]
+        )
         .interactiveDismissDisabled(isOpening)
     }
 
@@ -138,6 +153,50 @@ struct CommunityExternalLinkConfirmationSheet: View {
     }
 }
 
+/// A destination is an exact identifier, not prose to hyphenate. Keep the
+/// original selectable string while allowing native character wrapping.
+private struct CommunityDestinationHostname: UIViewRepresentable {
+    let host: String
+    @ScaledMetric(relativeTo: .body) private var fontSize = 17.0
+
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.isEditable = false
+        view.isSelectable = true
+        view.isScrollEnabled = false
+        view.dataDetectorTypes = []
+        view.backgroundColor = .clear
+        view.textContainerInset = .zero
+        view.textContainer.lineFragmentPadding = 0
+        view.textContainer.lineBreakMode = .byCharWrapping
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return view
+    }
+
+    func updateUIView(_ uiView: UITextView, context: Context) {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byCharWrapping
+        paragraph.hyphenationFactor = 0
+        paragraph.usesDefaultHyphenation = false
+        let text = NSAttributedString(string: host, attributes: [
+            .font: UIFont.monospacedSystemFont(ofSize: fontSize, weight: .regular),
+            .foregroundColor: UIColor.label,
+            .paragraphStyle: paragraph
+        ])
+        if uiView.attributedText?.isEqual(to: text) != true {
+            let selection = uiView.text == host ? uiView.selectedRange : NSRange(location: 0, length: 0)
+            uiView.attributedText = text
+            uiView.selectedRange = selection
+        }
+        uiView.accessibilityLabel = "Destination domain, \(host)"
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+        guard let width = proposal.width, width.isFinite, width > 0 else { return nil }
+        return uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+    }
+}
+
 /// An inert native presentation for manual fixture outcomes. It contains no
 /// activity-controller factory, external URL action, or destination picker.
 struct CommunityFixtureShareSheet: View {
@@ -154,14 +213,20 @@ struct CommunityFixtureShareSheet: View {
                     Text(request.url.absoluteString)
                         .font(.callout.monospaced())
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Simulate Sharing Failure") {
+                    Button {
                         complete(.shareFailed(kind: request.kind))
+                    } label: {
+                        Text("Simulate Sharing Failure")
+                            .foregroundStyle(Color.primary)
                     }
                     .buttonStyle(.bordered)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("community-fixture-share-failure")
-                    Button("Simulate Sharing Completion") {
+                    Button {
                         complete(.shareCompleted(kind: request.kind))
+                    } label: {
+                        Text("Simulate Sharing Completion")
+                            .foregroundStyle(Color.primary)
                     }
                     .buttonStyle(.bordered)
                     .frame(minHeight: 44)
@@ -173,8 +238,11 @@ struct CommunityFixtureShareSheet: View {
             .navigationTitle("Share \(request.kind.title)")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
-                Button("Cancel", role: .cancel) {
+                Button(role: .cancel) {
                     complete(.shareCancelled(kind: request.kind))
+                } label: {
+                    Text("Cancel")
+                        .foregroundStyle(Color.primary)
                 }
                 .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity, minHeight: 44)
