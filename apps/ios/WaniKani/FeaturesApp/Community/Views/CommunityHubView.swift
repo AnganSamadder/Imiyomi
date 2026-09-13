@@ -6027,6 +6027,7 @@ struct CommunityHubView: View {
     private let onRevocationBoundary: (CommunityRevocationBoundaryIntent) -> Void
     private let navigationRequest: CommunityNativeNavigationRequest?
     private let onNavigationRequestHandled: (Int) -> Void
+    private let onDismiss: (@MainActor () -> Void)?
     @State private var googleSearchConfirmation: CommunityGoogleSearchConfirmation?
     @State private var googleSearchError: String?
     @State private var isTopPeriodDisclosureExpanded = false
@@ -6038,7 +6039,8 @@ struct CommunityHubView: View {
         onAuthorizationBoundary: @escaping (CommunityAuthorizationBoundaryIntent) -> Void = { _ in },
         onRevocationBoundary: @escaping (CommunityRevocationBoundaryIntent) -> Void = { _ in },
         navigationRequest: CommunityNativeNavigationRequest? = nil,
-        onNavigationRequestHandled: @escaping (Int) -> Void = { _ in }
+        onNavigationRequestHandled: @escaping (Int) -> Void = { _ in },
+        onDismiss: (@MainActor () -> Void)? = nil
     ) {
         self.viewModel = viewModel
         self.sessionViewModel = sessionViewModel
@@ -6046,6 +6048,7 @@ struct CommunityHubView: View {
         self.onRevocationBoundary = onRevocationBoundary
         self.navigationRequest = navigationRequest
         self.onNavigationRequestHandled = onNavigationRequestHandled
+        self.onDismiss = onDismiss
     }
 
     var body: some View {
@@ -6070,12 +6073,18 @@ struct CommunityHubView: View {
         }
         .navigationTitle("Community")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(colorScheme, for: .navigationBar)
+        .toolbar { sheetDismissalToolbar }
         .navigationDestination(for: CommunityNavigationDestination.self) { destination in
             switch destination {
             case .topic(let topic):
                 CommunityTopicDetailView(destination: topic, viewModel: viewModel)
+                    .toolbar { sheetDismissalToolbar }
             case .user(let user):
                 CommunityUserSearchResultView(user: user)
+                    .toolbar { sheetDismissalToolbar }
             }
         }
         .refreshable { await viewModel.retry() }
@@ -6096,6 +6105,31 @@ struct CommunityHubView: View {
         .sheet(item: $googleSearchConfirmation) { confirmation in
             CommunityGoogleSearchConfirmationSheet(query: confirmation.query)
                 .presentationDetents([.medium, .large])
+        }
+    }
+
+    // Attach dismissal to each navigation content view. A toolbar on the outer
+    // NavigationStack did not render on either the root or pushed destinations.
+    @ToolbarContentBuilder
+    private var sheetDismissalToolbar: some ToolbarContent {
+        if let onDismiss {
+            ToolbarItem(placement: .topBarTrailing) {
+                HStack(spacing: 0) {
+                    Button(action: onDismiss) {
+                        Text("Done")
+                            .font(.body)
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 32)
+                            .background(WKColor.kanji, in: Capsule())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .tint(.black)
+                    .accessibilityIdentifier("presented-route-dismiss")
+                }
+            }
         }
     }
 
@@ -8325,6 +8359,8 @@ private struct SystemCommunityClipboardWriter: CommunityClipboardWriting {
 }
 
 private struct CommunityNavigationPersistenceNotice: View {
+    static let scrollAnchor = "community-navigation-save-notice"
+
     @ObservedObject var viewModel: CommunityHubViewModel
     @State private var confirmsReset = false
 
@@ -8342,14 +8378,18 @@ private struct CommunityNavigationPersistenceNotice: View {
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("community-navigation-reset")
                 } else if issue == .saveFailed {
-                    Button("Retry Saving Navigation") { viewModel.retryNavigationSave() }
-                        .buttonStyle(.bordered)
-                        .frame(minHeight: 44)
-                        .accessibilityIdentifier("community-navigation-save-retry")
+                    Button { viewModel.retryNavigationSave() } label: {
+                        Text("Retry Saving Navigation")
+                            .foregroundStyle(Color.primary)
+                    }
+                    .buttonStyle(.bordered)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("community-navigation-save-retry")
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("community-navigation-save-status")
+            .id(Self.scrollAnchor)
             .confirmationDialog("Reset saved Community navigation?", isPresented: $confirmsReset) {
                 Button("Reset Saved Navigation", role: .destructive) { viewModel.resetSavedNavigation() }
                 Button("Cancel", role: .cancel) { }
@@ -8404,7 +8444,15 @@ private struct CommunityTopicDetailView: View {
             scrollTarget = nil
         }
         .onChange(of: dynamicTypeSize) {
-            scrollTarget = AppScreenScrollAnchor.header
+            if viewModel.navigationPersistenceIssue == .saveFailed {
+                revealNavigationRecoveryOrPreparedPost()
+            } else {
+                scrollTarget = AppScreenScrollAnchor.header
+            }
+        }
+        .onChange(of: viewModel.navigationPersistenceIssue, initial: true) { previousIssue, issue in
+            guard issue == .saveFailed || (previousIssue == .saveFailed && issue == nil) else { return }
+            revealNavigationRecoveryOrPreparedPost()
         }
         .sheet(
             isPresented: Binding(
@@ -8748,9 +8796,22 @@ private struct CommunityTopicDetailView: View {
         )
         guard !Task.isCancelled, viewModel.navigationPath.last == .topic(destination) else { return }
         postNavigationOutcome = outcome
-        if case .ready(let anchor) = outcome {
+        if case .ready = outcome {
             await Task.yield()
             guard !Task.isCancelled, viewModel.navigationPath.last == .topic(destination) else { return }
+            revealNavigationRecoveryOrPreparedPost()
+        }
+    }
+
+    private func revealNavigationRecoveryOrPreparedPost() {
+        guard viewModel.navigationPath.last == .topic(destination) else { return }
+        // An exact-post landing must not hide an actionable save failure. Keep
+        // its prepared anchor so a successful retry can return to that post.
+        if viewModel.navigationPersistenceIssue == .saveFailed {
+            scrollTarget = CommunityNavigationPersistenceNotice.scrollAnchor
+        } else if viewModel.topicDetail?.topic.id == topic.id,
+                  let postNavigationOutcome,
+                  case .ready(let anchor) = postNavigationOutcome {
             scrollTarget = anchor
         }
     }
@@ -8759,6 +8820,7 @@ private struct CommunityTopicDetailView: View {
         guard viewModel.navigationPath.last == .topic(destination) else { return }
         postNavigationOutcome = nil
         scrollTarget = nil
+        revealNavigationRecoveryOrPreparedPost()
         await viewModel.loadNavigationDestination(destination)
         guard !Task.isCancelled, viewModel.navigationPath.last == .topic(destination) else { return }
         await prepareRequestedPostNavigation()
