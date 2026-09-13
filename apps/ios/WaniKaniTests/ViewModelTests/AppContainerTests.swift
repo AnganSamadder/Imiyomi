@@ -1812,6 +1812,207 @@ final class AppContainerTests: XCTestCase {
 
     }
 
+    func test_fixtureDashboardLessons_whenCompletionIsAccepted_projectsRemainingQueueAcrossRelaunch() async throws {
+        let runID = "dashboard-lesson-completion-\(UUID().uuidString)"
+        let arguments = ["-UITestLessonCompletionFailureAssignmentID", "42"]
+        let container = makeFixtureContainer(
+            scenario: .activeMidLevel, runID: runID, arguments: arguments
+        )
+        let dashboard = container.makeDashboardViewModel()
+        let lessons = container.makeFixtureLessonSessionRepository()
+        let startedAt = Date(timeIntervalSince1970: 1_725_000_001)
+        await dashboard.load()
+        XCTAssertEqual(dashboard.state, .loaded)
+        XCTAssertEqual(dashboard.lessonsCount, 3)
+
+        do {
+            try await lessons.completeLesson(assignmentID: 42, startedAt: startedAt)
+            XCTFail("The first completion must fail without starting the assignment.")
+        } catch NetworkError.noConnection {}
+        let reconciliation = try await lessons.reconcileLessonCompletion(assignmentID: 42)
+        XCTAssertEqual(reconciliation, .confirmedNotStarted)
+        await dashboard.refresh()
+        XCTAssertEqual(dashboard.lessonsCount, 3)
+
+        try await lessons.completeLesson(assignmentID: 42, startedAt: startedAt)
+        await dashboard.refresh()
+        XCTAssertEqual(dashboard.lessonsCount, 2)
+        try await lessons.completeLesson(assignmentID: 42, startedAt: startedAt)
+        await dashboard.refresh()
+        XCTAssertEqual(dashboard.lessonsCount, 2, "Deduplication must not subtract a second lesson.")
+
+        let reconstructed = makeFixtureContainer(
+            scenario: .activeMidLevel, runID: runID, arguments: arguments
+        )
+        let restoredDashboard = reconstructed.makeDashboardViewModel()
+        await restoredDashboard.load()
+        XCTAssertEqual(restoredDashboard.lessonsCount, 2)
+        let otherRun = makeFixtureContainer(scenario: .activeMidLevel)
+        let otherDashboard = otherRun.makeDashboardViewModel()
+        await otherDashboard.load()
+        XCTAssertEqual(otherDashboard.lessonsCount, 3)
+
+        let unknownRun = makeFixtureContainer(
+            scenario: .activeMidLevel,
+            arguments: ["-FixtureLessonCompletionResponseLostUnknown"]
+        )
+        let unknownLessons = unknownRun.makeFixtureLessonSessionRepository()
+        do {
+            try await unknownLessons.completeLesson(assignmentID: 42, startedAt: startedAt)
+            XCTFail("An unknown response must not establish accepted completion.")
+        } catch NetworkError.noConnection {}
+        do {
+            _ = try await unknownLessons.reconcileLessonCompletion(assignmentID: 42)
+            XCTFail("Unknown reconciliation must remain unconfirmed.")
+        } catch LessonCompletionReconciliationError.unavailable {}
+        let unknownDashboard = unknownRun.makeDashboardViewModel()
+        await unknownDashboard.load()
+        XCTAssertEqual(unknownDashboard.lessonsCount, 3)
+
+        let acceptedRunID = "dashboard-lesson-accepted-loss-\(UUID().uuidString)"
+        let acceptedRun = makeFixtureContainer(
+            scenario: .activeMidLevel, runID: acceptedRunID,
+            arguments: ["-FixtureLessonCompletionResponseLostAcceptedOnce"]
+        )
+        do {
+            try await acceptedRun.makeFixtureLessonSessionRepository()
+                .completeLesson(assignmentID: 42, startedAt: startedAt)
+            XCTFail("The accepted completion must lose its response without restoring the lesson.")
+        } catch NetworkError.noConnection {}
+        for root in [acceptedRun, makeFixtureContainer(scenario: .activeMidLevel, runID: acceptedRunID)] {
+            let acceptedDashboard = root.makeDashboardViewModel()
+            await acceptedDashboard.load()
+            XCTAssertEqual(acceptedDashboard.lessonsCount, 2)
+            try await root.makeFixtureLessonSessionRepository()
+                .completeLesson(assignmentID: 42, startedAt: startedAt)
+            await acceptedDashboard.refresh()
+            XCTAssertEqual(acceptedDashboard.lessonsCount, 2)
+            XCTAssertTrue(root.isolation.snapshot().externalRequests.isEmpty)
+        }
+
+        XCTAssertEqual(container.isolation.snapshot().records.filter {
+            $0.kind == .lessonCompletion
+        }.map(\.result), [.failed("noConnection"), .succeeded, .deduplicated])
+        for root in [container, reconstructed, otherRun, unknownRun] {
+            XCTAssertTrue(root.isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
+    func test_fixtureDailyLessons_whenAccepted_consumesRecommendationWithoutCappingAdvanced() async throws {
+        let runID = "daily-lessons-\(UUID().uuidString)"
+        let container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let settings = container.makeSettingsHubViewModel()
+        await settings.load()
+        await settings.setMaximumDailyLessons(2)
+        let dashboard = container.makeDashboardViewModel()
+        let repository = container.makeFixtureLessonSessionRepository()
+        await dashboard.load()
+        XCTAssertEqual(dashboard.lessonsCount, 2)
+        let available = try await repository.fetchAvailableLessonQueue()
+        XCTAssertEqual(available.count, 80)
+        let initialRecommendation = try await repository.fetchLessonQueue()
+        XCTAssertEqual(initialRecommendation.count, 2)
+
+        let first = try XCTUnwrap(available.first)
+        let startedAt = Date()
+        try await repository.completeLesson(assignmentID: first.assignmentID, startedAt: startedAt)
+        try await repository.completeLesson(assignmentID: first.assignmentID, startedAt: startedAt)
+        await dashboard.refresh()
+        XCTAssertEqual(dashboard.lessonsCount, 1, "Accepted starts consume allowance exactly once.")
+        let remainingRecommendation = try await repository.fetchLessonQueue()
+        XCTAssertEqual(remainingRecommendation.count, 1)
+        let remainingAvailable = try await repository.fetchAvailableLessonQueue()
+        XCTAssertEqual(remainingAvailable.count, 79)
+
+        let relaunched = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let restoredDashboard = relaunched.makeDashboardViewModel()
+        await restoredDashboard.load()
+        XCTAssertEqual(restoredDashboard.lessonsCount, 1)
+        let restoredRecommendation = try await relaunched.makeFixtureLessonSessionRepository().fetchLessonQueue()
+        XCTAssertEqual(restoredRecommendation.count, 1)
+        await settings.setMaximumDailyLessons(0)
+        await dashboard.refresh()
+        XCTAssertEqual(dashboard.lessonsCount, 0)
+        let advancedAtZero = try await repository.fetchAvailableLessonQueue()
+        XCTAssertEqual(advancedAtZero.count, 79, "Zero recommendation must not hide Advanced lessons.")
+        await settings.setMaximumDailyLessons(2)
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: startedAt))
+        let nextDayRepository = container.makeFixtureLessonSessionRepository(now: { tomorrow })
+        let nextDayRecommendation = try await nextDayRepository.fetchLessonQueue()
+        XCTAssertEqual(nextDayRecommendation.count, 2, "A new day restores allowance, not accepted lessons.")
+        XCTAssertFalse(nextDayRecommendation.contains { $0.assignmentID == first.assignmentID })
+        XCTAssertTrue(container.isolation.snapshot().externalRequests.isEmpty)
+        XCTAssertTrue(relaunched.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    func test_fixtureDailyLessons_whenResponseIsUncertain_countsOnlyAcceptedStarts() async throws {
+        for (argument, expectedCount) in [
+            ("-FixtureLessonCompletionResponseLostAcceptedOnce", 1),
+            ("-FixtureLessonCompletionResponseLostNotAcceptedOnce", 2),
+            ("-FixtureLessonCompletionResponseLostUnknown", 2)
+        ] {
+            let runID = "daily-uncertain-\(UUID().uuidString)"
+            let container = makeFixtureContainer(
+                scenario: .activeMidLevel, runID: runID, arguments: [argument]
+            )
+            let settings = container.makeSettingsHubViewModel()
+            await settings.load()
+            await settings.setMaximumDailyLessons(2)
+            do {
+                try await container.makeFixtureLessonSessionRepository()
+                    .completeLesson(assignmentID: 42, startedAt: Date())
+                XCTFail("The scripted response must be lost.")
+            } catch NetworkError.noConnection {}
+            for root in [container, makeFixtureContainer(scenario: .activeMidLevel, runID: runID)] {
+                let dashboard = root.makeDashboardViewModel()
+                await dashboard.load()
+                XCTAssertEqual(dashboard.lessonsCount, expectedCount, argument)
+                XCTAssertTrue(root.isolation.snapshot().externalRequests.isEmpty)
+            }
+        }
+    }
+
+    func test_fixtureDailyLessons_whenLegacyReceiptsAndPendingRetryExist_preservesIdentityAndMigratesOnce() async throws {
+        let runID = "daily-legacy-\(UUID().uuidString)"
+        let container = makeFixtureContainer(
+            scenario: .activeMidLevel, runID: runID,
+            arguments: ["-UITestLessonCompletionFailureAssignmentID", "43"]
+        )
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
+        defaults.set(try JSONEncoder().encode(Set([42])), forKey: "LessonSession.completedAssignments")
+        let settings = container.makeSettingsHubViewModel()
+        await settings.load()
+        await settings.setMaximumDailyLessons(2)
+        let originalTimestamp = Date()
+        let repository = container.makeFixtureLessonSessionRepository(now: { originalTimestamp })
+        do {
+            try await repository.completeLesson(assignmentID: 43, startedAt: originalTimestamp)
+            XCTFail("The first local save must fail.")
+        } catch NetworkError.noConnection {}
+        try await repository.persistLessonSession(LessonSessionSnapshot(
+            remainingAssignmentIDs: [43], totalAssignmentCount: 1,
+            phase: .quizzing, questionType: .meaning,
+            pendingCompletionAssignmentID: 43, pendingCompletionStartedAt: originalTimestamp
+        ))
+
+        let relaunched = makeFixtureContainer(scenario: .activeMidLevel, runID: runID)
+        let restoredRepository = relaunched.makeFixtureLessonSessionRepository(now: { originalTimestamp })
+        let restored = try await restoredRepository.loadPersistedLessonSession()
+        XCTAssertEqual(restored?.pendingCompletionStartedAt, originalTimestamp)
+        let migratedAllowance = try await restoredRepository.fetchDailyLessonAllowance()
+        XCTAssertEqual(migratedAllowance, 1, "Undated legacy acceptance counts conservatively on migration day.")
+        try await restoredRepository.completeLesson(assignmentID: 43, startedAt: originalTimestamp)
+        let afterRetry = try await restoredRepository.fetchDailyLessonAllowance()
+        XCTAssertEqual(afterRetry, 0)
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: originalTimestamp))
+        let nextDay = relaunched.makeFixtureLessonSessionRepository(now: { tomorrow })
+        let restoredAllowance = try await nextDay.fetchDailyLessonAllowance()
+        XCTAssertEqual(restoredAllowance, 2, "Migration must not re-date receipts on every read.")
+        let advanced = try await nextDay.fetchAvailableLessonQueue()
+        XCTAssertEqual(advanced.map(\.assignmentID), [44])
+        XCTAssertTrue(relaunched.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     func test_highWorkloadFixtureLessons_whenBatchSizeIsTen_capsFreshQueueAndRestoresItOnRelaunch() async throws {
         let runID = "high-workload-lesson-batch-\(UUID().uuidString)"
         let container = makeFixtureContainer(scenario: .highWorkload, runID: runID)

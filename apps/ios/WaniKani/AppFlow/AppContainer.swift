@@ -474,6 +474,7 @@ struct AppContainer: AppContainerProtocol {
         let extraStudySessionStore = makeAccountScopedExtraStudySessionStore()
         return DashboardHomeViewModel(
             repository: dashboardRepository,
+            lessonRepository: lessonSessionRepository,
             extraStudyRepository: extraStudyRepository,
             notificationScheduler: DashboardNotificationScheduler(),
             forecastConfigurationStore: makeAccountScopedForecastConfigurationStore()
@@ -1345,10 +1346,25 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
     let assignments: [AssignmentSnapshot]
     let progress: DashboardProgressSnapshot
     let recoveryState: UITestDashboardRecoveryState?
+    var lessonRepository: UITestLessonSessionRepository? = nil
 
     func fetchDashboardSummary() async throws -> Summary {
         try await recoveryState?.beforeRequest()
-        return summary
+        guard let lessonRepository else { return summary }
+        let subjectIDs = await lessonRepository.availableLessonSubjectIDs()
+        return Summary(
+            object: summary.object,
+            url: summary.url,
+            dataUpdatedAt: summary.dataUpdatedAt,
+            data: SummaryData(
+                lessons: subjectIDs.isEmpty ? [] : [LessonSummary(
+                    availableAt: summary.dataUpdatedAt ?? .distantPast,
+                    subjectIDs: subjectIDs
+                )],
+                reviews: summary.data.reviews,
+                nextReviewsAt: summary.data.nextReviewsAt
+            )
+        )
     }
 
     func fetchDashboardAssignments() async throws -> [AssignmentSnapshot] {
@@ -1901,8 +1917,10 @@ struct UITestDashboardAppContainer:
                 summary: summary,
                 assignments: dashboardAssignments,
                 progress: dashboardProgress,
-                recoveryState: dashboardRecoveryState
+                recoveryState: dashboardRecoveryState,
+                lessonRepository: makeFixtureLessonSessionRepository()
             ),
+            lessonRepository: makeFixtureLessonSessionRepository(),
             extraStudyRepository: UITestExtraStudyRepository(
                 subjects: browserSubjects,
                 scenario: fixtureScenario,
@@ -1953,24 +1971,8 @@ struct UITestDashboardAppContainer:
 
     @MainActor
     func makeLessonsViewModel() -> LessonSessionViewModel {
-        let relationshipFixture = lessonRelationshipRepositoryConfiguration
         return LessonSessionViewModel(
-            repository: UITestLessonSessionRepository(
-                queue: lessonQueue,
-                relatedSubjects: lessonRelatedSubjects,
-                recoveryState: lessonRecoveryState,
-                queueReadFixture: lessonQueueReadFixture,
-                completionFailureAssignmentID: lessonCompletionFailureAssignmentID,
-                completionScript: lessonCompletionScript,
-                relatedSubjectsDelayIDs: relationshipFixture.delayIDs,
-                relatedSubjectsDelayNanoseconds: relationshipFixture.delayNanoseconds,
-                relatedSubjectsFailureIDs: relationshipFixture.failureIDs,
-                relatedSubjectsOmitOnceIDs: relationshipFixture.omitOnceIDs,
-                persistenceState: lessonPersistenceState,
-                lessonsStartedToday: fixtureLessonsStartedToday,
-                defaults: fixtureDefaults,
-                isolation: isolation
-            ),
+            repository: makeFixtureLessonSessionRepository(),
             studyMaterialRepository: UITestLessonStudyMaterialRepository(
                 acceptedMaterialRepository: makeFixtureSubjectStudyMaterialRepository(),
                 meaningSourceFixture: lessonMeaningSourceFixture
@@ -1985,24 +1987,8 @@ struct UITestDashboardAppContainer:
     func makeLessonContentReplayViewModel(
         request: LessonContentReplayRequest
     ) -> LessonSessionViewModel {
-        let relationshipFixture = lessonRelationshipRepositoryConfiguration
         return LessonSessionViewModel(
-            repository: UITestLessonSessionRepository(
-                queue: lessonQueue,
-                relatedSubjects: lessonRelatedSubjects,
-                recoveryState: lessonRecoveryState,
-                queueReadFixture: lessonQueueReadFixture,
-                completionFailureAssignmentID: lessonCompletionFailureAssignmentID,
-                completionScript: lessonCompletionScript,
-                relatedSubjectsDelayIDs: relationshipFixture.delayIDs,
-                relatedSubjectsDelayNanoseconds: relationshipFixture.delayNanoseconds,
-                relatedSubjectsFailureIDs: relationshipFixture.failureIDs,
-                relatedSubjectsOmitOnceIDs: relationshipFixture.omitOnceIDs,
-                persistenceState: lessonPersistenceState,
-                lessonsStartedToday: fixtureLessonsStartedToday,
-                defaults: fixtureDefaults,
-                isolation: isolation
-            ),
+            repository: makeFixtureLessonSessionRepository(),
             studyMaterialRepository: UITestLessonStudyMaterialRepository(
                 acceptedMaterialRepository: makeFixtureSubjectStudyMaterialRepository()
             ),
@@ -2652,8 +2638,20 @@ struct UITestDashboardAppContainer:
         )
     }
 
-    func makeFixtureLessonSessionRepository() -> UITestLessonSessionRepository {
+    func makeFixtureLessonSessionRepository(
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) -> UITestLessonSessionRepository {
         let relationshipFixture = lessonRelationshipRepositoryConfiguration
+        let seedAnchor = fixtureLessonSeedAnchor
+        let calendar = Calendar.current
+        let seededStartedAt = dashboardAssignments.compactMap { assignment -> Date? in
+            guard let startedAt = assignment.startedAt,
+                  let dayOffset = calendar.dateComponents(
+                      [.day], from: calendar.startOfDay(for: clock.date),
+                      to: calendar.startOfDay(for: startedAt)
+                  ).day else { return nil }
+            return calendar.date(byAdding: .day, value: dayOffset, to: seedAnchor)
+        }
         return UITestLessonSessionRepository(
             queue: lessonQueue,
             relatedSubjects: lessonRelatedSubjects,
@@ -2666,7 +2664,8 @@ struct UITestDashboardAppContainer:
             relatedSubjectsFailureIDs: relationshipFixture.failureIDs,
             relatedSubjectsOmitOnceIDs: relationshipFixture.omitOnceIDs,
             persistenceState: lessonPersistenceState,
-            lessonsStartedToday: fixtureLessonsStartedToday,
+            seededStartedAt: seededStartedAt,
+            now: now,
             defaults: fixtureDefaults,
             isolation: isolation
         )
@@ -2695,12 +2694,16 @@ struct UITestDashboardAppContainer:
         )
     }
 
-    private var fixtureLessonsStartedToday: Int {
-        let calendar = Calendar.current
-        return dashboardAssignments.count { assignment in
-            guard let startedAt = assignment.startedAt else { return false }
-            return calendar.isDate(startedAt, inSameDayAs: clock.date)
+    // Keep Lesson timestamps on their existing real-time timeline. Translate only
+    // the synthetic seed's relative days, retaining the anchor across relaunch.
+    private var fixtureLessonSeedAnchor: Date {
+        let key = "LessonSession.seedDayAnchor"
+        if let stored = fixtureDefaults.object(forKey: key) as? Date {
+            return stored
         }
+        let anchor = Date()
+        fixtureDefaults.set(anchor, forKey: key)
+        return anchor
     }
 
     private var lessonPersistenceState: UITestLessonPersistenceState {
@@ -6446,7 +6449,8 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     let relatedSubjectsFailureIDs: Set<Int>
     let relatedSubjectsOmitOnceIDs: Set<Int>
     let persistenceState: UITestLessonPersistenceState
-    let lessonsStartedToday: Int
+    let seededStartedAt: [Date]
+    let now: @Sendable () -> Date
     let defaults: UserDefaults
     let isolation: FixtureIsolationBoundary
     private var didInjectRelatedSubjectsFailure = false
@@ -6464,7 +6468,8 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         relatedSubjectsFailureIDs: Set<Int> = [],
         relatedSubjectsOmitOnceIDs: Set<Int> = [],
         persistenceState: UITestLessonPersistenceState = .clean,
-        lessonsStartedToday: Int = 0,
+        seededStartedAt: [Date] = [],
+        now: @escaping @Sendable () -> Date = { Date() },
         defaults: UserDefaults,
         isolation: FixtureIsolationBoundary
     ) {
@@ -6483,7 +6488,8 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         self.relatedSubjectsFailureIDs = relatedSubjectsFailureIDs
         self.relatedSubjectsOmitOnceIDs = relatedSubjectsOmitOnceIDs
         self.persistenceState = persistenceState
-        self.lessonsStartedToday = lessonsStartedToday
+        self.seededStartedAt = seededStartedAt
+        self.now = now
         self.defaults = defaults
         self.isolation = isolation
         if persistenceState == .corrupted,
@@ -6554,8 +6560,19 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
 
         let settings = await fetchStudySettings()
         let batchSize = min(max(settings.lessonBatchSize, 3), 10)
-        let dailyRemaining = max(0, settings.maximumDailyLessons - lessonsStartedToday)
+        let dailyRemaining = try await fetchDailyLessonAllowance()
         return Array(availableQueue.prefix(min(batchSize, dailyRemaining)))
+    }
+
+    func fetchDailyLessonAllowance() async throws -> Int {
+        let settings = await fetchStudySettings()
+        let calendar = Calendar.current
+        let today = now()
+        let acceptedDates = Array(loadAcceptedLessonStarts().values)
+        let startedToday = (seededStartedAt + acceptedDates).count {
+            calendar.isDate($0, inSameDayAs: today)
+        }
+        return max(0, settings.maximumDailyLessons - startedToday)
     }
 
     func fetchAvailableLessonQueue() async throws -> [LessonQueueItemSnapshot] {
@@ -6571,6 +6588,12 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
             return queue
         }
         return queue.filter { !completedAssignmentIDs.contains($0.assignmentID) }
+    }
+
+    // Availability follows accepted server-side fixture state, not answers or
+    // pending attempts. Reading Today must not consume Lesson failure scripts.
+    func availableLessonSubjectIDs() -> [Int] {
+        availableLessonQueue().map { $0.subject.id }
     }
 
     func fetchRelatedSubjects(ids: [Int]) async throws -> [SubjectSnapshot] {
@@ -6672,6 +6695,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
             switch completionScript {
             case .responseLostAcceptedOnce:
                 completedAssignmentIDs.insert(assignmentID)
+                recordAcceptedLessonStart(assignmentID: assignmentID, startedAt: startedAt)
                 saveCompletedAssignmentIDs(
                     completedAssignmentIDs,
                     storageKey: completedAssignmentsStorageKey
@@ -6698,6 +6722,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         }
 
         completedAssignmentIDs.insert(assignmentID)
+        recordAcceptedLessonStart(assignmentID: assignmentID, startedAt: startedAt)
         saveCompletedAssignmentIDs(
             completedAssignmentIDs,
             storageKey: completedAssignmentsStorageKey
@@ -6747,6 +6772,44 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     private func loadCompletedAssignmentIDs(storageKey: String) -> Set<Int> {
         guard let data = defaults.data(forKey: storageKey) else { return [] }
         return (try? JSONDecoder().decode(Set<Int>.self, from: data)) ?? []
+    }
+
+    private func loadAcceptedLessonStarts() -> [Int: Date] {
+        var starts: [Int: Date] = [:]
+        if let data = defaults.data(forKey: "LessonSession.acceptedStarts.v1") {
+            // Fixture corruption must not silently replenish an allowance.
+            guard let decoded = try? JSONDecoder().decode([Int: Date].self, from: data) else {
+                preconditionFailure("Fixture accepted Lesson timestamps are corrupt.")
+            }
+            starts = decoded
+        }
+        if let completedAssignmentsStorageKey {
+            let missingDates = loadCompletedAssignmentIDs(storageKey: completedAssignmentsStorageKey)
+                .subtracting(starts.keys)
+            if !missingDates.isEmpty {
+                // Legacy fixture receipts contain IDs only. Preserve them and
+                // conservatively count them on their first migration day; never
+                // rewrite a pending submission's idempotency timestamp.
+                let migrationDate = now()
+                for id in missingDates { starts[id] = migrationDate }
+                saveAcceptedLessonStarts(starts)
+            }
+        }
+        return starts
+    }
+
+    private func recordAcceptedLessonStart(assignmentID: Int, startedAt: Date) {
+        var starts = loadAcceptedLessonStarts()
+        guard starts[assignmentID] == nil else { return }
+        starts[assignmentID] = startedAt
+        saveAcceptedLessonStarts(starts)
+    }
+
+    private func saveAcceptedLessonStarts(_ starts: [Int: Date]) {
+        guard let data = try? JSONEncoder().encode(starts) else {
+            preconditionFailure("Fixture accepted Lesson timestamps cannot be encoded.")
+        }
+        defaults.set(data, forKey: "LessonSession.acceptedStarts.v1")
     }
 
     private func saveCompletedAssignmentIDs(_ assignmentIDs: Set<Int>, storageKey: String) {
