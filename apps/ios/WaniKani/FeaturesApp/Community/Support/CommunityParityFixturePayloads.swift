@@ -38,6 +38,7 @@ enum CommunityParityFixturePayloads {
       <a href="/u/fixture-user">fixture-user</a>
       <a href="/latest">Community home</a>
       <a href="https://knowledge.wanikani.com/getting-started/">Knowledge guide</a>
+      <a href="/t/fixture-related-1/9101/2">Related topic reply 2</a>
       <a href="https://[broken">Malformed URL</a>
       <a href="http://community.wanikani.com/t/insecure/7002">Unsafe HTTP</a>
       <a href="https://wanikani.com.attacker.example/path">Deceptive Host</a>
@@ -81,7 +82,7 @@ enum CommunityParityFixturePayloads {
                 authorDisplayName: index == 0 ? "Fixture Author" : "Fixture Replier \(index)",
                 replyCount: max(5 - index, 0),
                 likeCount: index * 2,
-                linkCount: index == 0 ? 16 : 0,
+                linkCount: index == 0 ? 17 : 0,
                 canLike: false,
                 isLiked: false,
                 canBookmark: false,

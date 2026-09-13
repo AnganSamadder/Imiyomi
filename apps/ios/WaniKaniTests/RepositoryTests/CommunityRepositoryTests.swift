@@ -1726,6 +1726,243 @@ final class CommunityRepositoryTests: XCTestCase {
         XCTAssertEqual(CommunityRelatedTopicList.remainingCount(topics: topics, isExpanded: true), 0)
     }
 
+    @MainActor
+    func test_navigationRestoration_whenRecreated_restoresParentSummaryAndExactChildPost() async throws {
+        let parent = CommunityTopicNavigationDestination(topic: CommunityParityFixturePayloads.topicDetail().topic)
+        let child = CommunityTopicNavigationDestination(
+            topic: CommunityTopic(id: 9_101, title: "Child", postsCount: 2), postNumber: 2
+        )
+        let childDetail = CommunityTopicDetail(
+            topic: child.topic,
+            posts: [CommunityPost(id: 91_002, cookedHTML: "Child reply", authorUsername: "fixture", postNumber: 2)]
+        )
+        let repository = FilteredCommunityTopicRepositoryStub(
+            details: [.init(topicID: parent.topic.id, filter: .topReplies): CommunityParityFixturePayloads.topicDetail(filter: .topReplies)],
+            results: [.init(topicID: child.topic.id, filter: .all): [.failure(.transport), .success(childDetail)]]
+        )
+        let store = InMemoryCommunityNavigationStateStore()
+        let original = CommunityHubViewModel(
+            repository: repository, loadsNativePreview: true,
+            navigationStore: store, navigationScope: "fixture.account-a.run-033"
+        )
+        original.navigationPath = [.topic(parent)]
+        original.setNavigationFilter(.topReplies, for: parent)
+        original.navigationPath.append(.topic(child))
+
+        let restored = CommunityHubViewModel(
+            repository: repository, loadsNativePreview: true,
+            navigationStore: store, navigationScope: "fixture.account-a.run-033"
+        )
+        XCTAssertEqual(restored.navigationPath, [.topic(parent), .topic(child)])
+        XCTAssertEqual(restored.navigationFilter(for: parent), .topReplies)
+        XCTAssertEqual(restored.navigationFilter(for: child), .all)
+        await restored.loadNavigationDestination(parent)
+        let ancestorRequests = await repository.recordedRequests()
+        XCTAssertTrue(ancestorRequests.isEmpty, "A restored hidden ancestor must not replace the visible child's detail.")
+        await restored.loadNavigationDestination(child)
+        XCTAssertEqual(restored.topicDetailState, .offline)
+        XCTAssertEqual(restored.navigationPath, [.topic(parent), .topic(child)])
+        await restored.loadNavigationDestination(child)
+        XCTAssertEqual(restored.topicDetail?.topic.id, child.topic.id)
+        let postOutcome = await restored.preparePostNavigation(topicID: child.topic.id, postNumber: 2)
+        XCTAssertEqual(postOutcome, .ready(anchor: CommunityTopicNavigationAnchor.post(2)))
+        restored.navigationPath.removeLast()
+        await restored.loadNavigationDestination(parent)
+        XCTAssertEqual(restored.visiblePosts.map(\.postNumber), [1, 5, 3])
+        let requests = await repository.recordedRequests()
+        XCTAssertEqual(requests, [
+            .init(topicID: child.topic.id, filter: .all),
+            .init(topicID: child.topic.id, filter: .all),
+            .init(topicID: parent.topic.id, filter: .topReplies)
+        ])
+        XCTAssertEqual(CommunityNavigationPersistence(store: store, scope: "fixture.account-a.run-033").path, [.topic(parent)])
+    }
+
+    @MainActor
+    func test_navigationRestoration_whenPathChangesBeforeHeldResponse_rejectsFormerFocus() async throws {
+        let parentDetail = CommunityParityFixturePayloads.topicDetail()
+        let parent = CommunityTopicNavigationDestination(topic: parentDetail.topic)
+        let child = CommunityTopicNavigationDestination(topic: CommunityTopic(id: 9_101, title: "Child", postsCount: 0))
+        let parentRequest = FilteredCommunityTopicRepositoryStub.Request(topicID: parent.topic.id, filter: .all)
+        let childRequest = FilteredCommunityTopicRepositoryStub.Request(topicID: child.topic.id, filter: .all)
+        let repository = FilteredCommunityTopicRepositoryStub(
+            details: [parentRequest: parentDetail, childRequest: CommunityTopicDetail(topic: child.topic, posts: [])],
+            heldRequests: [parentRequest]
+        )
+        let viewModel = CommunityHubViewModel(repository: repository, loadsNativePreview: true)
+        viewModel.navigationPath = [.topic(parent)]
+        async let formerFocus: Void = viewModel.loadNavigationDestination(parent)
+        await repository.waitUntilStarted(parentRequest)
+        viewModel.navigationPath.append(.topic(child))
+        // No new destination task has started yet: changing the path itself must
+        // revoke ownership, even when the transport ignores cancellation.
+        await repository.release(parentRequest)
+        await formerFocus
+        XCTAssertNil(viewModel.topicDetail)
+        XCTAssertEqual(viewModel.navigationPath, [.topic(parent), .topic(child)])
+        await viewModel.loadNavigationDestination(parent)
+        let requestsBeforeChild = await repository.recordedRequests()
+        XCTAssertEqual(requestsBeforeChild, [parentRequest])
+        await viewModel.loadNavigationDestination(child)
+        XCTAssertEqual(viewModel.topicDetail?.topic.id, child.topic.id)
+    }
+
+    @MainActor
+    func test_navigationPersistence_whenRepeatedTopicAndProfileBranches_preservesFrameFiltersAndTopicPrefix() {
+        let topic = CommunityTopicNavigationDestination(topic: CommunityTopic(id: 42, title: "Topic", postsCount: 4))
+        let profile = CommunityUserSearchResult(id: 7, username: "fixture-reader")
+        let store = InMemoryCommunityNavigationStateStore()
+        let state = CommunityNavigationPersistence(store: store, scope: "fixture.a")
+        state.updatePath([.topic(topic)])
+        state.setFilter(.topReplies, for: topic)
+        state.updatePath([.topic(topic), .topic(topic)])
+        XCTAssertEqual(state.filter(for: topic), .all)
+        let restored = CommunityNavigationPersistence(store: store, scope: "fixture.a")
+        XCTAssertEqual(restored.path, [.topic(topic), .topic(topic)])
+        XCTAssertEqual(restored.filter(for: topic), .all)
+        restored.updatePath([.topic(topic)])
+        XCTAssertEqual(restored.filter(for: topic), .topReplies)
+        restored.updatePath([.topic(topic), .user(profile)])
+        XCTAssertEqual(restored.path.last, .user(profile))
+        XCTAssertFalse(String(decoding: store.loadData() ?? Data(), as: UTF8.self).contains(profile.username))
+        XCTAssertEqual(CommunityNavigationPersistence(store: store, scope: "fixture.a").path, [.topic(topic)])
+        restored.updatePath([])
+        XCTAssertTrue(CommunityNavigationPersistence(store: store, scope: "fixture.a").path.isEmpty)
+        XCTAssertFalse(restored.isDurable, "An in-memory fixture is not device persistence proof.")
+    }
+
+    @MainActor
+    func test_navigationPersistence_whenStoredRecordInvalid_preservesBytesAndBlocksOverwrite() throws {
+        let topic = CommunityTopicNavigationDestination(topic: CommunityTopic(id: 42, title: "Topic", postsCount: 2))
+        let validFrame: [String: Any] = ["topicID": 42, "title": "Topic", "filter": "topReplies", "postNumber": 2]
+        let cases: [(Data, CommunityNavigationPersistenceIssue)] = [
+            (Data("broken".utf8), .invalidSnapshot),
+            (try JSONSerialization.data(withJSONObject: ["version": 2, "scope": "fixture.a", "frames": []]), .unsupportedVersion),
+            (try JSONSerialization.data(withJSONObject: ["version": 1, "scope": "fixture.other", "frames": [validFrame]]), .scopeMismatch),
+            (try JSONSerialization.data(withJSONObject: ["version": 1, "scope": "fixture.a", "frames": [["topicID": 0, "title": "Bad", "filter": "all"]]]), .invalidSnapshot),
+            (try JSONSerialization.data(withJSONObject: ["version": 1, "scope": "fixture.a", "frames": [["topicID": 42, "title": "Bad", "filter": "all", "postNumber": 0]]]), .invalidSnapshot),
+            (try JSONSerialization.data(withJSONObject: ["version": 1, "scope": "fixture.a", "frames": [["topicID": 42, "title": "Bad", "filter": "all", "postNumber": 1_000_001]]]), .invalidSnapshot),
+            (try JSONSerialization.data(withJSONObject: ["version": 1, "scope": "fixture.a", "frames": [["topicID": 42, "title": "Bad", "filter": "unknown"]]]), .invalidSnapshot),
+            (try JSONSerialization.data(withJSONObject: ["version": 1, "scope": "fixture.a", "frames": Array(repeating: validFrame, count: 33)]), .invalidSnapshot)
+        ]
+        for (data, issue) in cases {
+            let store = InMemoryCommunityNavigationStateStore(data: data)
+            let state = CommunityNavigationPersistence(store: store, scope: "fixture.a")
+            XCTAssertTrue(state.path.isEmpty)
+            XCTAssertEqual(state.issue, issue)
+            state.updatePath([.topic(topic)])
+            state.retrySave()
+            XCTAssertEqual(store.loadData(), data)
+            XCTAssertEqual(state.issue, issue)
+        }
+    }
+
+    @MainActor
+    func test_navigationPersistence_whenSaveFails_keepsCommittedBytesAndRetriesLatestPath() throws {
+        let parent = CommunityTopicNavigationDestination(topic: CommunityTopic(id: 42, title: "Parent", postsCount: 4))
+        let child = CommunityTopicNavigationDestination(topic: CommunityTopic(id: 70, title: "Child", postsCount: 2))
+        let store = InMemoryCommunityNavigationStateStore()
+        let state = CommunityNavigationPersistence(store: store, scope: "fixture.a")
+        state.updatePath([.topic(parent)])
+        let committed = try XCTUnwrap(store.loadData())
+        store.shouldFailSave = true
+        state.updatePath([.topic(parent), .topic(child)])
+        state.setFilter(.topReplies, for: child)
+        XCTAssertEqual(state.issue, .saveFailed)
+        XCTAssertEqual(store.loadData(), committed)
+        XCTAssertEqual(state.path, [.topic(parent), .topic(child)])
+        store.shouldFailSave = false
+        state.retrySave()
+        XCTAssertNil(state.issue)
+        let restored = CommunityNavigationPersistence(store: store, scope: "fixture.a")
+        XCTAssertEqual(restored.path, state.path)
+        XCTAssertEqual(restored.filter(for: child), .topReplies)
+    }
+
+    @MainActor
+    func test_navigationStore_whenRecreatedFromAtomicFile_restoresOnlyMatchingScope() throws {
+        let manager = FileManager()
+        let directory = manager.temporaryDirectory.appendingPathComponent("community-navigation-\(UUID().uuidString)", isDirectory: true)
+        try manager.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? manager.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("navigation.json")
+        let topic = CommunityTopicNavigationDestination(topic: CommunityTopic(id: 42, title: "Saved", postsCount: 2), postNumber: 2)
+        let firstStore = AtomicFileCommunityNavigationStateStore(fileURL: file)
+        let first = CommunityNavigationPersistence(store: firstStore, scope: "fixture.a")
+        first.updatePath([.topic(topic)])
+        first.setFilter(.topReplies, for: topic)
+        XCTAssertFalse(try Data(contentsOf: file).isEmpty)
+        let reopenedStore = AtomicFileCommunityNavigationStateStore(fileURL: file)
+        let reopened = CommunityNavigationPersistence(store: reopenedStore, scope: "fixture.a")
+        XCTAssertTrue(reopened.isDurable)
+        XCTAssertEqual(reopened.path, [.topic(topic)])
+        XCTAssertEqual(reopened.filter(for: topic), .topReplies)
+        let foreign = CommunityNavigationPersistence(store: reopenedStore, scope: "fixture.b")
+        XCTAssertTrue(foreign.path.isEmpty)
+        XCTAssertEqual(foreign.issue, .scopeMismatch)
+        XCTAssertFalse(foreign.resetSavedNavigation(), "A mismatched scope must not clear another account's record.")
+        XCTAssertEqual(CommunityNavigationPersistence(store: reopenedStore, scope: "fixture.a").path, [.topic(topic)])
+        XCTAssertTrue(reopened.resetSavedNavigation())
+        XCTAssertNil(reopenedStore.loadData())
+        XCTAssertFalse(manager.fileExists(atPath: file.path))
+        XCTAssertTrue(reopenedStore.removeData(), "Removing an already absent exact file is idempotent.")
+    }
+
+    @MainActor
+    func test_navigationStore_whenFilesystemWriteFails_preservesCommittedBytesAndRetries() throws {
+        let manager = FileManager()
+        let directory = manager.temporaryDirectory.appendingPathComponent("community-navigation-failure-\(UUID().uuidString)", isDirectory: true)
+        try manager.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? manager.removeItem(at: directory) }
+        let scopeDirectory = directory.appendingPathComponent("scope", isDirectory: true)
+        let blockerFile = directory.appendingPathComponent("scope")
+        let heldDirectory = directory.appendingPathComponent("held", isDirectory: true)
+        try manager.createDirectory(at: scopeDirectory, withIntermediateDirectories: false)
+        let file = scopeDirectory.appendingPathComponent("navigation.json")
+        let store = AtomicFileCommunityNavigationStateStore(fileURL: file)
+        let state = CommunityNavigationPersistence(store: store, scope: "fixture.a")
+        let parent = CommunityTopicNavigationDestination(topic: CommunityTopic(id: 42, title: "Parent", postsCount: 2))
+        let child = CommunityTopicNavigationDestination(topic: CommunityTopic(id: 70, title: "Child", postsCount: 2))
+        state.updatePath([.topic(parent)])
+        let committed = try Data(contentsOf: file)
+        // A non-directory parent causes a real filesystem failure even when tests
+        // have privileges that would make a read-only permission test unreliable.
+        try manager.moveItem(at: scopeDirectory, to: heldDirectory)
+        try Data("blocked parent".utf8).write(to: blockerFile)
+        state.updatePath([.topic(parent), .topic(child)])
+        XCTAssertEqual(state.issue, .saveFailed)
+        XCTAssertEqual(try Data(contentsOf: heldDirectory.appendingPathComponent("navigation.json")), committed)
+        XCTAssertEqual(state.path, [.topic(parent), .topic(child)])
+        XCTAssertFalse(store.removeData())
+        try manager.removeItem(at: blockerFile)
+        try manager.moveItem(at: heldDirectory, to: scopeDirectory)
+        state.retrySave()
+        XCTAssertNil(state.issue)
+        let reopened = CommunityNavigationPersistence(store: AtomicFileCommunityNavigationStateStore(fileURL: file), scope: "fixture.a")
+        XCTAssertEqual(reopened.path, state.path)
+    }
+
+    @MainActor
+    func test_navigationStore_whenTargetIsDirectoryOrSymlink_refusesWriteAndRemoval() throws {
+        let manager = FileManager()
+        let directory = manager.temporaryDirectory.appendingPathComponent("community-navigation-target-\(UUID().uuidString)", isDirectory: true)
+        try manager.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? manager.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("keep.json")
+        let bytes = Data("keep".utf8)
+        try bytes.write(to: file)
+        let directoryStore = AtomicFileCommunityNavigationStateStore(fileURL: directory)
+        XCTAssertFalse(directoryStore.saveData(Data("replace".utf8)))
+        XCTAssertFalse(directoryStore.removeData())
+        let link = directory.appendingPathComponent("link.json")
+        try manager.createSymbolicLink(at: link, withDestinationURL: file)
+        let linkStore = AtomicFileCommunityNavigationStateStore(fileURL: link)
+        XCTAssertFalse(linkStore.saveData(Data("replace".utf8)))
+        XCTAssertFalse(linkStore.removeData())
+        XCTAssertEqual(linkStore.loadData(), Data(), "Unsupported targets are unreadable, not missing.")
+        XCTAssertEqual(try Data(contentsOf: file), bytes)
+    }
+
     func test_topicNavigationDestination_preservesSelectedTopicAndValidPostOnly() {
         let topic = CommunityTopic(
             id: 7_001,
@@ -1812,7 +2049,24 @@ final class CommunityRepositoryTests: XCTestCase {
         XCTAssertEqual(detail.relatedTopics.map(\.id), CommunityParityFixturePayloads.relatedTopicIDs)
         XCTAssertEqual(detail.relatedTopics.compactMap(\.categoryID), Array(repeating: 1, count: 7))
         XCTAssertEqual(detail.relatedTopics.compactMap(\.lastPostedAt).count, 7)
-        XCTAssertEqual(links.count, 12)
+        let document = CommunityPostDocumentParser.document(from: post.cookedHTML)
+        func disclosureLinks(in blocks: [CommunityPostBlock]) -> [CommunityPostLink] {
+            blocks.flatMap { block -> [CommunityPostLink] in
+                guard case .disclosure(let disclosure) = block.kind else { return [] }
+                return disclosure.links + disclosureLinks(in: disclosure.blocks)
+            }
+        }
+        let nestedLinks = disclosureLinks(in: document.blocks)
+        let allLinks = links + nestedLinks
+        XCTAssertEqual(allLinks.count, CommunityPostParsingLimits.production.links,
+                       "The link safety budget covers root and nested disclosure controls together.")
+        XCTAssertEqual(Set(allLinks.map(\.id)).count, allLinks.count)
+        XCTAssertEqual(nestedLinks.map(\.destination), [
+            .topic(topicID: 7004, postNumber: nil),
+            .topic(topicID: 7005, postNumber: nil)
+        ])
+        XCTAssertTrue(Set(links.map(\.id)).isDisjoint(with: Set(nestedLinks.map(\.id))),
+                      "Disclosure-owned controls must not leak into the root link group.")
         XCTAssertEqual(
             Array(links.prefix(5).map(\.destination)),
             [
@@ -1828,6 +2082,14 @@ final class CommunityRepositoryTests: XCTestCase {
         XCTAssertEqual(links.first(where: { $0.label == "Script URL" })?.destination, .rejected)
         XCTAssertNil(links.first(where: { $0.label == "Malformed URL" }))
         XCTAssertNil(links.first(where: { $0.label == "Beyond Bound" }))
+        for filter in CommunityTopicPostFilter.allCases {
+            let firstPost = try XCTUnwrap(CommunityParityFixturePayloads.topicDetail(filter: filter).posts.first)
+            let renderedLinks = CommunityPostDocumentParser.document(from: firstPost.cookedHTML).links
+            XCTAssertTrue(renderedLinks.contains { $0.destination == .topic(topicID: 9101, postNumber: 2) },
+                          "The native bounded document must expose the real related-topic numbered destination in both filters.")
+            XCTAssertTrue(renderedLinks.contains { $0.destination == .topic(topicID: 7001, postNumber: 2) },
+                          "Keep the older related-reply fixture route available.")
+        }
     }
 
     func test_communityModels_whenMetadataIsAbsent_decodeBackwardCompatibleDefaults() throws {
@@ -2820,7 +3082,7 @@ final class CommunityHubViewModelTests: XCTestCase {
 
         await sut.loadTopic(id: 42, filter: .topReplies)
         let childLoad = Task { await sut.loadTopic(id: 70, filter: .all) }
-        try await repository.waitUntilStarted(childRequest)
+        await repository.waitUntilStarted(childRequest)
 
         await sut.loadTopic(id: 42, filter: .topReplies)
         XCTAssertEqual(sut.topicDetailState, .rateLimited(retryAfter: 30))
@@ -12269,6 +12531,7 @@ private actor FilteredCommunityTopicRepositoryStub:
     private var results: [Request: [Result<CommunityTopicDetail, DiscourseError>]]
     private var heldRequests: Set<Request>
     private var startedRequests: Set<Request> = []
+    private var startWaiters: [Request: [CheckedContinuation<Void, Never>]] = [:]
     private var heldContinuations: [Request: CheckedContinuation<Void, Never>] = [:]
     private var requests: [Request] = []
 
@@ -12297,6 +12560,7 @@ private actor FilteredCommunityTopicRepositoryStub:
         let request = Request(topicID: id, filter: filter)
         requests.append(request)
         startedRequests.insert(request)
+        startWaiters.removeValue(forKey: request)?.forEach { $0.resume() }
         if heldRequests.contains(request) {
             await withCheckedContinuation { continuation in
                 heldContinuations[request] = continuation
@@ -12313,12 +12577,9 @@ private actor FilteredCommunityTopicRepositoryStub:
 
     func recordedRequests() -> [Request] { requests }
 
-    func waitUntilStarted(_ request: Request) async throws {
-        for _ in 0..<1_000 {
-            if startedRequests.contains(request) { return }
-            await Task.yield()
-        }
-        throw DiscourseError.invalidResponse
+    func waitUntilStarted(_ request: Request) async {
+        if startedRequests.contains(request) { return }
+        await withCheckedContinuation { startWaiters[request, default: []].append($0) }
     }
 
     func release(_ request: Request) {

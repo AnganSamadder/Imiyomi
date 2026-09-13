@@ -349,7 +349,7 @@ private struct CommunityPostDocumentLinksView: View {
             .frame(minHeight: 44)
         case .topic(let topicID, let postNumber):
             NavigationLink(
-                value: CommunityTopicNavigationDestination(
+                value: CommunityNavigationDestination.topic(CommunityTopicNavigationDestination(
                     topic: CommunityTopic(
                         id: topicID,
                         title: link.label,
@@ -357,7 +357,7 @@ private struct CommunityPostDocumentLinksView: View {
                         slug: topicSlug(from: link.url)
                     ),
                     postNumber: postNumber
-                )
+                ))
             ) {
                 linkLabel(
                     link,
@@ -383,11 +383,11 @@ private struct CommunityPostDocumentLinksView: View {
             .accessibilityHint("Shows this Community category natively")
         case .user(let username):
             NavigationLink(
-                value: CommunityUserSearchResult(
+                value: CommunityNavigationDestination.user(CommunityUserSearchResult(
                     id: 0,
                     username: username,
                     displayName: link.label == username ? nil : link.label
-                )
+                ))
             ) {
                 linkLabel(link, detail: "Community user")
             }
