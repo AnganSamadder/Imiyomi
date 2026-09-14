@@ -3,6 +3,26 @@ import WaniKaniCore
 
 @MainActor
 struct RootView: View {
+    typealias Route = AccountFoundationRootView.Route
+    private enum Content {
+        case account(AccountRuntime)
+        case native(RootAppRuntime)
+    }
+    private let content: Content
+
+    init(account: AccountRuntime) { content = .account(account) }
+    init(runtime: RootAppRuntime) { content = .native(runtime) }
+
+    var body: some View {
+        switch content {
+        case .account(let account): AccountFoundationRootView(account: account)
+        case .native(let runtime): NativeRootView(runtime: runtime)
+        }
+    }
+}
+
+@MainActor
+struct AccountFoundationRootView: View {
     enum Route: Hashable { case account, today, search, lessons }
     let account: AccountRuntime
     @ObservedObject private var authentication: AuthenticationManager

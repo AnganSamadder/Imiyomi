@@ -1442,7 +1442,8 @@ struct RootFactoryScenarioIsolationTests {
             },
             recordSuccessfulSync: { _ in
                 manifestData = Data("mixed-snapshot-must-not-be-written".utf8)
-            }
+            },
+            recordFailedSync: { _, _ in }
         )
 
         do {

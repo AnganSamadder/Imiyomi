@@ -181,8 +181,47 @@ final class AppAuthenticationSession: ObservableObject {
     private let invalidateFixtureAccountState: (@MainActor () -> Void)?
     private let clearProductionAccountState: (@MainActor () -> Void)?
     private let checkedAccountCleanup: (@MainActor () throws -> Void)?
+    private let productionAccountRevision: (@MainActor () -> Int)?
     private var fixtureLoginFailure: AuthenticationTransactionFailure?
     private var fixtureLogoutFailure: AuthenticationTransactionFailure?
+    private var retainedSignInCoordinator: AuthenticationSignInCoordinator?
+    weak var reviewEffectCoordinator: RootReviewAccountEffectCoordinator?
+
+    /// Native Account forms share the root's Review drain boundary. The supplied
+    /// commit remains synchronous and rechecks its own attempt after the drain.
+    func performAccountTransition(
+        _ transition: @escaping @MainActor () -> AuthenticationTransactionResult?
+    ) async -> AuthenticationTransactionResult? {
+        let revision = accountRevision
+        guard !Task.isCancelled, let effects = reviewEffectCoordinator else { return nil }
+        guard let generation = effects.activeGeneration else {
+            // Before verified startup there are no admitted Review effects.
+            return transition()
+        }
+        var transactionResult: AuthenticationTransactionResult?
+        _ = await effects.performAfterDraining(
+            expectedGeneration: generation,
+            accountRevisionAfterTransition: { self.accountRevision }
+        ) {
+            guard !Task.isCancelled, self.accountRevision == revision else { return false }
+            transactionResult = transition()
+            switch transactionResult {
+            case .signedOut, .authenticated(accountChanged: true): return true
+            case .authenticated, .failed, nil: return false
+            }
+        }
+        return transactionResult
+    }
+
+    func signInCoordinator(validator: any APITokenValidating) -> AuthenticationSignInCoordinator {
+        if let retainedSignInCoordinator { return retainedSignInCoordinator }
+        let coordinator = AuthenticationSignInCoordinator(
+            validator: validator, transactions: SessionAuthenticationTransactions(session: self),
+            accountRevision: { [weak self] in self?.accountRevision ?? -1 }
+        )
+        retainedSignInCoordinator = coordinator
+        return coordinator
+    }
 
     var apiToken: String? {
         if let productionManager {
@@ -205,7 +244,8 @@ final class AppAuthenticationSession: ObservableObject {
         clearProductionAccountState: (@MainActor () -> Void)?,
         fixtureLoginFailure: AuthenticationTransactionFailure? = nil,
         fixtureLogoutFailure: AuthenticationTransactionFailure? = nil,
-        checkedAccountCleanup: (@MainActor () throws -> Void)? = nil
+        checkedAccountCleanup: (@MainActor () throws -> Void)? = nil,
+        productionAccountRevision: (@MainActor () -> Int)? = nil
     ) {
         self.isAuthenticated = isAuthenticated
         transactionFailure = productionManager?.transactionFailure
@@ -220,12 +260,15 @@ final class AppAuthenticationSession: ObservableObject {
         self.fixtureLoginFailure = fixtureLoginFailure
         self.fixtureLogoutFailure = fixtureLogoutFailure
         self.checkedAccountCleanup = checkedAccountCleanup
+        self.productionAccountRevision = productionAccountRevision
+        self.accountRevision = productionAccountRevision?() ?? 0
     }
 
     static func production(
         _ manager: AuthenticationManager,
         checkedAccountCleanup: @escaping @MainActor () throws -> Void = {},
-        clearAccountState: @escaping @MainActor () -> Void = {}
+        clearAccountState: @escaping @MainActor () -> Void = {},
+        accountRevision: (@MainActor () -> Int)? = nil
     ) -> AppAuthenticationSession {
         ProductionDependencyConstructionAudit.preconditionProductionMode(
             .appAuthenticationSession
@@ -240,7 +283,8 @@ final class AppAuthenticationSession: ObservableObject {
             fixtureAccountDefaults: nil,
             invalidateFixtureAccountState: nil,
             clearProductionAccountState: clearAccountState,
-            checkedAccountCleanup: checkedAccountCleanup
+            checkedAccountCleanup: checkedAccountCleanup,
+            productionAccountRevision: accountRevision
         )
     }
 
@@ -296,7 +340,15 @@ final class AppAuthenticationSession: ObservableObject {
 
     @discardableResult
     func login(apiKey: String) -> AuthenticationTransactionResult {
+        let initialRevision = accountRevision
+        let initiallyAuthenticated = isAuthenticated
+        defer {
+            if initialRevision != accountRevision || initiallyAuthenticated != isAuthenticated {
+                retainedSignInCoordinator?.accountDidChange()
+            }
+        }
         if let productionManager {
+            defer { synchronizeProductionRevision() }
             let hadAuthenticatedAccount = productionManager.isAuthenticated
             let result = productionManager.login(apiKey: apiKey) {
                 try checkedAccountCleanup?()
@@ -305,7 +357,7 @@ final class AppAuthenticationSession: ObservableObject {
             switch result {
             case .authenticated(accountChanged: true):
                 clearProductionAccountState?()
-                accountRevision += 1
+                advanceProductionRevision()
                 transactionFailure = nil
             case .authenticated, .signedOut:
                 transactionFailure = nil
@@ -315,12 +367,12 @@ final class AppAuthenticationSession: ObservableObject {
                     // persistence before saving the replacement. Rotate root
                     // generations even when that save does not complete.
                     clearProductionAccountState?()
-                    accountRevision += 1
+                    advanceProductionRevision()
                 } else if failure == .accountClear, hadAuthenticatedAccount {
                     // Cleanup may have revoked navigation leases or partially
                     // cleared files. Rebuild owners without clearing unrelated
                     // preferences when the credential transition did not commit.
-                    accountRevision += 1
+                    advanceProductionRevision()
                 }
                 transactionFailure = failure
             }
@@ -371,7 +423,9 @@ final class AppAuthenticationSession: ObservableObject {
 
     @discardableResult
     func logout() -> AuthenticationTransactionResult {
+        defer { retainedSignInCoordinator?.accountDidChange() }
         if let productionManager {
+            defer { synchronizeProductionRevision() }
             let result = productionManager.logout {
                 try checkedAccountCleanup?()
             }
@@ -386,9 +440,9 @@ final class AppAuthenticationSession: ObservableObject {
                     // deletion is attempted. Invalidate stale async owners even
                     // when the credential remains and sign-out must be retried.
                     clearProductionAccountState?()
-                    accountRevision += 1
+                    advanceProductionRevision()
                 } else if failure == .accountClear {
-                    accountRevision += 1
+                    advanceProductionRevision()
                 }
                 transactionFailure = failure
             case .authenticated:
@@ -416,6 +470,7 @@ final class AppAuthenticationSession: ObservableObject {
         }
         fixtureToken = nil
         isAuthenticated = false
+        accountRevision += 1
         if let fixtureAccountSuiteName, let fixtureAccountDefaults {
             invalidateFixtureAccountState?()
             fixtureAccountDefaults.removePersistentDomain(forName: fixtureAccountSuiteName)
@@ -428,6 +483,14 @@ final class AppAuthenticationSession: ObservableObject {
     func clearTransactionFailure() {
         productionManager?.clearTransactionFailure()
         transactionFailure = nil
+    }
+
+    private func advanceProductionRevision() {
+        accountRevision = productionAccountRevision?() ?? (accountRevision + 1)
+    }
+
+    private func synchronizeProductionRevision() {
+        if let productionAccountRevision { accountRevision = productionAccountRevision() }
     }
 
     private static func fixtureFailureLabel(
@@ -1512,6 +1575,15 @@ extension FixtureIsolationBoundary {
 #endif
 
 
+@MainActor
+private struct AccountOwnedRootBootstrapper: RootAppBootstrapping {
+    let account: AccountRuntime
+
+    func bootstrap(apiToken: String, progress: @escaping @MainActor (String) -> Void) async throws {
+        try await account.synchronizeRootAccount(apiToken: apiToken, progress: progress)
+    }
+}
+
 struct FixtureRootAppBootstrapper: RootAppBootstrapping {
     let behavior: FixtureBootstrapBehavior
     let holdsAfterProgress: Bool
@@ -1569,6 +1641,7 @@ struct FixtureRootAppBootstrapper: RootAppBootstrapping {
 @MainActor
 struct RootAppRuntime {
     let authentication: AppAuthenticationSession
+    let reviewEffectCoordinator: RootReviewAccountEffectCoordinator
     let themeController: ThemeController
     let container: any AppContainerProtocol
     let bootstrapper: any RootAppBootstrapping
@@ -1662,6 +1735,9 @@ struct RootAppRuntime {
             "Hermetic fixture scripts may only be injected into fixture runtimes."
         )
         self.authentication = authentication
+        let reviewEffects = RootReviewAccountEffectCoordinator(container: container)
+        reviewEffectCoordinator = reviewEffects
+        authentication.reviewEffectCoordinator = reviewEffects
         self.themeController = themeController
         self.container = container
         self.bootstrapper = bootstrapper
@@ -1704,6 +1780,10 @@ struct RootAppRuntime {
             arguments: arguments,
             environment: environment
         )
+        precondition(
+            !ProductionDependencyConstructionAudit.dedicatedStrictAuditBuildEnabled || fixtureModeRequested,
+            "A strict fixture build requires explicit hermetic launch selection."
+        )
         #if DEBUG
         if fixtureModeRequested {
             ProductionDependencyConstructionAudit.activateFixtureBoundaryIfNeeded(
@@ -1731,25 +1811,26 @@ struct RootAppRuntime {
 
     static func production() -> RootAppRuntime {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.rootRuntime)
-        let container = AppContainer()
+        let account = AccountRuntime.make()
+        let container = AppContainer(
+            apiTokenProvider: { [weak account] in account?.authentication.apiToken },
+            accountValidity: { [weak account] in account?.captureAccountValidity() ?? { false } }
+        )
+        account.session.additionalCleanup = {
+            // AccountSessionState has already retired its generation and latched
+            // incomplete cleanup before this checked file operation can throw.
+            container.invalidateAccountScopedWork()
+            try container.clearCommunityNavigationBeforeAccountTransition()
+        }
 
         return RootAppRuntime(
             authentication: .production(
-                AuthenticationManager.shared,
-                checkedAccountCleanup: container.clearCommunityNavigationBeforeAccountTransition,
-                clearAccountState: container.clearAccountScopedState
+                account.authentication,
+                accountRevision: { account.session.revision }
             ),
             themeController: .shared,
             container: container,
-            bootstrapper: ProductionRootAppBootstrapper(
-                recordSuccessfulSync: container.recordSuccessfulCacheManifest,
-                recordFailedSync: { accountScope, failure in
-                    container.recordFailedSyncAttempt(
-                        accountScope: accountScope,
-                        failure: failure
-                    )
-                }
-            ),
+            bootstrapper: AccountOwnedRootBootstrapper(account: account),
             tokenValidator: WaniKaniAPITokenValidator(),
             bootstrapStatus: RootBootstrapStatus(),
             isFixture: false,
@@ -1762,7 +1843,7 @@ struct RootAppRuntime {
             subjectNavigationCoordinator: container.makeSubjectNavigationRestorationCoordinator(),
             subjectNavigationAccountScope: container.subjectNavigationAccountScope,
             subjectNavigationCandidates: container.makeSubjectNavigationCandidates,
-            cachedContinuationPolicy: container.makeCachedContinuationPolicy,
+            cachedContinuationPolicy: account.rootCachedContinuationPolicy,
             pendingAuthenticationIntentStore:
                 makeProductionPendingAuthenticationIntentStore()
         )

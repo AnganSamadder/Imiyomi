@@ -168,6 +168,14 @@ public struct AuthenticationRecoveryPresentation: Equatable, Sendable {
     public let title: String
     public let message: String
     public let retryTitle: String
+
+    public init(operation: AuthenticationRecoveryOperation, title: String,
+                message: String, retryTitle: String) {
+        self.operation = operation
+        self.title = title
+        self.message = message
+        self.retryTitle = retryTitle
+    }
 }
 
 @MainActor

@@ -6,7 +6,15 @@ options:
     iOS: "17.0"
   xcodeVersion: "15.0"
 
+configs:
+  Debug: debug
+  Release: release
+  StrictFixtureAudit: debug
+
 settings:
+  configs:
+    StrictFixtureAudit:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG STRICT_FIXTURE_AUDIT"
   base:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
@@ -21,7 +29,6 @@ targets:
       - path: WaniKani/App
         excludes: [Info.plist]
       - path: WaniKani/FeaturesApp
-        excludes: [Search/Views/SubjectSearchView.swift]
       - WaniKani/SharedApp
       - WaniKani/Shared/Theme/WKTheme.swift
       - WaniKani/Shared/Components/SubjectGlyphView.swift
@@ -84,7 +91,66 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: WaniKani
 
+  WaniKaniIntegrationTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
+      - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
+      - WaniKaniTests/FixtureIsolation/AccountLessonBootstrapTests.swift
+      - WaniKaniTests/ViewModelTests/AccountSessionCleanupTests.swift
+      - WaniKaniTests/ViewModelTests/LessonSessionRetirementTests.swift
+      - WaniKaniTests/ViewModelTests/RootReviewAccountEffectScopeTests.swift
+      - WaniKaniTests/ViewModelTests/SubjectNavigationSuspensionTests.swift
+      - WaniKaniTests/FixtureIsolation/NativeAccountTransitionBoundaryTests.swift
+      - WaniKaniTests/SecurityTests/AuthenticationTransactionBoundaryTests.swift
+      - WaniKaniTests/SecurityTests/AuthenticationSignInCoordinatorTests.swift
+    dependencies:
+      - target: WaniKaniCore
+      - target: WaniKani
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.integration-tests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
+  WaniKani-StrictFixtureAudit:
+    build:
+      targets:
+        WaniKani: [run, test]
+        WaniKaniIntegrationTests: [test]
+    run:
+      config: StrictFixtureAudit
+      commandLineArguments:
+        "-FixtureAccount": true
+        "-FixtureAccountAuthenticated": true
+      environmentVariables:
+        WANIKANI_UI_TESTING: "1"
+        WANIKANI_UI_TEST_RUN_ID: "$(WANIKANI_UI_TEST_RUN_ID)"
+        WANIKANI_NETWORK_DENY_ALL: "1"
+    test:
+      config: StrictFixtureAudit
+      gatherCoverageData: false
+      commandLineArguments:
+        "-FixtureAccount": true
+        "-FixtureAccountAuthenticated": true
+        "-FixtureResetPersistentState": true
+      environmentVariables:
+        WANIKANI_UI_TESTING: "1"
+        WANIKANI_UI_TEST_RUN_ID: "$(WANIKANI_UI_TEST_RUN_ID)"
+        WANIKANI_NETWORK_DENY_ALL: "1"
+      targets:
+        - name: WaniKaniIntegrationTests
+          selectedTests:
+            - HermeticFixtureRootAdmissionTests
+            - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
+            - AccountLessonBootstrapTests
+            - AccountSessionCleanupTests
+            - NativeAccountTransitionBoundaryTests
+            - SubjectNavigationSuspensionTests
+            - RootReviewAccountEffectScopeTests
+            - AuthenticationTransactionBoundaryTests
+            - AuthenticationSignInCoordinatorTests
   WaniKani:
     build:
       targets:

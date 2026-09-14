@@ -3,8 +3,68 @@ import WaniKaniCore
 
 @MainActor
 struct AuthTokenView: View {
+    private enum Session {
+        case account(AuthenticationManager, AuthenticationSignInCoordinator)
+        case native(AppAuthenticationSession, any APITokenValidating)
+    }
+
+    private let session: Session
+    private let focusTokenFieldOnAppear: Bool
+
+    init(authentication: AuthenticationManager, coordinator: AuthenticationSignInCoordinator) {
+        session = .account(authentication, coordinator)
+        focusTokenFieldOnAppear = false
+    }
+
+    init(authSession: AppAuthenticationSession, tokenValidator: any APITokenValidating,
+         focusTokenFieldOnAppear: Bool = false) {
+        session = .native(authSession, tokenValidator)
+        self.focusTokenFieldOnAppear = focusTokenFieldOnAppear
+    }
+
+    var body: some View {
+        switch session {
+        case let .account(authentication, coordinator):
+            AccountAuthenticationForm(authentication: authentication, coordinator: coordinator)
+        case let .native(authentication, validator):
+            NativeAuthenticationForm(authentication: authentication, validator: validator,
+                                     focusTokenFieldOnAppear: focusTokenFieldOnAppear)
+        }
+    }
+}
+
+@MainActor
+private struct AccountAuthenticationForm: View {
     @ObservedObject var authentication: AuthenticationManager
     @ObservedObject var coordinator: AuthenticationSignInCoordinator
+
+    var body: some View {
+        AuthTokenForm(isAuthenticated: authentication.isAuthenticated, coordinator: coordinator)
+    }
+}
+
+@MainActor
+private struct NativeAuthenticationForm: View {
+    @ObservedObject var authentication: AppAuthenticationSession
+    let validator: any APITokenValidating
+    let focusTokenFieldOnAppear: Bool
+
+    var body: some View {
+        AuthTokenForm(isAuthenticated: authentication.isAuthenticated,
+                      coordinator: authentication.signInCoordinator(validator: validator),
+                      focusTokenFieldOnAppear: focusTokenFieldOnAppear,
+                      transactionBoundary: authentication.performAccountTransition)
+    }
+}
+
+@MainActor
+private struct AuthTokenForm: View {
+    let isAuthenticated: Bool
+    @ObservedObject var coordinator: AuthenticationSignInCoordinator
+    var focusTokenFieldOnAppear = false
+    var transactionBoundary: AuthenticationSignInCoordinator.LocalTransactionBoundary = { $0() }
+    private enum Operation { case connect, retry, signOut }
+    @State private var requestedOperation = Operation.connect
     @Environment(\.colorScheme) private var colorScheme
     @State private var submissionRequestID: UUID?
     @State private var confirmsSignOut = false
@@ -15,7 +75,7 @@ struct AuthTokenView: View {
 
     var body: some View {
         AppScreen(title: "Welcome", subtitle: "Connect your WaniKani account") {
-            if authentication.isAuthenticated {
+            if isAuthenticated {
                 AppSectionTitle(icon: "checkmark.shield.fill", text: "Current Session")
                 AppCard {
                     HStack(alignment: .top) {
@@ -32,10 +92,11 @@ struct AuthTokenView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Button("Sign Out", role: .destructive) { confirmsSignOut = true }
+                        .disabled(submissionRequestID != nil || coordinator.isSubmitting)
                         .accessibilityIdentifier("authentication-sign-out")
                 }
             }
-            AppSectionTitle(icon: "lock.fill", text: authentication.isAuthenticated ? "Replace API Token" : "API Token")
+            AppSectionTitle(icon: "lock.fill", text: isAuthenticated ? "Replace API Token" : "API Token")
             AppCard {
                 Text("Enter your WaniKani API token")
                     .font(.subheadline)
@@ -104,12 +165,13 @@ struct AuthTokenView: View {
                         .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                     AppPrimaryButton(title: recovery.retryTitle) {
-                        _ = coordinator.retryTransaction()
-                        focusResult()
+                        requestLocalTransaction(.retry)
                     }
+                    .disabled(submissionRequestID != nil)
                     .accessibilityIdentifier("authentication-transaction-retry")
                     .accessibilityHint("Retries the same account change without displaying your credential.")
                     Button("Cancel") {
+                        submissionRequestID = nil
                         coordinator.cancelRecovery()
                         if recovery.operation == .login { focusTokenField() }
                     }
@@ -124,9 +186,7 @@ struct AuthTokenView: View {
         .navigationBarTitleDisplayMode(.inline)
         .alert("Sign out of WaniKani?", isPresented: $confirmsSignOut) {
             Button("Sign Out and Remove Token", role: .destructive) {
-                submissionRequestID = nil
-                _ = coordinator.signOut()
-                focusResult()
+                requestLocalTransaction(.signOut)
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -134,7 +194,11 @@ struct AuthTokenView: View {
         }
         .task(id: submissionRequestID) {
             guard let requestID = submissionRequestID else { return }
-            _ = await coordinator.submit()
+            switch requestedOperation {
+            case .connect: _ = await coordinator.submit(using: transactionBoundary)
+            case .retry: _ = await coordinator.retryTransaction(using: transactionBoundary)
+            case .signOut: _ = await coordinator.signOut(using: transactionBoundary)
+            }
             guard !Task.isCancelled, submissionRequestID == requestID else { return }
             submissionRequestID = nil
             focusResult()
@@ -142,6 +206,9 @@ struct AuthTokenView: View {
         .onDisappear {
             submissionRequestID = nil
             coordinator.dismiss()
+        }
+        .onAppear {
+            if focusTokenFieldOnAppear { focusTokenField() }
         }
     }
 
@@ -151,6 +218,14 @@ struct AuthTokenView: View {
         isTokenFieldAccessibilityFocused = false
         isErrorFocused = false
         isRecoveryFocused = false
+        requestedOperation = .connect
+        submissionRequestID = UUID()
+    }
+
+    private func requestLocalTransaction(_ operation: Operation) {
+        guard submissionRequestID == nil else { return }
+        isTokenFieldFocused = false
+        requestedOperation = operation
         submissionRequestID = UUID()
     }
 

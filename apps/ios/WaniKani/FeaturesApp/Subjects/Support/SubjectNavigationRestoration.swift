@@ -623,6 +623,18 @@ final class SubjectNavigationRestorationCoordinator: ObservableObject {
         pendingIntentAccountScope = nil
     }
 
+    /// Revokes in-memory navigation without touching unverified account storage.
+    /// An unbound first-launch intent remains queued for successful admission.
+    func suspendActiveAccount() {
+        guard activeAccountScope != nil else { return }
+        activeAccountScope = nil
+        activationGeneration &+= 1
+        preservesUnsupportedFutureSnapshot = false
+        state = nil
+        pendingIntent = nil
+        pendingIntentAccountScope = nil
+    }
+
     private func apply(_ intent: SubjectNavigationIntent) {
         let nextState = state?.applying(intent)
             ?? SubjectNavigationRestorationState.coldApplying(intent)

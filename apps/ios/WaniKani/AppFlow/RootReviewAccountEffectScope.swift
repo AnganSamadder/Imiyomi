@@ -226,6 +226,10 @@ final class RootReviewAccountEffectCoordinator: ObservableObject {
         activeScope?.generation
     }
 
+    func isActiveAccount(revision: Int) -> Bool {
+        activeScope != nil && activeAccountRevision == revision
+    }
+
     func activateAccount(revision: Int) {
         if activeScope != nil {
             precondition(
@@ -251,6 +255,7 @@ final class RootReviewAccountEffectCoordinator: ObservableObject {
         transition: @MainActor () -> Bool
     ) async -> RootReviewAccountEffectBarrierResult {
         let scope = activeScope
+        let admittedRevision = activeAccountRevision
         return await barrier.performAfterDraining(
             scope: scope,
             currentScope: { [weak self] in self?.activeScope },
@@ -258,7 +263,7 @@ final class RootReviewAccountEffectCoordinator: ObservableObject {
             fixtureLifecycleRuntime: fixtureLifecycleRuntime,
             transition: transition,
             afterTransition: { [self] didTransition in
-                if didTransition {
+                if didTransition || admittedRevision != accountRevisionAfterTransition() {
                     activeScope = nil
                     activeAccountRevision = nil
                 } else {

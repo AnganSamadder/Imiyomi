@@ -485,7 +485,7 @@ struct RootAppFlowView: View {
                 makeDetailViewModel: container.makeSubjectDetailViewModel
             )
         case .search:
-            SubjectSearchView(
+            NativeSubjectSearchView(
                 viewModel: subjectSearchViewModel,
                 makeDetailViewModel: container.makeSubjectDetailViewModel
             )

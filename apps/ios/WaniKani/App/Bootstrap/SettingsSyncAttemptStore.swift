@@ -8,7 +8,7 @@ struct SettingsSyncAttemptRecord: Codable, Equatable, Sendable {
         case rateLimited
         case unknown
 
-        fileprivate var settingsFailure: SettingsSyncAttemptFailure {
+        var settingsFailure: SettingsSyncAttemptFailure {
             switch self {
             case .offline: .offline
             case .server: .server

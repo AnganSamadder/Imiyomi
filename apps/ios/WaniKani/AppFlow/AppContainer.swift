@@ -618,6 +618,7 @@ struct AppContainer: AppContainerProtocol {
     let runtimeDependencyMode = RuntimeDependencyMode.production
     private let injectedProgressRepository: ProgressRepositoryProtocol?
     private let apiTokenProvider: @MainActor @Sendable () -> String?
+    private let accountValidity: @MainActor @Sendable () -> @MainActor @Sendable () -> Bool
     private let accountDefaultsSuiteName: String?
     private let injectedStudyMaterialRepositoryFactory:
         AccountGenerationStudyMaterialRepositoryFactory?
@@ -627,9 +628,8 @@ struct AppContainer: AppContainerProtocol {
 
     init(
         progressRepository: ProgressRepositoryProtocol? = nil,
-        apiTokenProvider: @escaping @MainActor @Sendable () -> String? = {
-            AuthenticationManager.shared.apiToken
-        },
+        apiTokenProvider: @escaping @MainActor @Sendable () -> String? = { nil },
+        accountValidity: @escaping @MainActor @Sendable () -> @MainActor @Sendable () -> Bool = { { false } },
         accountDefaultsSuiteName: String? = nil,
         studyMaterialRepositoryFactory:
             AccountGenerationStudyMaterialRepositoryFactory? = nil
@@ -638,6 +638,7 @@ struct AppContainer: AppContainerProtocol {
         self.routeCatalog = AppRouteCatalog.all
         self.injectedProgressRepository = progressRepository
         self.apiTokenProvider = apiTokenProvider
+        self.accountValidity = accountValidity
         self.accountDefaultsSuiteName = accountDefaultsSuiteName
         self.injectedStudyMaterialRepositoryFactory = studyMaterialRepositoryFactory
         self.subjectStudyMaterialMutationStores = SubjectStudyMaterialMutationStoreRegistry()
@@ -793,7 +794,8 @@ struct AppContainer: AppContainerProtocol {
     private var subjectRepository: SubjectRepositoryProtocol {
         SubjectRepository(
             persistenceManager: persistenceManager,
-            api: api
+            api: api,
+            isCurrentAccount: accountValidity()
         )
     }
 
@@ -968,8 +970,7 @@ struct AppContainer: AppContainerProtocol {
 
     @MainActor
     func clearAccountScopedState() {
-        lessonAssignmentStartCoordinator.invalidateAllAccountScopes()
-        subjectStudyMaterialMutationStores.invalidateAll()
+        invalidateAccountScopedWork()
         let defaults = accountDefaults
         revokeCommunityFeedRateLimitRecoveryScopes(defaults: defaults)
         for registryKey in [
@@ -993,6 +994,12 @@ struct AppContainer: AppContainerProtocol {
             }
             defaults.removeObject(forKey: registryKey)
         }
+    }
+
+    @MainActor
+    func invalidateAccountScopedWork() {
+        lessonAssignmentStartCoordinator.invalidateAllAccountScopes()
+        subjectStudyMaterialMutationStores.invalidateAll()
     }
 
     @MainActor

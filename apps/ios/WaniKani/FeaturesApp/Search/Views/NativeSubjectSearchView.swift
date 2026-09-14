@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct SubjectSearchView: View {
+struct NativeSubjectSearchView: View {
     @ObservedObject private var viewModel: SubjectSearchViewModel
     private let makeDetailViewModel: @MainActor (Int) -> SubjectDetailViewModel
     @Environment(\.colorScheme) private var colorScheme

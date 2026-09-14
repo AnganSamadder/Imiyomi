@@ -3,11 +3,17 @@ import SwiftUI
 @main
 @MainActor
 struct WaniKaniApp: App {
-    @StateObject private var account = AccountRuntime.make()
+    private let runtime: RootAppRuntime
+
+    init() {
+        // Fixture selection and its deny-all boundary precede any production
+        // authentication, persistence, or feature dependency construction.
+        runtime = RootAppRuntime.make()
+    }
 
     var body: some Scene {
         WindowGroup {
-            RootView(account: account)
+            RootView(runtime: runtime)
         }
     }
 }
