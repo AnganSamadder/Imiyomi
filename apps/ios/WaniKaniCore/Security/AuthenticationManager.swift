@@ -74,6 +74,18 @@ public final class AuthenticationManager: ObservableObject {
 
     @discardableResult
     public func login(apiKey: String) -> AuthenticationTransactionResult {
+        login(apiKey: apiKey, clearAccountState: {})
+    }
+
+    /// Replaces a credential only after checked cleanup of the previous account.
+    /// Per-call cleanup is skipped for a failed credential read, first login,
+    /// or unchanged credential. Cleanup must tolerate retries and invalidate
+    /// any account work made stale before it throws.
+    @discardableResult
+    public func login(
+        apiKey: String,
+        clearAccountState: @MainActor () throws -> Void
+    ) -> AuthenticationTransactionResult {
         let currentToken: String?
         do {
             currentToken = try keychain.retrieveString(forKey: "apiToken")
@@ -93,6 +105,7 @@ public final class AuthenticationManager: ObservableObject {
 
         if currentToken != nil {
             do {
+                try clearAccountState()
                 try sessionManager.clearSession()
             } catch {
                 transactionFailure = .accountClear
@@ -118,7 +131,18 @@ public final class AuthenticationManager: ObservableObject {
 
     @discardableResult
     public func logout() -> AuthenticationTransactionResult {
+        logout(clearAccountState: {})
+    }
+
+    /// Runs checked account cleanup before clearing the session or credential.
+    /// Cleanup must tolerate retries and invalidate any account work made stale
+    /// before it throws. Its error is reported as `accountClear`.
+    @discardableResult
+    public func logout(
+        clearAccountState: @MainActor () throws -> Void
+    ) -> AuthenticationTransactionResult {
         do {
+            try clearAccountState()
             try sessionManager.clearSession()
         } catch {
             transactionFailure = .accountClear
