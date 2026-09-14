@@ -80,17 +80,17 @@ private struct AuthTokenForm: View {
                 AppCard {
                     HStack(alignment: .top) {
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                            .foregroundStyle(AppTheme.successText(for: colorScheme))
                             .accessibilityHidden(true)
                         Text("You are already signed in.")
                             .font(.headline)
-                            .foregroundStyle(.green)
+                            .foregroundStyle(AppTheme.successText(for: colorScheme))
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("authentication-connected")
                     }
                     Text("You can stay signed in, replace the token below, or sign out.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     Button("Sign Out", role: .destructive) { confirmsSignOut = true }
                         .disabled(submissionRequestID != nil || coordinator.isSubmitting)
                         .accessibilityIdentifier("authentication-sign-out")
@@ -101,7 +101,11 @@ private struct AuthTokenForm: View {
                 Text("Enter your WaniKani API token")
                     .font(.subheadline)
                     .foregroundStyle(.primary)
-                SecureField("wk_xxxxxxxxx", text: Binding(
+                Text("Find your v2 token in WaniKani Settings → API Tokens. Treat it like a password. Your token is verified before the connected account changes.")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+                SecureField("API token", text: Binding(
                     get: { coordinator.draft.token },
                     set: {
                         coordinator.replaceToken(with: $0)
@@ -184,6 +188,9 @@ private struct AuthTokenForm: View {
         }
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(colorScheme, for: .navigationBar)
         .alert("Sign out of WaniKani?", isPresented: $confirmsSignOut) {
             Button("Sign Out and Remove Token", role: .destructive) {
                 requestLocalTransaction(.signOut)
