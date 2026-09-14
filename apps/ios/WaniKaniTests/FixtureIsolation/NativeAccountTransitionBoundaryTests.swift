@@ -75,6 +75,38 @@ struct NativeAccountTransitionBoundaryTests {
     }
 
     @Test
+    func revisionChangeAfterUncommittedTransitionClearsScopeUntilReadmission() async throws {
+        let runID = "native-account-revision-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let runtime = try await readyFixture(runID: runID)
+        let effects = runtime.reviewEffectCoordinator
+        let original = try #require(effects.activeScope)
+        let admittedRevision = runtime.authentication.accountRevision
+        var currentRevision = admittedRevision
+        try #require(original.viewModel.timerModeEnabled == false)
+
+        // A failed transition can advance cleanup authority without committing credentials.
+        // Exercise that coordinator contract without fabricating an authentication result.
+        let result = await effects.performAfterDraining(
+            expectedGeneration: original.generation,
+            accountRevisionAfterTransition: { currentRevision }
+        ) {
+            #expect(original.effectSnapshot.isDrained)
+            currentRevision += 1
+            return false
+        }
+
+        #expect(result == .performed(false))
+        #expect(currentRevision == admittedRevision + 1)
+        #expect(original.effectSnapshot.isDrained)
+        #expect(effects.activeScope == nil)
+        #expect(effects.isActiveAccount(revision: admittedRevision) == false)
+        #expect(effects.isActiveAccount(revision: currentRevision) == false)
+        await original.viewModel.setTimerModeEnabled(true)
+        #expect(original.viewModel.timerModeEnabled == false)
+    }
+
+    @Test
     func cancellationBeforeTransitionEntryDoesNotCommitOrReplaceScope() async throws {
         let runID = "native-account-cancel-\(UUID().uuidString)"
         defer { RootAppRuntime.disposeFixtureState(runID: runID) }
