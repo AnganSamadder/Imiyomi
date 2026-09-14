@@ -837,6 +837,9 @@ struct LessonSessionView: View {
     private var navigationLessonScreen: some View {
         lessonScreen
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar {
             if let owner = viewModel.kanaChartOwner {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -1990,6 +1993,8 @@ struct LessonSessionView: View {
         .focused($isAnswerFocused)
         .disabled(!viewModel.canAcceptAnswerInput)
         .font(.title3)
+        // The compact HStack must not stretch the native field into its keyboard accessory.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, usesCompactAccessibilityInput ? 4 : 10)
         .padding(.horizontal, 12)
         .frame(minHeight: usesCompactAccessibilityInput ? 44 : nil)

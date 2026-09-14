@@ -28,6 +28,7 @@ struct ReviewKanaChartView: View {
     let onInsert: (String) -> Void
     let onBackspace: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .body) private var minimumCellWidth = 80
 
     // Use spellings accepted by the existing keyboard converter, so the hint
@@ -85,6 +86,9 @@ struct ReviewKanaChartView: View {
             }
             .navigationTitle("Kana Chart")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color(.systemBackground), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(colorScheme, for: .navigationBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Button(action: onBackspace) {
                     Label("Backspace", systemImage: "delete.left")
