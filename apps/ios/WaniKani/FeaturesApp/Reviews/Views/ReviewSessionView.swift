@@ -572,12 +572,12 @@ struct ReviewSessionView: View {
                         ? "\(viewModel.wrapUpRemainingCount).circle.fill"
                         : "clock"
                 )
+                .foregroundStyle(Color.primary)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
             }
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
-            .foregroundStyle(.primary)
             .disabled(viewModel.state != .ready || viewModel.isSubmitting)
             .accessibilityIdentifier("review-wrap-up-button")
             .accessibilityLabel(viewModel.isWrapUpEnabled ? "Cancel Wrap Up" : "Wrap Up")
