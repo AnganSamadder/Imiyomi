@@ -371,7 +371,7 @@ struct WaniKaniEntitlementSnapshot: Equatable, Sendable {
         self.maxLevelGranted = maxLevelGranted
     }
 
-    init(subscription: Subscription) {
+    init(subscription: WaniKaniCore.Subscription) {
         self.init(
             isActive: subscription.active,
             kind: WaniKaniEntitlementKind(subscription.type),
