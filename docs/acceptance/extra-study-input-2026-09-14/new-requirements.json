@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "purpose": "New feature inventory entry discovered during this scoped audit. Supplements retained inventory IDs; does not replace or certify the full inventory.",
+  "items": [
+    {
+      "id": "EXTRA-022",
+      "feature": "Extra Study Kana Chart access",
+      "officialSources": [
+        "https://knowledge.wanikani.com/widgets/extra-study/",
+        "https://knowledge.wanikani.com/getting-started/japanese/wanikani/typing-in-japanese/"
+      ],
+      "nativeRoute": "Settings > Extra Study > Reading; ExtraStudyView.studyAnswerInput",
+      "userVisibleBehavior": "Open and dismiss native kana assistance during Extra Study Reading without grading or losing the current draft.",
+      "requiredState": "Synthetic active-mid-level Reading question; safe direct official Extra Study reference still needed.",
+      "websiteObservationStatus": "Public guides observed through Helium Computer Use. Extra Study describes the same quiz interface; Typing guide demonstrates the chart for Lesson Quiz/Reviews. Exact current Extra Study chart behavior is inferred, not directly observed.",
+      "websiteEvidencePath": "README.md#official-website-comparison",
+      "observationDate": "2026-09-14",
+      "nativeImplementationStatus": "missing",
+      "manualSimulatorStatus": "Reading manually inspected; no Kana Chart action exposed. Missing behavior cannot be exercised.",
+      "simulatorEvidencePaths": [
+        "EXTRA-008-03-final-light-default-transition.png",
+        "EXTRA-008-06-final-dark-axm-restored.png"
+      ],
+      "lightModeStatus": "unverified",
+      "darkModeStatus": "unverified",
+      "dynamicTypeStatus": "unverified",
+      "accessibilityStatus": "unverified",
+      "automatedTestStatus": "not-run; existing Extra Study journey does not cover a chart",
+      "knownGaps": [
+        "No native chart entry point, insertion, Backspace or hints in Extra Study.",
+        "Need a safe official direct reference before claiming exact website behavior.",
+        "All implementation and interaction/appearance/accessibility checks for this feature remain open."
+      ],
+      "mutationLimitation": "No live Extra Study or review session was started. Use public reference material and hermetic fixtures; do not mutate the owner's account.",
+      "finalVerdict": "missing",
+      "exclusionReason": null,
+      "explicitUserApproval": null
+    },
+    {
+      "id": "EXTRA-023",
+      "feature": "Extra Study Kana Chart insertion",
+      "officialSources": [
+        "https://knowledge.wanikani.com/widgets/extra-study/",
+        "https://knowledge.wanikani.com/getting-started/japanese/wanikani/typing-in-japanese/"
+      ],
+      "nativeRoute": "Settings > Extra Study > Reading; ExtraStudyView.studyAnswerInput",
+      "userVisibleBehavior": "Insert a selected kana into the current Extra Study Reading draft without grading.",
+      "requiredState": "Synthetic active-mid-level Reading question; safe direct official Extra Study reference still needed.",
+      "websiteObservationStatus": "Public guides observed through Helium Computer Use. Extra Study describes the same quiz interface; Typing guide demonstrates the chart for Lesson Quiz/Reviews. Exact current Extra Study chart behavior is inferred, not directly observed.",
+      "websiteEvidencePath": "README.md#official-website-comparison",
+      "observationDate": "2026-09-14",
+      "nativeImplementationStatus": "missing",
+      "manualSimulatorStatus": "Reading manually inspected; no Kana Chart action exposed. Missing behavior cannot be exercised.",
+      "simulatorEvidencePaths": [
+        "EXTRA-008-03-final-light-default-transition.png",
+        "EXTRA-008-06-final-dark-axm-restored.png"
+      ],
+      "lightModeStatus": "unverified",
+      "darkModeStatus": "unverified",
+      "dynamicTypeStatus": "unverified",
+      "accessibilityStatus": "unverified",
+      "automatedTestStatus": "not-run; existing Extra Study journey does not cover a chart",
+      "knownGaps": [
+        "No native chart entry point, insertion, Backspace or hints in Extra Study.",
+        "Need a safe official direct reference before claiming exact website behavior.",
+        "All implementation and interaction/appearance/accessibility checks for this feature remain open."
+      ],
+      "mutationLimitation": "No live Extra Study or review session was started. Use public reference material and hermetic fixtures; do not mutate the owner's account.",
+      "finalVerdict": "missing",
+      "exclusionReason": null,
+      "explicitUserApproval": null
+    },
+    {
+      "id": "EXTRA-024",
+      "feature": "Extra Study Kana Chart Backspace",
+      "officialSources": [
+        "https://knowledge.wanikani.com/widgets/extra-study/",
+        "https://knowledge.wanikani.com/getting-started/japanese/wanikani/typing-in-japanese/"
+      ],
+      "nativeRoute": "Settings > Extra Study > Reading; ExtraStudyView.studyAnswerInput",
+      "userVisibleBehavior": "Delete the last entered character from kana assistance without leaving or grading the current question.",
+      "requiredState": "Synthetic active-mid-level Reading question; safe direct official Extra Study reference still needed.",
+      "websiteObservationStatus": "Public guides observed through Helium Computer Use. Extra Study describes the same quiz interface; Typing guide demonstrates the chart for Lesson Quiz/Reviews. Exact current Extra Study chart behavior is inferred, not directly observed.",
+      "websiteEvidencePath": "README.md#official-website-comparison",
+      "observationDate": "2026-09-14",
+      "nativeImplementationStatus": "missing",
+      "manualSimulatorStatus": "Reading manually inspected; no Kana Chart action exposed. Missing behavior cannot be exercised.",
+      "simulatorEvidencePaths": [
+        "EXTRA-008-03-final-light-default-transition.png",
+        "EXTRA-008-06-final-dark-axm-restored.png"
+      ],
+      "lightModeStatus": "unverified",
+      "darkModeStatus": "unverified",
+      "dynamicTypeStatus": "unverified",
+      "accessibilityStatus": "unverified",
+      "automatedTestStatus": "not-run; existing Extra Study journey does not cover a chart",
+      "knownGaps": [
+        "No native chart entry point, insertion, Backspace or hints in Extra Study.",
+        "Need a safe official direct reference before claiming exact website behavior.",
+        "All implementation and interaction/appearance/accessibility checks for this feature remain open."
+      ],
+      "mutationLimitation": "No live Extra Study or review session was started. Use public reference material and hermetic fixtures; do not mutate the owner's account.",
+      "finalVerdict": "missing",
+      "exclusionReason": null,
+      "explicitUserApproval": null
+    },
+    {
+      "id": "EXTRA-025",
+      "feature": "Extra Study Kana Chart typing hints",
+      "officialSources": [
+        "https://knowledge.wanikani.com/widgets/extra-study/",
+        "https://knowledge.wanikani.com/getting-started/japanese/wanikani/typing-in-japanese/"
+      ],
+      "nativeRoute": "Settings > Extra Study > Reading; ExtraStudyView.studyAnswerInput",
+      "userVisibleBehavior": "Read romaji spelling hints beside kana while preserving the current Reading draft.",
+      "requiredState": "Synthetic active-mid-level Reading question; safe direct official Extra Study reference still needed.",
+      "websiteObservationStatus": "Public guides observed through Helium Computer Use. Extra Study describes the same quiz interface; Typing guide demonstrates the chart for Lesson Quiz/Reviews. Exact current Extra Study chart behavior is inferred, not directly observed.",
+      "websiteEvidencePath": "README.md#official-website-comparison",
+      "observationDate": "2026-09-14",
+      "nativeImplementationStatus": "missing",
+      "manualSimulatorStatus": "Reading manually inspected; no Kana Chart action exposed. Missing behavior cannot be exercised.",
+      "simulatorEvidencePaths": [
+        "EXTRA-008-03-final-light-default-transition.png",
+        "EXTRA-008-06-final-dark-axm-restored.png"
+      ],
+      "lightModeStatus": "unverified",
+      "darkModeStatus": "unverified",
+      "dynamicTypeStatus": "unverified",
+      "accessibilityStatus": "unverified",
+      "automatedTestStatus": "not-run; existing Extra Study journey does not cover a chart",
+      "knownGaps": [
+        "No native chart entry point, insertion, Backspace or hints in Extra Study.",
+        "Need a safe official direct reference before claiming exact website behavior.",
+        "All implementation and interaction/appearance/accessibility checks for this feature remain open."
+      ],
+      "mutationLimitation": "No live Extra Study or review session was started. Use public reference material and hermetic fixtures; do not mutate the owner's account.",
+      "finalVerdict": "missing",
+      "exclusionReason": null,
+      "explicitUserApproval": null
+    }
+  ]
+}
