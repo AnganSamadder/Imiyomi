@@ -22,6 +22,8 @@ Sequential comparison with the native captures below confirms the reading identi
 
 Website captures were displayed inline through native Computer Use. Its documented screenshot interface provided no file-save operation; this timestamped rendered observation is the durable reference. No private browser data or account screen is included.
 
+At 17:35–17:37 UTC, Helium reloaded the discarded public guide tab and rendered the illustration again after the scroll-request candidate was implemented. The animation showed the purple 守る subject above a separate Vocabulary Reading strip, an answer bar containing まもる, the Kana Chart control, kana-group tabs, kana tiles with romaji hints beneath, and Backspace at the right. This is a rendered official guide animation, not an interactive live review. The native post-fix comparison remains pending until the new build is manually exercised.
+
 ## Manual conditions and acceptance criteria
 
 Device: isolated iPhone 17 Simulator, iOS 26.0.1 (23A8464). Default text is `large`; larger text is `accessibility-medium`. Each manual app process was checked for explicit fixture selection, UI-testing mode, deny-all networking and its isolated run namespace before interaction. Lesson uses active-mid-level School reading; Review uses the vocabulary Room fixture; Extra Study uses active-mid-level Recent Mistakes. Separate namespaces preserve their drafts without sharing real credentials or account storage.
@@ -58,6 +60,8 @@ Incremental StrictFixtureAudit app/integration builds passed for each committed 
 | `long-draft-final` | Same three unique tests passed after strengthening host-width/nonzero-size prerequisites. Not six unique tests. |
 | `keyboard-regression-c88e6834` | Exit 65 before tests started. Broad WaniKaniTests compilation has missing account transition/community types, duplicate AuthenticationRecoveryViewModelTests, and missing ReviewsViewModel. Selected Lesson keyboard XCUITest did not execute. |
 | `keyboard-isolated-4a0068df` | A local-only generated scheme selected the unchanged UI test without the broad unit target. One test executed and failed, zero passed/skipped. At 10:26:56 UTC, after School reading was accepted and Continue advanced to Vocabulary, portrait Submit bottom 555pt crossed Done top 511.33pt. This is a new failing transition, not the old rotated-coordinate limitation. PR107 remains draft pending manual reproduction/repair. |
+| `keyboard-request-identity` | The repeated-request candidate compiled, but no test case was observed. The Xcode process stalled in its build/test wait and then cancellation cleanup. Scoped termination ended the owned process with exit 143. This is not a passing test or a product assertion failure. |
+| `keyboard-request-reuse` | One test-without-building retry using the same products reported no available device matching the owned Simulator destination. No test case executed. The visible Simulator window does not establish toolchain availability. No device reset or shared-service restart was performed. |
 
 Manual follow-up at 10:29–10:33 used a fresh isolated partition and visible software Return for ground, school and kou. Continue to Vocabulary initially showed the header and overlap, but it automatically scrolled clear before the [durable capture](LESSON-029-35-vocabulary-transition-settled-clear.png), without any intervening tap. That shorter sequence does not reproduce the test's sustained five-second failure. A transient screenshot is not labeled a settled manual failure.
 
@@ -66,6 +70,23 @@ At 10:35–10:42, a second fresh partition repeated the full preceding sequence 
 The three focused tests cover real native-editor containment, pending-n/Unicode caret edits, and unchanged keyboard Return submission boundaries. The first UI-test attempt did not execute; the isolated follow-up did execute and failed. Its actual portrait overlap now blocks acceptance of the expanded Lesson transition. Earlier manual School/chart states remain valid within their recorded scope. Next condition: reproduce the Vocabulary transition manually, fix the demonstrated cause, then repeat focused and manual checks without weakening assertions. No unrelated broad test repair is included in this slice.
 
 ## Requirement-level verdicts
+
+### Repeated-scroll diagnosis, 17:26 UTC
+
+The full sequence above reproduced the sustained overlap again in Light/Accessibility Medium, using the same product source plus temporary, fixture-only geometry recording. [Buffered full-sequence failure](LESSON-029-41-buffered-full-transition-overlap.png). The native card stayed at y207.67pt while the viewport shrank from 675pt to 392pt; no tap or scroll rescued it before capture. A separate earlier traced run cleared, so instrumentation alone was not treated as a fix.
+
+The buffered trace identifies a lost repeated command. `AppScreen` consumes the string input target and clears its binding. In the same update, Lesson's readiness observer restores that identical string. The target then remains nonnil. After the keyboard appears, Lesson accepts the keyboard event but writes the same value, so `AppScreen.onChange` does not run again. Focus and input readiness are both true; the failure is not a rejected focus guard.
+
+| Trace event (seconds within 17:26 UTC) | Observed result |
+| --- | --- |
+| 07.333 | Input scroll consumed; readiness observer immediately issues the same target. |
+| 07.424 | Answer focus becomes true; target still set. |
+| 07.530–07.560 | Viewport shrinks to 392pt and keyboard inset reaches 366pt; offset remains −116pt. |
+| 07.958 | Keyboard handler accepts but produces no subsequent scroll request or geometry movement. |
+
+Candidate commit `c8e02410122ad2042c7b63d077d95ddad21c823c` gives each Lesson scroll command a unique immutable identity and passes it one-way to `AppScreen`. Repeated destinations are observable without a consumer clearing caller state. Existing string-binding callers remain unchanged. All temporary diagnostics were removed before the post-fix test build. Independent review found no removed focus, submission, persistence or isolation guards. The compiled debug dylib has SHA-256 `7f577f3462507f84136443b1af6f82404a5d802250619e3ee20a12c86b034fe5`; successful installation of that candidate has not yet been established. Post-fix test and committed-source manual acceptance are still pending at this checkpoint; no requirement verdict is promoted.
+
+Raw fixture-only trace: local result `geometry-resume-axm-3.log`, final 80-line dump. Diagnostic installed code was fingerprinted by `WaniKani.debug.dylib` SHA-256 `89e0f0f25aa7b63e288922b2e81970f72a2466360e32ed5a2edf9c89825fab3f`. Earlier hashes labeled “binary” identify the executable launcher only and are not, by themselves, complete code fingerprints in Xcode's debug-dylib configuration. Source/build/install provenance is separate from those hashes.
 
 No whole-requirement verdict changes in this repair. The retained snapshot marks REVIEW-035, REVIEW-044 and REVIEW-045 **blocked-verification**, and the other listed IDs **partial**. The fixed substates above have direct manual evidence; broader requirements retain their untested states. The historical snapshot is not rewritten to imply current full acceptance. No exclusions or full-parity claim.
 
