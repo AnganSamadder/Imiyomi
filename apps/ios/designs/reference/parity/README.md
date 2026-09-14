@@ -1,0 +1,41 @@
+# Development requirement inventory
+
+[inventory.json](inventory.json) restores the full requirement registry for resumed canonical development. It contains 361 stable IDs: 357 inherited requirements and four new Extra Study discoveries. This reconciliation changes no inherited verdict or subgate value and certifies no requirement on the integrated app.
+
+## Historical results and current evidence
+
+Every inherited row has `recordScope: historical-source-checkpoint`. Its requirements, gaps, exclusions and status values come from original checkpoint `2684c1efda92e970a8506656b9b61a85ad8b64c9`. The historical counts remain 2 verified, 346 partial, 5 blocked-verification and 4 missing. Those two verified rows are historical results, not fresh acceptance of the canonical app.
+
+EXTRA-022 through EXTRA-025 add Kana Chart access, insertion, Backspace and typing hints. All four remain missing. Their public-guide observations and native absence come from the [Extra Study discovery supplement](../../../../../docs/acceptance/extra-study-input-2026-09-14/new-requirements.json). Exact official Extra Study chart behavior is inferred, not directly observed. In the nested inventory schema, `website.status: not-observed` applies to that exact behavior; the public-guide observation remains explicit in the limitation. Chart interaction, comparison and automated checks are `not-run`. Visually finding no native entry point is not a successful chart interaction. No exclusion approval is inferred from the supplement's null fields.
+
+[evidence-index.json](evidence-index.json) links 32 IDs to the three reviewed canonical acceptance packets. Each link names its narrow scope. The packets retain their own source checkpoints, dates, fixture conditions, failures and remaining gaps. Links do not overwrite the inherited status fields. Unlisted IDs have no indexed current packet, not a new missing verdict or an approved exclusion.
+
+When recording new work, add the ID-specific observation and its evidence first. Change a verdict or subgate only through a separate, explicit assessment of the complete requirement and its remaining states. Preserve failed, unstarted and superseded results with their actual source and time. Do not infer a test or implementation date from a publication commit.
+
+## Provenance and sanitation
+
+The exact original inventory is retained locally at `refs/intakes/2684c1ef`, path `apps/ios/designs/reference/parity/inventory.json`. It is 1,006,693 bytes with SHA-256 `84631bc49f3d762e42a014ba77e6e26451511f5a53314d4ab1679d9f76ee6c13`, matching the published provenance snapshot. The original metadata is preserved under `sourceProvenance.originalMetadata`; its old branch and baseline identify the source record, not the resumed development branch.
+
+This working copy is a derivative, not that exact blob. Three `website.limitation` values, TODAY-006, TODAY-032 and PROGRESS-009, omit owner-specific availability or history details. Their observation limits remain explicit. All other inherited row values remain unchanged, apart from the added `recordScope` field. The inventory records these sanitation changes. No inherited ID, row order, verdict, native/website/manual/visual/appearance/accessibility/automated status or exclusion changed.
+
+Every evidence reference in an inherited row is a retained-local historical reference, including references embedded in prose and original test source paths. Resolve it against the recorded original checkpoint and preserved evidence archive. It is not a promise that the path exists in canonical development, nor permission to substitute a newer test or capture. The local archive may be needed for evidence created outside that committed tree. Unavailable artifacts remain unavailable; their historical verdicts are not silently reclassified.
+
+No old screenshots, raw logs, result bundles, account data, process metadata, generated matrices or archive history are imported here. Text checks found no email addresses, credential assignments, credential-bearing URL queries, machine absolute paths or UUID identifiers. Those checks do not certify the omitted historical captures. Review each artifact before any later publication.
+
+The [352-row snapshot](../../../../../docs/provenance/requirements/snapshot.json) and [357-row snapshot](../../../../../docs/provenance/requirements/current-2684c1ef.json) remain unchanged publication records. Their original hashes and claims must not be replaced with this derivative's metadata. The [snapshot checker](../../../../../docs/provenance/requirements/check_snapshot.py) checks its historical publication format, not this working inventory.
+
+## Reporting and future edits
+
+Development owns this registry. The preserved original checkout and parked history remain inactive and unchanged. The three linked acceptance packets are canonical evidence; the index pins their Git blobs so later edits cannot silently change the recorded packaging boundary. In-progress REVIEW-039 work is not included.
+
+The existing `apps/ios/Scripts/parity-status.py` can read this nested inventory and report raw field counts without changing verdicts. Those counts mix historical results with new discoveries and must not be presented as current completion. No CURRENT_STATUS dashboard is imported or generated by this reconciliation.
+
+Do not restore or run the old `packages/parity-matrix/scripts/generate.mjs` as an inventory update step. It builds from a hard-coded row set, refreshes selected historical records and overwrites the inventory and mirrors. Appended IDs outside its row set can disappear. The generator and its old mirrors are not canonical dependencies of this registry.
+
+Before accepting a registry edit, check unique IDs, inherited-field changes, nested status values, source/evidence scope, and link targets. New evidence paths use repository-relative paths. An evidence-only change needs those data checks, not a new app build or Simulator run.
+
+## Completion rule
+
+The original completion rule still applies. Verified requires complete website, native, manual Simulator, required appearance, Dynamic Type, accessibility, automated and visual-comparison evidence. Blocked-verification requires complete native implementation and completion of safely obtainable checks, with an exact remaining prohibited or unobservable state. Partial means implementation or safely obtainable verification remains incomplete. Missing means no complete native user-visible implementation exists. Excluded requires explicit user approval and a recorded reason.
+
+Fixture checks do not establish live-account behavior. Screenshots do not establish manual interaction, accessibility-tree inspection does not establish VoiceOver, and a focused pass does not establish full-suite or full-parity acceptance. This reconciliation grants no exclusion, changes no live account and adds no new acceptance claim.
