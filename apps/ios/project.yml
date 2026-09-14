@@ -105,6 +105,7 @@ targets:
       - WaniKaniTests/FixtureIsolation/NativeAccountTransitionBoundaryTests.swift
       - WaniKaniTests/SecurityTests/AuthenticationTransactionBoundaryTests.swift
       - WaniKaniTests/SecurityTests/AuthenticationSignInCoordinatorTests.swift
+      - WaniKaniTests/LogicTests/RomajiTextFieldCompositionTests.swift
     dependencies:
       - target: WaniKaniCore
       - target: WaniKani
