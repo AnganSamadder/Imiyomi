@@ -47,7 +47,7 @@ struct ExtraStudyView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var isAnswerFocused: Bool
     @State private var answerFocusTask: Task<Void, Never>?
-    @State private var studyScrollTarget: String?
+    @State private var studyScrollRequest: AppScreenScrollRequest?
     @State private var isCorruptSessionResetConfirmationPresented = false
     @State private var lessonReplayPresentation: LessonReplayPresentation?
     @State private var subjectDetailPresentation: SubjectDetailPresentation?
@@ -87,7 +87,7 @@ struct ExtraStudyView: View {
         AppScreen(
             title: "Extra Study",
             subtitle: "Optional practice that never changes your SRS",
-            scrollTarget: $studyScrollTarget
+            scrollRequest: studyScrollRequest
         ) {
             if let issue = viewModel.sessionPersistenceIssue {
                 sessionPersistenceIssueCard(issue)
@@ -711,7 +711,7 @@ struct ExtraStudyView: View {
               viewModel.endSessionConfirmation == nil,
               subjectDetailPresentation == nil,
               lessonReplayPresentation == nil else { return }
-        studyScrollTarget = "extra-study-answer-context"
+        studyScrollRequest = AppScreenScrollRequest(target: "extra-study-answer-context")
     }
 
     private func submitAnswer() {
@@ -857,7 +857,7 @@ struct ExtraStudyView: View {
         .onAppear {
             cancelAnswerFocusRequest()
             isAnswerFocused = false
-            studyScrollTarget = "extra-study-completion-context"
+            studyScrollRequest = AppScreenScrollRequest(target: "extra-study-completion-context")
         }
     }
 
