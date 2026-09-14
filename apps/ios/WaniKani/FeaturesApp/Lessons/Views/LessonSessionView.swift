@@ -985,6 +985,13 @@ struct LessonSessionView: View {
                 ? quizInputScrollTarget
                 : quizFeedbackScrollTarget
         }
+        .onChange(of: dynamicTypeSize) { _, _ in
+            guard viewModel.state == .quizzing else { return }
+            // Text-size changes can move Submit beneath an already visible keyboard.
+            lessonScrollTarget = viewModel.feedback == .none
+                ? quizInputScrollTarget
+                : quizFeedbackScrollTarget
+        }
     }
 
     private var observedLessonScreen: some View {
