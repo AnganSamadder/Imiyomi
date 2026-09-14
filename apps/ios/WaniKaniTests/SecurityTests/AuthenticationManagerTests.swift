@@ -24,9 +24,16 @@ struct AuthenticationManagerTests {
         let sut = AuthenticationManager(keychain: credentials, sessionManager: session)
         sut.login(apiKey: "wk_same_account")
 
-        sut.login(apiKey: "wk_same_account")
+        let result = sut.login(apiKey: "wk_same_account") {
+            Issue.record("An unchanged credential must not clear account state")
+            throw TestSessionClearError.failed
+        }
 
+        #expect(result == .authenticated(accountChanged: false))
+        #expect(sut.transactionFailure == nil)
         #expect(session.clearCallCount == 0)
+        #expect(credentials.saveCallCount == 1)
+        #expect(sut.apiToken == "wk_same_account")
     }
 
     @Test
@@ -34,9 +41,10 @@ struct AuthenticationManagerTests {
         let credentials = AuthenticationCredentialStore()
         let session = AuthenticationSessionCleaner()
         let sut = AuthenticationManager(keychain: credentials, sessionManager: session)
-        sut.login(apiKey: "wk_test_token")
+        let performer: any AuthenticationTransactionPerforming = sut
+        #expect(performer.login(apiKey: "wk_test_token") == .authenticated(accountChanged: false))
 
-        sut.logout()
+        #expect(performer.logout() == .signedOut)
 
         #expect(sut.isAuthenticated == false)
         #expect(sut.apiToken == nil)
@@ -68,7 +76,10 @@ struct AuthenticationManagerTests {
         #expect(sut.login(apiKey: "wk_first_account") == .authenticated(accountChanged: false))
         credentials.failNextRetrieve = true
 
-        let result = sut.login(apiKey: "wk_second_account")
+        let result = sut.login(apiKey: "wk_second_account") {
+            Issue.record("A failed credential read must not clear account state")
+            throw TestSessionClearError.failed
+        }
 
         #expect(result == .failed(.credentialRead))
         #expect(sut.transactionFailure == .credentialRead)
@@ -166,10 +177,78 @@ struct AuthenticationManagerTests {
         sut.login(apiKey: "fixture-first")
         events.values = []
 
-        let result = isLogout ? sut.logout() : sut.login(apiKey: "fixture-second")
+        let cleanup: @MainActor () throws -> Void = { events.values.append("checked-clear") }
+        let result = isLogout
+            ? sut.logout(clearAccountState: cleanup)
+            : sut.login(apiKey: "fixture-second", clearAccountState: cleanup)
 
         #expect(result == (isLogout ? .signedOut : .authenticated(accountChanged: true)))
-        #expect(events.values == (isLogout ? ["clear", "delete"] : ["read", "clear", "save"]))
+        #expect(events.values == (isLogout
+            ? ["checked-clear", "clear", "delete"]
+            : ["read", "checked-clear", "clear", "save"]))
+    }
+
+    @Test
+    func firstLoginSkipsCheckedAccountCleanup() {
+        let credentials = AuthenticationCredentialStore()
+        let session = AuthenticationSessionCleaner()
+        let sut = AuthenticationManager(keychain: credentials, sessionManager: session)
+
+        let result = sut.login(apiKey: "fixture-first") {
+            Issue.record("A first login must not clear account state")
+            throw TestSessionClearError.failed
+        }
+
+        #expect(result == .authenticated(accountChanged: false))
+        #expect(sut.transactionFailure == nil)
+        #expect(sut.isAuthenticated == true)
+        #expect(sut.apiToken == "fixture-first")
+        #expect(session.clearCallCount == 0)
+        #expect(credentials.saveCallCount == 1)
+    }
+
+    @Test(arguments: [false, true])
+    func checkedCleanupFailurePreservesIdentityUntilRetry(isLogout: Bool) throws {
+        let events = AuthenticationEvents()
+        let credentials = AuthenticationCredentialStore(events: events)
+        let session = AuthenticationSessionCleaner(events: events)
+        let sut = AuthenticationManager(keychain: credentials, sessionManager: session)
+        try #require(sut.login(apiKey: "fixture-first") == .authenticated(accountChanged: false))
+        events.values = []
+        let failingCleanup: @MainActor () throws -> Void = {
+            events.values.append("checked-clear")
+            throw TestSessionClearError.failed
+        }
+
+        let failed = isLogout
+            ? sut.logout(clearAccountState: failingCleanup)
+            : sut.login(apiKey: "fixture-second", clearAccountState: failingCleanup)
+
+        #expect(failed == .failed(.accountClear))
+        #expect(sut.transactionFailure == .accountClear)
+        #expect(sut.isAuthenticated == true)
+        #expect(events.values == (isLogout ? ["checked-clear"] : ["read", "checked-clear"]))
+        #expect(sut.apiToken == "fixture-first")
+        #expect(session.clearCallCount == 0)
+        #expect(credentials.saveCallCount == 1)
+        #expect(credentials.deleteCallCount == 0)
+        events.values = []
+        let successfulCleanup: @MainActor () throws -> Void = { events.values.append("checked-clear") }
+
+        let retried = isLogout
+            ? sut.logout(clearAccountState: successfulCleanup)
+            : sut.login(apiKey: "fixture-second", clearAccountState: successfulCleanup)
+
+        #expect(retried == (isLogout ? .signedOut : .authenticated(accountChanged: true)))
+        #expect(sut.transactionFailure == nil)
+        #expect(sut.isAuthenticated == (isLogout == false))
+        #expect(events.values == (isLogout
+            ? ["checked-clear", "clear", "delete"]
+            : ["read", "checked-clear", "clear", "save"]))
+        #expect(sut.apiToken == (isLogout ? nil : "fixture-second"))
+        #expect(session.clearCallCount == 1)
+        #expect(credentials.saveCallCount == (isLogout ? 1 : 2))
+        #expect(credentials.deleteCallCount == (isLogout ? 1 : 0))
     }
 
     #if DEBUG

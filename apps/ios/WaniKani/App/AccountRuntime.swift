@@ -14,6 +14,7 @@ final class AccountSessionState: SessionClearing {
     weak var lessonOwner: AccountRuntime?
     private let persistentCleanup: (any SessionClearing)?
     private(set) var cleanupIncomplete = false
+    var additionalCleanup: (@MainActor () throws -> Void)?
 
     init(persistentCleanup: (any SessionClearing)? = nil) {
         self.persistentCleanup = persistentCleanup
@@ -26,6 +27,7 @@ final class AccountSessionState: SessionClearing {
         search?.clearAccountState()
         coordinator?.accountDidChange()
         lessonOwner?.invalidateLessonAccount()
+        try additionalCleanup?()
         try persistentCleanup?.clearSession()
         lessonOwner?.removeRegisteredAccountState()
         cleanupIncomplete = false
@@ -134,6 +136,8 @@ final class AccountRuntime: ObservableObject {
     private var bootstrapAttempt: UUID?
     private var lessonRouteID: UUID?
     private var retainedAccountVerified = false
+    private var rootBootstrapAttempt: UUID?
+    private var rootRetainedAccountVerified = false
     #if DEBUG
     var lessonFixture: LessonFixtureController?
     #endif
@@ -198,6 +202,8 @@ final class AccountRuntime: ObservableObject {
     }
 
     func invalidateLessonAccount() {
+        rootBootstrapAttempt = nil
+        rootRetainedAccountVerified = false
         closeLessons()
         bootstrapStatus.clear()
         if let defaults = lessonDefaults { revokeCommunityFeedRateLimitRecoveryScopes(defaults: defaults) }
@@ -376,6 +382,59 @@ final class AccountRuntime: ObservableObject {
         }
     }
 
+    /// Uses the same retained-account and generation checks as Lessons before
+    /// opening the full native root. No feature factory is needed to synchronize.
+    func synchronizeRootAccount(
+        apiToken token: String,
+        progress: @escaping @MainActor (String) -> Void
+    ) async throws {
+        try Task.checkCancellation()
+        let revision = session.revision
+        let attempt = UUID()
+        rootBootstrapAttempt = attempt
+        rootRetainedAccountVerified = false
+        defer {
+            if rootBootstrapAttempt == attempt { rootBootstrapAttempt = nil }
+        }
+        let isCurrent: @MainActor @Sendable () -> Bool = { [weak self] in
+            guard let self else { return false }
+            return self.session.revision == revision && !self.session.cleanupIncomplete
+                && self.rootBootstrapAttempt == attempt
+        }
+        guard !isFixture, !session.cleanupIncomplete,
+              authentication.isAuthenticated, authentication.apiToken == token,
+              let defaults = productionDefaults else { throw OwnershipError.cleanupIncomplete }
+        try await Self.verifyRetainedAccount(
+            token: token, defaults: defaults, readback: accountReadback(), inspection: persistedInspection(),
+            isCurrent: isCurrent, fetchUserID: { [weak self] in
+                guard let self else { throw OwnershipError.retired }
+                return try await self.verifyUserID(token: token)
+            }
+        )
+        try Task.checkCancellation()
+        guard isCurrent() else { throw OwnershipError.retired }
+        rootRetainedAccountVerified = true
+        try await runProductionBootstrap(token: token, isCurrent: isCurrent) { message in
+            guard isCurrent(), !Task.isCancelled else { return }
+            progress(message)
+        }
+        try Task.checkCancellation()
+        guard isCurrent() else { throw OwnershipError.retired }
+    }
+
+    func rootCachedContinuationPolicy() -> CachedContinuationPolicy {
+        evaluateCachedContinuationPolicy(ownershipVerified: rootRetainedAccountVerified)
+    }
+
+    func captureAccountValidity() -> @MainActor @Sendable () -> Bool {
+        let revision = session.revision
+        return { [weak self] in
+            guard let self else { return false }
+            return self.session.revision == revision && !self.session.cleanupIncomplete
+                && self.authentication.isAuthenticated
+        }
+    }
+
     private func runProductionBootstrap(
         token: String, isCurrent: @escaping @MainActor @Sendable () -> Bool,
         progress: @escaping @MainActor (String) -> Void
@@ -526,12 +585,15 @@ final class AccountRuntime: ObservableObject {
 
     @MainActor
     func makeCachedContinuationPolicy() -> CachedContinuationPolicy {
+        evaluateCachedContinuationPolicy(ownershipVerified: retainedAccountVerified)
+    }
+
+    private func evaluateCachedContinuationPolicy(ownershipVerified: Bool) -> CachedContinuationPolicy {
+        guard ownershipVerified, !session.cleanupIncomplete,
+              authentication.isAuthenticated else { return .unavailable }
         let accountScope = subjectNavigationAccountScope()
         let inspection: Result<CachedAccountInspection, CachedAccountInspectionFailure>
         do {
-            guard retainedAccountVerified, !session.cleanupIncomplete else {
-                throw CachedAccountInspectionFailure.unreadable
-            }
             inspection = .success(try cachedAccountInspection())
         } catch {
             inspection = .failure(.unreadable)

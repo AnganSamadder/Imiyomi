@@ -5,6 +5,13 @@ import Foundation
 /// Keep one instance across screen presentations so server retry deadlines remain effective.
 @MainActor
 public final class AuthenticationSignInCoordinator: ObservableObject {
+    /// Drains account effects, then invokes the synchronous transaction in the awaiting task.
+    /// The transaction is one-shot and expires when the boundary returns. A blocked
+    /// boundary may return nil without invoking it; never detach its cancellation context.
+    public typealias LocalTransactionBoundary = @MainActor (
+        @escaping @MainActor () -> AuthenticationTransactionResult?
+    ) async -> AuthenticationTransactionResult?
+
     @Published public private(set) var draft = AuthenticationTokenDraftState()
     @Published public private(set) var isSubmitting = false
     @Published public private(set) var recoveryPresentation: AuthenticationRecoveryPresentation?
@@ -16,6 +23,7 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     private var retryGate = AuthenticationTokenVerificationRetryGate()
     private var attempt: UUID?
     private var recoveryRevision: Int?
+    private var recoveryIdentity: UUID?
     private var isCommitting = false
 
     /// Requires explicit verification, transaction and account-generation dependencies.
@@ -43,7 +51,13 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     /// Verifies before committing. The caller owns and cancels the awaiting task.
     @discardableResult
     public func submit() async -> AuthenticationTransactionResult? {
-        guard !isSubmitting, retryGate.allowsSubmission(at: now()), !Task.isCancelled else { return nil }
+        await submit(using: { transaction in transaction() })
+    }
+
+    /// Verifies first, then allows the owner to drain effects before the guarded local commit.
+    @discardableResult
+    public func submit(using boundary: LocalTransactionBoundary) async -> AuthenticationTransactionResult? {
+        guard !isSubmitting, attempt == nil, retryGate.allowsSubmission(at: now()), !Task.isCancelled else { return nil }
         cancelRecovery()
         guard let token = draft.prepareForSubmission() else { return nil }
         let identity = UUID()
@@ -56,13 +70,14 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
         do {
             try await validator.validate(apiToken: token)
             guard attempt == identity, revision == accountRevision(), !Task.isCancelled else { return nil }
-            retryGate.clear()
-            // No suspension is permitted between this guard and the local transaction.
-            isCommitting = true
-            defer { isCommitting = false }
-            let result = transactions.login(apiKey: token)
-            recovery.record(result: result, intent: .login(apiToken: token))
-            return finish(result)
+            return await performLocalTransaction(using: boundary, identity: identity, revision: revision) { [self] in
+                retryGate.clear()
+                isCommitting = true
+                defer { isCommitting = false }
+                let result = transactions.login(apiKey: token)
+                recovery.record(result: result, intent: .login(apiToken: token))
+                return finish(result)
+            }
         } catch {
             guard attempt == identity, revision == accountRevision(), !Task.isCancelled,
                   !(error is CancellationError) else { return nil }
@@ -78,10 +93,29 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     public func retryTransaction() -> AuthenticationTransactionResult? {
         discardStaleRecovery()
         guard recoveryPresentation != nil else { return nil }
+        invalidateVerification()
         isCommitting = true
         defer { isCommitting = false }
         guard let result = recovery.retry(using: transactions) else { return nil }
         return finish(result)
+    }
+
+    /// Drains before retrying the same retained intent; replacement recovery cannot be consumed.
+    @discardableResult
+    public func retryTransaction(using boundary: LocalTransactionBoundary) async -> AuthenticationTransactionResult? {
+        discardStaleRecovery()
+        guard let recoveryIdentity, recoveryPresentation != nil, !Task.isCancelled else { return nil }
+        invalidateVerification()
+        let identity = UUID()
+        let revision = accountRevision()
+        attempt = identity
+        defer {
+            if attempt == identity { invalidateVerification() }
+        }
+        return await performLocalTransaction(using: boundary, identity: identity, revision: revision) { [self] in
+            guard self.recoveryIdentity == recoveryIdentity else { return nil }
+            return retryTransaction()
+        }
     }
 
     /// Invalidates pending verification before attempting the synchronous sign-out transaction.
@@ -94,6 +128,23 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
         let result = transactions.logout()
         recovery.record(result: result, intent: .logout)
         return finish(result)
+    }
+
+    /// Drains before signing out, provided cancellation or another account operation has not intervened.
+    @discardableResult
+    public func signOut(using boundary: LocalTransactionBoundary) async -> AuthenticationTransactionResult? {
+        guard !Task.isCancelled else { return nil }
+        invalidateVerification()
+        draft.clearVerificationError()
+        let identity = UUID()
+        let revision = accountRevision()
+        attempt = identity
+        defer {
+            if attempt == identity { invalidateVerification() }
+        }
+        return await performLocalTransaction(using: boundary, identity: identity, revision: revision) { [self] in
+            signOut()
+        }
     }
 
     /// Called after the owner advances its revision and clears account-scoped work.
@@ -139,6 +190,26 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
         draft.verificationError.map { retryGate.failureMessage(defaultMessage: $0, at: date) }
     }
 
+    private func performLocalTransaction(
+        using boundary: LocalTransactionBoundary,
+        identity: UUID,
+        revision: Int,
+        transaction: @escaping @MainActor () -> AuthenticationTransactionResult?
+    ) async -> AuthenticationTransactionResult? {
+        var mayCommit = true
+        var committedResult: AuthenticationTransactionResult?
+        defer { mayCommit = false }
+        _ = await boundary { [self] in
+            guard mayCommit, attempt == identity, revision == accountRevision(), !Task.isCancelled else { return nil }
+            // No suspension is permitted between this guard and the local transaction.
+            mayCommit = false
+            committedResult = transaction()
+            return committedResult
+        }
+        // Report the actual local result even if a boundary invokes twice or discards its return value.
+        return committedResult
+    }
+
     private func invalidateVerification() {
         attempt = nil
         isSubmitting = false
@@ -152,12 +223,16 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
 
     private func publishRecovery() {
         recoveryPresentation = recovery.presentation
-        if recoveryPresentation == nil { recoveryRevision = nil }
+        if recoveryPresentation == nil {
+            recoveryRevision = nil
+            recoveryIdentity = nil
+        }
     }
 
     private func finish(_ result: AuthenticationTransactionResult) -> AuthenticationTransactionResult {
         // Cleanup may have changed revision or invalidated this attempt. Its own result still applies.
         recoveryRevision = accountRevision()
+        recoveryIdentity = UUID()
         publishRecovery()
         switch result {
         case .authenticated, .signedOut: draft.reset()

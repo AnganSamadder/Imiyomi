@@ -1,0 +1,496 @@
+import SwiftUI
+import WaniKaniCore
+
+struct NativeRootView: View {
+    private struct AccountTaskID: Equatable {
+        let isAuthenticated: Bool
+        let revision: Int
+    }
+
+    @ObservedObject private var authSession: AppAuthenticationSession
+    @StateObject private var signOutRecoveryController: RootSignOutRecoveryController
+    @StateObject private var reviewEffectCoordinator: RootReviewAccountEffectCoordinator
+    @ObservedObject private var themeController: ThemeController
+    @ObservedObject private var subjectNavigationCoordinator: SubjectNavigationRestorationCoordinator
+    private let runtime: RootAppRuntime
+    @State private var bootstrapState: BootstrapState = .idle
+    @State private var showsFirstLaunchOnboarding: Bool
+    @State private var subjectNavigationActivation: SubjectNavigationActivation?
+    @State private var activatedSubjectAccountScope: String?
+    @State private var subjectNavigationRecoveryMessage: String?
+    @State private var isPreparingSignOut = false
+    @State private var reviewEffectPreparationMessage: String?
+    @State private var bootstrapAttempt: UUID?
+    @State private var preparedAccountRevision: Int?
+
+    private enum BootstrapState: Equatable {
+        case idle
+        case syncing(String)
+        case ready
+        case cached(CachedReadOnlyAccountSnapshot, CachedContinuationRootPresentation)
+        case failed(RootBootstrapFailure, CachedContinuationRootPresentation?)
+
+    }
+
+    @MainActor
+    init(runtime: RootAppRuntime) {
+        self.runtime = runtime
+        _authSession = ObservedObject(wrappedValue: runtime.authentication)
+        _signOutRecoveryController = StateObject(
+            wrappedValue: RootSignOutRecoveryController(
+                authentication: runtime.authentication,
+                pendingIntentStore: runtime.pendingAuthenticationIntentStore
+            )
+        )
+        _reviewEffectCoordinator = StateObject(
+            wrappedValue: runtime.reviewEffectCoordinator
+        )
+        _themeController = ObservedObject(wrappedValue: runtime.themeController)
+        _subjectNavigationCoordinator = ObservedObject(
+            wrappedValue: runtime.subjectNavigationCoordinator
+        )
+        _showsFirstLaunchOnboarding = State(
+            initialValue: runtime.onboardingProgressStore.loadSnapshot()?.firstLaunchOutcome == nil
+        )
+    }
+
+    var body: some View {
+        Group {
+            if authSession.isAuthenticated {
+                authenticatedRoot
+            } else if reviewEffectCoordinator.activeScope != nil {
+                closingAccountView
+            } else {
+                NavigationStack {
+                    authenticationView
+                }
+            }
+        }
+        .preferredColorScheme(themeController.preferredColorScheme)
+        .transformEnvironment(\.secureExternalHandoffURLResolver) { resolveURL in
+            guard runtime.fixtureExternalHandoffDisposition == .rejected else { return }
+            resolveURL = { _ in URL(string: "https://rejected.invalid/") }
+        }
+        .transformEnvironment(\.openURL) { openURL in
+            guard let isolation = runtime.fixtureIsolation,
+                  let disposition = runtime.fixtureExternalHandoffDisposition else { return }
+            openURL = OpenURLAction { url in
+                precondition(
+                    disposition != .rejected,
+                    "Rejected fixture handoffs must fail before the opener is invoked."
+                )
+                isolation.recordEvent(FixtureIsolationEvent(
+                    kind: .externalHandoffDenied,
+                    resource: url.absoluteString
+                ))
+                return disposition == .discarded ? .discarded : .handled
+            }
+        }
+        .onOpenURL(perform: receiveSubjectNavigationURL)
+        .onContinueUserActivity(SubjectNavigationActivityParser.activityType) {
+            receiveSubjectNavigationActivity($0)
+        }
+        .onContinueUserActivity(SubjectNavigationActivityParser.universalLinkActivityType) {
+            receiveSubjectNavigationActivity($0)
+        }
+        .alert(
+            "Unable to Open Subject",
+            isPresented: Binding(
+                get: { subjectNavigationRecoveryMessage != nil },
+                set: { isPresented in
+                    if !isPresented { subjectNavigationRecoveryMessage = nil }
+                }
+            )
+        ) {
+            Button("OK") { subjectNavigationRecoveryMessage = nil }
+        } message: {
+            Text(subjectNavigationRecoveryMessage ?? "The route could not be opened.")
+        }
+        .alert(
+            signOutRecoveryController.presentation?.title ?? "Couldn’t Sign Out",
+            isPresented: Binding(
+                get: { signOutRecoveryController.presentation != nil },
+                set: { isPresented in
+                    signOutRecoveryController.updateAlertVisibility(isPresented)
+                }
+            )
+        ) {
+            Button(
+                signOutRecoveryController.presentation?.retryTitle ?? "Retry Sign Out"
+            ) {
+                retrySignOut()
+            }
+            Button("Cancel", role: .cancel) {
+                signOutRecoveryController.cancel()
+            }
+        } message: {
+            Text(
+                signOutRecoveryController.presentation?.message
+                    ?? "The local sign-out transaction did not finish."
+            )
+        }
+        .alert(
+            "Couldn’t Prepare Sign Out",
+            isPresented: Binding(
+                get: { reviewEffectPreparationMessage != nil },
+                set: { isPresented in
+                    if !isPresented { reviewEffectPreparationMessage = nil }
+                }
+            )
+        ) {
+            Button("OK") { reviewEffectPreparationMessage = nil }
+        } message: {
+            Text(
+                reviewEffectPreparationMessage
+                    ?? "The active study work could not be closed safely. Please try again."
+            )
+        }
+        .task(
+            id: AccountTaskID(
+                isAuthenticated: authSession.isAuthenticated,
+                revision: authSession.accountRevision
+            )
+        ) {
+            bootstrapAttempt = nil
+            preparedAccountRevision = nil
+            suspendSubjectNavigation()
+            if authSession.isAuthenticated {
+                bootstrapState = .idle
+                await bootstrapIfNeeded()
+            } else {
+                await reviewEffectCoordinator.cancelAndClearAccountScope()
+                if activatedSubjectAccountScope != nil {
+                    subjectNavigationCoordinator.clearActiveAccount()
+                    subjectNavigationActivation = nil
+                    activatedSubjectAccountScope = nil
+                }
+                bootstrapState = .idle
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var authenticationView: some View {
+        if showsFirstLaunchOnboarding {
+            OnboardingFlowView(
+                entryPoint: .firstLaunch,
+                progressStore: runtime.onboardingProgressStore
+            ) { exit in
+                switch exit {
+                case .completed, .skipped:
+                    showsFirstLaunchOnboarding = false
+                case .dismissed:
+                    break
+                }
+            }
+        } else {
+            AuthTokenView(
+                authSession: authSession,
+                tokenValidator: runtime.tokenValidator,
+                focusTokenFieldOnAppear: runtime.fixtureAuthenticationState == .tokenEntry
+            )
+        }
+    }
+
+    private var closingAccountView: some View {
+        NavigationStack {
+            AppScreen(title: "Closing Account", subtitle: "Finishing local Review work") {
+                AppCard {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Waiting for active Review work to finish safely…")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .accessibilityIdentifier("account-review-effect-drain")
+    }
+
+    @ViewBuilder
+    private var authenticatedRoot: some View {
+        switch bootstrapState {
+        case .ready:
+            if preparedAccountRevision == authSession.accountRevision,
+               reviewEffectCoordinator.isActiveAccount(revision: authSession.accountRevision) {
+            RootAppFlowView(
+                container: appContainer,
+                initialTab: startupPolicy.initialTab,
+                initialLessonContentReplayRequest: runtime.initialLessonContentReplayRequest,
+                initialLessonPronunciationVerificationScenario:
+                    runtime.initialLessonPronunciationVerificationScenario,
+                shouldPrefetchQueues: startupPolicy.shouldPrefetchQueues,
+                themeController: themeController,
+                authSession: authSession,
+                tokenValidator: runtime.tokenValidator,
+                onboardingProgressStore: runtime.onboardingProgressStore,
+                subjectNavigationCoordinator: subjectNavigationCoordinator,
+                subjectNavigationActivation: subjectNavigationActivation,
+                subjectNavigationCandidates: runtime.subjectNavigationCandidates,
+                onSubjectNavigationFailure: { subjectNavigationRecoveryMessage = $0 },
+                reviewEffectCoordinator: reviewEffectCoordinator,
+                notificationSettingsRecoveryRecorder:
+                    runtime.notificationSettingsRecoveryRecorder,
+                fixtureManualLoadingController: runtime.fixtureManualLoadingController,
+                onSignOut: signOut,
+                onRetrySync: {
+                    await bootstrapIfNeeded(force: true)
+                }
+            )
+            .id(authSession.accountRevision)
+            } else {
+                closingAccountView
+            }
+        case .cached(let snapshot, let presentation):
+            if preparedAccountRevision == authSession.accountRevision {
+            CachedRootAppFlowView(
+                snapshot: snapshot,
+                presentation: presentation.cached,
+                syncFailureMessage: presentation.syncFailureMessage,
+                onRetrySync: {
+                    Task {
+                        await bootstrapIfNeeded(force: true)
+                    }
+                },
+                onSignOut: signOut
+            )
+            } else {
+                closingAccountView
+            }
+        case .idle, .syncing:
+            NavigationStack {
+                AppScreen(title: "Preparing Your Data", subtitle: "Syncing WaniKani content") {
+                    AppCard {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(syncStatusText)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .navigationBarTitleDisplayMode(.inline)
+            }
+        case .failed(let failure, let retainedPresentation):
+            let recoveryPresentation = retainedPresentation ?? {
+                let cachedContinuation = runtime.cachedContinuationPolicy()
+                return CachedContinuationRootPresentation(
+                    syncFailure: failure,
+                    policy: cachedContinuation,
+                    referenceDate: Date()
+                )
+            }()
+            NavigationStack {
+                AppScreen(title: "Sync Failed", subtitle: "Couldn’t prepare your study data") {
+                    CachedContinuationRecoveryView(
+                        syncFailureMessage: failure.message,
+                        presentation: recoveryPresentation.recovery,
+                        onRetrySync: {
+                            Task {
+                                await bootstrapIfNeeded(force: true)
+                            }
+                        },
+                        onContinueWithCachedData: {
+                            switch CachedContinuationTransitionResolver.reevaluate(
+                                syncFailure: failure,
+                                referenceDate: Date(),
+                                policyProvider: runtime.cachedContinuationPolicy,
+                                authorize: runtime.bootstrapStatus.recordCachedContinuation
+                            ) {
+                            case .unavailable(let refreshedPresentation):
+                                bootstrapState = .failed(failure, refreshedPresentation)
+                            case .available(let snapshot, let refreshedPresentation):
+                                preparedAccountRevision = authSession.accountRevision
+                                bootstrapState = .cached(snapshot, refreshedPresentation)
+                            }
+                        },
+                        onSignOut: {
+                            signOut()
+                        }
+                    )
+                }
+                .navigationBarTitleDisplayMode(.inline)
+            }
+        }
+    }
+
+    private var syncStatusText: String {
+        if case .syncing(let message) = bootstrapState {
+            return message
+        }
+        return "Starting sync..."
+    }
+
+    private var startupPolicy: RootAppStartupPolicy {
+        runtime.startupPolicy
+    }
+
+    private var appContainer: any AppContainerProtocol { runtime.container }
+
+    @MainActor
+    private func activateSubjectNavigation() {
+        guard let accountScope = runtime.subjectNavigationAccountScope() else {
+            subjectNavigationRecoveryMessage =
+                "Your account route could not be restored. Sign in again and retry."
+            return
+        }
+        subjectNavigationActivation = subjectNavigationCoordinator.activate(
+            accountScope: accountScope
+        )
+        activatedSubjectAccountScope = accountScope
+    }
+
+    @MainActor
+    private func receiveSubjectNavigationURL(_ url: URL) {
+        guard let intent = SubjectNavigationURLParser().parse(url) else {
+            subjectNavigationRecoveryMessage =
+                "This subject or search link is invalid or unsupported."
+            return
+        }
+        if preparedAccountRevision != authSession.accountRevision { suspendSubjectNavigation() }
+        subjectNavigationCoordinator.receive(intent)
+    }
+
+    @MainActor
+    private func receiveSubjectNavigationActivity(_ activity: NSUserActivity) {
+        guard let intent = SubjectNavigationActivityParser().parse(
+            activityType: activity.activityType,
+            webpageURL: activity.webpageURL,
+            userInfo: activity.userInfo ?? [:]
+        ) else {
+            subjectNavigationRecoveryMessage =
+                "This subject or search activity is invalid or unsupported."
+            return
+        }
+        if preparedAccountRevision != authSession.accountRevision { suspendSubjectNavigation() }
+        subjectNavigationCoordinator.receive(intent)
+    }
+
+    private func suspendSubjectNavigation() {
+        subjectNavigationCoordinator.suspendActiveAccount()
+        subjectNavigationActivation = nil
+        activatedSubjectAccountScope = nil
+    }
+
+    @MainActor
+    private func signOut() {
+        beginSignOut(retry: false)
+    }
+
+    @MainActor
+    private func retrySignOut() {
+        beginSignOut(retry: true)
+    }
+
+    @MainActor
+    private func beginSignOut(retry: Bool) {
+        guard !isPreparingSignOut else { return }
+        guard let expectedGeneration = reviewEffectCoordinator.activeGeneration else {
+            // No Review factory has been admitted before successful bootstrap,
+            // so startup/cached recovery has no Review effects to drain.
+            let didSignOut = retry
+                ? signOutRecoveryController.retry()
+                : signOutRecoveryController.requestSignOut()
+            if didSignOut { completeSignOutCleanup() }
+            return
+        }
+        isPreparingSignOut = true
+        reviewEffectPreparationMessage = nil
+
+        Task { @MainActor in
+            let result = await reviewEffectCoordinator.performAfterDraining(
+                expectedGeneration: expectedGeneration,
+                accountRevisionAfterTransition: { authSession.accountRevision }
+            ) {
+                retry
+                    ? signOutRecoveryController.retry()
+                    : signOutRecoveryController.requestSignOut()
+            }
+            isPreparingSignOut = false
+            switch result {
+            case .performed(true):
+                completeSignOutCleanup()
+            case .performed(false):
+                break
+            case .blocked:
+                reviewEffectPreparationMessage =
+                    "The active Review session could not be closed safely. Please try again."
+            }
+        }
+    }
+
+    @MainActor
+    private func completeSignOutCleanup() {
+        subjectNavigationCoordinator.clearActiveAccount()
+        subjectNavigationActivation = nil
+        activatedSubjectAccountScope = nil
+    }
+
+    @MainActor
+    private func bootstrapIfNeeded(force: Bool = false) async {
+        guard !Task.isCancelled else { return }
+        if case .syncing = bootstrapState {
+            return
+        }
+        if !force {
+            switch bootstrapState {
+            case .ready, .cached:
+                return
+            case .idle, .syncing, .failed:
+                break
+            }
+        }
+
+        guard let apiToken = authSession.apiToken, !apiToken.isEmpty else {
+            bootstrapState = .failed(RootBootstrapFailure(
+                kind: .other,
+                message: "Missing API token. Please sign in again."
+            ), nil)
+            return
+        }
+
+        bootstrapState = .syncing("Starting sync...")
+        let attempt = UUID()
+        let revision = authSession.accountRevision
+        bootstrapAttempt = attempt
+        defer {
+            if bootstrapAttempt == attempt { bootstrapAttempt = nil }
+        }
+        let isCurrent: @MainActor () -> Bool = {
+            !Task.isCancelled && bootstrapAttempt == attempt
+                && authSession.accountRevision == revision && authSession.isAuthenticated
+        }
+
+        do {
+            runtime.bootstrapStatus.clear()
+            try await runtime.bootstrapper.bootstrap(apiToken: apiToken) { progressText in
+                guard isCurrent(), case .syncing = bootstrapState else { return }
+                bootstrapState = .syncing(progressText)
+            }
+            guard isCurrent() else { return }
+            reviewEffectCoordinator.activateAccount(revision: revision)
+            activateSubjectNavigation()
+            preparedAccountRevision = revision
+            bootstrapState = .ready
+        } catch {
+            guard isCurrent() else { return }
+            _ = runtime.bootstrapStatus.recordFailure(error)
+            bootstrapState = .failed(AccountRuntime.safeBootstrapFailure(error), nil)
+        }
+    }
+}
+
+#if DEBUG
+struct FixtureManualLoadingControlView: View {
+    @ObservedObject var controller: FixtureManualLoadingController
+
+    var body: some View {
+        Button(controller.didRelease ? "Release Next Fixture Load" : "Release Fixture Loads") {
+            Task { await controller.releaseHeldLoads() }
+        }
+        .buttonStyle(.borderedProminent)
+        .padding()
+        .accessibilityIdentifier("fixture-release-held-loads")
+    }
+}
+#endif

@@ -1,4 +1,5 @@
 import XCTest
+import WaniKaniCore
 @testable import WaniKani
 
 @MainActor
