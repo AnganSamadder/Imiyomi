@@ -1,0 +1,79 @@
+# Study input and navigation contrast — September 14, 2026
+
+Scoped acceptance of Lesson keyboard/layout repairs and the shared editor's Review neighbor. This is not full Lesson, Review, Extra Study, or accessibility parity. No whole requirement is promoted to verified here.
+
+Base: `28d05e7359cbade5e8ce57170fbb29495ee559e3`. Branch: `fix/ios-lesson-input-rotation`. Final source: `c88e6834`. All observations below use synthetic data. No live lesson or review was opened or submitted.
+
+## Technical Analysis
+
+Manual rotation reproduced a Lesson field crossing the keyboard's Done accessory. A temporary, fixture-only native-frame trace found landscape UITextField height 74pt versus intrinsic height 45pt. Lesson now preserves intrinsic vertical size. The diagnostic was removed; it is not shipped.
+
+A long reading draft then exposed horizontal expansion: a 455.33pt card at x−26.67 in a 402pt viewport. The shared native editor now yields horizontal compression so text scrolls inside the field. A real hosted-editor regression reproduced the overflow before the fix. No answer normalization, submission, persistence, focus ownership, authentication, or networking behavior changed.
+
+An in-place increase to Accessibility Medium left Submit overlapping the accessory by about 1.67pt. Lesson now requests its existing input/feedback scroll target when Dynamic Type changes. Final manual checks show Submit above the accessory without a rescue tap or scroll.
+
+Explicit navigation appearance fixes black status glyphs on dark Lesson and Review backgrounds, including the shared Kana Chart. Review's Wrap Up icon applies the semantic foreground to its label so both inactive clock and active count remain readable on the toolbar capsule.
+
+## Official website through Computer Use
+
+Helium rendered the public [Typing in Japanese guide](https://knowledge.wanikani.com/getting-started/japanese/wanikani/typing-in-japanese/) at 09:02 UTC before implementation, 09:24 during comparison, and 10:14 after the final source fix. No account prerequisite. The final rendered animation showed a purple vocabulary subject header, black Vocabulary Reading strip, answer bar, kana-group tabs, tiles with kana above romaji, and Backspace at the right. Supporting prose explains automatic conversion, click insertion, and spelling hints.
+
+Sequential comparison with the native captures below confirms the reading identity, kana insertion, spelling hints, editable draft and Backspace. Native adaptation: a modal Kana Chart with grouped scrolling sections and fixed Backspace replaces the website's tabbed dropdown. Large text changes the native grid from four columns to two and wraps the current answer; Done returns to the same ungraded question. Native subject colors retain category semantics. These comparisons do not establish live-session behavior, responsive website behavior at every width, or every question state.
+
+Website captures were displayed inline through native Computer Use. Its documented screenshot interface provided no file-save operation; this timestamped rendered observation is the durable reference. No private browser data or account screen is included.
+
+## Manual conditions and acceptance criteria
+
+Device: isolated iPhone 17 Simulator, iOS 26.0.1 (23A8464). Default text is `large`; larger text is `accessibility-medium`. Each manual app process was checked for explicit fixture selection, UI-testing mode, deny-all networking and its isolated run namespace before interaction. Lesson uses active-mid-level School reading; Review uses the vocabulary Room fixture; Extra Study uses active-mid-level Recent Mistakes. Separate namespaces preserve their drafts without sharing real credentials or account storage.
+
+Criteria: keep subject, question, full field and Submit distinct and reachable above visible software keys/accessory; retain the ungraded draft across chart dismissal, rotation and relaunch; support insertion and Backspace; keep Light, Dark and larger-text controls readable. Input in these differential checks used actual visible software keys, not text injection that hides the keyboard. Raw landscape captures retain the device's physical pixel orientation. Named rotation and the visible Simulator chassis established orientation; inconsistent rotated keyboard AX coordinates were not used as clearance proof.
+
+## Manual interaction log
+
+All times are UTC on September 14. Links are unedited, synthetic Simulator screenshots, reviewed for private data. Source means the committed implementation matching the installed binary; later source changes reuse earlier checks only where compatible.
+
+| Inventory IDs | Time / source | Navigation and controls exercised | Observed result and evidence |
+| --- | --- | --- | --- |
+| LESSON-017, LESSON-029 | 09:04–09:14 / base | Today → Lessons → Next Subject twice → Start Lesson Quiz. Show software keyboard. Type ground, Submit, Continue; type school, Submit, Continue. Type kou. Open chart → Done; reopen, scroll eleven times to Small → Done; reopen, insert っ → Done. Rotate Left, then inverse Right. | Meaning answers accepted locally; reading remained ungraded as コウっ. Chart returns restored keys without rescue. Rotation reproduced field/accessory overlap. |
+| LESSON-029, LESSON-043, LESSON-044, LESSON-045 | 09:30–09:37 / `85bccebb` | Relaunch same Lesson partition, resume School reading. Rotate both ways and return portrait. In Dark/Accessibility Medium, chart → Backspace → scroll to Small → insert っ → Done. Change to Default; open chart, switch Dark→Light; insert あ then Backspace. | Intrinsic-height repair clears the field from Done. Draft and keys return automatically after dismissal settles. Hints, Backspace and Done readable. Twenty additional ka pairs expose [horizontal overflow](LESSON-029-15-long-answer-width-failure.png), so this checkpoint did not pass long-draft acceptance. |
+| LESSON-029 | 09:44–09:46 / `270ed5f3` | Relaunch same long draft, type another kana; increase text size while keyboard stays open. | Horizontal containment and local text scrolling fixed. Dynamic Type transition still placed Submit partly under the accessory; followed by the next repair. |
+| LESSON-017, LESSON-029 | 09:47–09:50 / `45a9b0c6` | Resume saved long draft in Dark/Default; increase to Accessibility Medium without dismissing keys. Return to Default, repeat larger text. Rotate Left, inverse Right, opposite Right, restore portrait. | Full controls remain distinct and clear, same draft and keys, no rescue. [Live type increase](LESSON-029-19-final-live-type-increase.png), [landscape left](LESSON-029-20-final-long-draft-landscape-left.png), [landscape right](LESSON-029-21-final-long-draft-landscape-right.png). Settled Submit bottom 463.33pt versus accessory top 508pt in portrait. |
+| LESSON-043, LESSON-044, LESSON-045 | 09:50–09:52 / `45a9b0c6` | Open chart with long draft; change Dark→Light at Accessibility Medium; Backspace once → Done. | Current answer wraps, no horizontal clipping; hints and fixed controls readable. Done restores same reading and automatic keys. [Light/larger-text chart](LESSON-045-22-final-light-axm-long-answer-chart.png). |
+| REVIEW-026, REVIEW-035 | 09:53–09:56 / `45a9b0c6` | Separate vocabulary fixture → type room → Submit → Next → Reading. Type heya plus twenty ka pairs. Open Kana Chart in Light/Default, switch Dark. | Long reading stays bounded and caret visible. Chart wraps the answer. Found [black status glyphs on dark background](REVIEW-035-26-chart-dark-status-failure.png). |
+| REVIEW-026, REVIEW-035, REVIEW-044, REVIEW-045 | 09:58–10:00 / `5c7b09f3` | Relaunch Review, restore ungraded draft. Open chart and switch Light→Dark; increase to Accessibility Medium. Insert あ, Backspace, Done. | [Status contrast corrected](REVIEW-035-27-chart-dark-status-fixed.png); draft and keys return, full field and Submit clear. After dismissal, the Wrap Up clock remained white on its pale capsule, prompting the next repair. |
+| REVIEW-017, REVIEW-026 | 10:02–10:04 / `c88e6834` | Relaunch saved Review in Dark/Accessibility Medium. Tap Wrap Up → inspect one remaining → tap Cancel Wrap Up. Switch to Light. | [Inactive clock readable](REVIEW-017-29-wrap-up-dark-contrast-fixed.png); active count and cancellation readable in both appearances. Reading draft and keyboard persist; final reading not submitted. This is not Wrap Up completion verification. |
+| EXTRA-007, EXTRA-008, EXTRA-011 | 10:05–10:08 / `c88e6834` | Separate Extra Study fixture → Recent Mistakes. Type thirty w keys; delete all, type room → Submit → Correct → Continue. Type heya plus twenty ka pairs in Reading. | Meaning and reading drafts stay horizontally bounded; empty meaning disables Submit. Reading transition leaves [Submit underneath Done/keyboard](EXTRA-008-33-reading-submit-overlap.png), persisting after further typing. Neighbor acceptance fails; isolated diagnostic follow-up remains open. |
+
+The final installed Review/Extra Study binary SHA-256 was `7997a8f59d1a6f197fe06bf13d173ed8882faebc7f197a809929e99e33fb5896`. Lesson final layout source `45a9b0c6` used `b7a43c5961eb27480be03670d17b98910724dc5e54948b20eccff8102bb0a4e2`; subsequent changes are Review navigation styling only. Relaunch checks establish synthetic study-draft restoration, not real-token persistence. Lesson's unexpected-network marker was absent at 09:50. Review/Extra Study process admission was checked; an end-of-run marker check is not claimed here.
+
+## Focused automated evidence
+
+Incremental StrictFixtureAudit app/integration builds passed for each committed source repair. These were not clean/full-suite runs. Result bundles and full machine-specific logs remain local, outside publication.
+
+| Check / local result basename | Actual outcome |
+| --- | --- |
+| `long-draft-red` | One setup failure: detached host did not materialize UITextField. Not a behavioral red. |
+| `long-draft-red-mounted` | One expected behavioral failure: field minX −14.6667 was below the required 32pt inset. |
+| `long-draft-green` | Three composition/editor tests passed after compression-priority fix. |
+| `long-draft-final` | Same three unique tests passed after strengthening host-width/nonzero-size prerequisites. Not six unique tests. |
+| `keyboard-regression-c88e6834` | Exit 65 before tests started. Broad WaniKaniTests compilation has missing account transition/community types, duplicate AuthenticationRecoveryViewModelTests, and missing ReviewsViewModel. Selected Lesson keyboard XCUITest did not execute. |
+
+The three tests cover real native-editor containment, pending-n/Unicode caret edits, and unchanged keyboard Return submission boundaries. The UI-test attempt does not erase the earlier rotated XCTest failure or certify its coordinate assertions. Next automated condition: select a working isolated UI-test build graph without compiling the incompatible broad test target, then execute the existing regression without weakening its behavioral assertions. No unrelated broad test repair is included in this slice.
+
+## Requirement-level verdicts
+
+No whole-requirement verdict changes in this repair. The retained snapshot marks REVIEW-035, REVIEW-044 and REVIEW-045 **blocked-verification**, and the other listed IDs **partial**. The fixed substates above have direct manual evidence; broader requirements retain their untested states. The historical snapshot is not rewritten to imply current full acceptance. No exclusions or full-parity claim.
+
+| IDs | Light / Dark / Dynamic Type evidence | Accessibility and remaining gaps |
+| --- | --- | --- |
+| LESSON-017, LESSON-029 | Scoped passes: portrait input, chart return; both landscapes in Dark/Accessibility Medium; live text-size change. | AX/control geometry inspected, not VoiceOver. Other answer, recovery and device combinations remain open; selected XCUITest blocked before execution. |
+| LESSON-043, LESSON-044, LESSON-045 | Scoped passes: insertion, Backspace, spelling hints in Light/Dark, Default/larger text. | Not every kana tile or assistive interaction exercised. |
+| REVIEW-026, REVIEW-035, REVIEW-044, REVIEW-045 | Scoped passes: long reading, chart return, hints and controls; Light/Default and Dark/larger text. | Review rotation and all error/recovery states not exercised in this slice. |
+| REVIEW-017 | Scoped pass: inactive/active/cancel icon contrast in Light/Dark at larger text. | No completion or live session verified. |
+| EXTRA-007, EXTRA-008, EXTRA-011 | Light/Default horizontal-input neighbor only; Reading Submit overlap fails. | Fix and complete manual comparison pending; no appearance/VoiceOver pass. |
+
+VoiceOver is blocked-verification for these screen families: the owned Simulator's Features menu and iOS Settings → Accessibility were inspected during root acceptance and exposed no VoiceOver control. A supported VoiceOver-capable device/control path is needed. Named controls, roles and readable large text do not substitute for spoken traversal.
+
+Live mutation-dependent behavior was intentionally not performed. Local fixture meanings and Wrap Up toggles are fixture-verified only. Loading, offline, server errors, all completion states and full visual/semantic coverage are outside this bounded repair and remain in the parity program.
+
+Independent source and evidence review inspected the six-file implementation delta and all nine published screenshots. It found no new blocking defect in the scoped Lesson/Review repairs. The Extra Study overlap and UI-test build blocker remain open; review does not replace manual interaction or expand these verdicts.
