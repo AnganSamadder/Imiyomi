@@ -6,6 +6,52 @@ import UIKit
 
 @MainActor
 final class RomajiTextFieldCompositionTests: XCTestCase {
+    func test_longDraft_keepsNativeEditorWithinAvailableWidth() {
+        let draft = "コウっ" + String(repeating: "カ", count: 20)
+        let content = VStack(alignment: .leading, spacing: 10) {
+            Text("Reading")
+            RomajiTextField(
+                text: .constant(draft), placeholder: "Reading",
+                targetScript: .katakana, onDismiss: {}
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
+        }
+        .padding(32)
+        let host = UIHostingController(rootView: content)
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            return XCTFail("The fixture test host must have a window scene.")
+        }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        window.rootViewController = host
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        window.layoutIfNeeded()
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+
+        func textField(in view: UIView) -> UITextField? {
+            if let field = view as? UITextField { return field }
+            return view.subviews.lazy.compactMap { textField(in: $0) }.first
+        }
+        guard let field = textField(in: host.view) else {
+            return XCTFail("The hosted reading input must contain the real native editor.")
+        }
+        let frame = field.convert(field.bounds, to: host.view)
+        XCTAssertEqual(host.view.bounds.width, 402, accuracy: 0.5)
+        XCTAssertEqual(field.text, draft)
+        XCTAssertGreaterThan(frame.width, 0)
+        XCTAssertGreaterThan(frame.height, 0)
+        XCTAssertGreaterThanOrEqual(frame.height, field.intrinsicContentSize.height)
+        XCTAssertGreaterThanOrEqual(frame.minX, 32)
+        XCTAssertLessThanOrEqual(frame.maxX, host.view.bounds.maxX - 32)
+    }
+
     func test_keyboardEdit_pendingNSelectionAndUnicodeCaret_stayAtomic() {
         var draft = "😀か\u{3099}n"
         var submissions = 0

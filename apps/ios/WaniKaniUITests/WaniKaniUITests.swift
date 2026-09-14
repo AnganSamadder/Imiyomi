@@ -1158,26 +1158,42 @@ final class WaniKaniUITests: XCTestCase {
         func assertQuizInputVisibleBeforeRefocusing() {
             XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
             let dismissButton = app.buttons["reading-keyboard-dismiss"]
+            let observationStarted = Date()
+            var evaluationCount = 0
+            var lastSample = "No geometry sampled"
             let inputVisible = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in
-                    let contentTop = app.frame.minY + 44
-                    let contentBottom = submitButton.frame.minY
-                    guard dismissButton.exists, !dismissButton.frame.isEmpty else { return false }
-                    return [quizSubject, questionLabel, answerField].allSatisfy { element in
-                        element.exists && !element.frame.isEmpty &&
-                            element.frame.minY >= contentTop &&
-                            element.frame.maxY <= contentBottom &&
-                            app.frame.contains(element.frame)
-                    } && !submitButton.frame.isEmpty &&
-                        app.frame.contains(submitButton.frame) &&
-                        submitButton.frame.maxY <= min(keyboard.frame.minY, dismissButton.frame.minY)
+                    evaluationCount += 1
+                    let sampleStarted = Date().timeIntervalSince(observationStarted)
+                    // AX frame reads are remote. Compare and report the same sampled values.
+                    let appFrame = app.frame
+                    let submitFrame = submitButton.frame
+                    let dismissExists = dismissButton.exists
+                    let dismissFrame = dismissExists ? dismissButton.frame : .zero
+                    let content = [quizSubject, questionLabel, answerField].map { element in
+                        let exists = element.exists
+                        return (exists: exists, frame: exists ? element.frame : .zero)
+                    }
+                    let keyboardExists = keyboard.exists
+                    let keyboardFrame = keyboardExists ? keyboard.frame : .zero
+                    let contentVisible = content.allSatisfy { sample in
+                        sample.exists && !sample.frame.isEmpty &&
+                            sample.frame.minY >= appFrame.minY + 44 &&
+                            sample.frame.maxY <= submitFrame.minY &&
+                            appFrame.contains(sample.frame)
+                    }
+                    let visible = keyboardExists && dismissExists && !dismissFrame.isEmpty && contentVisible &&
+                        !submitFrame.isEmpty && appFrame.contains(submitFrame) &&
+                        submitFrame.maxY <= min(keyboardFrame.minY, dismissFrame.minY)
+                    lastSample = "Evaluation \(evaluationCount), \(sampleStarted)...\(Date().timeIntervalSince(observationStarted))s, visible=\(visible); app=\(appFrame); content=\(content); Submit=\(submitFrame); keyboard=\(keyboardFrame), exists=\(keyboardExists); Done=\(dismissFrame), exists=\(dismissExists)"
+                    return visible
                 },
                 object: nil
             )
             XCTAssertEqual(
                 XCTWaiter.wait(for: [inputVisible], timeout: 5),
                 .completed,
-                "The focused quiz must show its subject, question, full answer field and Submit above the software keyboard and Done without a rescuing tap. Answer: \(answerField.frame); Submit: \(submitButton.frame); keyboard: \(keyboard.frame); Done: \(dismissButton.frame)."
+                "The focused quiz must show its subject, question, full answer field and Submit above the software keyboard and Done without a rescuing tap. \(lastSample)"
             )
         }
 
@@ -1249,34 +1265,50 @@ final class WaniKaniUITests: XCTestCase {
         ).firstMatch
         func assertQuizControlsClearAfterRotation(_ orientation: UIDeviceOrientation) {
             XCUIDevice.shared.orientation = orientation
+            let observationStarted = Date()
+            var evaluationCount = 0
+            var lastSample = "No rotation geometry sampled"
             let rotatedQuizIsUnobscured = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in
+                    evaluationCount += 1
+                    let sampleStarted = Date().timeIntervalSince(observationStarted)
                     let appFrame = app.frame
                     let isLandscape = appFrame.width > appFrame.height
+                    lastSample = "Evaluation \(evaluationCount), app=\(appFrame), expected orientation=\(orientation.rawValue)"
                     guard isLandscape == orientation.isLandscape,
                           keyboard.exists, accessoryToolbar.exists,
                           dismissKeyboardButton.exists else { return false }
+                    let keyboardFrame = keyboard.frame
+                    let accessoryFrame = accessoryToolbar.frame
+                    let dismissFrame = dismissKeyboardButton.frame
                     let accessoryTop = min(
-                        accessoryToolbar.frame.minY, dismissKeyboardButton.frame.minY
+                        accessoryFrame.minY, dismissFrame.minY
                     )
-                    let contentBottom = min(keyboard.frame.minY, accessoryTop)
+                    let contentBottom = min(keyboardFrame.minY, accessoryTop)
                     let elements = [quizSubject, questionLabel, answerField, submitButton]
-                    guard elements.allSatisfy({ element in
-                        element.exists && !element.frame.isEmpty &&
-                            appFrame.contains(element.frame) &&
-                            element.frame.maxY <= contentBottom
-                    }) else { return false }
-                    let frames = elements.map(\.frame)
-                    return frames.enumerated().allSatisfy { index, frame in
+                    let samples = elements.map { element in
+                        let exists = element.exists
+                        return (exists: exists, frame: exists ? element.frame : .zero)
+                    }
+                    let contained = samples.allSatisfy { sample in
+                        sample.exists && !sample.frame.isEmpty &&
+                            appFrame.contains(sample.frame) &&
+                            sample.frame.maxY <= contentBottom
+                    }
+                    let frames = samples.map(\.frame)
+                    let separated = frames.enumerated().allSatisfy { index, frame in
                         frames.dropFirst(index + 1).allSatisfy { !frame.intersects($0) }
                     }
+                    let visible = contained && separated
+                    lastSample = "Evaluation \(evaluationCount), \(sampleStarted)...\(Date().timeIntervalSince(observationStarted))s, visible=\(visible), contained=\(contained), separated=\(separated); app=\(appFrame); content=\(samples); keyboard=\(keyboardFrame); accessory=\(accessoryFrame); Done=\(dismissFrame)"
+                    return visible
                 },
                 object: nil
             )
             XCTAssertEqual(
                 XCTWaiter.wait(for: [rotatedQuizIsUnobscured], timeout: 5),
                 .completed,
-                "Rotating with the keyboard open must keep the subject, question, full input and Submit separate and above the keyboard/accessory without a rescuing tap. Orientation: \(orientation.rawValue); app: \(app.frame); answer: \(answerField.frame); Submit: \(submitButton.frame); keyboard: \(keyboard.frame); accessory: \(accessoryToolbar.frame); Done: \(dismissKeyboardButton.frame)."
+                "Rotating with the keyboard open must keep the subject, question, full input and Submit separate and above the keyboard/accessory without a rescuing tap. Orientation: \(orientation.rawValue). \(lastSample)"
             )
         }
         for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight, .portrait] {

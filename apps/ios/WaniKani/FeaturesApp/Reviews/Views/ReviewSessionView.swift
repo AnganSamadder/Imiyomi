@@ -264,6 +264,9 @@ struct ReviewSessionView: View {
         }
         .scrollDismissesKeyboard(isAnswerRecoveryPresented ? .never : .immediately)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar { toolbarContent }
         .toolbar(viewModel.state == .complete ? .hidden : .visible, for: .tabBar)
         .sheet(isPresented: $showingHistory) {
@@ -569,12 +572,12 @@ struct ReviewSessionView: View {
                         ? "\(viewModel.wrapUpRemainingCount).circle.fill"
                         : "clock"
                 )
+                .foregroundStyle(Color.primary)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
             }
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
-            .foregroundStyle(.primary)
             .disabled(viewModel.state != .ready || viewModel.isSubmitting)
             .accessibilityIdentifier("review-wrap-up-button")
             .accessibilityLabel(viewModel.isWrapUpEnabled ? "Cancel Wrap Up" : "Wrap Up")

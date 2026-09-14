@@ -30,6 +30,8 @@ struct RomajiTextField: UIViewRepresentable {
         textField.inputAccessoryView = context.coordinator.makeKeyboardToolbar()
         textField.adjustsFontForContentSizeCategory = true
         textField.font = .preferredFont(forTextStyle: .title3)
+        // Long drafts scroll inside the editor instead of widening its SwiftUI container.
+        textField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         textField.attributedPlaceholder = NSAttributedString(
             string: placeholder,
             attributes: [.foregroundColor: UIColor.label]

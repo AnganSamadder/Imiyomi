@@ -1,5 +1,15 @@
 import SwiftUI
 
+struct AppScreenScrollRequest: Equatable {
+    let target: String
+    private let id: UUID
+
+    init(target: String) {
+        self.target = target
+        id = UUID()
+    }
+}
+
 enum AppScreenScrollAnchor {
     static let header = "app-screen-header"
 }
@@ -11,6 +21,7 @@ struct AppScreen<Content: View>: View {
     let headerTrailingText: String?
     let showsHeader: Bool
     private let scrollTarget: Binding<String?>?
+    private let scrollRequest: AppScreenScrollRequest?
     @ViewBuilder let content: () -> Content
     @Environment(\.colorScheme) private var colorScheme
 
@@ -21,6 +32,7 @@ struct AppScreen<Content: View>: View {
         headerTrailingText: String? = nil,
         showsHeader: Bool = true,
         scrollTarget: Binding<String?>? = nil,
+        scrollRequest: AppScreenScrollRequest? = nil,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.title = title
@@ -29,6 +41,7 @@ struct AppScreen<Content: View>: View {
         self.headerTrailingText = headerTrailingText
         self.showsHeader = showsHeader
         self.scrollTarget = scrollTarget
+        self.scrollRequest = scrollRequest
         self.content = content
     }
 
@@ -56,6 +69,14 @@ struct AppScreen<Content: View>: View {
                     proxy.scrollTo(target, anchor: .top)
                 }
                 scrollTarget?.wrappedValue = nil
+            }
+            .onChange(of: scrollRequest) { _, request in
+                guard let request else { return }
+                // Repeated destinations are separate commands, including after keyboard layout.
+                // Keep this value one-way: clearing a binding can race the caller's next request.
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    proxy.scrollTo(request.target, anchor: .top)
+                }
             }
             .appTopScrollEdgeProtection()
         }
