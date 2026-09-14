@@ -264,6 +264,9 @@ struct ReviewSessionView: View {
         }
         .scrollDismissesKeyboard(isAnswerRecoveryPresented ? .never : .immediately)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar { toolbarContent }
         .toolbar(viewModel.state == .complete ? .hidden : .visible, for: .tabBar)
         .sheet(isPresented: $showingHistory) {
