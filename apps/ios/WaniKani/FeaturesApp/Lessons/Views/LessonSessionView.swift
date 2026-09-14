@@ -622,7 +622,7 @@ struct LessonSessionView: View {
     @State private var isQuizReferencePresented = false
     @State private var kanaChartPresentation: LessonKanaChartPresentation?
     @State private var kanaChartDismissalOwner: LessonSessionViewModel.KanaChartOwner?
-    @State private var lessonScrollTarget: String?
+    @State private var lessonScrollRequest: AppScreenScrollRequest?
     @State private var audioPlaybackPolicy = LessonAudioPlaybackPolicy()
     @State private var studyAccessibilityFocusIntent = LessonStudyAccessibilityFocusIntent()
     @State private var pronunciationVerificationScenario: LessonPronunciationVerificationScenario
@@ -705,7 +705,7 @@ struct LessonSessionView: View {
             subtitle: screenSubtitle,
             headerTint: viewModel.currentSubject.map { WKColor.forSubjectType($0.object) },
             showsHeader: viewModel.state != .quizzing,
-            scrollTarget: $lessonScrollTarget
+            scrollRequest: lessonScrollRequest
         ) {
             if viewModel.state == .quizzing {
                 if !usesCompactQuizLayout {
@@ -881,7 +881,7 @@ struct LessonSessionView: View {
         .onChange(of: viewModel.currentSubject?.id) { previousSubjectID, subjectID in
             pronunciationAccessibilityFocusID = nil
             if viewModel.state == .studying {
-                lessonScrollTarget = AppScreenScrollAnchor.header
+                lessonScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.header)
             }
             if let subjectID = studyAccessibilityFocusIntent.resolveTransition(
                 fromSubjectID: previousSubjectID,
@@ -976,21 +976,21 @@ struct LessonSessionView: View {
                   viewModel.canAcceptAnswerInput,
                   isAnswerFocused else { return }
             // Preserve the actionable recovery region when large text exceeds the viewport.
-            lessonScrollTarget = quizInputScrollTarget
+            lessonScrollRequest = AppScreenScrollRequest(target: quizInputScrollTarget)
         }
         .onChange(of: verticalSizeClass) { _, _ in
             guard viewModel.state == .quizzing else { return }
             // Rotation changes the card layout, not ownership of the active native field.
-            lessonScrollTarget = viewModel.feedback == .none
+            lessonScrollRequest = AppScreenScrollRequest(target: viewModel.feedback == .none
                 ? quizInputScrollTarget
-                : quizFeedbackScrollTarget
+                : quizFeedbackScrollTarget)
         }
         .onChange(of: dynamicTypeSize) { _, _ in
             guard viewModel.state == .quizzing else { return }
             // Text-size changes can move Submit beneath an already visible keyboard.
-            lessonScrollTarget = viewModel.feedback == .none
+            lessonScrollRequest = AppScreenScrollRequest(target: viewModel.feedback == .none
                 ? quizInputScrollTarget
-                : quizFeedbackScrollTarget
+                : quizFeedbackScrollTarget)
         }
     }
 
@@ -1521,7 +1521,7 @@ struct LessonSessionView: View {
                     HStack(spacing: 8) {
                         ForEach(sections) { section in
                             Button {
-                                lessonScrollTarget = section.target
+                                lessonScrollRequest = AppScreenScrollRequest(target: section.target)
                             } label: {
                                 Text(section.title)
                                     .font(.subheadline.weight(.semibold))
@@ -2036,7 +2036,7 @@ struct LessonSessionView: View {
     ) {
         guard isRouteActive, kanaChartPresentation == nil else { return }
         // Normal questions keep their identity; large recovery states prioritize the editable answer.
-        lessonScrollTarget = quizInputScrollTarget
+        lessonScrollRequest = AppScreenScrollRequest(target: quizInputScrollTarget)
         Task { @MainActor in
             await Task.yield()
             guard isRouteActive,
@@ -2135,7 +2135,7 @@ struct LessonSessionView: View {
     private func revealQuizFeedback() {
         isAnswerFocused = false
         isAnswerAccessibilityFocused = false
-        lessonScrollTarget = quizFeedbackScrollTarget
+        lessonScrollRequest = AppScreenScrollRequest(target: quizFeedbackScrollTarget)
         Task { @MainActor in
             await Task.yield()
             guard viewModel.feedback != .none, !isQuizReferencePresented else { return }
@@ -2260,7 +2260,7 @@ struct LessonSessionView: View {
             switch target {
             case .voice(let optionID):
                 guard viewModel.pronunciationOptions.contains(where: { $0.id == optionID }) else {
-                    lessonScrollTarget = AppScreenScrollAnchor.header
+                    lessonScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.header)
                     isStudySubjectAccessibilityFocused = true
                     return
                 }
@@ -2269,7 +2269,7 @@ struct LessonSessionView: View {
                     optionID: optionID
                 )
             case .studySubject:
-                lessonScrollTarget = AppScreenScrollAnchor.header
+                lessonScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.header)
                 isStudySubjectAccessibilityFocused = true
             }
         }
