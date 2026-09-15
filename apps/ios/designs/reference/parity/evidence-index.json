@@ -76,6 +76,13 @@
       "blob": "cf033f947bdc60305519284bda0889ef826ca4a8",
       "productSources": ["824a42bd578ffc53c011ddba1f6fe61e86b1076e"],
       "limits": "Existing local navigation-save failure/Retry/same-partition relaunch only. Three manual captures cover Light/Default failure, Dark/Accessibility Medium restoration and failure; focused UI test passes. Test actual-process admission snapshot was missed, distinct from manually verified process guards. No production change, new live transient, lower-level test pass, VoiceOver or complete Community parity."
+    },
+    {
+      "id": "dark-navigation-contrast-2026-09-15",
+      "path": "docs/acceptance/dark-navigation-contrast-2026-09-15/README.md",
+      "blob": "91948b9e5bd4c1786a2d9f1390508244dc70a7d0",
+      "productSources": ["607e3713cca056f65e0ddb0eaedb1bea122aa528"],
+      "limits": "Sampled System/Dark startup status-bar correction only. Nine manual captures retain baseline, failed candidate and remaining floating-tab contrast defect. Native/device theme changes, larger-text restoration and neighboring routes exercised; one focused navigation test passes, not a color assertion. No rotation, numeric contrast, VoiceOver or whole-item promotion."
     }
   ],
   "requirements": {
@@ -422,6 +429,16 @@
       }, {
         "packet": "community-navigation-save-2026-09-15",
         "scope": "Retry without changing the current topic clears a synthetic save warning; same-partition relaunch without the process-local failure flag restores topic 9001. Manual restoration and one focused UI pass do not certify latest-path/filter permutations, durable failure-flag consumption or whole-item parity."
+      }, {
+        "packet": "dark-navigation-contrast-2026-09-15",
+        "scope": "Readable status content during System/Dark startup presentation, local navigation-save Retry, Back/Done and larger-text restoration. Focused navigation regression and manual color evidence remain distinct. Floating-tab contrast and other whole-item gates remain open."
+      }]
+    },
+    "SETTINGS-001": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "dark-navigation-contrast-2026-09-15",
+        "scope": "Native System/Light/Dark preferences and device Light/Dark transitions preserve route and sampled status readability. Default/Accessibility Medium neighboring chrome inspected; bright-content bleed through the floating tab bar remains a documented defect. Not website theme equivalence or full appearance/accessibility acceptance."
       }]
     },
     "PROGRESS-032": {
