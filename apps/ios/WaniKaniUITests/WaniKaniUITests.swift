@@ -250,8 +250,11 @@ final class WaniKaniUITests: XCTestCase {
 
     @MainActor
     func test_communityNavigation_whenSaveFails_retryPreservesTopicAcrossRelaunch() throws {
-        let app = UITestApplicationFactory.make()
-        app.launchArguments += [
+        let app = UITestApplicationFactory.make(appearance: .dark)
+        // Use System appearance on a dark device, without the factory's forced
+        // preference: this is the startup-sheet path whose chrome regressed.
+        app.launchArguments = [
+            "-UITesting",
             "-FixtureAccount",
             "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "communityLoaded",
@@ -291,6 +294,13 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Fixture navigation and links"].exists)
         XCTAssertFalse(retry.exists)
         XCTAssertTrue(app.navigationBars.buttons["BackButton"].isHittable)
+        let done = app.buttons["presented-route-dismiss"]
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        let settings = app.tabBars.buttons["Settings"]
+        XCTAssertTrue(settings.isHittable)
+        settings.tap()
+        XCTAssertTrue(app.buttons["settings-theme-mode"].waitForExistence(timeout: 5))
     }
 
     @MainActor

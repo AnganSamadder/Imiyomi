@@ -204,6 +204,7 @@ struct RootAppFlowView: View {
     @State private var didPrefetchQueues = false
     @State private var subjectNavigationPath: [Int] = []
     @State private var lastProjectedSubjectNavigationState: SubjectNavigationRestorationState?
+    @Environment(\.colorScheme) private var colorScheme
 
     init(
         container: AppContainerProtocol,
@@ -292,6 +293,9 @@ struct RootAppFlowView: View {
                         }
                     }
                 }
+                .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar, .tabBar)
+                .toolbarBackground(.visible, for: .navigationBar, .tabBar)
+                .toolbarColorScheme(colorScheme, for: .navigationBar)
                 .tabItem {
                     Label(descriptor.label, systemImage: descriptor.systemImage)
                 }
