@@ -33,7 +33,11 @@ struct DashboardHomeView: View {
     }
 
     var body: some View {
-        AppScreen(title: "Today", subtitle: "Lessons and reviews at a glance") {
+        AppScreen(
+            title: "Today",
+            subtitle: "Lessons and reviews at a glance",
+            protectedScrollEdges: [.top, .bottom]
+        ) {
             if let errorMessage = viewModel.dashboardConfigurationErrorMessage {
                 dashboardConfigurationErrorCard(errorMessage)
             }
