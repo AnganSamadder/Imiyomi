@@ -224,22 +224,8 @@ struct ExtraStudyView: View {
 
     private var presentedScreen: some View {
         observedScreen
-        .alert(
-            endSessionConfirmationTitle,
-            isPresented: endSessionConfirmationBinding
-        ) {
-            Button("Keep and Exit") {
-                viewModel.keepAndExitSession()
-                dismiss()
-            }
-            Button("Discard Session", role: .destructive) {
-                viewModel.discardSession()
-            }
-            Button("Cancel", role: .cancel) {
-                viewModel.cancelEndSession()
-            }
-        } message: {
-            Text(endSessionConfirmationMessage)
+        .sheet(isPresented: endSessionConfirmationBinding) {
+            endSessionConfirmationSheet
         }
         .confirmationDialog(
             "Discard saved Extra Study session?",
@@ -1278,6 +1264,51 @@ private extension String {
 }
 
 private extension ExtraStudyView {
+    var endSessionConfirmationSheet: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text(endSessionConfirmationTitle)
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Text(endSessionConfirmationMessage)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 12) {
+                    Button {
+                        viewModel.keepAndExitSession()
+                        dismiss()
+                    } label: {
+                        endSessionActionLabel("Keep and Exit")
+                    }
+                    Button(role: .destructive) {
+                        viewModel.discardSession()
+                    } label: {
+                        endSessionActionLabel("Discard Session")
+                    }
+                    Button(role: .cancel) {
+                        viewModel.cancelEndSession()
+                    } label: {
+                        endSessionActionLabel("Cancel")
+                    }
+                }
+                .buttonStyle(.bordered)
+            }
+            .padding(24)
+            .padding(.top, 12)
+        }
+        .foregroundStyle(Color.primary)
+        .background(AppTheme.screenBackground(for: colorScheme))
+        .accessibilityIdentifier("extra-study-end-confirmation")
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
+    func endSessionActionLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.headline)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: 44)
+    }
+
     private var protectedLegacyDiscardConfirmationBinding: Binding<Bool> {
         Binding(
             get: { viewModel.isProtectedLegacyDiscardConfirmationPresented },

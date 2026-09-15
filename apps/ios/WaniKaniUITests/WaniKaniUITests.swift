@@ -2471,7 +2471,7 @@ final class WaniKaniUITests: XCTestCase {
         }
         let answer = app.textFields["extra-study-answer"]
         let primaryAction = app.buttons["extra-study-primary-action"]
-        let confirmation = app.alerts.firstMatch
+        let confirmation = app.scrollViews["extra-study-end-confirmation"]
         func assertDraftPreserved() {
             XCTAssertTrue(answer.waitForExistence(timeout: 5))
             XCTAssertEqual(answer.value as? String, "へ")
