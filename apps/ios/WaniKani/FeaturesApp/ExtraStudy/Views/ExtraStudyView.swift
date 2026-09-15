@@ -1031,6 +1031,9 @@ private struct ExtraStudySubjectDetailView: View {
         }
         .navigationTitle("Subject Details")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(colorScheme, for: .navigationBar)
         .onDisappear {
             audioService.stop(owner: .extraStudy)
         }
