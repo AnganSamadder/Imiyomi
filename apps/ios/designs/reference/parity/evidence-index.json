@@ -55,6 +55,13 @@
       "blob": "df3e2561c756011ad815cbf88db6c30020f75fc9",
       "productSources": ["7aa3cefded8d1b714465701052ca7f9bc554ed1f"],
       "limits": "Scoped pending/completed local-history readability, snapshot navigation and single disclosure. One focused UI test passes with selected audits; seventeen committed-app manual captures cover Light/Dark, Default/Accessibility Medium, both landscape directions and navigation. Baseline capture00 is a failure. Empty/cooldown contrast, grouped/type-colored history, hydrated completed details, multiple subject types and VoiceOver remain open."
+    },
+    {
+      "id": "progress-item-list-recovery-2026-09-15",
+      "path": "docs/acceptance/progress-item-list-recovery-2026-09-15/README.md",
+      "blob": "27a529d99cb541e5c29584015b69d1dde3f840d1",
+      "productSources": ["461ea316a7e1bff92341e9615e733b33c74f5ec8"],
+      "limits": "Scoped local Item List save recovery and rotation only. Fourteen baseline, twenty-four committed-candidate and seven independent manual captures retain failures and interaction limits. Light/Dark, Default/Accessibility Medium, rotation, cancellation, deliberate scroll-away, secondary-only Retry and relaunch were exercised as individually logged. Both focused UI runs failed initial portrait queries before rotation; final candidate has no automated pass. VoiceOver, persistent failure, AXM selection markers, actual responsive/live dashboard and other widget combinations remain open."
     }
   ],
   "requirements": {
@@ -374,6 +381,13 @@
       "observations": [{
         "packet": "review-save-recovery-2026-09-14",
         "scope": "Scoped current-root manual local-save recovery logged state by state. Whole requirement remains partial; other cleanup failures, full device coverage, current automation and spoken VoiceOver are not certified. No live Review or official local-save-error screen was exercised."
+      }]
+    },
+    "PROGRESS-032": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "progress-item-list-recovery-2026-09-15",
+        "scope": "Preserve a previously visible local save error and Retry during resize without pulling back deliberate scrolling or tab return. Committed-app manual appearance/rotation/retry/persistence checks and independent Light/AXM repeat pass; final Helium guide comparison documents independent widget semantics and native adaptation. Whole requirement remains partial; strict automation and accessibility limitations are explicit. No live setting mutation or full widget parity is claimed."
       }]
     },
     "REVIEW-045": {
