@@ -2520,6 +2520,11 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["extra-study-recentMistakes"].waitForExistence(timeout: 5))
         XCTAssertFalse(answer.exists)
+        app.terminate()
+        app.launch()
+        openExtraStudy()
+        XCTAssertTrue(app.buttons["extra-study-recentMistakes"].waitForExistence(timeout: 5))
+        XCTAssertFalse(answer.exists)
     }
 
     @MainActor
