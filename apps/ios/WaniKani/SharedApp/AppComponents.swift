@@ -78,7 +78,7 @@ struct AppScreen<Content: View>: View {
                     proxy.scrollTo(request.target, anchor: .top)
                 }
             }
-            .appTopScrollEdgeProtection()
+            .appScrollEdgeProtection()
         }
         .background(AppTheme.screenBackground(for: colorScheme).ignoresSafeArea())
         .overlay {
@@ -98,10 +98,10 @@ struct AppScreen<Content: View>: View {
 
 private extension View {
     @ViewBuilder
-    func appTopScrollEdgeProtection() -> some View {
+    func appScrollEdgeProtection() -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            scrollEdgeEffectStyle(.hard, for: .top)
+            scrollEdgeEffectStyle(.hard, for: [.top, .bottom])
         } else {
             self
         }
