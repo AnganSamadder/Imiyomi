@@ -2566,6 +2566,7 @@ final class WaniKaniUITests: XCTestCase {
         app.buttons["extra-study-subject-details"].tap()
         XCTAssertTrue(app.otherElements["extra-study-detail-identity"].waitForExistence(timeout: 5))
         app.buttons["extra-study-subject-details-done"].tap()
+        XCTAssertTrue(app.otherElements["extra-study-detail-identity"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["extra-study-question-progress"].label, "Questions: 2 of 2 complete")
         XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
