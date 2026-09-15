@@ -2653,17 +2653,20 @@ final class WaniKaniUITests: XCTestCase {
             .matching(identifier: "progress-widget-configuration-error").firstMatch
         let retry = app.buttons["progress-item-list-save-retry"]
         // No scrolling or element taps may reveal recovery on behalf of the product.
-        let recoveryIsVisible = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in
-                guard error.exists, retry.isHittable else { return false }
-                let top = app.navigationBars.firstMatch.frame.maxY
-                let bottom = app.tabBars.firstMatch.frame.minY
-                return error.frame.minY >= top && error.frame.maxY <= bottom
-                    && retry.frame.minY >= top && retry.frame.maxY <= bottom
-            },
-            object: app
-        )
-        wait(for: [recoveryIsVisible], timeout: 5)
+        func assertRecoveryVisible() {
+            let recoveryIsVisible = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    guard error.exists, retry.isHittable else { return false }
+                    let top = app.navigationBars.firstMatch.frame.maxY
+                    let bottom = app.tabBars.firstMatch.frame.minY
+                    return error.frame.minY >= top && error.frame.maxY <= bottom
+                        && retry.frame.minY >= top && retry.frame.maxY <= bottom
+                },
+                object: app
+            )
+            wait(for: [recoveryIsVisible], timeout: 5)
+        }
+        assertRecoveryVisible()
         XCTAssertTrue(error.label.contains("No changes were applied"))
         XCTAssertEqual(primary.label, "Configure Critical Items")
         XCTAssertEqual(secondary.label, "Configure Critical Items")
@@ -2671,6 +2674,15 @@ final class WaniKaniUITests: XCTestCase {
         failureScreenshot.name = "Item List save failure reveals full recovery without a swipe"
         failureScreenshot.lifetime = .keepAlways
         add(failureScreenshot)
+
+        // Rotation must retain the visible recovery, without a rescue swipe or tap.
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        assertRecoveryVisible()
+        XCUIDevice.shared.orientation = .landscapeRight
+        assertRecoveryVisible()
+        XCUIDevice.shared.orientation = .portrait
+        assertRecoveryVisible()
 
         retry.tap()
         let retryCompleted = XCTNSPredicateExpectation(

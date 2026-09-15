@@ -3,6 +3,39 @@ import SwiftUI
 import UIKit
 import WaniKaniCore
 
+private struct ProgressRecoveryAnchorKey: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
+    }
+}
+
+private struct ProgressRecoveryViewport: Equatable {
+    let observationID: UUID
+    let size: CGSize
+    let isRecoveryVisible: Bool
+
+    init?(observationID: UUID, size: CGSize, recovery: CGRect) {
+        guard size.width > 0, size.height > 0, recovery.width > 0, recovery.height > 0 else {
+            return nil
+        }
+        self.observationID = observationID
+        self.size = size
+        let visible = CGRect(origin: .zero, size: size).intersection(recovery)
+        // A control-height of recovery content counts as context, not a clipped edge sliver.
+        isRecoveryVisible = visible.width > 0 && visible.height >= min(44, recovery.height)
+    }
+}
+
+private struct ProgressRecoveryViewportKey: PreferenceKey {
+    static var defaultValue: ProgressRecoveryViewport? { nil }
+
+    static func reduce(value: inout ProgressRecoveryViewport?, nextValue: () -> ProgressRecoveryViewport?) {
+        value = nextValue() ?? value
+    }
+}
+
 struct ProgressOverviewView: View {
     @StateObject private var viewModel: ProgressOverviewViewModel
     @Environment(\.colorScheme) private var colorScheme
@@ -11,7 +44,10 @@ struct ProgressOverviewView: View {
     @ScaledMetric(relativeTo: .body) private var compactHeightTabBarClearance = 64.0
     private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
     @Binding private var requestedDestination: ProgressDestination?
-    @State private var scrollTarget: String?
+    @State private var scrollRequest: AppScreenScrollRequest?
+    @State private var recoveryViewport: ProgressRecoveryViewport?
+    @State private var recoveryObservationID = UUID()
+    @State private var isScreenVisible = false
     @State private var presentedItemList: ProgressItemListConfiguration?
     @State private var itemListPendingRemoval: ProgressItemListConfiguration?
     @State private var isShowingItemListRemoval = false
@@ -31,10 +67,27 @@ struct ProgressOverviewView: View {
             title: "Progress",
             subtitle: "Read-only account trends from WaniKani",
             headerTint: WKColor.kanji,
-            scrollTarget: $scrollTarget
+            scrollRequest: scrollRequest
         ) {
             content
         }
+        .overlayPreferenceValue(ProgressRecoveryAnchorKey.self) { anchor in
+            GeometryReader { geometry in
+                Color.clear.preference(
+                    key: ProgressRecoveryViewportKey.self,
+                    value: anchor.flatMap {
+                        ProgressRecoveryViewport(
+                            observationID: recoveryObservationID,
+                            size: geometry.size,
+                            recovery: geometry[$0]
+                        )
+                    }
+                )
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .onPreferenceChange(ProgressRecoveryViewportKey.self, perform: preserveVisibleRecovery)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
@@ -83,8 +136,16 @@ struct ProgressOverviewView: View {
             focusRequestedDestinationIfReady()
         }
         .onAppear {
+            isScreenVisible = true
+            resetRecoveryViewport()
             focusRequestedDestinationIfReady()
         }
+        .onDisappear {
+            isScreenVisible = false
+            resetRecoveryViewport()
+        }
+        .onChange(of: presentedItemList?.id) { _, _ in resetRecoveryViewport() }
+        .onChange(of: isShowingItemListRemoval) { _, _ in resetRecoveryViewport() }
         .onChange(of: requestedDestination) { _, _ in
             focusRequestedDestinationIfReady()
         }
@@ -95,7 +156,8 @@ struct ProgressOverviewView: View {
             guard let target = ProgressViewportReachabilityPolicy.scrollTarget(
                 for: selection
             ) else { return }
-            scrollTarget = target
+            resetRecoveryViewport()
+            scrollRequest = AppScreenScrollRequest(target: target)
         }
         .onChange(of: viewModel.widgetConfigurationErrorMessage) { _, error in
             guard let error else { return }
@@ -110,9 +172,10 @@ struct ProgressOverviewView: View {
             UIAccessibility.post(notification: .announcement, argument: error)
         }
         .onReceive(viewModel.$itemListConfigurationErrorMessage.dropFirst()) { error in
+            resetRecoveryViewport()
             guard let error else { return }
             // Reveal each failed save, including repeated messages, but not an old error on return.
-            scrollTarget = "progress-item-list-save-recovery"
+            scrollRequest = AppScreenScrollRequest(target: "progress-item-list-save-recovery")
             UIAccessibility.post(notification: .announcement, argument: error)
         }
         .onChange(of: viewModel.levelSelectionErrorMessage) { _, error in
@@ -239,8 +302,31 @@ struct ProgressOverviewView: View {
         case .levelProgress, .itemSpread, .reviewActivity:
             resolvedScrollTarget = requestedDestination.rawValue
         }
-        scrollTarget = resolvedScrollTarget
+        resetRecoveryViewport()
+        scrollRequest = AppScreenScrollRequest(target: resolvedScrollTarget)
         self.requestedDestination = nil
+    }
+
+    private func resetRecoveryViewport() {
+        recoveryViewport = nil
+        // Re-deliver equal geometry after lifecycle/modal changes or repeated save failures.
+        recoveryObservationID = UUID()
+    }
+
+    private func preserveVisibleRecovery(_ viewport: ProgressRecoveryViewport?) {
+        guard isScreenVisible, presentedItemList == nil, !isShowingItemListRemoval,
+              requestedDestination == nil, viewModel.itemListConfigurationErrorMessage != nil,
+              viewport?.observationID == recoveryObservationID else {
+            recoveryViewport = nil
+            return
+        }
+        let previous = recoveryViewport
+        recoveryViewport = viewport
+        // Resolve size and visibility in one layout pass. Rotation's new offscreen bounds must
+        // not erase the old visible context; ordinary scrolling away must not pull it back.
+        guard let previous, let viewport, previous.size != viewport.size,
+              previous.isRecoveryVisible else { return }
+        scrollRequest = AppScreenScrollRequest(target: "progress-item-list-save-recovery")
     }
 
     private func freshnessCard(_ snapshot: ProgressSnapshot) -> some View {
@@ -1105,6 +1191,7 @@ struct ProgressOverviewView: View {
                 .accessibilityIdentifier("progress-item-list-save-retry")
             }
             .id("progress-item-list-save-recovery")
+            .anchorPreference(key: ProgressRecoveryAnchorKey.self, value: .bounds) { $0 }
         }
 
         if viewModel.itemListConfigurations.isEmpty {
