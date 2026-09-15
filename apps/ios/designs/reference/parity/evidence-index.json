@@ -62,6 +62,13 @@
       "blob": "27a529d99cb541e5c29584015b69d1dde3f840d1",
       "productSources": ["461ea316a7e1bff92341e9615e733b33c74f5ec8"],
       "limits": "Scoped local Item List save recovery and rotation only. Fourteen baseline, twenty-four committed-candidate and seven independent manual captures retain failures and interaction limits. Light/Dark, Default/Accessibility Medium, rotation, cancellation, deliberate scroll-away, secondary-only Retry and relaunch were exercised as individually logged. Both focused UI runs failed initial portrait queries before rotation; final candidate has no automated pass. VoiceOver, persistent failure, AXM selection markers, actual responsive/live dashboard and other widget combinations remain open."
+    },
+    {
+      "id": "community-navigation-2026-09-15",
+      "path": "docs/acceptance/community-navigation-2026-09-15/README.md",
+      "blob": "46700a624a9b7d5342b97b66d910c0d235c0a5db",
+      "productSources": ["cb74cc3f530d6446e2b3bc11cc4283a290482608"],
+      "limits": "Existing parent/related-topic offline/Retry/Back/Done behavior, re-entry, relaunch and sampled upper-edge taps only. Five manual captures and one corrected focused UI pass; first selector failure preserved. No production change, live error comparison, VoiceOver, full hit-target or whole Community parity. Dark status/tab-bar findings and separate navigation-save recovery remain open."
     }
   ],
   "requirements": {
@@ -381,6 +388,27 @@
       "observations": [{
         "packet": "review-save-recovery-2026-09-14",
         "scope": "Scoped current-root manual local-save recovery logged state by state. Whole requirement remains partial; other cleanup failures, full device coverage, current automation and spoken VoiceOver are not certified. No live Review or official local-save-error screen was exercised."
+      }]
+    },
+    "COMMUNITY-006": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "community-navigation-2026-09-15",
+        "scope": "Scoped parent/child title and post replacement, Retry, Back and presentation dismissal. Public signed-out topic/related-table navigation observed in Helium before and after manual Simulator checks. Full rich-content, metadata, appearance and accessibility parity remain incomplete."
+      }]
+    },
+    "COMMUNITY-020": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "community-navigation-2026-09-15",
+        "scope": "One fixture child-topic transport failure shows its own title without loaded parent posts; Retry loads that same child. Manual Light/Default and focused UI pass only; other errors, repeated failures and official transient-error comparison remain unverified."
+      }]
+    },
+    "COMMUNITY-033": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "community-navigation-2026-09-15",
+        "scope": "Related-topic Back, Done, Settings re-entry and same-partition relaunch manually exercised. One current visible upper-edge point works on root and pushed screens at Dark/Accessibility Medium. Full 44-point target, top-reply/post anchors and navigation-save failure remain open; historical failed evidence is not replaced."
       }]
     },
     "PROGRESS-032": {
