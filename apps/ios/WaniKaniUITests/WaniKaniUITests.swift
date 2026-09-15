@@ -2455,6 +2455,82 @@ final class WaniKaniUITests: XCTestCase {
     }
 
     @MainActor
+    func test_extraStudyFixture_endConfirmation_preservesOrDiscardsOnlyOnChoice() throws {
+        let app = UITestApplicationFactory.make(initialSettings: true)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-end-test-\(UUID().uuidString)"
+
+        func openExtraStudy() {
+            let link = app.buttons["settings-extra-study"]
+            XCTAssertTrue(link.waitForExistence(timeout: 5))
+            link.tap()
+        }
+        let answer = app.textFields["extra-study-answer"]
+        let primaryAction = app.buttons["extra-study-primary-action"]
+        let confirmation = app.scrollViews["extra-study-end-confirmation"]
+        func assertDraftPreserved() {
+            XCTAssertTrue(answer.waitForExistence(timeout: 5))
+            XCTAssertEqual(answer.value as? String, "へ")
+            XCTAssertEqual(app.staticTexts["extra-study-question"].label, "Reading")
+            XCTAssertEqual(app.staticTexts["extra-study-question-progress"].label, "Questions: 1 of 2 complete")
+            XCTAssertFalse(app.staticTexts["extra-study-correct"].exists)
+        }
+        func openConfirmation() {
+            let end = app.buttons["extra-study-end"]
+            XCTAssertTrue(end.waitForExistence(timeout: 5))
+            if !end.isHittable { app.swipeUp() }
+            end.tap()
+            XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        }
+
+        app.launch()
+        openExtraStudy()
+        app.buttons["extra-study-recentMistakes"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        answer.typeText("room")
+        primaryAction.tap()
+        XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
+        primaryAction.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        answer.typeText("he")
+        app.buttons["reading-keyboard-dismiss"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        assertDraftPreserved()
+
+        openConfirmation()
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        assertDraftPreserved()
+        openConfirmation()
+        confirmation.buttons["Keep and Exit"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        openExtraStudy()
+        let resume = app.buttons["Resume Session"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 5))
+        resume.tap()
+        assertDraftPreserved()
+
+        app.terminate()
+        app.launch()
+        openExtraStudy()
+        assertDraftPreserved()
+        openConfirmation()
+        confirmation.buttons["Discard Session"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["extra-study-recentMistakes"].waitForExistence(timeout: 5))
+        XCTAssertFalse(answer.exists)
+        app.terminate()
+        app.launch()
+        openExtraStudy()
+        XCTAssertTrue(app.buttons["extra-study-recentMistakes"].waitForExistence(timeout: 5))
+        XCTAssertFalse(answer.exists)
+    }
+
+    @MainActor
     func test_extraStudyFixture_kanaChartEditsAndRestoresReadingWithoutGrading() throws {
         let app = UITestApplicationFactory.make(initialSettings: true)
         app.launchArguments += [
