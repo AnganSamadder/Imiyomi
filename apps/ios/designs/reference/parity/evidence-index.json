@@ -7,7 +7,7 @@
   "policy": "Links are supporting evidence, not replacement verdicts or blanket passes. Read each packet's source, date, fixture, sequence, outcome and remaining limits. Historical results stay in inventory.json; entries below do not mutate its subgates.",
   "sourceBoundary": {
     "canonicalCheckpoint": "3837e00f48f26525b48c9f3164b2b8cf0d58287d",
-    "meaning": "These reviewed packet blobs were present at this canonical checkpoint. It is an evidence packaging boundary, not one shared tested product SHA."
+    "meaning": "The first three reviewed packet blobs were present at this canonical checkpoint. It is their evidence packaging boundary, not one shared tested product SHA. Later packets carry their own product sources and immutable blob references."
   },
   "packets": [
     {
@@ -41,6 +41,13 @@
       "discoveryPath": "docs/acceptance/extra-study-input-2026-09-14/new-requirements.json",
       "discoveryBlob": "88c5ffebaaee17ba2dcdbf3712f3907ea988b7af",
       "limits": "Final manual captures 03 through 11 and one focused journey support the bounded repair. Captures 01/02 are baseline/diagnostic failures. Later Escape capture is excluded. No live quiz, multi-item shuffle, VoiceOver, contrast-audit or full Extra Study parity claim."
+    },
+    {
+      "id": "review-save-recovery-2026-09-14",
+      "path": "docs/acceptance/review-save-recovery-2026-09-14/README.md",
+      "blob": "c20d2d755ff116910743029f547ff2c7e0cc804c",
+      "productSources": ["9c3bf6b5bfdf8c7fceeeaf30c1d55de5dc7e97d5"],
+      "limits": "Manual first local-save failure, draft editing/restoration, Light/Dark/Accessibility Medium, mapped landscape scrolling, successful retry and explicit advancement only. Invalid selector capture01 is not acceptance; capture08 is obscured, capture09 proves action reachability only. No new automated test or spoken VoiceOver pass. History contrast/disclosure findings remain open."
     }
   ],
   "requirements": {
@@ -335,6 +342,27 @@
         }
       ]
     },
+    "REVIEW-015": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "review-save-recovery-2026-09-14",
+        "scope": "One successful attempt after retry, Last Answers opening and sheet dismissal. Capture11 finds faint pending-SRS text and duplicate chevrons. Subject-detail navigation and final visual acceptance remain open."
+      }]
+    },
+    "REVIEW-027": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "review-save-recovery-2026-09-14",
+        "scope": "Recovery visual/focus checks and inspected Simulator assistive-control limitation only. Spoken VoiceOver unavailable on inspected runtime. History informational-text contrast remains an open finding; no accessibility verdict promotion."
+      }]
+    },
+    "REVIEW-039": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "review-save-recovery-2026-09-14",
+        "scope": "Scoped current-root manual local-save recovery logged state by state. Whole requirement remains partial; other cleanup failures, full device coverage, current automation and spoken VoiceOver are not certified. No live Review or official local-save-error screen was exercised."
+      }]
+    },
     "REVIEW-045": {
       "verdictEffect": "none",
       "observations": [
@@ -345,5 +373,5 @@
       ]
     }
   },
-  "omittedWork": "Other IDs have no current packet link in this index. That means no indexed current evidence, not missing implementation, an exclusion or a changed historical verdict. In-progress REVIEW-039 work is not included."
+  "omittedWork": "Other IDs have no current packet link in this index. That means no indexed current evidence, not missing implementation, an exclusion or a changed historical verdict."
 }
