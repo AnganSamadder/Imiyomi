@@ -104,6 +104,14 @@
       "blob": "bc8958c1c61f732ee007738926fd96a2b5a128a1",
       "productSources": ["20d1d4ad7cb38e2adc80c711b399f32dbcd0ee51"],
       "limits": "Unchanged product. Manual one-time chart-edit save failure, pending-draft relaunch, explicit Retry, fresh owner Backspace/Done and subsequent saved-draft restoration/local grading. Four captures, Light/Default and Dark/Accessibility Medium. Reuses prior focused test passes, no new run. Exact live chart/error, repeated failure, corruption, tab bleed and accessibility limits remain open."
+    },
+    {
+      "id": "extra-study-tab-contrast-2026-09-15",
+      "path": "docs/acceptance/extra-study-tab-contrast-2026-09-15/README.md",
+      "blob": "cc9f2f91ffed8ad7db6211569f3107b4dc1aebb2",
+      "productSources": ["78aa0dfa6aa53d947edb3bfa11d80a2535cc36f3", "81e4b989a22044861002c6db6bb380a9be4b7f7f"],
+      "testObservationSource": "da4ad4235a91115b98e5225ec757165ac83f270c",
+      "limits": "Extra Study-only keyboard-aware bottom cover. Eight manual images retain rejected keyboard obstruction and separate sheet-title gap, plus final recovery, input, rotation, relaunch and completion. One final focused UI pass follows a retained wrong-target failure and test readiness correction. No exact live transient/chart, spoken VoiceOver, numeric contrast, older runtime, complete hardware-keyboard or confirmation-layout acceptance; no whole-item promotion."
     }
   ],
   "requirements": {
@@ -201,6 +209,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-tab-contrast-2026-09-15",
+          "scope": "Manual Dark/Accessibility Medium cover failure and correction after save Retry, End Session dismissal and Meaning focus. Final software-keyboard visibility check passed; no full Meaning or accessibility acceptance."
+        },
+        {
           "packet": "study-input-2026-09-14",
           "scope": "Earlier horizontal-input neighbor and recorded Reading Submit overlap failure. Later repair evidence is separately linked; this failure is not relabeled."
         },
@@ -213,6 +225,10 @@
     "EXTRA-008": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-tab-contrast-2026-09-15",
+          "scope": "Manual corrected Reading chart/keyboard, Dark larger-text landscape, Light Default relaunch/Home and Dark Default grading. One targeted UI pass follows retained wrong-target failure. No exact live chart, full hardware-keyboard or VoiceOver acceptance."
+        },
         {
           "packet": "study-input-2026-09-14",
           "scope": "Earlier horizontal-input neighbor and recorded Reading Submit overlap failure. Later repair evidence is separately linked; this failure is not relabeled."
@@ -227,6 +243,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-tab-contrast-2026-09-15",
+          "scope": "Explicit local Meaning and Reading Correct feedback during tab-cover neighbor checks only. No broad answer-rule or appearance acceptance."
+        },
+        {
           "packet": "extra-study-input-2026-09-14",
           "scope": "Only the input transition, focus/appearance/rotation/restoration, local completion and mode-return substates assigned to this ID in the manual table, plus the packet's existing focused journey. One-item fixture does not establish randomized ordering or full feature acceptance."
         }
@@ -235,6 +255,10 @@
     "EXTRA-011": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-tab-contrast-2026-09-15",
+          "scope": "Scoped native tab-content separation, bottom-control reachability, Retry, chart Done, Keep and Exit, relaunch/Home, tab switches and mode return. Separate dark Subject Details title, landscape confirmation clipping and forced-keyboard Done accessory remain open."
+        },
         {
           "packet": "study-input-2026-09-14",
           "scope": "Earlier horizontal-input neighbor and recorded Reading Submit overlap failure. Later repair evidence is separately linked; this failure is not relabeled."
@@ -248,6 +272,10 @@
     "EXTRA-012": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-tab-contrast-2026-09-15",
+          "scope": "Manual one-subject/two-question completion and Back to Practice Modes at Dark Default after corrected tab cover. Redo Lessons not exercised here; no whole completion acceptance."
+        },
         {
           "packet": "extra-study-input-2026-09-14",
           "scope": "Only the input transition, focus/appearance/rotation/restoration, local completion and mode-return substates assigned to this ID in the manual table, plus the packet's existing focused journey. One-item fixture does not establish randomized ordering or full feature acceptance."
@@ -272,6 +300,15 @@
         }
       ]
     },
+    "EXTRA-017": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-tab-contrast-2026-09-15",
+          "scope": "Manual End Session reachability, outside dismissal, landscape Keep and Exit and preserved draft after relaunch. Landscape larger-text explanation clipping remains a recorded gap; no complete dialog, discard or VoiceOver acceptance."
+        }
+      ]
+    },
     "EXTRA-018": {
       "verdictEffect": "none",
       "observations": [
@@ -284,6 +321,10 @@
     "EXTRA-022": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-tab-contrast-2026-09-15",
+          "scope": "Manual chart open/Done and post-dismissal keyboard neighbor after the presentation-only cover change. Exact live chart and VoiceOver remain unverified."
+        },
         {
           "packet": "extra-study-kana-save-2026-09-15",
           "scope": "Manual chart revocation after one-time edit-save failure, pending-state relaunch, no stale sheet after Retry and fresh-owner reopening. No repeated-failure/corruption or whole-item acceptance."
@@ -302,6 +343,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-tab-contrast-2026-09-15",
+          "scope": "Manual chart insert changes ungraded draft from へ to へあ. Final focused UI journey passes with readiness assertion; retained earlier wrong-target failure is separate. No whole chart parity."
+        },
+        {
           "packet": "extra-study-kana-save-2026-09-15",
           "scope": "Manual pending kana draft survives interrupted failed save; Submit blocked until explicit Retry; latest saved draft restores on another relaunch and grades only on explicit submission. Exact live failure and accessibility remain unverified."
         },
@@ -318,6 +363,10 @@
     "EXTRA-024": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-tab-contrast-2026-09-15",
+          "scope": "Manual Backspace returns へあ to へ, followed by Done and visible keyboard controls. No new persistence contract, disabled-control contrast or VoiceOver acceptance."
+        },
         {
           "packet": "extra-study-kana-save-2026-09-15",
           "scope": "Manual fresh-owner Backspace after Retry Save, Done/refocus and post-retry edit persistence across relaunch at sampled larger/default text. No contrast, VoiceOver or whole-item promotion."
