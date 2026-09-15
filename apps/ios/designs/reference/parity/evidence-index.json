@@ -97,6 +97,13 @@
       "blob": "601652a80902dea17361282b7c89a1d154a0f5c2",
       "productSources": ["9dc0bca2103be0f0190326349e0e1cb13c6913e1"],
       "limits": "Owned Reading chart access/edit/Backspace/hints, with manual dismissal, background, route/relaunch restoration and explicit grading. Seven captures retain baseline absence and Light/Dark, Default/Accessibility Medium, landscape scrolling. Three focused VM tests and corrected UI journey pass; earlier compile, scheme and tap failures retained. Exact live Extra Study chart reference, spoken VoiceOver, numeric contrast and manual edit-save failure remain open. No whole-item promotion."
+    },
+    {
+      "id": "extra-study-kana-save-2026-09-15",
+      "path": "docs/acceptance/extra-study-kana-save-2026-09-15/README.md",
+      "blob": "bc8958c1c61f732ee007738926fd96a2b5a128a1",
+      "productSources": ["20d1d4ad7cb38e2adc80c711b399f32dbcd0ee51"],
+      "limits": "Unchanged product. Manual one-time chart-edit save failure, pending-draft relaunch, explicit Retry, fresh owner Backspace/Done and subsequent saved-draft restoration/local grading. Four captures, Light/Default and Dark/Accessibility Medium. Reuses prior focused test passes, no new run. Exact live chart/error, repeated failure, corruption, tab bleed and accessibility limits remain open."
     }
   ],
   "requirements": {
@@ -278,6 +285,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-kana-save-2026-09-15",
+          "scope": "Manual chart revocation after one-time edit-save failure, pending-state relaunch, no stale sheet after Retry and fresh-owner reopening. No repeated-failure/corruption or whole-item acceptance."
+        },
+        {
           "packet": "extra-study-kana-2026-09-15",
           "scope": "Reading-only chart open/Done/swipe dismissal, background/route exit and relaunch without stale sheet. Manual Light/Dark and text-size sampling; exact live chart reference, spoken VoiceOver and manual save-failure recovery remain open."
         },
@@ -291,6 +302,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-kana-save-2026-09-15",
+          "scope": "Manual pending kana draft survives interrupted failed save; Submit blocked until explicit Retry; latest saved draft restores on another relaunch and grades only on explicit submission. Exact live failure and accessibility remain unverified."
+        },
+        {
           "packet": "extra-study-kana-2026-09-15",
           "scope": "Manual kana append, retained ungraded draft, same-partition relaunch and explicit local Correct. Three owner/persistence contracts and one corrected UI journey pass; exact live reference and manually fault-injected edit failure remain open."
         },
@@ -303,6 +318,10 @@
     "EXTRA-024": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-kana-save-2026-09-15",
+          "scope": "Manual fresh-owner Backspace after Retry Save, Done/refocus and post-retry edit persistence across relaunch at sampled larger/default text. No contrast, VoiceOver or whole-item promotion."
+        },
         {
           "packet": "extra-study-kana-2026-09-15",
           "scope": "Manual empty disabled Backspace and one-character deletion without grading, with draft persistence and focused test evidence. Disabled-control contrast, VoiceOver and manual persistence-failure behavior remain unverified."
