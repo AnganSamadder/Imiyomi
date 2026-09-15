@@ -303,6 +303,7 @@ struct ExtraStudyView: View {
                             Button("Done") {
                                 subjectDetailPresentation = nil
                             }
+                            .foregroundStyle(Color.primary)
                             .accessibilityIdentifier("extra-study-subject-details-done")
                         }
                     }
