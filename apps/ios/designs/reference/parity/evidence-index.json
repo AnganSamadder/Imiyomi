@@ -1,0 +1,377 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "scoped-acceptance-evidence-index",
+  "reconciliationDate": "2026-09-14",
+  "inventoryPath": "apps/ios/designs/reference/parity/inventory.json",
+  "pathBase": "Repository root for all path fields. Packet IDs resolve through packets. Fragment identifiers resolve within the linked Markdown file.",
+  "policy": "Links are supporting evidence, not replacement verdicts or blanket passes. Read each packet's source, date, fixture, sequence, outcome and remaining limits. Historical results stay in inventory.json; entries below do not mutate its subgates.",
+  "sourceBoundary": {
+    "canonicalCheckpoint": "3837e00f48f26525b48c9f3164b2b8cf0d58287d",
+    "meaning": "The first three reviewed packet blobs were present at this canonical checkpoint. It is their evidence packaging boundary, not one shared tested product SHA. Later packets carry their own product sources and immutable blob references."
+  },
+  "packets": [
+    {
+      "id": "native-root-2026-09-14",
+      "path": "docs/acceptance/native-root-2026-09-14/README.md",
+      "blob": "17bf2d2fb62b50703401809362b616a14295824a",
+      "productSources": [
+        "d5761997a028168ea5cf287a713839c16f020033",
+        "79b794c2"
+      ],
+      "limits": "Scoped native-root/account integration and Account appearance only. No full authentication, saved real-token persistence, distinct-account manual clearing or child-feature parity. In-flight Cancel and VoiceOver remain open."
+    },
+    {
+      "id": "study-input-2026-09-14",
+      "path": "docs/acceptance/study-input-2026-09-14/README.md",
+      "blob": "52fdfa64ef09452473003f0e3c3dcf911b91b62e",
+      "productSources": [
+        "c88e6834",
+        "c8e02410122ad2042c7b63d077d95ddad21c823c"
+      ],
+      "testObservationSource": "f8afbd8d",
+      "limits": "Multiple source checkpoints and earlier failures are recorded separately. Final sampled-geometry test pass does not prove a harness-only cause for earlier failures. The Extra Study failure in this packet remains historical. No VoiceOver or full study parity."
+    },
+    {
+      "id": "extra-study-input-2026-09-14",
+      "path": "docs/acceptance/extra-study-input-2026-09-14/README.md",
+      "blob": "9967478f3a2dae509d21477129d547858d297761",
+      "productSources": [
+        "ab0a67ba"
+      ],
+      "discoveryPath": "docs/acceptance/extra-study-input-2026-09-14/new-requirements.json",
+      "discoveryBlob": "88c5ffebaaee17ba2dcdbf3712f3907ea988b7af",
+      "limits": "Final manual captures 03 through 11 and one focused journey support the bounded repair. Captures 01/02 are baseline/diagnostic failures. Later Escape capture is excluded. No live quiz, multi-item shuffle, VoiceOver, contrast-audit or full Extra Study parity claim."
+    },
+    {
+      "id": "review-save-recovery-2026-09-14",
+      "path": "docs/acceptance/review-save-recovery-2026-09-14/README.md",
+      "blob": "c20d2d755ff116910743029f547ff2c7e0cc804c",
+      "productSources": ["9c3bf6b5bfdf8c7fceeeaf30c1d55de5dc7e97d5"],
+      "limits": "Manual first local-save failure, draft editing/restoration, Light/Dark/Accessibility Medium, mapped landscape scrolling, successful retry and explicit advancement only. Invalid selector capture01 is not acceptance; capture08 is obscured, capture09 proves action reachability only. No new automated test or spoken VoiceOver pass. History contrast/disclosure findings remain open."
+    }
+  ],
+  "requirements": {
+    "AUTH-003": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "native-root-2026-09-14",
+          "scope": "Only the fixture account substates explicitly listed in the packet's manual log. Root route smoke, validation, local replacement/sign-out, or Account appearance as applicable; not every listed behavior for every ID."
+        }
+      ]
+    },
+    "AUTH-004": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "native-root-2026-09-14",
+          "scope": "Only the fixture account substates explicitly listed in the packet's manual log. Root route smoke, validation, local replacement/sign-out, or Account appearance as applicable; not every listed behavior for every ID."
+        }
+      ]
+    },
+    "AUTH-005": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "native-root-2026-09-14",
+          "scope": "Only the fixture account substates explicitly listed in the packet's manual log. Root route smoke, validation, local replacement/sign-out, or Account appearance as applicable; not every listed behavior for every ID."
+        }
+      ]
+    },
+    "AUTH-006": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "native-root-2026-09-14",
+          "scope": "Only the fixture account substates explicitly listed in the packet's manual log. Root route smoke, validation, local replacement/sign-out, or Account appearance as applicable; not every listed behavior for every ID."
+        }
+      ]
+    },
+    "AUTH-009": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "native-root-2026-09-14",
+          "scope": "Only the fixture account substates explicitly listed in the packet's manual log. Root route smoke, validation, local replacement/sign-out, or Account appearance as applicable; not every listed behavior for every ID."
+        }
+      ]
+    },
+    "AUTH-010": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "native-root-2026-09-14",
+          "scope": "Only the fixture account substates explicitly listed in the packet's manual log. Root route smoke, validation, local replacement/sign-out, or Account appearance as applicable; not every listed behavior for every ID."
+        }
+      ]
+    },
+    "AUTH-011": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "native-root-2026-09-14",
+          "scope": "Scoped automated account ownership, cleanup and Review-effect admission contracts. No distinct-account manual clearing, real credential persistence or complete cleanup-failure UI acceptance."
+        }
+      ]
+    },
+    "AUTH-013": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "native-root-2026-09-14",
+          "scope": "Only the fixture account substates explicitly listed in the packet's manual log. Root route smoke, validation, local replacement/sign-out, or Account appearance as applicable; not every listed behavior for every ID."
+        }
+      ]
+    },
+    "AUTH-016": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "native-root-2026-09-14",
+          "scope": "Only the fixture account substates explicitly listed in the packet's manual log. Root route smoke, validation, local replacement/sign-out, or Account appearance as applicable; not every listed behavior for every ID."
+        }
+      ]
+    },
+    "AUTH-017": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "native-root-2026-09-14",
+          "scope": "Only the fixture account substates explicitly listed in the packet's manual log. Root route smoke, validation, local replacement/sign-out, or Account appearance as applicable; not every listed behavior for every ID."
+        }
+      ]
+    },
+    "EXTRA-007": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Earlier horizontal-input neighbor and recorded Reading Submit overlap failure. Later repair evidence is separately linked; this failure is not relabeled."
+        },
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Only the input transition, focus/appearance/rotation/restoration, local completion and mode-return substates assigned to this ID in the manual table, plus the packet's existing focused journey. One-item fixture does not establish randomized ordering or full feature acceptance."
+        }
+      ]
+    },
+    "EXTRA-008": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Earlier horizontal-input neighbor and recorded Reading Submit overlap failure. Later repair evidence is separately linked; this failure is not relabeled."
+        },
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Only the input transition, focus/appearance/rotation/restoration, local completion and mode-return substates assigned to this ID in the manual table, plus the packet's existing focused journey. One-item fixture does not establish randomized ordering or full feature acceptance."
+        }
+      ]
+    },
+    "EXTRA-009": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Only the input transition, focus/appearance/rotation/restoration, local completion and mode-return substates assigned to this ID in the manual table, plus the packet's existing focused journey. One-item fixture does not establish randomized ordering or full feature acceptance."
+        }
+      ]
+    },
+    "EXTRA-011": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Earlier horizontal-input neighbor and recorded Reading Submit overlap failure. Later repair evidence is separately linked; this failure is not relabeled."
+        },
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Only the input transition, focus/appearance/rotation/restoration, local completion and mode-return substates assigned to this ID in the manual table, plus the packet's existing focused journey. One-item fixture does not establish randomized ordering or full feature acceptance."
+        }
+      ]
+    },
+    "EXTRA-012": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Only the input transition, focus/appearance/rotation/restoration, local completion and mode-return substates assigned to this ID in the manual table, plus the packet's existing focused journey. One-item fixture does not establish randomized ordering or full feature acceptance."
+        }
+      ]
+    },
+    "EXTRA-015": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Only the input transition, focus/appearance/rotation/restoration, local completion and mode-return substates assigned to this ID in the manual table, plus the packet's existing focused journey. One-item fixture does not establish randomized ordering or full feature acceptance."
+        }
+      ]
+    },
+    "EXTRA-016": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Only the input transition, focus/appearance/rotation/restoration, local completion and mode-return substates assigned to this ID in the manual table, plus the packet's existing focused journey. One-item fixture does not establish randomized ordering or full feature acceptance."
+        }
+      ]
+    },
+    "EXTRA-018": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Only the input transition, focus/appearance/rotation/restoration, local completion and mode-return substates assigned to this ID in the manual table, plus the packet's existing focused journey. One-item fixture does not establish randomized ordering or full feature acceptance."
+        }
+      ]
+    },
+    "EXTRA-022": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Native missing-action discovery only. Guide applicability is inferred; exact Extra Study chart behavior and native chart interactions remain unverified."
+        }
+      ]
+    },
+    "EXTRA-023": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Native missing-action discovery only. Guide applicability is inferred; exact Extra Study chart behavior and native chart interactions remain unverified."
+        }
+      ]
+    },
+    "EXTRA-024": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Native missing-action discovery only. Guide applicability is inferred; exact Extra Study chart behavior and native chart interactions remain unverified."
+        }
+      ]
+    },
+    "EXTRA-025": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-input-2026-09-14",
+          "scope": "Native missing-action discovery only. Guide applicability is inferred; exact Extra Study chart behavior and native chart interactions remain unverified."
+        }
+      ]
+    },
+    "LESSON-017": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Lesson input sizing and repeated-scroll repair, selected keyboard-visible transitions, rotations/restoration, and focused automated sequence. Earlier failures and unstarted runs remain in the packet."
+        }
+      ]
+    },
+    "LESSON-029": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Lesson input sizing and repeated-scroll repair, selected keyboard-visible transitions, rotations/restoration, and focused automated sequence. Earlier failures and unstarted runs remain in the packet."
+        }
+      ]
+    },
+    "LESSON-043": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Selected Kana Chart insertion, Backspace and hint interactions and appearance states; not every kana or assistive interaction."
+        }
+      ]
+    },
+    "LESSON-044": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Selected Kana Chart insertion, Backspace and hint interactions and appearance states; not every kana or assistive interaction."
+        }
+      ]
+    },
+    "LESSON-045": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Selected Kana Chart insertion, Backspace and hint interactions and appearance states; not every kana or assistive interaction."
+        }
+      ]
+    },
+    "REVIEW-017": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Inactive/active/cancel Wrap Up toolbar contrast only; not Wrap Up completion."
+        }
+      ]
+    },
+    "REVIEW-026": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Shared editor long-reading and chart-return/contrast neighbors. No Review rotation or complete error/recovery acceptance."
+        }
+      ]
+    },
+    "REVIEW-035": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Shared editor long-reading and chart-return/contrast neighbors. No Review rotation or complete error/recovery acceptance."
+        }
+      ]
+    },
+    "REVIEW-044": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Shared editor long-reading and chart-return/contrast neighbors. No Review rotation or complete error/recovery acceptance."
+        }
+      ]
+    },
+    "REVIEW-015": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "review-save-recovery-2026-09-14",
+        "scope": "One successful attempt after retry, Last Answers opening and sheet dismissal. Capture11 finds faint pending-SRS text and duplicate chevrons. Subject-detail navigation and final visual acceptance remain open."
+      }]
+    },
+    "REVIEW-027": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "review-save-recovery-2026-09-14",
+        "scope": "Recovery visual/focus checks and inspected Simulator assistive-control limitation only. Spoken VoiceOver unavailable on inspected runtime. History informational-text contrast remains an open finding; no accessibility verdict promotion."
+      }]
+    },
+    "REVIEW-039": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "review-save-recovery-2026-09-14",
+        "scope": "Scoped current-root manual local-save recovery logged state by state. Whole requirement remains partial; other cleanup failures, full device coverage, current automation and spoken VoiceOver are not certified. No live Review or official local-save-error screen was exercised."
+      }]
+    },
+    "REVIEW-045": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "study-input-2026-09-14",
+          "scope": "Shared editor long-reading and chart-return/contrast neighbors. No Review rotation or complete error/recovery acceptance."
+        }
+      ]
+    }
+  },
+  "omittedWork": "Other IDs have no current packet link in this index. That means no indexed current evidence, not missing implementation, an exclusion or a changed historical verdict."
+}
