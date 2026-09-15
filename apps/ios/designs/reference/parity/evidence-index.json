@@ -112,6 +112,14 @@
       "productSources": ["78aa0dfa6aa53d947edb3bfa11d80a2535cc36f3", "81e4b989a22044861002c6db6bb380a9be4b7f7f"],
       "testObservationSource": "da4ad4235a91115b98e5225ec757165ac83f270c",
       "limits": "Extra Study-only keyboard-aware bottom cover. Eight manual images retain rejected keyboard obstruction and separate sheet-title gap, plus final recovery, input, rotation, relaunch and completion. One final focused UI pass follows a retained wrong-target failure and test readiness correction. No exact live transient/chart, spoken VoiceOver, numeric contrast, older runtime, complete hardware-keyboard or confirmation-layout acceptance; no whole-item promotion."
+    },
+    {
+      "id": "extra-study-detail-contrast-2026-09-15",
+      "path": "docs/acceptance/extra-study-detail-contrast-2026-09-15/README.md",
+      "blob": "a825545a9b0d40518272e9bc13fe07d42b8a7ee2",
+      "productSources": ["026638fb8fa6c8ebe7f026a00190fd884b799774", "f89d86c7eb2264767a36ad8da6e2e56660fe7836"],
+      "testObservationSource": "fe4e03c894d95330fe96736db19855836b4fdc69",
+      "limits": "Subject Details navigation appearance only. Eight manual captures retain scrolled Done failure and final Light/Dark, Default/Accessibility Medium, landscape, dismissal and restored-draft checks. One focused UI journey passes with actual sheet disappearance. Exact live practice details, full official content/actions, VoiceOver, warning-label contrast, Meaning Done semantics and full hardware-keyboard behavior remain open. No whole-item promotion."
     }
   ],
   "requirements": {
@@ -205,6 +213,15 @@
         }
       ]
     },
+    "EXTRA-006": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-detail-contrast-2026-09-15",
+          "scope": "Synthetic Room detail hierarchy, title/Done contrast and scrolled content at sampled appearance/text settings. Official Room rendered reference before/after, with explicit missing actions/content and dataset differences. Not full subject presentation or audio acceptance."
+        }
+      ]
+    },
     "EXTRA-007": {
       "verdictEffect": "none",
       "observations": [
@@ -255,6 +272,10 @@
     "EXTRA-011": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-detail-contrast-2026-09-15",
+          "scope": "Subject Details Done/swipe dismissal, readable scrolled navigation, landscape, background/return and preserved Reading draft through relaunch. Focused test requires actual sheet disappearance and retained study state. No full navigation/VoiceOver acceptance."
+        },
         {
           "packet": "extra-study-tab-contrast-2026-09-15",
           "scope": "Scoped native tab-content separation, bottom-control reachability, Retry, chart Done, Keep and Exit, relaunch/Home, tab switches and mode return. Separate dark Subject Details title, landscape confirmation clipping and forced-keyboard Done accessory remain open."
