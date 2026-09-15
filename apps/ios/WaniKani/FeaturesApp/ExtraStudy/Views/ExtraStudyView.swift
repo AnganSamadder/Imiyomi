@@ -1079,9 +1079,7 @@ private struct ExtraStudySubjectDetailView: View {
 
                 if !presentation.notAcceptedMeanings.isEmpty {
                     Divider()
-                    Label("Not Accepted as Answers", systemImage: "exclamationmark.triangle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(WKColor.warning)
+                    notAcceptedHeading
                     Text(presentation.notAcceptedMeanings.joined(separator: " • "))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text("These meanings are part of the subject data but are graded incorrect.")
@@ -1114,9 +1112,7 @@ private struct ExtraStudySubjectDetailView: View {
 
                 if !presentation.notAcceptedReadings.isEmpty {
                     Divider()
-                    Label("Not Accepted as Answers", systemImage: "exclamationmark.triangle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(WKColor.warning)
+                    notAcceptedHeading
                     ForEach(presentation.notAcceptedReadings, id: \.self) { reading in
                         readingRow(reading.typeLabel ?? "Reading", answer: reading)
                     }
@@ -1124,6 +1120,17 @@ private struct ExtraStudySubjectDetailView: View {
             }
             .accessibilityIdentifier("extra-study-detail-readings")
         }
+    }
+
+    private var notAcceptedHeading: some View {
+        Label {
+            Text("Not Accepted as Answers")
+                .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(WKColor.warning)
+        }
+        .font(.subheadline.weight(.semibold))
     }
 
     private func readingRow(

@@ -120,6 +120,13 @@
       "productSources": ["026638fb8fa6c8ebe7f026a00190fd884b799774", "f89d86c7eb2264767a36ad8da6e2e56660fe7836"],
       "testObservationSource": "fe4e03c894d95330fe96736db19855836b4fdc69",
       "limits": "Subject Details navigation appearance only. Eight manual captures retain scrolled Done failure and final Light/Dark, Default/Accessibility Medium, landscape, dismissal and restored-draft checks. One focused UI journey passes with actual sheet disappearance. Exact live practice details, full official content/actions, VoiceOver, warning-label contrast, Meaning Done semantics and full hardware-keyboard behavior remain open. No whole-item promotion."
+    },
+    {
+      "id": "extra-study-answer-warning-2026-09-15",
+      "path": "docs/acceptance/extra-study-answer-warning-2026-09-15/README.md",
+      "blob": "c3cb88ad28a688b254f581ab4a5765ad19c8a0b5",
+      "productSources": ["34eaecd0711d09e1d65a906bca692b4ad7c52015"],
+      "limits": "Rejected-answer heading text only. Eight manual images cover actual Meaning/Reading conditional branches in Light/Dark and Default/Accessibility Medium, with scrolling, dismissal and retained progress. One unchanged critical UI journey passes. Synthetic rejected Nanori None is not official answer policy; exact live content, numeric/icon contrast, VoiceOver and prior input/dialog gaps remain open. No whole-item promotion."
     }
   ],
   "requirements": {
@@ -217,6 +224,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-answer-warning-2026-09-15",
+          "scope": "Meaning and Reading rejection headings manually inspected in both appearances/text sizes using existing one/multi-subject fixtures. Official signed-out Room/Part comparison distinguishes synthetic rejected data from official absent Nanori. No grading-policy or full content acceptance."
+        },
+        {
           "packet": "extra-study-detail-contrast-2026-09-15",
           "scope": "Synthetic Room detail hierarchy, title/Done contrast and scrolled content at sampled appearance/text settings. Official Room rendered reference before/after, with explicit missing actions/content and dataset differences. Not full subject presentation or audio acceptance."
         }
@@ -272,6 +283,10 @@
     "EXTRA-011": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-answer-warning-2026-09-15",
+          "scope": "Warning-detail scrolling, Done and restored local one/multi-subject progress only. Existing critical UI journey passes; no new whole navigation, input or VoiceOver acceptance."
+        },
         {
           "packet": "extra-study-detail-contrast-2026-09-15",
           "scope": "Subject Details Done/swipe dismissal, readable scrolled navigation, landscape, background/return and preserved Reading draft through relaunch. Focused test requires actual sheet disappearance and retained study state. No full navigation/VoiceOver acceptance."
