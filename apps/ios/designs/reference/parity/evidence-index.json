@@ -83,6 +83,13 @@
       "blob": "91948b9e5bd4c1786a2d9f1390508244dc70a7d0",
       "productSources": ["607e3713cca056f65e0ddb0eaedb1bea122aa528"],
       "limits": "Sampled System/Dark startup status-bar correction only. Nine manual captures retain baseline, failed candidate and remaining floating-tab contrast defect. Native/device theme changes, larger-text restoration and neighboring routes exercised; one focused navigation test passes, not a color assertion. No rotation, numeric contrast, VoiceOver or whole-item promotion."
+    },
+    {
+      "id": "floating-tab-contrast-2026-09-15",
+      "path": "docs/acceptance/floating-tab-contrast-2026-09-15/README.md",
+      "blob": "b52d419e3201fb738a385c69c3ff41ef8fc76c41",
+      "productSources": ["2311a64710c83f7a348a51e7518ab289917cceea"],
+      "limits": "Today-only bottom safe-area cover, with retained rejected hard-bottom evidence. Manual error/Retry/refresh, final-action landscape navigation, Light/Dark, Default/Accessibility Medium and keyboard/theme/footer neighbors; one final focused test passes. No older-iOS, other-device, larger-text landscape, opposite landscape, numeric contrast, VoiceOver or whole-item promotion."
     }
   ],
   "requirements": {
@@ -356,6 +363,10 @@
         {
           "packet": "study-input-2026-09-14",
           "scope": "Shared editor long-reading and chart-return/contrast neighbors. No Review rotation or complete error/recovery acceptance."
+        },
+        {
+          "packet": "floating-tab-contrast-2026-09-15",
+          "scope": "Neighbor only: software-keyboard sample entry, device Light-to-Dark transition and local Incorrect feedback preserve input/Submit clearance and dark tab material at Accessibility Medium. No complete keyboard, answer or accessibility acceptance."
         }
       ]
     },
@@ -439,6 +450,9 @@
       "observations": [{
         "packet": "dark-navigation-contrast-2026-09-15",
         "scope": "Native System/Light/Dark preferences and device Light/Dark transitions preserve route and sampled status readability. Default/Accessibility Medium neighboring chrome inspected; bright-content bleed through the floating tab bar remains a documented defect. Not website theme equivalence or full appearance/accessibility acceptance."
+      }, {
+        "packet": "floating-tab-contrast-2026-09-15",
+        "scope": "Today bottom cover repairs sampled content bleed while preserving dark material after Review keyboard/theme transitions. Device Light/Dark under native System, Default/Accessibility Medium and one landscape direction exercised. Older-iOS, other-device, numeric contrast and VoiceOver remain unverified; previous packet remains historical."
       }]
     },
     "PROGRESS-032": {
@@ -446,6 +460,41 @@
       "observations": [{
         "packet": "progress-item-list-recovery-2026-09-15",
         "scope": "Preserve a previously visible local save error and Retry during resize without pulling back deliberate scrolling or tab return. Committed-app manual appearance/rotation/retry/persistence checks and independent Light/AXM repeat pass; final Helium guide comparison documents independent widget semantics and native adaptation. Whole requirement remains partial; strict automation and accessibility limitations are explicit. No live setting mutation or full widget parity is claimed."
+      }]
+    },
+    "TODAY-014": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "floating-tab-contrast-2026-09-15",
+        "scope": "Committed Dark/Default manual Retry shows Loading summary before populated counts. Final focused test exercises loading. Initial manual startup loading was missed; other loading appearances/states and exact official transient comparison remain unverified."
+      }]
+    },
+    "TODAY-015": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "floating-tab-contrast-2026-09-15",
+        "scope": "Synthetic first-request offline error and reachable Retry manually exercised at Dark/Default; focused test passes. Other errors, repeated failures, full appearance/accessibility and exact official transient comparison remain incomplete."
+      }]
+    },
+    "TODAY-016": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "floating-tab-contrast-2026-09-15",
+        "scope": "Manual delayed Refresh retains 3 lessons and 12 reviews with visible progress, then completes; larger-text revealed Refresh is tappable. Focused retained-count test passes. Not every refresh, pull-to-refresh, interruption or accessibility state."
+      }]
+    },
+    "TODAY-017": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "floating-tab-contrast-2026-09-15",
+        "scope": "Today content no longer bleeds through floating tab labels in logged final states. Final Book Clubs action is reachable in landscape and opens native Community; Done returns. Tab neighbors, larger-text relaunch and bidirectional scrolling exercised. Not every actionable dashboard card or complete navigation parity."
+      }]
+    },
+    "LESSON-014": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "floating-tab-contrast-2026-09-15",
+        "scope": "Neighbor only: final Dark/Accessibility Medium Ground-to-School Next Subject action retains visible footer and dark tab labels. No live lesson, complete subject-navigation, all-appearance or accessibility claim."
       }]
     },
     "REVIEW-045": {

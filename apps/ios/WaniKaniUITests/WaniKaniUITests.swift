@@ -610,11 +610,15 @@ final class WaniKaniUITests: XCTestCase {
 
     @MainActor
     func test_todayRecovery_retriesInitialFailureAndRetainsContentWhileRefreshing() {
-        let app = UITestApplicationFactory.make(
-            authenticated: true,
-            scenario: "activeMidLevel"
-        )
-        app.launchArguments.append("-UITestDashboardRecovery")
+        let app = UITestApplicationFactory.make()
+        app.launchArguments += [
+            "-FixtureAccount",
+            "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel",
+            "-UITestDashboardRecovery"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "today-recovery-\(UUID().uuidString)"
         app.launch()
 
         let loading = app.descendants(matching: .any)["dashboard-loading"]
@@ -629,13 +633,13 @@ final class WaniKaniUITests: XCTestCase {
         let refresh = app.buttons["dashboard-refresh"]
         XCTAssertTrue(refresh.waitForExistence(timeout: 12))
         XCTAssertEqual(app.scrollViews.buttons["Today’s Lessons"].value as? String, "3 available")
-        XCTAssertTrue(app.buttons["12 reviews available"].exists)
+        XCTAssertEqual(app.scrollViews.buttons["Reviews"].value as? String, "12 available")
 
         refresh.tap()
         let refreshing = app.descendants(matching: .any)["dashboard-refreshing"]
         XCTAssertTrue(refreshing.waitForExistence(timeout: 5))
         XCTAssertEqual(app.scrollViews.buttons["Today’s Lessons"].value as? String, "3 available")
-        XCTAssertTrue(app.buttons["12 reviews available"].exists)
+        XCTAssertEqual(app.scrollViews.buttons["Reviews"].value as? String, "12 available")
         XCTAssertTrue(refreshing.waitForNonExistence(timeout: 12))
         XCTAssertFalse(app.staticTexts["dashboard-refresh-error"].exists)
         XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
