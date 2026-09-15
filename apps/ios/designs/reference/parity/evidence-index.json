@@ -127,6 +127,13 @@
       "blob": "c3cb88ad28a688b254f581ab4a5765ad19c8a0b5",
       "productSources": ["34eaecd0711d09e1d65a906bca692b4ad7c52015"],
       "limits": "Rejected-answer heading text only. Eight manual images cover actual Meaning/Reading conditional branches in Light/Dark and Default/Accessibility Medium, with scrolling, dismissal and retained progress. One unchanged critical UI journey passes. Synthetic rejected Nanori None is not official answer policy; exact live content, numeric/icon contrast, VoiceOver and prior input/dialog gaps remain open. No whole-item promotion."
+    },
+    {
+      "id": "extra-study-end-confirmation-2026-09-15",
+      "path": "docs/acceptance/extra-study-end-confirmation-2026-09-15/README.md",
+      "blob": "258eb69bc03af6d833cb999cdb122bfa37204173",
+      "productSources": ["24a1ff01", "1dbd08c92a763f180d52411738795e0f5b3db0b5", "72afe3061a64e19ae953d465205473b560efb10a"],
+      "limits": "End Session sheet only. Twelve captures retain clipped popover/alert, first sheet with indistinct Discard, final destructive styling and sampled local persistence/completion. Manual Cancel/swipe/Keep/Resume/relaunch/Discard and Light/Dark/Default/Accessibility Medium/landscape scrolling; one focused pass after retained Resume-identifier failure. Exact live confirmation, VoiceOver, numeric contrast, save-error paths and inherited whole-item gates remain open."
     }
   ],
   "requirements": {
@@ -284,6 +291,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-end-confirmation-2026-09-15",
+          "scope": "Scoped confirmation Cancel, swipe dismissal, Keep/explicit Resume, local draft and completed-summary relaunch, Discard/mode return. Final focused action test passes after a retained selector failure. No whole navigation, keyboard or accessibility acceptance."
+        },
+        {
           "packet": "extra-study-answer-warning-2026-09-15",
           "scope": "Warning-detail scrolling, Done and restored local one/multi-subject progress only. Existing critical UI journey passes; no new whole navigation, input or VoiceOver acceptance."
         },
@@ -339,6 +350,10 @@
     "EXTRA-017": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-end-confirmation-2026-09-15",
+          "scope": "Scrollability/readability and destructive-action distinction repaired with manual appearance/text/landscape checks. Active and completed Cancel/Keep/Discard behavior exercised with hermetic fixtures; active Discard remains cleared after relaunch. Exact live confirmation, save-error paths and VoiceOver remain unverified; no whole-item promotion."
+        },
         {
           "packet": "extra-study-tab-contrast-2026-09-15",
           "scope": "Manual End Session reachability, outside dismissal, landscape Keep and Exit and preserved draft after relaunch. Landscape larger-text explanation clipping remains a recorded gap; no complete dialog, discard or VoiceOver acceptance."
