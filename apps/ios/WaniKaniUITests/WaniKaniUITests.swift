@@ -1715,11 +1715,14 @@ final class WaniKaniUITests: XCTestCase {
     }
 
     @MainActor
-    func test_reviewsLastAnswersFixture_showsCommittedSRSAndOpensDetails() throws {
+    func test_reviewsLastAnswersFixture_pendingAndCompletedHistoryRemainReadableAndOpenDetails() throws {
         let app = UITestApplicationFactory.make(
             authenticated: true,
             scenario: "activeMidLevel"
         )
+        app.launchArguments += ["-FixtureAccount", "-FixtureAccountAuthenticated"]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "review-history-\(UUID().uuidString)"
         app.launch()
 
         let reviewsTab = app.tabBars.buttons["Reviews"]
@@ -1734,10 +1737,19 @@ final class WaniKaniUITests: XCTestCase {
 
         let nextButton = app.buttons["review-next-button"]
         XCTAssertTrue(nextButton.waitForExistence(timeout: 5))
-        nextButton.tap()
-        XCTAssertTrue(app.staticTexts["Session complete"].waitForExistence(timeout: 5))
-
         let lastAnswersButton = app.buttons["review-last-answers-button"]
+        XCTAssertTrue(lastAnswersButton.waitForExistence(timeout: 5))
+        lastAnswersButton.tap()
+        XCTAssertTrue(app.navigationBars["Last Answers"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["SRS updates after the full review is saved"].exists)
+        try app.performAccessibilityAudit(
+            for: [.contrast, .hitRegion, .sufficientElementDescription, .textClipped, .trait]
+        )
+        app.navigationBars["Last Answers"].swipeDown()
+        XCTAssertTrue(nextButton.waitForExistence(timeout: 5))
+        nextButton.tap()
+        XCTAssertTrue(app.staticTexts["Reviews cleared"].waitForExistence(timeout: 5))
+
         XCTAssertTrue(lastAnswersButton.waitForExistence(timeout: 5))
         lastAnswersButton.tap()
         XCTAssertTrue(app.navigationBars["Last Answers"].waitForExistence(timeout: 5))
@@ -1745,6 +1757,9 @@ final class WaniKaniUITests: XCTestCase {
         let historyItem = app.buttons["review-history-item-51-meaning"]
         XCTAssertTrue(historyItem.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Apprentice I → Apprentice II"].exists)
+        try app.performAccessibilityAudit(
+            for: [.contrast, .hitRegion, .sufficientElementDescription, .textClipped, .trait]
+        )
         historyItem.tap()
 
         let subjectDetails = app.descendants(matching: .any)["review-history-subject-details"]
