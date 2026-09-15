@@ -90,6 +90,13 @@
       "blob": "b52d419e3201fb738a385c69c3ff41ef8fc76c41",
       "productSources": ["2311a64710c83f7a348a51e7518ab289917cceea"],
       "limits": "Today-only bottom safe-area cover, with retained rejected hard-bottom evidence. Manual error/Retry/refresh, final-action landscape navigation, Light/Dark, Default/Accessibility Medium and keyboard/theme/footer neighbors; one final focused test passes. No older-iOS, other-device, larger-text landscape, opposite landscape, numeric contrast, VoiceOver or whole-item promotion."
+    },
+    {
+      "id": "extra-study-kana-2026-09-15",
+      "path": "docs/acceptance/extra-study-kana-2026-09-15/README.md",
+      "blob": "601652a80902dea17361282b7c89a1d154a0f5c2",
+      "productSources": ["9dc0bca2103be0f0190326349e0e1cb13c6913e1"],
+      "limits": "Owned Reading chart access/edit/Backspace/hints, with manual dismissal, background, route/relaunch restoration and explicit grading. Seven captures retain baseline absence and Light/Dark, Default/Accessibility Medium, landscape scrolling. Three focused VM tests and corrected UI journey pass; earlier compile, scheme and tap failures retained. Exact live Extra Study chart reference, spoken VoiceOver, numeric contrast and manual edit-save failure remain open. No whole-item promotion."
     }
   ],
   "requirements": {
@@ -271,6 +278,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-kana-2026-09-15",
+          "scope": "Reading-only chart open/Done/swipe dismissal, background/route exit and relaunch without stale sheet. Manual Light/Dark and text-size sampling; exact live chart reference, spoken VoiceOver and manual save-failure recovery remain open."
+        },
+        {
           "packet": "extra-study-input-2026-09-14",
           "scope": "Native missing-action discovery only. Guide applicability is inferred; exact Extra Study chart behavior and native chart interactions remain unverified."
         }
@@ -279,6 +290,10 @@
     "EXTRA-023": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-kana-2026-09-15",
+          "scope": "Manual kana append, retained ungraded draft, same-partition relaunch and explicit local Correct. Three owner/persistence contracts and one corrected UI journey pass; exact live reference and manually fault-injected edit failure remain open."
+        },
         {
           "packet": "extra-study-input-2026-09-14",
           "scope": "Native missing-action discovery only. Guide applicability is inferred; exact Extra Study chart behavior and native chart interactions remain unverified."
@@ -289,6 +304,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-kana-2026-09-15",
+          "scope": "Manual empty disabled Backspace and one-character deletion without grading, with draft persistence and focused test evidence. Disabled-control contrast, VoiceOver and manual persistence-failure behavior remain unverified."
+        },
+        {
           "packet": "extra-study-input-2026-09-14",
           "scope": "Native missing-action discovery only. Guide applicability is inferred; exact Extra Study chart behavior and native chart interactions remain unverified."
         }
@@ -297,6 +316,10 @@
     "EXTRA-025": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-kana-2026-09-15",
+          "scope": "Public rendered typing-guide comparison, he/ya spelling hints, adaptive Default/Accessibility Medium grid and larger-text landscape scrolling. No full hint audit, live Extra Study chart, numeric contrast or spoken VoiceOver acceptance."
+        },
         {
           "packet": "extra-study-input-2026-09-14",
           "scope": "Native missing-action discovery only. Guide applicability is inferred; exact Extra Study chart behavior and native chart interactions remain unverified."

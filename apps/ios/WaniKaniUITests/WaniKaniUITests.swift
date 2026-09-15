@@ -2474,6 +2474,38 @@ final class WaniKaniUITests: XCTestCase {
         let chart = app.buttons["extra-study-kana-chart-button"]
         let currentAnswer = app.staticTexts["review-kana-current-answer"]
 
+        func tapVisibleKana(_ kana: String) throws {
+            let button = app.buttons["review-kana-\(kana)"]
+            let navigationBar = app.navigationBars["Kana Chart"]
+            let backspace = app.buttons["review-kana-backspace-button"]
+            func isFullyVisible() -> Bool {
+                button.exists && button.isHittable && !button.frame.isEmpty &&
+                    app.frame.contains(button.frame) &&
+                    button.frame.minY >= navigationBar.frame.maxY &&
+                    button.frame.maxY <= backspace.frame.minY
+            }
+            for _ in 0..<8 where !isFullyVisible() {
+                let top = max(app.frame.minY, navigationBar.frame.maxY)
+                let bottom = min(app.frame.maxY, backspace.frame.minY)
+                let height = bottom - top
+                guard height > 0 else { break }
+                let target = button.exists ? button.frame : .zero
+                let down = !target.isEmpty && target.minY < top
+                let overflow = target.isEmpty ? height : (down ? top - target.minY : target.maxY - bottom)
+                let distance = min(height * 0.2, max(height * 0.08, overflow + height * 0.04))
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+                    dx: app.frame.width / 2, dy: (top + bottom) / 2 - app.frame.minY
+                ))
+                let end = start.withOffset(CGVector(dx: 0, dy: down ? distance : -distance))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+            let visible = try XCTUnwrap(
+                isFullyVisible() ? button : nil,
+                "Kana \(kana) must be fully visible between the navigation bar and Backspace before tapping."
+            )
+            visible.tap()
+        }
+
         app.launch()
         openExtraStudy()
         app.buttons["extra-study-recentMistakes"].tap()
@@ -2486,8 +2518,9 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(chart.waitForExistence(timeout: 5))
         chart.tap()
         XCTAssertTrue(currentAnswer.waitForExistence(timeout: 5))
-        app.buttons["review-kana-へ"].tap()
-        app.buttons["review-kana-や"].tap()
+        try tapVisibleKana("へ")
+        XCTAssertEqual(currentAnswer.label, "へ")
+        try tapVisibleKana("や")
         XCTAssertEqual(currentAnswer.label, "へや")
         app.buttons["review-kana-backspace-button"].tap()
         XCTAssertEqual(currentAnswer.label, "へ")
@@ -2505,7 +2538,7 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["extra-study-question"].label, "Reading")
         XCTAssertFalse(currentAnswer.exists, "Relaunch restores the draft, not an old chart presentation.")
         chart.tap()
-        app.buttons["review-kana-や"].tap()
+        try tapVisibleKana("や")
         XCTAssertEqual(currentAnswer.label, "へや")
         app.buttons["review-kana-done-button"].tap()
         primaryAction.tap()
