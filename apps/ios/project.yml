@@ -106,6 +106,7 @@ targets:
       - WaniKaniTests/SecurityTests/AuthenticationTransactionBoundaryTests.swift
       - WaniKaniTests/SecurityTests/AuthenticationSignInCoordinatorTests.swift
       - WaniKaniTests/LogicTests/RomajiTextFieldCompositionTests.swift
+      - WaniKaniTests/ViewModelTests/ExtraStudyKanaChartTests.swift
     dependencies:
       - target: WaniKaniCore
       - target: WaniKani
@@ -152,6 +153,7 @@ schemes:
             - RootReviewAccountEffectScopeTests
             - AuthenticationTransactionBoundaryTests
             - AuthenticationSignInCoordinatorTests
+            - ExtraStudyKanaChartTests
   WaniKani:
     build:
       targets:

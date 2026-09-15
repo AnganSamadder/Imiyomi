@@ -2455,6 +2455,67 @@ final class WaniKaniUITests: XCTestCase {
     }
 
     @MainActor
+    func test_extraStudyFixture_kanaChartEditsAndRestoresReadingWithoutGrading() throws {
+        let app = UITestApplicationFactory.make(initialSettings: true)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-kana-test-\(UUID().uuidString)"
+
+        func openExtraStudy() {
+            let link = app.buttons["settings-extra-study"]
+            XCTAssertTrue(link.waitForExistence(timeout: 5))
+            link.tap()
+        }
+        let answer = app.textFields["extra-study-answer"]
+        let primaryAction = app.buttons["extra-study-primary-action"]
+        let chart = app.buttons["extra-study-kana-chart-button"]
+        let currentAnswer = app.staticTexts["review-kana-current-answer"]
+
+        app.launch()
+        openExtraStudy()
+        app.buttons["extra-study-recentMistakes"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertFalse(chart.exists, "Kana assistance is for Reading, not Meaning.")
+        answer.typeText("room")
+        primaryAction.tap()
+        XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
+        primaryAction.tap()
+        XCTAssertTrue(chart.waitForExistence(timeout: 5))
+        chart.tap()
+        XCTAssertTrue(currentAnswer.waitForExistence(timeout: 5))
+        app.buttons["review-kana-へ"].tap()
+        app.buttons["review-kana-や"].tap()
+        XCTAssertEqual(currentAnswer.label, "へや")
+        app.buttons["review-kana-backspace-button"].tap()
+        XCTAssertEqual(currentAnswer.label, "へ")
+        app.buttons["review-kana-done-button"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(answer.value as? String, "へ")
+        XCTAssertEqual(app.staticTexts["extra-study-question"].label, "Reading")
+        XCTAssertFalse(app.staticTexts["extra-study-correct"].exists)
+
+        app.terminate()
+        app.launch()
+        openExtraStudy()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertEqual(answer.value as? String, "へ")
+        XCTAssertEqual(app.staticTexts["extra-study-question"].label, "Reading")
+        XCTAssertFalse(currentAnswer.exists, "Relaunch restores the draft, not an old chart presentation.")
+        chart.tap()
+        app.buttons["review-kana-や"].tap()
+        XCTAssertEqual(currentAnswer.label, "へや")
+        app.buttons["review-kana-done-button"].tap()
+        primaryAction.tap()
+        XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
+        XCTAssertFalse(chart.exists)
+        XCTAssertEqual(app.staticTexts["extra-study-question-progress"].label, "Questions: 2 of 2 complete")
+        XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
+    }
+
+    @MainActor
     func test_extraStudyFixture_completesReadOnlyMeaningAndReadingPractice() throws {
         let app = UITestApplicationFactory.make(
             authenticated: true,
