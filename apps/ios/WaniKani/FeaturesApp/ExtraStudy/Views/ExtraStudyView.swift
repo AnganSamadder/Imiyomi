@@ -51,6 +51,9 @@ struct ExtraStudyView: View {
     @State private var isCorruptSessionResetConfirmationPresented = false
     @State private var lessonReplayPresentation: LessonReplayPresentation?
     @State private var subjectDetailPresentation: SubjectDetailPresentation?
+    @State private var kanaChartPresentation: ExtraStudyViewModel.KanaChartOwner?
+    @State private var kanaChartDismissalOwner: ExtraStudyViewModel.KanaChartOwner?
+    @State private var isRouteActive = false
     private let lessonReplayRouting: ExtraStudyLessonReplayRouting?
 
     private var studyCardLayout: AnyLayout {
@@ -84,6 +87,10 @@ struct ExtraStudyView: View {
     }
 
     var body: some View {
+        presentedScreen
+    }
+
+    private var studyScreen: some View {
         AppScreen(
             title: "Extra Study",
             subtitle: "Optional practice that never changes your SRS",
@@ -114,6 +121,28 @@ struct ExtraStudyView: View {
         .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
+        .toolbar {
+            if viewModel.canOpenKanaChart {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Kana Chart") {
+                        guard isRouteActive, scenePhase == .active,
+                              let owner = viewModel.beginKanaChart() else { return }
+                        cancelAnswerFocusRequest()
+                        isAnswerFocused = false
+                        kanaChartDismissalOwner = owner
+                        kanaChartPresentation = owner
+                    }
+                    .foregroundStyle(Color.primary)
+                    .accessibilityIdentifier("extra-study-kana-chart-button")
+                    .accessibilityHint("Opens kana and typing hints without submitting your answer.")
+                }
+            }
+        }
+    }
+
+    private var observedScreen: some View {
+        studyScreen
+        .onAppear { isRouteActive = true }
         .task {
             if viewModel.state == .idle {
                 await viewModel.load()
@@ -138,6 +167,7 @@ struct ExtraStudyView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 cancelAnswerFocusRequest()
+                dismissKanaChartWithoutRestoringFocus()
             }
             guard ExtraStudySceneLifecycle.handle(
                 phase,
@@ -152,6 +182,11 @@ struct ExtraStudyView: View {
         .onChange(of: isAnswerFocused) { _, focused in
             if focused {
                 revealStudyAnswer()
+            }
+        }
+        .onChange(of: viewModel.kanaChartOwner) { _, owner in
+            if let presentation = kanaChartPresentation, presentation != owner {
+                dismissKanaChartWithoutRestoringFocus()
             }
         }
         .onChange(of: viewModel.userAnswer) { _, _ in
@@ -176,6 +211,10 @@ struct ExtraStudyView: View {
                 revealStudyAnswer()
             }
         }
+    }
+
+    private var presentedScreen: some View {
+        observedScreen
         .confirmationDialog(
             endSessionConfirmationTitle,
             isPresented: endSessionConfirmationBinding,
@@ -227,9 +266,25 @@ struct ExtraStudyView: View {
             )
         }
         .onDisappear {
+            isRouteActive = false
+            dismissKanaChartWithoutRestoringFocus()
             cancelAnswerFocusRequest()
             viewModel.cancelLoadForRouteExit()
             audioService.stop(owner: .extraStudy)
+        }
+        .sheet(item: $kanaChartPresentation, onDismiss: restoreAnswerFocusAfterKanaChart) { owner in
+            ReviewKanaChartView(
+                answer: viewModel.userAnswer,
+                onInsert: { kana in
+                    guard isRouteActive, scenePhase == .active, kanaChartPresentation == owner else { return }
+                    viewModel.appendKana(kana, owner: owner)
+                },
+                onBackspace: {
+                    guard isRouteActive, scenePhase == .active, kanaChartPresentation == owner else { return }
+                    viewModel.deleteLastKana(owner: owner)
+                }
+            )
+            .presentationDetents([.large])
         }
         .sheet(item: $subjectDetailPresentation) { presentation in
             NavigationStack {
@@ -703,7 +758,8 @@ struct ExtraStudyView: View {
     }
 
     private func revealStudyAnswer() {
-        guard scenePhase == .active,
+        guard isRouteActive, scenePhase == .active,
+              kanaChartPresentation == nil,
               viewModel.isSessionPresented,
               viewModel.isStudying,
               viewModel.feedback == .none,
@@ -730,6 +786,7 @@ struct ExtraStudyView: View {
             // Give the stable field's enabled state a chance to update before one focus request.
             await Task.yield()
             guard !Task.isCancelled,
+                  isRouteActive, kanaChartPresentation == nil,
                   scenePhase == .active,
                   viewModel.isSessionPresented,
                   viewModel.isStudying,
@@ -748,6 +805,21 @@ struct ExtraStudyView: View {
     private func cancelAnswerFocusRequest() {
         answerFocusTask?.cancel()
         answerFocusTask = nil
+    }
+
+    private func dismissKanaChartWithoutRestoringFocus() {
+        if let owner = kanaChartDismissalOwner {
+            viewModel.closeKanaChart(owner: owner)
+        }
+        kanaChartDismissalOwner = nil
+        kanaChartPresentation = nil
+    }
+
+    private func restoreAnswerFocusAfterKanaChart() {
+        guard let owner = kanaChartDismissalOwner else { return }
+        kanaChartDismissalOwner = nil
+        guard viewModel.closeKanaChart(owner: owner) else { return }
+        requestAnswerFocusAfterTransition()
     }
 
     private func autoplayPronunciationIfNeeded() {

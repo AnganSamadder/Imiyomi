@@ -405,6 +405,10 @@ final class ExtraStudyViewModel: ObservableObject {
         case reading
     }
 
+    struct KanaChartOwner: Equatable, Identifiable {
+        let id = UUID()
+    }
+
     enum Feedback: Equatable {
         case none
         case correct
@@ -431,7 +435,14 @@ final class ExtraStudyViewModel: ObservableObject {
     @Published private(set) var endSessionConfirmation: EndSessionConfirmation?
     @Published private(set) var protectedLegacySession: ProtectedLegacySession?
     @Published private(set) var savedSessionProjection: ExtraStudySavedSessionProjection?
-    @Published private(set) var sessionPersistenceIssue: SessionPersistenceIssue?
+    @Published private(set) var sessionPersistenceIssue: SessionPersistenceIssue? {
+        didSet {
+            if sessionPersistenceIssue != nil {
+                kanaChartOwner = nil
+            }
+        }
+    }
+    @Published private(set) var kanaChartOwner: KanaChartOwner?
     @Published private(set) var isProtectedLegacyDiscardConfirmationPresented = false
 
     var auxiliaryFeedback: ExtraStudyAuxiliaryFeedback? {
@@ -556,6 +567,39 @@ final class ExtraStudyViewModel: ObservableObject {
         canStartLoad(at: clock())
     }
     var currentSubject: SubjectSnapshot? { isStudying ? queue[currentIndex] : nil }
+
+    var canOpenKanaChart: Bool {
+        isSessionPresented && isStudying && questionType == .reading
+            && feedback == .none && !isSessionInteractionBlockedByPersistence
+            && endSessionConfirmation == nil
+    }
+
+    func beginKanaChart() -> KanaChartOwner? {
+        guard canOpenKanaChart else { return nil }
+        let owner = KanaChartOwner()
+        kanaChartOwner = owner
+        return owner
+    }
+
+    @discardableResult
+    func closeKanaChart(owner: KanaChartOwner) -> Bool {
+        guard kanaChartOwner == owner else { return false }
+        kanaChartOwner = nil
+        return canOpenKanaChart
+    }
+
+    func appendKana(_ kana: String, owner: KanaChartOwner) {
+        guard kanaChartOwner == owner, canOpenKanaChart else { return }
+        userAnswer = RomajiKanaConverter.convert(
+            userAnswer, targetScript: readingInputScript ?? .hiragana
+        ) + kana
+    }
+
+    func deleteLastKana(owner: KanaChartOwner) {
+        guard kanaChartOwner == owner, canOpenKanaChart, !userAnswer.isEmpty else { return }
+        userAnswer.removeLast()
+    }
+
     var completedLessonReplaySeed: ExtraStudyLessonReplaySeed? {
         guard completedMode == .recentMistakes, !queue.isEmpty else { return nil }
         return ExtraStudyLessonReplaySeed(
@@ -1228,6 +1272,8 @@ final class ExtraStudyViewModel: ObservableObject {
         guard !isSessionInteractionBlockedByPersistence,
               isSessionPresented else { return }
 
+        kanaChartOwner = nil
+
         if let selectedMode, isStudying {
             endSessionConfirmation = EndSessionConfirmation(
                 mode: selectedMode,
@@ -1335,6 +1381,7 @@ final class ExtraStudyViewModel: ObservableObject {
 
     @discardableResult
     private func restoreSessionIfAvailable(allowLegacyCatalogResolution: Bool) -> Bool {
+        kanaChartOwner = nil
         guard let sessionStore else {
             pronunciationSelectionSeed = nil
             protectedLegacySession = nil
@@ -1618,6 +1665,8 @@ final class ExtraStudyViewModel: ObservableObject {
     }
 
     private func applySessionTransition(_ changes: () -> Void) {
+        // The same subject/question can recur after retry; old chart callbacks must stay revoked.
+        kanaChartOwner = nil
         isApplyingSessionTransition = true
         changes()
         isApplyingSessionTransition = false

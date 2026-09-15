@@ -2455,6 +2455,100 @@ final class WaniKaniUITests: XCTestCase {
     }
 
     @MainActor
+    func test_extraStudyFixture_kanaChartEditsAndRestoresReadingWithoutGrading() throws {
+        let app = UITestApplicationFactory.make(initialSettings: true)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-kana-test-\(UUID().uuidString)"
+
+        func openExtraStudy() {
+            let link = app.buttons["settings-extra-study"]
+            XCTAssertTrue(link.waitForExistence(timeout: 5))
+            link.tap()
+        }
+        let answer = app.textFields["extra-study-answer"]
+        let primaryAction = app.buttons["extra-study-primary-action"]
+        let chart = app.buttons["extra-study-kana-chart-button"]
+        let currentAnswer = app.staticTexts["review-kana-current-answer"]
+
+        func tapVisibleKana(_ kana: String) throws {
+            let button = app.buttons["review-kana-\(kana)"]
+            let navigationBar = app.navigationBars["Kana Chart"]
+            let backspace = app.buttons["review-kana-backspace-button"]
+            func isFullyVisible() -> Bool {
+                button.exists && button.isHittable && !button.frame.isEmpty &&
+                    app.frame.contains(button.frame) &&
+                    button.frame.minY >= navigationBar.frame.maxY &&
+                    button.frame.maxY <= backspace.frame.minY
+            }
+            for _ in 0..<8 where !isFullyVisible() {
+                let top = max(app.frame.minY, navigationBar.frame.maxY)
+                let bottom = min(app.frame.maxY, backspace.frame.minY)
+                let height = bottom - top
+                guard height > 0 else { break }
+                let target = button.exists ? button.frame : .zero
+                let down = !target.isEmpty && target.minY < top
+                let overflow = target.isEmpty ? height : (down ? top - target.minY : target.maxY - bottom)
+                let distance = min(height * 0.2, max(height * 0.08, overflow + height * 0.04))
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+                    dx: app.frame.width / 2, dy: (top + bottom) / 2 - app.frame.minY
+                ))
+                let end = start.withOffset(CGVector(dx: 0, dy: down ? distance : -distance))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+            let visible = try XCTUnwrap(
+                isFullyVisible() ? button : nil,
+                "Kana \(kana) must be fully visible between the navigation bar and Backspace before tapping."
+            )
+            visible.tap()
+        }
+
+        app.launch()
+        openExtraStudy()
+        app.buttons["extra-study-recentMistakes"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertFalse(chart.exists, "Kana assistance is for Reading, not Meaning.")
+        answer.typeText("room")
+        primaryAction.tap()
+        XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
+        primaryAction.tap()
+        XCTAssertTrue(chart.waitForExistence(timeout: 5))
+        chart.tap()
+        XCTAssertTrue(currentAnswer.waitForExistence(timeout: 5))
+        try tapVisibleKana("へ")
+        XCTAssertEqual(currentAnswer.label, "へ")
+        try tapVisibleKana("や")
+        XCTAssertEqual(currentAnswer.label, "へや")
+        app.buttons["review-kana-backspace-button"].tap()
+        XCTAssertEqual(currentAnswer.label, "へ")
+        app.buttons["review-kana-done-button"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(answer.value as? String, "へ")
+        XCTAssertEqual(app.staticTexts["extra-study-question"].label, "Reading")
+        XCTAssertFalse(app.staticTexts["extra-study-correct"].exists)
+
+        app.terminate()
+        app.launch()
+        openExtraStudy()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertEqual(answer.value as? String, "へ")
+        XCTAssertEqual(app.staticTexts["extra-study-question"].label, "Reading")
+        XCTAssertFalse(currentAnswer.exists, "Relaunch restores the draft, not an old chart presentation.")
+        chart.tap()
+        try tapVisibleKana("や")
+        XCTAssertEqual(currentAnswer.label, "へや")
+        app.buttons["review-kana-done-button"].tap()
+        primaryAction.tap()
+        XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
+        XCTAssertFalse(chart.exists)
+        XCTAssertEqual(app.staticTexts["extra-study-question-progress"].label, "Questions: 2 of 2 complete")
+        XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
+    }
+
+    @MainActor
     func test_extraStudyFixture_completesReadOnlyMeaningAndReadingPractice() throws {
         let app = UITestApplicationFactory.make(
             authenticated: true,
