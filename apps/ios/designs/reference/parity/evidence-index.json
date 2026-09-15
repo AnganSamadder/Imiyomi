@@ -69,6 +69,13 @@
       "blob": "46700a624a9b7d5342b97b66d910c0d235c0a5db",
       "productSources": ["cb74cc3f530d6446e2b3bc11cc4283a290482608"],
       "limits": "Existing parent/related-topic offline/Retry/Back/Done behavior, re-entry, relaunch and sampled upper-edge taps only. Five manual captures and one corrected focused UI pass; first selector failure preserved. No production change, live error comparison, VoiceOver, full hit-target or whole Community parity. Dark status/tab-bar findings and separate navigation-save recovery remain open."
+    },
+    {
+      "id": "community-navigation-save-2026-09-15",
+      "path": "docs/acceptance/community-navigation-save-2026-09-15/README.md",
+      "blob": "cf033f947bdc60305519284bda0889ef826ca4a8",
+      "productSources": ["824a42bd578ffc53c011ddba1f6fe61e86b1076e"],
+      "limits": "Existing local navigation-save failure/Retry/same-partition relaunch only. Three manual captures cover Light/Default failure, Dark/Accessibility Medium restoration and failure; focused UI test passes. Test actual-process admission snapshot was missed, distinct from manually verified process guards. No production change, new live transient, lower-level test pass, VoiceOver or complete Community parity."
     }
   ],
   "requirements": {
@@ -402,6 +409,9 @@
       "observations": [{
         "packet": "community-navigation-2026-09-15",
         "scope": "One fixture child-topic transport failure shows its own title without loaded parent posts; Retry loads that same child. Manual Light/Default and focused UI pass only; other errors, repeated failures and official transient-error comparison remain unverified."
+      }, {
+        "packet": "community-navigation-save-2026-09-15",
+        "scope": "Synthetic local navigation-save warning preserves topic content and exposes Retry; manual Light/Default and Dark/Accessibility Medium recovery plus one focused UI pass. Not a live website persistence error, repeated-failure audit or new accessibility pass."
       }]
     },
     "COMMUNITY-033": {
@@ -409,6 +419,9 @@
       "observations": [{
         "packet": "community-navigation-2026-09-15",
         "scope": "Related-topic Back, Done, Settings re-entry and same-partition relaunch manually exercised. One current visible upper-edge point works on root and pushed screens at Dark/Accessibility Medium. Full 44-point target, top-reply/post anchors and navigation-save failure remain open; historical failed evidence is not replaced."
+      }, {
+        "packet": "community-navigation-save-2026-09-15",
+        "scope": "Retry without changing the current topic clears a synthetic save warning; same-partition relaunch without the process-local failure flag restores topic 9001. Manual restoration and one focused UI pass do not certify latest-path/filter permutations, durable failure-flag consumption or whole-item parity."
       }]
     },
     "PROGRESS-032": {

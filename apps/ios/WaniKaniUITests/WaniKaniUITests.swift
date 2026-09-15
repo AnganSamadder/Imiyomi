@@ -249,6 +249,51 @@ final class WaniKaniUITests: XCTestCase {
     }
 
     @MainActor
+    func test_communityNavigation_whenSaveFails_retryPreservesTopicAcrossRelaunch() throws {
+        let app = UITestApplicationFactory.make()
+        app.launchArguments += [
+            "-FixtureAccount",
+            "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "communityLoaded",
+            "-FixtureCommunityNavigationSaveFailureOnce",
+            "-FixtureResetPersistentState"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "community-navigation-save-\(UUID().uuidString)"
+        app.launch()
+
+        let topic = app.buttons["community-topic-9001"]
+        XCTAssertTrue(topic.waitForExistence(timeout: 5))
+        topic.tap()
+
+        let retry = app.buttons["community-navigation-save-retry"]
+        let progress = app.staticTexts["community-topic-progress"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        XCTAssertTrue(retry.isHittable, "A failed navigation save must expose recovery without losing the topic.")
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        XCTAssertEqual(progress.label, "5 shown of 6 posts")
+        XCTAssertTrue(app.staticTexts["Fixture navigation and links"].exists)
+        XCTAssertTrue(app.buttons["presented-route-dismiss"].isHittable)
+        retry.tap()
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(progress.label, "5 shown of 6 posts")
+
+        app.terminate()
+        // Preserve this fixture partition; the process-local failure would re-arm
+        // if retained, and resetting storage would invalidate the restoration check.
+        app.launchArguments.removeAll {
+            $0 == "-FixtureCommunityNavigationSaveFailureOnce" || $0 == "-FixtureResetPersistentState"
+        }
+        app.launch()
+
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        XCTAssertEqual(progress.label, "5 shown of 6 posts")
+        XCTAssertTrue(app.staticTexts["Fixture navigation and links"].exists)
+        XCTAssertFalse(retry.exists)
+        XCTAssertTrue(app.navigationBars.buttons["BackButton"].isHittable)
+    }
+
+    @MainActor
     func test_communityFixture_heldTopReadCanBeReleasedFromPresentedRoute() throws {
         let app = UITestApplicationFactory.make(authenticationState: "loaded")
         app.launchArguments += [
