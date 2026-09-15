@@ -224,10 +224,9 @@ struct ExtraStudyView: View {
 
     private var presentedScreen: some View {
         observedScreen
-        .confirmationDialog(
+        .alert(
             endSessionConfirmationTitle,
-            isPresented: endSessionConfirmationBinding,
-            titleVisibility: .visible
+            isPresented: endSessionConfirmationBinding
         ) {
             Button("Keep and Exit") {
                 viewModel.keepAndExitSession()
