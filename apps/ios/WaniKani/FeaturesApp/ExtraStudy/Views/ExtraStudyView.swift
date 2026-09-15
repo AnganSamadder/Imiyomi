@@ -46,6 +46,7 @@ struct ExtraStudyView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var isAnswerFocused: Bool
+    @State private var isSoftwareKeyboardPresented = false
     @State private var answerFocusTask: Task<Void, Never>?
     @State private var studyScrollRequest: AppScreenScrollRequest?
     @State private var isCorruptSessionResetConfirmationPresented = false
@@ -94,6 +95,7 @@ struct ExtraStudyView: View {
         AppScreen(
             title: "Extra Study",
             subtitle: "Optional practice that never changes your SRS",
+            protectsBottomSafeArea: !isSoftwareKeyboardPresented,
             scrollRequest: studyScrollRequest
         ) {
             if let issue = viewModel.sessionPersistenceIssue {
@@ -194,6 +196,13 @@ struct ExtraStudyView: View {
             if isAnswerFocused {
                 revealStudyAnswer()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            // Keyboard-safe-area insets are not tab-bar height; do not cover the answer controls.
+            isSoftwareKeyboardPresented = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
+            isSoftwareKeyboardPresented = false
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
             // Re-request the answer context after the keyboard reduces the scroll viewport.

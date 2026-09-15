@@ -2541,6 +2541,24 @@ final class WaniKaniUITests: XCTestCase {
         try tapVisibleKana("や")
         XCTAssertEqual(currentAnswer.label, "へや")
         app.buttons["review-kana-done-button"].tap()
+        let keyboard = app.keyboards.firstMatch
+        let keyboardDismiss = app.buttons["reading-keyboard-dismiss"]
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let answerControlsAreClear = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                guard keyboard.exists, keyboardDismiss.exists,
+                      answer.exists, primaryAction.exists else { return false }
+                let appFrame = app.frame
+                let bottom = min(keyboard.frame.minY, keyboardDismiss.frame.minY)
+                let frames = [answer.frame, primaryAction.frame]
+                return frames.allSatisfy {
+                    !$0.isEmpty && appFrame.contains($0) && $0.maxY <= bottom
+                } && !frames[0].intersects(frames[1])
+            }, object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [answerControlsAreClear], timeout: 5), .completed,
+                       "Wait for the restored answer and Submit to clear the keyboard before tapping.")
+        XCTAssertEqual(answer.value as? String, "へや")
         primaryAction.tap()
         XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
         XCTAssertFalse(chart.exists)
