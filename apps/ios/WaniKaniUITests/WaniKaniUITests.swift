@@ -197,12 +197,16 @@ final class WaniKaniUITests: XCTestCase {
 
     @MainActor
     func test_communityFixture_topicCardOpensNativeDetailFromPresentedRoute() throws {
-        let app = UITestApplicationFactory.make(authenticationState: "loaded")
+        let app = UITestApplicationFactory.make()
         app.launchArguments += [
             "-FixtureAccount",
+            "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "communityLoaded",
+            "-FixtureCommunityRelatedTopicOfflineOnce",
             "-FixtureResetPersistentState"
         ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "community-related-\(UUID().uuidString)"
         app.launch()
 
         let topic = app.buttons["community-topic-9001"]
@@ -213,6 +217,35 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(progress.waitForExistence(timeout: 5))
         XCTAssertEqual(progress.label, "5 shown of 6 posts")
         XCTAssertTrue(app.staticTexts["Fixture navigation and links"].exists)
+
+        let related = app.buttons["community-related-topic-9101"]
+        for _ in 0..<16 where !related.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(related.isHittable, "The parent must expose its related-topic action.")
+        related.tap()
+
+        let retry = app.buttons["community-topic-retry"]
+        let done = app.buttons["presented-route-dismiss"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        XCTAssertTrue(done.isHittable, "An offline child must remain dismissible.")
+        XCTAssertTrue(app.staticTexts["Fixture related topic 1"].exists)
+        XCTAssertFalse(progress.exists, "An offline child must not present the parent's loaded posts.")
+        retry.tap()
+
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        XCTAssertEqual(progress.label, "1 shown of 2 posts")
+        XCTAssertFalse(retry.exists)
+        XCTAssertTrue(app.staticTexts["Fixture related post 1."].exists)
+
+        app.navigationBars.buttons["BackButton"].tap()
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        XCTAssertEqual(progress.label, "5 shown of 6 posts")
+        XCTAssertTrue(app.staticTexts["Fixture navigation and links"].exists)
+        XCTAssertFalse(app.staticTexts["Fixture related post 1."].exists)
+        done.tap()
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
+        XCTAssertFalse(done.exists, "Done must actually dismiss the presented Community route.")
     }
 
     @MainActor
