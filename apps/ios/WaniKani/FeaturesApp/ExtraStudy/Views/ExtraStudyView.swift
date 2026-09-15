@@ -1282,8 +1282,12 @@ private extension ExtraStudyView {
                     Button(role: .destructive) {
                         viewModel.discardSession()
                     } label: {
-                        endSessionActionLabel("Discard Session")
+                        Label("Discard Session", systemImage: "trash")
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }
+                    .tint(.red)
                     Button(role: .cancel) {
                         viewModel.cancelEndSession()
                     } label: {

@@ -2509,7 +2509,7 @@ final class WaniKaniUITests: XCTestCase {
         confirmation.buttons["Keep and Exit"].tap()
         XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
         openExtraStudy()
-        let resume = app.buttons["extra-study-resume-saved-session"]
+        let resume = app.buttons["Resume Session"]
         XCTAssertTrue(resume.waitForExistence(timeout: 5))
         resume.tap()
         assertDraftPreserved()
