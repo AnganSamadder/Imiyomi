@@ -94,6 +94,7 @@ struct ExtraStudyView: View {
         AppScreen(
             title: "Extra Study",
             subtitle: "Optional practice that never changes your SRS",
+            protectsBottomSafeArea: true,
             scrollRequest: studyScrollRequest
         ) {
             if let issue = viewModel.sessionPersistenceIssue {
