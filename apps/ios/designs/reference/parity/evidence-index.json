@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "documentKind": "scoped-acceptance-evidence-index",
-  "reconciliationDate": "2026-09-14",
+  "reconciliationDate": "2026-09-15",
   "inventoryPath": "apps/ios/designs/reference/parity/inventory.json",
   "pathBase": "Repository root for all path fields. Packet IDs resolve through packets. Fragment identifiers resolve within the linked Markdown file.",
   "policy": "Links are supporting evidence, not replacement verdicts or blanket passes. Read each packet's source, date, fixture, sequence, outcome and remaining limits. Historical results stay in inventory.json; entries below do not mutate its subgates.",
@@ -47,7 +47,14 @@
       "path": "docs/acceptance/review-save-recovery-2026-09-14/README.md",
       "blob": "c20d2d755ff116910743029f547ff2c7e0cc804c",
       "productSources": ["9c3bf6b5bfdf8c7fceeeaf30c1d55de5dc7e97d5"],
-      "limits": "Manual first local-save failure, draft editing/restoration, Light/Dark/Accessibility Medium, mapped landscape scrolling, successful retry and explicit advancement only. Invalid selector capture01 is not acceptance; capture08 is obscured, capture09 proves action reachability only. No new automated test or spoken VoiceOver pass. History contrast/disclosure findings remain open."
+      "limits": "Manual first local-save failure, draft editing/restoration, Light/Dark/Accessibility Medium, mapped landscape scrolling, successful retry and explicit advancement only. Invalid selector capture01 is not acceptance; capture08 is obscured, capture09 proves action reachability only. No new automated test or spoken VoiceOver pass. History contrast/disclosure findings were open at this packet's checkpoint; see the later history repair packet."
+    },
+    {
+      "id": "review-history-2026-09-15",
+      "path": "docs/acceptance/review-history-2026-09-15/README.md",
+      "blob": "df3e2561c756011ad815cbf88db6c30020f75fc9",
+      "productSources": ["7aa3cefded8d1b714465701052ca7f9bc554ed1f"],
+      "limits": "Scoped pending/completed local-history readability, snapshot navigation and single disclosure. One focused UI test passes with selected audits; seventeen committed-app manual captures cover Light/Dark, Default/Accessibility Medium, both landscape directions and navigation. Baseline capture00 is a failure. Empty/cooldown contrast, grouped/type-colored history, hydrated completed details, multiple subject types and VoiceOver remain open."
     }
   ],
   "requirements": {
@@ -346,14 +353,20 @@
       "verdictEffect": "none",
       "observations": [{
         "packet": "review-save-recovery-2026-09-14",
-        "scope": "One successful attempt after retry, Last Answers opening and sheet dismissal. Capture11 finds faint pending-SRS text and duplicate chevrons. Subject-detail navigation and final visual acceptance remain open."
+        "scope": "One successful attempt after retry, Last Answers opening and sheet dismissal. Capture11 finds faint pending-SRS text and duplicate chevrons at this historical checkpoint."
+      }, {
+        "packet": "review-history-2026-09-15",
+        "scope": "Repairs blank completed history, informational text contrast and duplicate disclosure. Focused UI pass plus seventeen committed-app manual captures and final Helium guide comparison verify only the logged local-history and snapshot-navigation states. Grouped history/type coloring, hydrated completed details, multiple subject types and VoiceOver remain open."
       }]
     },
     "REVIEW-027": {
       "verdictEffect": "none",
       "observations": [{
         "packet": "review-save-recovery-2026-09-14",
-        "scope": "Recovery visual/focus checks and inspected Simulator assistive-control limitation only. Spoken VoiceOver unavailable on inspected runtime. History informational-text contrast remains an open finding; no accessibility verdict promotion."
+        "scope": "Recovery visual/focus checks and inspected Simulator assistive-control limitation only. Spoken VoiceOver unavailable on inspected runtime. History informational-text contrast was an open finding at this checkpoint."
+      }, {
+        "packet": "review-history-2026-09-15",
+        "scope": "Pending and completed enabled history rows pass selected unfiltered accessibility audits at Light/Default; manual Light/Dark/Accessibility Medium and rotation checks support readable wrapping and navigation. Empty/cooldown text audits, other Review screen families and spoken VoiceOver are not certified."
       }]
     },
     "REVIEW-039": {

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SessionHistoryPanel: View {
+    @Environment(\.colorScheme) private var colorScheme
     let records: [ReviewSessionViewModel.ReviewAttemptRecord]
     let cooldownRecords: [ReviewSessionViewModel.CooldownLastAnswer]
     @ObservedObject var reviewViewModel: ReviewSessionViewModel
@@ -12,7 +13,8 @@ struct SessionHistoryPanel: View {
                 if records.isEmpty, cooldownRecords.isEmpty {
                     Text("No attempts yet.")
                         .foregroundStyle(.secondary)
-                } else if presentationEffects.isAllowed, !records.isEmpty {
+                } else if !records.isEmpty,
+                          presentationEffects.isAllowed || reviewViewModel.state == .complete {
                     ForEach(records.reversed()) { record in
                         NavigationLink {
                             ScrollView {
@@ -33,24 +35,21 @@ struct SessionHistoryPanel: View {
                                         .font(.headline)
                                     Text("\(record.questionType.rawValue): \(record.userAnswer)")
                                         .font(.subheadline)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                                     if reviewViewModel.shouldDisplaySRSIndicator,
                                        let srsTransitionText = record.srsTransitionText {
                                         Text(srsTransitionText)
                                             .font(.caption.weight(.semibold))
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                                     } else if reviewViewModel.shouldDisplaySRSIndicator {
                                         Text("SRS updates after the full review is saved")
                                             .font(.caption)
-                                            .foregroundStyle(.tertiary)
+                                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                                     }
                                 }
                                 Spacer()
                                 Image(systemName: record.wasCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
                                     .foregroundStyle(record.wasCorrect ? WKColor.success : WKColor.error)
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.tertiary)
                             }
                         }
                         .buttonStyle(.plain)
