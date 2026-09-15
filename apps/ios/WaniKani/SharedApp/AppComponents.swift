@@ -20,7 +20,7 @@ struct AppScreen<Content: View>: View {
     let headerTint: Color?
     let headerTrailingText: String?
     let showsHeader: Bool
-    private let protectedScrollEdges: Edge.Set
+    private let protectsBottomSafeArea: Bool
     private let scrollTarget: Binding<String?>?
     private let scrollRequest: AppScreenScrollRequest?
     @ViewBuilder let content: () -> Content
@@ -32,7 +32,7 @@ struct AppScreen<Content: View>: View {
         headerTint: Color? = nil,
         headerTrailingText: String? = nil,
         showsHeader: Bool = true,
-        protectedScrollEdges: Edge.Set = .top,
+        protectsBottomSafeArea: Bool = false,
         scrollTarget: Binding<String?>? = nil,
         scrollRequest: AppScreenScrollRequest? = nil,
         @ViewBuilder content: @escaping () -> Content
@@ -42,7 +42,7 @@ struct AppScreen<Content: View>: View {
         self.headerTint = headerTint
         self.headerTrailingText = headerTrailingText
         self.showsHeader = showsHeader
-        self.protectedScrollEdges = protectedScrollEdges
+        self.protectsBottomSafeArea = protectsBottomSafeArea
         self.scrollTarget = scrollTarget
         self.scrollRequest = scrollRequest
         self.content = content
@@ -81,7 +81,7 @@ struct AppScreen<Content: View>: View {
                     proxy.scrollTo(request.target, anchor: .top)
                 }
             }
-            .appScrollEdgeProtection(for: protectedScrollEdges)
+            .appTopScrollEdgeProtection()
         }
         .background(AppTheme.screenBackground(for: colorScheme).ignoresSafeArea())
         .overlay {
@@ -90,6 +90,10 @@ struct AppScreen<Content: View>: View {
                     AppTheme.screenBackground(for: colorScheme)
                         .frame(height: geometry.safeAreaInsets.top)
                     Spacer(minLength: 0)
+                    if protectsBottomSafeArea {
+                        AppTheme.screenBackground(for: colorScheme)
+                            .frame(height: geometry.safeAreaInsets.bottom)
+                    }
                 }
                 .ignoresSafeArea()
             }
@@ -101,10 +105,10 @@ struct AppScreen<Content: View>: View {
 
 private extension View {
     @ViewBuilder
-    func appScrollEdgeProtection(for edges: Edge.Set) -> some View {
+    func appTopScrollEdgeProtection() -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            scrollEdgeEffectStyle(.hard, for: edges)
+            scrollEdgeEffectStyle(.hard, for: .top)
         } else {
             self
         }
