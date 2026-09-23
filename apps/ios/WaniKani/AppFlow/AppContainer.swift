@@ -2522,11 +2522,37 @@ struct UITestDashboardAppContainer:
                 fixtureDefaults.set(true, forKey: seededKey)
             }
         }
-        return UserDefaultsExtraStudySessionStore(
+        let store = UserDefaultsExtraStudySessionStore(
             defaults: fixtureDefaults,
             key: key,
             script: scenario == .writeFailsOnce ? .writeFailsOnce : nil
         )
+        if scenario == .legacyUnresolved {
+            let seededKey = "\(key).fixtureLegacySeeded"
+            if !fixtureDefaults.bool(forKey: seededKey) {
+                if store.loadSessionState() == .empty {
+                    let snapshot = ExtraStudySessionSnapshot(
+                        phase: .active,
+                        modeRawValue: ExtraStudyMode.recentMistakes.rawValue,
+                        queueSubjectIDs: [217],
+                        currentIndex: 0,
+                        questionType: .meaning,
+                        feedback: .none,
+                        userAnswer: "legacy draft",
+                        completedQuestionCount: 0,
+                        completedSubjectCount: 0
+                    )
+                    precondition(
+                        store.saveSessionState(snapshot) == .saved,
+                        "Unable to seed the isolated legacy Extra Study fixture."
+                    )
+                }
+                // Also consume the selector when existing data prevented seeding.
+                // Later explicit discard must not recreate an older session.
+                fixtureDefaults.set(true, forKey: seededKey)
+            }
+        }
+        return store
     }
 
     @MainActor
@@ -3442,11 +3468,13 @@ struct FixtureExtraStudyReadFailureScript {
 enum UITestExtraStudySessionPersistenceScenario: Equatable, Sendable {
     case writeFailsOnce
     case corrupted
+    case legacyUnresolved
 
     static func resolve(arguments: [String]) -> Self? {
         let mappings: [(String, Self)] = [
             ("-FixtureExtraStudySessionWriteFailsOnce", .writeFailsOnce),
-            ("-FixtureExtraStudySessionCorrupt", .corrupted)
+            ("-FixtureExtraStudySessionCorrupt", .corrupted),
+            ("-FixtureExtraStudySessionLegacyUnresolved", .legacyUnresolved)
         ]
         let matches = mappings.compactMap { arguments.contains($0.0) ? $0.1 : nil }
         precondition(
