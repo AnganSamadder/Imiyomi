@@ -1752,6 +1752,8 @@ struct RootFactoryScenarioIsolationTests {
 
         try await Task.sleep(for: .milliseconds(1_100))
         #expect(sut.canRetryLoad == true)
+        #expect(sut.loadStatusMessage.contains("You can retry now."))
+        #expect(sut.loadStatusMessage.contains("in 1 seconds") == false)
         await sut.retryLoad()
 
         #expect(sut.state == .loaded)
