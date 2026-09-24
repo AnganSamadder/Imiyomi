@@ -148,6 +148,13 @@
       "blob": "0441002cfcbe6890432ad297527f1e6bd7c4e33a",
       "productSources": ["1374ad18dc3623baa38535d9d51eba19ab186e1b", "2374da153b44ffcb0579ccc17f2a0ca766251c0b"],
       "limits": "Scoped protected legacy fixture and recovery confirmation repair. Five baseline and five committed-app manual captures distinguish the larger-text landscape failure from the repaired sheet. Retry, explicit Cancel, swipe dismissal, retained relaunch, confirmed Discard and no reseed are exercised. Four factory executions, strict root admission and the strengthened UI journey pass; prior failures remain recorded. Spoken VoiceOver, final runtime semantic reading, numerical contrast, exact live recovery and whole-item gates remain unverified."
+    },
+    {
+      "id": "extra-study-corrupt-recovery-2026-09-24",
+      "path": "docs/acceptance/extra-study-corrupt-recovery-2026-09-24/README.md",
+      "blob": "0567dfcc128bb8d5f2483c8ddbf362d589378e17",
+      "productSources": ["394511ced972bb6dada3152b6454893f6317a520"],
+      "limits": "Unreadable local session confirmation only. Eight manual captures preserve the clipped baseline and final Dark/Accessibility Medium portrait/landscape, Dark/Default, Light/Default, blocked modes and reset/no-reseed relaunch. Explicit Cancel and swipe dismissal retain recovery. One focused UI test passes after an expected red and a retained zero-test configuration attempt. Exact official corruption UI, spoken VoiceOver, runtime semantic reading, numerical contrast and broader gates remain unverified."
     }
   ],
   "requirements": {
@@ -305,6 +312,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-corrupt-recovery-2026-09-24",
+          "scope": "Unreadable-session confirmation Cancel, gesture dismissal, disabled-mode tap, cancellation relaunch, explicit reset and no-reseed relaunch only. Sampled appearance/text/orientation checks do not establish full navigation or accessibility parity."
+        },
+        {
           "packet": "extra-study-protected-legacy-2026-09-23",
           "scope": "Protected legacy Retry, explicit Cancel, swipe dismissal, process restoration and confirmed Discard/mode return without reseeding. Light/Default, Dark/Default and Dark/Accessibility Medium with representative landscape only; no full navigation or accessibility acceptance."
         },
@@ -366,6 +377,15 @@
         {
           "packet": "extra-study-input-2026-09-14",
           "scope": "Only the input transition, focus/appearance/rotation/restoration, local completion and mode-return substates assigned to this ID in the manual table, plus the packet's existing focused journey. One-item fixture does not establish randomized ordering or full feature acceptance."
+        }
+      ]
+    },
+    "EXTRA-014": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-study-corrupt-recovery-2026-09-24",
+          "scope": "Corrupted local session recovery and readable confirmation only. Final fixture manual interactions and one focused UI pass cover cancellation, blocked modes and confirmed reset without reseeding. Exact official transient, other offline/error states, spoken VoiceOver and full requirement remain unverified."
         }
       ]
     },
