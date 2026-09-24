@@ -227,22 +227,8 @@ struct ExtraStudyView: View {
         .sheet(isPresented: endSessionConfirmationBinding) {
             endSessionConfirmationSheet
         }
-        .confirmationDialog(
-            "Discard saved Extra Study session?",
-            isPresented: protectedLegacyDiscardConfirmationBinding,
-            titleVisibility: .visible
-        ) {
-            Button("Discard Saved Session", role: .destructive) {
-                viewModel.discardProtectedLegacySession()
-            }
-            Button("Cancel", role: .cancel) {
-                viewModel.cancelDiscardProtectedLegacySession()
-            }
-        } message: {
-            Text(
-                "This older session cannot be reconstructed yet. Discarding it permanently "
-                    + "removes its saved queue and answer progress."
-            )
+        .sheet(isPresented: protectedLegacyDiscardConfirmationBinding) {
+            protectedLegacyDiscardConfirmationSheet
         }
         .confirmationDialog(
             "Reset unreadable Extra Study data?",
@@ -1264,6 +1250,45 @@ private extension String {
 }
 
 private extension ExtraStudyView {
+    var protectedLegacyDiscardConfirmationSheet: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text("Discard saved Extra Study session?")
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Text(
+                    "This older session cannot be reconstructed yet. Discarding it permanently "
+                        + "removes its saved queue and answer progress."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 12) {
+                    Button(role: .destructive) {
+                        viewModel.discardProtectedLegacySession()
+                    } label: {
+                        Label("Discard Saved Session", systemImage: "trash")
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .tint(.red)
+                    Button(role: .cancel) {
+                        viewModel.cancelDiscardProtectedLegacySession()
+                    } label: {
+                        endSessionActionLabel("Cancel")
+                    }
+                }
+                .buttonStyle(.bordered)
+            }
+            .padding(24)
+            .padding(.top, 12)
+        }
+        .foregroundStyle(Color.primary)
+        .background(AppTheme.screenBackground(for: colorScheme))
+        .accessibilityIdentifier("extra-study-legacy-discard-confirmation")
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
     var endSessionConfirmationSheet: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {

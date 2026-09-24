@@ -159,6 +159,127 @@ struct RootFactoryScenarioIsolationTests {
         }
     }
 
+    @Test("Protected legacy fixture survives Cancel and does not reseed after explicit discard")
+    func extraStudyLegacyFixturePreservesDecisionsAcrossRootReconstruction() async throws {
+        let runID = "extra-legacy-decisions-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let arguments = ["-FixtureExtraStudySessionLegacyUnresolved"]
+        let first = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let store = first.makeFixtureExtraStudySessionStore()
+        let original = try #require(store.loadSession())
+        #expect(original.queueSubjects == nil)
+        let model = first.makeExtraStudyViewModel()
+        await model.load(now: UITestDashboardFixture.now)
+        #expect(model.hasProtectedLegacySession)
+        #expect(model.hasResumableSession == false)
+        model.requestDiscardProtectedLegacySession()
+        model.cancelDiscardProtectedLegacySession()
+        model.discardProtectedLegacySession()
+        #expect(store.loadSession() == original, "Cancel must revoke permission to discard.")
+
+        let second = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let restored = second.makeExtraStudyViewModel()
+        await restored.load(now: UITestDashboardFixture.now)
+        #expect(restored.hasProtectedLegacySession)
+        #expect(second.makeFixtureExtraStudySessionStore().loadSession() == original)
+        restored.requestDiscardProtectedLegacySession()
+        restored.discardProtectedLegacySession()
+        #expect(restored.hasProtectedLegacySession == false)
+        #expect(store.loadSession() == nil)
+
+        let third = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let afterDiscard = third.makeExtraStudyViewModel()
+        await afterDiscard.load(now: UITestDashboardFixture.now)
+        #expect(afterDiscard.hasProtectedLegacySession == false)
+        #expect(third.makeFixtureExtraStudySessionStore().loadSession() == nil)
+        #expect(afterDiscard.canStart(mode: .recentMistakes))
+        for container in [first, second, third] {
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
+    @Test("Legacy fixture selector preserves an existing current session")
+    func extraStudyLegacyFixtureNeverOverwritesExistingSession() async throws {
+        let runID = "extra-legacy-preserve-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let first = makeFixtureContainer(runID: runID)
+        let model = first.makeExtraStudyViewModel()
+        await model.load(now: UITestDashboardFixture.now)
+        model.start(mode: .recentMistakes)
+        model.userAnswer = "existing draft"
+        let original = try #require(first.makeFixtureExtraStudySessionStore().loadSession())
+        #expect(original.queueSubjects != nil)
+
+        let second = makeFixtureContainer(
+            runID: runID,
+            extraArguments: ["-FixtureExtraStudySessionLegacyUnresolved"]
+        )
+        #expect(second.makeFixtureExtraStudySessionStore().loadSession() == original)
+        let restored = second.makeExtraStudyViewModel()
+        await restored.load(now: UITestDashboardFixture.now)
+        #expect(restored.userAnswer == "existing draft")
+        #expect(restored.hasProtectedLegacySession == false)
+        restored.resumeSession()
+        restored.requestEndSession()
+        restored.discardSession()
+        #expect(second.makeFixtureExtraStudySessionStore().loadSessionState() == .empty)
+        let third = makeFixtureContainer(
+            runID: runID,
+            extraArguments: ["-FixtureExtraStudySessionLegacyUnresolved"]
+        )
+        #expect(third.makeFixtureExtraStudySessionStore().loadSessionState() == .empty)
+        #expect(first.isolation.snapshot().externalRequests.isEmpty)
+        #expect(second.isolation.snapshot().externalRequests.isEmpty)
+        #expect(third.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Legacy fixture selector preserves pending writes and corruption evidence", arguments: [
+        "-FixtureExtraStudySessionWriteFailsOnce", "-FixtureExtraStudySessionCorrupt"
+    ])
+    func extraStudyLegacyFixturePreservesRecoveryState(selector: String) throws {
+        let runID = "extra-legacy-recovery-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let first = makeFixtureContainer(runID: runID, extraArguments: [selector])
+        let store = first.makeFixtureExtraStudySessionStore()
+        let defaults = try #require(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
+        let quarantineKey = UserDefaultsExtraStudySessionStore.quarantineKey(
+            for: AppContainer.fixtureExtraStudySessionKey
+        )
+        if selector == "-FixtureExtraStudySessionWriteFailsOnce" {
+            let pending = ExtraStudySessionSnapshot(
+                phase: .active,
+                modeRawValue: ExtraStudyMode.recentMistakes.rawValue,
+                queueSubjectIDs: [301],
+                currentIndex: 0,
+                questionType: .meaning,
+                feedback: .none,
+                userAnswer: "pending draft",
+                completedQuestionCount: 0,
+                completedSubjectCount: 0
+            )
+            try #require(store.saveSessionState(pending) == .failed)
+            try #require(store.loadSessionState() == .writeFailed(pending))
+        } else {
+            try #require(store.loadSessionState() == .corrupt)
+            try #require(defaults.data(forKey: quarantineKey) != nil)
+        }
+        let original = store.loadSessionState()
+        let quarantine = defaults.data(forKey: quarantineKey)
+        let arguments = ["-FixtureExtraStudySessionLegacyUnresolved"]
+        let second = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        let preservedStore = second.makeFixtureExtraStudySessionStore()
+        #expect(preservedStore.loadSessionState() == original)
+        #expect(defaults.data(forKey: quarantineKey) == quarantine)
+
+        // Explicit local recovery must not activate a seed that was skipped earlier.
+        preservedStore.resetQuarantinedSession()
+        let third = makeFixtureContainer(runID: runID, extraArguments: arguments)
+        #expect(third.makeFixtureExtraStudySessionStore().loadSessionState() == .empty)
+        for container in [first, second, third] {
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
     @Test("Fixture root composition fails before publishing missing audio assets")
     func fixtureRootCompositionRejectsAudioAssetFailure() throws {
         #expect(throws: FixtureSilentAudioAssetError.writeFailed) {
@@ -900,6 +1021,7 @@ struct RootFactoryScenarioIsolationTests {
             "-FixtureExtraStudyReadOfflineOnce",
             "-FixtureExtraStudyReadServerErrorOnce",
             "-FixtureExtraStudySessionCorrupt",
+            "-FixtureExtraStudySessionLegacyUnresolved",
             "-FixtureExtraStudySessionWriteFailsOnce",
             "-FixtureFirstLaunchOnboarding",
             "-FixtureLessonCompletionResponseLostAcceptedOnce",
