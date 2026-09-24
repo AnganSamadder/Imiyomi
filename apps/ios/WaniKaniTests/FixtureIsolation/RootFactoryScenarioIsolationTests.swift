@@ -421,6 +421,49 @@ struct RootFactoryScenarioIsolationTests {
     }
     #endif
 
+    @Test("Active account Today and Reviews share due identities and accepted progress")
+    func activeAccountDashboardAndReviewsShareDueAssignments() async throws {
+        let runID = "parallel-account-coherence-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .activeMidLevel),
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                preconditionFailure("Account coherence must use only fixture dependencies.")
+            }
+        )
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        let dashboard = container.makeDashboardViewModel()
+        let repository = container.makeFixtureReviewSessionRepository()
+        await dashboard.load()
+        try #require(dashboard.state == .loaded)
+        let queue = try await repository.startReviewSession()
+        let due = container.dashboardAssignments.filter {
+            !$0.hidden && $0.availableAt.map { $0 <= container.clock.date } == true
+        }
+        #expect(
+            queue.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == due.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        #expect(dashboard.forecast?.availableReviewsCount == queue.count)
+
+        let first = try #require(queue.first)
+        _ = try await repository.submitReview(
+            assignmentId: first.id,
+            incorrectMeaningAnswers: 0,
+            incorrectReadingAnswers: 0
+        )
+        await dashboard.refresh()
+        let remaining = try await repository.startReviewSession()
+        #expect(
+            remaining.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == queue.filter { $0.id != first.id }
+                    .sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        #expect(dashboard.forecast?.availableReviewsCount == remaining.count)
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+    }
+
     @Test(
         "Every root fixture scenario resolves only hermetic feature dependencies",
         arguments: FixtureAccountScenario.allCases
