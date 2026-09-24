@@ -162,6 +162,13 @@
       "blob": "12e8d16f0077accdfd8f0fa1afbbd69c0e448fb2",
       "productSources": ["746ecb84c0d71d533332de3176e4626d3ae94972"],
       "limits": "Evidence-only interrupted Meaning draft, held loading, offline-once recovery and Retry. Six manual captures distinguish the later local Done submission from re-entered draft retention through Keep/Resume/relaunch. No new automated run. Keyboard/Done semantics, obscured tabs, VoiceOver, exact official transient and broader error/appearance gates remain open."
+    },
+    {
+      "id": "extra-study-meaning-dismissal-2026-09-24",
+      "path": "docs/acceptance/extra-study-meaning-dismissal-2026-09-24/README.md",
+      "blob": "afb3314f5e5534b48bd6cd3073f17ceb790cc561",
+      "productSources": ["e29b6ac9b40d7d3435de89aa803178615444317c"],
+      "limits": "Meaning accessory Done now dismisses without grading. Eight manual captures cover sampled Light/Default and Dark/Accessibility Medium dismissal, restored draft, explicit Submit and neighboring Reading/direct Return. Focused regression passes after expected red. Blue software-key semantics, floating/lower-control overlap, exact official accessory match, VoiceOver and broader gates remain unverified."
     }
   ],
   "requirements": {
@@ -272,6 +279,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-meaning-dismissal-2026-09-24",
+          "scope": "Meaning accessory dismissal preserves the draft and zero progress, including visible software-keyboard checks in Light/Default and Dark/Accessibility Medium. Explicit Submit and direct Return grade separately. No blue software-key, full keyboard-layout or accessibility acceptance."
+        },
+        {
           "packet": "extra-study-tab-contrast-2026-09-15",
           "scope": "Manual Dark/Accessibility Medium cover failure and correction after save Retry, End Session dismissal and Meaning focus. Final software-keyboard visibility check passed; no full Meaning or accessibility acceptance."
         },
@@ -288,6 +299,10 @@
     "EXTRA-008": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-meaning-dismissal-2026-09-24",
+          "scope": "Dark/Accessibility Medium Reading kana remains ungraded after floating accessory Done, then direct Return grades Correct. Focused test protects dismissal and Return. No Reading software-keyboard dismissal, complete answer-rule or accessibility acceptance."
+        },
         {
           "packet": "extra-study-tab-contrast-2026-09-15",
           "scope": "Manual corrected Reading chart/keyboard, Dark larger-text landscape, Light Default relaunch/Home and Dark Default grading. One targeted UI pass follows retained wrong-target failure. No exact live chart, full hardware-keyboard or VoiceOver acceptance."
@@ -318,6 +333,10 @@
     "EXTRA-011": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-meaning-dismissal-2026-09-24",
+          "scope": "Accessory dismissal and same-namespace relaunch preserve the Meaning draft; explicit submissions remain separate. Sampled manual focus transitions and a focused regression only, not full navigation, keyboard or accessibility parity."
+        },
         {
           "packet": "extra-study-offline-restoration-2026-09-24",
           "scope": "Interrupted draft restoration during held loading/offline and recovery through Retry; later re-entered draft survives Keep/Resume/relaunch. Done grades locally and is not a dismissal pass. No full navigation, keyboard or accessibility acceptance."
