@@ -675,13 +675,8 @@ struct ExtraStudyView: View {
             targetScript: viewModel.readingInputScript,
             onSubmit: submitAnswer,
             onDismiss: {
-                if viewModel.readingInputScript == nil {
-                    // Meaning's existing Done action submits; Reading's dismisses.
-                    submitAnswer()
-                } else {
-                    cancelAnswerFocusRequest()
-                    isAnswerFocused = false
-                }
+                cancelAnswerFocusRequest()
+                isAnswerFocused = false
             }
         )
         .focused($isAnswerFocused)
