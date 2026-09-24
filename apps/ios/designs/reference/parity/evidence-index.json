@@ -141,6 +141,13 @@
       "blob": "ad334f99787cdbcbf060c51d8de92f4f3f654602",
       "productSources": ["72afe3061a64e19ae953d465205473b560efb10a"],
       "limits": "Evidence-only incorrect-feedback retention. Four manual captures cover Light/Default incorrect answer, Dark/Accessibility Medium relaunch, explicit Try Again reset and corrected local submission. Cancel/Keep/Resume preserve exact feedback; prior unchanged-product focused pass reused, not a new incorrect-branch automated result. VoiceOver, exact live transient, protected-legacy setup and broader gates remain open."
+    },
+    {
+      "id": "extra-study-protected-legacy-2026-09-23",
+      "path": "docs/acceptance/extra-study-protected-legacy-2026-09-23/README.md",
+      "blob": "0441002cfcbe6890432ad297527f1e6bd7c4e33a",
+      "productSources": ["1374ad18dc3623baa38535d9d51eba19ab186e1b", "2374da153b44ffcb0579ccc17f2a0ca766251c0b"],
+      "limits": "Scoped protected legacy fixture and recovery confirmation repair. Five baseline and five committed-app manual captures distinguish the larger-text landscape failure from the repaired sheet. Retry, explicit Cancel, swipe dismissal, retained relaunch, confirmed Discard and no reseed are exercised. Four factory executions, strict root admission and the strengthened UI journey pass; prior failures remain recorded. Spoken VoiceOver, final runtime semantic reading, numerical contrast, exact live recovery and whole-item gates remain unverified."
     }
   ],
   "requirements": {
@@ -298,6 +305,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-protected-legacy-2026-09-23",
+          "scope": "Protected legacy Retry, explicit Cancel, swipe dismissal, process restoration and confirmed Discard/mode return without reseeding. Light/Default, Dark/Default and Dark/Accessibility Medium with representative landscape only; no full navigation or accessibility acceptance."
+        },
+        {
           "packet": "extra-study-retained-decisions-2026-09-15",
           "scope": "Incorrect Meaning survives Cancel, Keep/Resume and same-namespace relaunch; explicit Try Again clears draft/feedback. Sampled Light/Default and Dark/Accessibility Medium only; no full navigation or keyboard acceptance."
         },
@@ -361,6 +372,10 @@
     "EXTRA-017": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-protected-legacy-2026-09-23",
+          "scope": "Typed empty-only legacy fixture preserves current/pending/corrupt sessions. Manual baseline clips the loss warning in larger-text landscape; final scrollable sheet is readable with explicit cancellation. Confirmed Discard remains cleared after relaunch. Exact website recovery dialog, spoken VoiceOver and broader recovery gates remain unverified."
+        },
         {
           "packet": "extra-study-retained-decisions-2026-09-15",
           "scope": "Manual retained incorrect-feedback branch and explicit retry on unchanged product. No implicit retry on Cancel/Keep/Resume/relaunch. Protected legacy, save errors, spoken accessibility and exact live confirmation remain incomplete."
