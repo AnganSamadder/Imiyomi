@@ -2455,6 +2455,67 @@ final class WaniKaniUITests: XCTestCase {
     }
 
     @MainActor
+    func test_extraStudyFixture_legacyRecovery_requiresExplicitDiscardAndNeverReseeds() throws {
+        let app = UITestApplicationFactory.make(initialSettings: true, appearance: .dark)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel",
+            "-FixtureExtraStudySessionLegacyUnresolved",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-legacy-ui-\(UUID().uuidString)"
+        defer { XCUIDevice.shared.orientation = .portrait }
+
+        func openExtraStudy() {
+            let link = app.buttons["settings-extra-study"]
+            XCTAssertTrue(link.waitForExistence(timeout: 5))
+            link.tap()
+        }
+        let protectedSession = app.staticTexts["An older Recent Mistakes session with 1 subject is still saved."]
+        let recentMistakes = app.buttons["extra-study-recentMistakes"]
+        let confirmation = app.scrollViews["extra-study-legacy-discard-confirmation"]
+        func requestDiscard() {
+            let button = app.buttons["Discard Saved Session"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+            XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        }
+
+        app.launch()
+        openExtraStudy()
+        XCTAssertTrue(protectedSession.waitForExistence(timeout: 5))
+        app.buttons["Try Loading Again"].tap()
+        XCTAssertTrue(protectedSession.waitForExistence(timeout: 5))
+        XCTAssertFalse(recentMistakes.exists)
+        requestDiscard()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let cancel = confirmation.buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5), "Recovery must expose an explicit non-destructive choice.")
+        cancel.tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(protectedSession.waitForExistence(timeout: 5))
+        XCTAssertFalse(recentMistakes.exists)
+
+        app.terminate()
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        openExtraStudy()
+        XCTAssertTrue(protectedSession.waitForExistence(timeout: 5))
+        requestDiscard()
+        confirmation.buttons["Discard Saved Session"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(recentMistakes.waitForExistence(timeout: 5))
+        XCTAssertFalse(protectedSession.exists)
+
+        app.terminate()
+        app.launch()
+        openExtraStudy()
+        XCTAssertTrue(recentMistakes.waitForExistence(timeout: 5))
+        XCTAssertFalse(protectedSession.exists)
+    }
+
+    @MainActor
     func test_extraStudyFixture_endConfirmation_preservesOrDiscardsOnlyOnChoice() throws {
         let app = UITestApplicationFactory.make(initialSettings: true)
         app.launchArguments += [
