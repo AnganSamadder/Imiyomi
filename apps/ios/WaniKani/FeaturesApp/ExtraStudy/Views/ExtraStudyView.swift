@@ -230,20 +230,8 @@ struct ExtraStudyView: View {
         .sheet(isPresented: protectedLegacyDiscardConfirmationBinding) {
             protectedLegacyDiscardConfirmationSheet
         }
-        .confirmationDialog(
-            "Reset unreadable Extra Study data?",
-            isPresented: $isCorruptSessionResetConfirmationPresented,
-            titleVisibility: .visible
-        ) {
-            Button("Reset Saved Session", role: .destructive) {
-                viewModel.resetCorruptSession()
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(
-                "This removes the quarantined local session evidence. It does not submit answers "
-                    + "or change WaniKani progress."
-            )
+        .sheet(isPresented: $isCorruptSessionResetConfirmationPresented) {
+            corruptSessionResetConfirmationSheet
         }
         .onDisappear {
             isRouteActive = false
@@ -1250,6 +1238,46 @@ private extension String {
 }
 
 private extension ExtraStudyView {
+    var corruptSessionResetConfirmationSheet: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text("Reset unreadable Extra Study data?")
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Text(
+                    "This removes the quarantined local session evidence. It does not submit answers "
+                        + "or change WaniKani progress."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 12) {
+                    Button(role: .destructive) {
+                        isCorruptSessionResetConfirmationPresented = false
+                        viewModel.resetCorruptSession()
+                    } label: {
+                        Label("Reset Saved Session", systemImage: "trash")
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .tint(.red)
+                    Button(role: .cancel) {
+                        isCorruptSessionResetConfirmationPresented = false
+                    } label: {
+                        endSessionActionLabel("Cancel")
+                    }
+                }
+                .buttonStyle(.bordered)
+            }
+            .padding(24)
+            .padding(.top, 12)
+        }
+        .foregroundStyle(Color.primary)
+        .background(AppTheme.screenBackground(for: colorScheme))
+        .accessibilityIdentifier("extra-study-corruption-reset-confirmation")
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
     var protectedLegacyDiscardConfirmationSheet: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {

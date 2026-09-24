@@ -2455,6 +2455,63 @@ final class WaniKaniUITests: XCTestCase {
     }
 
     @MainActor
+    func test_extraStudyFixture_corruptRecovery_requiresExplicitResetAndNeverReseeds() throws {
+        let app = UITestApplicationFactory.make(initialSettings: true, appearance: .dark)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel",
+            "-FixtureExtraStudySessionCorrupt",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-corrupt-ui-\(UUID().uuidString)"
+        defer { XCUIDevice.shared.orientation = .portrait }
+
+        func openExtraStudy() {
+            let link = app.buttons["settings-extra-study"]
+            XCTAssertTrue(link.waitForExistence(timeout: 5))
+            link.tap()
+        }
+        let recovery = app.buttons["extra-study-session-corruption-reset"]
+        let recentMistakes = app.buttons["extra-study-recentMistakes"]
+        let confirmation = app.scrollViews["extra-study-corruption-reset-confirmation"]
+
+        app.launch()
+        openExtraStudy()
+        XCTAssertTrue(recovery.waitForExistence(timeout: 5))
+        XCTAssertFalse(recentMistakes.isEnabled)
+        recovery.tap()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5),
+                      "Recovery must expose an explicit non-destructive choice.")
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(recovery.exists)
+        XCTAssertFalse(recentMistakes.isEnabled)
+
+        app.terminate()
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        openExtraStudy()
+        XCTAssertTrue(recovery.waitForExistence(timeout: 5))
+        XCTAssertFalse(recentMistakes.isEnabled)
+        recovery.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Reset Saved Session"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(recovery.exists)
+        XCTAssertTrue(recentMistakes.isEnabled)
+
+        app.terminate()
+        app.launch()
+        openExtraStudy()
+        XCTAssertTrue(recentMistakes.waitForExistence(timeout: 5))
+        XCTAssertTrue(recentMistakes.isEnabled)
+        XCTAssertFalse(recovery.exists)
+    }
+
+    @MainActor
     func test_extraStudyFixture_legacyRecovery_requiresExplicitDiscardAndNeverReseeds() throws {
         let app = UITestApplicationFactory.make(initialSettings: true, appearance: .dark)
         app.launchArguments += [
