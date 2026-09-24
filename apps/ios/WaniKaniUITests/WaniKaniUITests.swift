@@ -2455,6 +2455,63 @@ final class WaniKaniUITests: XCTestCase {
     }
 
     @MainActor
+    func test_extraStudyFixture_keyboardAccessoryDismissal_neverGradesDrafts() throws {
+        let app = UITestApplicationFactory.make(initialSettings: true)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-dismiss-ui-\(UUID().uuidString)"
+        let answer = app.textFields["extra-study-answer"]
+        let primaryAction = app.buttons["extra-study-primary-action"]
+        let dismissKeyboard = app.buttons["reading-keyboard-dismiss"]
+
+        func openExtraStudy() {
+            let link = app.buttons["settings-extra-study"]
+            XCTAssertTrue(link.waitForExistence(timeout: 5))
+            link.tap()
+        }
+        func dismissWithoutGrading(draft: String, progress: String) {
+            XCTAssertTrue(dismissKeyboard.waitForExistence(timeout: 5))
+            dismissKeyboard.tap()
+            XCTAssertFalse(app.staticTexts["extra-study-correct"].exists,
+                           "The keyboard accessory must dismiss, not grade the draft.")
+            XCTAssertFalse(app.staticTexts["extra-study-incorrect"].exists)
+            XCTAssertTrue(dismissKeyboard.waitForNonExistence(timeout: 5))
+            XCTAssertEqual(answer.value as? String, draft)
+            XCTAssertEqual(app.staticTexts["extra-study-question-progress"].label, progress)
+        }
+
+        app.launch()
+        openExtraStudy()
+        app.buttons["extra-study-recentMistakes"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        answer.tap()
+        app.typeText("Room")
+        dismissWithoutGrading(draft: "Room", progress: "Questions: 0 of 2 complete")
+
+        app.terminate()
+        app.launch()
+        openExtraStudy()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertEqual(answer.value as? String, "Room")
+        answer.tap()
+        dismissWithoutGrading(draft: "Room", progress: "Questions: 0 of 2 complete")
+        primaryAction.tap()
+        XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
+        primaryAction.tap()
+        XCTAssertEqual(app.staticTexts["extra-study-question"].label, "Reading")
+        answer.tap()
+        app.typeText("heya")
+        dismissWithoutGrading(draft: "へや", progress: "Questions: 1 of 2 complete")
+        answer.tap()
+        app.typeText("\n")
+        XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["extra-study-question-progress"].label, "Questions: 2 of 2 complete")
+    }
+
+    @MainActor
     func test_extraStudyFixture_corruptRecovery_requiresExplicitResetAndNeverReseeds() throws {
         let app = UITestApplicationFactory.make(initialSettings: true, appearance: .dark)
         app.launchArguments += [
