@@ -155,6 +155,13 @@
       "blob": "0567dfcc128bb8d5f2483c8ddbf362d589378e17",
       "productSources": ["394511ced972bb6dada3152b6454893f6317a520"],
       "limits": "Unreadable local session confirmation only. Eight manual captures preserve the clipped baseline and final Dark/Accessibility Medium portrait/landscape, Dark/Default, Light/Default, blocked modes and reset/no-reseed relaunch. Explicit Cancel and swipe dismissal retain recovery. One focused UI test passes after an expected red and a retained zero-test configuration attempt. Exact official corruption UI, spoken VoiceOver, runtime semantic reading, numerical contrast and broader gates remain unverified."
+    },
+    {
+      "id": "extra-study-offline-restoration-2026-09-24",
+      "path": "docs/acceptance/extra-study-offline-restoration-2026-09-24/README.md",
+      "blob": "12e8d16f0077accdfd8f0fa1afbbd69c0e448fb2",
+      "productSources": ["746ecb84c0d71d533332de3176e4626d3ae94972"],
+      "limits": "Evidence-only interrupted Meaning draft, held loading, offline-once recovery and Retry. Six manual captures distinguish the later local Done submission from re-entered draft retention through Keep/Resume/relaunch. No new automated run. Keyboard/Done semantics, obscured tabs, VoiceOver, exact official transient and broader error/appearance gates remain open."
     }
   ],
   "requirements": {
@@ -312,6 +319,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-offline-restoration-2026-09-24",
+          "scope": "Interrupted draft restoration during held loading/offline and recovery through Retry; later re-entered draft survives Keep/Resume/relaunch. Done grades locally and is not a dismissal pass. No full navigation, keyboard or accessibility acceptance."
+        },
+        {
           "packet": "extra-study-corrupt-recovery-2026-09-24",
           "scope": "Unreadable-session confirmation Cancel, gesture dismissal, disabled-mode tap, cancellation relaunch, explicit reset and no-reseed relaunch only. Sampled appearance/text/orientation checks do not establish full navigation or accessibility parity."
         },
@@ -383,6 +394,10 @@
     "EXTRA-014": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-offline-restoration-2026-09-24",
+          "scope": "Dark/Accessibility Medium interrupted-session loading, offline warning and Retry with retained draft/progress only. Light/Default setup and fault-free restoration are separate. Other errors, exact official transient, VoiceOver and full requirement remain unverified."
+        },
         {
           "packet": "extra-study-corrupt-recovery-2026-09-24",
           "scope": "Corrupted local session recovery and readable confirmation only. Final fixture manual interactions and one focused UI pass cover cancellation, blocked modes and confirmed reset without reseeding. Exact official transient, other offline/error states, spoken VoiceOver and full requirement remain unverified."
