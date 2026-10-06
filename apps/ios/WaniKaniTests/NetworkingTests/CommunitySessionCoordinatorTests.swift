@@ -145,6 +145,76 @@ struct CommunitySessionCoordinatorTests {
         #expect(await coordinator.state == .signedOut)
     }
 
+    @Test(.timeLimit(.minutes(1)), arguments: [true, false])
+    func signOutDrainsHeldVerificationBeforeReturning(restoring: Bool) async throws {
+        let store = CommunityFixtureAuthSessionRecorder(token: restoring ? "synthetic-credential" : nil)
+        let verifier = HeldSessionVerifier()
+        let revoker = SessionRevoker()
+        let coordinator = CommunitySessionCoordinator(store: store, verifier: verifier, revoker: revoker)
+        if !restoring { _ = try await begin(coordinator) }
+        let work = Task {
+            if restoring { await coordinator.restore() }
+            else { await coordinator.completeAuthorization(callbackURL: responseURL()) }
+        }
+        await verifier.waitUntilEntered()
+        let completion = SignOutCompletionSignal()
+        let signOut = Task {
+            let result = await coordinator.signOutOnDevice()
+            await completion.markReturned()
+            return result
+        }
+        // Stop on an erroneous early return too, so the regression reports the
+        // bad outcome instead of leaving the held verifier suspended forever.
+        while await coordinator.state == .verifying {
+            if await completion.returned { break }
+            await Task.yield()
+        }
+        #expect(await coordinator.state == .clearing)
+        #expect(await completion.returned == false)
+        await verifier.release()
+        await work.value
+        #expect(await signOut.value == .signedOut)
+        #expect(await coordinator.state == .signedOut)
+        #expect(await store.recordedOperations() == [.load, .delete])
+        #expect(try await store.currentAuthToken() == nil)
+        #expect(await revoker.calls == 0)
+        await coordinator.completeAuthorization(callbackURL: responseURL())
+        #expect(await coordinator.state == .signedOut)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func signOutDrainsHeldSaveAndClearsOnceWithoutReactivation() async throws {
+        let store = HeldSessionSaveStore()
+        let revoker = SessionRevoker()
+        let coordinator = CommunitySessionCoordinator(store: store, verifier: SessionVerifier(), revoker: revoker)
+        _ = try await begin(coordinator)
+        let work = Task { await coordinator.completeAuthorization(callbackURL: responseURL()) }
+        await store.waitUntilSaveEntered()
+        let completion = SignOutCompletionSignal()
+        let signOut = Task {
+            let result = await coordinator.signOutOnDevice()
+            await completion.markReturned()
+            return result
+        }
+        while await coordinator.state == .saving {
+            if await completion.returned { break }
+            await Task.yield()
+        }
+        #expect(await coordinator.state == .clearing)
+        #expect(await completion.returned == false)
+        #expect(await store.deleteCount == 0)
+        await store.releaseSave()
+        await work.value
+        #expect(await signOut.value == .signedOut)
+        #expect(await coordinator.state == .signedOut)
+        #expect(await store.deleteCount == 1)
+        #expect(await store.currentAuthToken() == nil)
+        #expect(await revoker.calls == 0)
+        await coordinator.completeAuthorization(callbackURL: responseURL())
+        #expect(await coordinator.state == .signedOut)
+        #expect(await store.deleteCount == 1)
+    }
+
     private func makeCoordinator(store: CommunityFixtureAuthSessionRecorder, verifier: SessionVerifier) -> CommunitySessionCoordinator {
         CommunitySessionCoordinator(store: store, verifier: verifier, revoker: SessionRevoker())
     }
@@ -213,5 +283,50 @@ private actor HeldSessionVerifier: CommunitySessionVerification {
     func release() {
         releaseWaiter?.resume()
         releaseWaiter = nil
+    }
+}
+
+private actor SignOutCompletionSignal {
+    private(set) var returned = false
+    func markReturned() { returned = true }
+}
+
+private actor HeldSessionSaveStore: CommunityAuthSessionStore {
+    private var token: String?
+    private var saveEntered = false
+    private var entryWaiter: CheckedContinuation<Void, Never>?
+    private var saveWaiter: CheckedContinuation<Void, Never>?
+    private(set) var deleteCount = 0
+
+    func currentAuthToken() async -> String? { token }
+
+    func saveAuthToken(_ token: String) async -> CommunityAuthSessionPersistenceOutcome {
+        saveEntered = true
+        entryWaiter?.resume()
+        entryWaiter = nil
+        await withCheckedContinuation { saveWaiter = $0 }
+        self.token = token
+        return .saved
+    }
+
+    func deleteAuthToken() async -> CommunityAuthSessionPersistenceOutcome {
+        deleteCount += 1
+        token = nil
+        return .deleted
+    }
+
+    func clearAccountData() async -> CommunityAuthSessionPersistenceOutcome {
+        token = nil
+        return .accountCleared
+    }
+
+    func waitUntilSaveEntered() async {
+        if saveEntered { return }
+        await withCheckedContinuation { entryWaiter = $0 }
+    }
+
+    func releaseSave() {
+        saveWaiter?.resume()
+        saveWaiter = nil
     }
 }

@@ -57,6 +57,10 @@ public actor CommunitySessionCoordinator {
         case failed(CommunitySessionFailure)
     }
 
+    public enum SignOutOutcome: Equatable, Sendable {
+        case signedOut, cleanupFailed
+    }
+
     private struct Challenge: Sendable {
         let callbackURL: URL
         let nonce: String
@@ -76,6 +80,10 @@ public actor CommunitySessionCoordinator {
     private var challenge: Challenge?
     private var busy = false
     private var cancelled = false
+    private var signOutInProgress = false
+    private var operationDrainWaiter: CheckedContinuation<Void, Never>?
+    private var signOutWaiters: [CheckedContinuation<SignOutOutcome, Never>] = []
+    private var clearCompletedDuringDrain: SignOutOutcome?
     // A failed cleanup or uncertain server revocation cannot be bypassed by
     // restoring the same still-present credential. Explicit local clear recovers.
     private var requiresClear = false
@@ -100,7 +108,7 @@ public actor CommunitySessionCoordinator {
         nonce: String,
         decryptor: any CommunityAuthorizationPayloadDecrypting
     ) throws -> URL {
-        guard !busy, challenge == nil, !requiresClear,
+        guard !busy, !signOutInProgress, challenge == nil, !requiresClear,
               state == .signedOut || state == .revoked else { throw CommunitySessionFailure.busy }
         guard let callback = URLComponents(url: callbackURL, resolvingAgainstBaseURL: false),
               callback.scheme != nil, callback.host != nil,
@@ -132,17 +140,17 @@ public actor CommunitySessionCoordinator {
     /// Consumes a callback once, verifies its server authority, then persists.
     /// A callback from a cancelled attempt cannot establish a new session.
     public func completeAuthorization(callbackURL: URL) async {
-        guard !busy, let pending = challenge else { return }
+        guard !busy, !signOutInProgress, let pending = challenge else { return }
         challenge = nil
         busy = true
-        defer { busy = false }
+        defer { finishOperation() }
         state = .verifying
         do {
             let credential = try credential(from: callbackURL, challenge: pending)
             let verified: CommunityVerifiedSession
             do { verified = try await verifier.verify(credential: credential) }
             catch { throw CommunitySessionFailure.verificationFailed }
-            guard !cancelled, !Task.isCancelled else { state = .signedOut; return }
+            guard !cancelled, !Task.isCancelled else { state = cancelledState; return }
             guard verified.permitsNativeWrites else { throw CommunitySessionFailure.permissionDenied }
             state = .saving
             do { _ = try await store.saveAuthToken(credential) }
@@ -150,13 +158,17 @@ public actor CommunitySessionCoordinator {
                 requiresClear = true
                 throw CommunitySessionFailure.persistenceFailed
             }
-            if cancelled || Task.isCancelled {
+            if signOutInProgress {
+                state = .clearing
+            } else if cancelled || Task.isCancelled {
                 await clearAfterCancellation()
             } else {
                 state = .authorized(verified)
             }
         } catch {
-            if requiresClear {
+            if signOutInProgress {
+                state = .clearing
+            } else if requiresClear {
                 state = .failed(.persistenceFailed)
             } else {
                 state = cancelled ? .signedOut : .failed((error as? CommunitySessionFailure) ?? .invalidPayload)
@@ -168,6 +180,7 @@ public actor CommunitySessionCoordinator {
     /// removed before another operation can start; cancellation never revokes a
     /// live key or erases an unrelated previously stored credential.
     public func cancelAuthorization() {
+        guard !signOutInProgress else { return }
         if challenge != nil {
             challenge = nil
             state = .signedOut
@@ -179,16 +192,16 @@ public actor CommunitySessionCoordinator {
 
     /// A stored credential is not authority until the server verifies it again.
     public func restore() async {
-        guard !busy, challenge == nil, !requiresClear else { return }
+        guard !busy, !signOutInProgress, challenge == nil, !requiresClear else { return }
         busy = true
         cancelled = false
-        defer { busy = false }
+        defer { finishOperation() }
         state = .verifying
         do {
             let credential: String?
             do { credential = try await store.currentAuthToken() }
             catch { throw CommunitySessionFailure.persistenceFailed }
-            guard !cancelled, !Task.isCancelled else { state = .signedOut; return }
+            guard !cancelled, !Task.isCancelled else { state = cancelledState; return }
             guard let credential, !credential.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 state = .signedOut
                 return
@@ -196,65 +209,94 @@ public actor CommunitySessionCoordinator {
             let verified: CommunityVerifiedSession
             do { verified = try await verifier.verify(credential: credential) }
             catch { throw CommunitySessionFailure.verificationFailed }
-            guard !cancelled, !Task.isCancelled else { state = .signedOut; return }
+            guard !cancelled, !Task.isCancelled else { state = cancelledState; return }
             state = verified.permitsNativeWrites ? .authorized(verified) : .failed(.permissionDenied)
         } catch {
-            state = cancelled ? .signedOut : .failed((error as? CommunitySessionFailure) ?? .verificationFailed)
+            state = cancelled ? cancelledState : .failed((error as? CommunitySessionFailure) ?? .verificationFailed)
         }
     }
 
-    /// Local-only sign out; a failed removal keeps all action authority closed.
-    public func signOutOnDevice() async {
-        guard !busy else { return }
-        challenge = nil
-        busy = true
-        state = .clearing
-        defer { busy = false }
-        do {
-            _ = try await store.deleteAuthToken()
-            requiresClear = false
-            state = .signedOut
-        } catch {
-            requiresClear = true
-            state = .failed(.cleanupFailed)
+    /// Invalidates pending authority immediately, drains any in-flight work,
+    /// then clears locally. Concurrent callers join the same removal outcome.
+    /// Task cancellation does not abandon this security-sensitive cleanup.
+    @discardableResult
+    public func signOutOnDevice() async -> SignOutOutcome {
+        if signOutInProgress {
+            return await withCheckedContinuation { signOutWaiters.append($0) }
         }
+        signOutInProgress = true
+        cancelled = true
+        challenge = nil
+        state = .clearing
+        if busy {
+            await withCheckedContinuation { operationDrainWaiter = $0 }
+        }
+        busy = true
+        let outcome: SignOutOutcome
+        if let completed = clearCompletedDuringDrain {
+            outcome = completed
+        } else {
+            outcome = await removeLocalCredential()
+        }
+        clearCompletedDuringDrain = nil
+        state = outcome == .signedOut ? .signedOut : .failed(.cleanupFailed)
+        signOutInProgress = false
+        finishOperation()
+        let waiters = signOutWaiters
+        signOutWaiters.removeAll()
+        for waiter in waiters { waiter.resume(returning: outcome) }
+        return outcome
     }
 
     /// Call only after a separate explicit user confirmation. Failure does not
     /// claim server revocation and cannot automatically redispatch the mutation.
     public func revokeConfirmedSession() async {
-        guard !busy, challenge == nil, case .authorized = state else { return }
+        guard !busy, !signOutInProgress, challenge == nil, case .authorized = state else { return }
         busy = true
         state = .revoking
-        defer { busy = false }
+        defer { finishOperation() }
         do {
             guard let credential = try await store.currentAuthToken() else {
-                state = .signedOut
+                state = cancelledState
                 return
             }
+            guard !signOutInProgress else { state = .clearing; return }
             try await revoker.revoke(credential: credential)
         } catch {
             requiresClear = true
-            state = .failed(.revocationUnconfirmed)
+            state = signOutInProgress ? .clearing : .failed(.revocationUnconfirmed)
             return
         }
-        do {
-            _ = try await store.deleteAuthToken()
-            state = .revoked
-        } catch {
-            requiresClear = true
-            state = .failed(.cleanupFailed)
-        }
+        guard !signOutInProgress else { state = .clearing; return }
+        let outcome = await removeLocalCredential()
+        state = signOutInProgress ? .clearing : (outcome == .signedOut ? .revoked : .failed(.cleanupFailed))
     }
 
     private func clearAfterCancellation() async {
+        let outcome = await removeLocalCredential()
+        state = signOutInProgress ? .clearing : (outcome == .signedOut ? .signedOut : .failed(.cleanupFailed))
+    }
+
+    private var cancelledState: State { signOutInProgress ? .clearing : .signedOut }
+
+    private func finishOperation() {
+        busy = false
+        operationDrainWaiter?.resume()
+        operationDrainWaiter = nil
+    }
+
+    private func removeLocalCredential() async -> SignOutOutcome {
+        let outcome: SignOutOutcome
         do {
             _ = try await store.deleteAuthToken()
-            state = .signedOut
+            requiresClear = false
+            outcome = .signedOut
         } catch {
             requiresClear = true
-            state = .failed(.cleanupFailed)
+            outcome = .cleanupFailed
         }
+        if signOutInProgress { clearCompletedDuringDrain = outcome }
+        return outcome
     }
 
     private func credential(from url: URL, challenge: Challenge) throws -> String {

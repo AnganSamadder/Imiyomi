@@ -56,10 +56,12 @@ final class CommunityAuthorizationSessionViewModel: ObservableObject {
         state = await coordinator.state
     }
 
-    func signOutOnDevice() async {
+    @discardableResult
+    func signOutOnDevice() async -> CommunitySessionCoordinator.SignOutOutcome {
         state = .clearing
-        await coordinator.signOutOnDevice()
+        let outcome = await coordinator.signOutOnDevice()
         state = await coordinator.state
+        return outcome
     }
 
     /// UI must require a distinct explicit confirmation before calling this.
