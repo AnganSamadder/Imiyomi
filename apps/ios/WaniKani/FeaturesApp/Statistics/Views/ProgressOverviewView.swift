@@ -49,6 +49,7 @@ struct ProgressOverviewView: View {
     @State private var recoveryObservationID = UUID()
     @State private var isScreenVisible = false
     @State private var presentedItemList: ProgressItemListConfiguration?
+    @State private var presentedItemSpreadStage: ProgressItemSpreadStagePresentation?
     @State private var itemListPendingRemoval: ProgressItemListConfiguration?
     @State private var isShowingItemListRemoval = false
 
@@ -145,6 +146,7 @@ struct ProgressOverviewView: View {
             resetRecoveryViewport()
         }
         .onChange(of: presentedItemList?.id) { _, _ in resetRecoveryViewport() }
+        .onChange(of: presentedItemSpreadStage?.id) { _, _ in resetRecoveryViewport() }
         .onChange(of: isShowingItemListRemoval) { _, _ in resetRecoveryViewport() }
         .onChange(of: requestedDestination) { _, _ in
             focusRequestedDestinationIfReady()
@@ -200,6 +202,9 @@ struct ProgressOverviewView: View {
                 items: viewModel.items(for: itemList.category),
                 makeSubjectDetailViewModel: makeSubjectDetailViewModel
             )
+        }
+        .sheet(item: $presentedItemSpreadStage) { stage in
+            ProgressItemSpreadStageDetail(stage: stage)
         }
         .confirmationDialog(
             "Remove Item List?",
@@ -525,34 +530,86 @@ struct ProgressOverviewView: View {
                     }
                 }
             } else {
+                itemSpreadTypeLegend
                 let maximum = max(1, viewModel.itemSpreadGraphStages.map(\.counts.total).max() ?? 1)
                 ForEach(viewModel.itemSpreadGraphStages) { stage in
                     let count = stage.counts.total
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline) {
                             Text(stage.displayName)
-                            Spacer()
-                            Text("\(count)").monospacedDigit()
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 12)
+                            Text("\(count)").monospacedDigit().fixedSize()
                         }
-                        ProgressView(value: Double(count), total: Double(maximum))
-                            .tint(srsColor(stage.category))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(stage.displayName)
+                        .accessibilityValue(
+                            "\(count) total: \(stage.counts.radicals) radicals, "
+                                + "\(stage.counts.kanji) kanji, \(stage.counts.vocabulary) vocabulary"
+                        )
+
+                        itemSpreadStackedBar(stage.counts, maximum: maximum)
+
+                        Button {
+                            presentedItemSpreadStage = stage
+                        } label: {
+                            Label("Details", systemImage: "list.bullet")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Details for \(stage.displayName)")
+                        .accessibilityHint("Shows radical, kanji, vocabulary and total counts for this stage")
+                        .accessibilityIdentifier("progress-item-spread-stage-details-\(stage.id)")
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(stage.displayName)
-                    .accessibilityValue(
-                        "\(count) total: \(stage.counts.radicals) radicals, "
-                            + "\(stage.counts.kanji) kanji, "
-                            + "\(stage.counts.vocabulary) vocabulary"
-                    )
-                    .accessibilityHint(
-                        "Total across radicals, kanji, and vocabulary. Choose Table for type counts."
-                    )
                 }
                 Text("Like the website graph, Burned items are available in Table view but omitted here.")
                     .font(.caption)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
         }
+    }
+
+    private var itemSpreadTypeLegend: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                itemSpreadTypeLabel("Radicals", tint: WKColor.radical)
+                itemSpreadTypeLabel("Kanji", tint: WKColor.kanji)
+                itemSpreadTypeLabel("Vocabulary", tint: WKColor.vocabulary)
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 8) {
+                itemSpreadTypeLabel("Radicals", tint: WKColor.radical)
+                itemSpreadTypeLabel("Kanji", tint: WKColor.kanji)
+                itemSpreadTypeLabel("Vocabulary", tint: WKColor.vocabulary)
+            }
+        }
+        .font(.caption)
+    }
+
+    private func itemSpreadTypeLabel(_ title: LocalizedStringKey, tint: Color) -> some View {
+        Label {
+            Text(title).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "circle.fill").foregroundStyle(tint)
+        }
+    }
+
+    private func itemSpreadStackedBar(_ counts: ProgressTypeCounts, maximum: Int) -> some View {
+        GeometryReader { geometry in
+            HStack(spacing: 0) {
+                Rectangle().fill(WKColor.radical)
+                    .frame(width: geometry.size.width * CGFloat(counts.radicals) / CGFloat(maximum))
+                Rectangle().fill(WKColor.kanji)
+                    .frame(width: geometry.size.width * CGFloat(counts.kanji) / CGFloat(maximum))
+                Rectangle().fill(WKColor.vocabulary)
+                    .frame(width: geometry.size.width * CGFloat(counts.vocabulary) / CGFloat(maximum))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary)
+            .clipShape(.capsule)
+        }
+        .frame(height: 12)
+        .accessibilityHidden(true)
     }
 
     private func itemSpreadCompactTable(_ snapshot: ProgressSnapshot) -> some View {
@@ -579,14 +636,13 @@ struct ProgressOverviewView: View {
     private func itemSpreadTableRow(_ label: String, counts: ProgressTypeCounts) -> some View {
         GridRow {
             Text(label)
-            Text("\(counts.radicals)")
-            Text("\(counts.kanji)")
-            Text("\(counts.vocabulary)")
-            Text("\(counts.total)")
+                .accessibilityLabel("\(label): \(counts.radicals) radicals, \(counts.kanji) kanji, \(counts.vocabulary) vocabulary, \(counts.total) total")
+            Text("\(counts.radicals)").accessibilityHidden(true)
+            Text("\(counts.kanji)").accessibilityHidden(true)
+            Text("\(counts.vocabulary)").accessibilityHidden(true)
+            Text("\(counts.total)").accessibilityHidden(true)
         }
         .font(.subheadline.monospacedDigit())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label): \(counts.radicals) radicals, \(counts.kanji) kanji, \(counts.vocabulary) vocabulary, \(counts.total) total")
     }
 
     private func itemSpreadExpandedTable(_ snapshot: ProgressSnapshot) -> some View {
@@ -1541,16 +1597,6 @@ struct ProgressOverviewView: View {
         }
     }
 
-    private func srsColor(_ category: ProgressSRSCategory) -> Color {
-        switch category {
-        case .apprentice: WKColor.warning
-        case .guru: WKColor.kanji
-        case .master: WKColor.radical
-        case .enlightened: WKColor.vocabulary
-        case .burned: WKColor.success
-        }
-    }
-
     private func correctTint(_ percentage: Int?) -> Color {
         guard let percentage else { return .secondary }
         return (85...95).contains(percentage) ? WKColor.success : WKColor.warning
@@ -1736,6 +1782,85 @@ private struct ProgressItemListAllView: View {
     }
 }
 
+
+private struct ProgressItemSpreadStageDetail: View {
+    let stage: ProgressItemSpreadStagePresentation
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(stage.displayName)
+                        .font(.title2.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+
+                    AppCard {
+                        countRow("Radicals", count: stage.counts.radicals, tint: WKColor.radical)
+                        countRow("Kanji", count: stage.counts.kanji, tint: WKColor.kanji)
+                        countRow("Vocabulary", count: stage.counts.vocabulary, tint: WKColor.vocabulary)
+                        Divider()
+                        countRow("Total", count: stage.counts.total, tint: nil)
+                    }
+
+                    if stage.counts.total == 0 {
+                        Text("No items in this stage")
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(16)
+            }
+            .background(AppTheme.screenBackground(for: colorScheme))
+            .navigationTitle("Stage Details")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(colorScheme, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier("progress-item-spread-stage-done")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .accessibilityIdentifier("progress-item-spread-stage-detail-\(stage.id)")
+    }
+
+    private func countRow(_ title: LocalizedStringKey, count: Int, tint: Color?) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                typeLabel(title, tint: tint).fixedSize()
+                Spacer(minLength: 0)
+                Text("\(count)").monospacedDigit().fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                typeLabel(title, tint: tint)
+                Text("\(count)").monospacedDigit().fixedSize()
+            }
+        }
+        .font(.body)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func typeLabel(_ title: LocalizedStringKey, tint: Color?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if let tint {
+                Image(systemName: "circle.fill")
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
+            }
+            Text(title).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
 
 private struct ProgressEmptyStateCard: View {
     @Environment(\.colorScheme) private var colorScheme
