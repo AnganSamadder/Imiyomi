@@ -588,8 +588,8 @@ final class LessonSessionViewModel: ObservableObject {
         pronunciationSelectionSeed: Int? = nil,
         pronunciationAssetPolicy: LessonPronunciationAssetPolicy = .production,
         contentReplayRequest: LessonContentReplayRequest? = nil,
-        now: @escaping @Sendable () -> Date = { Date() },
-        studyNow: (@Sendable () -> Date)? = nil
+        studyNow: (@Sendable () -> Date)? = nil,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.repository = repository
         self.studyMaterialRepository = studyMaterialRepository
