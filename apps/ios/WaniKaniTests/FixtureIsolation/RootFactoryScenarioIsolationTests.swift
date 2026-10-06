@@ -1182,6 +1182,57 @@ struct RootFactoryScenarioIsolationTests {
         #expect(restored.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    @Test("Direct review acceptance initializes cache admission without confirming its result")
+    func firstDirectReviewSubmissionPreservesUnconfirmedReadableCache() async throws {
+        let runID = "parallel-workload-first-direct-review-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        var container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let repository = container.makeFixtureReviewSessionRepository()
+        // No Progress, Dashboard, catalog, or mutation-journal read precedes this POST.
+        let queue = try await repository.startReviewSession()
+        let assignment = try #require(queue.first)
+        let receipt = try await repository.submitReview(
+            assignmentId: assignment.id,
+            incorrectMeaningAnswers: 0,
+            incorrectReadingAnswers: 0,
+            createdAt: UITestDashboardFixture.now
+        )
+        #expect(receipt.data.assignmentID == assignment.id)
+        #expect(receipt.data.subjectID == assignment.subjectID)
+        #expect(container.isolation.snapshot().records.filter {
+            $0.kind == .reviewSubmission
+        }.map(\.result) == [.succeeded])
+
+        for reconstruction in 0...1 {
+            if reconstruction == 1 {
+                RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+                container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+            }
+            let progress = container.makeProgressOverviewViewModel()
+            await progress.load()
+            try #require(progress.state == .loaded)
+            let snapshot = try #require(progress.snapshot)
+            #expect(snapshot.assignments.first { $0.id == assignment.id }?.srsStage == 2)
+            #expect(snapshot.srsCategories[.apprentice]?.total == 240)
+            #expect(snapshot.periodSummaries[.allTime]?.completed == 32)
+            let catalog = container.makeSubjectCatalogViewModel()
+            await catalog.load(level: 1)
+            #expect(catalog.state == .loaded)
+            #expect(catalog.subjects.first { $0.id == assignment.subjectID }?.catalogState == .inReviews)
+            let today = container.makeDashboardViewModel()
+            await today.load()
+            #expect(today.state == .loaded)
+            #expect(today.forecast?.availableReviewsCount == 199)
+            let remaining = try await container.makeFixtureReviewSessionRepository()
+                .startReviewSession()
+            #expect(remaining.map(\.id) == queue.filter { $0.id != assignment.id }.map(\.id))
+            if reconstruction == 1 {
+                #expect(container.isolation.snapshot().records.filter { $0.kind == .reviewSubmission }.isEmpty)
+            }
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
     @Test("A preserved pre-publication account fails closed without rewriting its legacy receipts")
     func preservedWorkloadLegacyAcceptanceCannotInventConfirmedCache() async throws {
         let runID = "parallel-workload-legacy-confirmation-\(UUID().uuidString)"
