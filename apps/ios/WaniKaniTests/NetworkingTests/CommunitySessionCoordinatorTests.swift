@@ -215,6 +215,79 @@ struct CommunitySessionCoordinatorTests {
         #expect(await store.deleteCount == 1)
     }
 
+    @available(iOS 26.0, *)
+    @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+    func concurrentSignOutCallersShareOneDeleteOutcome(deleteFails: Bool) async {
+        let store = HeldSessionDeleteStore(token: "synthetic-credential", deleteFails: deleteFails)
+        let revoker = SessionRevoker()
+        let coordinator = CommunitySessionCoordinator(store: store, verifier: SessionVerifier(), revoker: revoker)
+        await coordinator.restore()
+        let first = await startSignOutImmediately(on: coordinator)
+        await store.waitUntilDeleteEntered()
+        let joined = await startSignOutImmediately(on: coordinator)
+        #expect(await coordinator.state == .clearing)
+        #expect(await store.deleteCount == 1)
+
+        await store.releaseDelete()
+        let expected: CommunitySessionCoordinator.SignOutOutcome = deleteFails ? .cleanupFailed : .signedOut
+        #expect(await first.value == expected)
+        #expect(await joined.value == expected)
+        #expect(await coordinator.state == (deleteFails ? .failed(.cleanupFailed) : .signedOut))
+        #expect(await store.deleteCount == 1)
+        #expect(await store.hasCredential == deleteFails)
+        #expect(await revoker.calls == 0)
+    }
+
+    @available(iOS 26.0, *)
+    @Test(.timeLimit(.minutes(1)), arguments: [false, true], [false, true])
+    func signOutReusesDeleteAlreadyStartedBySessionLifecycle(revoking: Bool, deleteFails: Bool) async throws {
+        let store = HeldSessionDeleteStore(
+            token: revoking ? "synthetic-credential" : nil,
+            deleteFails: deleteFails,
+            holdSave: !revoking
+        )
+        let revoker = SessionRevoker()
+        let coordinator = CommunitySessionCoordinator(store: store, verifier: SessionVerifier(), revoker: revoker)
+        let work: Task<Void, Never>
+        if revoking {
+            await coordinator.restore()
+            work = Task { await coordinator.revokeConfirmedSession() }
+        } else {
+            _ = try await begin(coordinator)
+            work = Task { await coordinator.completeAuthorization(callbackURL: responseURL()) }
+            await store.waitUntilSaveEntered()
+            await coordinator.cancelAuthorization()
+            await store.releaseSave()
+        }
+        await store.waitUntilDeleteEntered()
+        let signOut = await startSignOutImmediately(on: coordinator)
+        #expect(await coordinator.state == .clearing)
+        #expect(await store.deleteCount == 1)
+
+        await store.releaseDelete()
+        await work.value
+        #expect(await signOut.value == (deleteFails ? .cleanupFailed : .signedOut))
+        #expect(await coordinator.state == (deleteFails ? .failed(.cleanupFailed) : .signedOut))
+        #expect(await store.deleteCount == 1)
+        #expect(await store.hasCredential == deleteFails)
+        #expect(await revoker.calls == (revoking ? 1 : 0))
+        // A failed cleanup must not silently restore the retained credential.
+        await coordinator.restore()
+        #expect(await coordinator.state == (deleteFails ? .failed(.cleanupFailed) : .signedOut))
+    }
+
+    @available(iOS 26.0, *)
+    private func startSignOutImmediately(
+        on coordinator: isolated CommunitySessionCoordinator
+    ) -> Task<CommunitySessionCoordinator.SignOutOutcome, Never> {
+        // Inherit this actor's executor and run through the first suspension.
+        // The caller can release its held dependency knowing sign-out has
+        // entered the drain/join branch, without sleeps or private test hooks.
+        Task.immediate {
+            await coordinator.signOutOnDevice()
+        }
+    }
+
     private func makeCoordinator(store: CommunityFixtureAuthSessionRecorder, verifier: SessionVerifier) -> CommunitySessionCoordinator {
         CommunitySessionCoordinator(store: store, verifier: verifier, revoker: SessionRevoker())
     }
@@ -328,5 +401,76 @@ private actor HeldSessionSaveStore: CommunityAuthSessionStore {
     func releaseSave() {
         saveWaiter?.resume()
         saveWaiter = nil
+    }
+}
+
+private actor HeldSessionDeleteStore: CommunityAuthSessionStore {
+    private var token: String?
+    private let deleteFails: Bool
+    private let holdSave: Bool
+    private var saveEntered = false
+    private var deleteEntered = false
+    private var saveEntryWaiter: CheckedContinuation<Void, Never>?
+    private var deleteEntryWaiter: CheckedContinuation<Void, Never>?
+    private var saveWaiter: CheckedContinuation<Void, Never>?
+    private var deleteWaiter: CheckedContinuation<Void, Never>?
+    private(set) var deleteCount = 0
+    var hasCredential: Bool { token != nil }
+
+    init(token: String?, deleteFails: Bool, holdSave: Bool = false) {
+        self.token = token
+        self.deleteFails = deleteFails
+        self.holdSave = holdSave
+    }
+
+    func currentAuthToken() async -> String? { token }
+
+    func saveAuthToken(_ token: String) async -> CommunityAuthSessionPersistenceOutcome {
+        saveEntered = true
+        saveEntryWaiter?.resume()
+        saveEntryWaiter = nil
+        if holdSave { await withCheckedContinuation { saveWaiter = $0 } }
+        self.token = token
+        return .saved
+    }
+
+    func deleteAuthToken() async throws -> CommunityAuthSessionPersistenceOutcome {
+        deleteCount += 1
+        // Only hold the first delete so a duplicate dispatch produces a direct
+        // count failure instead of hanging the test on an unresumed continuation.
+        if deleteCount == 1 {
+            deleteEntered = true
+            deleteEntryWaiter?.resume()
+            deleteEntryWaiter = nil
+            await withCheckedContinuation { deleteWaiter = $0 }
+        }
+        if deleteFails { throw CommunityAuthSessionPersistenceError.deleteFailed }
+        token = nil
+        return .deleted
+    }
+
+    func clearAccountData() async -> CommunityAuthSessionPersistenceOutcome {
+        token = nil
+        return .accountCleared
+    }
+
+    func waitUntilSaveEntered() async {
+        if saveEntered { return }
+        await withCheckedContinuation { saveEntryWaiter = $0 }
+    }
+
+    func waitUntilDeleteEntered() async {
+        if deleteEntered { return }
+        await withCheckedContinuation { deleteEntryWaiter = $0 }
+    }
+
+    func releaseSave() {
+        saveWaiter?.resume()
+        saveWaiter = nil
+    }
+
+    func releaseDelete() {
+        deleteWaiter?.resume()
+        deleteWaiter = nil
     }
 }
