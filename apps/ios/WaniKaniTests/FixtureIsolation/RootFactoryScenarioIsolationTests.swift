@@ -1315,9 +1315,14 @@ struct RootFactoryScenarioIsolationTests {
         let subjectID = isLesson ? 8_000 : 1_000
         let assignmentID = isLesson ? 10_000 : 1_000
         let acceptedAt = UITestDashboardFixture.now
-        let expectedStartedAt = isLesson ? acceptedAt : try #require(
-            container.dashboardAssignments.first { $0.id == assignmentID }?.startedAt
-        )
+        let expectedStartedAt: Date
+        if isLesson {
+            expectedStartedAt = acceptedAt
+        } else {
+            expectedStartedAt = try #require(
+                container.dashboardAssignments.first { $0.id == assignmentID }?.startedAt
+            )
+        }
         if isLesson {
             try await container.makeFixtureLessonSessionRepository()
                 .completeLesson(assignmentID: assignmentID, startedAt: acceptedAt)
