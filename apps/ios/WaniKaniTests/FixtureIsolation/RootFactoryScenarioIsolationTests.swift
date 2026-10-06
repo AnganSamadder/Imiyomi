@@ -507,6 +507,112 @@ struct RootFactoryScenarioIsolationTests {
         #expect(relaunched.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    @Test("High workload uses 200 distinct due identities and shares accepted progress")
+    func highWorkloadDashboardAndReviewsShareDueAssignments() async throws {
+        let runID = "parallel-high-workload-coherence-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let repository = container.makeFixtureReviewSessionRepository()
+        let dashboard = container.makeDashboardViewModel()
+        await dashboard.load()
+        try #require(dashboard.state == .loaded)
+        let queue = try await repository.startReviewSession()
+        let due = container.dashboardAssignments.filter {
+            !$0.hidden && $0.availableAt.map { $0 <= container.clock.date } == true
+        }
+        #expect(queue.count == 200)
+        #expect(Set(queue.map(\.subjectID)).count == 200)
+        #expect(
+            queue.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == due.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        #expect(dashboard.forecast?.availableReviewsCount == queue.count)
+        let future = try #require(dashboard.forecast).hourlyReviews
+        #expect(future.map(\.incomingCount) == [40])
+        #expect(future.map(\.availableAt) == [container.clock.date.addingTimeInterval(3_600)])
+        let accepted = try #require(queue.last)
+        _ = try await repository.submitReview(
+            assignmentId: accepted.id,
+            incorrectMeaningAnswers: 0,
+            incorrectReadingAnswers: 0
+        )
+        await dashboard.refresh()
+        let remaining = try await repository.startReviewSession()
+        #expect(remaining.count == 199)
+        #expect(
+            remaining.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == due.filter { $0.id != accepted.id }
+                    .sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        #expect(dashboard.forecast?.availableReviewsCount == remaining.count)
+        #expect(dashboard.assignmentForecast?.availableNowCount == remaining.count)
+        #expect(dashboard.forecast?.hourlyReviews.map(\.availableAt) == future.map(\.availableAt))
+        #expect(dashboard.forecast?.hourlyReviews.map(\.incomingCount) == future.map(\.incomingCount))
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test(
+        "Read and submission failures preserve the same active account queue",
+        arguments: [FixtureAccountScenario.offline, .submissionFailsOnce]
+    )
+    func faultProfileDashboardAndReviewsShareDueAssignments(
+        scenario: FixtureAccountScenario
+    ) async throws {
+        let runID = "parallel-fault-coherence-\(scenario.rawValue)-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(scenario: scenario, runID: runID)
+        let repository = container.makeFixtureReviewSessionRepository()
+        let dashboard = container.makeDashboardViewModel()
+        await dashboard.load()
+        try #require(dashboard.state == .loaded)
+        if scenario == .offline {
+            await #expect(throws: NetworkError.noConnection) {
+                _ = try await repository.startReviewSession()
+            }
+            #expect(container.isolation.snapshot().records.isEmpty)
+        }
+        let queue = try await repository.startReviewSession()
+        let due = container.dashboardAssignments.filter {
+            !$0.hidden && $0.availableAt.map { $0 <= container.clock.date } == true
+        }
+        #expect(queue.count == 12)
+        #expect(
+            queue.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == due.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        #expect(dashboard.forecast?.availableReviewsCount == queue.count)
+        let accepted = try #require(queue.first)
+        if scenario == .submissionFailsOnce {
+            await #expect(throws: NetworkError.noConnection) {
+                _ = try await repository.submitReview(
+                    assignmentId: accepted.id,
+                    incorrectMeaningAnswers: 0,
+                    incorrectReadingAnswers: 0
+                )
+            }
+            let afterFailure = try await repository.startReviewSession()
+            #expect(afterFailure == queue)
+            let acceptedAfterFailure = await repository.acceptedReviewAssignmentIDs()
+            #expect(acceptedAfterFailure.isEmpty)
+        }
+        _ = try await repository.submitReview(
+            assignmentId: accepted.id,
+            incorrectMeaningAnswers: 0,
+            incorrectReadingAnswers: 0
+        )
+        await dashboard.refresh()
+        let remaining = try await repository.startReviewSession()
+        #expect(remaining.count == 11)
+        #expect(
+            remaining.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == due.filter { $0.id != accepted.id }
+                    .sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        #expect(dashboard.forecast?.availableReviewsCount == remaining.count)
+        #expect(dashboard.assignmentForecast?.availableNowCount == remaining.count)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     @Test("The priority-zero selector uses the same Guru stages in Today and Reviews")
     func activeAccountPriorityZeroSelectorKeepsReviewStagesCoherent() async throws {
         let runID = "parallel-account-priority-zero-\(UUID().uuidString)"
