@@ -4555,6 +4555,39 @@ private actor UITestSubjectBrowserRepository: SubjectCatalogRepositoryProtocol,
     }
 }
 
+private enum UITestInitialLessonStudyMaterials {
+    static func snapshot(subjectID: Int) -> StudyMaterialSnapshot? {
+        switch subjectID {
+        case 100:
+            StudyMaterialSnapshot(
+                subjectID: subjectID,
+                meaningNote: "Picture the ground beneath the line.",
+                readingNote: nil,
+                meaningSynonyms: ["Floor"],
+                updatedAt: UITestDashboardFixture.now
+            )
+        case 101:
+            StudyMaterialSnapshot(
+                subjectID: subjectID,
+                meaningNote: "Think of the school gate.",
+                readingNote: "Recall the school bell saying こう.",
+                meaningSynonyms: ["Academy"],
+                updatedAt: UITestDashboardFixture.now
+            )
+        case 102:
+            StudyMaterialSnapshot(
+                subjectID: subjectID,
+                meaningNote: "Connect the two school kanji.",
+                readingNote: "Listen for the small っ in がっこう.",
+                meaningSynonyms: ["Educational Institution"],
+                updatedAt: UITestDashboardFixture.now
+            )
+        default:
+            nil
+        }
+    }
+}
+
 actor UITestSubjectStudyMaterialRepository: StudyMaterialRepositoryProtocol {
     private let isolation: FixtureIsolationBoundary
     private let defaults: UserDefaults
@@ -4586,6 +4619,11 @@ actor UITestSubjectStudyMaterialRepository: StudyMaterialRepositoryProtocol {
             )
         }
         if let accepted { return accepted.snapshot }
+        // Both readers use the same initial lesson material, but an accepted
+        // empty edit above must never fall back to these defaults.
+        if let initial = UITestInitialLessonStudyMaterials.snapshot(subjectID: subjectID) {
+            return initial
+        }
         guard subjectID == 301 else { return nil }
         return StudyMaterialSnapshot(
             subjectID: subjectID,
@@ -7755,34 +7793,7 @@ private struct UITestLessonStudyMaterialRepository: StudyMaterialRepositoryProto
         if let accepted = try await acceptedMaterialRepository.acceptedResult(subjectID: subjectID) {
             return accepted.snapshot
         }
-        return switch subjectID {
-        case 100:
-            StudyMaterialSnapshot(
-                subjectID: subjectID,
-                meaningNote: "Picture the ground beneath the line.",
-                readingNote: nil,
-                meaningSynonyms: ["Floor"],
-                updatedAt: UITestDashboardFixture.now
-            )
-        case 101:
-            StudyMaterialSnapshot(
-                subjectID: subjectID,
-                meaningNote: "Think of the school gate.",
-                readingNote: "Recall the school bell saying こう.",
-                meaningSynonyms: ["Academy"],
-                updatedAt: UITestDashboardFixture.now
-            )
-        case 102:
-            StudyMaterialSnapshot(
-                subjectID: subjectID,
-                meaningNote: "Connect the two school kanji.",
-                readingNote: "Listen for the small っ in がっこう.",
-                meaningSynonyms: ["Educational Institution"],
-                updatedAt: UITestDashboardFixture.now
-            )
-        default:
-            nil
-        }
+        return UITestInitialLessonStudyMaterials.snapshot(subjectID: subjectID)
     }
 
     func upsertStudyMaterial(

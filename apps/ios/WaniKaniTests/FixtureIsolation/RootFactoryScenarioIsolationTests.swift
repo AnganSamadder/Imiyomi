@@ -2242,8 +2242,8 @@ struct RootFactoryScenarioIsolationTests {
         let firstRunID = "wave23-account-a-\(UUID().uuidString)"
         let secondRunID = "wave23-account-b-\(UUID().uuidString)"
         defer {
-            removeFixtureStores(runID: firstRunID)
-            removeFixtureStores(runID: secondRunID)
+            RootAppRuntime.disposeFixtureState(runID: firstRunID)
+            RootAppRuntime.disposeFixtureState(runID: secondRunID)
         }
 
         let first = makeFixtureContainer(runID: firstRunID)
@@ -2262,6 +2262,7 @@ struct RootFactoryScenarioIsolationTests {
         #expect(first.isolation.snapshot().externalRequests.isEmpty)
         #expect(second.isolation.snapshot().externalRequests.isEmpty)
 
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: firstRunID)
         let relaunchedFirst = makeFixtureContainer(runID: firstRunID)
         let relaunchedSettings = relaunchedFirst.makeSettingsHubViewModel()
         await relaunchedSettings.load()

@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/integration-runtime/.local/project-ops/ground-shared-seed-lifecycle-rerun-20261006.xcresult
+
+2026-10-06 16:33:23.678 xcodebuild[16918:718951] [MT] IDETestOperationsObserverDebug: 18.972 elapsed -- Testing started completed.
+2026-10-06 16:33:23.678 xcodebuild[16918:718951] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-06 16:33:23.678 xcodebuild[16918:718951] [MT] IDETestOperationsObserverDebug: 18.972 sec, +18.972 sec -- end
+Testing started
