@@ -96,3 +96,87 @@ Root must register the new
 integration target and selected strict-fixture scheme before scheduling it.
 No shared source or project changes accompany this contract. Tests, Xcode and
 manual UI work remain unexecuted by this worker.
+
+## Proposed returning-account seed and admission
+
+Source-only proposal, October 6, 2026, checked against canonical `b94a3eb4`.
+Contract `44eb2f06` remains unintegrated and unexecuted pending the QA lane.
+No implementation, additional tests or project changes accompany this proposal.
+
+Define ordinary `.emptyQueues` as a returning level-4 account with no currently
+available Lessons or Reviews at the admitted study time. Retain a populated
+catalog, SRS assignments, review history and scheduled future work. A concrete
+small seed can reuse the canonical active account's validated subject identities
+and 26 started assignments, preserving their stages and 32 identity-linked
+historical Reviews. Give the formerly due twelve assignments a declared future
+availability, for example study time plus two hours, and preserve the other
+fourteen assignments' existing future dates. These are synthetic seed dates,
+not a simulated submission or a claimed official scheduling rule.
+
+Do not carry the active account's three unlocked lesson assignments into this
+seed. Their subjects may remain in the catalog as explicitly locked, with no
+assignment. Normalize any other unassigned catalog examples to an explicit
+locked state too; old browser-only Burned/Review labels must not masquerade as
+account state. `SubjectCatalogState.init(assignment:)` at
+`Models/SubjectSnapshot.swift:10` maps any visible unstarted assignment to
+`.inLessons`, even without `unlockedAt`; `isAvailableForLesson` at line 219 also
+requires an unlock date. Thus a stage-zero placeholder with nil unlock date is
+not a sound way to represent locked content across these readers. Keep locked
+subjects unassigned for this bounded seed. Do not add future Lesson unlocks or
+invent completed Lessons merely to make the queue empty.
+
+Construct one validated `HermeticFixtureAccountProjection` before building the
+ordinary persona's readers. Derive Summary Review groups and `nextReviewsAt`
+from the same visible, started, non-Burned stage-1...8 assignments used by
+`AssignmentReviewForecast`, using their exact availability dates. Only dates
+at or before the fixed study time enter the current Review queue. Summary
+Lessons and the Lesson picker must both have no eligible assignment. Derive
+Progress, catalog/detail states, activity and freshness from the projection;
+remove the ordinary account's forced empty Progress result, not the diagnostic
+path. Read-only refresh must not append the legacy generated Review event.
+Admit the existing read-only Extra Study adapter with this same projection and
+study profile. Recent Lessons and recent mistakes can remain nonempty even
+when both current study queues are empty; Burned eligibility follows actual
+stage-nine assignments, not catalog examples. No count-only override is enough.
+
+The relevant current boundaries are `AppContainer.swift:1569` for Summary,
+`1600` for assignment reads, `3845,3972` for Progress's early empty return,
+`2577` for shared Extra Study, and `8037,8364` for selector/profile admission.
+The current Summary reader validates the projection but still uses separately
+seeded groups. Sharing a store alone therefore does not establish agreement.
+
+Admit only the ordinary `.emptyQueues` selector combination under the existing
+ordinary-selector guard. Leave explicit legacy scenarios, scripts, diagnostic
+flags and all other personas on their existing paths. Persist a distinct seed
+revision together with the profile's account kind, fixed study date, Gregorian
+UTC calendar and time zone. Use the existing fixture anchor at
+`AppContainer.swift:7956`, not wall time, including after reconstruction.
+Do not reuse the clock schema version as an implicit account-seed revision.
+
+Old namespaces must not silently acquire this new account meaning. The current
+store at `AppContainer.swift:5587` checks selected Lesson/Review keys and profile
+equality, but absence of its envelope does not prove a fresh namespace. Root
+should distinguish a genuinely fresh namespace before factories write metadata,
+admit the new revision there, and restore only a matching admitted revision.
+Leave older diagnostic namespaces on their preserved path; where old/new
+admission cannot be resolved safely, report a preserved-fixture blocker and
+require a new namespace without clearing or rewriting the old data. Do not
+import accepted-server ledgers as confirmed history. An intact embedded Extra
+Study practice cursor is compatible local practice, not corruption; preserving
+it must not replace its saved queue with new eligibility or mutate account data.
+
+At most three follow-up checks are warranted beyond the existing zero-due test:
+
+1. Through actual root readers, the declared future assignment identities/dates
+   produce matching Summary groups, next-review timing and five-day forecast;
+   Lesson availability stays zero while locked subjects remain locked.
+2. Progress, catalog/detail and Extra Study agree with the same nonempty returning
+   account's assignment stages/history and explicit level. Refresh/reconstruction
+   preserves history and full-sync freshness, without creating activity or account
+   mutations. Ordinary local reader metadata writes are outside that assertion.
+3. A matching admitted revision restores unchanged; a preserved old or mismatched
+   namespace cannot be silently reseeded. Diagnostic selectors retain their old
+   behavior, and protected practice/recovery data remains intact.
+
+These are acceptance proposals, not new tests or proof of parity. Root owns the
+seed, compatibility decision, reader changes and execution scheduling.
