@@ -2217,14 +2217,7 @@ struct UITestDashboardAppContainer:
                 studyCalendar: studyProfile?.calendar ?? .current
             ),
             lessonRepository: makeFixtureLessonSessionRepository(),
-            extraStudyRepository: UITestExtraStudyRepository(
-                subjects: browserSubjects,
-                scenario: fixtureScenario,
-                usesMultiSubjectQueues: fixtureArguments.contains("-FixtureExtraStudyMultiSubject"),
-                usesAnswerVariants: fixtureArguments.contains("-FixtureExtraStudyAnswerVariants"),
-                arguments: fixtureArguments,
-                readGate: extraStudyReadGate
-            ),
+            extraStudyRepository: makeFixtureExtraStudyRepository(),
             clock: clock,
             calendar: studyProfile?.calendar ?? .current,
             forecastConfigurationStore: UserDefaultsDashboardForecastConfigurationStore(
@@ -2569,14 +2562,7 @@ struct UITestDashboardAppContainer:
     func makeExtraStudyViewModel() -> ExtraStudyViewModel {
         let advancingClock = AdvancingFixtureClock(baseDate: clock.date)
         return ExtraStudyViewModel(
-            repository: UITestExtraStudyRepository(
-                subjects: browserSubjects,
-                scenario: fixtureScenario,
-                usesMultiSubjectQueues: fixtureArguments.contains("-FixtureExtraStudyMultiSubject"),
-                usesAnswerVariants: fixtureArguments.contains("-FixtureExtraStudyAnswerVariants"),
-                arguments: fixtureArguments,
-                readGate: extraStudyReadGate
-            ),
+            repository: makeFixtureExtraStudyRepository(),
             settingsRepository: UITestSettingsRepository(
                 now: clock.date,
                 defaults: fixtureDefaults,
@@ -2584,6 +2570,32 @@ struct UITestDashboardAppContainer:
             ),
             sessionStore: makeFixtureExtraStudySessionStore(),
             clock: { advancingClock.now }
+        )
+    }
+
+    @MainActor
+    private func makeFixtureExtraStudyRepository() -> UITestExtraStudyRepository {
+        let readAccount: (@Sendable (Date) async throws -> ExtraStudySnapshot)?
+        if let accountProjection, let studyProfile {
+            let studyDate = studyProfile.studyDate
+            readAccount = { callerNow in
+                HermeticExtraStudyEligibility.snapshot(
+                    account: try await accountProjection.snapshot(),
+                    studyDate: studyDate,
+                    callerNow: callerNow
+                )
+            }
+        } else {
+            readAccount = nil
+        }
+        return UITestExtraStudyRepository(
+            subjects: browserSubjects,
+            scenario: fixtureScenario,
+            usesMultiSubjectQueues: fixtureArguments.contains("-FixtureExtraStudyMultiSubject"),
+            usesAnswerVariants: fixtureArguments.contains("-FixtureExtraStudyAnswerVariants"),
+            arguments: fixtureArguments,
+            readGate: extraStudyReadGate,
+            readAccount: readAccount
         )
     }
 
@@ -3616,6 +3628,7 @@ private actor UITestExtraStudyRepository: ExtraStudyRepositoryProtocol {
     private var readFailureScript: FixtureExtraStudyReadFailureScript
     private let readGate: UITestFixtureLoadGate?
     private let recentMistakesFreshness: FixtureRecentMistakesFreshness
+    private let readAccount: (@Sendable (Date) async throws -> ExtraStudySnapshot)?
     private var successfulReadCount = 0
 
     init(
@@ -3624,13 +3637,15 @@ private actor UITestExtraStudyRepository: ExtraStudyRepositoryProtocol {
         usesMultiSubjectQueues: Bool,
         usesAnswerVariants: Bool,
         arguments: [String] = [],
-        readGate: UITestFixtureLoadGate? = nil
+        readGate: UITestFixtureLoadGate? = nil,
+        readAccount: (@Sendable (Date) async throws -> ExtraStudySnapshot)? = nil
     ) {
         self.subjects = subjects
         self.scenario = scenario
         self.usesMultiSubjectQueues = usesMultiSubjectQueues
         self.usesAnswerVariants = usesAnswerVariants
         self.readGate = readGate
+        self.readAccount = readAccount
         readFailureScript = FixtureExtraStudyReadFailureScript(arguments: arguments)
         recentMistakesFreshness = FixtureRecentMistakesFreshness.resolve(arguments: arguments)
     }
@@ -3639,6 +3654,9 @@ private actor UITestExtraStudyRepository: ExtraStudyRepositoryProtocol {
         try await readGate?.holdUntilReleased()
         if let failure = readFailureScript.nextFailure() {
             throw failure.error
+        }
+        if let readAccount {
+            return try await readAccount(now)
         }
         successfulReadCount += 1
         let projectedSubjects = usesAnswerVariants ? subjectsWithAnswerVariants() : subjects
