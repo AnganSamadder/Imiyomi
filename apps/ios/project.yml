@@ -108,6 +108,7 @@ targets:
       - WaniKaniTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift
       - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
       - WaniKaniTests/ViewModelTests/LessonStudyClockTests.swift
+      - WaniKaniTests/ViewModelTests/LessonMaterialRouteEntryTests.swift
       - WaniKaniTests/ViewModelTests/ProgressRouteEntryTests.swift
       - WaniKaniTests/Helpers/MockLessonSessionRepository.swift
       - WaniKaniTests/FixtureSupport/HermeticFixtureAccountScenarioSelectorTests.swift
@@ -206,6 +207,7 @@ schemes:
             - HermeticExtraStudyEligibilityTests
             - ReviewStudyClockBoundaryTests
             - LessonStudyClockTests
+            - LessonMaterialRouteEntryTests
             - ProgressRouteEntryTests
             - SubjectReadingPitchPresentationTests
             - CommunitySessionCoordinatorTests
