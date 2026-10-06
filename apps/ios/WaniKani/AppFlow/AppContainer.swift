@@ -1539,21 +1539,34 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
     let progress: DashboardProgressSnapshot
     let recoveryState: UITestDashboardRecoveryState?
     var lessonRepository: UITestLessonSessionRepository? = nil
+    var reviewRepository: UITestReviewSessionRepository? = nil
 
     func fetchDashboardSummary() async throws -> Summary {
         try await recoveryState?.beforeRequest()
-        guard let lessonRepository else { return summary }
-        let subjectIDs = await lessonRepository.availableLessonSubjectIDs()
+        var lessons = summary.data.lessons
+        if let lessonRepository {
+            let subjectIDs = await lessonRepository.availableLessonSubjectIDs()
+            lessons = subjectIDs.isEmpty ? [] : [LessonSummary(
+                availableAt: summary.dataUpdatedAt ?? .distantPast,
+                subjectIDs: subjectIDs
+            )]
+        }
+        let acceptedIDs = await reviewRepository?.acceptedReviewAssignmentIDs() ?? []
+        let acceptedSubjectIDs = Set(assignments.filter { acceptedIDs.contains($0.id) }
+            .map(\.subjectID))
+        let reviews = summary.data.reviews.compactMap { group -> ReviewSummary? in
+            let subjectIDs = group.subjectIDs.filter { !acceptedSubjectIDs.contains($0) }
+            return subjectIDs.isEmpty ? nil : ReviewSummary(
+                availableAt: group.availableAt, subjectIDs: subjectIDs
+            )
+        }
         return Summary(
             object: summary.object,
             url: summary.url,
             dataUpdatedAt: summary.dataUpdatedAt,
             data: SummaryData(
-                lessons: subjectIDs.isEmpty ? [] : [LessonSummary(
-                    availableAt: summary.dataUpdatedAt ?? .distantPast,
-                    subjectIDs: subjectIDs
-                )],
-                reviews: summary.data.reviews,
+                lessons: lessons,
+                reviews: reviews,
                 nextReviewsAt: summary.data.nextReviewsAt
             )
         )
@@ -1561,7 +1574,24 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
 
     func fetchDashboardAssignments() async throws -> [AssignmentSnapshot] {
         try await recoveryState?.beforeRequest()
-        return assignments
+        let acceptedIDs = await reviewRepository?.acceptedReviewAssignmentIDs() ?? []
+        // Retain the assignment/history identity while removing accepted work
+        // from current availability. Summary and Reviews use the same ledger.
+        return assignments.map { assignment in
+            guard acceptedIDs.contains(assignment.id) else { return assignment }
+            return AssignmentSnapshot(
+                id: assignment.id,
+                subjectID: assignment.subjectID,
+                subjectType: assignment.subjectType,
+                srsStage: assignment.srsStage,
+                availableAt: nil,
+                unlockedAt: assignment.unlockedAt,
+                startedAt: assignment.startedAt,
+                passedAt: assignment.passedAt,
+                burnedAt: assignment.burnedAt,
+                hidden: assignment.hidden
+            )
+        }
     }
 
     func fetchDashboardProgress(now _: Date) async throws -> DashboardProgressSnapshot {
@@ -2134,7 +2164,8 @@ struct UITestDashboardAppContainer:
                 assignments: dashboardAssignments,
                 progress: dashboardProgress,
                 recoveryState: dashboardRecoveryState,
-                lessonRepository: makeFixtureLessonSessionRepository()
+                lessonRepository: makeFixtureLessonSessionRepository(),
+                reviewRepository: makeFixtureReviewSessionRepository()
             ),
             lessonRepository: makeFixtureLessonSessionRepository(),
             extraStudyRepository: UITestExtraStudyRepository(
@@ -5177,9 +5208,17 @@ private struct UITestSubjectStatisticsRepository: SubjectStatisticsRepositoryPro
     }
 }
 
+struct UITestReviewEntry: Sendable {
+    let assignment: AssignmentSnapshot
+    let subject: SubjectSnapshot
+    var meaningSynonyms: [String] = []
+    var staleMeaningSynonyms: [String] = []
+}
+
 struct UITestReviewFixture: Sendable {
     let assignment: AssignmentSnapshot
     let subject: SubjectSnapshot
+    var entries: [UITestReviewEntry]? = nil
     var meaningSynonyms: [String] = []
     var staleMeaningSynonyms: [String] = []
     var studyMaterialSyncFailuresBeforeSuccess: Int = 0
@@ -5195,6 +5234,36 @@ struct UITestReviewFixture: Sendable {
     var returnsIncoherentAcceptedResult = false
     var terminateAfterAcceptedFinalization = false
     let startState = UITestReviewStartState()
+
+    var queueEntries: [UITestReviewEntry] {
+        if let entries { return entries }
+        return (0..<queueCount).map { offset in
+            UITestReviewEntry(
+                assignment: AssignmentSnapshot(
+                    id: assignment.id + offset,
+                    subjectID: assignment.subjectID,
+                    subjectType: assignment.subjectType,
+                    srsStage: assignment.srsStage,
+                    availableAt: assignment.availableAt,
+                    unlockedAt: assignment.unlockedAt,
+                    startedAt: assignment.startedAt,
+                    passedAt: assignment.passedAt,
+                    burnedAt: assignment.burnedAt,
+                    hidden: assignment.hidden
+                ),
+                subject: subject,
+                meaningSynonyms: meaningSynonyms,
+                staleMeaningSynonyms: staleMeaningSynonyms
+            )
+        }
+    }
+
+    // Missing identities in historical one-item probe rows are unambiguous.
+    // Never reinterpret them as the first entry of a multi-subject account.
+    var legacyIdentityEntry: UITestReviewEntry? {
+        guard entries == nil, queueCount == 1 else { return nil }
+        return queueEntries.first
+    }
 }
 
 enum UITestReviewReconciliationOutcome: Sendable {
@@ -5260,10 +5329,11 @@ private struct UITestPendingReviewState: Codable, Sendable {
     }
 
     func snapshot(fixture: UITestReviewFixture?) -> PendingReviewSnapshot? {
-        guard let assignmentID = assignmentID ?? fixture?.assignment.id,
-              let subjectID = subjectID ?? fixture?.subject.id,
-              let subjectType = subjectType ?? fixture?.assignment.subjectType.rawValue,
-              let hasReadings = hasReadings ?? fixture?.subject.hasReadings else {
+        let legacy = fixture?.legacyIdentityEntry
+        guard let assignmentID = assignmentID ?? legacy?.assignment.id,
+              let subjectID = subjectID ?? legacy?.subject.id,
+              let subjectType = subjectType ?? legacy?.assignment.subjectType.rawValue,
+              let hasReadings = hasReadings ?? legacy?.subject.hasReadings else {
             return nil
         }
         return PendingReviewSnapshot(
@@ -5280,7 +5350,7 @@ private struct UITestPendingReviewState: Codable, Sendable {
     }
 
     func resolvedAssignmentID(fixture: UITestReviewFixture?) -> Int? {
-        assignmentID ?? fixture?.assignment.id
+        assignmentID ?? fixture?.legacyIdentityEntry?.assignment.id
     }
 }
 
@@ -5587,21 +5657,8 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         }
         guard let fixture else { return [] }
         let submittedAssignmentIDs = fetchSubmittedAssignmentIDs()
-        return (0..<fixture.queueCount).map { offset in
-            let assignment = fixture.assignment
-            return AssignmentSnapshot(
-                id: assignment.id + offset,
-                subjectID: assignment.subjectID,
-                subjectType: assignment.subjectType,
-                srsStage: assignment.srsStage,
-                availableAt: assignment.availableAt,
-                unlockedAt: assignment.unlockedAt,
-                startedAt: assignment.startedAt,
-                passedAt: assignment.passedAt,
-                burnedAt: assignment.burnedAt,
-                hidden: assignment.hidden
-            )
-        }.filter { !submittedAssignmentIDs.contains($0.id) }
+        return fixture.queueEntries.map(\.assignment)
+            .filter { !submittedAssignmentIDs.contains($0.id) }
     }
 
     func submitReview(
@@ -5638,6 +5695,9 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         createdAt: Date?
     ) async throws -> Review {
         guard let fixture else { throw CancellationError() }
+        guard fixture.queueEntries.contains(where: { $0.assignment.id == assignmentId }) else {
+            throw FixtureMutationContractError.unsupportedAssignment(assignmentId)
+        }
         var payload = [
             "incorrectMeaningAnswers": String(incorrectMeaningAnswers),
             "incorrectReadingAnswers": String(incorrectReadingAnswers)
@@ -5672,7 +5732,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
                 payload: payload,
                 result: .deduplicated
             )
-            return reviewResponse(
+            return try reviewResponse(
                 fixture: fixture,
                 assignmentID: assignmentId,
                 incorrectMeaningAnswers: submission.incorrectMeaningAnswers,
@@ -5719,7 +5779,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
             payload: payload,
             result: .succeeded
         )
-        return reviewResponse(
+        return try reviewResponse(
             fixture: fixture,
             assignmentID: assignmentId,
             incorrectMeaningAnswers: incorrectMeaningAnswers,
@@ -5734,19 +5794,24 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         incorrectMeaningAnswers: Int,
         incorrectReadingAnswers: Int,
         createdAt: Date?
-    ) -> Review {
+    ) throws -> Review {
+        guard let entry = fixture.queueEntries.first(where: {
+            $0.assignment.id == assignmentID
+        }) else {
+            throw FixtureMutationContractError.unsupportedAssignment(assignmentID)
+        }
         return Review(
-            id: 501,
+            id: fixture.entries == nil ? 501 : 500 + assignmentID,
             object: "review",
             url: "",
             dataUpdatedAt: UITestDashboardFixture.now,
             data: ReviewData(
                 createdAt: createdAt ?? UITestDashboardFixture.now,
                 assignmentID: assignmentID,
-                subjectID: fixture.subject.id + (fixture.returnsIncoherentAcceptedResult ? 1 : 0),
+                subjectID: entry.subject.id + (fixture.returnsIncoherentAcceptedResult ? 1 : 0),
                 spacedRepetitionSystemID: 1,
-                startingSRSStage: 1,
-                endingSRSStage: 2,
+                startingSRSStage: entry.assignment.srsStage,
+                endingSRSStage: min(9, entry.assignment.srsStage + 1),
                 incorrectMeaningAnswers: incorrectMeaningAnswers,
                 incorrectReadingAnswers: incorrectReadingAnswers
             )
@@ -5781,6 +5846,10 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
             return []
         }
         return assignmentIDs
+    }
+
+    func acceptedReviewAssignmentIDs() -> Set<Int> {
+        fetchSubmittedAssignmentIDs()
     }
 
     private func fetchAcceptedSubmissions() -> [Int: UITestAcceptedReviewSubmission] {
@@ -6259,7 +6328,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
             for: durable.payload
         ), let fixture {
             let acceptedResult = ReviewMutationAcceptedResult(
-                review: reviewResponse(
+                review: try reviewResponse(
                     fixture: fixture,
                     assignmentID: durable.payload.assignmentID,
                     incorrectMeaningAnswers: durable.payload.incorrectMeaningAnswers,
@@ -6518,7 +6587,11 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
 
     private func loadPersistenceState() async throws -> UITestReviewPersistenceState {
         try await ensureReviewRecoverySeedInstalled()
-        return try persistenceStore.load()
+        let state = try persistenceStore.load()
+        guard state.pendingReviews.allSatisfy({ $0.snapshot(fixture: fixture) != nil }) else {
+            throw UITestReviewPersistenceStoreError.reviewRecoverySeedMismatch
+        }
+        return state
     }
 
     private func savePersistenceState(
@@ -6580,16 +6653,16 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     }
     func fetchStudyMaterial(subjectID: Int) async throws -> StudyMaterialSnapshot? {
         guard let fixture,
-              fixture.subject.id == subjectID,
-              !fixture.meaningSynonyms.isEmpty || !fixture.staleMeaningSynonyms.isEmpty else {
+              let entry = fixture.queueEntries.first(where: { $0.subject.id == subjectID }),
+              !entry.meaningSynonyms.isEmpty || !entry.staleMeaningSynonyms.isEmpty else {
             return nil
         }
         let meaningSynonyms: [String]
         if fixture.studyMaterialSyncFailuresBeforeSuccess > 0,
            !synchronizedStudyMaterialSubjectIDs().contains(subjectID) {
-            meaningSynonyms = fixture.staleMeaningSynonyms
+            meaningSynonyms = entry.staleMeaningSynonyms
         } else {
-            meaningSynonyms = fixture.meaningSynonyms
+            meaningSynonyms = entry.meaningSynonyms
         }
         return StudyMaterialSnapshot(
             subjectID: subjectID,
@@ -6601,8 +6674,8 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     }
 
     func fetchSubjectDetail(id: Int) async throws -> SubjectSnapshot? {
-        if fixture?.subject.id == id {
-            return fixture?.subject
+        if let subject = fixture?.queueEntries.first(where: { $0.subject.id == id })?.subject {
+            return subject
         }
         return try acceptedFinalizationRecoverySubjects()[id]
     }
@@ -6610,8 +6683,8 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     func fetchSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
         let requestedIDs = Set(ids)
         var subjectsByID = try acceptedFinalizationRecoverySubjects()
-        if let subject = fixture?.subject, requestedIDs.contains(subject.id) {
-            subjectsByID[subject.id] = subject
+        for entry in fixture?.queueEntries ?? [] where requestedIDs.contains(entry.subject.id) {
+            subjectsByID[entry.subject.id] = entry.subject
         }
         return subjectsByID.values
             .filter { requestedIDs.contains($0.id) }
@@ -6630,10 +6703,12 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
 
     func syncStudyMaterials(subjectIDs: [Int]?) async throws {
         guard let fixture,
-              fixture.studyMaterialSyncFailuresBeforeSuccess > 0,
-              subjectIDs?.contains(fixture.subject.id) ?? true else {
+              fixture.studyMaterialSyncFailuresBeforeSuccess > 0 else {
             return
         }
+        let requestedIDs = Set(subjectIDs ?? fixture.queueEntries.map { $0.subject.id })
+        let matchingIDs = Set(fixture.queueEntries.map { $0.subject.id }).intersection(requestedIDs)
+        guard !matchingIDs.isEmpty else { return }
 
         if let key = studyMaterialSyncFailureCountStorageKey {
             let failureCount = defaults.integer(forKey: key)
@@ -6645,7 +6720,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
 
         guard let key = synchronizedStudyMaterialSubjectIDsStorageKey else { return }
         var synchronizedSubjectIDs = synchronizedStudyMaterialSubjectIDs()
-        synchronizedSubjectIDs.insert(fixture.subject.id)
+        synchronizedSubjectIDs.formUnion(matchingIDs)
         defaults.set(Array(synchronizedSubjectIDs).sorted(), forKey: key)
     }
 
@@ -7707,6 +7782,23 @@ enum UITestDashboardFixture {
             )
         }
 
+        if scenario == .activeMidLevel, fixtureScenario == .activeMidLevel,
+           fixtureScriptSelection == nil,
+           !arguments.contains("-FixtureReviewSingleRadical") {
+            let entries = try activeAccountReviewEntries(
+                assignments: resolvedDashboardAssignments,
+                browserSubjects: resolvedBrowserSubjects
+            )
+            guard let first = entries.first else {
+                throw FixtureMutationContractError.corruptIdempotencyEnvelope
+            }
+            resolvedReviewFixture = UITestReviewFixture(
+                assignment: first.assignment,
+                subject: first.subject,
+                entries: entries
+            )
+        }
+
         if arguments.contains("-FixtureReviewReconciliationNotAccepted") {
             resolvedReviewFixture?.reconciliationOutcome = .notAccepted
         }
@@ -8630,6 +8722,52 @@ enum UITestDashboardFixture {
             return searchableSubjects
         }
         return searchableSubjects + highVolumeSearchSubjects()
+    }
+
+    private static func activeAccountReviewEntries(
+        assignments: [AssignmentSnapshot],
+        browserSubjects: [SubjectSnapshot]
+    ) throws -> [UITestReviewEntry] {
+        // Reuse distinct synthetic kanji content under the account's existing
+        // due identities. Relationships belong to the original browser catalog
+        // and are omitted rather than copied with dangling IDs.
+        let templateIDs = [302, 303, 313, 316, 317, 318, 319, 205, 206, 207, 215, 216]
+        let templates = Dictionary(
+            (browserSubjects + denseLessonRelatedSubjects()).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let due = assignments.filter {
+            !$0.hidden && $0.availableAt.map { $0 <= now } == true
+        }.sorted { $0.id < $1.id }
+        guard due.count == templateIDs.count else {
+            throw FixtureMutationContractError.corruptIdempotencyEnvelope
+        }
+        return try zip(due, templateIDs).map { assignment, templateID in
+            guard let template = templates[templateID], template.object == "kanji",
+                  !template.acceptedMeanings.isEmpty, !template.acceptedReadings.isEmpty,
+                  assignment.subjectType == .kanji else {
+                throw FixtureMutationContractError.unsupportedAssignment(assignment.id)
+            }
+            return UITestReviewEntry(
+                assignment: assignment,
+                subject: SubjectSnapshot(
+                    id: assignment.subjectID,
+                    object: template.object,
+                    characters: template.characters,
+                    slug: template.slug,
+                    level: template.level,
+                    documentURL: template.documentURL,
+                    meanings: template.meanings,
+                    readings: template.readings,
+                    meaningMnemonic: template.meaningMnemonic,
+                    meaningHint: template.meaningHint,
+                    readingMnemonic: template.readingMnemonic,
+                    readingHint: template.readingHint,
+                    auxiliaryMeanings: template.auxiliaryMeanings,
+                    catalogState: .inReviews
+                )
+            )
+        }
     }
 
     private static func officialAlternateReadingSubject() -> SubjectSnapshot {

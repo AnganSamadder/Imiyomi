@@ -446,6 +446,18 @@ struct RootFactoryScenarioIsolationTests {
                 == due.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
         )
         #expect(dashboard.forecast?.availableReviewsCount == queue.count)
+        let initialForecast = try #require(dashboard.forecast)
+        let initialAssignmentForecast = try #require(dashboard.assignmentForecast)
+        let forecastDays = initialAssignmentForecast.dailyReviews.map(\.day)
+        func assignmentHours() -> [DashboardForecastHour] {
+            forecastDays.flatMap { day in
+                dashboard.selectForecastDay(day)
+                return dashboard.selectedForecastDayDetail?.hours ?? []
+            }
+        }
+        let initialAssignmentHours = assignmentHours()
+        try #require(initialForecast.hourlyReviews.isEmpty == false)
+        try #require(initialAssignmentHours.isEmpty == false)
 
         let first = try #require(queue.first)
         _ = try await repository.submitReview(
@@ -461,7 +473,197 @@ struct RootFactoryScenarioIsolationTests {
                     .sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
         )
         #expect(dashboard.forecast?.availableReviewsCount == remaining.count)
+        let refreshedForecast = try #require(dashboard.forecast)
+        #expect(refreshedForecast.hourlyReviews.map(\.availableAt)
+            == initialForecast.hourlyReviews.map(\.availableAt))
+        #expect(refreshedForecast.hourlyReviews.map(\.incomingCount)
+            == initialForecast.hourlyReviews.map(\.incomingCount))
+        #expect(refreshedForecast.nextReviewsAt == initialForecast.nextReviewsAt)
+        let refreshedAssignmentForecast = try #require(dashboard.assignmentForecast)
+        #expect(refreshedAssignmentForecast.dailyReviews.map(\.day) == forecastDays)
+        #expect(refreshedAssignmentForecast.dailyReviews.map(\.incomingCount)
+            == initialAssignmentForecast.dailyReviews.map(\.incomingCount))
+        let refreshedAssignmentHours = assignmentHours()
+        #expect(refreshedAssignmentHours.map(\.availableAt)
+            == initialAssignmentHours.map(\.availableAt))
+        #expect(refreshedAssignmentHours.map(\.incomingCount)
+            == initialAssignmentHours.map(\.incomingCount))
         #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let relaunched = makeFixtureContainer(runID: runID)
+        let restoredQueue = try await relaunched.makeFixtureReviewSessionRepository()
+            .startReviewSession()
+        let restoredDashboard = relaunched.makeDashboardViewModel()
+        await restoredDashboard.load()
+        try #require(restoredDashboard.state == .loaded)
+        #expect(restoredQueue.count == 11)
+        #expect(
+            restoredQueue.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == due.filter { $0.id != first.id }
+                    .sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        #expect(restoredDashboard.forecast?.availableReviewsCount == restoredQueue.count)
+        #expect(relaunched.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("The priority-zero selector uses the same Guru stages in Today and Reviews")
+    func activeAccountPriorityZeroSelectorKeepsReviewStagesCoherent() async throws {
+        let runID = "parallel-account-priority-zero-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(
+            runID: runID,
+            extraArguments: ["-FixtureDashboardPriorityReviewsZero"]
+        )
+        let queue = try await container.makeFixtureReviewSessionRepository().startReviewSession()
+        let due = container.dashboardAssignments.filter {
+            !$0.hidden && $0.availableAt.map { $0 <= container.clock.date } == true
+        }
+        try #require(queue.count == 12)
+        #expect(queue.allSatisfy { $0.srsStage == 5 })
+        #expect(
+            queue.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID, $0.srsStage] }
+                == due.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID, $0.srsStage] }
+        )
+        let dashboard = container.makeDashboardViewModel()
+        await dashboard.load()
+        try #require(dashboard.state == .loaded)
+        #expect(dashboard.availablePriorityReviewsCount == 0)
+        #expect(dashboard.forecast?.availableReviewsCount == queue.count)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Identity-less legacy progress resolves only for an unambiguous single review")
+    func legacyPendingReviewRequiresUnambiguousFixtureIdentity() async throws {
+        let runID = "parallel-account-legacy-pending-\(UUID().uuidString)"
+        let probeRunID = "parallel-account-legacy-probe-\(UUID().uuidString)"
+        defer {
+            RootAppRuntime.disposeFixtureState(runID: runID)
+            RootAppRuntime.disposeFixtureState(runID: probeRunID)
+        }
+        // This is the historical ReviewSession.pending wire shape; optional
+        // identity fields were absent before queues contained several subjects.
+        let legacyData = try JSONSerialization.data(withJSONObject: [
+            "meaningCompleted": true,
+            "readingCompleted": false,
+            "incorrectMeaningAnswers": 1,
+            "incorrectReadingAnswers": 0,
+            "updatedAt": UITestDashboardFixture.now.timeIntervalSinceReferenceDate
+        ])
+        for namespace in [runID, probeRunID] {
+            let defaults = try #require(UserDefaults(
+                suiteName: "WaniKani.Fixtures.Account.\(namespace)"
+            ))
+            defaults.set(legacyData, forKey: "ReviewSession.pending")
+        }
+
+        let account = makeFixtureContainer(runID: runID)
+        do {
+            _ = try await account.makeFixtureReviewSessionRepository().fetchPendingReviews()
+            Issue.record("An identity-less legacy row must not attach to an arbitrary account review.")
+        } catch let error as LocalizedError {
+            #expect(error.errorDescription
+                == "The fixture Review recovery journal did not match its durable seed.")
+        } catch {
+            Issue.record("Expected the fixture recovery identity guard, received: \(error)")
+        }
+
+        let probe = makeFixtureContainer(
+            runID: probeRunID,
+            extraArguments: ["-FixtureReviewSingleRadical"]
+        )
+        let pending = try await probe.makeFixtureReviewSessionRepository().fetchPendingReviews()
+        try #require(pending.count == 1)
+        let restored = try #require(pending.first)
+        #expect(restored.assignmentID == 51)
+        #expect(restored.subjectID == 151)
+        #expect(restored.meaningCompleted)
+        #expect(restored.readingCompleted == false)
+        #expect(restored.incorrectMeaningAnswers == 1)
+        #expect(restored.updatedAt == UITestDashboardFixture.now)
+        #expect(account.isolation.snapshot().records.isEmpty)
+        #expect(probe.isolation.snapshot().records.isEmpty)
+        #expect(account.isolation.snapshot().externalRequests.isEmpty)
+        #expect(probe.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("A later active review resolves and submits its own subject identity")
+    func activeAccountLaterReviewPreservesSubjectIdentity() async throws {
+        let runID = "parallel-account-review-identity-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(runID: runID)
+        let repository = container.makeFixtureReviewSessionRepository()
+        let queue = try await repository.startReviewSession()
+        try #require(queue.count == 12)
+        let first = try #require(queue.first)
+        let later = try #require(queue.last)
+        try #require(later.subjectID != first.subjectID)
+
+        let subject = try #require(try await repository.fetchSubjectDetail(id: later.subjectID))
+        #expect(subject.id == later.subjectID)
+        #expect(subject.object == later.subjectType.rawValue)
+        let details = try await repository.fetchSubjectDetails(
+            ids: [later.subjectID, first.subjectID]
+        )
+        #expect(details.map(\.id).sorted() == [first.subjectID, later.subjectID].sorted())
+
+        let response = try await repository.submitReview(
+            assignmentId: later.id,
+            incorrectMeaningAnswers: 1,
+            incorrectReadingAnswers: 0
+        )
+        #expect(response.data.assignmentID == later.id)
+        #expect(response.data.subjectID == later.subjectID)
+        #expect(response.data.incorrectMeaningAnswers == 1)
+        #expect(response.data.incorrectReadingAnswers == 0)
+        let remaining = try await repository.startReviewSession()
+        #expect(
+            remaining.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == queue.filter { $0.id != later.id }
+                    .sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        let snapshot = container.isolation.snapshot()
+        #expect(snapshot.records.map(\.targetID) == [String(later.id)])
+        #expect(snapshot.externalRequests.isEmpty)
+    }
+
+    @Test("An unknown active review assignment cannot record or persist acceptance")
+    func activeAccountRejectsUnknownReviewAssignmentWithoutMutation() async throws {
+        let runID = "parallel-account-unknown-review-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(runID: runID)
+        let repository = container.makeFixtureReviewSessionRepository()
+        let queue = try await repository.startReviewSession()
+        let unknownID = try #require(queue.map(\.id).max()) + 1_000
+        let recordsBefore = container.isolation.snapshot().records
+
+        await #expect(throws: FixtureMutationContractError.unsupportedAssignment(unknownID)) {
+            _ = try await repository.submitReview(
+                assignmentId: unknownID,
+                incorrectMeaningAnswers: 0,
+                incorrectReadingAnswers: 0
+            )
+        }
+
+        #expect(container.isolation.snapshot().records == recordsBefore)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let relaunched = makeFixtureContainer(runID: runID)
+        let restoredRepository = relaunched.makeFixtureReviewSessionRepository()
+        let restoredQueue = try await restoredRepository.startReviewSession()
+        #expect(
+            restoredQueue.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == queue.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        await #expect(throws: FixtureMutationContractError.unsupportedAssignment(unknownID)) {
+            _ = try await restoredRepository.submitReview(
+                assignmentId: unknownID,
+                incorrectMeaningAnswers: 0,
+                incorrectReadingAnswers: 0
+            )
+        }
+        #expect(relaunched.isolation.snapshot().records.isEmpty)
+        #expect(relaunched.isolation.snapshot().externalRequests.isEmpty)
     }
 
     @Test(

@@ -1498,7 +1498,11 @@ final class AppContainerTests: XCTestCase {
         XCTAssertEqual(activeProgress.snapshot?.criticalItems.count, 0)
         let activeReviewQueue = try await active.makeFixtureReviewSessionRepository().startReviewSession()
         let activeLessonQueue = try await active.makeFixtureLessonSessionRepository().fetchLessonQueue()
-        XCTAssertEqual(activeReviewQueue.count, 1)
+        XCTAssertEqual(activeReviewQueue.count, 12)
+        XCTAssertEqual(
+            activeReviewQueue.map { [$0.id, $0.subjectID] }.sorted { $0[0] < $1[0] },
+            (10...21).map { [$0, $0] }
+        )
         XCTAssertEqual(activeLessonQueue.count, 3)
 
         let lessons = makeFixtureContainer(scenario: .lessons)
@@ -2734,8 +2738,10 @@ final class AppContainerTests: XCTestCase {
         let communityViewModel = container.makeCommunityViewModel()
 
         await settings.setLessonBatchSize(7)
+        let reviewQueue = try await reviewRepository.startReviewSession()
+        let reviewAssignment = try XCTUnwrap(reviewQueue.first)
         _ = try await reviewRepository.submitReview(
-            assignmentId: 42,
+            assignmentId: reviewAssignment.id,
             incorrectMeaningAnswers: 1,
             incorrectReadingAnswers: 2,
             createdAt: Date(timeIntervalSince1970: 1_787_321_716.123)
@@ -2784,6 +2790,10 @@ final class AppContainerTests: XCTestCase {
             ]
         )
         XCTAssertEqual(recordsByKind[.lessonCompletion]?.last?.targetID, "42")
+        XCTAssertEqual(
+            recordsByKind[.reviewSubmission]?.last?.targetID,
+            String(reviewAssignment.id)
+        )
         XCTAssertEqual(
             recordsByKind[.studyMaterialUpdate]?.last?.payload,
             [
