@@ -1,0 +1,38 @@
+# High-workload lesson and Progress account contracts
+
+Date: October 6, 2026. Inspected source: `ac9b7aa80d6ac2fae99638732ed0145ad03e8056`.
+
+The integration owner approved the two bounded fixture-account contracts below on October 6, 2026. Test code was added but not executed in this worker. No website observation or Simulator interactions were performed for this plan. It does not establish feature parity or promote inventory verdicts.
+
+## Confirmed source findings
+
+- `highWorkloadLessonQueue` produces assignments 10000...10079 by cycling the three ordinary lesson subjects 100, 101, and 102. `availableLessonSubjectIDs` retains duplicates, so Today reports 80 while the lesson picker/study queue repeatedly teaches the same three identities. Assignment-based removal and restoration exist; they do not make the subject identities distinct.
+- `fetchLessonQueue` batches available lessons using study settings and the daily allowance. Saved `remainingAssignmentIDs` restore in their saved order through `loadPersistedLessonSession`. These public repository methods provide a direct test seam; no private persistence representation is needed.
+- High-workload Dashboard and Reviews now use 240 distinct synthetic radicals: 200 due and 40 future, all at SRS stage 2. The browser catalog includes these subjects with `.inReviews` state.
+- `UITestProgressRepository.fetchProgress` instead generates a new assignment for every browser subject, with IDs starting at 20000 and stages calculated from array position. Because the workload subjects are level 1, all receive generated stages 5...9, rather than the account's stage 2. Progress therefore presents them as passed/Guru-or-higher even though Dashboard and Reviews show Apprentice work. It substitutes these generated assignments whenever the catalog is nonempty.
+- On a second read in the active legacy scenario used by highWorkload, Progress generates 33 reviews instead of 32 and changes `lastSyncDate` from fixture anchor minus 300 seconds to the anchor. Subject catalog sync remains anchor minus 300 seconds. No account mutation or shared synchronization causes either change. Refresh can therefore manufacture activity and inconsistent freshness.
+
+## Proposed acceptance checks
+
+1. The high-workload account contains 80 distinct available lesson assignment/subject pairs, in deterministic order. These subjects are explicitly synthetic, have unique local identities, and do not overlap the 240 review subjects. Today and the full lesson availability queue both report 80.
+2. The ordinary configured batch is the corresponding ordered subset of that availability queue, respecting existing batch size and daily allowance. Saving an interrupted session and reconstructing the root with the same namespace restores exactly its saved remaining pairs/order and study position.
+3. Accepting one local lesson completion removes only that pair from availability, leaves 79, updates Today, and remains removed after root reconstruction. This checks successful-return persistence; it makes no crash-atomicity claim.
+4. Progress includes the same 240 workload assignment/subject pairs and their original availability times/stage 2. Each workload subject is in reviews at stage 2; the cohort contributes 240 Apprentice radicals and none to Guru, Master, Enlightened, or Burned. Any additional seeded account history must be explicit, separate, and internally consistent.
+5. A read-only Progress refresh leaves account activity and SRS membership unchanged. Catalog and Progress freshness identify the same shared account snapshot; a timestamp may advance only if the fixture explicitly models a shared synchronization event.
+6. Both journeys use rooted isolated fixture factories, preserve explicit one-item/recovery probes, and record no external requests. Numeric/synthetic content must remain clearly identified and must not be represented as official WaniKani subject-content evidence.
+
+## Minimal proposed test seam
+
+- One root contract for the lesson journey using `makeFixtureLessonSessionRepository`, `fetchAvailableLessonQueue`, `fetchLessonQueue`, checked session persistence, and `completeLesson`; compare public Dashboard count before/after and use `prepareFixtureProcessRelaunch` before root reconstruction.
+- One root contract for Progress using `makeProgressOverviewViewModel`, `load`, `refresh`, and its public `ProgressSnapshot.assignments`, `learningState`, SRS counts, activity, and freshness. Compare the workload cohort with `container.dashboardAssignments` and catalog freshness obtained through `makeSubjectCatalogViewModel`.
+
+Implemented contract names in `RootFactoryScenarioIsolationTests.swift`:
+
+- `highWorkloadLessonsPreserveDistinctQueueAndRestoration`
+- `highWorkloadProgressPreservesAccountAssignmentsAndFreshness`
+
+The tests use the existing root helper whose production-constructor closure traps. Each fixture root has a unique namespace, and reconstruction clears only process admission through the existing relaunch helper. No external requests are allowed after any journey. Lesson content checks are limited to identity and ordering; numeric fixture material does not prove official content parity.
+
+The Progress test covers the initial account snapshot and a read-only refresh. Updating Progress after accepted lessons or reviews remains a separate shared-transition requirement and is not proven here. The successful-return lesson restoration check also does not prove crash-atomic persistence.
+
+Only test source and this plan changed. No broad test suite, exact content assertions, production-interface changes, or Xcode/Simulator jobs were added. Root owns the shared account/catalog implementation and integration lane. Manual acceptance and read-only official comparison remain separate required gates after the fixture repair. Expected-red status is inferred from inspected source; no execution result is claimed.
