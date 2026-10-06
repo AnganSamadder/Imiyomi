@@ -5614,7 +5614,7 @@ actor UITestFixtureAccountProjectionStore {
     enum StoreError: LocalizedError {
         case legacyConfirmationUnavailable
         case studyProfileMismatch
-        case emptyAccountAdmissionUnavailable
+        case accountAdmissionUnavailable
 
         var errorDescription: String? {
             switch self {
@@ -5622,8 +5622,8 @@ actor UITestFixtureAccountProjectionStore {
                 "This preserved fixture account predates confirmed cache publication. Its receipts cannot safely reconstruct the cache; use a new fixture namespace and retain this account for inspection."
             case .studyProfileMismatch:
                 "This preserved fixture account uses a different study clock or predates its profile. Its dates cannot be reinterpreted; use a new fixture namespace and retain this account for inspection."
-            case .emptyAccountAdmissionUnavailable:
-                "This empty fixture account has missing or incompatible admitted state. Preserve its namespace; it cannot safely be reseeded."
+            case .accountAdmissionUnavailable:
+                "This fixture account has missing or incompatible admitted state. Preserve its namespace; it cannot safely be reseeded."
             }
         }
     }
@@ -5658,22 +5658,23 @@ actor UITestFixtureAccountProjectionStore {
         self.requiredSeedRevision = requiredSeedRevision
     }
 
-    static func admitInitialEmptyAccount(
+    static func admitInitialAccount(
         runID: String,
         seed: HermeticFixtureAccountProjection,
-        studyProfile: UITestFixtureStudyProfile
+        studyProfile: UITestFixtureStudyProfile,
+        seedRevision: Int
     ) throws -> (store: UITestFixtureAccountProjectionStore, account: HermeticFixtureAccountProjection) {
         try initialAdmissionLock.withLock {
             let suite = "WaniKani.Fixtures.Account.\(runID)"
             guard let defaults = UserDefaults(suiteName: suite) else {
-                throw StoreError.emptyAccountAdmissionUnavailable
+                throw StoreError.accountAdmissionUnavailable
             }
             let domain = defaults.persistentDomain(forName: suite) ?? [:]
             let envelope: Envelope
             if domain.isEmpty {
                 envelope = Envelope(
                     account: seed, reviewStateData: nil, studyProfile: studyProfile,
-                    seedRevision: HermeticEmptyQueueAccountSeed.revision
+                    seedRevision: seedRevision
                 )
                 // Encode before the first persistent write. No selected-key heuristic
                 // or transformation of decoded state can establish fresh admission.
@@ -5681,11 +5682,11 @@ actor UITestFixtureAccountProjectionStore {
                 defaults.set(data, forKey: storageKey)
             } else {
                 guard let data = domain[storageKey] as? Data else {
-                    throw StoreError.emptyAccountAdmissionUnavailable
+                    throw StoreError.accountAdmissionUnavailable
                 }
                 envelope = try JSONDecoder().decode(Envelope.self, from: data)
-                guard envelope.seedRevision == HermeticEmptyQueueAccountSeed.revision else {
-                    throw StoreError.emptyAccountAdmissionUnavailable
+                guard envelope.seedRevision == seedRevision else {
+                    throw StoreError.accountAdmissionUnavailable
                 }
                 guard envelope.studyProfile == studyProfile else {
                     throw StoreError.studyProfileMismatch
@@ -5694,7 +5695,7 @@ actor UITestFixtureAccountProjectionStore {
             return (
                 UITestFixtureAccountProjectionStore(
                     runID: runID, seed: seed, studyProfile: studyProfile,
-                    requiredSeedRevision: HermeticEmptyQueueAccountSeed.revision
+                    requiredSeedRevision: seedRevision
                 ), envelope.account
             )
         }
@@ -5703,7 +5704,7 @@ actor UITestFixtureAccountProjectionStore {
     private func load() throws -> Envelope {
         guard let data = defaults.data(forKey: Self.storageKey) else {
             guard requiredSeedRevision == nil else {
-                throw StoreError.emptyAccountAdmissionUnavailable
+                throw StoreError.accountAdmissionUnavailable
             }
             // Old ID/server ledgers cannot distinguish a delivered receipt from
             // accepted-response-loss. Preserve them; do not invent confirmation.
@@ -5732,7 +5733,7 @@ actor UITestFixtureAccountProjectionStore {
         let envelope = try JSONDecoder().decode(Envelope.self, from: data)
         guard envelope.studyProfile == studyProfile else { throw StoreError.studyProfileMismatch }
         guard envelope.seedRevision == requiredSeedRevision else {
-            throw StoreError.emptyAccountAdmissionUnavailable
+            throw StoreError.accountAdmissionUnavailable
         }
         return envelope
     }
@@ -8051,6 +8052,9 @@ enum FixtureDashboardReviewComparison: String, CaseIterable, Sendable {
 
 enum UITestDashboardFixture {
     static let now = Date(timeIntervalSince1970: 1_736_956_800)
+    // First versioned ordinary active seed. Legacy nil-revision accounts are
+    // preserved and refused, never assigned new passed dates on restoration.
+    private static let activeAccountSeedRevision = 1
 
     static func makeContainer(
         for scenario: UITestScenario,
@@ -8217,12 +8221,17 @@ enum UITestDashboardFixture {
                 browserSubjects: resolvedBrowserSubjects
             ).map(\.subject)
             resolvedDashboardAssignments = resolvedDashboardAssignments.map { assignment in
-                guard (22...35).contains(assignment.id) else { return assignment }
+                // Only these freshly declared canonical values gain synthetic
+                // passed credit. Diagnostics and restored accounts never enter
+                // this initial construction step.
+                let passedAt = assignment.passedAt ?? (assignment.srsStage >= 5
+                    ? now.addingTimeInterval(-3_600) : nil)
                 return AssignmentSnapshot(
-                    id: assignment.id, subjectID: assignment.subjectID, subjectType: .radical,
+                    id: assignment.id, subjectID: assignment.subjectID,
+                    subjectType: (22...35).contains(assignment.id) ? .radical : assignment.subjectType,
                     srsStage: assignment.srsStage, availableAt: assignment.availableAt,
                     unlockedAt: assignment.unlockedAt, startedAt: assignment.startedAt,
-                    passedAt: assignment.passedAt, burnedAt: assignment.burnedAt,
+                    passedAt: passedAt, burnedAt: assignment.burnedAt,
                     hidden: assignment.hidden
                 )
             } + (try canonicalLessonQueue.map { item in
@@ -8324,8 +8333,22 @@ enum UITestDashboardFixture {
                 let seed = try HermeticEmptyQueueAccountSeed.make(fromInitial: initial, studyDate: now)
                 // Fail closed before scenario, Community or material metadata writes.
                 // Restored values never enter the initial-only transform above.
-                let admitted = try UITestFixtureAccountProjectionStore.admitInitialEmptyAccount(
-                    runID: resolvedRunID, seed: seed, studyProfile: studyProfile
+                let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
+                    runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
+                    seedRevision: HermeticEmptyQueueAccountSeed.revision
+                )
+                accountProjection = admitted.store
+                resolvedDashboardAssignments = admitted.account.assignments
+                resolvedBrowserSubjects = admitted.account.subjects
+            } else if usesCanonicalActiveAccount, let studyProfile {
+                let seed = try HermeticFixtureAccountProjection(
+                    currentLevel: 4, subjects: resolvedBrowserSubjects,
+                    assignments: resolvedDashboardAssignments, reviews: historicalReviews,
+                    lastFullSyncDate: now.addingTimeInterval(-300)
+                )
+                let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
+                    runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
+                    seedRevision: activeAccountSeedRevision
                 )
                 accountProjection = admitted.store
                 resolvedDashboardAssignments = admitted.account.assignments

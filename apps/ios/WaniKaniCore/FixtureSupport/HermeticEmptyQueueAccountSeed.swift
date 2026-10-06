@@ -4,7 +4,9 @@ import Foundation
 /// This is initial fixture construction, never a migration or a scheduling policy.
 public enum HermeticEmptyQueueAccountSeed {
     /// Root admission must persist this separately from the study-clock schema version.
-    public static let revision = 1
+    // Revision 2 consumes initial active values with permanent Guru credit.
+    // Revision 1 stored accounts must be preserved, not retroactively repaired.
+    public static let revision = 2
 
     /// An explicit declaration of initial fixture values, validated before transformation.
     ///

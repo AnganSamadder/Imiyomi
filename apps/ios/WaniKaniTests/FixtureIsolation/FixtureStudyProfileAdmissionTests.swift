@@ -17,34 +17,86 @@ struct FixtureStudyProfileAdmissionTests {
 
     @MainActor
     @Test
-    func routedLessonReaderRefusesOldBytesBeforeQuarantiningThem() async throws {
+    func routedRootRefusesOldLessonBytesBeforeQuarantiningThem() throws {
         let runID = "study-profile-old-lesson-reader-\(UUID().uuidString)"
         defer { RootAppRuntime.disposeFixtureState(runID: runID) }
-        let runtime = RootAppRuntime.make(
-            arguments: ["-FixtureAccount", "-FixtureAccountAuthenticated",
-                        "-FixtureAccountScenario", FixtureAccountScenario.activeMidLevel.rawValue],
-            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
-            makeProductionRuntime: { preconditionFailure("Fixture admission cannot construct production.") }
-        )
-        let container = try #require(runtime.container as? UITestDashboardAppContainer)
-        try #require(container.studyProfile != nil)
         let defaults = try #require(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
         let bytes = Data([255, 0, 17])
+        // Legacy bytes must predate admission, not be injected after a valid
+        // profile has already been persisted by the root constructor.
         defaults.set(bytes, forKey: "LessonSession.snapshot")
+        defaults.set(Date(timeIntervalSince1970: 1_728_000_900), forKey: "preserved-legacy-date")
         let before = defaults.persistentDomain(forName: "WaniKani.Fixtures.Account.\(runID)") ?? [:]
+        let isolation = FixtureIsolationBoundary()
         do {
-            _ = try await container.makeFixtureLessonSessionRepository().loadPersistedLessonSession()
-            Issue.record("The routed reader must refuse an old session before decoding or quarantining it.")
-        } catch UITestFixtureAccountProjectionStore.StoreError.studyProfileMismatch {
+            _ = try UITestDashboardFixture.makeValidatedContainer(
+                for: .activeMidLevel, fixtureScenario: .activeMidLevel,
+                isolation: isolation, fixtureRunID: runID,
+                arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                            "-FixtureAccountScenario", FixtureAccountScenario.activeMidLevel.rawValue],
+                audioAssetProvider: FixtureSilentAudioAssetWriter()
+            )
+            Issue.record("The routed root must refuse an old session before decoding or quarantining it.")
+        } catch UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable {
         } catch {
-            Issue.record("Expected profile refusal before quarantine, received \(error).")
+            Issue.record("Expected account admission refusal before quarantine, received \(error).")
         }
         let after = defaults.persistentDomain(forName: "WaniKani.Fixtures.Account.\(runID)") ?? [:]
         #expect(Set(after.keys) == Set(before.keys))
-        #expect(after.compactMapValues { $0 as? Data } == before.compactMapValues { $0 as? Data })
+        #expect(NSDictionary(dictionary: after).isEqual(NSDictionary(dictionary: before)))
         #expect(defaults.data(forKey: "LessonSession.snapshot") == bytes)
+        #expect(defaults.object(forKey: projectionKey) == nil)
         #expect(defaults.object(forKey: "LessonSession.persistence.quarantine.v1") == nil)
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+        #expect(isolation.snapshot().records.filter {
+            [.lessonCompletion, .reviewSubmission].contains($0.kind)
+        }.isEmpty)
+    }
+
+    @MainActor
+    @Test
+    func admittedProfileQuarantinesCorruptLessonBytesWithoutChangingTheAccount() async throws {
+        let runID = "study-profile-current-lesson-corruption-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let runtime = RootAppRuntime.make(
+            arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                        "-FixtureAccountScenario", FixtureAccountScenario.activeMidLevel.rawValue],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID, "WANIKANI_UI_TESTING": "1",
+                          "WANIKANI_NETWORK_DENY_ALL": "1"],
+            makeProductionRuntime: { preconditionFailure("Fixture admission cannot construct production.") }
+        )
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        let suite = "WaniKani.Fixtures.Account.\(runID)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let accountBytes = try #require(defaults.data(forKey: projectionKey))
+        let bytes = Data([255, 0, 17])
+        defaults.set(bytes, forKey: "LessonSession.snapshot")
+        let before = try #require(defaults.persistentDomain(forName: suite))
+        let repository = container.makeFixtureLessonSessionRepository()
+
+        for _ in 0...1 {
+            do {
+                _ = try await repository.loadPersistedLessonSession()
+                Issue.record("Corrupt admitted Lesson state must stay blocked until explicit recovery.")
+            } catch LessonSessionPersistenceError.corruptedSessionQuarantined {
+            } catch {
+                Issue.record("Expected current-profile quarantine, received \(error).")
+            }
+        }
+
+        let after = defaults.persistentDomain(forName: suite) ?? [:]
+        let quarantineKeys: Set<String> = ["LessonSession.snapshot",
+            "LessonSession.persistence.quarantine.v1", "LessonSession.persistence.corrupt"]
+        #expect(NSDictionary(dictionary: after.filter { !quarantineKeys.contains($0.key) })
+            .isEqual(NSDictionary(dictionary: before.filter { !quarantineKeys.contains($0.key) })))
+        #expect(defaults.data(forKey: projectionKey) == accountBytes)
+        #expect(defaults.object(forKey: "LessonSession.snapshot") == nil)
+        #expect(defaults.data(forKey: "LessonSession.persistence.quarantine.v1") == bytes)
+        #expect(defaults.bool(forKey: "LessonSession.persistence.corrupt"))
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        #expect(container.isolation.snapshot().records.filter {
+            [.lessonCompletion, .reviewSubmission].contains($0.kind)
+        }.isEmpty)
     }
 
     @Test(arguments: PreservedState.allCases)
