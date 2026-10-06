@@ -1128,6 +1128,60 @@ struct RootFactoryScenarioIsolationTests {
         #expect(restored.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    @Test("The routed Reviews factory publishes a graded workload review to the shared cache")
+    func highWorkloadReviewsViewModelPublishesAcceptedCacheState() async throws {
+        let runID = "parallel-workload-routed-review-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let baseline = container.makeProgressOverviewViewModel()
+        await baseline.load()
+        let before = try #require(baseline.snapshot)
+        let reviews = container.makeReviewsViewModel()
+        await reviews.load()
+        try #require(reviews.state == .ready)
+        let prompt = try #require(reviews.prompt)
+        let subject = try #require(reviews.currentSubject)
+        try #require(subject.object == "radical")
+        #expect(prompt.questionType == .meaning)
+        let assignment = try #require(container.dashboardAssignments.first { $0.subjectID == subject.id })
+        reviews.userAnswer = try #require(subject.primaryMeaning)
+        await reviews.submitCurrentAnswer()
+        #expect(reviews.phase == .feedback)
+        try #require(reviews.lastAnswerCorrect == true)
+        await reviews.next()
+        #expect(reviews.submissionError == nil)
+        #expect(reviews.state == .ready)
+        let attempt = try #require(reviews.attemptHistory.first { $0.assignmentID == assignment.id })
+        #expect(attempt.endingSRSStage == 3)
+        let day = Calendar.current.startOfDay(for: attempt.timestamp)
+        await baseline.refresh()
+        let published = try #require(baseline.snapshot)
+        #expect(published.assignments.first { $0.id == assignment.id }?.srsStage == 3)
+        #expect(published.activityByDay[day]?.reviews == (before.activityByDay[day]?.reviews ?? 0) + 1)
+        #expect(published.srsCategories[.apprentice]?.total == 240)
+        let today = container.makeDashboardViewModel()
+        await today.load()
+        #expect(today.forecast?.availableReviewsCount == 199)
+        #expect(container.isolation.snapshot().records.filter {
+            $0.kind == .reviewSubmission && $0.result == .succeeded
+        }.map(\.targetID) == [String(assignment.id)])
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let restored = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let restoredProgress = restored.makeProgressOverviewViewModel()
+        await restoredProgress.load()
+        let snapshot = try #require(restoredProgress.snapshot)
+        #expect(snapshot.assignments == published.assignments)
+        #expect(snapshot.activityByDay == published.activityByDay)
+        let restoredReviews = restored.makeReviewsViewModel()
+        await restoredReviews.load()
+        #expect(restoredReviews.state == .ready)
+        #expect(restoredReviews.currentSubject?.id != subject.id)
+        #expect(restored.isolation.snapshot().records.filter { $0.kind == .reviewSubmission }.isEmpty)
+        #expect(restored.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     @Test("The priority-zero selector uses the same Guru stages in Today and Reviews")
     func activeAccountPriorityZeroSelectorKeepsReviewStagesCoherent() async throws {
         let runID = "parallel-account-priority-zero-\(UUID().uuidString)"
