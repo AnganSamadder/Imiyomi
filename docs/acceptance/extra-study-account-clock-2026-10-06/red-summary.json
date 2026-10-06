@@ -1,0 +1,61 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+        "deviceName": "WaniKani Platform Gate 20260924",
+        "modelName": "iPhone 17",
+        "osBuildNumber": "23A8464",
+        "osVersion": "26.0.1",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 2,
+      "passedTests": 0,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription": "WaniKani-StrictFixtureAudit · Built with macOS 26.0.1",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1791314598.453,
+  "passedTests": 0,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1791314543.616,
+  "statistics": [
+    {
+      "subtitle": "2 test runs",
+      "title": "1 test ran with dynamic parameters"
+    }
+  ],
+  "testFailures": [
+    {
+      "failureText": "Expectation failed: (availability.recentLessons.map(\\.id) → [301]) == (account.recentLessonIDs → [10, 11, 12, 13, 22, 23, 27, 30, 31, 34])",
+      "targetName": "WaniKaniIntegrationTests",
+      "testIdentifier": 1,
+      "testIdentifierString": "FixtureExtraStudyAccountTests/ordinaryExtraStudyReadsSharedEligibilityAndKeepsPracticeLocal(_:)",
+      "testIdentifierURL": "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureExtraStudyAccountTests/ordinaryExtraStudyReadsSharedEligibilityAndKeepsPracticeLocal(_:)",
+      "testName": "ordinaryExtraStudyReadsSharedEligibilityAndKeepsPracticeLocal(_:)"
+    }
+  ],
+  "title": "Test - WaniKani-StrictFixtureAudit",
+  "topInsights": [
+    {
+      "category": "Common Failures",
+      "impact": "100% of failures",
+      "text": "2 runs of 1 test failed with Expectation failed: (practice.snapshot.recentMistakes.map(\\.id) → [301]) == (account.recentMistakeIDs → [10, 18, 26])"
+    },
+    {
+      "category": "Common Failures",
+      "impact": "100% of failures",
+      "text": "2 runs of 1 test failed with Expectation failed: (practice.snapshot.recentMistakes.map(\\.id) → [1000]) == (account.recentMistakeIDs → [1000, 1008, 1016])"
+    }
+  ],
+  "totalTestCount": 1
+}
