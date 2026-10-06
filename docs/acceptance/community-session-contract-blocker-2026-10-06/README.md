@@ -35,13 +35,13 @@ The integrator reported this strict runtime result:
 
 | Field | Result |
 | --- | --- |
-| Run | `profile-coherence-green20261006` |
+| Run | `.local/project-ops/profile-coherence-green-20261006.xcresult`, matching `.log` |
 | Finished | `2026-10-06T16:11:00.420Z` |
 | Methods / executions | 20 / 27 |
 | Failures / skipped / expected failures | 0 / 0 / 0 |
 | Composition | 15 coordinator methods, including the two wrapped-valid/malformed-character parameter cases; 3 catalog methods; 2 profile methods |
 
-This packet credits only the callback/coordinator seam. That run's AppContainer source `0ad18...` was superseded by guard source `937...`; it does not certify the current root integration, catalog/profile behavior, or comprehensive fixture isolation. The run identifier and counts are integrator-reported evidence, not a new worker execution or independent result-bundle inspection.
+This packet credits only the callback/coordinator seam. That run's AppContainer source `0ad18b40a8d25a355999bff903ce5669d3cb2c32` was superseded by guard source `9376dc785adb303d18fab9229629ef123e83a5a3`; it does not certify the current root integration, catalog/profile behavior, or comprehensive fixture isolation. The run identifier and counts are integrator-reported evidence, not a new worker execution or independent result-bundle inspection.
 
 ## Required root follow-up
 
