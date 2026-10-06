@@ -3,7 +3,7 @@
 October 6, 2026. Product `17124a1ef33050e31eb83c206b269681ea4e602a`,
 branch `fix/fixture-account-review-coherence`. Session19048 exited0.
 Run21:55:25.520–21:56:22.345UTC: **18 methods / 28 executions passed**,
-zero failures, skips or expected failures. The complete nine-line
+zero failures, skips or expected failures. The complete seven-line
 [quiet output](accepted-build-test.log), [summary](accepted-summary.json)
 and [test tree](accepted-tests.json) were read. This is unit/integration
 evidence, **not manual Simulator interaction or parity completion**.
