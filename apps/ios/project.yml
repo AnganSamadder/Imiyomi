@@ -97,6 +97,7 @@ targets:
     sources:
       - WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
       - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
+      - WaniKaniTests/FixtureSupport/HermeticFixtureAccountScenarioSelectorTests.swift
       - WaniKaniTests/FixtureIsolation/AccountLessonBootstrapTests.swift
       - WaniKaniTests/ViewModelTests/AccountSessionCleanupTests.swift
       - WaniKaniTests/ViewModelTests/LessonSessionRetirementTests.swift
@@ -146,6 +147,7 @@ schemes:
           selectedTests:
             - HermeticFixtureRootAdmissionTests
             - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
+            - HermeticFixtureAccountScenarioSelectorTests
             - AccountLessonBootstrapTests
             - AccountSessionCleanupTests
             - NativeAccountTransitionBoundaryTests
