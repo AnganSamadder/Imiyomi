@@ -2073,6 +2073,7 @@ struct UITestDashboardAppContainer:
     let extraStudyReadGate: UITestFixtureLoadGate?
     let communityNavigationStorage: CommunityNavigationStorageOwner
     let accountProjection: UITestFixtureAccountProjectionStore?
+    var declaredAccountLevel: Int? = nil
 
     var runtimeDependencyMode: RuntimeDependencyMode {
         .fixture(runID: fixtureRunID)
@@ -2127,7 +2128,7 @@ struct UITestDashboardAppContainer:
             displaySnapshot: state == .partial
                 ? nil
                 : CachedAccountManifestDisplaySnapshot(
-                    currentLevel: cachedDisplaySubjects.map(\.level).max() ?? 1,
+                    currentLevel: declaredAccountLevel ?? cachedDisplaySubjects.map(\.level).max() ?? 1,
                     subjectCount: cachedDisplaySubjects.count,
                     assignmentCount: dashboardAssignments.count,
                     subjects: cachedDisplaySubjects.prefix(20).map {
@@ -2150,7 +2151,7 @@ struct UITestDashboardAppContainer:
         } else {
             inspection = .success(CachedAccountInspection(
                 userIdentityHash: fixtureUserHash,
-                currentLevel: browserSubjects.map(\.level).max() ?? 1,
+                currentLevel: declaredAccountLevel ?? browserSubjects.map(\.level).max() ?? 1,
                 subjects: browserSubjects,
                 assignmentCount: dashboardAssignments.count,
                 pendingMutationCount: state == .pendingMutation ? 1 : 0
@@ -7937,6 +7938,20 @@ enum UITestDashboardFixture {
         // Account-level faults alter operations, not the underlying persona.
         // Explicit legacy probes/scripts retain their original isolated seeds.
         let accountContentScenario: UITestScenario = usesSharedFaultAccount ? .activeMidLevel : scenario
+        // Ordinary accounts adopt one declared seed. Dedicated probes retain
+        // their own identities until explicitly admitted by a compatibility check.
+        let ordinaryAccountFlags: Set<String> = [
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario"
+        ]
+        let usesCanonicalActiveAccount = scenario == .activeMidLevel
+            && fixtureScenario == .activeMidLevel
+            && fixtureScriptSelection == nil && rootReviewFixtureLifecycleRuntime == nil
+            && arguments.filter { $0.hasPrefix("-UITest") }.allSatisfy {
+                $0 == "-UITesting"
+            }
+            && arguments.filter { $0.hasPrefix("-Fixture") }.allSatisfy {
+                ordinaryAccountFlags.contains($0)
+            }
         var resolvedReviewFixture = try reviewFixture(
             for: scenario,
             arguments: arguments,
@@ -8000,6 +8015,35 @@ enum UITestDashboardFixture {
             resolvedReviewFixture?.answerPersistenceFailuresBeforeSuccess = 1
         default:
             break
+        }
+
+        if usesCanonicalActiveAccount {
+            let dueSubjects = try activeAccountReviewEntries(
+                assignments: resolvedDashboardAssignments,
+                browserSubjects: resolvedBrowserSubjects
+            ).map(\.subject)
+            resolvedDashboardAssignments = resolvedDashboardAssignments.map { assignment in
+                guard (22...35).contains(assignment.id) else { return assignment }
+                return AssignmentSnapshot(
+                    id: assignment.id, subjectID: assignment.subjectID, subjectType: .radical,
+                    srsStage: assignment.srsStage, availableAt: assignment.availableAt,
+                    unlockedAt: assignment.unlockedAt, startedAt: assignment.startedAt,
+                    passedAt: assignment.passedAt, burnedAt: assignment.burnedAt,
+                    hidden: assignment.hidden
+                )
+            } + (try resolvedLessonQueue.map { item in
+                guard let type = SubjectType(rawValue: item.subject.object) else {
+                    throw FixtureMutationContractError.corruptIdempotencyEnvelope
+                }
+                return AssignmentSnapshot(
+                    id: item.assignmentID, subjectID: item.subject.id,
+                    subjectType: type, srsStage: 0, availableAt: nil,
+                    unlockedAt: now, startedAt: nil, passedAt: nil, burnedAt: nil, hidden: false
+                )
+            })
+            resolvedBrowserSubjects += dueSubjects
+                + HermeticActiveAccountFutureSubjectCatalog.subjects
+                + resolvedLessonQueue.map(\.subject) + resolvedLessonRelatedSubjects
         }
 
         if arguments.contains("-FixtureDashboardPriorityReviewsZero") {
@@ -8225,7 +8269,7 @@ enum UITestDashboardFixture {
             && !arguments.contains("-FixtureProgressItemListOverflow")
             && !arguments.contains("-FixtureProgressItemListsMixedEmpty")
         let accountProjection: UITestFixtureAccountProjectionStore?
-        if usesConfirmedWorkloadCache {
+        if usesConfirmedWorkloadCache || usesCanonicalActiveAccount {
             let reviewedAssignments = resolvedDashboardAssignments.filter { $0.startedAt != nil }
             let historicalReviews = (0..<32).map { index in
                 let assignment = reviewedAssignments[index % reviewedAssignments.count]
@@ -8243,7 +8287,8 @@ enum UITestDashboardFixture {
             accountProjection = UITestFixtureAccountProjectionStore(
                 runID: resolvedRunID,
                 seed: try HermeticFixtureAccountProjection(
-                    currentLevel: resolvedBrowserSubjects.map(\.level).max() ?? 1,
+                    currentLevel: usesCanonicalActiveAccount
+                        ? 4 : resolvedBrowserSubjects.map(\.level).max() ?? 1,
                     subjects: resolvedBrowserSubjects, assignments: resolvedDashboardAssignments,
                     reviews: historicalReviews, lastFullSyncDate: now.addingTimeInterval(-300)
                 )
@@ -8303,7 +8348,8 @@ enum UITestDashboardFixture {
                 directoryURL: CommunityNavigationStorageOwner.directory(fixtureRunID: resolvedRunID),
                 failFirstSave: arguments.contains("-FixtureCommunityNavigationSaveFailureOnce")
             ),
-            accountProjection: accountProjection
+            accountProjection: accountProjection,
+            declaredAccountLevel: usesCanonicalActiveAccount ? 4 : nil
         )
     }
 

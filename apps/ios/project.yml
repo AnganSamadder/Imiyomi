@@ -97,6 +97,7 @@ targets:
     sources:
       - WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
       - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
+      - WaniKaniTests/FixtureIsolation/CanonicalActiveAccountAdmissionTests.swift
       - WaniKaniTests/FixtureSupport/HermeticFixtureAccountScenarioSelectorTests.swift
       - WaniKaniTests/FixtureSupport/HermeticHighWorkloadSubjectCatalogTests.swift
       - WaniKaniTests/FixtureSupport/HermeticActiveAccountFutureSubjectCatalogTests.swift
@@ -182,6 +183,7 @@ schemes:
             - HermeticFixtureAccountScenarioSelectorTests
             - HermeticHighWorkloadSubjectCatalogTests
             - HermeticActiveAccountFutureSubjectCatalogTests
+            - CanonicalActiveAccountAdmissionTests
             - SubjectReadingPitchPresentationTests
             - CommunitySessionCoordinatorTests
             - CommunityAuthorizationSessionViewModelTests

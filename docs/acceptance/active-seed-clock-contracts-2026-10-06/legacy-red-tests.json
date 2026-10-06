@@ -1,0 +1,105 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+      "deviceName" : "WaniKani Platform Gate 20260924",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "children" : [
+                        {
+                          "name" : "HermeticFixtureAccountProjection.swift:51: Caught error: .duplicateSubjectID(308)",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "\"-UITestLessonRelationshipFailure\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    },
+                    {
+                      "children" : [
+                        {
+                          "name" : "HermeticFixtureAccountProjection.swift:51: Caught error: .duplicateSubjectID(308)",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "\"-UITestLessonRelationshipLoading\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    },
+                    {
+                      "children" : [
+                        {
+                          "name" : "HermeticFixtureAccountProjection.swift:51: Caught error: .duplicateSubjectID(308)",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "\"-UITestLessonRelationshipParity\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    },
+                    {
+                      "children" : [
+                        {
+                          "name" : "HermeticFixtureAccountProjection.swift:51: Caught error: .duplicateSubjectID(308)",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "\"-UITestLessonRelationshipPartial\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    }
+                  ],
+                  "name" : "legacyRelationshipProbeRetainsItsDedicatedSeed(selector:)",
+                  "nodeIdentifier" : "CanonicalActiveAccountAdmissionTests/legacyRelationshipProbeRetainsItsDedicatedSeed(selector:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CanonicalActiveAccountAdmissionTests/legacyRelationshipProbeRetainsItsDedicatedSeed(selector:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "CanonicalActiveAccountAdmissionTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CanonicalActiveAccountAdmissionTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}
