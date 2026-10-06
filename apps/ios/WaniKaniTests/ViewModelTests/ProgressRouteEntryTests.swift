@@ -1,0 +1,196 @@
+import Foundation
+import Testing
+@testable import WaniKani
+@testable import WaniKaniCore
+
+@MainActor
+struct ProgressRouteEntryTests {
+    @Test
+    func reentryReadsConfirmedSnapshotWithoutChangingSyncOrWidgetSelection() async throws {
+        let before = makeSnapshot(hasAcceptedStudy: false)
+        let after = makeSnapshot(hasAcceptedStudy: true)
+        let repository = RouteEntryProgressRepository(snapshot: before)
+        let model = makeModel(repository: repository)
+        await enterRoute(model)
+        try #require(model.snapshot == before)
+        model.itemSpreadDisplay = .graph
+        model.selectLevel(3)
+        model.heatMapViewModel.setMode(.year)
+        let heatMapConfiguration = model.heatMapViewModel.configuration
+        let comparisons = model.reviewComparisons
+        await repository.replaceSnapshot(after)
+
+        await enterRoute(model)
+
+        #expect(model.snapshot == after)
+        #expect(model.snapshot?.srsCategories[.apprentice]?.total == 2)
+        #expect(model.snapshot?.summary(for: .today).reviewsCompleted == 1)
+        #expect(model.snapshot?.lastSyncDate == before.lastSyncDate)
+        #expect(model.selectedLevel == 3)
+        #expect(model.itemSpreadDisplay == .graph)
+        #expect(model.heatMapViewModel.configuration == heatMapConfiguration)
+        #expect(model.reviewComparisons == comparisons)
+        #expect(await repository.readCount == 2)
+    }
+
+    @Test
+    func reentryFailureRetainsLoadedSnapshotWithoutAutomaticRetry() async throws {
+        let before = makeSnapshot(hasAcceptedStudy: false)
+        let repository = RouteEntryProgressRepository(snapshot: before)
+        let model = makeModel(repository: repository)
+        await enterRoute(model)
+        try #require(model.snapshot == before)
+        await repository.failReads()
+
+        await enterRoute(model)
+
+        #expect(model.snapshot == before)
+        #expect(model.state == .loaded)
+        #expect(model.errorMessage == NetworkError.noConnection.localizedDescription)
+        #expect(model.isRefreshing == false)
+        #expect(await repository.readCount == 2)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func cancelledHeldReadAllowsFreshReentryAndCancelledWaiterDetaches() async throws {
+        let before = makeSnapshot(hasAcceptedStudy: false)
+        let after = makeSnapshot(hasAcceptedStudy: true)
+        let repository = RouteEntryProgressRepository(snapshot: before)
+        let model = makeModel(repository: repository)
+        await enterRoute(model)
+        try #require(model.snapshot == before)
+        await repository.holdNextRead()
+        let oldRead = Task { await model.refresh() }
+        await repository.waitForHeldRead()
+        oldRead.cancel()
+
+        let started = AsyncStream<Void>.makeStream()
+        let cancelledEntry = Task {
+            started.continuation.yield(())
+            await enterRoute(model)
+        }
+        var starts = started.stream.makeAsyncIterator()
+        await starts.next()
+        cancelledEntry.cancel()
+        // This must finish while the repository is still held, not after release below.
+        await cancelledEntry.value
+        #expect(await repository.isHoldingRead)
+        #expect(await repository.readCount == 2)
+
+        let activeEntry = Task { await enterRoute(model) }
+        await repository.replaceSnapshot(after)
+        await repository.releaseHeldRead(with: before)
+        await oldRead.value
+        await activeEntry.value
+
+        #expect(model.snapshot == after)
+        #expect(model.snapshot?.lastSyncDate == before.lastSyncDate)
+        #expect(model.state == .loaded)
+        #expect(model.isRefreshing == false)
+        #expect(model.errorMessage == nil)
+        #expect(await repository.readCount == 3)
+        #expect(await repository.maximumConcurrentReads == 1)
+    }
+
+    private func enterRoute(_ model: ProgressOverviewViewModel) async {
+        // Baseline dispatch. The fix changes this call, not the assertions above.
+        await model.load()
+    }
+
+    private func makeModel(repository: RouteEntryProgressRepository) -> ProgressOverviewViewModel {
+        ProgressOverviewViewModel(
+            repository: repository,
+            clock: RouteEntryClock(),
+            calendar: calendar
+        )
+    }
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        return calendar
+    }
+
+    private func makeSnapshot(hasAcceptedStudy: Bool) -> ProgressSnapshot {
+        let now = RouteEntryClock().currentDate()
+        let subjects = [SubjectType.radical, .kanji].enumerated().map { index, type in
+            SubjectSnapshot(
+                id: index + 1, object: type.rawValue, characters: nil,
+                slug: "route-entry-\(index)", level: 4, meanings: [], readings: []
+            )
+        }
+        let assignments = subjects.enumerated().map { index, subject in
+            let isStarted = index == 1 || hasAcceptedStudy
+            return AssignmentSnapshot(
+                id: subject.id + 100, subjectID: subject.id,
+                subjectType: index == 0 ? .radical : .kanji,
+                srsStage: isStarted ? 2 : 0, availableAt: nil,
+                unlockedAt: now.addingTimeInterval(-86_400),
+                startedAt: isStarted ? now.addingTimeInterval(-60) : nil,
+                passedAt: nil, burnedAt: nil, hidden: false
+            )
+        }
+        let reviews = hasAcceptedStudy ? [ReviewData(
+            createdAt: now, assignmentID: 102, subjectID: 2,
+            spacedRepetitionSystemID: 1, startingSRSStage: 1, endingSRSStage: 2,
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0
+        )] : []
+        return ProgressSnapshot(
+            currentLevel: 4, accountStartedAt: now.addingTimeInterval(-86_400 * 30),
+            subjects: subjects, assignments: assignments, reviews: reviews,
+            reviewStatistics: [], lastSyncDate: now.addingTimeInterval(-300),
+            now: now, calendar: calendar
+        )
+    }
+}
+
+private struct RouteEntryClock: DashboardClock {
+    func currentDate() -> Date { Date(timeIntervalSince1970: 1_791_288_000) }
+}
+
+private actor RouteEntryProgressRepository: ProgressRepositoryProtocol {
+    private var snapshot: ProgressSnapshot
+    private var shouldFail = false
+    private var shouldHoldNextRead = false
+    private var heldRead: CheckedContinuation<ProgressSnapshot, Never>?
+    private var heldReadWaiters: [CheckedContinuation<Void, Never>] = []
+    private var concurrentReads = 0
+    private(set) var readCount = 0
+    private(set) var maximumConcurrentReads = 0
+    var isHoldingRead: Bool { heldRead != nil }
+
+    init(snapshot: ProgressSnapshot) { self.snapshot = snapshot }
+
+    func replaceSnapshot(_ snapshot: ProgressSnapshot) { self.snapshot = snapshot }
+    func failReads() { shouldFail = true }
+    func holdNextRead() { shouldHoldNextRead = true }
+
+    func fetchProgress(now: Date) async throws -> ProgressSnapshot {
+        readCount += 1
+        concurrentReads += 1
+        maximumConcurrentReads = max(maximumConcurrentReads, concurrentReads)
+        defer { concurrentReads -= 1 }
+        if shouldFail { throw NetworkError.noConnection }
+        if shouldHoldNextRead {
+            shouldHoldNextRead = false
+            return await withCheckedContinuation { continuation in
+                heldRead = continuation
+                let waiters = heldReadWaiters
+                heldReadWaiters.removeAll()
+                waiters.forEach { $0.resume() }
+            }
+        }
+        return snapshot
+    }
+
+    func waitForHeldRead() async {
+        guard heldRead == nil else { return }
+        await withCheckedContinuation { heldReadWaiters.append($0) }
+    }
+
+    func releaseHeldRead(with snapshot: ProgressSnapshot) {
+        let continuation = heldRead
+        heldRead = nil
+        continuation?.resume(returning: snapshot)
+    }
+}
