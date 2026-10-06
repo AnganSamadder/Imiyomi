@@ -1013,9 +1013,10 @@ final class LessonSessionViewModel: ObservableObject {
         guard sessionIsActive else { return }
         if state == .studying || state == .quizzing {
             guard sessionPersistenceRecovery == nil,
-                  !isStudyMaterialSaving, !isCheckingAnswer, !isSubmitting,
+                  !isStudyMaterialSaving, !isSubmitting,
                   let subjectID = currentSubject?.id else { return }
             // Detail can save personal material while this engine retains its session.
+            // Refresh even during answer retry: its obsolete read must not grade synonyms.
             await loadStudyMaterial(subjectID: subjectID, forceRefresh: true)
             return
         }
