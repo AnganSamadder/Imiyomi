@@ -478,6 +478,12 @@ final class ReviewSessionViewModel: ObservableObject {
         unseenQueue.count + activeMap.count + (currentItem == nil ? 0 : 1)
     }
 
+    /// Unanswered prompts, excluding the graded prompt retained for feedback.
+    /// Any retry is already represented in the active queue.
+    var remainingQuestionCount: Int {
+        unseenQueue.count + activeMap.count + (currentItem != nil && phase == .answering ? 1 : 0)
+    }
+
     var detailsAvailable: Bool { phase == .feedback }
 
     /// Typed projection of the non-graded guidance that currently retains the
