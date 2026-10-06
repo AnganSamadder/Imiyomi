@@ -1,0 +1,173 @@
+diff --git a/apps/ios/WaniKani/AppFlow/AppContainer.swift b/apps/ios/WaniKani/AppFlow/AppContainer.swift
+index ead2d6da..a20da66f 100644
+--- a/apps/ios/WaniKani/AppFlow/AppContainer.swift
++++ b/apps/ios/WaniKani/AppFlow/AppContainer.swift
+@@ -5614,7 +5614,7 @@ actor UITestFixtureAccountProjectionStore {
+     enum StoreError: LocalizedError {
+         case legacyConfirmationUnavailable
+         case studyProfileMismatch
+-        case emptyAccountAdmissionUnavailable
++        case accountAdmissionUnavailable
+ 
+         var errorDescription: String? {
+             switch self {
+@@ -5622,8 +5622,8 @@ actor UITestFixtureAccountProjectionStore {
+                 "This preserved fixture account predates confirmed cache publication. Its receipts cannot safely reconstruct the cache; use a new fixture namespace and retain this account for inspection."
+             case .studyProfileMismatch:
+                 "This preserved fixture account uses a different study clock or predates its profile. Its dates cannot be reinterpreted; use a new fixture namespace and retain this account for inspection."
+-            case .emptyAccountAdmissionUnavailable:
+-                "This empty fixture account has missing or incompatible admitted state. Preserve its namespace; it cannot safely be reseeded."
++            case .accountAdmissionUnavailable:
++                "This fixture account has missing or incompatible admitted state. Preserve its namespace; it cannot safely be reseeded."
+             }
+         }
+     }
+@@ -5658,22 +5658,23 @@ actor UITestFixtureAccountProjectionStore {
+         self.requiredSeedRevision = requiredSeedRevision
+     }
+ 
+-    static func admitInitialEmptyAccount(
++    static func admitInitialAccount(
+         runID: String,
+         seed: HermeticFixtureAccountProjection,
+-        studyProfile: UITestFixtureStudyProfile
++        studyProfile: UITestFixtureStudyProfile,
++        seedRevision: Int
+     ) throws -> (store: UITestFixtureAccountProjectionStore, account: HermeticFixtureAccountProjection) {
+         try initialAdmissionLock.withLock {
+             let suite = "WaniKani.Fixtures.Account.\(runID)"
+             guard let defaults = UserDefaults(suiteName: suite) else {
+-                throw StoreError.emptyAccountAdmissionUnavailable
++                throw StoreError.accountAdmissionUnavailable
+             }
+             let domain = defaults.persistentDomain(forName: suite) ?? [:]
+             let envelope: Envelope
+             if domain.isEmpty {
+                 envelope = Envelope(
+                     account: seed, reviewStateData: nil, studyProfile: studyProfile,
+-                    seedRevision: HermeticEmptyQueueAccountSeed.revision
++                    seedRevision: seedRevision
+                 )
+                 // Encode before the first persistent write. No selected-key heuristic
+                 // or transformation of decoded state can establish fresh admission.
+@@ -5681,11 +5682,11 @@ actor UITestFixtureAccountProjectionStore {
+                 defaults.set(data, forKey: storageKey)
+             } else {
+                 guard let data = domain[storageKey] as? Data else {
+-                    throw StoreError.emptyAccountAdmissionUnavailable
++                    throw StoreError.accountAdmissionUnavailable
+                 }
+                 envelope = try JSONDecoder().decode(Envelope.self, from: data)
+-                guard envelope.seedRevision == HermeticEmptyQueueAccountSeed.revision else {
+-                    throw StoreError.emptyAccountAdmissionUnavailable
++                guard envelope.seedRevision == seedRevision else {
++                    throw StoreError.accountAdmissionUnavailable
+                 }
+                 guard envelope.studyProfile == studyProfile else {
+                     throw StoreError.studyProfileMismatch
+@@ -5694,7 +5695,7 @@ actor UITestFixtureAccountProjectionStore {
+             return (
+                 UITestFixtureAccountProjectionStore(
+                     runID: runID, seed: seed, studyProfile: studyProfile,
+-                    requiredSeedRevision: HermeticEmptyQueueAccountSeed.revision
++                    requiredSeedRevision: seedRevision
+                 ), envelope.account
+             )
+         }
+@@ -5703,7 +5704,7 @@ actor UITestFixtureAccountProjectionStore {
+     private func load() throws -> Envelope {
+         guard let data = defaults.data(forKey: Self.storageKey) else {
+             guard requiredSeedRevision == nil else {
+-                throw StoreError.emptyAccountAdmissionUnavailable
++                throw StoreError.accountAdmissionUnavailable
+             }
+             // Old ID/server ledgers cannot distinguish a delivered receipt from
+             // accepted-response-loss. Preserve them; do not invent confirmation.
+@@ -5732,7 +5733,7 @@ actor UITestFixtureAccountProjectionStore {
+         let envelope = try JSONDecoder().decode(Envelope.self, from: data)
+         guard envelope.studyProfile == studyProfile else { throw StoreError.studyProfileMismatch }
+         guard envelope.seedRevision == requiredSeedRevision else {
+-            throw StoreError.emptyAccountAdmissionUnavailable
++            throw StoreError.accountAdmissionUnavailable
+         }
+         return envelope
+     }
+@@ -8051,6 +8052,9 @@ enum FixtureDashboardReviewComparison: String, CaseIterable, Sendable {
+ 
+ enum UITestDashboardFixture {
+     static let now = Date(timeIntervalSince1970: 1_736_956_800)
++    // First versioned ordinary active seed. Legacy nil-revision accounts are
++    // preserved and refused, never assigned new passed dates on restoration.
++    private static let activeAccountSeedRevision = 1
+ 
+     static func makeContainer(
+         for scenario: UITestScenario,
+@@ -8324,8 +8328,22 @@ enum UITestDashboardFixture {
+                 let seed = try HermeticEmptyQueueAccountSeed.make(fromInitial: initial, studyDate: now)
+                 // Fail closed before scenario, Community or material metadata writes.
+                 // Restored values never enter the initial-only transform above.
+-                let admitted = try UITestFixtureAccountProjectionStore.admitInitialEmptyAccount(
+-                    runID: resolvedRunID, seed: seed, studyProfile: studyProfile
++                let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
++                    runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
++                    seedRevision: HermeticEmptyQueueAccountSeed.revision
++                )
++                accountProjection = admitted.store
++                resolvedDashboardAssignments = admitted.account.assignments
++                resolvedBrowserSubjects = admitted.account.subjects
++            } else if usesCanonicalActiveAccount, let studyProfile {
++                let seed = try HermeticFixtureAccountProjection(
++                    currentLevel: 4, subjects: resolvedBrowserSubjects,
++                    assignments: resolvedDashboardAssignments, reviews: historicalReviews,
++                    lastFullSyncDate: now.addingTimeInterval(-300)
++                )
++                let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
++                    runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
++                    seedRevision: activeAccountSeedRevision
+                 )
+                 accountProjection = admitted.store
+                 resolvedDashboardAssignments = admitted.account.assignments
+@@ -8956,15 +8974,16 @@ enum UITestDashboardFixture {
+         }
+ 
+         let currentAssignments = Array(10...21).map { subjectID in
+-            AssignmentSnapshot(
++            let stage = subjectID <= 13 ? 2 : 5
++            return AssignmentSnapshot(
+                 id: subjectID,
+                 subjectID: subjectID,
+                 subjectType: .kanji,
+-                srsStage: subjectID <= 13 ? 2 : 5,
++                srsStage: stage,
+                 availableAt: now,
+                 unlockedAt: now.addingTimeInterval(-172_800),
+                 startedAt: now.addingTimeInterval(-86_400),
+-                passedAt: nil,
++                passedAt: stage >= 5 ? now.addingTimeInterval(-3_600) : nil,
+                 burnedAt: nil,
+                 hidden: false
+             )
+@@ -8985,7 +9004,7 @@ enum UITestDashboardFixture {
+                 availableAt: now.addingTimeInterval(entry.offset),
+                 unlockedAt: now.addingTimeInterval(-172_800),
+                 startedAt: now.addingTimeInterval(-86_400),
+-                passedAt: nil,
++                passedAt: entry.stage >= 5 ? now.addingTimeInterval(-3_600) : nil,
+                 burnedAt: nil,
+                 hidden: false
+             )
+diff --git a/apps/ios/WaniKaniCore/FixtureSupport/HermeticEmptyQueueAccountSeed.swift b/apps/ios/WaniKaniCore/FixtureSupport/HermeticEmptyQueueAccountSeed.swift
+index fd4566bc..3886caf6 100644
+--- a/apps/ios/WaniKaniCore/FixtureSupport/HermeticEmptyQueueAccountSeed.swift
++++ b/apps/ios/WaniKaniCore/FixtureSupport/HermeticEmptyQueueAccountSeed.swift
+@@ -4,7 +4,9 @@ import Foundation
+ /// This is initial fixture construction, never a migration or a scheduling policy.
+ public enum HermeticEmptyQueueAccountSeed {
+     /// Root admission must persist this separately from the study-clock schema version.
+-    public static let revision = 1
++    // Revision 2 consumes initial active values with permanent Guru credit.
++    // Revision 1 stored accounts must be preserved, not retroactively repaired.
++    public static let revision = 2
+ 
+     /// An explicit declaration of initial fixture values, validated before transformation.
+     ///
