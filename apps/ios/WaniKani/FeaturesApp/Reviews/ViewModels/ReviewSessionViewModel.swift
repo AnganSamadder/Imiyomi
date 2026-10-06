@@ -944,6 +944,14 @@ final class ReviewSessionViewModel: ObservableObject {
                     if savedSession.version == ReviewSessionSnapshot.legacyVersion {
                         await persistVisibleSession()
                     }
+                    if isWrapUpEnabled, wrapUpRemainingCount == 0,
+                       phase == .feedback, !canUndo,
+                       pendingCommit == nil, pendingMutation == nil,
+                       await refreshPendingHalfCompletionCount() {
+                        finishWrapUpBoundary()
+                        await persistVisibleSession()
+                        navigateToTab = .dashboard
+                    }
                     loadFailurePreservesDurableSession = false
                     return
                 } catch {
@@ -1683,9 +1691,9 @@ final class ReviewSessionViewModel: ObservableObject {
         // `enabled + zero` in its recovery snapshot gives a relaunched process
         // an explicit local-only exit marker without retaining a POSTable row.
         if recountSucceeded && isWrapUpEnabled && wrapUpRemainingCount == 0 {
-            isWrapUpEnabled = false
-            navigateToTab = .dashboard
+            finishWrapUpBoundary()
             await persistVisibleSession()
+            navigateToTab = .dashboard
             return
         }
 
@@ -2299,6 +2307,21 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     // MARK: - Finish-pending mode
+
+    /// Consume only the accepted feedback; the next unanswered prompt stays
+    /// current so returning to Reviews resumes it without grading or submission.
+    private func finishWrapUpBoundary() {
+        isWrapUpEnabled = false
+        if !timerModeEnabled {
+            advanceStep()
+        }
+        advanceToNextItem()
+        userAnswer = ""
+        lastAnswerCorrect = nil
+        answerFeedbackHint = nil
+        phase = .answering
+        state = currentItem == nil ? .complete : .ready
+    }
 
     /// Matches the website's Wrap Up control: keep the current queue and normal
     /// retry rules, then leave after at most ten whole reviews are committed.
