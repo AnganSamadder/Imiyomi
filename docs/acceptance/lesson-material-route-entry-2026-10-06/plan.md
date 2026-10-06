@@ -1,0 +1,27 @@
+# Lesson material on route return
+
+October 6, 2026. Source baseline `9ef0cd63439a4dda0d17f1c4b974403315fe170a`. Scope: LESSON-040/042 and SUBJECT-013/032/033 shared-material freshness only. No whole requirement is verified by this slice.
+
+The integrator reports a manual reproduction on committed product `80835`: ordinary active Ground Lessons cached the seeded note and Floor synonym; a native Detail edit accepted an empty value, but returning directly to the existing Lesson screen kept its stale material. The Lesson-owned save path worked. This worker has not repeated that observation and does not claim the integrator's screenshots as new evidence.
+
+## Source boundary and safety facts
+
+`LessonSessionView` invokes `loadWhenPresented` from its route-activity task. The ViewModel returns early for `.studying` and `.quizzing`; its material reader also returns early when the current subject was already loaded successfully. Fresh ViewModels can read accepted empty material, so reconstructing one would hide this defect.
+
+The fix must refresh only the visible subject's personal material. It must retain phase, subject, queue, quiz position, answer draft, completion intent and account scope. A late read cannot publish after retirement, subject change or replacement by a newer read. A meaning prompt must not grade with old synonyms while its material refresh is pending or failed. Production account generation checks remain in the existing repositories; this slice must not bypass them.
+
+Root owns composition, shared repositories, test target registration and the only build/Simulator lane. This worker owns the Lesson ViewModel, new focused tests and this packet. Reserved future paths are `.local/DerivedData-lesson-material-return` and `.local/results-lesson-material-return`; neither was created or used. Test namespaces start with `lesson-material-route-entry-` and a fresh UUID. No device is allocated.
+
+## Acceptance criteria
+
+1. Through the guarded ordinary active root, retain one Lesson ViewModel after it loads Ground subject 100 / assignment 42. Clear notes and synonyms through the actual Detail ViewModel's save operation, then call the existing Lesson's real `loadWhenPresented`. The visible material must equal the accepted empty snapshot.
+2. Exercise studying and an ungraded meaning quiz. Return must preserve the exact saved Lesson snapshot, phase, subject, progress, draft and account projection. Require exactly one accepted local material mutation, no new write on return and no outbound request.
+3. While a route-entry refresh is held, an old synonym must not grade. Retirement or cancellation must prevent a late result from publishing. A retry after a transient material failure must use the new authoritative material without rebuilding the Lesson queue or discarding its draft.
+4. Root must run the new actual-root regression before integrating the fix and record the intended stale-material failure. After integration, run the same test plus the bounded cancellation/retry neighbors. This source-only worker runs no tests and claims no RED/GREEN result.
+5. On the committed integrated product, manually repeat Detail clear followed by direct return to the already-open Ground Lesson, without Next/Previous, Refresh or relaunch. Verify empty values and retained context, then sample Light/Default, Dark/Default and Accessibility Medium. Preserve the original failure captures and compare personal-material semantics with the read-only public Helium reference. Live account mutation remains prohibited.
+
+## Test-first checkpoint
+
+`FixtureLessonMaterialRouteEntryTests.detailClearRefreshesExistingLessonOnRouteEntry` is parameterized over studying and quizzing. It uses the real root Detail writer and the same Lesson engine before and after route return. It compares the accepted snapshot and asserts unchanged persisted session, account scope/projection, draft and mutation log. Both executions are unexecuted in this worker. Root must register the new file before running it.
+
+Technical Analysis: the accepted material exists in the shared repository, but the active Lesson engine never invalidates its per-subject read cache on route return. Refreshing the current material with existing ownership guards can close that gap without restarting study or rewriting the saved session.
