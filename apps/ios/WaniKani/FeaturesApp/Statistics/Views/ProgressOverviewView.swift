@@ -516,9 +516,13 @@ struct ProgressOverviewView: View {
             .accessibilityIdentifier("progress-item-spread-display")
 
             if viewModel.itemSpreadDisplay == .table {
-                itemSpreadHeader
-                ForEach(ProgressSRSCategory.allCases) { category in
-                    itemSpreadTableRow(category.displayName, counts: snapshot.srsCategories[category] ?? .empty)
+                if dynamicTypeSize.isAccessibilitySize {
+                    itemSpreadExpandedTable(snapshot)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        itemSpreadCompactTable(snapshot)
+                        itemSpreadExpandedTable(snapshot)
+                    }
                 }
             } else {
                 let maximum = max(1, viewModel.itemSpreadGraphStages.map(\.counts.total).max() ?? 1)
@@ -551,30 +555,73 @@ struct ProgressOverviewView: View {
         }
     }
 
-    private var itemSpreadHeader: some View {
-        HStack {
-            Text("Stage").frame(maxWidth: .infinity, alignment: .leading)
-            Text("R").frame(width: 34)
-            Text("K").frame(width: 34)
-            Text("V").frame(width: 34)
-            Text("All").frame(width: 42)
+    private func itemSpreadCompactTable(_ snapshot: ProgressSnapshot) -> some View {
+        Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 12) {
+            GridRow {
+                Text("Stage").gridColumnAlignment(.leading)
+                Text("R")
+                Text("K")
+                Text("V")
+                Text("All")
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            .accessibilityHidden(true)
+
+            ForEach(ProgressSRSCategory.allCases) { category in
+                itemSpreadTableRow(category.displayName, counts: snapshot.srsCategories[category] ?? .empty)
+            }
         }
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-        .accessibilityHidden(true)
+        // Measure the full table before choosing the labeled fallback; never compress digits.
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func itemSpreadTableRow(_ label: String, counts: ProgressTypeCounts) -> some View {
-        HStack {
-            Text(label).frame(maxWidth: .infinity, alignment: .leading)
-            Text("\(counts.radicals)").frame(width: 34)
-            Text("\(counts.kanji)").frame(width: 34)
-            Text("\(counts.vocabulary)").frame(width: 34)
-            Text("\(counts.total)").frame(width: 42)
+        GridRow {
+            Text(label)
+            Text("\(counts.radicals)")
+            Text("\(counts.kanji)")
+            Text("\(counts.vocabulary)")
+            Text("\(counts.total)")
         }
         .font(.subheadline.monospacedDigit())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(counts.radicals) radicals, \(counts.kanji) kanji, \(counts.vocabulary) vocabulary, \(counts.total) total")
+    }
+
+    private func itemSpreadExpandedTable(_ snapshot: ProgressSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(ProgressSRSCategory.allCases) { category in
+                let counts = snapshot.srsCategories[category] ?? .empty
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(category.displayName)
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                    itemSpreadLabeledCount("Radicals", count: counts.radicals)
+                    itemSpreadLabeledCount("Kanji", count: counts.kanji)
+                    itemSpreadLabeledCount("Vocabulary", count: counts.vocabulary)
+                    itemSpreadLabeledCount("All", count: counts.total)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(category.displayName): \(counts.radicals) radicals, \(counts.kanji) kanji, \(counts.vocabulary) vocabulary, \(counts.total) total")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func itemSpreadLabeledCount(_ label: LocalizedStringKey, count: Int) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(label).fixedSize()
+                Spacer(minLength: 12)
+                Text("\(count)").fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).fixedSize(horizontal: false, vertical: true)
+                Text("\(count)").fixedSize()
+            }
+        }
+        .font(.subheadline.monospacedDigit())
     }
 
     @ViewBuilder
