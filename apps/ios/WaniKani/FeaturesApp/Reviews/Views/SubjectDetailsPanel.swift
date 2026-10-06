@@ -2,6 +2,42 @@ import Foundation
 import SwiftUI
 import WaniKaniCore
 
+/// Enrichment currently describes the subject's primary reading only. Missing
+/// or incompatible data must not become a guessed pronunciation claim.
+@MainActor
+enum SubjectReadingPitchPresentation {
+    static func accents(
+        for reading: String,
+        primaryReading: String?,
+        patterns: [PitchPattern]
+    ) -> [Int] {
+        guard let primaryReading else { return [] }
+        let normalized = normalizedReading(reading)
+        guard !normalized.isEmpty,
+              normalized == normalizedReading(primaryReading),
+              normalized.unicodeScalars.allSatisfy({
+                  (0x3041...0x3096).contains($0.value) || $0.value == 0x30FC
+              }) else { return [] }
+
+        let moraCount = PitchAccentContourView.moras(from: normalized).count
+        var ordered: [Int] = []
+        for pattern in patterns where pattern.moraCount == moraCount {
+            let values = pattern.pattern
+                .split(separator: ",")
+                .compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+            for value in values where (0...moraCount).contains(value) && !ordered.contains(value) {
+                ordered.append(value)
+            }
+        }
+        return ordered
+    }
+
+    private static func normalizedReading(_ reading: String) -> String {
+        let hiragana = reading.applyingTransform(.hiraganaToKatakana, reverse: true) ?? reading
+        return hiragana.precomposedStringWithCanonicalMapping
+    }
+}
+
 /// The exact effect boundary owned by SubjectDetailsPanel. Every repository
 /// load/write, enrichment call, and audio action in that panel passes through
 /// this policy so a cooldown cannot reach a raw dependency.
@@ -390,25 +426,23 @@ struct SubjectDetailsPanel: View {
     // MARK: - Readings
 
     private var readingsSection: some View {
-        let accents = resolvePitchAccents(patterns: effectiveEnrichment.pitchPatterns)
-        return VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Readings")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
 
             if !onyomiReadings.isEmpty {
-                readingCategory(title: "On’yomi", readings: onyomiReadings, accents: accents)
+                readingCategory(title: "On’yomi", readings: onyomiReadings)
             }
 
             if !kunyomiReadings.isEmpty {
-                readingCategory(title: "Kun’yomi", readings: kunyomiReadings, accents: accents)
+                readingCategory(title: "Kun’yomi", readings: kunyomiReadings)
             }
 
             if !otherReadings.isEmpty {
                 readingCategory(
                     title: (onyomiReadings.isEmpty && kunyomiReadings.isEmpty) ? "Reading" : "Other",
-                    readings: otherReadings,
-                    accents: accents
+                    readings: otherReadings
                 )
             }
 
@@ -439,7 +473,7 @@ struct SubjectDetailsPanel: View {
     }
 
     @ViewBuilder
-    private func readingCategory(title: String, readings: [ReadingSnapshot], accents: [Int]) -> some View {
+    private func readingCategory(title: String, readings: [ReadingSnapshot]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.caption2.weight(.semibold))
@@ -447,7 +481,11 @@ struct SubjectDetailsPanel: View {
             let hasPrimary = readings.contains { $0.primary }
             ForEach(Array(readings.enumerated()), id: \.offset) { index, reading in
                 let readingText = formattedReading(reading.reading, type: reading.type)
-                let displayAccents = effectiveAccents(for: reading.reading, accents: accents)
+                let displayAccents = SubjectReadingPitchPresentation.accents(
+                    for: reading.reading,
+                    primaryReading: displaySubject.primaryReading,
+                    patterns: effectiveEnrichment.pitchPatterns
+                )
                 let isBold = reading.primary || (!hasPrimary && index == 0)
                 HStack(alignment: .top, spacing: 8) {
                     Text(readingText)
@@ -474,18 +512,6 @@ struct SubjectDetailsPanel: View {
                 )
             }
         }
-    }
-
-    private func effectiveAccents(for reading: String, accents: [Int]) -> [Int] {
-        if !accents.isEmpty {
-            return accents
-        }
-        let moras = PitchAccentContourView.moras(from: reading)
-        guard !moras.isEmpty else { return [] }
-        if moras.count == 1 {
-            return [0]
-        }
-        return [min(2, moras.count)]
     }
 
     private var partsOfSpeechSection: some View {
@@ -656,19 +682,6 @@ struct SubjectDetailsPanel: View {
         guard let text else { return nil }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
-    }
-
-    private func resolvePitchAccents(patterns: [PitchPattern]) -> [Int] {
-        var ordered: [Int] = []
-        for pattern in patterns {
-            let values = pattern.pattern
-                .split(separator: ",")
-                .compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
-            for value in values where !ordered.contains(value) {
-                ordered.append(value)
-            }
-        }
-        return ordered
     }
 
     @ViewBuilder
