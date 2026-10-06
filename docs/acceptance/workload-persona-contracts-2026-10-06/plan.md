@@ -17,7 +17,7 @@ The integration owner approved the two bounded fixture-account contracts below o
 1. The high-workload account contains 80 distinct available lesson assignment/subject pairs, in deterministic order. These subjects are explicitly synthetic, have unique local identities, and do not overlap the 240 review subjects. Today and the full lesson availability queue both report 80.
 2. The ordinary configured batch is the corresponding ordered subset of that availability queue, respecting existing batch size and daily allowance. Saving an interrupted session and reconstructing the root with the same namespace restores exactly its saved remaining pairs/order and study position.
 3. Accepting one local lesson completion removes only that pair from availability, leaves 79, updates Today, and remains removed after root reconstruction. This checks successful-return persistence; it makes no crash-atomicity claim.
-4. Progress includes the same 240 workload assignment/subject pairs and their original availability times/stage 2. Each workload subject is in reviews at stage 2; the cohort contributes 240 Apprentice radicals and none to Guru, Master, Enlightened, or Burned. Any additional seeded account history must be explicit, separate, and internally consistent.
+4. The ordinary workload Progress snapshot is a closed level-1 account with exactly 320 unique subjects and assignments: 80 distinct stage-0/unstarted lessons (subject IDs 8000...8079, catalog state inLessons) plus the same 240 workload review pairs (subject IDs 1000...1239) and their original availability times/stage 2. Every review subject is inReviews; the account has exactly 240 Apprentice radicals and zero Guru, Master, Enlightened, or Burned items. Today reports 80 total available lessons; the quota-limited main metric is not the full availability count.
 5. A read-only Progress refresh leaves account activity and SRS membership unchanged. Catalog and Progress freshness identify the same shared account snapshot; a timestamp may advance only if the fixture explicitly models a shared synchronization event.
 6. Both journeys use rooted isolated fixture factories, preserve explicit one-item/recovery probes, and record no external requests. Numeric/synthetic content must remain clearly identified and must not be represented as official WaniKani subject-content evidence.
 
@@ -30,6 +30,9 @@ Implemented contract names in `RootFactoryScenarioIsolationTests.swift`:
 
 - `highWorkloadLessonsPreserveDistinctQueueAndRestoration`
 - `highWorkloadProgressPreservesAccountAssignmentsAndFreshness`
+- `highWorkloadLongHistoryPreservesDiagnosticLessonTimeline`
+
+Independent review tightened the ordinary Progress contract to the exact 320-subject account above. It also identified an explicit diagnostic exception: `-FixtureProgressLongHistory` must retain the existing `FixtureProgressActivityProfile.longHistory` lesson-start timeline and profile reference date, rather than inherit the ordinary workload assignment dates. The added single root regression compares lesson activity dates/counts with that public profile and requires activity at its reference-date boundary. Other diagnostic selectors remain outside this change.
 
 The tests use the existing root helper whose production-constructor closure traps. Each fixture root has a unique namespace, and reconstruction clears only process admission through the existing relaunch helper. No external requests are allowed after any journey. Lesson content checks are limited to identity and ordering; numeric fixture material does not prove official content parity.
 

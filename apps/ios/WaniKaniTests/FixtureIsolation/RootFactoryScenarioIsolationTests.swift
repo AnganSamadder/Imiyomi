@@ -742,28 +742,80 @@ struct RootFactoryScenarioIsolationTests {
         await progress.load()
         try #require(progress.state == .loaded)
         let initial = try #require(progress.snapshot)
+        let lessonIDs = Set(8_000...8_079)
+        let allSubjectIDs = Set(1_000...1_239).union(lessonIDs)
+        #expect(initial.currentLevel == 1)
+        #expect(initial.subjects.count == 320)
+        #expect(initial.subjects.allSatisfy { $0.level == 1 })
+        #expect(Set(initial.subjects.map(\.id)) == allSubjectIDs)
+        #expect(initial.assignments.count == 320)
+        #expect(Set(initial.assignments.map(\.id)).count == 320)
+        #expect(Set(initial.assignments.map(\.subjectID)) == allSubjectIDs)
+        let lessonAssignments = initial.assignments.filter { lessonIDs.contains($0.subjectID) }
+        #expect(lessonAssignments.count == 80)
+        #expect(lessonAssignments.allSatisfy { $0.srsStage == 0 && $0.startedAt == nil })
+        #expect(lessonIDs.allSatisfy { initial.learningState(for: $0) == .lessons })
+        #expect(initial.subjects.filter { lessonIDs.contains($0.id) }
+            .allSatisfy { $0.catalogState == .inLessons })
         let cohort = initial.assignments.filter { workloadIDs.contains($0.subjectID) }
             .sorted { $0.id < $1.id }
         #expect(cohort == expected)
         #expect(cohort.count == 240)
         #expect(cohort.allSatisfy { $0.subjectType == .radical && $0.srsStage == 2 })
         #expect(workloadIDs.allSatisfy { initial.learningState(for: $0) == .inReviews(stage: 2) })
-        #expect((initial.srsCategories[.apprentice]?.radicals ?? 0) >= 240)
+        #expect(initial.subjects.filter { workloadIDs.contains($0.id) }
+            .allSatisfy { $0.catalogState == .inReviews })
+        #expect(initial.srsCategories[.apprentice]
+            == ProgressTypeCounts(radicals: 240, kanji: 0, vocabulary: 0))
+        for category in [ProgressSRSCategory.guru, .master, .enlightened, .burned] {
+            #expect(initial.srsCategories[category] == .empty)
+        }
 
         let catalog = container.makeSubjectCatalogViewModel()
         await catalog.load(level: 1)
         try #require(catalog.state == .loaded)
-        #expect(workloadIDs.isSubset(of: Set(catalog.subjects.map(\.id))))
+        #expect(catalog.subjects.count == 320)
+        #expect(Set(catalog.subjects.map(\.id)) == allSubjectIDs)
         #expect(initial.lastSyncDate == catalog.lastSyncDate)
         await progress.refresh()
         try #require(progress.state == .loaded)
         let refreshed = try #require(progress.snapshot)
+        #expect(refreshed.currentLevel == initial.currentLevel)
+        #expect(refreshed.subjects == initial.subjects)
         #expect(refreshed.assignments == initial.assignments)
         #expect(refreshed.srsCategories == initial.srsCategories)
         #expect(refreshed.activityByDay == initial.activityByDay)
         #expect(refreshed.periodSummaries == initial.periodSummaries)
         #expect(refreshed.lastSyncDate == initial.lastSyncDate)
         #expect(refreshed.lastSyncDate == catalog.lastSyncDate)
+        #expect(container.isolation.snapshot().records.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Explicit long-history activity keeps its lesson timeline on a workload account")
+    func highWorkloadLongHistoryPreservesDiagnosticLessonTimeline() async throws {
+        let runID = "parallel-workload-long-history-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(
+            scenario: .highWorkload,
+            runID: runID,
+            extraArguments: ["-FixtureProgressLongHistory"]
+        )
+        let progress = container.makeProgressOverviewViewModel()
+        await progress.load()
+        try #require(progress.state == .loaded)
+        let snapshot = try #require(progress.snapshot)
+        let profile = FixtureProgressActivityProfile.longHistory
+        let expectedLessonDays = Dictionary(
+            grouping: profile.lessonStartDates(count: snapshot.subjects.count),
+            by: { profile.calendar.startOfDay(for: $0) }
+        ).mapValues(\.count)
+        try #require(expectedLessonDays.isEmpty == false)
+        #expect(snapshot.referenceDate == profile.referenceDate)
+        #expect(snapshot.accountStartedAt == profile.startDate)
+        #expect(snapshot.activityByDay.filter { $0.value.lessons > 0 }
+            .mapValues(\.lessons) == expectedLessonDays)
+        #expect((snapshot.activityByDay[profile.referenceDate]?.lessons ?? 0) > 0)
         #expect(container.isolation.snapshot().records.isEmpty)
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
     }
