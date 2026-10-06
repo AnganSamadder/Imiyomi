@@ -1,0 +1,66 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+        "deviceName" : "WaniKani Platform Gate 20260924",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23A8464",
+        "osVersion" : "26.0.1",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 2,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "WaniKani-StrictFixtureAudit · Built with macOS 26.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1791322828.557,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1791322777.31,
+  "statistics" : [
+    {
+      "subtitle" : "2 test runs",
+      "title" : "1 test ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Expectation failed: (missingPassedAssignmentIDs → [14, 15, 16, 17, 18, 19, 20, 21, 24, 25, 26, 28, 29, 32, 33, 35]).isEmpty → false: Fresh Guru-or-higher assignments require permanent passed credit.",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "FixtureInitialPassedCreditTests/test_initialAccount_guruCredit_agreesWithProgressTotalsAndPassedItems(_:)",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureInitialPassedCreditTests/test_initialAccount_guruCredit_agreesWithProgressTotalsAndPassedItems(_:)",
+      "testName" : "test_initialAccount_guruCredit_agreesWithProgressTotalsAndPassedItems(_:)"
+    }
+  ],
+  "title" : "Test - WaniKani-StrictFixtureAudit",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "4 runs of 1 test failed with Expectation failed: (count.completed → 0) == (subjects.filter { passedByItems.contains($0.id) }.count → 3)"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "2 runs of 1 test failed with Expectation failed: (missingPassedAssignmentIDs → [14, 15, 16, 17, 18, 19, 20, 21, 24, 25, 26, 28, 29, 32, 33, 35]).isEmpty → false: Fresh Guru-or-higher assignments require permanent passed credit."
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "2 runs of 1 test failed with Expectation failed: (count.completed → 0) == (subjects.filter { passedByItems.contains($0.id) }.count → 8)"
+    }
+  ],
+  "totalTestCount" : 1
+}

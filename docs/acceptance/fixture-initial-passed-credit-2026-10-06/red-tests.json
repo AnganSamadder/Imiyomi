@@ -1,0 +1,121 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+      "deviceName" : "WaniKani Platform Gate 20260924",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "children" : [
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:34: Expectation failed: (missingPassedAssignmentIDs → [14, 15, 16, 17, 18, 19, 20, 21, 24, 25, 26, 28, 29, 32, 33, 35]).isEmpty → false: Fresh Guru-or-higher assignments require permanent passed credit.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:49: Expectation failed: (passedByItems → [14, 24, 29, 19, 15, 17, 20, 28, 32, 16, 25, 18, 35, 21, 26, 33]) == (passedByAssignments → []): // A regressed Apprentice assignment may retain passedAt and must still\n// count. Current SRS alone is not the expected membership calculation.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:60: Expectation failed: (count.completed → 0) == (subjects.filter { passedByItems.contains($0.id) }.count → 3)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:60: Expectation failed: (count.completed → 0) == (subjects.filter { passedByItems.contains($0.id) }.count → 8)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:60: Expectation failed: (count.completed → 0) == (subjects.filter { passedByItems.contains($0.id) }.count → 3)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:60: Expectation failed: (count.completed → 0) == (subjects.filter { passedByItems.contains($0.id) }.count → 2)",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "1s",
+                      "durationInSeconds" : 1.249000072479248,
+                      "name" : ".activeMidLevel",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    },
+                    {
+                      "children" : [
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:34: Expectation failed: (missingPassedAssignmentIDs → [14, 15, 16, 17, 18, 19, 20, 21, 24, 25, 26, 28, 29, 32, 33, 35]).isEmpty → false: Fresh Guru-or-higher assignments require permanent passed credit.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:49: Expectation failed: (passedByItems → [15, 16, 21, 35, 14, 17, 29, 20, 18, 26, 24, 28, 25, 32, 19, 33]) == (passedByAssignments → []): // A regressed Apprentice assignment may retain passedAt and must still\n// count. Current SRS alone is not the expected membership calculation.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:60: Expectation failed: (count.completed → 0) == (subjects.filter { passedByItems.contains($0.id) }.count → 3)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:60: Expectation failed: (count.completed → 0) == (subjects.filter { passedByItems.contains($0.id) }.count → 8)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:60: Expectation failed: (count.completed → 0) == (subjects.filter { passedByItems.contains($0.id) }.count → 3)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "FixtureInitialPassedCreditTests.swift:60: Expectation failed: (count.completed → 0) == (subjects.filter { passedByItems.contains($0.id) }.count → 2)",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : ".emptyQueues",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "test_initialAccount_guruCredit_agreesWithProgressTotalsAndPassedItems(_:)",
+                  "nodeIdentifier" : "FixtureInitialPassedCreditTests/test_initialAccount_guruCredit_agreesWithProgressTotalsAndPassedItems(_:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureInitialPassedCreditTests/test_initialAccount_guruCredit_agreesWithProgressTotalsAndPassedItems(_:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "FixtureInitialPassedCreditTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureInitialPassedCreditTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}
