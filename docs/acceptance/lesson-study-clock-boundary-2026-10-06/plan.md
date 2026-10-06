@@ -42,3 +42,11 @@ An opt-in root recovery profile can extend the same checks to routed reconstruct
 Problem: the fixture's routed Lesson ViewModel creates completion dates from wall time while account activity readers use a declared scenario date. Replacing its whole clock would also alter operational retry behavior.
 
 Solution: add one optional study clock, default it to the current clock and read it only when a completion timestamp does not yet exist. This preserves production defaults and frozen completion intent semantics. Integration, focused runtime checks and manual acceptance remain unverified.
+
+## Focused clock contract prepared
+
+`apps/ios/WaniKaniTests/ViewModelTests/LessonStudyClockTests.swift` adds one Swift Testing method, `frozenStudyIntentSurvivesReconstructionWhileOperationalRetryAdvances`, for LESSON-025/026/029. It reuses `MockLessonSessionRepository` and `MockStudyMaterialRepository`. A small lock-protected clock supplies deterministic operational time without sleeping or changing system time.
+
+The method first checks a three-second queue deadline against an operational date one day after the fixed study date. Retry at 2.999 seconds must stay blocked; at three seconds it must load the same radical. The ViewModel then grades that radical and creates a completion intent. A simulated missing response leaves its timestamp frozen at the study date. A reconstructed ViewModel receives both a later operational date and a replacement study date. It must retain the original timestamp, request status without resubmitting, and submit that same timestamp only after explicit fixture-proven non-acceptance. Exact attempt IDs, dates and the single completion distinguish correct recovery from a rewritten intent or duplicate completion.
+
+This fixture simulates an ambiguous failed response followed by confirmed non-acceptance. It does not prove accepted-response-loss reconciliation or root factory wiring. The test is source-prepared and unexecuted; root owns target registration and execution after its current UI lease. No result is claimed for this method, and no requirement verdict changes.
