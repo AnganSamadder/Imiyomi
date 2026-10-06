@@ -1,0 +1,177 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+      "deviceName" : "WaniKani Platform Gate 20260924",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "children" : [
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1361: Expectation failed: (assignment.subjectType → .vocabulary) == .radical",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1362: Expectation failed: (assignment.srsStage → 5) == ((isLesson ? 1 : 3) → 1)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1363: Expectation failed: (assignment.startedAt → 2025-01-03 16:00:00 +0000) == (expectedStartedAt → 2025-01-15 16:00:00 +0000)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1364: Expectation failed: (assignment.passedAt → 2025-01-05 16:00:00 +0000) == nil",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1366: Expectation failed: (assignment.availableAt → 2025-01-15 20:00:00 +0000) == nil",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1370: Expectation failed: (snapshot.assignments.first { $0.id == assignmentID } → AssignmentSnapshot(id: 10000, subjectID: 8000, subjectType: WaniKaniCore.SubjectType.radical, srsStage: 1, availableAt: nil, unlockedAt: Optional(2025-01-15 16:00:00 +0000), startedAt: Optional(2025-01-15 16:00:00 +0000), passedAt: nil, burnedAt: nil, hidden: false)) == (assignment → AssignmentSnapshot(id: 10000, subjectID: 8000, subjectType: WaniKaniCore.SubjectType.vocabulary, srsStage: 5, availableAt: Optional(2025-01-15 20:00:00 +0000), unlockedAt: Optional(2025-01-01 16:00:00 +0000), startedAt: Optional(2025-01-03 16:00:00 +0000), passedAt: Optional(2025-01-05 16:00:00 +0000), burnedAt: nil, hidden: false))",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1361: Expectation failed: (assignment.subjectType → .vocabulary) == .radical",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1362: Expectation failed: (assignment.srsStage → 5) == ((isLesson ? 1 : 3) → 1)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1363: Expectation failed: (assignment.startedAt → 2025-01-03 16:00:00 +0000) == (expectedStartedAt → 2025-01-15 16:00:00 +0000)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1364: Expectation failed: (assignment.passedAt → 2025-01-05 16:00:00 +0000) == nil",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1366: Expectation failed: (assignment.availableAt → 2025-01-15 20:00:00 +0000) == nil",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1370: Expectation failed: (snapshot.assignments.first { $0.id == assignmentID } → AssignmentSnapshot(id: 10000, subjectID: 8000, subjectType: WaniKaniCore.SubjectType.radical, srsStage: 1, availableAt: nil, unlockedAt: Optional(2025-01-15 16:00:00 +0000), startedAt: Optional(2025-01-15 16:00:00 +0000), passedAt: nil, burnedAt: nil, hidden: false)) == (assignment → AssignmentSnapshot(id: 10000, subjectID: 8000, subjectType: WaniKaniCore.SubjectType.vocabulary, srsStage: 5, availableAt: Optional(2025-01-15 20:00:00 +0000), unlockedAt: Optional(2025-01-01 16:00:00 +0000), startedAt: Optional(2025-01-03 16:00:00 +0000), passedAt: Optional(2025-01-05 16:00:00 +0000), burnedAt: nil, hidden: false))",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "1s",
+                      "durationInSeconds" : 1.1319999694824219,
+                      "name" : "\"lesson\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    },
+                    {
+                      "children" : [
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1359: Expectation failed: (assignment.id → 3000) == (assignmentID → 1000)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1361: Expectation failed: (assignment.subjectType → .vocabulary) == .radical",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1362: Expectation failed: (assignment.srsStage → 5) == ((isLesson ? 1 : 3) → 3)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1363: Expectation failed: (assignment.startedAt → 2025-01-03 16:00:00 +0000) == (expectedStartedAt → 2025-01-14 16:00:00 +0000)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1364: Expectation failed: (assignment.passedAt → 2025-01-05 16:00:00 +0000) == nil",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1366: Expectation failed: (assignment.availableAt → 2025-01-15 20:00:00 +0000) == nil",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1370: Expectation failed: (snapshot.assignments.first { $0.id == assignmentID } → AssignmentSnapshot(id: 1000, subjectID: 1000, subjectType: WaniKaniCore.SubjectType.radical, srsStage: 3, availableAt: nil, unlockedAt: Optional(2025-01-13 16:00:00 +0000), startedAt: Optional(2025-01-14 16:00:00 +0000), passedAt: nil, burnedAt: nil, hidden: false)) == (assignment → AssignmentSnapshot(id: 3000, subjectID: 1000, subjectType: WaniKaniCore.SubjectType.vocabulary, srsStage: 5, availableAt: Optional(2025-01-15 20:00:00 +0000), unlockedAt: Optional(2025-01-01 16:00:00 +0000), startedAt: Optional(2025-01-03 16:00:00 +0000), passedAt: Optional(2025-01-05 16:00:00 +0000), burnedAt: nil, hidden: false))",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1359: Expectation failed: (assignment.id → 3000) == (assignmentID → 1000)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1361: Expectation failed: (assignment.subjectType → .vocabulary) == .radical",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1362: Expectation failed: (assignment.srsStage → 5) == ((isLesson ? 1 : 3) → 3)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1363: Expectation failed: (assignment.startedAt → 2025-01-03 16:00:00 +0000) == (expectedStartedAt → 2025-01-14 16:00:00 +0000)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1364: Expectation failed: (assignment.passedAt → 2025-01-05 16:00:00 +0000) == nil",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1366: Expectation failed: (assignment.availableAt → 2025-01-15 20:00:00 +0000) == nil",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "RootFactoryScenarioIsolationTests.swift:1370: Expectation failed: (snapshot.assignments.first { $0.id == assignmentID } → AssignmentSnapshot(id: 1000, subjectID: 1000, subjectType: WaniKaniCore.SubjectType.radical, srsStage: 3, availableAt: nil, unlockedAt: Optional(2025-01-13 16:00:00 +0000), startedAt: Optional(2025-01-14 16:00:00 +0000), passedAt: nil, burnedAt: nil, hidden: false)) == (assignment → AssignmentSnapshot(id: 3000, subjectID: 1000, subjectType: WaniKaniCore.SubjectType.vocabulary, srsStage: 5, availableAt: Optional(2025-01-15 20:00:00 +0000), unlockedAt: Optional(2025-01-01 16:00:00 +0000), startedAt: Optional(2025-01-03 16:00:00 +0000), passedAt: Optional(2025-01-05 16:00:00 +0000), burnedAt: nil, hidden: false))",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "\"review\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Native workload subject detail reads the confirmed assignment after reconstruction",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/confirmedWorkloadSubjectDetailSharesAssignment(kind:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/confirmedWorkloadSubjectDetailSharesAssignment(kind:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "RootFactoryScenarioIsolationTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

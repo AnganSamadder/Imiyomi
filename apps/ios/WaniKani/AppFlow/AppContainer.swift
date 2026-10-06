@@ -2685,7 +2685,8 @@ struct UITestDashboardAppContainer:
             usagePatternRepository: UITestUsagePatternRepository(),
             progressRepository: UITestSubjectProgressRepository(
                 now: clock.date,
-                resurrectionState: resurrectionState
+                resurrectionState: resurrectionState,
+                accountProjection: accountProjection
             ),
             statisticsRepository: UITestSubjectStatisticsRepository(),
             resurrectionRepository: resurrectionRepository,
@@ -5194,8 +5195,14 @@ actor UITestAssignmentResurrectionRepository: SubjectResurrectionRepositoryProto
 private struct UITestSubjectProgressRepository: SubjectProgressRepositoryProtocol {
     let now: Date
     let resurrectionState: UITestAssignmentResurrectionStateStore
+    var accountProjection: UITestFixtureAccountProjectionStore? = nil
 
     func fetchAssignment(subjectID: Int) async throws -> AssignmentSnapshot? {
+        if let accountProjection {
+            return try await accountProjection.snapshot().assignments.first {
+                $0.subjectID == subjectID
+            }
+        }
         let isBurnedRadical = subjectID == 308
         if isBurnedRadical,
            resurrectionState.contains(UITestAssignmentResurrectionState.acceptedAssignmentID) {
