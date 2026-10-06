@@ -457,6 +457,12 @@ struct SubjectNavigationActivation: Equatable, Sendable {
     fileprivate let generation: UInt64
 }
 
+struct SubjectNavigationDismissalRequest: Equatable, Sendable {
+    fileprivate let activation: SubjectNavigationActivation
+    fileprivate let expectedState: SubjectNavigationRestorationState
+    fileprivate let intentRevision: UInt64
+}
+
 struct SubjectNavigationRestorationCodec {
     static let currentVersion = 1
     static let maximumSnapshotByteCount = 65_536
@@ -535,6 +541,7 @@ final class SubjectNavigationRestorationCoordinator: ObservableObject {
     private let store: SubjectNavigationRestorationStore
     private let codec: SubjectNavigationRestorationCodec
     private var activationGeneration: UInt64 = 0
+    private var intentRevision: UInt64 = 0
     private var preservesUnsupportedFutureSnapshot = false
     private var pendingIntentAccountScope: String?
 
@@ -611,6 +618,36 @@ final class SubjectNavigationRestorationCoordinator: ObservableObject {
         persist()
     }
 
+    /// Capture at the transition to dismissal, not when the sheet first opens.
+    func makeDismissalRequest(
+        expectedState: SubjectNavigationRestorationState,
+        activation: SubjectNavigationActivation
+    ) -> SubjectNavigationDismissalRequest? {
+        guard !preservesUnsupportedFutureSnapshot,
+              state == expectedState,
+              activation.accountScope == activeAccountScope,
+              activation.generation == activationGeneration else { return nil }
+        return SubjectNavigationDismissalRequest(
+            activation: activation,
+            expectedState: expectedState,
+            intentRevision: intentRevision
+        )
+    }
+
+    /// Dismiss only this route; account admission and independent drafts survive.
+    @discardableResult
+    func dismissPresentation(_ request: SubjectNavigationDismissalRequest) -> Bool {
+        guard !preservesUnsupportedFutureSnapshot,
+              request.activation.accountScope == activeAccountScope,
+              request.activation.generation == activationGeneration,
+              request.intentRevision == intentRevision,
+              request.expectedState == state else { return false }
+        store.clear(accountScope: request.activation.accountScope)
+        state = nil
+        intentRevision &+= 1
+        return true
+    }
+
     func clearActiveAccount() {
         if let activeAccountScope {
             store.clear(accountScope: activeAccountScope)
@@ -636,6 +673,9 @@ final class SubjectNavigationRestorationCoordinator: ObservableObject {
     }
 
     private func apply(_ intent: SubjectNavigationIntent) {
+        // Equal queries can represent distinct explicit openings. A delayed
+        // dismissal from the previous opening must not clear the new route.
+        intentRevision &+= 1
         let nextState = state?.applying(intent)
             ?? SubjectNavigationRestorationState.coldApplying(intent)
         state = nextState
