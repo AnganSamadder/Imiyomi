@@ -2,6 +2,8 @@
 
 October 6, 2026. Plan only, based on canonical `21adc7c7`. Isolated branch `docs/compact-table-spacing-20261006` preserves the route-entry and earlier view-repair branches. Supporting IDs PROGRESS-005 and PROGRESS-018 remain partial for this visual defect. No source, test, inventory or runtime change is included.
 
+Implementation follow-up: root approved the bounded candidate below. Branch `fix/compact-table-spacing-20261006`, also based on `21adc7c7`, preserves the original plan branch and adds only the proposed compact-table cell padding and Grid gap. The original plan-only statement above describes the planning checkpoint. This follow-up is implemented but unverified, and must not integrate until the current route-entry manual gate releases. No runtime or legibility pass is claimed.
+
 ## Evidence inspected
 
 The worker opened these existing images through the local image viewer, not through Simulator interaction:
@@ -39,6 +41,8 @@ These are proposed source constants, not a measured visual pass. If the padded c
 The later fix should own only `Statistics/Views/ProgressOverviewView.swift`, limited to compact table header/row spacing, plus its evidence packet. Coordinate that file with root and the current route-entry QA. No ViewModel, domain calculation, cache, project, routing or fixture edits are needed for the proposed fix.
 
 The meaningful gate is a committed-build manual visual comparison across the affected sizes, with an accessibility-tree check. Existing SRS arithmetic and stage-detail checks are neighboring evidence, not proof of spacing. No static-label, private-layout or coverage-only tests are proposed. This worker ran only `git diff --check`; no Xcode, Simulator or browser activity occurred.
+
+The candidate implementation keeps the intrinsic measurement, `ViewThatFits`, expanded fallback, column order, font styles and first-cell-only accessibility description unchanged. Numeric header/value cells each receive 8-point horizontal padding, Stage header/name cells receive 8-point trailing padding, and horizontal Grid spacing is 16 points. Static diff checks pass. Every rendered criterion above remains pending until integration and independent manual validation.
 
 ## Technical Analysis
 
