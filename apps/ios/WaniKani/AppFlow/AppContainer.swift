@@ -5216,8 +5216,8 @@ struct UITestReviewEntry: Sendable {
 }
 
 struct UITestReviewFixture: Sendable {
-    let assignment: AssignmentSnapshot
-    let subject: SubjectSnapshot
+    var assignment: AssignmentSnapshot
+    var subject: SubjectSnapshot
     var entries: [UITestReviewEntry]? = nil
     var meaningSynonyms: [String] = []
     var staleMeaningSynonyms: [String] = []
@@ -7714,30 +7714,38 @@ enum UITestDashboardFixture {
         let lessonRelationshipDirective = UITestLessonRelationshipDirective.resolve(
             arguments: arguments
         )
+        let permitsSharedAccountQueue = fixtureScriptSelection == nil
+            && !arguments.contains("-FixtureReviewSingleRadical")
+        let usesSharedFaultAccount = permitsSharedAccountQueue
+            && !arguments.contains("-UITestScenario")
+            && (fixtureScenario == .offline || fixtureScenario == .submissionFailsOnce)
+        // Account-level faults alter operations, not the underlying persona.
+        // Explicit legacy probes/scripts retain their original isolated seeds.
+        let accountContentScenario: UITestScenario = usesSharedFaultAccount ? .activeMidLevel : scenario
         var resolvedReviewFixture = try reviewFixture(
             for: scenario,
             arguments: arguments,
             audioAssetProvider: audioAssetProvider
         )
         var resolvedLessonQueue = try lessonQueue(
-            for: scenario,
+            for: accountContentScenario,
             arguments: arguments,
             lowerContentVariant: lessonLowerContentVariant,
             relationshipDirective: lessonRelationshipDirective,
             audioAssetProvider: audioAssetProvider
         )
-        var resolvedDashboardAssignments = dashboardAssignments(for: scenario)
+        var resolvedDashboardAssignments = dashboardAssignments(for: accountContentScenario)
         let resolvedLessonRelatedSubjects = lessonRelatedSubjects(
-            for: scenario,
+            for: accountContentScenario,
             arguments: arguments,
             relationshipDirective: lessonRelationshipDirective
         )
-        let resolvedBrowserSubjects = try browserSubjects(
-            for: scenario,
+        var resolvedBrowserSubjects = try browserSubjects(
+            for: accountContentScenario,
             arguments: arguments,
             audioAssetProvider: audioAssetProvider
         )
-        var resolvedSummary = summary(for: scenario)
+        var resolvedSummary = summary(for: accountContentScenario)
 
         switch fixtureScenario {
         case .emptyQueues:
@@ -7749,6 +7757,7 @@ enum UITestDashboardFixture {
             resolvedReviewFixture?.queueCount = 200
             resolvedLessonQueue = highWorkloadLessonQueue(from: resolvedLessonQueue)
             resolvedDashboardAssignments = highWorkloadDashboardAssignments()
+            resolvedBrowserSubjects += HermeticHighWorkloadSubjectCatalog.subjects
         case .loading:
             resolvedReviewFixture?.startFailuresBeforeSuccess = 0
             resolvedReviewFixture?.startDelayNanoseconds = 8_000_000_000
@@ -7782,21 +7791,24 @@ enum UITestDashboardFixture {
             )
         }
 
-        if scenario == .activeMidLevel, fixtureScenario == .activeMidLevel,
-           fixtureScriptSelection == nil,
-           !arguments.contains("-FixtureReviewSingleRadical") {
-            let entries = try activeAccountReviewEntries(
-                assignments: resolvedDashboardAssignments,
-                browserSubjects: resolvedBrowserSubjects
-            )
-            guard let first = entries.first else {
+        if permitsSharedAccountQueue,
+           (usesSharedFaultAccount || fixtureScenario == .highWorkload
+            || (scenario == .activeMidLevel && fixtureScenario == .activeMidLevel)) {
+            let entries = try fixtureScenario == .highWorkload
+                ? highWorkloadReviewEntries(assignments: resolvedDashboardAssignments)
+                : activeAccountReviewEntries(
+                    assignments: resolvedDashboardAssignments,
+                    browserSubjects: resolvedBrowserSubjects
+                )
+            guard let first = entries.first, var retainedFixture = resolvedReviewFixture else {
                 throw FixtureMutationContractError.corruptIdempotencyEnvelope
             }
-            resolvedReviewFixture = UITestReviewFixture(
-                assignment: first.assignment,
-                subject: first.subject,
-                entries: entries
-            )
+            // Replace identities without resetting read/submission failure
+            // counters, delays, recovery configuration or the start-state actor.
+            retainedFixture.assignment = first.assignment
+            retainedFixture.subject = first.subject
+            retainedFixture.entries = entries
+            resolvedReviewFixture = retainedFixture
         }
 
         if arguments.contains("-FixtureReviewReconciliationNotAccepted") {
@@ -7992,15 +8004,15 @@ enum UITestDashboardFixture {
             summary: resolvedSummary,
             dashboardAssignments: resolvedDashboardAssignments,
             dashboardProgress: dashboardProgress(
-                for: scenario,
+                for: accountContentScenario,
                 reviewComparison: dashboardReviewComparison
             ),
             reviewFixture: resolvedReviewFixture,
             lessonQueue: resolvedLessonQueue,
             lessonRelatedSubjects: resolvedLessonRelatedSubjects,
             browserSubjects: resolvedBrowserSubjects,
-            subjectFixture: subjectFixture(for: scenario, subjects: resolvedBrowserSubjects),
-            progressScenario: scenario,
+            subjectFixture: subjectFixture(for: accountContentScenario, subjects: resolvedBrowserSubjects),
+            progressScenario: accountContentScenario,
             clock: FixedDashboardClock(date: now),
             dashboardRecoveryState: dashboardRecoveryState,
             lessonRecoveryState: lessonRecoveryState,
@@ -8159,7 +8171,7 @@ enum UITestDashboardFixture {
             AssignmentSnapshot(
                 id: subjectID,
                 subjectID: subjectID,
-                subjectType: .kanji,
+                subjectType: .radical,
                 srsStage: 2,
                 availableAt: subjectID <= 1_199 ? now : now.addingTimeInterval(3_600),
                 unlockedAt: now.addingTimeInterval(-172_800),
@@ -8722,6 +8734,20 @@ enum UITestDashboardFixture {
             return searchableSubjects
         }
         return searchableSubjects + highVolumeSearchSubjects()
+    }
+
+    private static func highWorkloadReviewEntries(
+        assignments: [AssignmentSnapshot]
+    ) throws -> [UITestReviewEntry] {
+        try assignments.filter {
+            !$0.hidden && $0.availableAt.map { $0 <= now } == true
+        }.sorted { $0.id < $1.id }.map { assignment in
+            guard assignment.subjectType == .radical,
+                  let subject = HermeticHighWorkloadSubjectCatalog.subject(forID: assignment.subjectID) else {
+                throw FixtureMutationContractError.unsupportedAssignment(assignment.id)
+            }
+            return UITestReviewEntry(assignment: assignment, subject: subject)
+        }
     }
 
     private static func activeAccountReviewEntries(

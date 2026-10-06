@@ -157,6 +157,7 @@ schemes:
             - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
             - RootFactoryScenarioIsolationTests/highWorkloadDashboardAndReviewsShareDueAssignments()
             - RootFactoryScenarioIsolationTests/faultProfileDashboardAndReviewsShareDueAssignments(scenario:)
+            - RootFactoryScenarioIsolationTests/explicitLegacyRecoveryScenarioRetainsFailureAndRetry(scenario:)
             - RootFactoryScenarioIsolationTests/activeAccountDashboardAndReviewsShareDueAssignments()
             - RootFactoryScenarioIsolationTests/activeAccountPriorityZeroSelectorKeepsReviewStagesCoherent()
             - RootFactoryScenarioIsolationTests/legacyPendingReviewRequiresUnambiguousFixtureIdentity()
