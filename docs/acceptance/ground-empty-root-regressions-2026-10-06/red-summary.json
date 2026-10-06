@@ -1,0 +1,61 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+        "deviceName" : "WaniKani Platform Gate 20260924",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23A8464",
+        "osVersion" : "26.0.1",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 2,
+      "passedTests" : 2,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "WaniKani-StrictFixtureAudit · Built with macOS 26.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 2,
+  "finishTime" : 1791318159.727,
+  "passedTests" : 2,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1791318101.162,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Expectation failed: (assignmentForecast.availableNowCount → 12) == (summaryDueIDs.count → 0): An empty current queue must not advertise due assignments in Today's forecast.",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "FixtureEmptyQueuesAgreementTests/emptyQueuesRetainZeroDueAgreementAcrossRootReaders()",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureEmptyQueuesAgreementTests/emptyQueuesRetainZeroDueAgreementAcrossRootReaders()",
+      "testName" : "Empty current Review queues agree across Summary, Today and assignments after refresh and relaunch"
+    },
+    {
+      "failureText" : "Expectation failed: (detail → WaniKani.SubjectDetailViewModel).studyMaterial → nil → nil",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 2,
+      "testIdentifierString" : "FixtureStudyMaterialReaderTests/test_groundStudyMaterial_ordinaryAccount_readersShareDefault()",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureStudyMaterialReaderTests/test_groundStudyMaterial_ordinaryAccount_readersShareDefault()",
+      "testName" : "test_groundStudyMaterial_ordinaryAccount_readersShareDefault()"
+    }
+  ],
+  "title" : "Test - WaniKani-StrictFixtureAudit",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "50% of failures",
+      "text" : "4 runs of 1 test failed with Expectation failed: (assignmentForecast.availableNowCount → 12) == (summaryDueIDs.count → 0): An empty current queue must not advertise due assignments in Today's forecast."
+    }
+  ],
+  "totalTestCount" : 4
+}

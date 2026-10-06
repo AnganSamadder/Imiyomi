@@ -102,6 +102,8 @@ targets:
       - WaniKaniTests/FixtureIsolation/FixtureStudyProfileAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureExtraStudyAccountTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureExtraStudyAdoptionTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureStudyMaterialReaderTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureEmptyQueuesAgreementTests.swift
       - WaniKaniTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift
       - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
       - WaniKaniTests/ViewModelTests/LessonStudyClockTests.swift
@@ -197,6 +199,8 @@ schemes:
             - FixtureStudyProfileAdmissionTests
             - FixtureExtraStudyAccountTests
             - FixtureExtraStudyAdoptionTests
+            - FixtureStudyMaterialReaderTests
+            - FixtureEmptyQueuesAgreementTests
             - HermeticExtraStudyEligibilityTests
             - ReviewStudyClockBoundaryTests
             - LessonStudyClockTests
