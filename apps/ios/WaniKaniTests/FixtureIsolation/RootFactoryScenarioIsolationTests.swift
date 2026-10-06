@@ -981,6 +981,153 @@ struct RootFactoryScenarioIsolationTests {
         #expect(successfulSubmissions == 1)
     }
 
+    @Test("A lost lesson response publishes only after confirmed reconciliation")
+    func acceptedLessonResponseLossDefersCachePublicationUntilReconciliation() async throws {
+        let runID = "parallel-workload-lesson-reconciliation-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let arguments = ["-FixtureLessonCompletionResponseLostAcceptedOnce"]
+        var container = makeFixtureContainer(
+            scenario: .highWorkload, runID: runID, extraArguments: arguments
+        )
+        let repository = container.makeFixtureLessonSessionRepository()
+        let queue = try await repository.fetchAvailableLessonQueue()
+        let lesson = try #require(queue.first)
+        let startedAt = UITestDashboardFixture.now
+        await #expect(throws: NetworkError.noConnection) {
+            try await repository.completeLesson(assignmentID: lesson.assignmentID, startedAt: startedAt)
+        }
+        #expect(container.isolation.snapshot().records.filter { $0.kind == .lessonCompletion }
+            .map(\.result) == [.acceptedResponseLost("noConnection")])
+
+        for reconstruction in 0...1 {
+            if reconstruction == 1 {
+                RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+                container = makeFixtureContainer(
+                    scenario: .highWorkload, runID: runID, extraArguments: arguments
+                )
+            }
+            let progress = container.makeProgressOverviewViewModel()
+            await progress.load()
+            let unconfirmed = try #require(progress.snapshot)
+            let assignment = try #require(unconfirmed.assignments.first { $0.id == lesson.assignmentID })
+            #expect(assignment.srsStage == 0)
+            #expect(assignment.startedAt == nil)
+            #expect(unconfirmed.srsCategories[.apprentice]?.total == 240)
+            #expect(unconfirmed.subjects.first { $0.id == lesson.subject.id }?.catalogState == .inLessons)
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+        let reconciler = container.makeFixtureLessonSessionRepository()
+        let result = try await reconciler.reconcileLessonCompletion(assignmentID: lesson.assignmentID)
+        #expect(result == .confirmedStarted)
+        let confirmedProgress = container.makeProgressOverviewViewModel()
+        await confirmedProgress.load()
+        let confirmed = try #require(confirmedProgress.snapshot)
+        let published = try #require(confirmed.assignments.first { $0.id == lesson.assignmentID })
+        #expect(published.srsStage == 1)
+        #expect(published.startedAt == startedAt)
+        #expect(confirmed.srsCategories[.apprentice]?.total == 241)
+        #expect(confirmed.subjects.first { $0.id == lesson.subject.id }?.catalogState == .inReviews)
+        #expect(container.isolation.snapshot().records.filter {
+            $0.kind == .lessonCompletion && $0.result == .succeeded
+        }.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let restored = makeFixtureContainer(
+            scenario: .highWorkload, runID: runID, extraArguments: arguments
+        )
+        let repeated = try await restored.makeFixtureLessonSessionRepository()
+            .reconcileLessonCompletion(assignmentID: lesson.assignmentID)
+        #expect(repeated == .confirmedStarted)
+        let restoredProgress = restored.makeProgressOverviewViewModel()
+        await restoredProgress.load()
+        let snapshot = try #require(restoredProgress.snapshot)
+        #expect(snapshot.assignments == confirmed.assignments)
+        #expect(snapshot.activityByDay == confirmed.activityByDay)
+        #expect(snapshot.srsCategories == confirmed.srsCategories)
+        #expect(restored.isolation.snapshot().records.filter {
+            $0.kind == .lessonCompletion && $0.result == .succeeded
+        }.isEmpty)
+        #expect(restored.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Failed review finalization keeps confirmed cache and accepted journal together")
+    func acceptedReviewFinalizationFailurePreservesCacheUntilRetry() async throws {
+        let runID = "parallel-workload-finalization-write-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let progress = container.makeProgressOverviewViewModel()
+        await progress.load()
+        let before = try #require(progress.snapshot)
+        let repository = container.makeFixtureReviewSessionRepository()
+        let queue = try await repository.startReviewSession()
+        let assignment = try #require(queue.first)
+        let payload = ReviewMutationPayload(
+            assignmentID: assignment.id,
+            subjectID: assignment.subjectID,
+            subjectType: assignment.subjectType.rawValue,
+            incorrectMeaningAnswers: 0,
+            incorrectReadingAnswers: 0,
+            createdAt: UITestDashboardFixture.now
+        )
+        let prepared = try await repository.prepareReviewMutation(payload)
+        let response = try await repository.submitReviewMutation(prepared)
+        guard case .accepted(let accepted) = response else {
+            Issue.record("The local review must reach accepted before the finalization failure.")
+            return
+        }
+        await repository.failNextPersistenceWriteForTesting()
+        do {
+            try await repository.finalizeAcceptedReviewMutation(accepted)
+            Issue.record("The injected persistence failure must stop cache publication.")
+        } catch let error as LocalizedError {
+            #expect(error.errorDescription == "Local storage was temporarily unavailable.")
+        } catch {
+            Issue.record("Unexpected finalization failure: \(error)")
+        }
+        let retained = try await repository.fetchReviewMutation(assignmentID: assignment.id)
+        #expect(retained == accepted)
+        await progress.refresh()
+        let failed = try #require(progress.snapshot)
+        #expect(failed.assignments == before.assignments)
+        #expect(failed.activityByDay == before.activityByDay)
+        #expect(failed.periodSummaries == before.periodSummaries)
+        #expect(failed.assignments.first { $0.id == assignment.id }?.srsStage == 2)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let relaunched = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let retryRepository = relaunched.makeFixtureReviewSessionRepository()
+        let durable = try #require(try await retryRepository.fetchReviewMutation(assignmentID: assignment.id))
+        #expect(durable == accepted)
+        try await retryRepository.finalizeAcceptedReviewMutation(durable)
+        let cleared = try await retryRepository.fetchReviewMutation(assignmentID: assignment.id)
+        #expect(cleared == nil)
+        let retryProgress = relaunched.makeProgressOverviewViewModel()
+        await retryProgress.load()
+        let published = try #require(retryProgress.snapshot)
+        #expect(published.assignments.first { $0.id == assignment.id }?.srsStage == 3)
+        #expect(published.periodSummaries[.allTime]?.completed
+            == (before.periodSummaries[.allTime]?.completed ?? 0) + 1)
+        #expect(published.srsCategories[.apprentice]?.total == 240)
+        #expect(relaunched.isolation.snapshot().records.filter { $0.kind == .reviewSubmission }.isEmpty)
+        #expect(relaunched.isolation.snapshot().externalRequests.isEmpty)
+
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let restored = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let restoredJournal = try await restored.makeFixtureReviewSessionRepository()
+            .fetchReviewMutation(assignmentID: assignment.id)
+        #expect(restoredJournal == nil)
+        let restoredProgress = restored.makeProgressOverviewViewModel()
+        await restoredProgress.load()
+        let final = try #require(restoredProgress.snapshot)
+        #expect(final.assignments == published.assignments)
+        #expect(final.activityByDay == published.activityByDay)
+        #expect(final.periodSummaries == published.periodSummaries)
+        #expect(restored.isolation.snapshot().records.filter { $0.kind == .reviewSubmission }.isEmpty)
+        #expect(restored.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     @Test("The priority-zero selector uses the same Guru stages in Today and Reviews")
     func activeAccountPriorityZeroSelectorKeepsReviewStagesCoherent() async throws {
         let runID = "parallel-account-priority-zero-\(UUID().uuidString)"

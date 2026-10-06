@@ -50,3 +50,12 @@ The integration owner approved two further bounded root contracts after manual h
 `ProgressSnapshot` exposes aggregate activity, not raw persisted Review events. The test therefore checks the exact accepted Review receipt, its single successful mutation record, and matching one-event aggregate deltas; it does not claim direct inspection of a private event table. The original future assignment cohort is compared by identity and complete snapshot. No universal four-hour lesson interval is assumed: any newly scheduled availability must come from the implementation's declared authoritative fixture projection.
 
 These contracts are expected red against the static projection implementation and have not been executed by this worker. Active-mid-level shared transitions, failure/crash atomicity, and manual acceptance remain separate work.
+
+## Confirmed-cache recovery boundary
+
+Two additional root contracts target publication failures using existing public fixture APIs:
+
+- `acceptedLessonResponseLossDefersCachePublicationUntilReconciliation` injects accepted response loss through the existing lesson selector. Before reconciliation, including after root reconstruction, Progress must retain stage 0/unstarted/inLessons and Apprentice 240. Confirmed reconciliation publishes stage 1 and the original start time once, with Apprentice 241/inReviews. Reconstruction and repeated reconciliation preserve the same assignments/activity without another successful submission.
+- `acceptedReviewFinalizationFailurePreservesCacheUntilRetry` accepts a journaled Review, invokes `failNextPersistenceWriteForTesting`, and verifies that failed finalization leaves the stage-2 cache/history unchanged and the exact accepted journal intact. Reconstruction followed by finalization retry publishes stage 3 and one Review, clears the journal, and survives another reconstruction without a new submission.
+
+These tests constrain the confirmed cache and Review recovery envelope to move together at the publication boundary. They do not simulate a process kill at every filesystem write or establish general crash atomicity. The pending lesson's server-side acceptance may already exist while the confirmed local cache still awaits reconciliation. No private persistence access or additional test seam is used. Both tests remain unexecuted in this worker; the integration owner owns test and manual validation.
