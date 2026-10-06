@@ -156,6 +156,9 @@ schemes:
             - HermeticFixtureRootAdmissionTests
             - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
             - RootFactoryScenarioIsolationTests/highWorkloadDashboardAndReviewsShareDueAssignments()
+            - RootFactoryScenarioIsolationTests/highWorkloadLessonsPreserveDistinctQueueAndRestoration()
+            - RootFactoryScenarioIsolationTests/highWorkloadProgressPreservesAccountAssignmentsAndFreshness()
+            - RootFactoryScenarioIsolationTests/highWorkloadLongHistoryPreservesDiagnosticLessonTimeline()
             - RootFactoryScenarioIsolationTests/faultProfileDashboardAndReviewsShareDueAssignments(scenario:)
             - RootFactoryScenarioIsolationTests/explicitLegacyRecoveryScenarioRetainsFailureAndRetry(scenario:)
             - RootFactoryScenarioIsolationTests/activeAccountDashboardAndReviewsShareDueAssignments()
