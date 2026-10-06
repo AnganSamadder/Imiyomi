@@ -196,3 +196,25 @@ Proposed solution: declare one minimal typed seed, resolve the fourteen future
 subjects explicitly, and reuse the already-wired confirmed-publication store and
 readers. Root owns source, project generation, tests, persistence and integration.
 This plan is not a parity verdict or permission to broaden the current manual slice.
+
+## 2026-10-06 decision addendum: declared future subject content
+
+Root approved the synthetic-radical option for ordinary active-account future IDs
+`22...35`. `HermeticActiveAccountFutureSubjectCatalog` now supplies fourteen
+distinct level-4 numeric radicals with accepted meanings `Future Fixture 22`
+through `Future Fixture 35`. Each mnemonic identifies local fixture purpose.
+There are no readings, relationships, audio, or official subject URLs.
+
+This helper constructs subjects only. Root's later integration must deliberately
+change these fourteen assignments from kanji to radical, retaining their exact
+assignment/subject IDs, stages, and availability timestamps from the table above.
+The content is for future-queue presentation and account-projection checks, not
+official subject-content or SRS-interval verification. Account level remains an
+explicit 4; the existing level-15 due aliases remain a documented synthetic
+limitation and do not establish authentication metadata or level-unlock behavior.
+
+Two focused model tests check complete identity coverage, distinct typed accepted
+meanings, absent external/study-content dependencies, and bounded lookup. They
+have not been executed. Root factories, assignments, project configuration and
+parity verdicts are unchanged. Expected-red contracts, integration and manual
+verification follow only after the current high-workload manual gate.
