@@ -305,7 +305,9 @@ public actor CommunitySessionCoordinator {
               let items = components.queryItems, items.count == 1,
               items[0].name == "payload", let value = items[0].value,
               value.utf8.count <= 16_384,
-              let encrypted = Data(base64Encoded: value) else {
+              let encrypted = Data(base64Encoded: value
+                .replacingOccurrences(of: "\r", with: "")
+                .replacingOccurrences(of: "\n", with: "")) else {
             throw CommunitySessionFailure.invalidCallback
         }
         components.query = nil

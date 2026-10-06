@@ -41,6 +41,27 @@ struct CommunitySessionCoordinatorTests {
         }
     }
 
+    @Test(arguments: [true, false])
+    func callbackAllowsLineWrappedBase64ButRejectsOtherCharacters(validWrappedPayload: Bool) async throws {
+        let store = CommunityFixtureAuthSessionRecorder()
+        let verifier = SessionVerifier()
+        let coordinator = makeCoordinator(store: store, verifier: verifier)
+        _ = try await begin(coordinator)
+        let encoded = Data("encrypted-fixture".utf8).base64EncodedString()
+        let separator = validWrappedPayload ? "\r\n" : "?"
+        let value = String(encoded.prefix(8)) + separator + String(encoded.dropFirst(8)) + "\n"
+        await coordinator.completeAuthorization(callbackURL: responseURL(payload: value))
+        if validWrappedPayload {
+            #expect(await coordinator.state == .authorized(.init(userID: 7, scopes: ["read", "write"])))
+            #expect(await verifier.calls == 1)
+            #expect(await store.recordedOperations() == [.load, .save])
+        } else {
+            #expect(await coordinator.state == .failed(.invalidCallback))
+            #expect(await verifier.calls == 0)
+            #expect(await store.recordedOperations() == [.load])
+        }
+    }
+
     @Test func cancelledAttemptRejectsLateCallback() async throws {
         let store = CommunityFixtureAuthSessionRecorder()
         let verifier = SessionVerifier()
@@ -303,19 +324,24 @@ struct CommunitySessionCoordinatorTests {
         )
     }
 
-    private func responseURL(host: String = "community") -> URL {
+    private func responseURL(host: String = "community", payload: String? = nil) -> URL {
         var parts = URLComponents()
         parts.scheme = "wanikani-fixture"
         parts.host = host
         parts.path = "/authorization"
-        parts.queryItems = [URLQueryItem(name: "payload", value: Data("encrypted-fixture".utf8).base64EncodedString())]
+        parts.queryItems = [URLQueryItem(name: "payload", value: payload ?? Data("encrypted-fixture".utf8).base64EncodedString())]
         return parts.url!
     }
 }
 
 private struct FixturePayloadDecryptor: CommunityAuthorizationPayloadDecrypting {
     let data: Data
-    func decrypt(_ encryptedPayload: Data) throws -> Data { data }
+    func decrypt(_ encryptedPayload: Data) throws -> Data {
+        guard encryptedPayload == Data("encrypted-fixture".utf8) else {
+            throw CommunitySessionFailure.invalidPayload
+        }
+        return data
+    }
 }
 
 private actor SessionVerifier: CommunitySessionVerification {
