@@ -1182,6 +1182,76 @@ struct RootFactoryScenarioIsolationTests {
         #expect(restored.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    @Test("A preserved pre-publication account fails closed without rewriting its legacy receipts")
+    func preservedWorkloadLegacyAcceptanceCannotInventConfirmedCache() async throws {
+        let runID = "parallel-workload-legacy-confirmation-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let defaults = try #require(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
+        // Compatibility setup deliberately contains server-side acceptance only,
+        // before a confirmed projection has ever been written to this namespace.
+        let completed = try JSONEncoder().encode(Set([10_000]))
+        let starts = try JSONEncoder().encode([10_000: UITestDashboardFixture.now])
+        defaults.set(completed, forKey: "LessonSession.completedAssignments")
+        defaults.set(starts, forKey: "LessonSession.acceptedStarts.v1")
+        let message = "This preserved fixture account predates confirmed cache publication. Its receipts cannot safely reconstruct the cache; use a new fixture namespace and retain this account for inspection."
+        let container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let progress = container.makeProgressOverviewViewModel()
+        await progress.load()
+        #expect(progress.state == .failed(message))
+        #expect(progress.snapshot == nil)
+        let catalog = container.makeSubjectCatalogViewModel()
+        await catalog.load(level: 1)
+        #expect(catalog.state == .failed(message))
+        #expect(catalog.subjects.isEmpty)
+        let today = container.makeDashboardViewModel()
+        await today.load()
+        #expect(today.state == .failed(message))
+        #expect(today.forecast == nil)
+        #expect(defaults.data(forKey: "LessonSession.completedAssignments") == completed)
+        #expect(defaults.data(forKey: "LessonSession.acceptedStarts.v1") == starts)
+        #expect(container.isolation.snapshot().records.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("The explicit single-radical workload probe finalizes outside the account projection")
+    func workloadSingleRadicalProbeRetainsJournaledFinalization() async throws {
+        let runID = "parallel-workload-single-radical-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(
+            scenario: .highWorkload,
+            runID: runID,
+            extraArguments: ["-FixtureReviewSingleRadical"]
+        )
+        let repository = container.makeFixtureReviewSessionRepository()
+        let queue = try await repository.startReviewSession()
+        let assignment = try #require(queue.first { $0.id == 51 && $0.subjectID == 151 })
+        let payload = ReviewMutationPayload(
+            assignmentID: assignment.id,
+            subjectID: assignment.subjectID,
+            subjectType: assignment.subjectType.rawValue,
+            incorrectMeaningAnswers: 0,
+            incorrectReadingAnswers: 0,
+            createdAt: UITestDashboardFixture.now
+        )
+        let prepared = try await repository.prepareReviewMutation(payload)
+        let result = try await repository.submitReviewMutation(prepared)
+        guard case .accepted(let accepted) = result else {
+            Issue.record("The dedicated radical probe must accept its exact journaled payload.")
+            return
+        }
+        let receipt = try #require(accepted.acceptedResult)
+        #expect(receipt.isCoherent(with: payload))
+        try await repository.finalizeAcceptedReviewMutation(accepted)
+        let journal = try await repository.fetchReviewMutation(assignmentID: assignment.id)
+        #expect(journal == nil)
+        let remaining = try await repository.startReviewSession()
+        #expect(remaining.contains { $0.id == assignment.id } == false)
+        #expect(container.isolation.snapshot().records.filter {
+            $0.kind == .reviewSubmission
+        }.map(\.result) == [.succeeded])
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     @Test("The priority-zero selector uses the same Guru stages in Today and Reviews")
     func activeAccountPriorityZeroSelectorKeepsReviewStagesCoherent() async throws {
         let runID = "parallel-account-priority-zero-\(UUID().uuidString)"
