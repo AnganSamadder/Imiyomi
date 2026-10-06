@@ -319,7 +319,8 @@ struct ProgressOverviewView: View {
     }
 
     private func preserveVisibleRecovery(_ viewport: ProgressRecoveryViewport?) {
-        guard isScreenVisible, presentedItemList == nil, !isShowingItemListRemoval,
+        guard isScreenVisible, presentedItemList == nil, presentedItemSpreadStage == nil,
+              !isShowingItemListRemoval,
               requestedDestination == nil, viewModel.itemListConfigurationErrorMessage != nil,
               viewport?.observationID == recoveryObservationID else {
             recoveryViewport = nil
