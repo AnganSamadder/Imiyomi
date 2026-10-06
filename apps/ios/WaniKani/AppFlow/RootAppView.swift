@@ -507,7 +507,8 @@ struct RootAppFlowView: View {
             ProgressOverviewView(
                 viewModel: progressViewModel,
                 makeSubjectDetailViewModel: container.makeSubjectDetailViewModel,
-                requestedDestination: $requestedProgressDestination
+                requestedDestination: $requestedProgressDestination,
+                isRouteActive: selectedTab == .statistics
             )
         case .settings:
             SettingsHubView(
