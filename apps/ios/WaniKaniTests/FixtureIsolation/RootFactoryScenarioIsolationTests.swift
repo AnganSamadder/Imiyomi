@@ -613,6 +613,49 @@ struct RootFactoryScenarioIsolationTests {
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    @Test(
+        "Explicit legacy recovery scenarios preserve feature failure and retry behavior",
+        arguments: ["subjectRecovery", "progressRecovery"]
+    )
+    func explicitLegacyRecoveryScenarioRetainsFailureAndRetry(scenario: String) async throws {
+        let runID = "parallel-legacy-recovery-\(scenario)-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let runtime = RootAppRuntime.make(
+            arguments: [
+                "-FixtureAccount", "-FixtureAccountAuthenticated",
+                "-UITestScenario", scenario
+            ],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                preconditionFailure("Legacy recovery checks must use only fixture dependencies.")
+            }
+        )
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        if scenario == "subjectRecovery" {
+            let subjects = container.makeSubjectCatalogViewModel()
+            await subjects.load()
+            #expect(subjects.state == .failed(NetworkError.noConnection.localizedDescription))
+            #expect(subjects.subjects.isEmpty)
+
+            await subjects.load()
+            #expect(subjects.state == .loaded)
+            #expect(subjects.subjects.isEmpty == false)
+            #expect(subjects.isShowingStaleData)
+        } else {
+            let progress = container.makeProgressOverviewViewModel()
+            await progress.load()
+            #expect(progress.state == .failed(NetworkError.noConnection.localizedDescription))
+            #expect(progress.snapshot == nil)
+
+            await progress.refresh()
+            #expect(progress.state == .loaded)
+            #expect(progress.snapshot != nil)
+            #expect(progress.errorMessage == nil)
+        }
+        #expect(container.isolation.snapshot().records.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     @Test("The priority-zero selector uses the same Guru stages in Today and Reviews")
     func activeAccountPriorityZeroSelectorKeepsReviewStagesCoherent() async throws {
         let runID = "parallel-account-priority-zero-\(UUID().uuidString)"
