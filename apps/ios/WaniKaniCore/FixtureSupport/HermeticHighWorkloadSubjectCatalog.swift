@@ -11,7 +11,15 @@ public enum HermeticHighWorkloadSubjectCatalog {
     public static let futureSubjectIDs = 1_200...1_239
 
     /// All 240 synthetic subjects in stable identity order.
-    public static let subjects: [SubjectSnapshot] = (1_000...1_239).map(makeSubject)
+    public static let subjects: [SubjectSnapshot] = (1_000...1_239).map { makeSubject($0) }
+
+    /// The 80 synthetic lesson identities, separate from all review identities.
+    public static let lessonSubjectIDs = 8_000...8_079
+
+    /// Synthetic lesson subjects in stable identity order, not official lesson content.
+    public static let lessonSubjects: [SubjectSnapshot] = lessonSubjectIDs.map {
+        makeSubject($0, catalogState: .inLessons)
+    }
 
     /// Returns a synthetic subject only for an identity in this workload catalog.
     public static func subject(forID id: Int) -> SubjectSnapshot? {
@@ -19,7 +27,16 @@ public enum HermeticHighWorkloadSubjectCatalog {
         return makeSubject(id)
     }
 
-    private static func makeSubject(_ id: Int) -> SubjectSnapshot {
+    /// Returns a synthetic lesson subject only for an identity in the lesson catalog.
+    public static func lessonSubject(forID id: Int) -> SubjectSnapshot? {
+        guard lessonSubjectIDs.contains(id) else { return nil }
+        return makeSubject(id, catalogState: .inLessons)
+    }
+
+    private static func makeSubject(
+        _ id: Int,
+        catalogState: SubjectCatalogState = .inReviews
+    ) -> SubjectSnapshot {
         SubjectSnapshot(
             id: id,
             object: SubjectType.radical.rawValue,
@@ -35,7 +52,7 @@ public enum HermeticHighWorkloadSubjectCatalog {
             ],
             readings: [],
             meaningMnemonic: "Synthetic workload fixture only; not an official WaniKani subject.",
-            catalogState: .inReviews
+            catalogState: catalogState
         )
     }
 }

@@ -42,4 +42,24 @@ struct HermeticHighWorkloadSubjectCatalogTests {
         #expect(HermeticHighWorkloadSubjectCatalog.subject(forID: 999) == nil)
         #expect(HermeticHighWorkloadSubjectCatalog.subject(forID: 1_240) == nil)
     }
+
+    @Test
+    func lessonCatalogHasDistinctOrderedIdentitiesOutsideTheReviewCatalog() {
+        let lessons = HermeticHighWorkloadSubjectCatalog.lessonSubjects
+        let reviewIDs = Set(HermeticHighWorkloadSubjectCatalog.subjects.map(\.id))
+
+        #expect(HermeticHighWorkloadSubjectCatalog.lessonSubjectIDs.count == 80)
+        #expect(lessons.map(\.id) == Array(8_000...8_079))
+        #expect(Set(lessons.map(\.id)).isDisjoint(with: reviewIDs))
+        #expect(Set(lessons.compactMap(\.characters)).count == 80)
+        #expect(Set(lessons.compactMap(\.primaryMeaning)).count == 80)
+        for lesson in lessons {
+            #expect(lesson.catalogState == .inLessons)
+            #expect(HermeticHighWorkloadSubjectCatalog.lessonSubject(forID: lesson.id) == lesson)
+            #expect(HermeticHighWorkloadSubjectCatalog.subject(forID: lesson.id) == nil)
+        }
+        #expect(HermeticHighWorkloadSubjectCatalog.lessonSubject(forID: 7_999) == nil)
+        #expect(HermeticHighWorkloadSubjectCatalog.lessonSubject(forID: 8_080) == nil)
+        #expect(HermeticHighWorkloadSubjectCatalog.lessonSubject(forID: 1_000) == nil)
+    }
 }
