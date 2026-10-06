@@ -69,6 +69,40 @@ struct LessonMaterialRouteEntryTests {
         #expect(repository.completedLessonAssignmentIDs.isEmpty)
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func routeReturnDuringHeldAnswerRetryCannotGradeRemovedSynonym() async throws {
+        let (lessons, repository, material) = try await makeQuiz()
+        let session = repository.lessonSession
+        await material.failNextFetch()
+        await lessons.loadWhenPresented()
+        try #require(lessons.answerLookupErrorMessage != nil)
+
+        await material.holdNextFetch()
+        let answerCheck = Task { await lessons.submitCurrentAnswer() }
+        await material.waitForHeldFetch()
+        #expect(lessons.isCheckingAnswer)
+        let empty = snapshot(note: nil, synonyms: [])
+        // Represents the shared store after Detail has accepted its clear operation.
+        await material.replace(with: empty)
+        await lessons.loadWhenPresented()
+        #expect(lessons.studyMaterial == empty)
+        #expect(lessons.state == .quizzing)
+        #expect(lessons.currentSubject?.id == 100)
+        #expect(lessons.userAnswer == "Floor")
+        #expect(repository.lessonSession == session)
+        #expect(lessons.feedback == .none)
+
+        await material.releaseHeldFetch(with: snapshot(note: "Original note", synonyms: ["Floor"]))
+        await answerCheck.value
+        #expect(lessons.studyMaterial == empty)
+        #expect(lessons.isCheckingAnswer == false)
+        guard case .incorrect = lessons.feedback else {
+            Issue.record("An answer retry spanning route return must grade against the accepted clear, not its obsolete read.")
+            return
+        }
+        #expect(repository.completedLessonAssignmentIDs.isEmpty)
+    }
+
     private func makeQuiz() async throws -> (
         LessonSessionViewModel, MockLessonSessionRepository, RouteEntryMaterialRepository
     ) {
