@@ -1182,6 +1182,125 @@ struct RootFactoryScenarioIsolationTests {
         #expect(restored.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    @Test("Routed study factories use the account date across activity and reconstruction", arguments: ["lesson", "review"])
+    func highWorkloadStudyFactoriesShareAccountClock(kind: String) async throws {
+        let runID = "parallel-workload-study-clock-\(kind)-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let studyDate = container.clock.date
+        let progress = container.makeProgressOverviewViewModel()
+        await progress.load()
+        let before = try #require(progress.snapshot)
+        let calendar = progress.heatMapViewModel.calendar
+        let day = calendar.startOfDay(for: studyDate)
+        let previousDay = try #require(calendar.date(byAdding: .day, value: -1, to: day))
+        try #require(before.referenceDate == studyDate)
+        try #require(before.activityByDay[day]?.reviews == 18)
+        try #require(before.activityByDay[previousDay]?.reviews == 14)
+        try #require(before.daysStudied == 2)
+        try #require(before.periodSummaries[.allTime]?.completed == 32)
+        let originalLessons = before.activityByDay[day]?.lessons ?? 0
+        let isLesson = kind == "lesson"
+        let subjectID = isLesson ? 8_000 : 1_000
+        let assignment = try #require(before.assignments.first { $0.subjectID == subjectID })
+        if isLesson {
+            let lessons = container.makeLessonsViewModel()
+            await lessons.load()
+            await lessons.loadLessonPicker()
+            lessons.toggleLessonSelection(10_000)
+            let didStart = await lessons.startPickedLessons()
+            try #require(didStart)
+            try #require(lessons.currentSubject?.id == subjectID)
+            let transition = await lessons.startQuiz()
+            try #require(transition == .beganQuiz)
+            lessons.userAnswer = try #require(lessons.currentSubject?.primaryMeaning)
+            await lessons.submitCurrentAnswer()
+            try #require(lessons.feedback == .correct)
+            await lessons.continueAfterCorrectAnswer()
+            #expect(lessons.state == .complete)
+        } else {
+            let reviews = container.makeReviewsViewModel()
+            await reviews.load()
+            try #require(reviews.state == .ready)
+            try #require(reviews.currentSubject?.id == subjectID)
+            try #require(reviews.prompt?.questionType == .meaning)
+            reviews.userAnswer = try #require(reviews.currentSubject?.primaryMeaning)
+            await reviews.submitCurrentAnswer()
+            try #require(reviews.lastAnswerCorrect == true)
+            let graded = try #require(reviews.attemptHistory.first { $0.assignmentID == assignment.id })
+            #expect(graded.timestamp == studyDate)
+            await reviews.next()
+            #expect(reviews.submissionError == nil)
+            let accepted = try #require(reviews.attemptHistory.first { $0.assignmentID == assignment.id })
+            #expect(accepted.timestamp == studyDate)
+            #expect(accepted.endingSRSStage == 3)
+        }
+        await progress.refresh()
+        let published = try #require(progress.snapshot)
+        let acceptedAssignment = try #require(published.assignments.first { $0.id == assignment.id })
+        #expect(acceptedAssignment.srsStage == (isLesson ? 1 : 3))
+        if isLesson {
+            #expect(acceptedAssignment.startedAt == studyDate)
+        }
+        #expect(published.activityByDay[day]?.lessons == originalLessons + (isLesson ? 1 : 0))
+        #expect(published.activityByDay[day]?.reviews == (isLesson ? 18 : 19))
+        #expect(published.activityByDay[previousDay]?.reviews == 14)
+        #expect(published.periodSummaries[.allTime]?.completed == (isLesson ? 32 : 33))
+        #expect(published.daysStudied == before.daysStudied)
+        #expect(published.referenceDate == studyDate)
+        #expect(published.lastSyncDate == before.lastSyncDate)
+        let today = container.makeDashboardViewModel()
+        await today.load()
+        #expect(today.forecast?.availableLessonsCount == (isLesson ? 79 : 80))
+        #expect(today.forecast?.availableReviewsCount == (isLesson ? 200 : 199))
+        #expect(today.progress?.reviewsCompletedToday == (isLesson ? 18 : 19))
+        #expect(today.progress?.reviewsCompletedPreviousDay == 14)
+        #expect(container.isolation.snapshot().records.filter {
+            [.lessonCompletion, .reviewSubmission].contains($0.kind) && $0.result == .succeeded
+        }.map(\.targetID) == [String(assignment.id)])
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let restored = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        #expect(restored.clock.date == studyDate)
+        let restoredProgress = restored.makeProgressOverviewViewModel()
+        await restoredProgress.load()
+        await restoredProgress.refresh()
+        let snapshot = try #require(restoredProgress.snapshot)
+        #expect(restoredProgress.heatMapViewModel.calendar == calendar)
+        #expect(snapshot.assignments == published.assignments)
+        #expect(snapshot.activityByDay == published.activityByDay)
+        #expect(snapshot.daysStudied == published.daysStudied)
+        #expect(snapshot.periodSummaries == published.periodSummaries)
+        #expect(snapshot.referenceDate == studyDate)
+        #expect(snapshot.lastSyncDate == before.lastSyncDate)
+        if isLesson {
+            let lessons = restored.makeLessonsViewModel()
+            await lessons.load()
+            await lessons.loadLessonPicker()
+            try #require(lessons.hasLoadedLessonPicker)
+            #expect(lessons.lessonPickerError == nil)
+            #expect(lessons.lessonPickerGroups.flatMap(\.items).map(\.assignmentID).contains(assignment.id) == false)
+        } else {
+            let reviews = restored.makeReviewsViewModel()
+            await reviews.load()
+            #expect(reviews.state == .ready)
+            #expect(reviews.currentSubject?.id != subjectID)
+            let attempt = try #require(reviews.attemptHistory.first { $0.assignmentID == assignment.id })
+            #expect(attempt.timestamp == studyDate)
+        }
+        let restoredToday = restored.makeDashboardViewModel()
+        await restoredToday.load()
+        #expect(restoredToday.forecast?.availableLessonsCount == today.forecast?.availableLessonsCount)
+        #expect(restoredToday.forecast?.availableReviewsCount == today.forecast?.availableReviewsCount)
+        #expect(restoredToday.progress?.reviewsCompletedToday == today.progress?.reviewsCompletedToday)
+        #expect(restoredToday.progress?.reviewsCompletedPreviousDay == 14)
+        #expect(restored.isolation.snapshot().records.filter {
+            [.lessonCompletion, .reviewSubmission].contains($0.kind) && $0.result == .succeeded
+        }.isEmpty)
+        #expect(restored.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     @Test("Direct review acceptance initializes cache admission without confirming its result")
     func firstDirectReviewSubmissionPreservesUnconfirmedReadableCache() async throws {
         let runID = "parallel-workload-first-direct-review-\(UUID().uuidString)"
