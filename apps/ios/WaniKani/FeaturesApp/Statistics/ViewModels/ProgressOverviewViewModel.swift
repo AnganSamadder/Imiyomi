@@ -1387,6 +1387,7 @@ final class ProgressOverviewViewModel: ObservableObject {
     )?
     private var pendingSelectedLevel: Int?
     private var fetchGeneration = 0
+    private var activeFetchCompletion: ProgressFetchCompletion?
 
     init(
         repository: ProgressRepositoryProtocol,
@@ -1680,22 +1681,41 @@ final class ProgressOverviewViewModel: ObservableObject {
         period != .allTime
     }
 
+    func loadForRouteEntry() async {
+        guard !Task.isCancelled else { return }
+        while let completion = activeFetchCompletion {
+            // A concurrent entry uses the current result, unless its owner was cancelled.
+            guard await completion.wait() == true, !Task.isCancelled else { return }
+        }
+        if snapshot == nil {
+            await load()
+        } else {
+            await refresh()
+        }
+    }
+
     func load() async {
         guard state == .idle else { return }
-        let generation = beginFetch()
+        let (generation, completion) = beginFetch()
         state = .loading
-        await fetch(retainingSnapshotOnFailure: false, generation: generation)
+        let wasCancelled = await fetch(retainingSnapshotOnFailure: false, generation: generation)
+        if generation == fetchGeneration { activeFetchCompletion = nil }
+        await completion.finish(wasCancelled: wasCancelled)
     }
 
     func refresh() async {
         guard !isRefreshing else { return }
-        let generation = beginFetch()
+        let (generation, completion) = beginFetch()
         isRefreshing = true
-        defer { isRefreshing = false }
-        await fetch(
+        let wasCancelled = await fetch(
             retainingSnapshotOnFailure: snapshot != nil,
             generation: generation
         )
+        if generation == fetchGeneration {
+            isRefreshing = false
+            activeFetchCompletion = nil
+        }
+        await completion.finish(wasCancelled: wasCancelled)
     }
 
     func addReviewComparison(period: ProgressPeriod) {
@@ -1766,16 +1786,20 @@ final class ProgressOverviewViewModel: ObservableObject {
         persistShowsBestStudyStreak(pendingShowsBestStudyStreak)
     }
 
-    private func beginFetch() -> Int {
+    private func beginFetch() -> (Int, ProgressFetchCompletion) {
         fetchGeneration += 1
-        return fetchGeneration
+        let completion = ProgressFetchCompletion()
+        activeFetchCompletion = completion
+        return (fetchGeneration, completion)
     }
 
-    private func fetch(retainingSnapshotOnFailure: Bool, generation: Int) async {
+    private func fetch(retainingSnapshotOnFailure: Bool, generation: Int) async -> Bool {
         errorMessage = nil
         do {
+            try Task.checkCancellation()
             let fetched = try await repository.fetchProgress(now: clock.currentDate())
-            guard generation == fetchGeneration else { return }
+            try Task.checkCancellation()
+            guard generation == fetchGeneration else { return false }
             snapshot = fetched
             let previousSelection = selectedLevel
             let requestedLevel = selectedLevel ?? fetched.currentLevel
@@ -1792,15 +1816,23 @@ final class ProgressOverviewViewModel: ObservableObject {
                 historyStart: fetched.accountStartedAt
             )
             state = .loaded
+            return false
         } catch is CancellationError {
-            guard generation == fetchGeneration else { return }
+            guard generation == fetchGeneration else { return true }
             errorMessage = nil
             state = snapshot == nil ? .idle : .loaded
+            return true
         } catch {
-            guard generation == fetchGeneration else { return }
+            guard generation == fetchGeneration else { return false }
+            if Task.isCancelled {
+                errorMessage = nil
+                state = snapshot == nil ? .idle : .loaded
+                return true
+            }
             let message = error.localizedDescription
             errorMessage = message
             state = retainingSnapshotOnFailure ? .loaded : .failed(message)
+            return false
         }
     }
 
@@ -1920,5 +1952,36 @@ final class ProgressOverviewViewModel: ObservableObject {
         case .passedWithItemsRemaining: .passedWithItemsRemaining
         case .complete: .complete
         }
+    }
+}
+
+/// Coordinates route entrants without retaining a ViewModel in cancellation cleanup.
+private actor ProgressFetchCompletion {
+    private var wasCancelled: Bool?
+    private var waiters: [UUID: CheckedContinuation<Bool?, Never>] = [:]
+
+    func wait() async -> Bool? {
+        let id = UUID()
+        return await withTaskCancellationHandler {
+            guard !Task.isCancelled else { return nil }
+            if let wasCancelled { return wasCancelled }
+            return await withCheckedContinuation { waiters[id] = $0 }
+        } onCancel: {
+            // The synchronous cancellation callback can only enqueue actor cleanup.
+            // This task owns no repository or ViewModel and resumes just this waiter.
+            Task { await self.cancelWaiter(id) }
+        }
+    }
+
+    func finish(wasCancelled: Bool) {
+        guard self.wasCancelled == nil else { return }
+        self.wasCancelled = wasCancelled
+        let pending = Array(waiters.values)
+        waiters.removeAll()
+        pending.forEach { $0.resume(returning: wasCancelled) }
+    }
+
+    private func cancelWaiter(_ id: UUID) {
+        waiters.removeValue(forKey: id)?.resume(returning: nil)
     }
 }

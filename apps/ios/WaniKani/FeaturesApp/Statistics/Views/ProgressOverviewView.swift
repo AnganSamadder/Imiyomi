@@ -43,6 +43,7 @@ struct ProgressOverviewView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @ScaledMetric(relativeTo: .body) private var compactHeightTabBarClearance = 64.0
     private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
+    private let isRouteActive: Bool
     @Binding private var requestedDestination: ProgressDestination?
     @State private var scrollRequest: AppScreenScrollRequest?
     @State private var recoveryViewport: ProgressRecoveryViewport?
@@ -56,10 +57,12 @@ struct ProgressOverviewView: View {
     init(
         viewModel: ProgressOverviewViewModel,
         makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil,
-        requestedDestination: Binding<ProgressDestination?> = .constant(nil)
+        requestedDestination: Binding<ProgressDestination?> = .constant(nil),
+        isRouteActive: Bool = true
     ) {
         _viewModel = StateObject(wrappedValue: viewModel)
         self.makeSubjectDetailViewModel = makeSubjectDetailViewModel
+        self.isRouteActive = isRouteActive
         _requestedDestination = requestedDestination
     }
 
@@ -132,8 +135,10 @@ struct ProgressOverviewView: View {
                 }
             }
         }
-        .task {
-            await viewModel.load()
+        .task(id: isRouteActive) {
+            guard isRouteActive else { return }
+            await viewModel.loadForRouteEntry()
+            guard !Task.isCancelled else { return }
             focusRequestedDestinationIfReady()
         }
         .onAppear {

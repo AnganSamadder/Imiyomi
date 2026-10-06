@@ -96,8 +96,7 @@ struct ProgressRouteEntryTests {
     }
 
     private func enterRoute(_ model: ProgressOverviewViewModel) async {
-        // Baseline dispatch. The fix changes this call, not the assertions above.
-        await model.load()
+        await model.loadForRouteEntry()
     }
 
     private func makeModel(repository: RouteEntryProgressRepository) -> ProgressOverviewViewModel {
