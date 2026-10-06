@@ -1011,6 +1011,14 @@ final class LessonSessionViewModel: ObservableObject {
 
     func loadWhenPresented() async {
         guard sessionIsActive else { return }
+        if state == .studying || state == .quizzing {
+            guard sessionPersistenceRecovery == nil,
+                  !isStudyMaterialSaving, !isCheckingAnswer, !isSubmitting,
+                  let subjectID = currentSubject?.id else { return }
+            // Detail can save personal material while this engine retains its session.
+            await loadStudyMaterial(subjectID: subjectID, forceRefresh: true)
+            return
+        }
         // Settings and the local day can change while another tab is visible.
         // Active or recovery sessions keep their owner, draft, and saved queue.
         guard state == .idle || (
@@ -1762,8 +1770,17 @@ final class LessonSessionViewModel: ObservableObject {
         guard sessionIsActive else { return }
     }
 
-    private func loadStudyMaterial(subjectID: Int) async {
+    private func loadStudyMaterial(subjectID: Int, forceRefresh: Bool = false) async {
         guard sessionIsActive else { return }
+        if forceRefresh {
+            studyMaterialLoadTask?.cancel()
+            studyMaterialLoadTask = nil
+            studyMaterialLoadSubjectID = nil
+            studyMaterialReadySubjectID = nil
+            if let owner = currentMeaningAnswerSourceOwner, owner.subjectID == subjectID {
+                meaningAnswerSourceReadiness = .pending(owner)
+            }
+        }
         if studyMaterialReadySubjectID == subjectID,
            studyMaterialLoadTask == nil,
            studyMaterialError == nil {
