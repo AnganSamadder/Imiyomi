@@ -843,7 +843,7 @@ struct RootFactoryScenarioIsolationTests {
         let queue = try await repository.fetchAvailableLessonQueue()
         let lesson = try #require(queue.first)
         #expect(initialCatalog.subjects.first { $0.id == lesson.subject.id }?.catalogState == .inLessons)
-        let lessonDay = Calendar.current.startOfDay(for: startedAt)
+        let lessonDay = try #require(container.studyProfile).calendar.startOfDay(for: startedAt)
         let originalLessonCount = before.activityByDay[lessonDay]?.lessons ?? 0
         try await repository.completeLesson(assignmentID: lesson.assignmentID, startedAt: startedAt)
 
