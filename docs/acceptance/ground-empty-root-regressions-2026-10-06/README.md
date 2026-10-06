@@ -20,7 +20,7 @@ October 6, 2026. Automated integration evidence only; no manual Simulator or web
 3. Ground accepted-empty override passed through actual journaled local save, fresh readers and root reconstruction. This is fixture-only; no live personal note/synonym edit.
 4. The exact strict-host method `RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()` executed and passed. No credit is assigned to nonexistent selectors from older runs.
 
-Inventory: SUBJECT-013/032/033, supporting LESSON-040/042; empty-queue platform support for TODAY-005/007/008/013, LESSON-024, REVIEW-019, PROGRESS-009. These tests do not promote any parity verdict or prove the full persona's remaining history, catalog, Extra Study or appearance states.
+Inventory: SUBJECT-013/032/033, supporting LESSON-040/042; current availability/forecast comparisons for TODAY-005/007 and the routed empty Review state for REVIEW-019. No separate five-day forecast, new-user dashboard, Lesson-empty or Progress-empty state was audited by this run. These tests do not promote any parity verdict or prove the full persona's remaining history, catalog, Extra Study or appearance states.
 
 ## Technical Analysis
 
