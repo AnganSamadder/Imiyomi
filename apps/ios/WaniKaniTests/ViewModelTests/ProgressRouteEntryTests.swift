@@ -9,6 +9,9 @@ struct ProgressRouteEntryTests {
     func reentryReadsConfirmedSnapshotWithoutChangingSyncOrWidgetSelection() async throws {
         let before = makeSnapshot(hasAcceptedStudy: false)
         let after = makeSnapshot(hasAcceptedStudy: true)
+        try #require(before.srsCategories[.apprentice]?.total == 1)
+        try #require(after.srsCategories[.apprentice]?.total == 2)
+        try #require(after.summary(for: .today).completed == 1)
         let repository = RouteEntryProgressRepository(snapshot: before)
         let model = makeModel(repository: repository)
         await enterRoute(model)
@@ -24,7 +27,7 @@ struct ProgressRouteEntryTests {
 
         #expect(model.snapshot == after)
         #expect(model.snapshot?.srsCategories[.apprentice]?.total == 2)
-        #expect(model.snapshot?.summary(for: .today).reviewsCompleted == 1)
+        #expect(model.snapshot?.summary(for: .today).completed == 1)
         #expect(model.snapshot?.lastSyncDate == before.lastSyncDate)
         #expect(model.selectedLevel == 3)
         #expect(model.itemSpreadDisplay == .graph)
