@@ -118,6 +118,7 @@ targets:
       - WaniKaniTests/ViewModelTests/LessonSessionRetirementTests.swift
       - WaniKaniTests/ViewModelTests/RootReviewAccountEffectScopeTests.swift
       - WaniKaniTests/ViewModelTests/SubjectNavigationSuspensionTests.swift
+      - WaniKaniTests/ViewModelTests/SubjectNavigationDismissalTests.swift
       - WaniKaniTests/FixtureIsolation/NativeAccountTransitionBoundaryTests.swift
       - WaniKaniTests/SecurityTests/AuthenticationTransactionBoundaryTests.swift
       - WaniKaniTests/SecurityTests/AuthenticationSignInCoordinatorTests.swift
@@ -200,6 +201,7 @@ schemes:
             - AccountSessionCleanupTests
             - NativeAccountTransitionBoundaryTests
             - SubjectNavigationSuspensionTests
+            - SubjectNavigationDismissalTests
             - RootReviewAccountEffectScopeTests
             - AuthenticationTransactionBoundaryTests
             - AuthenticationSignInCoordinatorTests
