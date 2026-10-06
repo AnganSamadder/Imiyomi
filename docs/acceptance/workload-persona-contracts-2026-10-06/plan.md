@@ -36,6 +36,17 @@ Independent review tightened the ordinary Progress contract to the exact 320-sub
 
 The tests use the existing root helper whose production-constructor closure traps. Each fixture root has a unique namespace, and reconstruction clears only process admission through the existing relaunch helper. No external requests are allowed after any journey. Lesson content checks are limited to identity and ordering; numeric fixture material does not prove official content parity.
 
-The Progress test covers the initial account snapshot and a read-only refresh. Updating Progress after accepted lessons or reviews remains a separate shared-transition requirement and is not proven here. The successful-return lesson restoration check also does not prove crash-atomic persistence.
+The original Progress test covers the initial account snapshot and a read-only refresh. The accepted-publication contracts below now specify the remaining shared transitions, but their execution and manual evidence are still required. The successful-return lesson restoration check also does not prove crash-atomic persistence.
 
 Only test source and this plan changed. No broad test suite, exact content assertions, production-interface changes, or Xcode/Simulator jobs were added. Root owns the shared account/catalog implementation and integration lane. Manual acceptance and read-only official comparison remain separate required gates after the fixture repair. Expected-red status is inferred from inspected source; no execution result is claimed.
+
+## Accepted mutation publication follow-up
+
+The integration owner approved two further bounded root contracts after manual high-workload testing found static cache projections. They exercise the same successful mutation/finalization hooks used by the product; no debug synchronization button or private storage access is introduced.
+
+- `acceptedLessonCacheProjectionIsSharedAndRestored`: complete one queued lesson with an explicit fixture timestamp, then observe stage 1/startedAt, catalog inReviews, Apprentice 240→241, exact one additional lesson activity, total lesson availability 80→79, due reviews remaining 200, and the original 40 future assignments unchanged. A same-namespace reconstruction and duplicate completion must retain that state. Read-only refresh must not invent activity or advance the canonical full-sync timestamp.
+- `acceptedReviewFinalizationCacheProjectionIsSharedAndRestored`: use public prepare→submit→accepted→finalize methods for one exact review payload. Verify the accepted receipt identity/stage 2→3, journal removal, shared assignment stage 3, due reviews 200→199, Apprentice remaining 240, exactly one additional dated/total review activity, and unchanged catalog membership/full-sync time. Reconstruct the root and repeat the same journaled payload; transport recording must show one successful submission overall and Progress must not double count.
+
+`ProgressSnapshot` exposes aggregate activity, not raw persisted Review events. The test therefore checks the exact accepted Review receipt, its single successful mutation record, and matching one-event aggregate deltas; it does not claim direct inspection of a private event table. The original future assignment cohort is compared by identity and complete snapshot. No universal four-hour lesson interval is assumed: any newly scheduled availability must come from the implementation's declared authoritative fixture projection.
+
+These contracts are expected red against the static projection implementation and have not been executed by this worker. Active-mid-level shared transitions, failure/crash atomicity, and manual acceptance remain separate work.

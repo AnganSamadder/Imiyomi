@@ -820,6 +820,167 @@ struct RootFactoryScenarioIsolationTests {
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    @Test("Accepted workload lessons publish one shared cache transition across reconstruction")
+    func acceptedLessonCacheProjectionIsSharedAndRestored() async throws {
+        let runID = "parallel-workload-lesson-publication-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        var container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let baseline = container.makeProgressOverviewViewModel()
+        await baseline.load()
+        let before = try #require(baseline.snapshot)
+        let initialCatalog = container.makeSubjectCatalogViewModel()
+        await initialCatalog.load(level: 1)
+        let initialToday = container.makeDashboardViewModel()
+        await initialToday.load()
+        #expect(initialToday.forecast?.availableLessonsCount == 80)
+        #expect(before.srsCategories[.apprentice]?.total == 240)
+        let startedAt = UITestDashboardFixture.now
+        let originalFuture = before.assignments.filter {
+            (1_200...1_239).contains($0.subjectID)
+        }.sorted { $0.id < $1.id }
+        try #require(originalFuture.count == 40)
+        let repository = container.makeFixtureLessonSessionRepository(now: { startedAt })
+        let queue = try await repository.fetchAvailableLessonQueue()
+        let lesson = try #require(queue.first)
+        #expect(initialCatalog.subjects.first { $0.id == lesson.subject.id }?.catalogState == .inLessons)
+        let lessonDay = Calendar.current.startOfDay(for: startedAt)
+        let originalLessonCount = before.activityByDay[lessonDay]?.lessons ?? 0
+        try await repository.completeLesson(assignmentID: lesson.assignmentID, startedAt: startedAt)
+
+        for reconstruction in 0...1 {
+            if reconstruction == 1 {
+                RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+                container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+                // Retrying the accepted payload must not publish another transition.
+                try await container.makeFixtureLessonSessionRepository(now: { startedAt })
+                    .completeLesson(assignmentID: lesson.assignmentID, startedAt: startedAt)
+            }
+            let progress = container.makeProgressOverviewViewModel()
+            await progress.load()
+            let snapshot = try #require(progress.snapshot)
+            let assignment = try #require(snapshot.assignments.first {
+                $0.id == lesson.assignmentID
+            })
+            #expect(assignment.subjectID == lesson.subject.id)
+            #expect(assignment.srsStage == 1)
+            #expect(assignment.startedAt == startedAt)
+            #expect(snapshot.learningState(for: lesson.subject.id) == .inReviews(stage: 1))
+            #expect(snapshot.srsCategories[.apprentice]?.total == 241)
+            #expect(snapshot.activityByDay[lessonDay]?.lessons == originalLessonCount + 1)
+            #expect(snapshot.assignments.filter { (1_200...1_239).contains($0.subjectID) }
+                .sorted { $0.id < $1.id } == originalFuture)
+            #expect(snapshot.lastSyncDate == before.lastSyncDate)
+            let catalog = container.makeSubjectCatalogViewModel()
+            await catalog.load(level: 1)
+            #expect(catalog.subjects.first { $0.id == lesson.subject.id }?.catalogState == .inReviews)
+            #expect(catalog.lastSyncDate == initialCatalog.lastSyncDate)
+            let today = container.makeDashboardViewModel()
+            await today.load()
+            #expect(today.forecast?.availableLessonsCount == 79)
+            #expect(today.forecast?.availableReviewsCount == 200)
+            let remaining = try await container.makeFixtureLessonSessionRepository()
+                .fetchAvailableLessonQueue()
+            #expect(remaining.map(\.assignmentID)
+                == queue.filter { $0.assignmentID != lesson.assignmentID }.map(\.assignmentID))
+            await progress.refresh()
+            let refreshed = try #require(progress.snapshot)
+            #expect(refreshed.assignments == snapshot.assignments)
+            #expect(refreshed.activityByDay == snapshot.activityByDay)
+            #expect(refreshed.srsCategories == snapshot.srsCategories)
+            #expect(refreshed.lastSyncDate == before.lastSyncDate)
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
+    @Test("Accepted workload review finalization publishes one shared cache transition")
+    func acceptedReviewFinalizationCacheProjectionIsSharedAndRestored() async throws {
+        let runID = "parallel-workload-review-publication-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        var container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let baseline = container.makeProgressOverviewViewModel()
+        await baseline.load()
+        let before = try #require(baseline.snapshot)
+        let initialCatalog = container.makeSubjectCatalogViewModel()
+        await initialCatalog.load(level: 1)
+        let initialToday = container.makeDashboardViewModel()
+        await initialToday.load()
+        #expect(initialToday.forecast?.availableReviewsCount == 200)
+        let repository = container.makeFixtureReviewSessionRepository()
+        let queue = try await repository.startReviewSession()
+        let assignment = try #require(queue.first)
+        #expect(assignment.srsStage == 2)
+        let payload = ReviewMutationPayload(
+            assignmentID: assignment.id,
+            subjectID: assignment.subjectID,
+            subjectType: assignment.subjectType.rawValue,
+            incorrectMeaningAnswers: 0,
+            incorrectReadingAnswers: 0,
+            createdAt: UITestDashboardFixture.now
+        )
+        let originalFuture = before.assignments.filter {
+            (1_200...1_239).contains($0.subjectID)
+        }.sorted { $0.id < $1.id }
+        try #require(originalFuture.count == 40)
+        let reviewDay = Calendar.current.startOfDay(for: payload.createdAt)
+        let originalReviewCount = before.activityByDay[reviewDay]?.reviews ?? 0
+        let originalTotal = before.periodSummaries[.allTime]?.completed ?? 0
+        var successfulSubmissions = 0
+        for reconstruction in 0...1 {
+            if reconstruction == 1 {
+                RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+                container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+            }
+            let currentRepository = container.makeFixtureReviewSessionRepository()
+            let prepared = try await currentRepository.prepareReviewMutation(payload)
+            let result = try await currentRepository.submitReviewMutation(prepared)
+            guard case .accepted(let accepted) = result else {
+                Issue.record("The exact workload review payload must be accepted or deduplicated.")
+                return
+            }
+            let receipt = try #require(accepted.acceptedResult)
+            #expect(receipt.isCoherent(with: payload))
+            #expect(receipt.review.data.startingSRSStage == 2)
+            #expect(receipt.review.data.endingSRSStage == 3)
+            try await currentRepository.finalizeAcceptedReviewMutation(accepted)
+            let remainingJournal = try await currentRepository.fetchReviewMutation(assignmentID: assignment.id)
+            #expect(remainingJournal == nil)
+            let progress = container.makeProgressOverviewViewModel()
+            await progress.load()
+            let snapshot = try #require(progress.snapshot)
+            let updated = try #require(snapshot.assignments.first { $0.id == assignment.id })
+            #expect(updated.subjectID == assignment.subjectID)
+            #expect(updated.srsStage == 3)
+            #expect(snapshot.srsCategories[.apprentice]?.total == 240)
+            #expect(snapshot.activityByDay[reviewDay]?.reviews == originalReviewCount + 1)
+            #expect(snapshot.periodSummaries[.allTime]?.completed == originalTotal + 1)
+            #expect(snapshot.assignments.filter { (1_200...1_239).contains($0.subjectID) }
+                .sorted { $0.id < $1.id } == originalFuture)
+            #expect(snapshot.lastSyncDate == before.lastSyncDate)
+            let catalog = container.makeSubjectCatalogViewModel()
+            await catalog.load(level: 1)
+            #expect(catalog.subjects.first { $0.id == assignment.subjectID }?.catalogState == .inReviews)
+            #expect(catalog.lastSyncDate == initialCatalog.lastSyncDate)
+            let today = container.makeDashboardViewModel()
+            await today.load()
+            #expect(today.forecast?.availableReviewsCount == 199)
+            #expect(today.forecast?.availableLessonsCount == 80)
+            let remaining = try await currentRepository.startReviewSession()
+            #expect(remaining.map(\.id) == queue.filter { $0.id != assignment.id }.map(\.id))
+            await progress.refresh()
+            let refreshed = try #require(progress.snapshot)
+            #expect(refreshed.assignments == snapshot.assignments)
+            #expect(refreshed.activityByDay == snapshot.activityByDay)
+            #expect(refreshed.periodSummaries == snapshot.periodSummaries)
+            #expect(refreshed.lastSyncDate == before.lastSyncDate)
+            let isolation = container.isolation.snapshot()
+            successfulSubmissions += isolation.records.filter {
+                $0.kind == .reviewSubmission && $0.result == .succeeded
+            }.count
+            #expect(isolation.externalRequests.isEmpty)
+        }
+        #expect(successfulSubmissions == 1)
+    }
+
     @Test("The priority-zero selector uses the same Guru stages in Today and Reviews")
     func activeAccountPriorityZeroSelectorKeepsReviewStagesCoherent() async throws {
         let runID = "parallel-account-priority-zero-\(UUID().uuidString)"
