@@ -876,8 +876,12 @@ struct DashboardHomeView: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(WKColor.success)
                 .accessibilityIdentifier("dashboard-level-up-progress")
-            } else {
+            } else if progress.radicalProgress.total == 0 && progress.vocabularyProgress.total == 0 {
                 Text("Current-level subjects will appear after synchronization")
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            } else {
+                Text("No kanji in the current-level data")
                     .font(.footnote)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
