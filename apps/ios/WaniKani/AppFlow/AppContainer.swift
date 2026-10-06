@@ -1511,6 +1511,28 @@ private final class SubjectStudyMaterialMutationStoreRegistry: @unchecked Sendab
 }
 
 #if DEBUG
+struct UITestFixtureStudyProfile: Codable, Equatable, Sendable {
+    let schemaVersion: Int
+    let accountKind: String
+    let studyDate: Date
+    let calendarIdentifier: String
+    let timeZoneIdentifier: String
+
+    init(accountKind: String, studyDate: Date) {
+        schemaVersion = 1
+        self.accountKind = accountKind
+        self.studyDate = studyDate
+        calendarIdentifier = "gregorian"
+        timeZoneIdentifier = "UTC"
+    }
+
+    var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
+}
+
 struct FixedDashboardClock: DashboardClock, SettingsSyncFreshnessClock {
     let date: Date
 
@@ -1541,9 +1563,11 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
     var lessonRepository: UITestLessonSessionRepository? = nil
     var reviewRepository: UITestReviewSessionRepository? = nil
     var accountProjection: UITestFixtureAccountProjectionStore? = nil
+    var studyCalendar: Calendar = .current
 
     func fetchDashboardSummary() async throws -> Summary {
         try await recoveryState?.beforeRequest()
+        _ = try await accountProjection?.snapshot()
         var lessons = summary.data.lessons
         if let lessonRepository {
             let subjectIDs = await lessonRepository.availableLessonSubjectIDs()
@@ -1596,11 +1620,11 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
         }
     }
 
-    func fetchDashboardProgress(now _: Date) async throws -> DashboardProgressSnapshot {
+    func fetchDashboardProgress(now: Date) async throws -> DashboardProgressSnapshot {
         try await recoveryState?.beforeRequest()
         if let accountProjection {
             let account = try await accountProjection.snapshot()
-            let calendar = Calendar.current
+            let calendar = studyCalendar
             let dailyCounts = Dictionary(grouping: account.reviews) {
                 calendar.startOfDay(for: $0.createdAt)
             }.mapValues(\.count)
@@ -1608,7 +1632,7 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
                 currentLevel: account.currentLevel,
                 currentLevelSubjects: account.subjects.filter { $0.level == account.currentLevel },
                 assignments: account.assignments, dailyReviewCounts: dailyCounts,
-                now: UITestDashboardFixture.now, calendar: calendar
+                now: now, calendar: calendar
             )
         }
         return progress
@@ -2074,6 +2098,12 @@ struct UITestDashboardAppContainer:
     let communityNavigationStorage: CommunityNavigationStorageOwner
     let accountProjection: UITestFixtureAccountProjectionStore?
     var declaredAccountLevel: Int? = nil
+    var studyProfile: UITestFixtureStudyProfile? = nil
+
+    private var fixtureStudyNow: (@Sendable () -> Date)? {
+        guard let studyProfile else { return nil }
+        return { studyProfile.studyDate }
+    }
 
     var runtimeDependencyMode: RuntimeDependencyMode {
         .fixture(runID: fixtureRunID)
@@ -2183,7 +2213,8 @@ struct UITestDashboardAppContainer:
                 recoveryState: dashboardRecoveryState,
                 lessonRepository: makeFixtureLessonSessionRepository(),
                 reviewRepository: makeFixtureReviewSessionRepository(),
-                accountProjection: accountProjection
+                accountProjection: accountProjection,
+                studyCalendar: studyProfile?.calendar ?? .current
             ),
             lessonRepository: makeFixtureLessonSessionRepository(),
             extraStudyRepository: UITestExtraStudyRepository(
@@ -2195,6 +2226,7 @@ struct UITestDashboardAppContainer:
                 readGate: extraStudyReadGate
             ),
             clock: clock,
+            calendar: studyProfile?.calendar ?? .current,
             forecastConfigurationStore: UserDefaultsDashboardForecastConfigurationStore(
                 defaults: fixtureDefaults,
                 key: AppContainer.fixtureForecastConfigurationKey
@@ -2223,6 +2255,7 @@ struct UITestDashboardAppContainer:
             ),
             shufflesInitialQueue: false,
             effectLifecycle: effectLifecycle,
+            studyNow: fixtureStudyNow,
             now: now
         )
     }
@@ -2237,7 +2270,8 @@ struct UITestDashboardAppContainer:
             ),
             usagePatternRepository: UITestUsagePatternRepository(),
             pronunciationSelectionSeed: 0,
-            pronunciationAssetPolicy: .hermeticFixture
+            pronunciationAssetPolicy: .hermeticFixture,
+            studyNow: fixtureStudyNow
         )
     }
 
@@ -2317,7 +2351,8 @@ struct UITestDashboardAppContainer:
                 usesMixedEmptyItemListProfile: fixtureArguments.contains(
                     "-FixtureProgressItemListsMixedEmpty"
                 ),
-                accountProjection: accountProjection
+                accountProjection: accountProjection,
+                calendar: studyProfile?.calendar ?? .current
             )
         let repository: any ProgressRepositoryProtocol
         if let fixtureScriptExecutor,
@@ -2339,7 +2374,7 @@ struct UITestDashboardAppContainer:
                 key: AppContainer.fixtureProgressHeatMapConfigurationKey
             ),
             itemListConfigurationStore: makeFixtureProgressItemListConfigurationStore(),
-            calendar: activityProfile?.calendar ?? .current,
+            calendar: activityProfile?.calendar ?? studyProfile?.calendar ?? .current,
             studyStreakHistoryCoverage: studyStreakHistoryCoverage
         )
     }
@@ -2961,10 +2996,12 @@ struct UITestDashboardAppContainer:
         now: @escaping @Sendable () -> Date = { Date() }
     ) -> UITestLessonSessionRepository {
         let relationshipFixture = lessonRelationshipRepositoryConfiguration
-        let seedAnchor = fixtureLessonSeedAnchor
-        let calendar = Calendar.current
+        let seedAnchor = studyProfile?.studyDate ?? fixtureLessonSeedAnchor
+        let calendar = studyProfile?.calendar ?? .current
         let seededStartedAt = dashboardAssignments.compactMap { assignment -> Date? in
-            guard let startedAt = assignment.startedAt,
+            guard let startedAt = assignment.startedAt else { return nil }
+            if studyProfile != nil { return startedAt }
+            guard
                   let dayOffset = calendar.dateComponents(
                       [.day], from: calendar.startOfDay(for: clock.date),
                       to: calendar.startOfDay(for: startedAt)
@@ -2986,10 +3023,11 @@ struct UITestDashboardAppContainer:
             relatedSubjectsOmitOnceIDs: relationshipFixture.omitOnceIDs,
             persistenceState: lessonPersistenceState,
             seededStartedAt: seededStartedAt,
-            now: now,
+            now: fixtureStudyNow ?? now,
             defaults: fixtureDefaults,
             isolation: isolation,
-            accountProjection: accountProjection
+            accountProjection: accountProjection,
+            studyCalendar: calendar
         )
     }
 
@@ -3760,6 +3798,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
     let usesItemListOverflow: Bool
     let usesMixedEmptyItemListProfile: Bool
     let accountProjection: UITestFixtureAccountProjectionStore?
+    let calendar: Calendar
     private var fetchCount = 0
 
     init(
@@ -3772,7 +3811,8 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         omitsAccountStartedAt: Bool = false,
         usesItemListOverflow: Bool = false,
         usesMixedEmptyItemListProfile: Bool = false,
-        accountProjection: UITestFixtureAccountProjectionStore? = nil
+        accountProjection: UITestFixtureAccountProjectionStore? = nil,
+        calendar: Calendar = .current
     ) {
         self.scenario = scenario
         self.fixtureScenario = fixtureScenario
@@ -3784,6 +3824,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         self.usesItemListOverflow = usesItemListOverflow
         self.usesMixedEmptyItemListProfile = usesMixedEmptyItemListProfile
         self.accountProjection = accountProjection
+        self.calendar = calendar
     }
 
     func fetchProgress(now _: Date) async throws -> ProgressSnapshot {
@@ -3906,7 +3947,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
             lastSyncDate: account?.lastFullSyncDate ?? (!usesWorkloadAccount && fetchCount > 1
                 ? effectiveNow : effectiveNow.addingTimeInterval(-300)),
             now: effectiveNow,
-            calendar: activityProfile?.calendar ?? .current
+            calendar: activityProfile?.calendar ?? calendar
         )
     }
 
@@ -5491,26 +5532,38 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
 actor UITestFixtureAccountProjectionStore {
     enum StoreError: LocalizedError {
         case legacyConfirmationUnavailable
+        case studyProfileMismatch
 
         var errorDescription: String? {
-            "This preserved fixture account predates confirmed cache publication. Its receipts cannot safely reconstruct the cache; use a new fixture namespace and retain this account for inspection."
+            switch self {
+            case .legacyConfirmationUnavailable:
+                "This preserved fixture account predates confirmed cache publication. Its receipts cannot safely reconstruct the cache; use a new fixture namespace and retain this account for inspection."
+            case .studyProfileMismatch:
+                "This preserved fixture account uses a different study clock or predates its profile. Its dates cannot be reinterpreted; use a new fixture namespace and retain this account for inspection."
+            }
         }
     }
     private struct Envelope: Codable {
         var account: HermeticFixtureAccountProjection
         var reviewStateData: Data?
+        var studyProfile: UITestFixtureStudyProfile?
     }
 
     private let defaults: UserDefaults
     private let seed: HermeticFixtureAccountProjection
+    private let studyProfile: UITestFixtureStudyProfile?
     private let storageKey = "FixtureAccount.confirmedProjection.v1"
 
-    init(runID: String, seed: HermeticFixtureAccountProjection) {
+    init(
+        runID: String, seed: HermeticFixtureAccountProjection,
+        studyProfile: UITestFixtureStudyProfile? = nil
+    ) {
         guard let defaults = UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)") else {
             preconditionFailure("Unable to open the isolated fixture projection store.")
         }
         self.defaults = defaults
         self.seed = seed
+        self.studyProfile = studyProfile
     }
 
     private func load() throws -> Envelope {
@@ -5523,12 +5576,23 @@ actor UITestFixtureAccountProjectionStore {
                     throw StoreError.legacyConfirmationUnavailable
                 }
             }
-            let envelope = Envelope(account: seed, reviewStateData: nil)
+            if studyProfile != nil {
+                let legacyKeys = [
+                    "LessonSession.snapshot", "LessonSession.seedDayAnchor",
+                    "ReviewSession.answerState", "ReviewSession.pending", "ReviewSession.activeQueue"
+                ]
+                guard legacyKeys.allSatisfy({ defaults.object(forKey: $0) == nil }) else {
+                    throw StoreError.studyProfileMismatch
+                }
+            }
+            let envelope = Envelope(account: seed, reviewStateData: nil, studyProfile: studyProfile)
             try save(envelope)
             return envelope
         }
         // A corrupt cache is an error, never permission to replenish a queue.
-        return try JSONDecoder().decode(Envelope.self, from: data)
+        let envelope = try JSONDecoder().decode(Envelope.self, from: data)
+        guard envelope.studyProfile == studyProfile else { throw StoreError.studyProfileMismatch }
+        return envelope
     }
 
     private func save(_ envelope: Envelope) throws {
@@ -6995,6 +7059,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     private var didInjectRelatedSubjectsFailure = false
     private let accountProjection: UITestFixtureAccountProjectionStore?
     private var didInjectRelatedSubjectsOmission = false
+    private let studyCalendar: Calendar
 
     init(
         queue: [LessonQueueItemSnapshot],
@@ -7014,7 +7079,8 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         now: @escaping @Sendable () -> Date = { Date() },
         defaults: UserDefaults,
         isolation: FixtureIsolationBoundary,
-        accountProjection: UITestFixtureAccountProjectionStore? = nil
+        accountProjection: UITestFixtureAccountProjectionStore? = nil,
+        studyCalendar: Calendar = .current
     ) {
         self.queue = queue
         self.relatedSubjects = relatedSubjects
@@ -7042,6 +7108,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         self.defaults = defaults
         self.isolation = isolation
         self.accountProjection = accountProjection
+        self.studyCalendar = studyCalendar
         if persistenceState == .corrupted,
            !defaults.bool(forKey: "LessonSession.persistence.corruptionSeeded") {
             let corruptData = Data("fixture-corrupt-lesson-session".utf8)
@@ -7091,6 +7158,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     }
 
     func fetchLessonQueue() async throws -> [LessonQueueItemSnapshot] {
+        _ = try await accountProjection?.snapshot()
         if !queueReadOnlyForPicker {
             try await queueReadFixture?.beforeRequest()
         }
@@ -7117,8 +7185,9 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     }
 
     func fetchDailyLessonAllowance() async throws -> Int {
+        _ = try await accountProjection?.snapshot()
         let settings = await fetchStudySettings()
-        let calendar = Calendar.current
+        let calendar = studyCalendar
         let today = now()
         let acceptedDates = Array(loadAcceptedLessonStarts().values)
         let startedToday = (seededStartedAt + acceptedDates).count {
@@ -7128,6 +7197,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     }
 
     func fetchAvailableLessonQueue() async throws -> [LessonQueueItemSnapshot] {
+        _ = try await accountProjection?.snapshot()
         try await queueReadFixture?.beforeRequest()
         try await recoveryState?.beforeRequest()
         // Model a fresh availability read becoming empty after a study snapshot
@@ -7499,6 +7569,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     }
 
     func loadPersistedLessonSession() async throws -> LessonSessionSnapshot? {
+        _ = try await accountProjection?.snapshot()
         try enforceReadableLessonSessionPersistence()
         guard let sessionStorageKey,
               let data = defaults.data(forKey: sessionStorageKey) else {
@@ -7515,6 +7586,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     }
 
     func persistLessonSession(_ session: LessonSessionSnapshot) async throws {
+        _ = try await accountProjection?.snapshot()
         try enforceReadableLessonSessionPersistence()
         let targetID = session.currentStudyAssignmentID
             ?? session.pendingCompletionAssignmentID
@@ -7553,6 +7625,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     }
 
     func discardPersistedLessonSession() async throws {
+        _ = try await accountProjection?.snapshot()
         try enforceReadableLessonSessionPersistence()
         guard let sessionStorageKey else { return }
         defaults.removeObject(forKey: sessionStorageKey)
@@ -7943,15 +8016,16 @@ enum UITestDashboardFixture {
         let ordinaryAccountFlags: Set<String> = [
             "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario"
         ]
-        let usesCanonicalActiveAccount = scenario == .activeMidLevel
-            && fixtureScenario == .activeMidLevel
-            && fixtureScriptSelection == nil && rootReviewFixtureLifecycleRuntime == nil
+        let usesOrdinaryAccountSelectors = fixtureScriptSelection == nil
+            && rootReviewFixtureLifecycleRuntime == nil
             && arguments.filter { $0.hasPrefix("-UITest") }.allSatisfy {
                 $0 == "-UITesting"
             }
             && arguments.filter { $0.hasPrefix("-Fixture") }.allSatisfy {
                 ordinaryAccountFlags.contains($0)
             }
+        let usesCanonicalActiveAccount = scenario == .activeMidLevel
+            && fixtureScenario == .activeMidLevel && usesOrdinaryAccountSelectors
         var resolvedReviewFixture = try reviewFixture(
             for: scenario,
             arguments: arguments,
@@ -8269,6 +8343,10 @@ enum UITestDashboardFixture {
             && !arguments.contains("-FixtureProgressItemListOverflow")
             && !arguments.contains("-FixtureProgressItemListsMixedEmpty")
         let accountProjection: UITestFixtureAccountProjectionStore?
+        let studyProfile: UITestFixtureStudyProfile? =
+            (usesCanonicalActiveAccount || (usesConfirmedWorkloadCache && usesOrdinaryAccountSelectors))
+            ? UITestFixtureStudyProfile(accountKind: fixtureScenario.rawValue, studyDate: now)
+            : nil
         if usesConfirmedWorkloadCache || usesCanonicalActiveAccount {
             let reviewedAssignments = resolvedDashboardAssignments.filter { $0.startedAt != nil }
             let historicalReviews = (0..<32).map { index in
@@ -8291,7 +8369,8 @@ enum UITestDashboardFixture {
                         ? 4 : resolvedBrowserSubjects.map(\.level).max() ?? 1,
                     subjects: resolvedBrowserSubjects, assignments: resolvedDashboardAssignments,
                     reviews: historicalReviews, lastFullSyncDate: now.addingTimeInterval(-300)
-                )
+                ),
+                studyProfile: studyProfile
             )
         } else {
             accountProjection = nil
@@ -8349,7 +8428,8 @@ enum UITestDashboardFixture {
                 failFirstSave: arguments.contains("-FixtureCommunityNavigationSaveFailureOnce")
             ),
             accountProjection: accountProjection,
-            declaredAccountLevel: usesCanonicalActiveAccount ? 4 : nil
+            declaredAccountLevel: usesCanonicalActiveAccount ? 4 : nil,
+            studyProfile: studyProfile
         )
     }
 

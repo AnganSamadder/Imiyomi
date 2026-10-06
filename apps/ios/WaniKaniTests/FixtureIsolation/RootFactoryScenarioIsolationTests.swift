@@ -1586,7 +1586,7 @@ struct RootFactoryScenarioIsolationTests {
         let future = before.assignments.filter { (22...35).contains($0.id) }.sorted { $0.id < $1.id }
         try #require(future.count == 14)
         let acceptedAt = UITestDashboardFixture.now
-        let day = Calendar.current.startOfDay(for: acceptedAt)
+        let day = progress.heatMapViewModel.calendar.startOfDay(for: acceptedAt)
         let originalReviews = before.activityByDay[day]?.reviews ?? 0
         let originalLessons = before.activityByDay[day]?.lessons ?? 0
         let payload = ReviewMutationPayload(

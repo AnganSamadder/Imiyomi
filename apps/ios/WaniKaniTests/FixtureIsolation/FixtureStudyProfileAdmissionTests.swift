@@ -15,6 +15,38 @@ struct FixtureStudyProfileAdmissionTests {
     private let studyDate = Date(timeIntervalSince1970: 1_728_000_900)
     private let projectionKey = "FixtureAccount.confirmedProjection.v1"
 
+    @MainActor
+    @Test
+    func routedLessonReaderRefusesOldBytesBeforeQuarantiningThem() async throws {
+        let runID = "study-profile-old-lesson-reader-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let runtime = RootAppRuntime.make(
+            arguments: ["-FixtureAccount", "-FixtureAccountAuthenticated",
+                        "-FixtureAccountScenario", FixtureAccountScenario.activeMidLevel.rawValue],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: { preconditionFailure("Fixture admission cannot construct production.") }
+        )
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        try #require(container.studyProfile != nil)
+        let defaults = try #require(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
+        let bytes = Data([255, 0, 17])
+        defaults.set(bytes, forKey: "LessonSession.snapshot")
+        let before = defaults.persistentDomain(forName: "WaniKani.Fixtures.Account.\(runID)") ?? [:]
+        do {
+            _ = try await container.makeFixtureLessonSessionRepository().loadPersistedLessonSession()
+            Issue.record("The routed reader must refuse an old session before decoding or quarantining it.")
+        } catch UITestFixtureAccountProjectionStore.StoreError.studyProfileMismatch {
+        } catch {
+            Issue.record("Expected profile refusal before quarantine, received \(error).")
+        }
+        let after = defaults.persistentDomain(forName: "WaniKani.Fixtures.Account.\(runID)") ?? [:]
+        #expect(Set(after.keys) == Set(before.keys))
+        #expect(after.compactMapValues { $0 as? Data } == before.compactMapValues { $0 as? Data })
+        #expect(defaults.data(forKey: "LessonSession.snapshot") == bytes)
+        #expect(defaults.object(forKey: "LessonSession.persistence.quarantine.v1") == nil)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     @Test(arguments: PreservedState.allCases)
     func newProfileRefusesPreservedStateWithoutRewritingAnyBytes(_ state: PreservedState) async throws {
         let runID = "study-profile-refusal-\(UUID().uuidString)"

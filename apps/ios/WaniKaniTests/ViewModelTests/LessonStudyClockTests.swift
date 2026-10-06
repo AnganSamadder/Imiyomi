@@ -29,7 +29,7 @@ struct LessonStudyClockTests {
             repository: repository,
             studyMaterialRepository: materialRepository,
             studyNow: { studyDate },
-            now: operationalClock.read
+            now: { operationalClock.read() }
         )
 
         await first.load()
@@ -70,7 +70,7 @@ struct LessonStudyClockTests {
             repository: repository,
             studyMaterialRepository: materialRepository,
             studyNow: { replacementStudyDate },
-            now: operationalClock.read
+            now: { operationalClock.read() }
         )
         await resumed.load()
         try #require(resumed.pendingCompletionAssignmentID == 43)

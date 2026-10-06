@@ -98,6 +98,10 @@ targets:
       - WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
       - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/CanonicalActiveAccountAdmissionTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureStudyProfileAdmissionTests.swift
+      - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
+      - WaniKaniTests/ViewModelTests/LessonStudyClockTests.swift
+      - WaniKaniTests/Helpers/MockLessonSessionRepository.swift
       - WaniKaniTests/FixtureSupport/HermeticFixtureAccountScenarioSelectorTests.swift
       - WaniKaniTests/FixtureSupport/HermeticHighWorkloadSubjectCatalogTests.swift
       - WaniKaniTests/FixtureSupport/HermeticActiveAccountFutureSubjectCatalogTests.swift
@@ -184,6 +188,9 @@ schemes:
             - HermeticHighWorkloadSubjectCatalogTests
             - HermeticActiveAccountFutureSubjectCatalogTests
             - CanonicalActiveAccountAdmissionTests
+            - FixtureStudyProfileAdmissionTests
+            - ReviewStudyClockBoundaryTests
+            - LessonStudyClockTests
             - SubjectReadingPitchPresentationTests
             - CommunitySessionCoordinatorTests
             - CommunityAuthorizationSessionViewModelTests
