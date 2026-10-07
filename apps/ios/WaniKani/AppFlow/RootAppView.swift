@@ -334,7 +334,7 @@ struct RootAppFlowView: View {
                 }
             }
         #endif
-        .sheet(item: $presentedRoute) { destination in
+        .sheet(item: presentedRouteBinding) { destination in
             Group {
                 if destination.route == .subjects || destination.route == .search {
                     NavigationStack(path: $subjectNavigationPath) {
@@ -398,11 +398,58 @@ struct RootAppFlowView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") {
-                        presentedRoute = nil
+                        dismissPresentedRoute(
+                            for: route,
+                            request: subjectDismissalRequest(for: route)
+                        )
                     }
                     .accessibilityIdentifier("presented-route-dismiss")
                 }
             }
+    }
+
+    private var presentedRouteBinding: Binding<PresentedRoute?> {
+        // Capture the current transition state, not the initial sheet state.
+        // SwiftUI can retain this setter after a newer explicit opening.
+        let route = presentedRoute?.route
+        let request = route.flatMap { subjectDismissalRequest(for: $0) }
+        return Binding(
+            get: { presentedRoute },
+            set: { destination in
+                if let destination {
+                    presentedRoute = destination
+                } else if let route {
+                    dismissPresentedRoute(for: route, request: request)
+                }
+            }
+        )
+    }
+
+    private func subjectDismissalRequest(for route: AppRoute) -> SubjectNavigationDismissalRequest? {
+        guard route == .subjects || route == .search,
+              let state = subjectNavigationCoordinator.state,
+              let activation = subjectNavigationActivation else { return nil }
+        return subjectNavigationCoordinator.makeDismissalRequest(
+            expectedState: state, activation: activation
+        )
+    }
+
+    private func dismissPresentedRoute(
+        for route: AppRoute,
+        request: SubjectNavigationDismissalRequest?
+    ) {
+        guard presentedRoute?.route == route else { return }
+        if route == .subjects || route == .search {
+            if let request {
+                guard subjectNavigationCoordinator.dismissPresentation(request) else { return }
+            } else {
+                // A stale callback without an admitted request cannot dismiss
+                // a route that has since acquired a durable navigation state.
+                guard subjectNavigationCoordinator.state == nil else { return }
+            }
+            lastProjectedSubjectNavigationState = nil
+        }
+        presentedRoute = nil
     }
 
     @ViewBuilder
