@@ -176,6 +176,13 @@
       "blob": "63118711878275e8bb5f64e98e3513b08c72411c",
       "productSources": ["dc2adeb8af088ed244ae2e8ce70f98a4cc6990db"],
       "limits": "Evidence-only keyboard-visible scrolling, detail return, deliberate software Return and tab/relaunch draft retention. Seven manual captures cover Dark/Accessibility Medium and Light/Default. No new automated run. Earlier ambiguous tap remains historical; floating accessory overlap, exact live quiz comparison, broader device/orientation and accessibility gates remain open."
+    },
+    {
+      "id": "extra-study-server-cooldown-2026-09-24",
+      "path": "docs/acceptance/extra-study-server-cooldown-2026-09-24/README.md",
+      "blob": "96394712121cfc6788867c7154bfb27f4502fa05",
+      "productSources": ["1b84f1afda98c449a256097b266817db3e8ed1dc", "6f84b17e098f89dcd869511329c0e258d928a080"],
+      "limits": "Five baseline and four final captures distinguish repeated server recovery, stale countdown defect, repaired saved/cold countdowns and retained decision on relaunch. Two focused integration tests pass after expected red; no new XCUITest. Exact live transients, VoiceOver, rotation, full appearance matrix and cooldown persistence across process termination remain unverified."
     }
   ],
   "requirements": {
@@ -349,6 +356,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "extra-study-server-cooldown-2026-09-24",
+          "scope": "Repeated server failure, explicit retry, cooldown recovery and fault-free relaunch preserve the saved Reading decision without automatic completion. No whole navigation or restoration verdict promotion."
+        },
+        {
           "packet": "extra-study-input-reachability-2026-09-24",
           "scope": "Detail-sheet return, dismissal then Today/Settings round trip and same-namespace relaunch preserve the ungraded Reading draft. Manual completion/mode restart is setup, not a new full completion or queue-ordering audit."
         },
@@ -432,6 +443,10 @@
     "EXTRA-014": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "extra-study-server-cooldown-2026-09-24",
+          "scope": "Manual repeated 503 recovery plus repaired countdown and retry-ready guidance on saved-session and cold error screens. Light/Default and Dark/Accessibility Medium are sampled separately. Exact live errors and remaining accessibility/appearance gates stay open."
+        },
         {
           "packet": "extra-study-offline-restoration-2026-09-24",
           "scope": "Dark/Accessibility Medium interrupted-session loading, offline warning and Retry with retained draft/progress only. Light/Default setup and fault-free restoration are separate. Other errors, exact official transient, VoiceOver and full requirement remain unverified."

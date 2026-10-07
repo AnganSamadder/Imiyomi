@@ -330,10 +330,7 @@ struct ExtraStudyView: View {
             AppCard {
                 Label(viewModel.loadStatusTitle, systemImage: "exclamationmark.triangle.fill")
                     .font(.headline.weight(.semibold))
-                Text(viewModel.loadStatusMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                retryLoadButton(
+                loadFailureRecovery(
                     title: "Try Again",
                     identifier: "extra-study-load-retry"
                 )
@@ -413,10 +410,7 @@ struct ExtraStudyView: View {
                 Label(viewModel.loadStatusTitle, systemImage: "exclamationmark.triangle.fill")
                     .font(.headline.weight(.semibold))
                     .foregroundStyle(.orange)
-                Text(viewModel.loadStatusMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                retryLoadButton(
+                loadFailureRecovery(
                     title: "Retry Queue Refresh",
                     identifier: "extra-study-stale-session-retry"
                 )
@@ -489,18 +483,23 @@ struct ExtraStudyView: View {
         .accessibilityIdentifier("extra-study-protected-legacy-session")
     }
 
-    private func retryLoadButton(
+    private func loadFailureRecovery(
         title: String,
         identifier: String
     ) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            Button(title) {
-                Task { await viewModel.retryLoad() }
+            VStack(alignment: .leading, spacing: 12) {
+                Text(viewModel.loadStatusMessage)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                Button(title) {
+                    Task { await viewModel.retryLoad() }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!viewModel.canRetryLoad)
+                .accessibilityIdentifier(identifier)
+                .accessibilityHint("Refreshes Extra Study queue availability")
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(!viewModel.canRetryLoad)
-            .accessibilityIdentifier(identifier)
-            .accessibilityHint("Refreshes Extra Study queue availability")
         }
     }
 

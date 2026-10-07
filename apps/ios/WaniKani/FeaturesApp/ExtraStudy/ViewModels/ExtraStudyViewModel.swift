@@ -791,8 +791,16 @@ final class ExtraStudyViewModel: ObservableObject {
                 message = "The service returned status \(statusCode).\(savedSessionContext)"
             case let .rateLimited(retryAfter):
                 if retryAfter > 0 {
-                    message = "Extra Study requests are temporarily limited. This app will "
-                        + "allow another attempt in \(retryAfter) seconds.\(savedSessionContext)"
+                    let remaining = max(0, Int(ceil(
+                        retryNotBefore?.timeIntervalSince(clock()) ?? 0
+                    )))
+                    if remaining > 0 {
+                        let unit = remaining == 1 ? "second" : "seconds"
+                        message = "Extra Study requests are temporarily limited. This app will "
+                            + "allow another attempt in \(remaining) \(unit).\(savedSessionContext)"
+                    } else {
+                        message = "The Extra Study wait has ended. You can retry now.\(savedSessionContext)"
+                    }
                 } else {
                     message = "WaniKani is limiting Extra Study requests. Try again shortly.\(savedSessionContext)"
                 }
