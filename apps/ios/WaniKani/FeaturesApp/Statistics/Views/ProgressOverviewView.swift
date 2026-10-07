@@ -1033,14 +1033,23 @@ struct ProgressOverviewView: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .accessibilityIdentifier("progress-days-studied-preview")
 
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    daysStudiedVoidPicker
-                    daysStudiedScenePicker
-                }
+            // Menu selections can wrap and still satisfy ViewThatFits.
+            // Give each menu the full row at accessibility text sizes.
+            if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 8) {
                     daysStudiedVoidPicker
                     daysStudiedScenePicker
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        daysStudiedVoidPicker
+                        daysStudiedScenePicker
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        daysStudiedVoidPicker
+                        daysStudiedScenePicker
+                    }
                 }
             }
 
