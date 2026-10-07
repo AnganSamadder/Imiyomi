@@ -647,8 +647,15 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     ///
     /// Includes older positive-ID history as well as locally submitted rows.
     /// Storage failures and malformed rows remain errors rather than false zeroes.
+    /// Pending inserts or edits in the account write context are not history.
     public func fetchRetainedReviewActivityChecked() throws -> [RetainedReviewActivity] {
-        try retainedReviewActivityFetcher(context).map { review in
+        // A descriptor on the write context can return unsaved inserts and its
+        // identity-mapped objects can expose pending edits after a failed save.
+        // Read committed facts in a separate context without saving or rolling
+        // back unrelated account work in the original context.
+        let committedReadContext = ModelContext(container)
+        committedReadContext.autosaveEnabled = false
+        return try retainedReviewActivityFetcher(committedReadContext).map { review in
             guard let completedAt = review.createdAt else {
                 throw RetainedReviewActivityReadError.missingCompletionDate
             }
