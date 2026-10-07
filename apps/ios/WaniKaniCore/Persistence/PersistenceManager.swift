@@ -190,6 +190,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     private let saveChanges: @MainActor (ModelContext) throws -> Void
     private let assignmentFetcher: @MainActor (ModelContext, FetchDescriptor<PersistentAssignment>) throws -> [PersistentAssignment]
     private let recentMistakeReviewFetcher: @MainActor (ModelContext) throws -> [PersistentReview]
+    private let retainedReviewActivityFetcher: @MainActor (ModelContext) throws -> [PersistentReview]
 
     /// Test-visible projection of the same registry used to construct the store.
     static var configuredAccountSchemaFamilies: [AccountPersistenceSchemaFamily] {
@@ -228,12 +229,14 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         inMemory: Bool,
         recentMistakeReviewFetcher: @escaping @MainActor (ModelContext) throws -> [PersistentReview],
         saveChanges: @escaping @MainActor (ModelContext) throws -> Void = { try $0.save() },
-        assignmentFetcher: @escaping @MainActor (ModelContext, FetchDescriptor<PersistentAssignment>) throws -> [PersistentAssignment] = { try $0.fetch($1) }
+        assignmentFetcher: @escaping @MainActor (ModelContext, FetchDescriptor<PersistentAssignment>) throws -> [PersistentAssignment] = { try $0.fetch($1) },
+        retainedReviewActivityFetcher: @escaping @MainActor (ModelContext) throws -> [PersistentReview] = { try $0.fetch(FetchDescriptor<PersistentReview>()) }
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.persistenceManager)
         self.saveChanges = saveChanges
         self.assignmentFetcher = assignmentFetcher
         self.recentMistakeReviewFetcher = recentMistakeReviewFetcher
+        self.retainedReviewActivityFetcher = retainedReviewActivityFetcher
         let schema = AccountPersistenceSchemaRegistry.schema
 
         // Ensure Application Support directory exists for SwiftData
@@ -637,6 +640,35 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         } else {
             let persistentReview = PersistentReview(from: review)
             context.insert(persistentReview)
+        }
+    }
+
+    /// Reads only committed history, never pending or uncertain mutation journals.
+    ///
+    /// Includes older positive-ID history as well as locally submitted rows.
+    /// Storage failures and malformed rows remain errors rather than false zeroes.
+    /// Pending inserts or edits in the account write context are not history.
+    public func fetchRetainedReviewActivityChecked() throws -> [RetainedReviewActivity] {
+        // A descriptor on the write context can return unsaved inserts and its
+        // identity-mapped objects can expose pending edits after a failed save.
+        // Read committed facts in a separate context without saving or rolling
+        // back unrelated account work in the original context.
+        let committedReadContext = ModelContext(container)
+        committedReadContext.autosaveEnabled = false
+        return try retainedReviewActivityFetcher(committedReadContext).map { review in
+            guard let completedAt = review.createdAt else {
+                throw RetainedReviewActivityReadError.missingCompletionDate
+            }
+            guard review.incorrectMeaningAnswers >= 0, review.incorrectReadingAnswers >= 0 else {
+                throw RetainedReviewActivityReadError.invalidAnswerCounts
+            }
+            return RetainedReviewActivity(
+                assignmentID: review.assignmentID,
+                subjectID: review.subjectID,
+                completedAt: completedAt,
+                incorrectMeaningAnswers: review.incorrectMeaningAnswers,
+                incorrectReadingAnswers: review.incorrectReadingAnswers
+            )
         }
     }
 

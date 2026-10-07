@@ -2120,6 +2120,7 @@ struct UITestDashboardAppContainer:
     let accountProjection: UITestFixtureAccountProjectionStore?
     var declaredAccountLevel: Int? = nil
     var studyProfile: UITestFixtureStudyProfile? = nil
+    var retainedActivityProbe: HermeticProgressRetainedActivityProbe? = nil
 
     private var fixtureStudyNow: (@Sendable () -> Date)? {
         guard let studyProfile else { return nil }
@@ -2369,7 +2370,8 @@ struct UITestDashboardAppContainer:
                     "-FixtureProgressItemListsMixedEmpty"
                 ),
                 accountProjection: accountProjection,
-                calendar: studyProfile?.calendar ?? .current
+                calendar: retainedActivityProbe?.calendar ?? studyProfile?.calendar ?? .current,
+                retainedActivityProbe: retainedActivityProbe
             )
         let repository: any ProgressRepositoryProtocol
         if let fixtureScriptExecutor,
@@ -2391,7 +2393,7 @@ struct UITestDashboardAppContainer:
                 key: AppContainer.fixtureProgressHeatMapConfigurationKey
             ),
             itemListConfigurationStore: makeFixtureProgressItemListConfigurationStore(),
-            calendar: activityProfile?.calendar ?? studyProfile?.calendar ?? .current,
+            calendar: retainedActivityProbe?.calendar ?? activityProfile?.calendar ?? studyProfile?.calendar ?? .current,
             studyStreakHistoryCoverage: studyStreakHistoryCoverage
         )
     }
@@ -3841,6 +3843,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
     let usesMixedEmptyItemListProfile: Bool
     let accountProjection: UITestFixtureAccountProjectionStore?
     let calendar: Calendar
+    let retainedActivityProbe: HermeticProgressRetainedActivityProbe?
     private var fetchCount = 0
 
     init(
@@ -3854,7 +3857,8 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         usesItemListOverflow: Bool = false,
         usesMixedEmptyItemListProfile: Bool = false,
         accountProjection: UITestFixtureAccountProjectionStore? = nil,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        retainedActivityProbe: HermeticProgressRetainedActivityProbe? = nil
     ) {
         self.scenario = scenario
         self.fixtureScenario = fixtureScenario
@@ -3867,10 +3871,14 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         self.usesMixedEmptyItemListProfile = usesMixedEmptyItemListProfile
         self.accountProjection = accountProjection
         self.calendar = calendar
+        self.retainedActivityProbe = retainedActivityProbe
     }
 
     func fetchProgress(now _: Date) async throws -> ProgressSnapshot {
         fetchCount += 1
+        if let retainedActivityProbe {
+            return try retainedActivityProbe.snapshot(now: now, fetchCount: fetchCount)
+        }
         if fixtureScenario == .newUser, let accountProjection {
             let account = try await accountProjection.snapshot()
             return ProgressSnapshot(
@@ -8104,6 +8112,10 @@ enum UITestDashboardFixture {
         fixtureScriptExecutor: HermeticFixtureScriptExecutor? = nil,
         audioAssetProvider: any FixtureSilentAudioAssetProviding
     ) throws -> UITestDashboardAppContainer {
+        let retainedActivityProbe = try HermeticProgressRetainedActivityProbe.resolve(
+            arguments: arguments, fixtureScenario: fixtureScenario,
+            hasScript: fixtureScriptSelection != nil
+        )
         let resolvedAudioVerificationSelection = try FixtureAudioVerificationSelection.resolve(
             arguments: arguments
         )
@@ -8619,7 +8631,8 @@ enum UITestDashboardFixture {
             ),
             accountProjection: accountProjection,
             declaredAccountLevel: (usesCanonicalActiveAccount || usesCanonicalEmptyAccount) ? 4 : nil,
-            studyProfile: studyProfile
+            studyProfile: studyProfile,
+            retainedActivityProbe: retainedActivityProbe
         )
     }
 

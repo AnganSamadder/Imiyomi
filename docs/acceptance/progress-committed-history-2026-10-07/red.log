@@ -1,0 +1,31 @@
+OS sandbox probe confirmed network permission denial: errno=1
+[0/1] Planning build
+Building for debugging...
+[0/4] Write sources
+[1/4] Write swift-version--58304C5D6DBC2206.txt
+[3/6] Emitting module ProgressLocalActivityCoreContractTests
+[4/6] Compiling ProgressLocalActivityCoreContractTests ProgressCommittedHistoryTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking ProgressLocalActivityCoreContractsPackageTests
+Build complete! (3.09s)
+Test Suite 'Selected tests' started at 2026-10-07 03:01:43.564.
+Test Suite 'ProgressLocalActivityCoreContractsPackageTests.xctest' started at 2026-10-07 03:01:43.568.
+Test Suite 'ProgressLocalActivityCoreContractsPackageTests.xctest' passed at 2026-10-07 03:01:43.568.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-10-07 03:01:43.568.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.004) seconds
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite ProgressCommittedHistoryTests started.
+◇ Test "A pending edit cannot replace committed history facts or be discarded by a read" started.
+◇ Test "An inserted row contributes to retained activity only after a successful save" started.
+◇ Test "A failed review save cannot add non-durable retained activity" started.
+✘ Test "A pending edit cannot replace committed history facts or be discarded by a read" recorded an issue at ProgressCommittedHistoryTests.swift:65:9: Expectation failed: try persistence.fetchRetainedReviewActivityChecked() == committed
+✘ Test "An inserted row contributes to retained activity only after a successful save" recorded an issue at ProgressCommittedHistoryTests.swift:48:9: Expectation failed: try persistence.fetchRetainedReviewActivityChecked().isEmpty
+✘ Test "A pending edit cannot replace committed history facts or be discarded by a read" failed after 0.037 seconds with 1 issue.
+✘ Test "A failed review save cannot add non-durable retained activity" recorded an issue at ProgressCommittedHistoryTests.swift:31:9: Expectation failed: try persistence.fetchRetainedReviewActivityChecked() == committed
+✘ Test "An inserted row contributes to retained activity only after a successful save" failed after 0.045 seconds with 1 issue.
+✘ Test "A failed review save cannot add non-durable retained activity" failed after 0.045 seconds with 1 issue.
+✘ Suite ProgressCommittedHistoryTests failed after 0.046 seconds with 3 issues.
+✘ Test run with 3 tests in 1 suite failed after 0.046 seconds with 3 issues.

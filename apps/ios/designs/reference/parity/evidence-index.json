@@ -11,6 +11,81 @@
   },
   "packets": [
     {
+      "id": "progress-retained-history-integration-2026-10-07",
+      "path": "docs/acceptance/progress-retained-history-integration-2026-10-07/README.md",
+      "productSources": [
+        "75fbe38b83c6a7aa58039a8e4fb0a9b82f518800",
+        "a638abefd10dcde55b968107864a9fdd685b1761",
+        "7183dfd40ff25b15d9427aa3ebe5212d8846f0f0"
+      ],
+      "limits": "Integrated production checked/saved-only reads and dependency-free diagnostics; exact focused runs retain individual source/results, final nine methods/sixteen executions pass. Setup error is not RED. Builds/hashes and three separate manual packets preserve their boundaries; no summed unique-test total, full suite, production disk/manual proof, website previous-24-hour equivalence, spoken VoiceOver or whole-ID acceptance.",
+      "blob": "8d114a895f759efcd55ac41d5b3fede658ddebaf"
+    },
+    {
+      "id": "progress-midnight-manual-2026-10-07",
+      "path": "docs/acceptance/progress-midnight-manual-2026-10-07/README.md",
+      "productSources": [
+        "7183dfd40ff25b15d9427aa3ebe5212d8846f0f0"
+      ],
+      "limits": "Eight fixture PNGs and guarded manual steps: Today 1/50 versus previous 1/100 through Refresh/tab return/reconstruction in Light/Default, Dark/Default and Dark/AXM. Added All Time 2 restores; Days 2 and January 2/0 sampled. Process scroll returns to top, not restoration. W1/W2 final bodies blank: no fresh website credit. No production persistence, ordinary-account coherence, previous-24-hour equivalence, complete appearance matrix or spoken VoiceOver acceptance.",
+      "blob": "e693c0acdd56b826bf57eb1874ff6dc45a54f2e6"
+    },
+    {
+      "id": "progress-local-activity-repair-2026-10-07",
+      "path": "docs/acceptance/progress-local-activity-repair-2026-10-07/README.md",
+      "productSources": [
+        "1d65e626",
+        "9fe3b715"
+      ],
+      "limits": "Executed Core retained-activity repair and presentation source: counts survive missing catalog, unknown question shape withholds only affected-period accuracy, partial coverage stays explicit. Preserved two-contract RED/GREEN and focused neighbors; this packet's UI/manual checks were pending, with later integration/manual evidence separate. No complete history, full website periods or whole-ID acceptance.",
+      "blob": "3f3dba30a6618053e3acc152a936d6a2692d0ce2"
+    },
+    {
+      "id": "today-checked-activity-2026-10-07",
+      "path": "docs/acceptance/today-checked-activity-2026-10-07/README.md",
+      "productSources": [
+        "2d5b5f93fb221485e089b150355c1ede4498d924"
+      ],
+      "limits": "Three actual Core repository contracts: two RED/one pass, then three GREEN, under OS network denial. Checked read/malformed-date errors propagate; retained calendar-day counts and in-memory reconstruction preserved. No manual Today navigation, appearance, previous-24-hour equivalence, complete history or whole-ID acceptance.",
+      "blob": "a279608a83df824d883cee36bcf54582ef9ec718"
+    },
+    {
+      "id": "progress-committed-history-2026-10-07",
+      "path": "docs/acceptance/progress-committed-history-2026-10-07/README.md",
+      "productSources": [
+        "78c3b4bb"
+      ],
+      "limits": "Three actual SwiftData in-memory RED-to-GREEN contracts: a fresh same-container read context excludes unsaved inserts/edits without saving or discarding writer state; saved facts become visible afterward. Focused neighbors passed. No disk/process restoration, manual UI, complete history or failed-writer reconciliation acceptance.",
+      "blob": "db2e3821a17c833f8317e8c22e8260a44bea5dac"
+    },
+    {
+      "id": "progress-period-boundary-2026-10-07",
+      "path": "docs/acceptance/progress-period-boundary-2026-10-07/README.md",
+      "productSources": [
+        "8f56dbc3"
+      ],
+      "limits": "One executed UTC midnight XCTest RED with two assertion failures, then GREEN; snapshot/retained neighbors passed. Half-open matching preserves Today 1/50, previous 1/100 and All Time 2/67. No website previous-24-hour equivalence, other exact boundaries/DST/future policy, iOS manual or whole-ID acceptance.",
+      "blob": "b49ceeacc29bfefd387c617159722ea96311a90a"
+    },
+    {
+      "id": "progress-retained-history-manual-2026-10-07",
+      "path": "docs/acceptance/progress-retained-history-manual-2026-10-07/README.md",
+      "productSources": [
+        "75fbe38b83c6a7aa58039a8e4fb0a9b82f518800"
+      ],
+      "limits": "39 fixture PNGs and manual steps for five diagnostic modes plus separate long-history/missing-origin profiles. Sampled Light/Default, Dark/Default and Dark/AXM; Days picker and annual label splitting plus missing local Retry fail. PID 6767 guard output was not separately reviewed before input. Public Helium pre-observations; final W1 illustration/W3 intro only, W2/W4 blank. No production-store/ordinary-account/full-appearance/spoken VoiceOver or whole-ID acceptance.",
+      "blob": "957e3e16d2c5b2606aec4429b6aa3fa51b4b54ff"
+    },
+    {
+      "id": "progress-retained-ui-manual-2026-10-07",
+      "path": "docs/acceptance/progress-retained-ui-manual-2026-10-07/README.md",
+      "productSources": [
+        "a638abefd10dcde55b968107864a9fdd685b1761"
+      ],
+      "limits": "20 fixture PNGs and manual local Retry in Light/Default, Dark/Default, Dark/AXM; sampled Days independent choices/restoration, readable annual/month/day totals, navigation and lock/Unlock. Two Days preview batch-reading findings withdrawn after unchanged originals reopened. W4 final article/header only, illustration incomplete; W2 blank. Actual Retry AX identifier is containing error; calendar whole-tree traversal and spoken VoiceOver unverified. No midnight, production-store, full-appearance or whole-ID acceptance.",
+      "blob": "bb50ec17ff868b34f4ba3dfd72e4631a2f5fdbce"
+    },
+    {
       "id": "fixture-new-user-account-coherence-2026-10-07",
       "path": "docs/acceptance/fixture-new-user-account-coherence-2026-10-07/README.md",
       "productSources": ["9393e03c6d7671e579cf87f3b4214c634dc4eecc"],
@@ -567,6 +642,169 @@
     }
   ],
   "requirements": {
+    "PROGRESS-023": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "progress-local-activity-repair-2026-10-07",
+          "scope": "Current and previous accuracy availability are independent in Core contracts; no complete website period comparison."
+        },
+        {
+          "packet": "progress-period-boundary-2026-10-07",
+          "scope": "Executed previous-calendar-day RED 2/67 becomes GREEN 1/100 using start-inclusive/end-exclusive matching. Website previous-24-hour equivalence remains open."
+        },
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Independent current/previous missing-question explanations and retained 2/1 counts manually observed; not exact-midnight or website-24-hour proof."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Final exact-midnight actual-root method passes within nine methods/sixteen executions on 7183dfd4; period ranges unchanged, website previous-24-hour equivalence open."
+        },
+        {
+          "packet": "progress-midnight-manual-2026-10-07",
+          "scope": "Exact-midnight current 1/50 and previous 1/100 survive Refresh/tab return/reconstruction in Light/Default, Dark/Default and Dark/AXM. Final W1/W2 blank; no fresh website comparison or previous-24-hour equivalence."
+        }
+      ]
+    },
+    "PROGRESS-036": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "progress-local-activity-repair-2026-10-07",
+          "scope": "Source labels account creation separately from retained coverage and preserves missing-origin distinction; manual rendering separate."
+        },
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Separate missing-origin diagnostic shows Account start date unavailable with Days 19 in three appearances; long-history origin uses its own 2026 clock, withdrawn impossible-origin concern is not a defect."
+        },
+        {
+          "packet": "progress-retained-ui-manual-2026-10-07",
+          "scope": "Origin label and retained caveat remain visible in sampled Days screenshots while choices change; no unknown-origin retest or broader account-origin capability acceptance."
+        },
+        {
+          "packet": "progress-midnight-manual-2026-10-07",
+          "scope": "Known January 16, 2024 account-origin label/caveat preserved alongside Days 2 in sampled Dark/AXM and restored Light/Default; no unknown-origin test or official Since-semantics equivalence."
+        }
+      ]
+    },
+    "PROGRESS-011": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Typed retained refresh error readable in sampled appearances; baseline has no local Retry. Toolbar Refresh recovery is not Retry."
+        },
+        {
+          "packet": "progress-retained-ui-manual-2026-10-07",
+          "scope": "Actual local Retry after typed refresh error passes Light/Default, Dark/Default and Dark/AXM. AX exposes button label/hint under error-container identifier; held/double-failure and spoken output unverified."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Integrated loaded-error Retry source and retained-state presentation checks; actual local-button evidence belongs to the separately pinned post-fix manual packet."
+        }
+      ]
+    },
+    "PROGRESS-022": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Add Period to All Time and reconstruction manually exercised; six seeded cards scrolled, not every period/configuration control audited."
+        },
+        {
+          "packet": "progress-midnight-manual-2026-10-07",
+          "scope": "Native Add Period menu selects All Time; two retained reviews and added configuration survive Light/Default reconstruction. Other selection/removal/theme lifecycle untested."
+        }
+      ]
+    },
+    "PROGRESS-024": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Long-history January 15 locked date with 94 reviews/0 lessons and Unlock visible; this baseline did not establish full lock/unlock appearance coverage."
+        },
+        {
+          "packet": "progress-retained-ui-manual-2026-10-07",
+          "scope": "January 15 date 94/0 read Dark/AXM and Light/AXM; center Unlock returns 2976/1. No default-size or whole-tree/spoken traversal acceptance."
+        }
+      ]
+    },
+    "PROGRESS-028": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Dense January, next-month empty February, restored February and fixed 2025 annual aggregate sampled; rolling Past Year/full annual traversal untested."
+        },
+        {
+          "packet": "progress-retained-ui-manual-2026-10-07",
+          "scope": "Fixed 2025 annual 5577/6 sampled Light/Default, Dark/Default, Dark/AXM; January 2976/1 and February 0/0 with restored selection. Rolling Past Year untested."
+        }
+      ]
+    },
+    "PROGRESS-030": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Aggregate counts preserved but annual Reviews label splits at AXM; theme choices not tested."
+        },
+        {
+          "packet": "progress-retained-ui-manual-2026-10-07",
+          "scope": "AXM Reviews/Lessons labels no longer split for annual 5577/6 and sampled day/month aggregates. Theme matrix untested; AX frame does not establish complete hit-area size."
+        }
+      ]
+    },
+    "PROGRESS-031": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Unavailable-current state suppresses learning-zone advice; known current 67% has below-zone guidance while previous accuracy unavailable. Above-zone not audited."
+        }
+      ]
+    },
+    "PROGRESS-034": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Baseline AXM Automatic menu value wraps Auto-/matic; failure evidence, not customization acceptance."
+        },
+        {
+          "packet": "progress-retained-ui-manual-2026-10-07",
+          "scope": "Independent Void Deep Space and Scene Sakura selections preserve preview/count/caveat in Dark/AXM and Light/AXM; Light/Default reconstruction restores both. Withdrawn blank-preview reading error is not an app defect."
+        }
+      ]
+    },
+    "PROGRESS-035": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Supporting configured-instance rendering only: missing-question Today instances and count-only All Time sampled. Add/remove/theme lifecycle not audited."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Supporting diagnostic instance rendering/composition only; integration tests do not certify add/remove/theme lifecycle or full configurable-instance behavior."
+        },
+        {
+          "packet": "progress-midnight-manual-2026-10-07",
+          "scope": "Supporting configured Today instance facts and native All Time extension only; no add/remove/theme lifecycle acceptance for Correct Percentage instances."
+        }
+      ]
+    },
+    "PROGRESS-029": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "progress-retained-ui-manual-2026-10-07",
+          "scope": "Date-menu January, Next February, year/month modes, day Unlock and December month lock/edge Unlock manually exercised; full period/device matrix untested."
+        }
+      ]
+    },
     "AUTH-012": {
       "verdictEffect": "none",
       "observations": [{
@@ -583,10 +821,24 @@
     },
     "PROGRESS-010": {
       "verdictEffect": "none",
-      "observations": [{
-        "packet": "fixture-new-user-account-coherence-2026-10-07",
-        "scope": "Shared empty no-work projection preserves nil full-sync time and no invented activity; manual Level1 empty history, refresh, scroll and sampled appearances. W2 post blank/no fresh render comparison, actual registration/complete states/VoiceOver unverified."
-      }]
+      "observations": [
+        {
+          "packet": "fixture-new-user-account-coherence-2026-10-07",
+          "scope": "Shared empty no-work projection preserves nil full-sync time and no invented activity; manual Level1 empty history, refresh, scroll and sampled appearances. W2 post blank/no fresh render comparison, actual registration/complete states/VoiceOver unverified."
+        },
+        {
+          "packet": "progress-local-activity-repair-2026-10-07",
+          "scope": "New-user policy requires explicit complete study-history coverage; level-one empty cache alone is insufficient. Source/contract prerequisite, not onboarding acceptance."
+        },
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Negative new-user check only: returning level-one partial history never says Ready to begin. Not real new-user/onboarding acceptance."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Focused neighboring explicit no-work new-user policy checks remain separate from the older level-one empty-local-history probe; no real onboarding acceptance."
+        }
+      ]
     },
     "SUBJECT-028": {
       "verdictEffect": "none",
@@ -701,7 +953,28 @@
     },
     "PROGRESS-015": {
       "verdictEffect": "none",
-      "observations": []
+      "observations": [
+        {
+          "packet": "progress-local-activity-repair-2026-10-07",
+          "scope": "Known question shapes calculate accuracy; missing question shape preserves counts but withholds affected-period accuracy independently."
+        },
+        {
+          "packet": "progress-period-boundary-2026-10-07",
+          "scope": "One fixed-UTC boundary contract preserves current 50%, previous 100% and All Time 67% after removing midnight double attribution; no UI or website-period acceptance."
+        },
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Manual both-unknown/current-unknown/previous-unknown states retain counts and period-specific explanations across sampled appearances; final W2 blank."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Closed current/previous unknown-shape and exact-midnight diagnostics protect accuracy availability/calculation. Rendered checks have separate source-pinned manual packets."
+        },
+        {
+          "packet": "progress-midnight-manual-2026-10-07",
+          "scope": "Current50% and previous 100% manually read in three sampled appearances after half-open boundary repair; Past 7 Days 67% neighbor read in Dark/Default."
+        }
+      ]
     },
     "SUBJECT-032": {
       "verdictEffect": "none",
@@ -868,6 +1141,18 @@
         {
           "packet": "progress-route-entry-manual-2026-10-06",
           "scope": "Read the exact ordinary/diagnostic state rows and W1/W2 references. Bounded manual route-entry, restoration, retained offline recovery and held-load release evidence on product 21adc7c7; compact spacing and broader accessibility/appearance remain open. No whole-item promotion."
+        },
+        {
+          "packet": "progress-local-activity-repair-2026-10-07",
+          "scope": "Presentation source distinguishes empty retained activity from read failure or complete account emptiness; manual evidence is separate."
+        },
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Older level-one emptyLocalHistory displays No retained activity in Light/Default, Dark/Default and Dark/AXM, not full-account emptiness."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Actual-root emptyLocalHistory diagnostic and presentation checks distinguish local emptiness; linked manual baseline supplies the UI observation."
         }
       ]
     },
@@ -1322,6 +1607,26 @@
         {
           "packet": "confirmed-study-clock-contracts-2026-10-06",
           "scope": "Final11methods/21executions pass after actual direct Lesson reader byte-quarantine red. Fixed study intent/UTC account calendar separated from operational retry; incompatible old state refused without rewriting. Compiler/setup failures classified separately. No new manual/website/appearance/VO/full-clock parity; Extra Study and diagnostic profiles excluded from this repair, not product scope."
+        },
+        {
+          "packet": "progress-local-activity-repair-2026-10-07",
+          "scope": "Core committed retained-event projection replaces deprecated remote Reviews reads; count/day facts and partial coverage only, not complete recent account history."
+        },
+        {
+          "packet": "progress-committed-history-2026-10-07",
+          "scope": "Executed in-memory read-isolation contracts exclude pending inserts and edits from activity while preserving writer work."
+        },
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Manual missing-catalog retained coverage/count rendering and reconstruction on diagnostic 75fbe38b; no ordinary-account or production-store proof."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Integrated checked retained activity and closed diagnostic factory contracts, with separate production Core and fixture-root evidence. No manual fixture result proves production-store history."
+        },
+        {
+          "packet": "progress-midnight-manual-2026-10-07",
+          "scope": "Two fixed retained reviews preserve visible facts through Refresh, tab return and process reconstruction; diagnostic-only, not ordinary-account or production-store proof."
         }
       ]
     },
@@ -1355,6 +1660,22 @@
         {
           "packet": "confirmed-study-clock-contracts-2026-10-06",
           "scope": "Final11methods/21executions pass after actual direct Lesson reader byte-quarantine red. Fixed study intent/UTC account calendar separated from operational retry; incompatible old state refused without rewriting. Compiler/setup failures classified separately. No new manual/website/appearance/VO/full-clock parity; Extra Study and diagnostic profiles excluded from this repair, not product scope."
+        },
+        {
+          "packet": "progress-local-activity-repair-2026-10-07",
+          "scope": "Source separates core synchronization time from incomplete retained-history coverage; no fresh-sync or complete-history claim."
+        },
+        {
+          "packet": "progress-committed-history-2026-10-07",
+          "scope": "Only successfully saved facts enter the checked history projection; this is not a sync timestamp, disk restoration or UI freshness check."
+        },
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Manual retained-coverage caveats and separate profile-specific sync/origin metadata; fixed diagnostic clocks are not live freshness."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Production saved-only read and retained-coverage integration; fixed fixture timestamps do not prove real data freshness or disk recovery."
         }
       ]
     },
@@ -1416,6 +1737,26 @@
         {
           "packet": "progress-route-entry-integration-2026-10-06",
           "scope": "Focused route-entry repair passes six executed methods after three-method red. Root active-tab binding committed; manual product repeat pending, not a whole-item verdict."
+        },
+        {
+          "packet": "progress-local-activity-repair-2026-10-07",
+          "scope": "Checked read failures propagate and presentation contracts preserve old counts; this packet did not manually exercise refresh."
+        },
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Toolbar Refresh preserves and recovers counts through typed failure and same-namespace reconstruction; failure counter restarts per repository instance."
+        },
+        {
+          "packet": "progress-retained-ui-manual-2026-10-07",
+          "scope": "Card Retry removes error and restores same 2/1 counts and 67/100 percentages after guarded reconstructions; no production SwiftData failure induced."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Focused actual-root refresh/reconstruction and retained-error presentation checks pass on their recorded sources; no combined unique-test total across repeated runs."
+        },
+        {
+          "packet": "progress-midnight-manual-2026-10-07",
+          "scope": "Manual Refresh and Today/Progress return preserve 1/50 versus 1/100 in Light/Default, Dark/Default and Dark/AXM. Process reconstruction starts scroll at top."
         }
       ]
     },
@@ -1616,6 +1957,18 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "today-checked-activity-2026-10-07",
+          "scope": "Core activity-count prerequisite: checked storage and malformed-date errors throw instead of zero; retained counts survive in-memory repository reconstruction. No manual route acceptance."
+        },
+        {
+          "packet": "progress-committed-history-2026-10-07",
+          "scope": "Shared checked-read consumer relationship only: pending writer activity is excluded after integration; no Today runtime acceptance."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Production checked activity-read repair integrated; Core packet carries its actual behavioral checks. No new manual Today recent-activity acceptance."
         }
       ]
     },
@@ -1625,6 +1978,18 @@
         {
           "packet": "confirmed-account-projection-contracts-2026-10-06",
           "scope": "Confirmed workload assignments/history share a checked cache; exact replay/restoration, response-loss confirmation, failed-finalization retry, routed ViewModel and initialization/legacy boundaries pass focused tests. Full-sync date retained; no invented interval. New committed-build manual gate pending."
+        },
+        {
+          "packet": "today-checked-activity-2026-10-07",
+          "scope": "Core Today 2/Yesterday 1 window and error propagation preserved; calendar-yesterday is not proof of required previous-twenty-four-hour comparison. No manual card acceptance."
+        },
+        {
+          "packet": "progress-committed-history-2026-10-07",
+          "scope": "Saved-only count input prerequisite; no calendar-versus-24-hour, displayed comparison or manual acceptance."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Checked count/error path integrated, retaining calendar-yesterday semantics. No manual card or required previous-twenty-four-hour equivalence pass."
         }
       ]
     },
@@ -2992,6 +3357,14 @@
         {
           "packet": "floating-tab-contrast-2026-09-15",
           "scope": "Today content no longer bleeds through floating tab labels in logged final states. Final Book Clubs action is reachable in landscape and opens native Community; Done returns. Tab neighbors, larger-text relaunch and bidirectional scrolling exercised. Not every actionable dashboard card or complete navigation parity."
+        },
+        {
+          "packet": "today-checked-activity-2026-10-07",
+          "scope": "Supporting destination-data prerequisite only: Dashboard consumes checked retained activity. No actionable-card navigation was exercised."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Checked destination-data prerequisite integrated only. Progress diagnostic tab return is not Today actionable-card navigation acceptance."
         }
       ]
     },
@@ -3178,6 +3551,22 @@
         {
           "packet": "progress-route-entry-integration-2026-10-06",
           "scope": "Focused route-entry repair passes six executed methods after three-method red. Root active-tab binding committed; manual product repeat pending, not a whole-item verdict."
+        },
+        {
+          "packet": "progress-local-activity-repair-2026-10-07",
+          "scope": "Heat-map calculation consumes retained reviews and available lesson-start dates; source qualifies zero/coverage. No control, time-range or visual acceptance."
+        },
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Sampled missing-catalog January 3/0, dense January 2976/1, empty February 0/0 and retained-history caveats; annual AXM label splits."
+        },
+        {
+          "packet": "progress-retained-ui-manual-2026-10-07",
+          "scope": "Readable retained annual/month/day totals and sampled navigation after layout repair; no full heat-map appearance/time-range parity."
+        },
+        {
+          "packet": "progress-midnight-manual-2026-10-07",
+          "scope": "January 14/15 highlights and aggregate 2 reviews/0 lessons manually read in Dark/AXM; no day lock, full calendar range or other appearance credit."
         }
       ]
     },
@@ -3195,6 +3584,22 @@
         {
           "packet": "confirmed-study-clock-contracts-2026-10-06",
           "scope": "Final11methods/21executions pass after actual direct Lesson reader byte-quarantine red. Fixed study intent/UTC account calendar separated from operational retry; incompatible old state refused without rewriting. Compiler/setup failures classified separately. No new manual/website/appearance/VO/full-clock parity; Extra Study and diagnostic profiles excluded from this repair, not product scope."
+        },
+        {
+          "packet": "progress-local-activity-repair-2026-10-07",
+          "scope": "Recorded-day calculation and retained-coverage wording; no complete website lifetime or appearance acceptance."
+        },
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Sampled Days 2, long-history 811 and missing-origin 19 with recorded-history wording; baseline AXM Automatic selection splits."
+        },
+        {
+          "packet": "progress-retained-ui-manual-2026-10-07",
+          "scope": "Days 2/caveat preserved while menus change and reconstruct; no new metric algorithm or full-account lifetime check."
+        },
+        {
+          "packet": "progress-midnight-manual-2026-10-07",
+          "scope": "Days 2 with retained-history caveat manually read Dark/AXM and reconstructed Light/Default; no complete account-lifetime metric claim."
         }
       ]
     },
@@ -3216,6 +3621,30 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "progress-local-activity-repair-2026-10-07",
+          "scope": "Retained completed-review counts survive missing catalog; All Time remains a retained-only count extension."
+        },
+        {
+          "packet": "progress-committed-history-2026-10-07",
+          "scope": "Saved-only retained-event input prerequisite; three RED-to-GREEN contracts do not manually verify the widget."
+        },
+        {
+          "packet": "progress-period-boundary-2026-10-07",
+          "scope": "One fixed-UTC boundary contract preserves current 1, previous 1 and All Time 2; other exact boundaries and full-history completeness not tested."
+        },
+        {
+          "packet": "progress-retained-history-manual-2026-10-07",
+          "scope": "Manual Today 2/previous 1 and retained-only All Time 10687 without previous/accuracy tile. Partial history, not complete website counts."
+        },
+        {
+          "packet": "progress-retained-history-integration-2026-10-07",
+          "scope": "Integrated retained counts with actual-root fixed-event contracts; complete remote history and ordinary Today/Progress coherence remain unproved."
+        },
+        {
+          "packet": "progress-midnight-manual-2026-10-07",
+          "scope": "Current1/previous 1 and added retained-only All Time 2 manually read; All Time has no invented previous/accuracy tile and survives reconstruction."
         }
       ]
     },

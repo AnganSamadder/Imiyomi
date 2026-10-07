@@ -1,0 +1,25 @@
+OS sandbox probe confirmed network permission denial: errno=1
+[0/1] Planning build
+Building for debugging...
+[0/2] Write swift-version--58304C5D6DBC2206.txt
+[1/3] Write sources
+[3/5] Emitting module WaniKaniCore
+[4/5] Compiling WaniKaniCore ProgressSnapshot.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking ProgressPeriodBoundaryCoreContractsPackageTests
+Build complete! (5.73s)
+Test Suite 'Selected tests' started at 2026-10-07 10:46:26.550.
+Test Suite 'ProgressPeriodBoundaryCoreContractsPackageTests.xctest' started at 2026-10-07 10:46:26.551.
+Test Suite 'ProgressSnapshotTests' started at 2026-10-07 10:46:26.551.
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_summary_whenReviewCompletesAtDayStart_attributesOnlyToCurrentPeriod]' started.
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_summary_whenReviewCompletesAtDayStart_attributesOnlyToCurrentPeriod]' passed (0.006 seconds).
+Test Suite 'ProgressSnapshotTests' passed at 2026-10-07 10:46:26.558.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+Test Suite 'ProgressPeriodBoundaryCoreContractsPackageTests.xctest' passed at 2026-10-07 10:46:26.558.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+Test Suite 'Selected tests' passed at 2026-10-07 10:46:26.558.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.006 (0.008) seconds
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.

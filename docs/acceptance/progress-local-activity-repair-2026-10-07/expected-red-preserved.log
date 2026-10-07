@@ -1,0 +1,149 @@
+OS sandbox probe confirmed network permission denial: errno=1
+Building for debugging...
+[0/7] /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-history-api-limit-20261006/.local/project-ops/progress-local-activity-core-20261006/.build/arm64-apple-macosx/debug/ProgressLocalActivityCoreContractsPackageTests.derived/runner.swift
+[1/7] Write sources
+[4/7] Write swift-version--58304C5D6DBC2206.txt
+[6/31] Compiling WaniKaniCore FixtureProgressActivityProfile.swift
+[7/31] Compiling WaniKaniCore HermeticActiveAccountFutureSubjectCatalog.swift
+[8/31] Compiling WaniKaniCore HermeticFixtureAccountProjection.swift
+[9/31] Compiling WaniKaniCore HermeticFixtureAccountScenarioSelector.swift
+[10/31] Compiling WaniKaniCore HermeticFixtureLessonInitialSessionScript.swift
+[11/31] Compiling WaniKaniCore HermeticFixtureLessonQueueReadScript.swift
+[12/31] Compiling WaniKaniCore HermeticFixtureLessonSessionStore.swift
+[13/31] Compiling WaniKaniCore HermeticFixturePlatform.swift
+[14/31] Compiling WaniKaniCore HermeticFixtureReviewRecoveryScript.swift
+[15/31] Compiling WaniKaniCore HermeticFixtureRootAdmission.swift
+[16/31] Compiling WaniKaniCore HermeticFixtureScriptCatalog.swift
+[17/31] Compiling WaniKaniCore HermeticFixtureScriptExecution.swift
+[18/31] Compiling WaniKaniCore HermeticHighWorkloadSubjectCatalog.swift
+[19/31] Compiling WaniKaniCore AnswerChecker.swift
+[20/31] Compiling WaniKaniCore RomajiKanaConverter.swift
+[21/31] Compiling WaniKaniCore LinguisticEnrichmentManager.swift
+[22/31] Compiling WaniKaniCore NotificationManager.swift
+[23/31] Compiling WaniKaniCore PitchAccentProvider.swift
+[24/31] Compiling WaniKaniCore StrokeOrderProvider.swift
+[25/31] Compiling WaniKaniCore SyncManager.swift
+[26/31] Compiling WaniKaniCore Assignment.swift
+[27/31] Compiling WaniKaniCore AssignmentReviewForecast.swift
+[28/31] Compiling WaniKaniCore CollectionEnvelope.swift
+[29/31] Emitting module WaniKaniCore
+[30/77] Compiling WaniKaniCore NetworkRequestPolicy.swift
+[31/77] Compiling WaniKaniCore OfficialReadPaginationError.swift
+[32/77] Compiling WaniKaniCore PolicyEnforcedURLLoader.swift
+[33/77] Compiling WaniKaniCore SubjectPaginationError.swift
+[34/77] Compiling WaniKaniCore URLSessionNetworkClient.swift
+[35/77] Compiling WaniKaniCore WaniKaniAPI.swift
+[36/77] Compiling WaniKaniCore LessonSessionPersistenceError.swift
+[37/77] Compiling WaniKaniCore LessonSessionSnapshot.swift
+[38/77] Compiling WaniKaniCore PersistenceManager.swift
+[39/77] Compiling WaniKaniCore PersistenceModels.swift
+[40/77] Compiling WaniKaniCore ProgressSnapshot.swift
+[41/77] Compiling WaniKaniCore ReviewAnswerPersistenceError.swift
+[42/77] Compiling WaniKaniCore Snapshots.swift
+[43/77] Compiling WaniKaniCore StudySettingsSnapshot.swift
+[44/77] Compiling WaniKaniCore AssignmentRepository.swift
+[45/77] Compiling WaniKaniCore CommunityRepository.swift
+[46/77] Compiling WaniKaniCore DashboardRepository.swift
+[47/77] Compiling WaniKaniCore EmptyUsagePatternRepository.swift
+[48/77] Compiling WaniKaniCore ExtraStudyRepository.swift
+[49/77] Compiling WaniKaniCore LessonAssignmentStartCoordinator.swift
+[50/77] Compiling WaniKaniCore LessonSessionRepository.swift
+[51/77] Compiling WaniKaniCore OfficialUsagePatternRepository.swift
+[52/77] Compiling WaniKaniCore ProgressRepository.swift
+[53/100] Compiling WaniKaniCore DashboardForecast.swift
+[54/100] Compiling WaniKaniCore LevelProgression.swift
+[55/100] Compiling WaniKaniCore PronunciationAudioPreference.swift
+[56/100] Compiling WaniKaniCore ResourceEnvelope.swift
+[57/100] Compiling WaniKaniCore Review.swift
+[58/100] Compiling WaniKaniCore ReviewPresentationOrder.swift
+[59/100] Compiling WaniKaniCore ReviewStatistic.swift
+[60/100] Compiling WaniKaniCore StudyMaterial.swift
+[61/100] Compiling WaniKaniCore Subject.swift
+[62/100] Compiling WaniKaniCore SubjectData.swift
+[63/100] Compiling WaniKaniCore SubjectSnapshot.swift
+[64/100] Compiling WaniKaniCore Summary.swift
+[65/100] Compiling WaniKaniCore UsagePattern.swift
+[66/100] Compiling WaniKaniCore User.swift
+[67/100] Compiling WaniKaniCore CommunityActionService.swift
+[68/100] Compiling WaniKaniCore CommunityAuthStores.swift
+[69/100] Compiling WaniKaniCore CommunitySessionCoordinator.swift
+[70/100] Compiling WaniKaniCore DiscourseAPIClient.swift
+[71/100] Compiling WaniKaniCore DiscourseContracts.swift
+[72/100] Compiling WaniKaniCore DiscourseError.swift
+[73/100] Compiling WaniKaniCore Endpoint.swift
+[74/100] Compiling WaniKaniCore NetworkClient.swift
+[75/100] Compiling WaniKaniCore NetworkError.swift
+[76/122] Compiling WaniKaniCore ReviewRepository.swift
+[77/122] Compiling WaniKaniCore ReviewSessionRepository.swift
+[78/122] Compiling WaniKaniCore StudyMaterialRepository.swift
+[79/122] Compiling WaniKaniCore SubjectBrowserRepository.swift
+[80/122] Compiling WaniKaniCore SubjectProgressRepository.swift
+[81/122] Compiling WaniKaniCore SubjectRepository.swift
+[82/122] Compiling WaniKaniCore SubjectStatisticsRepository.swift
+[83/122] Compiling WaniKaniCore V2RepositoryImplementations.swift
+[84/122] Compiling WaniKaniCore AssignmentRepositoryProtocol.swift
+[85/122] Compiling WaniKaniCore CommunityRepositoryProtocol.swift
+[86/122] Compiling WaniKaniCore DashboardRepositoryProtocol.swift
+[87/122] Compiling WaniKaniCore ExtraStudyRepositoryProtocol.swift
+[88/122] Compiling WaniKaniCore LessonSessionRepositoryProtocol.swift
+[89/122] Compiling WaniKaniCore ProgressRepositoryProtocol.swift
+[90/122] Compiling WaniKaniCore ReviewRepositoryProtocol.swift
+[91/122] Compiling WaniKaniCore ReviewSessionRepositoryProtocol.swift
+[92/122] Compiling WaniKaniCore SettingsRepositoryProtocol.swift
+[93/122] Compiling WaniKaniCore StudyMaterialRepositoryProtocol.swift
+[94/122] Compiling WaniKaniCore SubjectCatalogRepositoryProtocol.swift
+[95/122] Compiling WaniKaniCore SubjectDetailRepositoryProtocol.swift
+[96/122] Compiling WaniKaniCore SubjectProgressRepositories.swift
+[97/122] Compiling WaniKaniCore SubjectRelationsRepositoryProtocol.swift
+[98/122] Compiling WaniKaniCore SubjectRepositoryProtocol.swift
+[99/122] Compiling WaniKaniCore UsagePatternRepositoryProtocol.swift
+[100/122] Compiling WaniKaniCore V2Repositories.swift
+[101/122] Compiling WaniKaniCore SummaryRepository.swift
+[102/122] Compiling WaniKaniCore SummaryRepositoryProtocol.swift
+[103/122] Compiling WaniKaniCore SubjectSearchContracts.swift
+[104/122] Compiling WaniKaniCore SubjectSearchMatcher.swift
+[105/122] Compiling WaniKaniCore SubjectSearchModel.swift
+[106/122] Compiling WaniKaniCore SubjectSearchRepository.swift
+[107/122] Compiling WaniKaniCore SubjectSnapshot+SubjectData.swift
+[108/122] Compiling WaniKaniCore AuthenticationManager.swift
+[109/122] Compiling WaniKaniCore AuthenticationRecoveryState.swift
+[110/122] Compiling WaniKaniCore AuthenticationSignInCoordinator.swift
+[111/122] Compiling WaniKaniCore KeychainWrapper.swift
+[112/122] Compiling WaniKaniCore SessionClearing.swift
+[113/122] Compiling WaniKaniCore SessionManager.swift
+[114/122] Compiling WaniKaniCore WaniKaniAPITokenValidator.swift
+[115/122] Compiling WaniKaniCore PreferencesManager.swift
+[116/122] Compiling WaniKaniCore TodayCountsClock.swift
+[117/122] Compiling WaniKaniCore TodayCountsFailure.swift
+[118/122] Compiling WaniKaniCore TodayCountsModel.swift
+[119/122] Compiling WaniKaniCore SmartLogger.swift
+[120/122] Compiling WaniKaniCore WaniKaniCore.swift
+[121/124] Emitting module ProgressLocalActivityCoreContractTests
+[122/124] Compiling ProgressLocalActivityCoreContractTests ProgressLocalActivityRepositoryTests.swift
+[123/126] Compiling ProgressLocalActivityCoreContractsPackageTests runner.swift
+[124/126] Emitting module ProgressLocalActivityCoreContractsPackageTests
+[124/126] Write Objects.LinkFileList
+[125/126] Linking ProgressLocalActivityCoreContractsPackageTests
+Build complete! (40.50s)
+Test Suite 'Selected tests' started at 2026-10-06 16:46:32.929.
+Test Suite 'ProgressLocalActivityCoreContractsPackageTests.xctest' started at 2026-10-06 16:46:32.936.
+Test Suite 'ProgressLocalActivityCoreContractsPackageTests.xctest' passed at 2026-10-06 16:46:32.936.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-10-06 16:46:32.936.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.008) seconds
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite ProgressLocalActivityRepositoryTests started.
+◇ Test "Repository reconstruction retains accepted activity without counting pending mutations" started.
+◇ Test "Progress includes a retained accepted review when remote history is empty" started.
+✘ Test "Progress includes a retained accepted review when remote history is empty" recorded an issue at ProgressLocalActivityRepositoryTests.swift:29:9: Expectation failed: (snapshot.activityByDay[day]?.reviews → nil) == 1
+✘ Test "Progress includes a retained accepted review when remote history is empty" recorded an issue at ProgressLocalActivityRepositoryTests.swift:30:9: Expectation failed: (snapshot.summary(for: .today).completed → 0) == 1
+✘ Test "Progress includes a retained accepted review when remote history is empty" recorded an issue at ProgressLocalActivityRepositoryTests.swift:31:9: Expectation failed: (snapshot.summary(for: .today).correctPercentage → nil) == 50
+✘ Test "Progress includes a retained accepted review when remote history is empty" recorded an issue at ProgressLocalActivityRepositoryTests.swift:32:9: Expectation failed: (snapshot.daysStudied → 0) == 1
+✘ Test "Progress includes a retained accepted review when remote history is empty" failed after 0.063 seconds with 4 issues.
+✘ Test "Repository reconstruction retains accepted activity without counting pending mutations" recorded an issue at ProgressLocalActivityRepositoryTests.swift:67:9: Expectation failed: (original.summary(for: .today).completed → 0) == 1
+✘ Test "Repository reconstruction retains accepted activity without counting pending mutations" recorded an issue at ProgressLocalActivityRepositoryTests.swift:68:9: Expectation failed: (reconstructed.summary(for: .today).completed → 0) == 1
+✘ Test "Repository reconstruction retains accepted activity without counting pending mutations" failed after 0.066 seconds with 2 issues.
+✘ Suite ProgressLocalActivityRepositoryTests failed after 0.066 seconds with 6 issues.
+✘ Test run with 2 tests in 1 suite failed after 0.066 seconds with 6 issues.

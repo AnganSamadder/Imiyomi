@@ -1347,6 +1347,7 @@ final class ProgressOverviewViewModel: ObservableObject {
 
     enum CorrectPercentageGuidance: Equatable {
         case noData
+        case questionDetailsUnavailable
         case belowLearningZone
         case learningZone
         case aboveLearningZone
@@ -1491,7 +1492,13 @@ final class ProgressOverviewViewModel: ObservableObject {
     }
 
     func accountOriginText(for date: Date) -> String {
-        "Since \(studyStreakDateText.offeringReturnDate(date))"
+        "Account created \(studyStreakDateText.offeringReturnDate(date))"
+    }
+
+    /// Only explicitly injected complete history can establish a true new-user state.
+    var hasCompleteStudyHistory: Bool {
+        if case .complete = studyStreakHistoryCoverage { return true }
+        return false
     }
 
     func studyStreakDayCountText(for count: Int) -> String {
@@ -1666,8 +1673,10 @@ final class ProgressOverviewViewModel: ObservableObject {
         persistSelectedLevel(pendingSelectedLevel)
     }
 
-    static func correctPercentageGuidance(for percentage: Int?) -> CorrectPercentageGuidance {
-        guard let percentage else { return .noData }
+    static func correctPercentageGuidance(for percentage: Int?, completed: Int = 0) -> CorrectPercentageGuidance {
+        guard let percentage else {
+            return completed > 0 ? .questionDetailsUnavailable : .noData
+        }
         if percentage < 85 { return .belowLearningZone }
         if percentage > 95 { return .aboveLearningZone }
         return .learningZone

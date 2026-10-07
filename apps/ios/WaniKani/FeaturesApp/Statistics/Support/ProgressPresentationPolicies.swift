@@ -7,7 +7,14 @@ enum ProgressEmptyStatePresentation: Equatable {
     case noHistory
     case historyUnavailable
 
-    static func resolve(for snapshot: ProgressSnapshot) -> Self {
+    /// Catalog availability must not hide known retained review counts.
+    static func showsRetainedActivity(for snapshot: ProgressSnapshot) -> Bool {
+        !snapshot.activityByDay.isEmpty || snapshot.periodSummaries.values.contains {
+            $0.completed > 0 || $0.previousCompleted > 0
+        }
+    }
+
+    static func resolve(for snapshot: ProgressSnapshot, hasCompleteStudyHistory: Bool = false) -> Self {
         let hasNoPeriodHistory = snapshot.periodSummaries.values.allSatisfy { summary in
             summary.completed == 0
                 && summary.previousCompleted == 0
@@ -29,7 +36,7 @@ enum ProgressEmptyStatePresentation: Equatable {
         guard hasNoVisibleHistory else {
             return .historyUnavailable
         }
-        if snapshot.currentLevel == 1 {
+        if hasCompleteStudyHistory && snapshot.currentLevel == 1 {
             return .notStarted(level: 1)
         }
         return .noHistory
@@ -40,9 +47,9 @@ enum ProgressEmptyStatePresentation: Equatable {
         case .notStarted(let level):
             "Level \(level) · Ready to begin"
         case .noHistory:
-            "No progress history"
+            "No retained activity"
         case .historyUnavailable:
-            "Progress history unavailable"
+            "Subject details unavailable"
         }
     }
 
@@ -51,9 +58,9 @@ enum ProgressEmptyStatePresentation: Equatable {
         case .notStarted(let level):
             "No lesson or review history yet. Start your Level \(level) lessons when you’re ready."
         case .noHistory:
-            "No lesson or review history is available for this account. Refresh after your next study session."
+            "No retained reviews or lesson start dates are available on this device. Earlier activity or reviews completed elsewhere may be missing."
         case .historyUnavailable:
-            "Study activity exists, but this snapshot has no subjects or assignments to summarize. Try refreshing."
+            "Subject and assignment details are missing. Retained activity can still be shown, but percentages need subject details. Try refreshing."
         }
     }
 
@@ -62,9 +69,9 @@ enum ProgressEmptyStatePresentation: Equatable {
         case .notStarted(let level):
             "Level \(level). Ready to begin. No lesson or review history yet."
         case .noHistory:
-            "Progress history empty. No lesson or review history is available for this account."
+            "No retained activity on this device. Earlier activity or reviews completed elsewhere may be missing."
         case .historyUnavailable:
-            "Progress history unavailable. Study activity exists, but there are no subjects or assignments to summarize."
+            "Subject details unavailable. Retained activity can still be shown, but percentages need subject details."
         }
     }
 

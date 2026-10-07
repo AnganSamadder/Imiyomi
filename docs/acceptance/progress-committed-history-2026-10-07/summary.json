@@ -1,0 +1,38 @@
+{
+  "document_kind": "authored_test_evidence_summary",
+  "source_commit": "78c3b4bb",
+  "baseline_commit": "c97ff67f",
+  "root_integration_reference": "f5f0f2f6",
+  "baseline_persistence_blob": "c506d77c1de6a3c60c24e818e962a07b10c20f8c",
+  "test_source_blob": "614e873c6fd1dff4a861b0b4fd1016a8e2a6bce0",
+  "test_source_sha256": "6e08bcf19509a2f27e6bbe77082553099e3b68a5e8694035a713e2b4b4fc511b",
+  "red": {
+    "swift_testing_declarations": 3,
+    "failed_declarations": 3,
+    "expectation_issues": 3,
+    "exit_code": 1,
+    "log_sha256": "d414a0944f5164b0d78e17ee67e6617671a50a176a73f03127fdd748ed7d0a12"
+  },
+  "green": {
+    "swift_testing_declarations": 3,
+    "failed_declarations": 0,
+    "exit_code": 0,
+    "log_sha256": "70c35ee5c2590fdd5fc796c8e352a1b4263e47275acca9815e33c01a084371bf"
+  },
+  "neighboring_green": {
+    "xctest_tests": 6,
+    "swift_testing_declarations": 20,
+    "swift_testing_cases": 25,
+    "swift_testing_suites": 3,
+    "failed_tests": 0,
+    "exit_code": 0,
+    "log_sha256": "4cdb987d575af25db1762dc3c226832cd2f16bec309437af71df01fdc877b210"
+  },
+  "os_network_denial_confirmed": true,
+  "writer_context_save_or_rollback_performed_by_read": false,
+  "schema_or_journal_behavior_changed": false,
+  "iOS_or_manual_UI_verified": false,
+  "inventory_promotions": [],
+  "live_account_access": false,
+  "push_performed": false
+}

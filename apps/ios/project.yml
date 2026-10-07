@@ -47,6 +47,7 @@ targets:
       - WaniKani/AppFlow/RootAppView.swift
       - WaniKani/AppFlow/RootReviewAccountEffectScope.swift
       - WaniKani/AppFlow/FixtureSupport/HermeticExtraStudyEligibility.swift
+      - WaniKani/AppFlow/FixtureSupport/HermeticProgressRetainedActivityProbe.swift
     dependencies:
       - target: WaniKaniCore
     settings:
@@ -111,6 +112,8 @@ targets:
       - WaniKaniTests/FixtureIsolation/FixtureInitialPassedCreditTests.swift
       - WaniKaniTests/FixtureIsolation/FixturePassedCreditRevisionAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureNewUserAccountCoherenceTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureProgressRetainedActivityTests.swift
+      - WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift
       - WaniKaniTests/FixtureSupport/HermeticEmptyQueueAccountSeedTests.swift
       - WaniKaniTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift
       - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
@@ -217,6 +220,8 @@ schemes:
             - FixtureInitialPassedCreditTests
             - FixturePassedCreditRevisionAdmissionTests
             - FixtureNewUserAccountCoherenceTests
+            - FixtureProgressRetainedActivityTests
+            - ProgressRetainedActivityPresentationTests
             - HermeticEmptyQueueAccountSeedTests
             - HermeticExtraStudyEligibilityTests
             - ReviewStudyClockBoundaryTests

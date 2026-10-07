@@ -1,0 +1,63 @@
+OS sandbox probe confirmed network permission denial: errno=1
+[0/1] Planning build
+Building for debugging...
+[0/4] Write sources
+[1/4] Write swift-version--58304C5D6DBC2206.txt
+[3/6] Emitting module ProgressPeriodBoundaryCoreContractTests
+[4/6] Compiling ProgressPeriodBoundaryCoreContractTests ProgressLocalActivityRepositoryTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking ProgressPeriodBoundaryCoreContractsPackageTests
+Build complete! (4.98s)
+Test Suite 'Selected tests' started at 2026-10-07 10:46:56.238.
+Test Suite 'ProgressPeriodBoundaryCoreContractsPackageTests.xctest' started at 2026-10-07 10:46:56.239.
+Test Suite 'ProgressSnapshotTests' started at 2026-10-07 10:46:56.239.
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_init_aggregatesLevelSRSAndActivityMetrics]' started.
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_init_aggregatesLevelSRSAndActivityMetrics]' passed (0.006 seconds).
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_init_ordersCriticalRecentUnlockedAndRecentlyBurnedItems]' started.
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_init_ordersCriticalRecentUnlockedAndRecentlyBurnedItems]' passed (0.002 seconds).
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_init_whenAccountOriginIsUnavailable_retainsExplicitNilOrigin]' started.
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_init_whenAccountOriginIsUnavailable_retainsExplicitNilOrigin]' passed (0.000 seconds).
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_levelState_distinguishesCurrentPassedAndCompleteLevels]' started.
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_levelState_distinguishesCurrentPassedAndCompleteLevels]' passed (0.001 seconds).
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_reviewComparisonTheme_allCases_exposesOnlyOfficialRenderedChoicesInOrder]' started.
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_reviewComparisonTheme_allCases_exposesOnlyOfficialRenderedChoicesInOrder]' passed (0.000 seconds).
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_subjectLearningState_distinguishesLockedLessonsReviewsAndPassed]' started.
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_subjectLearningState_distinguishesLockedLessonsReviewsAndPassed]' passed (0.000 seconds).
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_summary_whenReviewCompletesAtDayStart_attributesOnlyToCurrentPeriod]' started.
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_summary_whenReviewCompletesAtDayStart_attributesOnlyToCurrentPeriod]' passed (0.001 seconds).
+Test Suite 'ProgressSnapshotTests' passed at 2026-10-07 10:46:56.250.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.010 (0.011) seconds
+Test Suite 'ProgressPeriodBoundaryCoreContractsPackageTests.xctest' passed at 2026-10-07 10:46:56.250.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.010 (0.011) seconds
+Test Suite 'Selected tests' passed at 2026-10-07 10:46:56.250.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.010 (0.012) seconds
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite ProgressLocalActivityRepositoryTests started.
+◇ Test "Progress includes a retained accepted review when remote history is empty" started.
+◇ Test "Repository reconstruction retains accepted activity without counting pending mutations" started.
+◇ Test "A checked retained-history failure remains an error rather than zero activity" started.
+◇ Test "Malformed retained rows cannot become invented or silently dropped activity" started.
+◇ Test "Known question shapes use their actual meaning and reading questions" started.
+◇ Test "Missing question shape withholds only the affected period's accuracy" started.
+◇ Test "Progress reads supported statistics without requesting deprecated review history" started.
+◇ Test "Account clearing removes retained activity without establishing complete history" started.
+◇ Test case passing 1 argument corruption → .negativeReadingCount to "Malformed retained rows cannot become invented or silently dropped activity" started.
+◇ Test case passing 1 argument corruption → .negativeMeaningCount to "Malformed retained rows cannot become invented or silently dropped activity" started.
+◇ Test case passing 1 argument corruption → .missingDate to "Malformed retained rows cannot become invented or silently dropped activity" started.
+◇ Test case passing 1 argument unknownIsCurrent → false to "Missing question shape withholds only the affected period's accuracy" started.
+◇ Test case passing 1 argument unknownIsCurrent → true to "Missing question shape withholds only the affected period's accuracy" started.
+◇ Test case passing 1 argument type → .kanaVocabulary to "Known question shapes use their actual meaning and reading questions" started.
+◇ Test case passing 1 argument type → .kanji to "Known question shapes use their actual meaning and reading questions" started.
+◇ Test case passing 1 argument type → .vocabulary to "Known question shapes use their actual meaning and reading questions" started.
+✔ Test "Progress includes a retained accepted review when remote history is empty" passed after 0.111 seconds.
+✔ Test "Missing question shape withholds only the affected period's accuracy" with 2 test cases passed after 0.123 seconds.
+✔ Test "A checked retained-history failure remains an error rather than zero activity" passed after 0.124 seconds.
+✔ Test "Repository reconstruction retains accepted activity without counting pending mutations" passed after 0.125 seconds.
+✔ Test "Progress reads supported statistics without requesting deprecated review history" passed after 0.126 seconds.
+✔ Test "Malformed retained rows cannot become invented or silently dropped activity" with 3 test cases passed after 0.126 seconds.
+✔ Test "Account clearing removes retained activity without establishing complete history" passed after 0.127 seconds.
+✔ Test "Known question shapes use their actual meaning and reading questions" with 3 test cases passed after 0.127 seconds.
+✔ Suite ProgressLocalActivityRepositoryTests passed after 0.128 seconds.
+✔ Test run with 8 tests in 1 suite passed after 0.128 seconds.

@@ -220,8 +220,8 @@ final class ProgressOverviewViewModelTests: XCTestCase {
             locale: locale
         )
 
-        XCTAssertEqual(honoluluViewModel.accountOriginText(for: instant), "Since Aug 27, 2026")
-        XCTAssertEqual(utcViewModel.accountOriginText(for: instant), "Since Aug 28, 2026")
+        XCTAssertEqual(honoluluViewModel.accountOriginText(for: instant), "Account created Aug 27, 2026")
+        XCTAssertEqual(utcViewModel.accountOriginText(for: instant), "Account created Aug 28, 2026")
     }
 
     func test_studyStreakDayCountText_whenEnglish_formatsZeroSingularAndPlural() {
@@ -394,11 +394,11 @@ final class ProgressOverviewViewModelTests: XCTestCase {
         )
     }
 
-    func test_progressEmptyStatePresentation_whenLevelOneHasNoHistory_identifiesNotStarted() {
+    func test_progressEmptyStatePresentation_whenCompleteLevelOneHasNoHistory_identifiesNotStarted() {
         let snapshot = makeSparseProgressSnapshot(currentLevel: 1)
 
         XCTAssertEqual(
-            ProgressEmptyStatePresentation.resolve(for: snapshot),
+            ProgressEmptyStatePresentation.resolve(for: snapshot, hasCompleteStudyHistory: true),
             .notStarted(level: 1)
         )
     }
@@ -412,7 +412,7 @@ final class ProgressOverviewViewModelTests: XCTestCase {
         )
     }
 
-    func test_progressEmptyStatePresentation_whenReturningLevelOneHasNoHistory_remainsNotStarted() {
+    func test_progressEmptyStatePresentation_whenReturningLevelOneHasNoRetainedHistory_remainsGeneric() {
         let snapshot = makeSparseProgressSnapshot(
             currentLevel: 1,
             accountStartedAt: Date(timeIntervalSince1970: 1_600_000_000)
@@ -420,7 +420,7 @@ final class ProgressOverviewViewModelTests: XCTestCase {
 
         XCTAssertEqual(
             ProgressEmptyStatePresentation.resolve(for: snapshot),
-            .notStarted(level: 1)
+            .noHistory
         )
     }
 
@@ -2384,6 +2384,88 @@ private final class ControllableProgressItemListConfigurationStore:
             self.configurations = configurations
         }
         return result
+    }
+}
+
+@MainActor
+struct ProgressRetainedActivityPresentationTests {
+    @Test("Retained review counts remain presentable without subject or assignment details")
+    func retainedCountsDoNotRequireCatalogDetails() {
+        let snapshot = retainedSnapshot()
+
+        #expect(snapshot.subjects.isEmpty)
+        #expect(snapshot.assignments.isEmpty)
+        #expect(ProgressEmptyStatePresentation.showsRetainedActivity(for: snapshot))
+        #expect(ProgressEmptyStatePresentation.resolve(for: snapshot) == .historyUnavailable)
+        #expect(snapshot.summary(for: .today).completed == 1)
+        #expect(snapshot.summary(for: .today).correctPercentage == nil)
+        #expect(ProgressOverviewViewModel.correctPercentageGuidance(
+            for: snapshot.summary(for: .today).correctPercentage,
+            completed: snapshot.summary(for: .today).completed
+        ) == .questionDetailsUnavailable)
+    }
+
+    @Test("An empty level-one cache establishes no-study history only with explicit complete coverage", arguments: [false, true])
+    func emptyLevelOneUsesInjectedHistoryCoverage(isComplete: Bool) {
+        let snapshot = retainedSnapshot(hasActivity: false)
+        let viewModel = ProgressOverviewViewModel(
+            repository: ProgressRepositoryMock(),
+            studyStreakHistoryCoverage: isComplete
+                ? .complete(startedAt: snapshot.referenceDate)
+                : .productionUnavailable
+        )
+
+        #expect(viewModel.hasCompleteStudyHistory == isComplete)
+        #expect(ProgressEmptyStatePresentation.resolve(
+            for: snapshot,
+            hasCompleteStudyHistory: viewModel.hasCompleteStudyHistory
+        ) == (isComplete ? .notStarted(level: 1) : .noHistory))
+        #expect(ProgressEmptyStatePresentation.showsRetainedActivity(for: snapshot) == false)
+        #expect(snapshot.activityCoverage == .retainedLocalHistory)
+    }
+
+    @Test("Unavailable accuracy differs from an empty period and measured zero accuracy")
+    func missingQuestionDetailsWithholdLearningZoneGuidance() {
+        #expect(ProgressOverviewViewModel.correctPercentageGuidance(for: nil, completed: 1) == .questionDetailsUnavailable)
+        #expect(ProgressOverviewViewModel.correctPercentageGuidance(for: nil, completed: 0) == .noData)
+        #expect(ProgressOverviewViewModel.correctPercentageGuidance(for: 0, completed: 1) == .belowLearningZone)
+    }
+
+    @Test("A failed checked-history refresh retains the previously loaded nonzero counts")
+    func checkedHistoryRefreshFailureKeepsRetainedSnapshot() async {
+        let repository = ProgressRepositoryMock()
+        let snapshot = retainedSnapshot()
+        repository.snapshot = snapshot
+        let viewModel = ProgressOverviewViewModel(repository: repository)
+        await viewModel.load()
+        repository.error = RetainedReviewActivityReadError.missingCompletionDate
+
+        await viewModel.refresh()
+
+        #expect(viewModel.state == .loaded)
+        #expect(viewModel.snapshot == snapshot)
+        #expect(viewModel.snapshot?.summary(for: .today).completed == 1)
+        #expect(viewModel.errorMessage != nil)
+    }
+
+    private func retainedSnapshot(hasActivity: Bool = true) -> ProgressSnapshot {
+        let completedAt = Date(timeIntervalSince1970: 1_791_300_000)
+        return ProgressSnapshot(
+            currentLevel: 1,
+            accountStartedAt: completedAt.addingTimeInterval(-86_400 * 365),
+            subjects: [],
+            assignments: [],
+            retainedReviewActivity: hasActivity ? [RetainedReviewActivity(
+                assignmentID: 42,
+                subjectID: 420,
+                completedAt: completedAt,
+                incorrectMeaningAnswers: 0,
+                incorrectReadingAnswers: 0
+            )] : [],
+            reviewStatistics: [],
+            lastSyncDate: nil,
+            now: completedAt.addingTimeInterval(1)
+        )
     }
 }
 
