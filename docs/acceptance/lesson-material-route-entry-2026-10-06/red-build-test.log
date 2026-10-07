@@ -1,0 +1,9 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/integration-runtime/.local/project-ops/ground-material-route-entry-red-20261006.xcresult
+
+2026-10-06 16:49:37.127 xcodebuild[22617:747501] [MT] IDETestOperationsObserverDebug: 41.606 elapsed -- Testing started completed.
+2026-10-06 16:49:37.127 xcodebuild[22617:747501] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-06 16:49:37.127 xcodebuild[22617:747501] [MT] IDETestOperationsObserverDebug: 41.606 sec, +41.606 sec -- end
+** TEST FAILED **
+
+Testing started
