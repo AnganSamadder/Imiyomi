@@ -1,0 +1,11 @@
+# Shared-account Extra Study — failing integration boundary
+
+October 6, 2026, 19:22:23.616–19:23:18.453 UTC. Source `a586667a`; test blob `cc30035203a339bd069fadf433b62f3aaede0172`, tested project blob `dc0316183ad4df323f0de923a3f73a62af00c4a0`. No implementation repair in this packet.
+
+The sole owned `WaniKani-StrictFixtureAudit` job ran `FixtureExtraStudyAccountTests` on device `67109B9F-D2FE-42FD-83E0-92AAE86306DD`, iPhone 17 / iOS 26.0.1 / 23A8464. Compatible isolated DerivedData, deny-all fixture guards, unique run/result paths and disabled parallel testing were used. Process 27536 exited 65. Its complete quiet log and both structured outputs were read. Exact results are preserved in [red-summary.json](red-summary.json) and [red-tests.json](red-tests.json).
+
+One parameterized method ran twice: active-mid-level and high-workload both failed, with ten failure messages and no passes, skips or expected failures. Both routed readers returned diagnostic prefix queues instead of canonical account eligibility: active `[301]` versus ten Recent Lessons and mistake IDs `[10,18,26]`; high `[1000]` versus 240 Recent Lessons and mistake IDs `[1000,1008,1016]`. The required Recent Mistakes check stopped each case before practice. There is **no execution credit** here for practice, persistence, completion, mutation isolation or confirmed eligibility deltas.
+
+Fresh official Extra Study guidance was observed read-only through Helium at 19:20 by manual QA; URL, rendered structures and semantics are recorded as W3 in `docs/acceptance/confirmed-study-clock-manual-2026-10-06/README.md`. Root subsequently read the public rendered article and Burned section, without selecting owner tabs. This is pre-implementation reference, not a final native Extra Study comparison. Durable browser screenshots were omitted because Computer Use has no documented native screenshot export; the written observation is preserved. No live session, resurrection or account mutation occurred.
+
+Technical Analysis: ordinary Extra Study still reads the immutable browser-prefix fixture, not the shared account projection. The contract exposes the missing read-only adapter before implementation. Existing inventory IDs remain partial; all manual Extra Study checks and the final visual comparison remain outstanding.

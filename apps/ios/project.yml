@@ -46,6 +46,7 @@ targets:
       - WaniKani/AppFlow/RootAppRuntime.swift
       - WaniKani/AppFlow/RootAppView.swift
       - WaniKani/AppFlow/RootReviewAccountEffectScope.swift
+      - WaniKani/AppFlow/FixtureSupport/HermeticExtraStudyEligibility.swift
     dependencies:
       - target: WaniKaniCore
     settings:
@@ -99,6 +100,9 @@ targets:
       - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/CanonicalActiveAccountAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureStudyProfileAdmissionTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureExtraStudyAccountTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureExtraStudyAdoptionTests.swift
+      - WaniKaniTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift
       - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
       - WaniKaniTests/ViewModelTests/LessonStudyClockTests.swift
       - WaniKaniTests/ViewModelTests/ProgressRouteEntryTests.swift
@@ -191,6 +195,9 @@ schemes:
             - HermeticActiveAccountFutureSubjectCatalogTests
             - CanonicalActiveAccountAdmissionTests
             - FixtureStudyProfileAdmissionTests
+            - FixtureExtraStudyAccountTests
+            - FixtureExtraStudyAdoptionTests
+            - HermeticExtraStudyEligibilityTests
             - ReviewStudyClockBoundaryTests
             - LessonStudyClockTests
             - ProgressRouteEntryTests

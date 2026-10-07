@@ -619,13 +619,15 @@ struct ProgressOverviewView: View {
     }
 
     private func itemSpreadCompactTable(_ snapshot: ProgressSnapshot) -> some View {
-        Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 12) {
+        Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 12) {
             GridRow {
-                Text("Stage").gridColumnAlignment(.leading)
-                Text("R")
-                Text("K")
-                Text("V")
-                Text("All")
+                Text("Stage")
+                    .padding(.trailing, 8)
+                    .gridColumnAlignment(.leading)
+                Text("R").padding(.horizontal, 8)
+                Text("K").padding(.horizontal, 8)
+                Text("V").padding(.horizontal, 8)
+                Text("All").padding(.horizontal, 8)
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
@@ -642,11 +644,12 @@ struct ProgressOverviewView: View {
     private func itemSpreadTableRow(_ label: String, counts: ProgressTypeCounts) -> some View {
         GridRow {
             Text(label)
+                .padding(.trailing, 8)
                 .accessibilityLabel("\(label): \(counts.radicals) radicals, \(counts.kanji) kanji, \(counts.vocabulary) vocabulary, \(counts.total) total")
-            Text("\(counts.radicals)").accessibilityHidden(true)
-            Text("\(counts.kanji)").accessibilityHidden(true)
-            Text("\(counts.vocabulary)").accessibilityHidden(true)
-            Text("\(counts.total)").accessibilityHidden(true)
+            Text("\(counts.radicals)").padding(.horizontal, 8).accessibilityHidden(true)
+            Text("\(counts.kanji)").padding(.horizontal, 8).accessibilityHidden(true)
+            Text("\(counts.vocabulary)").padding(.horizontal, 8).accessibilityHidden(true)
+            Text("\(counts.total)").padding(.horizontal, 8).accessibilityHidden(true)
         }
         .font(.subheadline.monospacedDigit())
     }
