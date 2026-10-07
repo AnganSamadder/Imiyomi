@@ -1540,6 +1540,7 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
     let recoveryState: UITestDashboardRecoveryState?
     var lessonRepository: UITestLessonSessionRepository? = nil
     var reviewRepository: UITestReviewSessionRepository? = nil
+    var accountProjection: UITestFixtureAccountProjectionStore? = nil
 
     func fetchDashboardSummary() async throws -> Summary {
         try await recoveryState?.beforeRequest()
@@ -1577,7 +1578,8 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
         let acceptedIDs = await reviewRepository?.acceptedReviewAssignmentIDs() ?? []
         // Retain the assignment/history identity while removing accepted work
         // from current availability. Summary and Reviews use the same ledger.
-        return assignments.map { assignment in
+        let projectedAssignments = try await accountProjection?.snapshot().assignments ?? assignments
+        return projectedAssignments.map { assignment in
             guard acceptedIDs.contains(assignment.id) else { return assignment }
             return AssignmentSnapshot(
                 id: assignment.id,
@@ -1596,6 +1598,19 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
 
     func fetchDashboardProgress(now _: Date) async throws -> DashboardProgressSnapshot {
         try await recoveryState?.beforeRequest()
+        if let accountProjection {
+            let account = try await accountProjection.snapshot()
+            let calendar = Calendar.current
+            let dailyCounts = Dictionary(grouping: account.reviews) {
+                calendar.startOfDay(for: $0.createdAt)
+            }.mapValues(\.count)
+            return DashboardProgressSnapshot(
+                currentLevel: account.currentLevel,
+                currentLevelSubjects: account.subjects.filter { $0.level == account.currentLevel },
+                assignments: account.assignments, dailyReviewCounts: dailyCounts,
+                now: UITestDashboardFixture.now, calendar: calendar
+            )
+        }
         return progress
     }
 }
@@ -2057,6 +2072,7 @@ struct UITestDashboardAppContainer:
     let settingsLoadGate: UITestFixtureLoadGate?
     let extraStudyReadGate: UITestFixtureLoadGate?
     let communityNavigationStorage: CommunityNavigationStorageOwner
+    let accountProjection: UITestFixtureAccountProjectionStore?
 
     var runtimeDependencyMode: RuntimeDependencyMode {
         .fixture(runID: fixtureRunID)
@@ -2165,7 +2181,8 @@ struct UITestDashboardAppContainer:
                 progress: dashboardProgress,
                 recoveryState: dashboardRecoveryState,
                 lessonRepository: makeFixtureLessonSessionRepository(),
-                reviewRepository: makeFixtureReviewSessionRepository()
+                reviewRepository: makeFixtureReviewSessionRepository(),
+                accountProjection: accountProjection
             ),
             lessonRepository: makeFixtureLessonSessionRepository(),
             extraStudyRepository: UITestExtraStudyRepository(
@@ -2192,14 +2209,7 @@ struct UITestDashboardAppContainer:
         effectLifecycle: ReviewSessionEffectLifecycle
     ) -> ReviewSessionViewModel {
         let now: @Sendable () -> Date = { Date() }
-        let repository = UITestReviewSessionRepository(
-            fixture: reviewFixture,
-            defaults: fixtureDefaults,
-            isolation: isolation,
-            reviewRecoverySeed: reviewRecoverySeed,
-            reviewLifecycleRuntime: rootReviewFixtureLifecycleRuntime,
-            now: now
-        )
+        let repository = makeFixtureReviewSessionRepository(now: now)
         return ReviewSessionViewModel(
             reviewSessionRepository: repository,
             subjectDetailRepository: repository,
@@ -2305,7 +2315,8 @@ struct UITestDashboardAppContainer:
                 ),
                 usesMixedEmptyItemListProfile: fixtureArguments.contains(
                     "-FixtureProgressItemListsMixedEmpty"
-                )
+                ),
+                accountProjection: accountProjection
             )
         let repository: any ProgressRepositoryProtocol
         if let fixtureScriptExecutor,
@@ -2590,7 +2601,8 @@ struct UITestDashboardAppContainer:
     func makeSubjectCatalogViewModel() -> SubjectCatalogViewModel {
         let baseRepository = UITestSubjectBrowserRepository(
             fixture: subjectFixture,
-            resurrectionState: UITestAssignmentResurrectionStateStore(defaults: fixtureDefaults)
+            resurrectionState: UITestAssignmentResurrectionStateStore(defaults: fixtureDefaults),
+            accountProjection: accountProjection
         )
         let repository: any SubjectCatalogRepositoryProtocol
         if let fixtureScriptExecutor,
@@ -2619,7 +2631,8 @@ struct UITestDashboardAppContainer:
             fixture: subjectFixture,
             resurrectionState: UITestAssignmentResurrectionStateStore(
                 defaults: fixtureDefaults
-            )
+            ),
+            accountProjection: accountProjection
         )
         let repository: any SearchRepositoryProtocol
         if let fixtureScriptExecutor,
@@ -2649,7 +2662,8 @@ struct UITestDashboardAppContainer:
             resurrectionState: resurrectionState,
             beggarRelationshipsScenario: subjectID == 308
                 ? subjectBeggarRelationshipsScenario
-                : nil
+                : nil,
+            accountProjection: accountProjection
         )
         let resurrectionRepository = fixtureScenario == .burnedSubjects
             ? UITestAssignmentResurrectionRepository(
@@ -2925,6 +2939,7 @@ struct UITestDashboardAppContainer:
             isolation: isolation,
             reviewRecoverySeed: reviewRecoverySeed,
             reviewLifecycleRuntime: rootReviewFixtureLifecycleRuntime,
+            accountProjection: accountProjection,
             now: now
         )
     }
@@ -2971,7 +2986,8 @@ struct UITestDashboardAppContainer:
             seededStartedAt: seededStartedAt,
             now: now,
             defaults: fixtureDefaults,
-            isolation: isolation
+            isolation: isolation,
+            accountProjection: accountProjection
         )
     }
 
@@ -3741,6 +3757,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
     let omitsAccountStartedAt: Bool
     let usesItemListOverflow: Bool
     let usesMixedEmptyItemListProfile: Bool
+    let accountProjection: UITestFixtureAccountProjectionStore?
     private var fetchCount = 0
 
     init(
@@ -3752,7 +3769,8 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         activityProfile: FixtureProgressActivityProfile? = nil,
         omitsAccountStartedAt: Bool = false,
         usesItemListOverflow: Bool = false,
-        usesMixedEmptyItemListProfile: Bool = false
+        usesMixedEmptyItemListProfile: Bool = false,
+        accountProjection: UITestFixtureAccountProjectionStore? = nil
     ) {
         self.scenario = scenario
         self.fixtureScenario = fixtureScenario
@@ -3763,6 +3781,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         self.omitsAccountStartedAt = omitsAccountStartedAt
         self.usesItemListOverflow = usesItemListOverflow
         self.usesMixedEmptyItemListProfile = usesMixedEmptyItemListProfile
+        self.accountProjection = accountProjection
     }
 
     func fetchProgress(now _: Date) async throws -> ProgressSnapshot {
@@ -3871,18 +3890,19 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
                 hidden: false
             )
         }
+        let account = try await accountProjection?.snapshot()
         return ProgressSnapshot(
-            currentLevel: subjects.map(\.level).max() ?? 1,
+            currentLevel: account?.currentLevel ?? subjects.map(\.level).max() ?? 1,
             accountStartedAt: omitsAccountStartedAt
                 ? nil
                 : activityProfile?.startDate
                     ?? effectiveNow.addingTimeInterval(-400 * 86_400),
-            subjects: subjects,
-            assignments: progressAssignments.isEmpty ? assignments : progressAssignments,
-            reviews: reviews,
+            subjects: account?.subjects ?? subjects,
+            assignments: account?.assignments ?? (progressAssignments.isEmpty ? assignments : progressAssignments),
+            reviews: account?.reviews ?? reviews,
             reviewStatistics: statistics,
-            lastSyncDate: !usesWorkloadAccount && fetchCount > 1
-                ? effectiveNow : effectiveNow.addingTimeInterval(-300),
+            lastSyncDate: account?.lastFullSyncDate ?? (!usesWorkloadAccount && fetchCount > 1
+                ? effectiveNow : effectiveNow.addingTimeInterval(-300)),
             now: effectiveNow,
             calendar: activityProfile?.calendar ?? .current
         )
@@ -4379,21 +4399,25 @@ private actor UITestSubjectBrowserRepository: SubjectCatalogRepositoryProtocol,
     let fixture: UITestSubjectFixture
     private let resurrectionState: UITestAssignmentResurrectionStateStore
     private let beggarRelationshipsScenario: UITestSubjectBeggarRelationshipsScenario?
+    private let accountProjection: UITestFixtureAccountProjectionStore?
     private var didFailOfflineSearch = false
     private var didFailBeggarRelationships = false
 
     init(
         fixture: UITestSubjectFixture,
         resurrectionState: UITestAssignmentResurrectionStateStore,
-        beggarRelationshipsScenario: UITestSubjectBeggarRelationshipsScenario? = nil
+        beggarRelationshipsScenario: UITestSubjectBeggarRelationshipsScenario? = nil,
+        accountProjection: UITestFixtureAccountProjectionStore? = nil
     ) {
         self.fixture = fixture
         self.resurrectionState = resurrectionState
         self.beggarRelationshipsScenario = beggarRelationshipsScenario
+        self.accountProjection = accountProjection
     }
 
-    private var projectedSubjects: [SubjectSnapshot] {
-        fixture.subjects.map { subject in
+    private func projectedSubjects() async throws -> [SubjectSnapshot] {
+        let subjects = try await accountProjection?.snapshot().subjects ?? fixture.subjects
+        return subjects.map { subject in
             guard subject.id == 308,
                   resurrectionState.contains(
                     UITestAssignmentResurrectionState.acceptedAssignmentID
@@ -4415,7 +4439,7 @@ private actor UITestSubjectBrowserRepository: SubjectCatalogRepositoryProtocol,
         ) {
             throw NetworkError.noConnection
         }
-        return projectedSubjects.filter { level == nil || $0.level == level }
+        return try await projectedSubjects().filter { level == nil || $0.level == level }
     }
 
     func fetchLastSuccessfulSyncDate() async -> Date? {
@@ -4428,7 +4452,7 @@ private actor UITestSubjectBrowserRepository: SubjectCatalogRepositoryProtocol,
             didFailOfflineSearch = true
             throw NetworkError.noConnection
         }
-        return projectedSubjects.filter { subject in
+        return try await projectedSubjects().filter { subject in
             let searchableValues = [subject.characters, subject.slug]
                 .compactMap { $0?.lowercased() }
                 + subject.meanings.map { $0.meaning.lowercased() }
@@ -4449,7 +4473,7 @@ private actor UITestSubjectBrowserRepository: SubjectCatalogRepositoryProtocol,
 
     func fetchSubjectDetail(id: Int) async throws -> SubjectSnapshot? {
         guard fixture.returnsDetail else { return nil }
-        return projectedSubjects.first { $0.id == id }
+        return try await projectedSubjects().first { $0.id == id }
     }
 
     func fetchSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
@@ -4466,7 +4490,7 @@ private actor UITestSubjectBrowserRepository: SubjectCatalogRepositoryProtocol,
             }
         }
         let requestedIDs = Set(ids)
-        return projectedSubjects.filter { requestedIDs.contains($0.id) }
+        return try await projectedSubjects().filter { requestedIDs.contains($0.id) }
     }
 }
 
@@ -5453,6 +5477,101 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
     }
 }
 
+/// One serialized, namespace-isolated fixture cache. Review finalization writes
+/// assignment/history and the cleaned recovery journal in the same envelope.
+/// The legacy server-acceptance ledgers are deliberately not read as client confirmation.
+actor UITestFixtureAccountProjectionStore {
+    enum StoreError: LocalizedError {
+        case legacyConfirmationUnavailable
+
+        var errorDescription: String? {
+            "This preserved fixture account predates confirmed cache publication. Its receipts cannot safely reconstruct the cache; use a new fixture namespace and retain this account for inspection."
+        }
+    }
+    private struct Envelope: Codable {
+        var account: HermeticFixtureAccountProjection
+        var reviewStateData: Data?
+    }
+
+    private let defaults: UserDefaults
+    private let seed: HermeticFixtureAccountProjection
+    private let storageKey = "FixtureAccount.confirmedProjection.v1"
+
+    init(runID: String, seed: HermeticFixtureAccountProjection) {
+        guard let defaults = UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)") else {
+            preconditionFailure("Unable to open the isolated fixture projection store.")
+        }
+        self.defaults = defaults
+        self.seed = seed
+    }
+
+    private func load() throws -> Envelope {
+        guard let data = defaults.data(forKey: storageKey) else {
+            // Old ID/server ledgers cannot distinguish a delivered receipt from
+            // accepted-response-loss. Preserve them; do not invent confirmation.
+            for key in ["LessonSession.completedAssignments", "ReviewSession.submittedAssignmentIDs"] {
+                if let ledger = defaults.data(forKey: key),
+                   !(try JSONDecoder().decode(Set<Int>.self, from: ledger)).isEmpty {
+                    throw StoreError.legacyConfirmationUnavailable
+                }
+            }
+            let envelope = Envelope(account: seed, reviewStateData: nil)
+            try save(envelope)
+            return envelope
+        }
+        // A corrupt cache is an error, never permission to replenish a queue.
+        return try JSONDecoder().decode(Envelope.self, from: data)
+    }
+
+    private func save(_ envelope: Envelope) throws {
+        let data = try JSONEncoder().encode(envelope)
+        defaults.set(data, forKey: storageKey)
+    }
+
+    func snapshot() throws -> HermeticFixtureAccountProjection { try load().account }
+
+    func reviewStateData() throws -> Data? { try load().reviewStateData }
+
+    func saveReviewStateData(_ data: Data) throws {
+        var envelope = try load()
+        envelope.reviewStateData = data
+        try save(envelope)
+    }
+
+    func publishConfirmedLesson(assignmentID: Int, startedAt: Date) throws {
+        var envelope = try load()
+        guard let original = seed.assignments.first(where: { $0.id == assignmentID }),
+              original.srsStage == 0, original.startedAt == nil else {
+            throw HermeticFixtureAccountProjectionError.unknownAssignment(assignmentID)
+        }
+        if let current = envelope.account.assignments.first(where: { $0.id == assignmentID }),
+           current.startedAt != nil {
+            guard current.startedAt == startedAt else {
+                throw FixtureMutationContractError.conflictingIdempotencyPayload
+            }
+            // A replay cannot roll an item back after a later accepted Review.
+            return
+        }
+        let confirmed = AssignmentSnapshot(
+            id: original.id, subjectID: original.subjectID, subjectType: original.subjectType,
+            srsStage: 1, availableAt: nil, unlockedAt: original.unlockedAt,
+            startedAt: startedAt, passedAt: original.passedAt,
+            burnedAt: original.burnedAt, hidden: original.hidden
+        )
+        try envelope.account.publishConfirmedAssignment(confirmed)
+        try save(envelope)
+    }
+
+    func finalizeConfirmedReview(
+        assignment: AssignmentSnapshot, review: ReviewData, reviewStateData: Data
+    ) throws {
+        var envelope = try load()
+        try envelope.account.publishConfirmedAssignment(assignment, acceptedReview: review)
+        envelope.reviewStateData = reviewStateData
+        try save(envelope)
+    }
+}
+
 private struct UITestAcceptedReviewSubmission: Codable, Equatable, Sendable {
     let assignmentID: Int
     let incorrectMeaningAnswers: Int
@@ -5521,16 +5640,22 @@ private final class UITestReviewPersistenceStore {
 
     func save(_ state: UITestReviewPersistenceState) throws {
         try Self.reviewRecoverySeedLock.withLock {
-            writeAttemptCount += 1
-            if shouldFailNextWrite {
-                shouldFailNextWrite = false
-                throw UITestReviewPersistenceStoreError.injectedWriteFailure
-            }
-            let data = try JSONEncoder().encode(state)
+            let data = try prepareWrite(state)
             defaults.set(data, forKey: answerStateStorageKey)
-            successfulWriteCount += 1
+            recordSuccessfulWrite()
         }
     }
+
+    func prepareWrite(_ state: UITestReviewPersistenceState) throws -> Data {
+        writeAttemptCount += 1
+        if shouldFailNextWrite {
+            shouldFailNextWrite = false
+            throw UITestReviewPersistenceStoreError.injectedWriteFailure
+        }
+        return try JSONEncoder().encode(state)
+    }
+
+    func recordSuccessfulWrite() { successfulWriteCount += 1 }
 
     func failNextWrite() {
         shouldFailNextWrite = true
@@ -5600,6 +5725,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     private let persistenceStore: UITestReviewPersistenceStore
     private let reviewRecoverySeed: UITestReviewRecoverySeed?
     private let reviewLifecycleRuntime: RootReviewFixtureLifecycleRuntime?
+    private let accountProjection: UITestFixtureAccountProjectionStore?
     private let now: @Sendable () -> Date
     private var didInstallReviewRecoverySeed = false
 
@@ -5609,6 +5735,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         isolation: FixtureIsolationBoundary,
         reviewRecoverySeed: UITestReviewRecoverySeed? = nil,
         reviewLifecycleRuntime: RootReviewFixtureLifecycleRuntime? = nil,
+        accountProjection: UITestFixtureAccountProjectionStore? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.fixture = fixture
@@ -5616,6 +5743,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         self.isolation = isolation
         self.reviewRecoverySeed = reviewRecoverySeed
         self.reviewLifecycleRuntime = reviewLifecycleRuntime
+        self.accountProjection = accountProjection
         self.now = now
         persistenceStore = UITestReviewPersistenceStore(
             defaults: defaults,
@@ -5714,6 +5842,9 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         guard fixture.queueEntries.contains(where: { $0.assignment.id == assignmentId }) else {
             throw FixtureMutationContractError.unsupportedAssignment(assignmentId)
         }
+        // Direct public submission must admit the same cache before recording
+        // server acceptance, even when no ViewModel/journal has loaded it yet.
+        _ = try await accountProjection?.snapshot()
         var payload = [
             "incorrectMeaningAnswers": String(incorrectMeaningAnswers),
             "incorrectReadingAnswers": String(incorrectReadingAnswers)
@@ -6453,7 +6584,28 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         if let sessionSnapshot {
             state.reviewSession = sessionSnapshot
         }
-        try await savePersistenceState(state)
+        if let accountProjection {
+            guard let entry = fixture?.queueEntries.first(where: {
+                $0.assignment.id == mutation.payload.assignmentID
+            }) else { throw ReviewMutationError.journalMismatch }
+            let original = entry.assignment
+            let review = acceptedResult.review.data
+            // This is a declared synthetic response. Unknown availability stays
+            // nil; stage arithmetic is not evidence of official SRS scheduling.
+            let confirmed = AssignmentSnapshot(
+                id: original.id, subjectID: original.subjectID, subjectType: original.subjectType,
+                srsStage: review.endingSRSStage, availableAt: nil,
+                unlockedAt: original.unlockedAt, startedAt: original.startedAt,
+                passedAt: original.passedAt, burnedAt: original.burnedAt, hidden: original.hidden
+            )
+            let data = try persistenceStore.prepareWrite(state)
+            try await accountProjection.finalizeConfirmedReview(
+                assignment: confirmed, review: review, reviewStateData: data
+            )
+            persistenceStore.recordSuccessfulWrite()
+        } else {
+            try await savePersistenceState(state)
+        }
         if fixture?.terminateAfterAcceptedFinalization == true {
             throw CancellationError()
         }
@@ -6603,7 +6755,12 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
 
     private func loadPersistenceState() async throws -> UITestReviewPersistenceState {
         try await ensureReviewRecoverySeedInstalled()
-        let state = try persistenceStore.load()
+        let state: UITestReviewPersistenceState
+        if let data = try await accountProjection?.reviewStateData() {
+            state = try JSONDecoder().decode(UITestReviewPersistenceState.self, from: data)
+        } else {
+            state = try persistenceStore.load()
+        }
         guard state.pendingReviews.allSatisfy({ $0.snapshot(fixture: fixture) != nil }) else {
             throw UITestReviewPersistenceStoreError.reviewRecoverySeedMismatch
         }
@@ -6614,7 +6771,13 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         _ state: UITestReviewPersistenceState
     ) async throws {
         try await ensureReviewRecoverySeedInstalled()
-        try persistenceStore.save(state)
+        if let accountProjection {
+            let data = try persistenceStore.prepareWrite(state)
+            try await accountProjection.saveReviewStateData(data)
+            persistenceStore.recordSuccessfulWrite()
+        } else {
+            try persistenceStore.save(state)
+        }
     }
 
     func saveReviewSession(_ snapshot: ReviewSessionSnapshot) async throws {
@@ -6822,6 +6985,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     let defaults: UserDefaults
     let isolation: FixtureIsolationBoundary
     private var didInjectRelatedSubjectsFailure = false
+    private let accountProjection: UITestFixtureAccountProjectionStore?
     private var didInjectRelatedSubjectsOmission = false
 
     init(
@@ -6841,7 +7005,8 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         seededStartedAt: [Date] = [],
         now: @escaping @Sendable () -> Date = { Date() },
         defaults: UserDefaults,
-        isolation: FixtureIsolationBoundary
+        isolation: FixtureIsolationBoundary,
+        accountProjection: UITestFixtureAccountProjectionStore? = nil
     ) {
         self.queue = queue
         self.relatedSubjects = relatedSubjects
@@ -6868,6 +7033,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         self.now = now
         self.defaults = defaults
         self.isolation = isolation
+        self.accountProjection = accountProjection
         if persistenceState == .corrupted,
            !defaults.bool(forKey: "LessonSession.persistence.corruptionSeeded") {
             let corruptData = Data("fixture-corrupt-lesson-session".utf8)
@@ -6999,11 +7165,23 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     }
 
     func completeLesson(assignmentID: Int, startedAt: Date) async throws {
+        // Admit or quarantine an older namespace before any new fixture receipt.
+        _ = try await accountProjection?.snapshot()
         guard let completedAssignmentsStorageKey else { return }
         var completedAssignmentIDs = loadCompletedAssignmentIDs(
             storageKey: completedAssignmentsStorageKey
         )
         if completedAssignmentIDs.contains(assignmentID) {
+            // A server receipt from a lost response is not client confirmation.
+            guard accountProjection == nil
+                || storedAssignmentID(forKey: completionResponseLossStorageKey) != assignmentID else {
+                throw LessonCompletionReconciliationError.unavailable
+            }
+            if let acceptedStart = loadAcceptedLessonStarts()[assignmentID] {
+                try await accountProjection?.publishConfirmedLesson(
+                    assignmentID: assignmentID, startedAt: acceptedStart
+                )
+            }
             if case .empty = completionEnvelopeState() {
                 // A clean completed Assignment is already idempotent and must not
                 // create a new mutation envelope.
@@ -7109,6 +7287,9 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
             completedAssignmentIDs,
             storageKey: completedAssignmentsStorageKey
         )
+        try await accountProjection?.publishConfirmedLesson(
+            assignmentID: assignmentID, startedAt: startedAt
+        )
         clearCompletionEnvelope()
         clearCompletionRecoveryMarkers(assignmentID: assignmentID)
         isolation.recordMutation(
@@ -7128,6 +7309,11 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
             if let completedAssignmentsStorageKey,
                loadCompletedAssignmentIDs(storageKey: completedAssignmentsStorageKey)
                 .contains(assignmentID) {
+                if let acceptedStart = loadAcceptedLessonStarts()[assignmentID] {
+                    try await accountProjection?.publishConfirmedLesson(
+                        assignmentID: assignmentID, startedAt: acceptedStart
+                    )
+                }
                 clearCompletionEnvelope()
                 return .confirmedStarted
             }
@@ -7138,6 +7324,12 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         }
         switch completionScript {
         case .responseLostAcceptedOnce:
+            guard let acceptedStart = loadAcceptedLessonStarts()[assignmentID] else {
+                throw LessonCompletionReconciliationError.unavailable
+            }
+            try await accountProjection?.publishConfirmedLesson(
+                assignmentID: assignmentID, startedAt: acceptedStart
+            )
             clearCompletionRecoveryMarkers(assignmentID: assignmentID)
             clearCompletionEnvelope()
             return .confirmedStarted
@@ -8018,6 +8210,40 @@ enum UITestDashboardFixture {
         let extraStudyReadGate = arguments.contains("-FixtureExtraStudyReadHold")
             ? UITestFixtureLoadGate()
             : nil
+        let usesConfirmedWorkloadCache = fixtureScenario == .highWorkload
+            && fixtureScriptSelection == nil && rootReviewFixtureLifecycleRuntime == nil
+            && !arguments.contains("-FixtureReviewSingleRadical")
+            && dashboardReviewComparison == nil
+            && !arguments.contains("-FixtureProgressLongHistory")
+            && !arguments.contains("-FixtureProgressItemListOverflow")
+            && !arguments.contains("-FixtureProgressItemListsMixedEmpty")
+        let accountProjection: UITestFixtureAccountProjectionStore?
+        if usesConfirmedWorkloadCache {
+            let reviewedAssignments = resolvedDashboardAssignments.filter { $0.startedAt != nil }
+            let historicalReviews = (0..<32).map { index in
+                let assignment = reviewedAssignments[index % reviewedAssignments.count]
+                let offset = index < 18
+                    ? TimeInterval(-1 - index * 900)
+                    : TimeInterval(-86_401 - ((index - 18) * 900))
+                return ReviewData(
+                    createdAt: now.addingTimeInterval(offset),
+                    assignmentID: assignment.id, subjectID: assignment.subjectID,
+                    spacedRepetitionSystemID: 1, startingSRSStage: 1, endingSRSStage: 2,
+                    incorrectMeaningAnswers: index % 8 == 0 ? 1 : 0,
+                    incorrectReadingAnswers: 0
+                )
+            }
+            accountProjection = UITestFixtureAccountProjectionStore(
+                runID: resolvedRunID,
+                seed: try HermeticFixtureAccountProjection(
+                    currentLevel: resolvedBrowserSubjects.map(\.level).max() ?? 1,
+                    subjects: resolvedBrowserSubjects, assignments: resolvedDashboardAssignments,
+                    reviews: historicalReviews, lastFullSyncDate: now.addingTimeInterval(-300)
+                )
+            )
+        } else {
+            accountProjection = nil
+        }
         return UITestDashboardAppContainer(
             summary: resolvedSummary,
             dashboardAssignments: resolvedDashboardAssignments,
@@ -8069,7 +8295,8 @@ enum UITestDashboardFixture {
             communityNavigationStorage: CommunityNavigationStorageOwner(
                 directoryURL: CommunityNavigationStorageOwner.directory(fixtureRunID: resolvedRunID),
                 failFirstSave: arguments.contains("-FixtureCommunityNavigationSaveFailureOnce")
-            )
+            ),
+            accountProjection: accountProjection
         )
     }
 
