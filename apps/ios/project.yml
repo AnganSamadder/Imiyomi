@@ -110,6 +110,7 @@ targets:
       - WaniKaniTests/FixtureIsolation/FixtureEmptyQueueEnvelopeLossTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureInitialPassedCreditTests.swift
       - WaniKaniTests/FixtureIsolation/FixturePassedCreditRevisionAdmissionTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureNewUserAccountCoherenceTests.swift
       - WaniKaniTests/FixtureSupport/HermeticEmptyQueueAccountSeedTests.swift
       - WaniKaniTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift
       - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
@@ -215,6 +216,7 @@ schemes:
             - FixtureEmptyQueueEnvelopeLossTests
             - FixtureInitialPassedCreditTests
             - FixturePassedCreditRevisionAdmissionTests
+            - FixtureNewUserAccountCoherenceTests
             - HermeticEmptyQueueAccountSeedTests
             - HermeticExtraStudyEligibilityTests
             - ReviewStudyClockBoundaryTests

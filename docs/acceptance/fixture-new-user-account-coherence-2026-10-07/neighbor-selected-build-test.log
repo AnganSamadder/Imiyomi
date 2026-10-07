@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/new-user-shared-account-20261007/.local/project-ops/new-user-20261007/neighbors-selected.xcresult
+
+2026-10-07 02:45:50.308 xcodebuild[95170:1682109] [MT] IDETestOperationsObserverDebug: 11.020 elapsed -- Testing started completed.
+2026-10-07 02:45:50.308 xcodebuild[95170:1682109] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-07 02:45:50.308 xcodebuild[95170:1682109] [MT] IDETestOperationsObserverDebug: 11.020 sec, +11.020 sec -- end
+Testing started

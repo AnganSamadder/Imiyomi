@@ -1,0 +1,63 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+        "deviceName" : "WaniKani Platform Gate 20260924",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23A8464",
+        "osVersion" : "26.0.1",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "WaniKani-StrictFixtureAudit · Built with macOS 26.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1791325310.563,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1791325243.105,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Expectation failed: (container.accountProjection → nil) != nil: // Missing admission is a failure, but independent reader checks below\n// remain reachable on the existing legacy no-work composition.",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "FixtureNewUserAccountCoherenceTests/test_newUser_noWorkFixture_readersShareAccountThroughRefreshAndRestoration()",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureNewUserAccountCoherenceTests/test_newUser_noWorkFixture_readersShareAccountThroughRefreshAndRestoration()",
+      "testName" : "test_newUser_noWorkFixture_readersShareAccountThroughRefreshAndRestoration()"
+    }
+  ],
+  "title" : "Test - WaniKani-StrictFixtureAudit",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "4 runs of 1 test failed with Expectation failed: (today.progress?.radicalProgress → DashboardItemProgress(passed: 0, total: 18)) == (.empty → DashboardItemProgress(passed: 0, total: 0))"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "4 runs of 1 test failed with Expectation failed: (today.progress?.kanjiProgress → DashboardItemProgress(passed: 0, total: 18)) == (.empty → DashboardItemProgress(passed: 0, total: 0))"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "2 runs of 1 test failed with Expectation failed: (container.studyProfile → nil) != nil"
+    }
+  ],
+  "totalTestCount" : 1
+}
