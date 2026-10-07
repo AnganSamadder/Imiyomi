@@ -6,7 +6,7 @@ Inspected October 6, 2026, through 21:30 UTC against canonical integration commi
 
 ## Evidence and scope
 
-The [local-activity design](../progress-local-activity-design-2026-10-06/plan.md) defines the root-owned activity projection and coverage boundary. The complete [executed contract packet](../progress-local-activity-contract-2026-10-06/README.md), its `expected-red.log`, and authored `summary.json` were read: **2 Swift Testing tests failed with 6 expectation issues**, not a green result from the zero-test XCTest wrapper. Root executed those tests against `cca0755c687bf430827afb05b26eb384356147bd`; this worker did not execute them.
+The [local-activity design](../progress-local-activity-design-2026-10-06/plan.md) defines the root-owned activity projection and coverage boundary. The executed contract packet, complete log and authored summary were read: **2 Swift Testing tests failed with 6 expectation issues**, not a green result from the zero-test XCTest wrapper. Root executed those tests against `cca0755c687bf430827afb05b26eb384356147bd`; this worker did not execute them. Publishing note: the unrepaired test and failure packet remain in local source commits `96be7489`, `a141a284` and `1284cfa1`, outside the accepted published tree. This plan does not claim that repair is implemented.
 
 The contract proves production Progress omits a committed retained review while the deprecated remote history returns empty. It does not prove complete history, durable process restoration, visual parity, or any UI behavior described below. This follow-up identifies presentation changes needed when root repairs that omission; it does not repeat or replace the shared-data design.
 
