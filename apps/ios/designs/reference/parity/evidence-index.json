@@ -11,6 +11,13 @@
   },
   "packets": [
     {
+      "id": "fixture-new-user-account-coherence-2026-10-07",
+      "path": "docs/acceptance/fixture-new-user-account-coherence-2026-10-07/README.md",
+      "productSources": ["9393e03c6d7671e579cf87f3b4214c634dc4eecc"],
+      "limits": "Declared no-work fixture only: versioned pre-write account/profile admission, shared empty readers, preserved legacy refusal, eleven focused methods/sixteen executions and 21 manual captures. Sampled Light/Dark/AXM refresh/reconstruction; W1 rendered Helium pre/post, W2 post blank after reload/no fresh render credit. Not real initial25radicals/onboarding, complete appearance/accessibility/VoiceOver, live empty state or whole-ID acceptance.",
+      "blob": "62e6f3f7f3fb39fa179c30ae538b142a327874f5"
+    },
+    {
       "id": "fixture-passed-credit-manual-2026-10-06",
       "path": "docs/acceptance/fixture-passed-credit-manual-2026-10-06/README.md",
       "productSources": [
@@ -560,6 +567,34 @@
     }
   ],
   "requirements": {
+    "AUTH-012": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "fixture-new-user-account-coherence-2026-10-07",
+        "scope": "Declared synthetic no-work startup and same-namespace Dark AXM/Default reconstruction share an empty admitted account. W1 initial25radicals not modeled; onboarding/sign-in/real new registration and spoken VoiceOver remain open."
+      }]
+    },
+    "TODAY-013": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "fixture-new-user-account-coherence-2026-10-07",
+        "scope": "Manual zero queues, forecasts, SRS/activity and 0-of-0 level targets; native empty Lesson/Review navigation, refresh and guarded reconstruction in sampled Light/Dark/AXM. Large SRS labels hyphenate; W2 post blank. No real initial Lesson queue or full appearance/accessibility acceptance."
+      }]
+    },
+    "PROGRESS-010": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "fixture-new-user-account-coherence-2026-10-07",
+        "scope": "Shared empty no-work projection preserves nil full-sync time and no invented activity; manual Level1 empty history, refresh, scroll and sampled appearances. W2 post blank/no fresh render comparison, actual registration/complete states/VoiceOver unverified."
+      }]
+    },
+    "SUBJECT-028": {
+      "verdictEffect": "none",
+      "observations": [{
+        "packet": "fixture-new-user-account-coherence-2026-10-07",
+        "scope": "Light Default native empty catalog reached through Settings, Reload remains empty, Done returns. No Dark/AXM, unavailable-subject detail, error/stale or exact website empty state acceptance."
+      }]
+    },
     "TODAY-006": {
       "verdictEffect": "none",
       "observations": [
@@ -650,6 +685,10 @@
     "LESSON-024": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "fixture-new-user-account-coherence-2026-10-07",
+          "scope": "Declared no-work native empty Lesson route reached through Today/card and tab, Light Return works, sampled Light/Dark/AXM captures. No real initial25radicals or exact live empty state; historical blocked verdict not promoted."
+        },
         {
           "packet": "empty-returning-account-manual-2026-10-06",
           "scope": "Enabled Today Lessons0 card reaches genuine empty lesson route with no gradeable subject; Light ReturnToToday tapped. Light/DarkDefault/DarkAXM captured; no exact official empty lesson observation or new-user/completion/lifecycle claim."
@@ -768,6 +807,10 @@
       "verdictEffect": "none",
       "observations": [
         {
+          "packet": "fixture-new-user-account-coherence-2026-10-07",
+          "scope": "Declared no-work native empty Review route, Light Return works, Dark/AXM tab navigation and empty rendering. Misplaced AXM Return tap receives no navigation credit. No question/submission/completion or exact live empty comparison."
+        },
+        {
           "packet": "empty-returning-account-manual-2026-10-06",
           "scope": "Enabled Today Reviews0 card and tabs reach genuine empty review route, disabledWrapUp/noanswers/noquestion; Light ReturnToToday tapped. Light/DarkDefault/DarkAXM captured; no exact official live empty route or completion claim."
         },
@@ -784,6 +827,10 @@
     "EXTRA-005": {
       "verdictEffect": "none",
       "observations": [
+        {
+          "packet": "fixture-new-user-account-coherence-2026-10-07",
+          "scope": "Settings to native Extra Study hub, all three modes unavailable/zero and read-only explanation, Light/Dark Default sampled. No modes started, AXM hub, completion, exact live empty or spoken VoiceOver acceptance."
+        },
         {
           "packet": "fixture-passed-credit-manual-2026-10-06",
           "scope": "Final Extra hub10RecentLessons/3Mistakes/0Burned visually read inline, Burneddisabled. No mode started, no practice/queue/time-window/completion/appearance parity inferred."
