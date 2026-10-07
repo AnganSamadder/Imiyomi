@@ -32,3 +32,22 @@ Compare ordinary text sizing with the baseline to confirm the side-by-side/defau
 Primary inventory scope is `PROGRESS-034` (Days Studied visual customization). Neighboring `PROGRESS-016` (metric) and `PROGRESS-036` (account-origin label) are unchanged and require no verdict promotion. `PROGRESS-009` is the empty-state item, not appearance customization; this candidate provides no new empty-state evidence. All four are partial in the baseline inventory.
 
 Static verification is limited to source diff review and `git diff --check`. No UI success, website parity, account-history completeness or retained-history model behavior is established by this candidate.
+
+## Separate retained-content Retry candidate
+
+Independent QA found a second installed UI failure on the same `75fbe38b` baseline. In `refreshReadFailsOnce`, initial retained review counts are 2 / 1 with accuracy 67 / 100. Toolbar Refresh produces a card labeled `Showing the last loaded progress` with `Saved review activity is missing a completion date.`, but no local Retry control. Loaded content remains visible. QA recovered by pressing toolbar Refresh at 07:34:13; that was Refresh, not Retry.
+
+Both failing-before captures were opened before this separate change:
+
+- `/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-retained-history-manual-20261007/docs/acceptance/progress-retained-history-manual-2026-10-07/simulator/PROGRESS-010-refreshReadFailsOnce-error-light.png`
+- `/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-retained-history-manual-20261007/docs/acceptance/progress-retained-history-manual-2026-10-07/simulator/PROGRESS-010-refreshReadFailsOnce-error-dark.png`
+
+QA reported no Retry in the loaded-error accessibility inspection, only the toolbar's `Refresh Progress`. No durable AX artifact was supplied; this document records the written observation, not a fabricated AX file. The filenames' `PROGRESS-010` prefix is preserved provenance, not the behavior's inventory ID.
+
+Add an `AppPrimaryButton` labeled `Retry` inside `refreshError(_:)`, invoking the existing `viewModel.refresh()` action. Give it a 44-point minimum height, the distinct identifier `progress-refresh-retry`, accessibility label `Retry Progress refresh`, and a hint explaining retained content. Disable it with the existing `isRefreshing` state; `refresh()` already rejects concurrent requests before starting a fetch. Do not alter ViewModel, repository, snapshot or error lifecycle. The view keeps the loaded values and error intact until an explicit refresh action begins; the existing fetch then clears the old error and retains the snapshot on failure.
+
+This is a separate atomic source candidate after the picker-layout commit, in the same two owned paths. It remains unbuilt and unrendered. Root's existing focused ViewModel checks cover retention/recovery; they do not prove this new button is installed or reachable. No new label tests or test runs were added here.
+
+Pending QA: reset the hermetic `refreshReadFailsOnce` scenario, reproduce the error, then activate the local Retry in Light and Dark. Confirm its distinct accessible button, target size and readable Dynamic Type presentation. Confirm successful recovery removes the error card without losing retained counts/accuracy. During a held refresh, verify only one request starts and repeated taps cannot launch another fetch. If another read fails, retain loaded content and offer the same error-card Retry again. Preserve actual captures and report any missing interaction or AX evidence.
+
+This candidate concerns `PROGRESS-011` (Progress error), `PROGRESS-013` (Progress refresh), and their retained-history failure/recovery checks. It adds no `PROGRESS-010` new-user evidence and does not establish complete review history. All relevant inventory verdicts remain partial; no inventory or evidence index is edited.

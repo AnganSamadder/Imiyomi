@@ -284,6 +284,14 @@ struct ProgressOverviewView: View {
             Text(message)
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            AppPrimaryButton(title: "Retry") {
+                Task { await viewModel.refresh() }
+            }
+            .frame(minHeight: 44)
+            .disabled(viewModel.isRefreshing)
+            .accessibilityLabel("Retry Progress refresh")
+            .accessibilityHint("Retries loading progress while keeping the last loaded content available")
+            .accessibilityIdentifier("progress-refresh-retry")
         }
         .accessibilityIdentifier("progress-refresh-error")
     }
