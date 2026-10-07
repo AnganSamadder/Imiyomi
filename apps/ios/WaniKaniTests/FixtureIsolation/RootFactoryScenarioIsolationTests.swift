@@ -843,7 +843,7 @@ struct RootFactoryScenarioIsolationTests {
         let queue = try await repository.fetchAvailableLessonQueue()
         let lesson = try #require(queue.first)
         #expect(initialCatalog.subjects.first { $0.id == lesson.subject.id }?.catalogState == .inLessons)
-        let lessonDay = Calendar.current.startOfDay(for: startedAt)
+        let lessonDay = try #require(container.studyProfile).calendar.startOfDay(for: startedAt)
         let originalLessonCount = before.activityByDay[lessonDay]?.lessons ?? 0
         try await repository.completeLesson(assignmentID: lesson.assignmentID, startedAt: startedAt)
 
@@ -921,7 +921,7 @@ struct RootFactoryScenarioIsolationTests {
             (1_200...1_239).contains($0.subjectID)
         }.sorted { $0.id < $1.id }
         try #require(originalFuture.count == 40)
-        let reviewDay = Calendar.current.startOfDay(for: payload.createdAt)
+        let reviewDay = try #require(container.studyProfile).calendar.startOfDay(for: payload.createdAt)
         let originalReviewCount = before.activityByDay[reviewDay]?.reviews ?? 0
         let originalTotal = before.periodSummaries[.allTime]?.completed ?? 0
         var successfulSubmissions = 0

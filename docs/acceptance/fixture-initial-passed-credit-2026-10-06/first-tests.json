@@ -1,0 +1,319 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+      "deviceName" : "WaniKani Platform Gate 20260924",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2,
+                  "name" : "test_emptyAccount_rootReaders_preserveReturningAccountAcrossRefreshAndRestoration()",
+                  "nodeIdentifier" : "FixtureEmptyQueueAccountProjectionTests/test_emptyAccount_rootReaders_preserveReturningAccountAcrossRefreshAndRestoration()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureEmptyQueueAccountProjectionTests/test_emptyAccount_rootReaders_preserveReturningAccountAcrossRefreshAndRestoration()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "FixtureEmptyQueueAccountProjectionTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureEmptyQueueAccountProjectionTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "test_snapshot_admittedEmptyAccountLosesEnvelope_refusesWithoutReseeding()",
+                  "nodeIdentifier" : "FixtureEmptyQueueEnvelopeLossTests/test_snapshot_admittedEmptyAccountLosesEnvelope_refusesWithoutReseeding()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureEmptyQueueEnvelopeLossTests/test_snapshot_admittedEmptyAccountLosesEnvelope_refusesWithoutReseeding()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "FixtureEmptyQueueEnvelopeLossTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureEmptyQueueEnvelopeLossTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".corruptProjection",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".unrelatedValues",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "test_makeValidatedContainer_preservedEmptyQueueNamespace_refusesBeforeAnyWrite(_:)",
+                  "nodeIdentifier" : "FixtureEmptyQueueSeedAdmissionTests/test_makeValidatedContainer_preservedEmptyQueueNamespace_refusesBeforeAnyWrite(_:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureEmptyQueueSeedAdmissionTests/test_makeValidatedContainer_preservedEmptyQueueNamespace_refusesBeforeAnyWrite(_:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "FixtureEmptyQueueSeedAdmissionTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureEmptyQueueSeedAdmissionTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "Empty current Review queues agree across Summary, Today and assignments after refresh and relaunch",
+                  "nodeIdentifier" : "FixtureEmptyQueuesAgreementTests/emptyQueuesRetainZeroDueAgreementAcrossRootReaders()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureEmptyQueuesAgreementTests/emptyQueuesRetainZeroDueAgreementAcrossRootReaders()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "FixtureEmptyQueuesAgreementTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureEmptyQueuesAgreementTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".activeMidLevel",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".emptyQueues",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "test_initialAccount_guruCredit_agreesWithProgressTotalsAndPassedItems(_:)",
+                  "nodeIdentifier" : "FixtureInitialPassedCreditTests/test_initialAccount_guruCredit_agreesWithProgressTotalsAndPassedItems(_:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureInitialPassedCreditTests/test_initialAccount_guruCredit_agreesWithProgressTotalsAndPassedItems(_:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "FixtureInitialPassedCreditTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureInitialPassedCreditTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".activeMidLevel",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".emptyQueues",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "test_makeValidatedContainer_legacyPassedCreditRevision_refusesWithoutRewriting(_:)",
+                  "nodeIdentifier" : "FixturePassedCreditRevisionAdmissionTests/test_makeValidatedContainer_legacyPassedCreditRevision_refusesWithoutRewriting(_:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixturePassedCreditRevisionAdmissionTests/test_makeValidatedContainer_legacyPassedCreditRevision_refusesWithoutRewriting(_:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "FixturePassedCreditRevisionAdmissionTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixturePassedCreditRevisionAdmissionTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "FixtureStudyProfileAdmissionTests.swift:40: Issue recorded: Expected profile refusal before quarantine, received .corruptedSessionQuarantined.",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "FixtureStudyProfileAdmissionTests.swift:43: Expectation failed: (Set(after.keys) → [\"WaniKani.Fixture.Subject.StudyMaterialMutation.v1.clockWallTimeAnchor\", \"FixtureAccount.confirmedProjection.v1\", \"LessonSession.persistence.corrupt\", \"LessonSession.persistence.quarantine.v1\", \"fixtureOnboardingProgress\"]) == (Set(before.keys) → [\"fixtureOnboardingProgress\", \"LessonSession.snapshot\", \"WaniKani.Fixture.Subject.StudyMaterialMutation.v1.clockWallTimeAnchor\", \"FixtureAccount.confirmedProjection.v1\"])",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "FixtureStudyProfileAdmissionTests.swift:44: Expectation failed: (after.compactMapValues { $0 as? Data } → [\"LessonSession.persistence.quarantine.v1\": 3 bytes, \"FixtureAccount.confirmedProjection.v1\": 38475 bytes, \"fixtureOnboardingProgress\": 46 bytes]) == (before.compactMapValues { $0 as? Data } → [\"LessonSession.snapshot\": 3 bytes, \"FixtureAccount.confirmedProjection.v1\": 38475 bytes, \"fixtureOnboardingProgress\": 46 bytes])",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "FixtureStudyProfileAdmissionTests.swift:45: Expectation failed: (defaults.data(forKey: \"LessonSession.snapshot\") → nil) == (bytes → 3 bytes)",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "FixtureStudyProfileAdmissionTests.swift:46: Expectation failed: (defaults.object(forKey: \"LessonSession.persistence.quarantine.v1\") → {length = 3, bytes = 0xff0011}) == nil",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "name" : "routedLessonReaderRefusesOldBytesBeforeQuarantiningThem()",
+                  "nodeIdentifier" : "FixtureStudyProfileAdmissionTests/routedLessonReaderRefusesOldBytesBeforeQuarantiningThem()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureStudyProfileAdmissionTests/routedLessonReaderRefusesOldBytesBeforeQuarantiningThem()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".differentAccountKind",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".differentStudyDate",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".oldLessonSession",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".oldProjection",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".oldReviewAnswers",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "newProfileRefusesPreservedStateWithoutRewritingAnyBytes(_:)",
+                  "nodeIdentifier" : "FixtureStudyProfileAdmissionTests/newProfileRefusesPreservedStateWithoutRewritingAnyBytes(_:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureStudyProfileAdmissionTests/newProfileRefusesPreservedStateWithoutRewritingAnyBytes(_:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "freshProfileRestoresItsFixedStudyDayAndLegacyNilProfileStillLoads()",
+                  "nodeIdentifier" : "FixtureStudyProfileAdmissionTests/freshProfileRestoresItsFixedStudyDayAndLegacyNilProfileStillLoads()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureStudyProfileAdmissionTests/freshProfileRestoresItsFixedStudyDayAndLegacyNilProfileStillLoads()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "FixtureStudyProfileAdmissionTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureStudyProfileAdmissionTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "test_make_initialActiveAccount_preservesIdentitiesHistoryAndFutureWork()",
+                  "nodeIdentifier" : "HermeticEmptyQueueAccountSeedTests/test_make_initialActiveAccount_preservesIdentitiesHistoryAndFutureWork()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticEmptyQueueAccountSeedTests/test_make_initialActiveAccount_preservesIdentitiesHistoryAndFutureWork()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "test_make_mixedAvailability_changesOnlyEligibleDueDates()",
+                  "nodeIdentifier" : "HermeticEmptyQueueAccountSeedTests/test_make_mixedAvailability_changesOnlyEligibleDueDates()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticEmptyQueueAccountSeedTests/test_make_mixedAvailability_changesOnlyEligibleDueDates()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "HermeticEmptyQueueAccountSeedTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticEmptyQueueAccountSeedTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "Strict host constructs and exercises every typed fixture root surface",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Ordinary active account readers share the declared seed and freshness",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/activeAccountReadersShareCanonicalSeedAndFreshness()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/activeAccountReadersShareCanonicalSeedAndFreshness()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2,
+                  "name" : "Ordinary active lesson and review confirmations update every reader and survive replay",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/activeAccountConfirmedStudyTransitionsShareReadersAndRestoration()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/activeAccountConfirmedStudyTransitionsShareReadersAndRestoration()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "RootFactoryScenarioIsolationTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

@@ -1564,10 +1564,11 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
     var reviewRepository: UITestReviewSessionRepository? = nil
     var accountProjection: UITestFixtureAccountProjectionStore? = nil
     var studyCalendar: Calendar = .current
+    var assignmentSummaryStudyDate: Date? = nil
 
     func fetchDashboardSummary() async throws -> Summary {
         try await recoveryState?.beforeRequest()
-        _ = try await accountProjection?.snapshot()
+        let account = try await accountProjection?.snapshot()
         var lessons = summary.data.lessons
         if let lessonRepository {
             let subjectIDs = await lessonRepository.availableLessonSubjectIDs()
@@ -1575,6 +1576,26 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
                 availableAt: summary.dataUpdatedAt ?? .distantPast,
                 subjectIDs: subjectIDs
             )]
+        }
+        if let account, let assignmentSummaryStudyDate {
+            let eligible = account.assignments.filter {
+                !$0.hidden && $0.startedAt != nil && $0.burnedAt == nil
+                    && (1...8).contains($0.srsStage) && $0.availableAt != nil
+            }
+            let groups = eligible.reduce(into: [Date: [Int]]()) { groups, assignment in
+                guard let date = assignment.availableAt else { return }
+                groups[date, default: []].append(assignment.subjectID)
+            }
+                .sorted { $0.key < $1.key }
+                .map { ReviewSummary(availableAt: $0.key, subjectIDs: $0.value) }
+            return Summary(
+                object: summary.object, url: summary.url, dataUpdatedAt: summary.dataUpdatedAt,
+                data: SummaryData(
+                    lessons: lessons, reviews: groups,
+                    nextReviewsAt: eligible.compactMap(\.availableAt)
+                        .filter { $0 > assignmentSummaryStudyDate }.min()
+                )
+            )
         }
         let acceptedIDs = await reviewRepository?.acceptedReviewAssignmentIDs() ?? []
         let acceptedSubjectIDs = Set(assignments.filter { acceptedIDs.contains($0.id) }
@@ -2214,7 +2235,10 @@ struct UITestDashboardAppContainer:
                 lessonRepository: makeFixtureLessonSessionRepository(),
                 reviewRepository: makeFixtureReviewSessionRepository(),
                 accountProjection: accountProjection,
-                studyCalendar: studyProfile?.calendar ?? .current
+                studyCalendar: studyProfile?.calendar ?? .current,
+                assignmentSummaryStudyDate: accountProjection != nil
+                    && studyProfile?.accountKind == FixtureAccountScenario.emptyQueues.rawValue
+                    ? clock.date : nil
             ),
             lessonRepository: makeFixtureLessonSessionRepository(),
             extraStudyRepository: makeFixtureExtraStudyRepository(),
@@ -3970,6 +3994,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
     }
 
     private func emptyProjectionIfNeeded() -> ProgressSnapshot? {
+        if fixtureScenario == .emptyQueues, accountProjection != nil { return nil }
         guard fixtureScenario == .newUser || fixtureScenario == .emptyQueues else {
             return nil
         }
@@ -5589,6 +5614,7 @@ actor UITestFixtureAccountProjectionStore {
     enum StoreError: LocalizedError {
         case legacyConfirmationUnavailable
         case studyProfileMismatch
+        case accountAdmissionUnavailable
 
         var errorDescription: String? {
             switch self {
@@ -5596,6 +5622,8 @@ actor UITestFixtureAccountProjectionStore {
                 "This preserved fixture account predates confirmed cache publication. Its receipts cannot safely reconstruct the cache; use a new fixture namespace and retain this account for inspection."
             case .studyProfileMismatch:
                 "This preserved fixture account uses a different study clock or predates its profile. Its dates cannot be reinterpreted; use a new fixture namespace and retain this account for inspection."
+            case .accountAdmissionUnavailable:
+                "This fixture account has missing or incompatible admitted state. Preserve its namespace; it cannot safely be reseeded."
             }
         }
     }
@@ -5603,16 +5631,23 @@ actor UITestFixtureAccountProjectionStore {
         var account: HermeticFixtureAccountProjection
         var reviewStateData: Data?
         var studyProfile: UITestFixtureStudyProfile?
+        var seedRevision: Int?
     }
+
+    private static let storageKey = "FixtureAccount.confirmedProjection.v1"
+    // Admission is synchronous and precedes all constructor metadata writers.
+    // Serialize the domain check/write even if two callers request the same root.
+    private static let initialAdmissionLock = NSLock()
 
     private let defaults: UserDefaults
     private let seed: HermeticFixtureAccountProjection
     private let studyProfile: UITestFixtureStudyProfile?
-    private let storageKey = "FixtureAccount.confirmedProjection.v1"
+    private let requiredSeedRevision: Int?
 
     init(
         runID: String, seed: HermeticFixtureAccountProjection,
-        studyProfile: UITestFixtureStudyProfile? = nil
+        studyProfile: UITestFixtureStudyProfile? = nil,
+        requiredSeedRevision: Int? = nil
     ) {
         guard let defaults = UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)") else {
             preconditionFailure("Unable to open the isolated fixture projection store.")
@@ -5620,10 +5655,57 @@ actor UITestFixtureAccountProjectionStore {
         self.defaults = defaults
         self.seed = seed
         self.studyProfile = studyProfile
+        self.requiredSeedRevision = requiredSeedRevision
+    }
+
+    static func admitInitialAccount(
+        runID: String,
+        seed: HermeticFixtureAccountProjection,
+        studyProfile: UITestFixtureStudyProfile,
+        seedRevision: Int
+    ) throws -> (store: UITestFixtureAccountProjectionStore, account: HermeticFixtureAccountProjection) {
+        try initialAdmissionLock.withLock {
+            let suite = "WaniKani.Fixtures.Account.\(runID)"
+            guard let defaults = UserDefaults(suiteName: suite) else {
+                throw StoreError.accountAdmissionUnavailable
+            }
+            let domain = defaults.persistentDomain(forName: suite) ?? [:]
+            let envelope: Envelope
+            if domain.isEmpty {
+                envelope = Envelope(
+                    account: seed, reviewStateData: nil, studyProfile: studyProfile,
+                    seedRevision: seedRevision
+                )
+                // Encode before the first persistent write. No selected-key heuristic
+                // or transformation of decoded state can establish fresh admission.
+                let data = try JSONEncoder().encode(envelope)
+                defaults.set(data, forKey: storageKey)
+            } else {
+                guard let data = domain[storageKey] as? Data else {
+                    throw StoreError.accountAdmissionUnavailable
+                }
+                envelope = try JSONDecoder().decode(Envelope.self, from: data)
+                guard envelope.seedRevision == seedRevision else {
+                    throw StoreError.accountAdmissionUnavailable
+                }
+                guard envelope.studyProfile == studyProfile else {
+                    throw StoreError.studyProfileMismatch
+                }
+            }
+            return (
+                UITestFixtureAccountProjectionStore(
+                    runID: runID, seed: seed, studyProfile: studyProfile,
+                    requiredSeedRevision: seedRevision
+                ), envelope.account
+            )
+        }
     }
 
     private func load() throws -> Envelope {
-        guard let data = defaults.data(forKey: storageKey) else {
+        guard let data = defaults.data(forKey: Self.storageKey) else {
+            guard requiredSeedRevision == nil else {
+                throw StoreError.accountAdmissionUnavailable
+            }
             // Old ID/server ledgers cannot distinguish a delivered receipt from
             // accepted-response-loss. Preserve them; do not invent confirmation.
             for key in ["LessonSession.completedAssignments", "ReviewSession.submittedAssignmentIDs"] {
@@ -5641,19 +5723,24 @@ actor UITestFixtureAccountProjectionStore {
                     throw StoreError.studyProfileMismatch
                 }
             }
-            let envelope = Envelope(account: seed, reviewStateData: nil, studyProfile: studyProfile)
+            let envelope = Envelope(
+                account: seed, reviewStateData: nil, studyProfile: studyProfile, seedRevision: nil
+            )
             try save(envelope)
             return envelope
         }
         // A corrupt cache is an error, never permission to replenish a queue.
         let envelope = try JSONDecoder().decode(Envelope.self, from: data)
         guard envelope.studyProfile == studyProfile else { throw StoreError.studyProfileMismatch }
+        guard envelope.seedRevision == requiredSeedRevision else {
+            throw StoreError.accountAdmissionUnavailable
+        }
         return envelope
     }
 
     private func save(_ envelope: Envelope) throws {
         let data = try JSONEncoder().encode(envelope)
-        defaults.set(data, forKey: storageKey)
+        defaults.set(data, forKey: Self.storageKey)
     }
 
     func snapshot() throws -> HermeticFixtureAccountProjection { try load().account }
@@ -7965,6 +8052,9 @@ enum FixtureDashboardReviewComparison: String, CaseIterable, Sendable {
 
 enum UITestDashboardFixture {
     static let now = Date(timeIntervalSince1970: 1_736_956_800)
+    // First versioned ordinary active seed. Legacy nil-revision accounts are
+    // preserved and refused, never assigned new passed dates on restoration.
+    private static let activeAccountSeedRevision = 1
 
     static func makeContainer(
         for scenario: UITestScenario,
@@ -8055,6 +8145,8 @@ enum UITestDashboardFixture {
             }
         let usesCanonicalActiveAccount = scenario == .activeMidLevel
             && fixtureScenario == .activeMidLevel && usesOrdinaryAccountSelectors
+        let usesCanonicalEmptyAccount = scenario == .activeMidLevel
+            && fixtureScenario == .emptyQueues && usesOrdinaryAccountSelectors
         var resolvedReviewFixture = try reviewFixture(
             for: scenario,
             arguments: arguments,
@@ -8079,6 +8171,7 @@ enum UITestDashboardFixture {
             audioAssetProvider: audioAssetProvider
         )
         var resolvedSummary = summary(for: accountContentScenario)
+        let initialLessonQueue = resolvedLessonQueue
 
         switch fixtureScenario {
         case .emptyQueues:
@@ -8120,21 +8213,28 @@ enum UITestDashboardFixture {
             break
         }
 
-        if usesCanonicalActiveAccount {
+        if usesCanonicalActiveAccount || usesCanonicalEmptyAccount {
+            let canonicalLessonQueue = usesCanonicalEmptyAccount
+                ? initialLessonQueue : resolvedLessonQueue
             let dueSubjects = try activeAccountReviewEntries(
                 assignments: resolvedDashboardAssignments,
                 browserSubjects: resolvedBrowserSubjects
             ).map(\.subject)
             resolvedDashboardAssignments = resolvedDashboardAssignments.map { assignment in
-                guard (22...35).contains(assignment.id) else { return assignment }
+                // Only these freshly declared canonical values gain synthetic
+                // passed credit. Diagnostics and restored accounts never enter
+                // this initial construction step.
+                let passedAt = assignment.passedAt ?? (assignment.srsStage >= 5
+                    ? now.addingTimeInterval(-3_600) : nil)
                 return AssignmentSnapshot(
-                    id: assignment.id, subjectID: assignment.subjectID, subjectType: .radical,
+                    id: assignment.id, subjectID: assignment.subjectID,
+                    subjectType: (22...35).contains(assignment.id) ? .radical : assignment.subjectType,
                     srsStage: assignment.srsStage, availableAt: assignment.availableAt,
                     unlockedAt: assignment.unlockedAt, startedAt: assignment.startedAt,
-                    passedAt: assignment.passedAt, burnedAt: assignment.burnedAt,
+                    passedAt: passedAt, burnedAt: assignment.burnedAt,
                     hidden: assignment.hidden
                 )
-            } + (try resolvedLessonQueue.map { item in
+            } + (try canonicalLessonQueue.map { item in
                 guard let type = SubjectType(rawValue: item.subject.object) else {
                     throw FixtureMutationContractError.corruptIdempotencyEnvelope
                 }
@@ -8146,7 +8246,7 @@ enum UITestDashboardFixture {
             })
             resolvedBrowserSubjects += dueSubjects
                 + HermeticActiveAccountFutureSubjectCatalog.subjects
-                + resolvedLessonQueue.map(\.subject) + resolvedLessonRelatedSubjects
+                + canonicalLessonQueue.map(\.subject) + resolvedLessonRelatedSubjects
         }
 
         if arguments.contains("-FixtureDashboardPriorityReviewsZero") {
@@ -8194,6 +8294,79 @@ enum UITestDashboardFixture {
                 runID: resolvedRunID,
                 lessonQueue: resolvedLessonQueue
             )
+        }
+
+        let usesConfirmedWorkloadCache = fixtureScenario == .highWorkload
+            && fixtureScriptSelection == nil && rootReviewFixtureLifecycleRuntime == nil
+            && !arguments.contains("-FixtureReviewSingleRadical")
+            && dashboardReviewComparison == nil
+            && !arguments.contains("-FixtureProgressLongHistory")
+            && !arguments.contains("-FixtureProgressItemListOverflow")
+            && !arguments.contains("-FixtureProgressItemListsMixedEmpty")
+        let accountProjection: UITestFixtureAccountProjectionStore?
+        let studyProfile: UITestFixtureStudyProfile? =
+            (usesCanonicalActiveAccount || usesCanonicalEmptyAccount
+                || (usesConfirmedWorkloadCache && usesOrdinaryAccountSelectors))
+            ? UITestFixtureStudyProfile(accountKind: fixtureScenario.rawValue, studyDate: now)
+            : nil
+        if usesConfirmedWorkloadCache || usesCanonicalActiveAccount || usesCanonicalEmptyAccount {
+            let reviewedAssignments = resolvedDashboardAssignments.filter { $0.startedAt != nil }
+            let historicalReviews = (0..<32).map { index in
+                let assignment = reviewedAssignments[index % reviewedAssignments.count]
+                let offset = index < 18
+                    ? TimeInterval(-1 - index * 900)
+                    : TimeInterval(-86_401 - ((index - 18) * 900))
+                return ReviewData(
+                    createdAt: now.addingTimeInterval(offset),
+                    assignmentID: assignment.id, subjectID: assignment.subjectID,
+                    spacedRepetitionSystemID: 1, startingSRSStage: 1, endingSRSStage: 2,
+                    incorrectMeaningAnswers: index % 8 == 0 ? 1 : 0,
+                    incorrectReadingAnswers: 0
+                )
+            }
+            if usesCanonicalEmptyAccount, let studyProfile {
+                let initial = try HermeticEmptyQueueAccountSeed.InitialActiveSeed(
+                    declaredInitialCurrentLevel: 4,
+                    subjects: resolvedBrowserSubjects, assignments: resolvedDashboardAssignments,
+                    reviews: historicalReviews, lastFullSyncDate: now.addingTimeInterval(-300)
+                )
+                let seed = try HermeticEmptyQueueAccountSeed.make(fromInitial: initial, studyDate: now)
+                // Fail closed before scenario, Community or material metadata writes.
+                // Restored values never enter the initial-only transform above.
+                let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
+                    runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
+                    seedRevision: HermeticEmptyQueueAccountSeed.revision
+                )
+                accountProjection = admitted.store
+                resolvedDashboardAssignments = admitted.account.assignments
+                resolvedBrowserSubjects = admitted.account.subjects
+            } else if usesCanonicalActiveAccount, let studyProfile {
+                let seed = try HermeticFixtureAccountProjection(
+                    currentLevel: 4, subjects: resolvedBrowserSubjects,
+                    assignments: resolvedDashboardAssignments, reviews: historicalReviews,
+                    lastFullSyncDate: now.addingTimeInterval(-300)
+                )
+                let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
+                    runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
+                    seedRevision: activeAccountSeedRevision
+                )
+                accountProjection = admitted.store
+                resolvedDashboardAssignments = admitted.account.assignments
+                resolvedBrowserSubjects = admitted.account.subjects
+            } else {
+                accountProjection = UITestFixtureAccountProjectionStore(
+                    runID: resolvedRunID,
+                    seed: try HermeticFixtureAccountProjection(
+                        currentLevel: usesCanonicalActiveAccount
+                            ? 4 : resolvedBrowserSubjects.map(\.level).max() ?? 1,
+                        subjects: resolvedBrowserSubjects, assignments: resolvedDashboardAssignments,
+                        reviews: historicalReviews, lastFullSyncDate: now.addingTimeInterval(-300)
+                    ),
+                    studyProfile: studyProfile
+                )
+            }
+        } else {
+            accountProjection = nil
         }
 
         seedPersistentScenario(
@@ -8364,46 +8537,6 @@ enum UITestDashboardFixture {
         let extraStudyReadGate = arguments.contains("-FixtureExtraStudyReadHold")
             ? UITestFixtureLoadGate()
             : nil
-        let usesConfirmedWorkloadCache = fixtureScenario == .highWorkload
-            && fixtureScriptSelection == nil && rootReviewFixtureLifecycleRuntime == nil
-            && !arguments.contains("-FixtureReviewSingleRadical")
-            && dashboardReviewComparison == nil
-            && !arguments.contains("-FixtureProgressLongHistory")
-            && !arguments.contains("-FixtureProgressItemListOverflow")
-            && !arguments.contains("-FixtureProgressItemListsMixedEmpty")
-        let accountProjection: UITestFixtureAccountProjectionStore?
-        let studyProfile: UITestFixtureStudyProfile? =
-            (usesCanonicalActiveAccount || (usesConfirmedWorkloadCache && usesOrdinaryAccountSelectors))
-            ? UITestFixtureStudyProfile(accountKind: fixtureScenario.rawValue, studyDate: now)
-            : nil
-        if usesConfirmedWorkloadCache || usesCanonicalActiveAccount {
-            let reviewedAssignments = resolvedDashboardAssignments.filter { $0.startedAt != nil }
-            let historicalReviews = (0..<32).map { index in
-                let assignment = reviewedAssignments[index % reviewedAssignments.count]
-                let offset = index < 18
-                    ? TimeInterval(-1 - index * 900)
-                    : TimeInterval(-86_401 - ((index - 18) * 900))
-                return ReviewData(
-                    createdAt: now.addingTimeInterval(offset),
-                    assignmentID: assignment.id, subjectID: assignment.subjectID,
-                    spacedRepetitionSystemID: 1, startingSRSStage: 1, endingSRSStage: 2,
-                    incorrectMeaningAnswers: index % 8 == 0 ? 1 : 0,
-                    incorrectReadingAnswers: 0
-                )
-            }
-            accountProjection = UITestFixtureAccountProjectionStore(
-                runID: resolvedRunID,
-                seed: try HermeticFixtureAccountProjection(
-                    currentLevel: usesCanonicalActiveAccount
-                        ? 4 : resolvedBrowserSubjects.map(\.level).max() ?? 1,
-                    subjects: resolvedBrowserSubjects, assignments: resolvedDashboardAssignments,
-                    reviews: historicalReviews, lastFullSyncDate: now.addingTimeInterval(-300)
-                ),
-                studyProfile: studyProfile
-            )
-        } else {
-            accountProjection = nil
-        }
         return UITestDashboardAppContainer(
             summary: resolvedSummary,
             dashboardAssignments: resolvedDashboardAssignments,
@@ -8457,7 +8590,7 @@ enum UITestDashboardFixture {
                 failFirstSave: arguments.contains("-FixtureCommunityNavigationSaveFailureOnce")
             ),
             accountProjection: accountProjection,
-            declaredAccountLevel: usesCanonicalActiveAccount ? 4 : nil,
+            declaredAccountLevel: (usesCanonicalActiveAccount || usesCanonicalEmptyAccount) ? 4 : nil,
             studyProfile: studyProfile
         )
     }

@@ -1,0 +1,9 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/integration-runtime/.local/project-ops/initial-passed-credit-red-20261006.xcresult
+
+2026-10-06 17:40:28.530 xcodebuild[39258:848230] [MT] IDETestOperationsObserverDebug: 40.300 elapsed -- Testing started completed.
+2026-10-06 17:40:28.530 xcodebuild[39258:848230] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-06 17:40:28.530 xcodebuild[39258:848230] [MT] IDETestOperationsObserverDebug: 40.300 sec, +40.300 sec -- end
+** TEST FAILED **
+
+Testing started

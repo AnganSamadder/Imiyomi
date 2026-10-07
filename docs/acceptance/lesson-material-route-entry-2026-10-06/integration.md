@@ -40,12 +40,14 @@ Exact invocation from integration-runtime:
 env WANIKANI_UI_TESTING=1 WANIKANI_NETWORK_DENY_ALL=1 WANIKANI_UI_TEST_RUN_ID=ground-material-route-entry-final-20261006 xcodebuild -project apps/ios/WaniKani.xcodeproj -scheme WaniKani-StrictFixtureAudit -destination 'platform=iOS Simulator,id=67109B9F-D2FE-42FD-83E0-92AAE86306DD' -derivedDataPath .local/project-ops/runtime-integration/DerivedData -resultBundlePath .local/project-ops/ground-material-route-entry-final-20261006.xcresult -parallel-testing-enabled NO -only-testing:WaniKaniIntegrationTests/FixtureLessonMaterialRouteEntryTests -only-testing:WaniKaniIntegrationTests/LessonMaterialRouteEntryTests -only-testing:WaniKaniIntegrationTests/FixtureStudyMaterialReaderTests '-only-testing:WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()' -quiet test > .local/project-ops/ground-material-route-entry-final-20261006.log 2>&1
 ```
 
-## Manual and safety gate still pending
+## Bounded manual and safety gate
 
-The [new manual plan](../ground-detail-to-lesson-refresh-manual-2026-10-06/plan.md)
-requires direct Detail clear → existing Lesson before Refresh/relaunch/navigation
-can hide the defect, then cancellation, restoration, sampled appearances and
-fresh public Helium pre/post comparison. Automated passes do not replace it.
+The [manual packet](../ground-detail-to-lesson-refresh-manual-2026-10-06/README.md)
+records the direct Detail clear → existing Lesson before Refresh/relaunch/navigation
+could hide the defect, then cancellation, restoration, sampled appearances and
+fresh public Helium pre/post comparison. Nine captures and the full interaction
+log were independently reviewed. This bounded directional fix passed on7160;
+automated passes alone would not prove it.
 Spoken VoiceOver, full appearance/fault/orientation coverage and exact live edits
 remain unverified. No inventory verdict promotion or exclusion is granted.
 
