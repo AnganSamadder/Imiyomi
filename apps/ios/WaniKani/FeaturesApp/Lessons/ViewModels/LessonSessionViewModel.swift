@@ -544,6 +544,7 @@ final class LessonSessionViewModel: ObservableObject {
     private let usagePatternRepository: UsagePatternRepositoryProtocol
     private let contentReplayRequest: LessonContentReplayRequest?
     private let now: @Sendable () -> Date
+    private let studyNow: @Sendable () -> Date
     private var queue: [LessonQueueItemSnapshot] = []
     private var totalAssignmentCount = 0
     private var studyIndex = 0
@@ -587,6 +588,7 @@ final class LessonSessionViewModel: ObservableObject {
         pronunciationSelectionSeed: Int? = nil,
         pronunciationAssetPolicy: LessonPronunciationAssetPolicy = .production,
         contentReplayRequest: LessonContentReplayRequest? = nil,
+        studyNow: (@Sendable () -> Date)? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.repository = repository
@@ -596,6 +598,7 @@ final class LessonSessionViewModel: ObservableObject {
         self.pronunciationAssetPolicy = pronunciationAssetPolicy
         self.contentReplayRequest = contentReplayRequest
         self.now = now
+        self.studyNow = studyNow ?? now
     }
 
     var currentSubject: SubjectSnapshot? {
@@ -2287,7 +2290,8 @@ final class LessonSessionViewModel: ObservableObject {
 
         pendingCompletionAssignmentID = assignmentID
         if pendingCompletionStartedAt == nil {
-            pendingCompletionStartedAt = now()
+            // Freeze study time once; retries and restoration keep this exact intent.
+            pendingCompletionStartedAt = studyNow()
         }
         completionIntentState = .unknown
         if let answerToRestoreOnFailure {

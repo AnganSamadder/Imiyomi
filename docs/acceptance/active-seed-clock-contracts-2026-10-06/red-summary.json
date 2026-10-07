@@ -1,0 +1,77 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+        "deviceName" : "WaniKani Platform Gate 20260924",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23A8464",
+        "osVersion" : "26.0.1",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 4,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "WaniKani-StrictFixtureAudit · Built with macOS 26.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 3,
+  "finishTime" : 1791310843.441,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1791310715.313,
+  "statistics" : [
+    {
+      "subtitle" : "2 test runs",
+      "title" : "1 test ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Expectation failed: before.assignments.first { $0.id == 10 } → nil",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 3,
+      "testIdentifierString" : "RootFactoryScenarioIsolationTests/activeAccountConfirmedStudyTransitionsShareReadersAndRestoration()",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/activeAccountConfirmedStudyTransitionsShareReadersAndRestoration()",
+      "testName" : "Ordinary active lesson and review confirmations update every reader and survive replay"
+    },
+    {
+      "failureText" : "Expectation failed: (snapshot.subjects.count → 18) == 51",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 2,
+      "testIdentifierString" : "RootFactoryScenarioIsolationTests/activeAccountReadersShareCanonicalSeedAndFreshness()",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/activeAccountReadersShareCanonicalSeedAndFreshness()",
+      "testName" : "Ordinary active account readers share the declared seed and freshness"
+    },
+    {
+      "failureText" : "Expectation failed: (acceptedAssignment.startedAt → 2026-10-06 18:20:19 +0000) == (studyDate → 2025-01-15 16:00:00 +0000)",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "RootFactoryScenarioIsolationTests/highWorkloadStudyFactoriesShareAccountClock(kind:)",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/highWorkloadStudyFactoriesShareAccountClock(kind:)",
+      "testName" : "Routed study factories use the account date across activity and reconstruction"
+    }
+  ],
+  "title" : "Test - WaniKani-StrictFixtureAudit",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "33% of failures",
+      "text" : "8 runs of 1 test failed with Expectation failed: (detail.subject?.catalogState → .burned) == ((assignment.srsStage == 0 ? .inLessons : .inReviews) → .inReviews)"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "33% of failures",
+      "text" : "2 runs of 1 test failed with Expectation failed: (published.daysStudied → 3) == (before.daysStudied → 2)"
+    }
+  ],
+  "totalTestCount" : 3
+}

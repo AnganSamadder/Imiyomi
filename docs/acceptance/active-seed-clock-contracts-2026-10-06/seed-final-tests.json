@@ -1,0 +1,140 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+      "deviceName" : "WaniKani Platform Gate 20260924",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "\"-UITestLessonRelationshipFailure\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "\"-UITestLessonRelationshipLoading\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : "\"-UITestLessonRelationshipParity\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "\"-UITestLessonRelationshipPartial\"",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "legacyRelationshipProbeRetainsItsDedicatedSeed(selector:)",
+                  "nodeIdentifier" : "CanonicalActiveAccountAdmissionTests/legacyRelationshipProbeRetainsItsDedicatedSeed(selector:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CanonicalActiveAccountAdmissionTests/legacyRelationshipProbeRetainsItsDedicatedSeed(selector:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "CanonicalActiveAccountAdmissionTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CanonicalActiveAccountAdmissionTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "catalogCoversEveryFutureIdentityWithDistinctMeaningOnlyRadicals()",
+                  "nodeIdentifier" : "HermeticActiveAccountFutureSubjectCatalogTests/catalogCoversEveryFutureIdentityWithDistinctMeaningOnlyRadicals()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticActiveAccountFutureSubjectCatalogTests/catalogCoversEveryFutureIdentityWithDistinctMeaningOnlyRadicals()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "lookupResolvesEveryFutureSubjectButNoDueOrOutsideSubject()",
+                  "nodeIdentifier" : "HermeticActiveAccountFutureSubjectCatalogTests/lookupResolvesEveryFutureSubjectButNoDueOrOutsideSubject()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticActiveAccountFutureSubjectCatalogTests/lookupResolvesEveryFutureSubjectButNoDueOrOutsideSubject()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "HermeticActiveAccountFutureSubjectCatalogTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticActiveAccountFutureSubjectCatalogTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Strict host constructs and exercises every typed fixture root surface",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Ordinary active account readers share the declared seed and freshness",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/activeAccountReadersShareCanonicalSeedAndFreshness()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/activeAccountReadersShareCanonicalSeedAndFreshness()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Ordinary active lesson and review confirmations update every reader and survive replay",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/activeAccountConfirmedStudyTransitionsShareReadersAndRestoration()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/activeAccountConfirmedStudyTransitionsShareReadersAndRestoration()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "RootFactoryScenarioIsolationTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

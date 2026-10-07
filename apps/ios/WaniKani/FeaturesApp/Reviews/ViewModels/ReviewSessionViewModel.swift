@@ -406,6 +406,7 @@ final class ReviewSessionViewModel: ObservableObject {
     private let shufflesInitialQueue: Bool
     private var pronunciationRandomOffset = Int.random(in: 0...Int.max)
     private let now: () -> Date
+    private let studyNow: () -> Date
     private let effectLifecycle: ReviewSessionEffectLifecycle
     private let cooldownContextProvider = CooldownContextProvider()
     let reviewTTL: Int
@@ -419,6 +420,7 @@ final class ReviewSessionViewModel: ObservableObject {
         reviewTTL: Int = 5,
         shufflesInitialQueue: Bool = true,
         effectLifecycle: ReviewSessionEffectLifecycle? = nil,
+        studyNow: (() -> Date)? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         self.reviewSessionRepository = reviewSessionRepository
@@ -430,6 +432,7 @@ final class ReviewSessionViewModel: ObservableObject {
         self.shufflesInitialQueue = shufflesInitialQueue
         self.effectLifecycle = effectLifecycle ?? ReviewSessionEffectLifecycle()
         self.now = now
+        self.studyNow = studyNow ?? now
     }
 
     func pendingPostIdentityReadback() -> ReviewPendingPostIdentityReadback {
@@ -1379,7 +1382,9 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         let isCorrect = evaluation.isCorrect
-        let gradedAt = now()
+        // The study timestamp becomes the frozen submission identity; retry
+        // deadlines and local recovery metadata retain the operational clock.
+        let gradedAt = studyNow()
 
         let attemptRecord = ReviewAttemptRecord(
             assignmentID: activeItem.assignment.id,

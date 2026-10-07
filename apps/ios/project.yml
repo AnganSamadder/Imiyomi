@@ -97,8 +97,14 @@ targets:
     sources:
       - WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
       - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
+      - WaniKaniTests/FixtureIsolation/CanonicalActiveAccountAdmissionTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureStudyProfileAdmissionTests.swift
+      - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
+      - WaniKaniTests/ViewModelTests/LessonStudyClockTests.swift
+      - WaniKaniTests/Helpers/MockLessonSessionRepository.swift
       - WaniKaniTests/FixtureSupport/HermeticFixtureAccountScenarioSelectorTests.swift
       - WaniKaniTests/FixtureSupport/HermeticHighWorkloadSubjectCatalogTests.swift
+      - WaniKaniTests/FixtureSupport/HermeticActiveAccountFutureSubjectCatalogTests.swift
       - WaniKaniTests/FixtureSupport/HermeticFixtureAccountProjectionTests.swift
       - WaniKaniTests/ViewModelTests/SubjectReadingPitchPresentationTests.swift
       - WaniKaniTests/NetworkingTests/CommunitySessionCoordinatorTests.swift
@@ -170,6 +176,9 @@ schemes:
             - RootFactoryScenarioIsolationTests/workloadSingleRadicalProbeRetainsJournaledFinalization()
             - RootFactoryScenarioIsolationTests/firstDirectReviewSubmissionPreservesUnconfirmedReadableCache()
             - RootFactoryScenarioIsolationTests/confirmedWorkloadSubjectDetailSharesAssignment(kind:)
+            - RootFactoryScenarioIsolationTests/highWorkloadStudyFactoriesShareAccountClock(kind:)
+            - RootFactoryScenarioIsolationTests/activeAccountReadersShareCanonicalSeedAndFreshness()
+            - RootFactoryScenarioIsolationTests/activeAccountConfirmedStudyTransitionsShareReadersAndRestoration()
             - RootFactoryScenarioIsolationTests/faultProfileDashboardAndReviewsShareDueAssignments(scenario:)
             - RootFactoryScenarioIsolationTests/explicitLegacyRecoveryScenarioRetainsFailureAndRetry(scenario:)
             - RootFactoryScenarioIsolationTests/activeAccountDashboardAndReviewsShareDueAssignments()
@@ -177,6 +186,11 @@ schemes:
             - RootFactoryScenarioIsolationTests/legacyPendingReviewRequiresUnambiguousFixtureIdentity()
             - HermeticFixtureAccountScenarioSelectorTests
             - HermeticHighWorkloadSubjectCatalogTests
+            - HermeticActiveAccountFutureSubjectCatalogTests
+            - CanonicalActiveAccountAdmissionTests
+            - FixtureStudyProfileAdmissionTests
+            - ReviewStudyClockBoundaryTests
+            - LessonStudyClockTests
             - SubjectReadingPitchPresentationTests
             - CommunitySessionCoordinatorTests
             - CommunityAuthorizationSessionViewModelTests
