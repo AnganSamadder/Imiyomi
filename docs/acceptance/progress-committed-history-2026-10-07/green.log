@@ -1,0 +1,27 @@
+OS sandbox probe confirmed network permission denial: errno=1
+Building for debugging...
+[0/2] Write swift-version--58304C5D6DBC2206.txt
+[1/3] Write sources
+[3/5] Emitting module WaniKaniCore
+[4/5] Compiling WaniKaniCore PersistenceManager.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking ProgressLocalActivityCoreContractsPackageTests
+Build complete! (10.84s)
+Test Suite 'Selected tests' started at 2026-10-07 03:02:21.326.
+Test Suite 'ProgressLocalActivityCoreContractsPackageTests.xctest' started at 2026-10-07 03:02:21.328.
+Test Suite 'ProgressLocalActivityCoreContractsPackageTests.xctest' passed at 2026-10-07 03:02:21.328.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-10-07 03:02:21.328.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite ProgressCommittedHistoryTests started.
+◇ Test "A failed review save cannot add non-durable retained activity" started.
+◇ Test "A pending edit cannot replace committed history facts or be discarded by a read" started.
+◇ Test "An inserted row contributes to retained activity only after a successful save" started.
+✔ Test "An inserted row contributes to retained activity only after a successful save" passed after 0.081 seconds.
+✔ Test "A pending edit cannot replace committed history facts or be discarded by a read" passed after 0.081 seconds.
+✔ Test "A failed review save cannot add non-durable retained activity" passed after 0.081 seconds.
+✔ Suite ProgressCommittedHistoryTests passed after 0.081 seconds.
+✔ Test run with 3 tests in 1 suite passed after 0.082 seconds.
