@@ -491,7 +491,10 @@ public struct ProgressSnapshot: Sendable, Hashable {
     ) -> ProgressPeriodSummary {
         func metrics(in interval: DateInterval?) -> (completed: Int, correct: Double?, total: Double?) {
             guard let interval else { return (0, nil, nil) }
-            let matching = reviews.filter { interval.contains($0.completedAt) }
+            // Adjacent calendar periods share a boundary; attribute it only to the later period.
+            let matching = reviews.filter {
+                $0.completedAt >= interval.start && $0.completedAt < interval.end
+            }
             var correct = 0.0
             var total = 0.0
             for review in matching {

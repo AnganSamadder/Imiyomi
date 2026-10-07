@@ -80,6 +80,46 @@ final class ProgressSnapshotTests: XCTestCase {
         XCTAssertNil(snapshot.accountStartedAt)
     }
 
+    func test_summary_whenReviewCompletesAtDayStart_attributesOnlyToCurrentPeriod() {
+        let now = date("2026-08-13T12:00:00Z")
+        let dayStart = calendar.startOfDay(for: now)
+        let snapshot = ProgressSnapshot(
+            currentLevel: 1,
+            accountStartedAt: date("2026-08-01T00:00:00Z"),
+            subjects: [subject(id: 1, object: "radical", level: 1)],
+            assignments: [],
+            retainedReviewActivity: [
+                RetainedReviewActivity(
+                    assignmentID: 11,
+                    subjectID: 1,
+                    completedAt: dayStart,
+                    incorrectMeaningAnswers: 1,
+                    incorrectReadingAnswers: 0
+                ),
+                RetainedReviewActivity(
+                    assignmentID: 12,
+                    subjectID: 1,
+                    completedAt: dayStart.addingTimeInterval(-1),
+                    incorrectMeaningAnswers: 0,
+                    incorrectReadingAnswers: 0
+                )
+            ],
+            reviewStatistics: [],
+            lastSyncDate: now,
+            now: now,
+            calendar: calendar
+        )
+
+        let today = snapshot.summary(for: .today)
+        XCTAssertEqual(today.completed, 1)
+        XCTAssertEqual(today.previousCompleted, 1)
+        XCTAssertEqual(today.correctPercentage, 50)
+        XCTAssertEqual(today.previousCorrectPercentage, 100)
+        let allTime = snapshot.summary(for: .allTime)
+        XCTAssertEqual(allTime.completed, 2)
+        XCTAssertEqual(allTime.correctPercentage, 67)
+    }
+
     func test_init_ordersCriticalRecentUnlockedAndRecentlyBurnedItems() {
         let now = date("2026-08-13T12:00:00Z")
         let subjects = [
