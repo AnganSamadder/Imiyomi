@@ -1,0 +1,49 @@
+{
+  "document_kind": "authored_test_evidence_summary",
+  "recorded_date": "2026-10-07",
+  "base_commit": "c7149b4f",
+  "source_commits": ["1d65e626", "9fe3b715"],
+  "preserved_red": {
+    "test_source_commit": "96be7489",
+    "evidence_commits": ["a141a284", "1284cfa1"],
+    "test_source_blob": "8ce8841ec5d3720bdb7be4de9a58c53dbe23cb37",
+    "swift_testing_declarations": 2,
+    "failed_declarations": 2,
+    "expectation_issues": 6,
+    "exit_code": 1,
+    "log_sha256": "095dcc778f393afb8899fc06833ea2ed8ada612bad1e6061a7821ecc821cc5cd",
+    "rerun": false
+  },
+  "preserved_contract_green": {
+    "swift_testing_declarations": 2,
+    "failed_declarations": 0,
+    "exit_code": 0,
+    "original_source_byte_identical": true,
+    "log_sha256": "0c42b2d574b0472707097f965ef6866e6835266552420d46f158226bbe6ecf33"
+  },
+  "final_core_green": {
+    "xctest_tests": 6,
+    "swift_testing_declarations": 17,
+    "swift_testing_cases": 22,
+    "failed_tests": 0,
+    "exit_code": 0,
+    "log_sha256": "8589f368cd2fca3db2805c384b69bbd4587ceec07f1e29a382e1ab7cb863e4d5",
+    "progress_local_activity_declarations": 8,
+    "progress_local_activity_cases": 13,
+    "review_mutation_declarations": 9,
+    "os_network_denial_confirmed": true,
+    "fixture_selectors_removed_in_denied_child_only": true
+  },
+  "pending": {
+    "presentation_test_declarations": 4,
+    "presentation_test_cases": 5,
+    "xcode_typecheck_and_execution": true,
+    "manual_simulator": true,
+    "appearance_dynamic_type_voiceover": true,
+    "official_rendered_comparison": true,
+    "complete_api_history_recovery": "unavailable"
+  },
+  "inventory_promotions": [],
+  "live_account_access": false,
+  "push_performed": false
+}

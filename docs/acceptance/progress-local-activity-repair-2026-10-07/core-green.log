@@ -1,0 +1,88 @@
+OS sandbox probe confirmed network permission denial: errno=1
+Building for debugging...
+[0/2] Write swift-version--58304C5D6DBC2206.txt
+[1/3] Write sources
+[3/5] Emitting module WaniKaniCore
+[4/5] Compiling WaniKaniCore RetainedReviewActivity.swift
+[5/8] Compiling WaniKaniCore ProgressRepository.swift
+[6/8] Compiling WaniKaniCore PersistenceManager.swift
+[7/8] Compiling WaniKaniCore ProgressSnapshot.swift
+[8/11] Compiling ProgressLocalActivityCoreContractTests MockReviewSessionDependencies.swift
+[9/11] Compiling ProgressLocalActivityCoreContractTests ProgressLocalActivityRepositoryTests.swift
+[10/11] Emitting module ProgressLocalActivityCoreContractTests
+[11/13] Compiling ProgressLocalActivityCoreContractTests ProgressSnapshotTests.swift
+[12/13] Compiling ProgressLocalActivityCoreContractTests ReviewMutationRepositoryTests.swift
+[12/14] Write Objects.LinkFileList
+[13/14] Linking ProgressLocalActivityCoreContractsPackageTests
+Build complete! (8.10s)
+Test Suite 'Selected tests' started at 2026-10-07 02:29:52.379.
+Test Suite 'ProgressLocalActivityCoreContractsPackageTests.xctest' started at 2026-10-07 02:29:52.380.
+Test Suite 'ProgressSnapshotTests' started at 2026-10-07 02:29:52.380.
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_init_aggregatesLevelSRSAndActivityMetrics]' started.
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_init_aggregatesLevelSRSAndActivityMetrics]' passed (0.006 seconds).
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_init_ordersCriticalRecentUnlockedAndRecentlyBurnedItems]' started.
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_init_ordersCriticalRecentUnlockedAndRecentlyBurnedItems]' passed (0.002 seconds).
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_init_whenAccountOriginIsUnavailable_retainsExplicitNilOrigin]' started.
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_init_whenAccountOriginIsUnavailable_retainsExplicitNilOrigin]' passed (0.000 seconds).
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_levelState_distinguishesCurrentPassedAndCompleteLevels]' started.
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_levelState_distinguishesCurrentPassedAndCompleteLevels]' passed (0.001 seconds).
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_reviewComparisonTheme_allCases_exposesOnlyOfficialRenderedChoicesInOrder]' started.
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_reviewComparisonTheme_allCases_exposesOnlyOfficialRenderedChoicesInOrder]' passed (0.000 seconds).
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_subjectLearningState_distinguishesLockedLessonsReviewsAndPassed]' started.
+Test Case '-[ProgressLocalActivityCoreContractTests.ProgressSnapshotTests test_subjectLearningState_distinguishesLockedLessonsReviewsAndPassed]' passed (0.000 seconds).
+Test Suite 'ProgressSnapshotTests' passed at 2026-10-07 02:29:52.390.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'ProgressLocalActivityCoreContractsPackageTests.xctest' passed at 2026-10-07 02:29:52.390.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'Selected tests' passed at 2026-10-07 02:29:52.390.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.009 (0.011) seconds
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite ReviewMutationRepositoryTests started.
+◇ Suite ProgressLocalActivityRepositoryTests started.
+◇ Test "A stale reconciliation snapshot cannot overwrite a newer accepted journal" started.
+◇ Test "Incoherent accepted resources retain a non-POSTable uncertain journal" started.
+◇ Test "An accepted response survives accepted-marker write failure without another POST" started.
+◇ Test "Account clearing removes Review mutation and session journals" started.
+◇ Test "An ambiguous POST response is durable and cannot be posted again" started.
+◇ Test "HTTP 429 is durably retryable after its deadline with the original payload" started.
+◇ Test "A checked retained-history failure remains an error rather than zero activity" started.
+◇ Test "Progress includes a retained accepted review when remote history is empty" started.
+◇ Test "A received success is journaled before one atomic local finalization" started.
+◇ Test "Progress reads supported statistics without requesting deprecated review history" started.
+◇ Test "Missing question shape withholds only the affected period's accuracy" started.
+◇ Test "Account clearing removes retained activity without establishing complete history" started.
+◇ Test "A prepared Review mutation freezes its payload before transport" started.
+◇ Test "A stale prepared snapshot cannot POST after the durable journal becomes ambiguous" started.
+◇ Test "Known question shapes use their actual meaning and reading questions" started.
+◇ Test "Repository reconstruction retains accepted activity without counting pending mutations" started.
+◇ Test "Malformed retained rows cannot become invented or silently dropped activity" started.
+◇ Test case passing 1 argument unknownIsCurrent → true to "Missing question shape withholds only the affected period's accuracy" started.
+◇ Test case passing 1 argument unknownIsCurrent → false to "Missing question shape withholds only the affected period's accuracy" started.
+◇ Test case passing 1 argument type → .vocabulary to "Known question shapes use their actual meaning and reading questions" started.
+◇ Test case passing 1 argument type → .kanaVocabulary to "Known question shapes use their actual meaning and reading questions" started.
+◇ Test case passing 1 argument type → .kanji to "Known question shapes use their actual meaning and reading questions" started.
+◇ Test case passing 1 argument corruption → .missingDate to "Malformed retained rows cannot become invented or silently dropped activity" started.
+◇ Test case passing 1 argument corruption → .negativeReadingCount to "Malformed retained rows cannot become invented or silently dropped activity" started.
+◇ Test case passing 1 argument corruption → .negativeMeaningCount to "Malformed retained rows cannot become invented or silently dropped activity" started.
+✔ Test "Account clearing removes Review mutation and session journals" passed after 0.037 seconds.
+✔ Test "A prepared Review mutation freezes its payload before transport" passed after 0.122 seconds.
+✔ Test "A stale reconciliation snapshot cannot overwrite a newer accepted journal" passed after 0.162 seconds.
+✔ Test "Progress includes a retained accepted review when remote history is empty" passed after 0.164 seconds.
+✔ Test "A stale prepared snapshot cannot POST after the durable journal becomes ambiguous" passed after 0.173 seconds.
+✔ Test "Missing question shape withholds only the affected period's accuracy" with 2 test cases passed after 0.176 seconds.
+✔ Test "An ambiguous POST response is durable and cannot be posted again" passed after 0.186 seconds.
+✔ Test "A checked retained-history failure remains an error rather than zero activity" passed after 0.186 seconds.
+✔ Test "Progress reads supported statistics without requesting deprecated review history" passed after 0.187 seconds.
+✔ Test "A received success is journaled before one atomic local finalization" passed after 0.190 seconds.
+✔ Test "Account clearing removes retained activity without establishing complete history" passed after 0.191 seconds.
+✔ Test "An accepted response survives accepted-marker write failure without another POST" passed after 0.194 seconds.
+✔ Test "Repository reconstruction retains accepted activity without counting pending mutations" passed after 0.195 seconds.
+✔ Test "Malformed retained rows cannot become invented or silently dropped activity" with 3 test cases passed after 0.196 seconds.
+✔ Test "HTTP 429 is durably retryable after its deadline with the original payload" passed after 0.198 seconds.
+✔ Test "Known question shapes use their actual meaning and reading questions" with 3 test cases passed after 0.198 seconds.
+✔ Suite ProgressLocalActivityRepositoryTests passed after 0.198 seconds.
+✔ Test "Incoherent accepted resources retain a non-POSTable uncertain journal" passed after 0.242 seconds.
+✔ Suite ReviewMutationRepositoryTests passed after 0.242 seconds.
+✔ Test run with 17 tests in 2 suites passed after 0.242 seconds.
