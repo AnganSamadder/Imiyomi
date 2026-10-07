@@ -1,10 +1,13 @@
 # Retained-history integration checks
 
-Source commit `75fbe38b83c6a7aa58039a8e4fb0a9b82f518800`, branch
+Baseline product `75fbe38b83c6a7aa58039a8e4fb0a9b82f518800`, final bounded
+product `7183dfd40ff25b15d9427aa3ebe5212d8846f0f0`, branch
 `fix/progress-retained-history-integration-20261007`, base main `784e61d3`.
 The prepared Progress and Today repairs, committed-read isolation follow-up and
-closed manual diagnostics are integrated. Manual acceptance is still pending;
-none of the scoped inventory requirements is promoted to verified.
+closed manual diagnostics are integrated. Baseline and post-fix manual packets
+and exact-midnight manual packets are preserved below. These are scoped checks,
+not full Progress acceptance. None of the inventory requirements is promoted
+to verified.
 
 ## Technical Analysis
 
@@ -65,7 +68,7 @@ guards before interaction. Installation is not manual testing.
 
 ## Website, manual and remaining limits
 
-### Bounded UI follow-up, awaiting installed retest
+### Bounded UI follow-up and installed retest
 
 Independent baseline QA found three concrete presentation/recovery gaps: the
 Days Studied `Automatic` menu selection split at Accessibility Medium, retained
@@ -75,7 +78,8 @@ refresh failure offered no card-local Retry, and annual heat-map totals split
 `436e3cdc`). Accessibility sizes now use existing full-width stacked layouts;
 ordinary adaptive layout and semantics remain intact. The Retry invokes the
 existing guarded refresh action. Independent source/failure-evidence review
-found no actionable issues; installed interactions remain pending.
+found no actionable issues. The installed interactions are recorded separately
+in the post-fix packet below.
 
 On committed `a638abef`, the two retained-history test classes plus the strict
 root-factory isolation neighbor passed eight methods / fifteen executions,
@@ -95,7 +99,7 @@ Built and installed dylib SHA-256 is
 Source is committed `a638abef`; later baseline evidence import `d1eb6174`
 changes no product code. Root installed it on the same manual device and
 preserved the previous `75fbe38b` bundle in ignored local operational storage.
-Independent QA owns the new installed-control retest; no visual pass is inferred
+Independent QA exercised this exact installed product; no visual pass is inferred
 from build, installation or source review.
 
 The [39-capture baseline](../progress-retained-history-manual-2026-10-07/README.md)
@@ -103,6 +107,21 @@ preserves exact interactions, three defects, appearance boundaries, the one
 guard-inspection sequencing exception and incomplete final Helium rendering.
 It is evidence on `75fbe38b`, not a retest of these fixes. Long history has its
 own August 2026 clock; a withdrawn January 2025 origin inference is not a defect.
+
+The [20-capture post-fix packet](../progress-retained-ui-manual-2026-10-07/README.md),
+evidence original `9ebc7122` imported as `40ce4a7f`, records card-local Retry in
+Light/Default, Dark/Default and Dark/Accessibility Medium. It preserves the same
+2/1 counts and 67%/100% accuracy after recovery. Both Days menus accepted
+independent choices and restored them; annual 5,577/6 labels are readable in
+sampled appearances. Day/month locks, explicit Unlock and empty-month restoration
+also have exact manual steps and limits. Independent evidence review read the
+complete report and all twenty images, finding no actionable discrepancy or
+sensitive content. The two changed Days previews are valid; a withdrawn batch
+reading error established no app defect. Whole-tree Heat Map traversal and
+spoken VoiceOver remain unverified. The public Heat Map post-check rendered its
+header and article semantics, but not fresh lower illustrations; Correct
+Percentage's final body was blank. No appearance cross-product or whole-ID pass
+is inferred.
 
 Executed from the feature-worktree root (not equivalent commands or a full suite):
 
@@ -139,19 +158,29 @@ Dylib SHA-256 is
 `0bfa04e396eed57d5b975158442b0eeaa232317ac1e321b9fadc8bf9a15b50b8`.
 Root installed it on the assigned manual device and retained the previous
 `a638abef` bundle in ignored local storage. The committed-product manual
-boundary check is pending: current 1/50%, previous 1/100%, two retained reviews
-and two recorded days through Refresh/reconstruction and sampled appearances.
-Neither these tests nor the earlier UI-fix screenshots supply that interaction.
-This remains a native calendar-derived comparison, not website previous-24-hour
-equivalence or ordinary-account coherence.
+boundary check is recorded in the [eight-capture packet](../progress-midnight-manual-2026-10-07/README.md),
+original `10132258` imported as `6e714d12`. QA independently verified the installed
+hash and each launch's guards before interaction. Current 1/50% and previous
+1/100% survived Refresh, tab return and same-namespace reconstruction in
+Light/Default, Dark/Default and Dark/Accessibility Medium. Added All Time retained
+2 reviews and restored its configuration; Days remained 2. January's heat map
+showed 2 reviews/0 lessons in Dark/Accessibility Medium. Process scroll position
+returned to the top, not a restoration pass. Root read the complete report and
+reopened comparison/All Time images. Independent evidence review read the full
+report and all eight original-resolution images, finding no actionable
+discrepancy or sensitive content.
+Fresh Helium W1/W2 attempts resolved their public URLs but rendered blank bodies,
+so no fresh visual-comparison credit is granted. This remains a native
+calendar-derived comparison, not website previous-24-hour equivalence or
+ordinary-account coherence.
 
 Root observed four public official guides through Helium Computer Use, with
 inline rendered screenshots and [durable URL/structure/limit notes](website-observations.md).
 No authenticated owner tab was selected or mutated. The [acceptance plan](plan.md)
 requires five diagnostic histories, error/Retry, reconstruction, applicable
 existing calendar states, Light/Default, Dark/Default, Accessibility Medium and
-representative accessibility checks. Independent manual QA owns that lane now;
-its final report and comparison are not present in this packet yet.
+representative accessibility checks. The three linked manual packets distinguish
+completed samples from remaining website, accessibility and appearance limits.
 
 PROGRESS-007/009/010/012/013/014–017/022–024/028–030/035/036 and TODAY-012/017/029
 remain partial. Local retained events cannot prove complete remote history,
