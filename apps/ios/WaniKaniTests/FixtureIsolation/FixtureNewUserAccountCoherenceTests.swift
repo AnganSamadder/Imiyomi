@@ -6,6 +6,41 @@ import Testing
 @MainActor
 struct FixtureNewUserAccountCoherenceTests {
     @Test
+    func test_newUser_legacyNamespace_refusesAdmissionWithoutRewritingData() throws {
+        let runID = "new-user-legacy-admission-\(UUID().uuidString)"
+        let suite = "WaniKani.Fixtures.Account.\(runID)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let preserved: [String: Any] = [
+            "scenario": FixtureAccountScenario.newUser.rawValue,
+            "LessonSession.seedDayAnchor": Date(timeIntervalSince1970: 1_736_956_800),
+            "legacy-sentinel": Data([0x01, 0x7F, 0x00])
+        ]
+        defaults.setPersistentDomain(preserved, forName: suite)
+        let isolation = FixtureIsolationBoundary()
+        do {
+            _ = try UITestDashboardFixture.makeValidatedContainer(
+                for: .newFreeUser, fixtureScenario: .newUser,
+                isolation: isolation, fixtureRunID: runID,
+                arguments: [
+                    "-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                    "-FixtureAccountScenario", FixtureAccountScenario.newUser.rawValue
+                ],
+                audioAssetProvider: FixtureSilentAudioAssetWriter()
+            )
+            Issue.record("Legacy new-user namespace must refuse admission.")
+        } catch UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable {
+            // Expected: old metadata is not evidence of versioned account admission.
+        } catch {
+            Issue.record("Unexpected admission error: \(error)")
+        }
+        #expect(NSDictionary(dictionary: defaults.persistentDomain(forName: suite) ?? [:])
+            .isEqual(NSDictionary(dictionary: preserved)))
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+        #expect(isolation.snapshot().records.isEmpty)
+    }
+
+    @Test
     func test_newUser_noWorkFixture_readersShareAccountThroughRefreshAndRestoration() async throws {
         let runID = "new-user-account-coherence-\(UUID().uuidString)"
         defer { RootAppRuntime.disposeFixtureState(runID: runID) }

@@ -3871,6 +3871,16 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
 
     func fetchProgress(now _: Date) async throws -> ProgressSnapshot {
         fetchCount += 1
+        if fixtureScenario == .newUser, let accountProjection {
+            let account = try await accountProjection.snapshot()
+            return ProgressSnapshot(
+                currentLevel: account.currentLevel,
+                accountStartedAt: now.addingTimeInterval(-3_600),
+                subjects: account.subjects, assignments: account.assignments,
+                reviews: account.reviews, reviewStatistics: [],
+                lastSyncDate: account.lastFullSyncDate, now: now, calendar: calendar
+            )
+        }
         if let emptyProjection = emptyProjectionIfNeeded() { return emptyProjection }
         if scenario == .progressRecovery {
             try await Task.sleep(nanoseconds: 1_200_000_000)
@@ -8055,6 +8065,9 @@ enum UITestDashboardFixture {
     // First versioned ordinary active seed. Legacy nil-revision accounts are
     // preserved and refused, never assigned new passed dates on restoration.
     private static let activeAccountSeedRevision = 1
+    // The declared no-work persona is not a newly registered user's first-Lesson
+    // queue. Its first shared schema refuses legacy namespaces before any write.
+    private static let noWorkNewUserSeedRevision = 1
 
     static func makeContainer(
         for scenario: UITestScenario,
@@ -8147,6 +8160,8 @@ enum UITestDashboardFixture {
             && fixtureScenario == .activeMidLevel && usesOrdinaryAccountSelectors
         let usesCanonicalEmptyAccount = scenario == .activeMidLevel
             && fixtureScenario == .emptyQueues && usesOrdinaryAccountSelectors
+        let usesCanonicalNewUserAccount = scenario == .newFreeUser
+            && fixtureScenario == .newUser && usesOrdinaryAccountSelectors
         var resolvedReviewFixture = try reviewFixture(
             for: scenario,
             arguments: arguments,
@@ -8306,10 +8321,23 @@ enum UITestDashboardFixture {
         let accountProjection: UITestFixtureAccountProjectionStore?
         let studyProfile: UITestFixtureStudyProfile? =
             (usesCanonicalActiveAccount || usesCanonicalEmptyAccount
+                || usesCanonicalNewUserAccount
                 || (usesConfirmedWorkloadCache && usesOrdinaryAccountSelectors))
             ? UITestFixtureStudyProfile(accountKind: fixtureScenario.rawValue, studyDate: now)
             : nil
-        if usesConfirmedWorkloadCache || usesCanonicalActiveAccount || usesCanonicalEmptyAccount {
+        if usesCanonicalNewUserAccount, let studyProfile {
+            let seed = try HermeticFixtureAccountProjection(
+                currentLevel: 1, subjects: [], assignments: [], reviews: [],
+                lastFullSyncDate: nil
+            )
+            let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
+                runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
+                seedRevision: noWorkNewUserSeedRevision
+            )
+            accountProjection = admitted.store
+            resolvedDashboardAssignments = admitted.account.assignments
+            resolvedBrowserSubjects = admitted.account.subjects
+        } else if usesConfirmedWorkloadCache || usesCanonicalActiveAccount || usesCanonicalEmptyAccount {
             let reviewedAssignments = resolvedDashboardAssignments.filter { $0.startedAt != nil }
             let historicalReviews = (0..<32).map { index in
                 let assignment = reviewedAssignments[index % reviewedAssignments.count]
