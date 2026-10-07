@@ -1,0 +1,51 @@
+{
+  "productCommit": "ac9b7aa80d6ac2fae99638732ed0145ad03e8056",
+  "deviceUDID": "6477733E-EFE8-47A0-B003-E122FE2F4E22",
+  "captureMethod": "simctl screenshot of manually exercised guarded fixture UI",
+  "images": [
+    {
+      "file": "AUTH-008-offline-cached-readonly-dark-default.png",
+      "sha256": "f942b9c0e09df3556fd564b797db6fd8902692cdccc6115c38d75338af5e10ce"
+    },
+    {
+      "file": "AUTH-008-offline-sync-error-dark-default.png",
+      "sha256": "ec7f57121cbd7fae5352658dd16cb20988d98d90ace42d026887459519a62c34"
+    },
+    {
+      "file": "REVIEW-001-submissionFail-keyboard-dark-axm.png",
+      "sha256": "265d637e08c283c432f3c7bffbc8a074a7d163e3d35fe3adc149ea75e77d7b8d"
+    },
+    {
+      "file": "REVIEW-021-explicit-notaccepted-relaunch-11-dark-axm.png",
+      "sha256": "68811d98636fc8c1604ecf605ea0673646d1719567dd34f192a750fbb6e64fcb"
+    },
+    {
+      "file": "REVIEW-021-highWorkload-relaunch-199-light-default.png",
+      "sha256": "f908eb7ddfe55482ce58db4984520eeea6316cffdf4f7ff40e888b9fbdfcc756"
+    },
+    {
+      "file": "REVIEW-021-submission-unknown-relaunch-dark-axm.png",
+      "sha256": "f79434881d8c73f5761000e8471e3047fc0e42cfc2910bd44b960c3eb5608994"
+    },
+    {
+      "file": "REVIEW-022-submission-uncertain-dark-axm.png",
+      "sha256": "0bbcceeefeabe06dcd86e614ab64803ae1f1edbe17ea6414f4d84daaa9a32920"
+    },
+    {
+      "file": "REVIEW-024-explicit-notaccepted-retry-dark-axm.png",
+      "sha256": "1f793be81a0d5ffd0a3cad5f6e11e860be1003bff3acc0cc9429ef7bc7f34cc5"
+    },
+    {
+      "file": "TODAY-003-highWorkload-initial-light-default.png",
+      "sha256": "ded99c12e15410a1e6879af46cf8daf3c413b95a0267c09c92e45cf5233b0a05"
+    },
+    {
+      "file": "TODAY-003-submission-pending-relaunch-12-dark-axm.png",
+      "sha256": "6d291a841097fdf2f072d16395551e624c0fac3d10991fd44e4f1bf06c81e150"
+    },
+    {
+      "file": "TODAY-007-highWorkload-forecast-light-default.png",
+      "sha256": "9f286ddef105ff0c4b0be17cb3b61f8e257025ea4eca116428b2035c88879f05"
+    }
+  ]
+}

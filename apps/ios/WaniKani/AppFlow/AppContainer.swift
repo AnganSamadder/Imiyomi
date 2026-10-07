@@ -3778,7 +3778,12 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         }
         let effectiveNow = activityProfile?.referenceDate ?? now
         let lessonStartDates = activityProfile?.lessonStartDates(count: subjects.count) ?? []
-        let progressAssignments = subjects.enumerated().map { index, subject in
+        // The named workload account has explicit identities and stages. Keep
+        // generated distribution/overflow seeds only for dedicated probes.
+        let usesWorkloadAccount = fixtureScenario == .highWorkload
+            && activityProfile == nil
+            && !usesItemListOverflow && !usesMixedEmptyItemListProfile
+        let generatedAssignments = subjects.enumerated().map { index, subject in
             let generatedStage = (index % 9) + 1
             let maximumGeneratedStage = usesMixedEmptyItemListProfile ? 8 : 9
             let stage = usesItemListOverflow
@@ -3807,13 +3812,18 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
                 hidden: false
             )
         }
-        let reviewSubjectIDs = subjects.isEmpty ? [1] : subjects.map(\.id)
+        let progressAssignments = usesWorkloadAccount ? assignments : generatedAssignments
+        let reviewedSubjectIDs = usesWorkloadAccount
+            ? assignments.filter { $0.startedAt != nil }.map(\.subjectID)
+            : subjects.map(\.id)
+        let reviewSubjectIDs = reviewedSubjectIDs.isEmpty ? [1] : reviewedSubjectIDs
         let reviews: [ReviewData]
         if let activityProfile {
             reviews = activityProfile.reviews(subjectIDs: reviewSubjectIDs)
         } else {
             var generatedReviews: [ReviewData] = []
-            let reviewCount = scenario == .activeMidLevel && fetchCount > 1 ? 33 : 32
+            let reviewCount = !usesWorkloadAccount && scenario == .activeMidLevel
+                && fetchCount > 1 ? 33 : 32
             for index in 0..<reviewCount {
                 let offset: TimeInterval
                 if index < 18 {
@@ -3823,7 +3833,9 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
                 }
                 generatedReviews.append(ReviewData(
                     createdAt: effectiveNow.addingTimeInterval(offset),
-                    assignmentID: 10_000 + index,
+                    assignmentID: usesWorkloadAccount
+                        ? assignments[index % reviewSubjectIDs.count].id
+                        : 10_000 + index,
                     subjectID: reviewSubjectIDs[index % reviewSubjectIDs.count],
                     spacedRepetitionSystemID: 1,
                     startingSRSStage: 1,
@@ -3834,7 +3846,10 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
             }
             reviews = generatedReviews
         }
-        let statistics = subjects.enumerated().map { index, subject in
+        let statisticSubjects = usesWorkloadAccount
+            ? subjects.filter { reviewedSubjectIDs.contains($0.id) }
+            : subjects
+        let statistics = statisticSubjects.enumerated().map { index, subject in
             ReviewStatisticData(
                 createdAt: effectiveNow.addingTimeInterval(-30 * 86_400),
                 subjectID: subject.id,
@@ -3866,7 +3881,8 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
             assignments: progressAssignments.isEmpty ? assignments : progressAssignments,
             reviews: reviews,
             reviewStatistics: statistics,
-            lastSyncDate: fetchCount > 1 ? effectiveNow : effectiveNow.addingTimeInterval(-300),
+            lastSyncDate: !usesWorkloadAccount && fetchCount > 1
+                ? effectiveNow : effectiveNow.addingTimeInterval(-300),
             now: effectiveNow,
             calendar: activityProfile?.calendar ?? .current
         )
@@ -5216,8 +5232,8 @@ struct UITestReviewEntry: Sendable {
 }
 
 struct UITestReviewFixture: Sendable {
-    let assignment: AssignmentSnapshot
-    let subject: SubjectSnapshot
+    var assignment: AssignmentSnapshot
+    var subject: SubjectSnapshot
     var entries: [UITestReviewEntry]? = nil
     var meaningSynonyms: [String] = []
     var staleMeaningSynonyms: [String] = []
@@ -7714,30 +7730,38 @@ enum UITestDashboardFixture {
         let lessonRelationshipDirective = UITestLessonRelationshipDirective.resolve(
             arguments: arguments
         )
+        let permitsSharedAccountQueue = fixtureScriptSelection == nil
+            && !arguments.contains("-FixtureReviewSingleRadical")
+        let usesSharedFaultAccount = permitsSharedAccountQueue
+            && !arguments.contains("-UITestScenario")
+            && (fixtureScenario == .offline || fixtureScenario == .submissionFailsOnce)
+        // Account-level faults alter operations, not the underlying persona.
+        // Explicit legacy probes/scripts retain their original isolated seeds.
+        let accountContentScenario: UITestScenario = usesSharedFaultAccount ? .activeMidLevel : scenario
         var resolvedReviewFixture = try reviewFixture(
             for: scenario,
             arguments: arguments,
             audioAssetProvider: audioAssetProvider
         )
         var resolvedLessonQueue = try lessonQueue(
-            for: scenario,
+            for: accountContentScenario,
             arguments: arguments,
             lowerContentVariant: lessonLowerContentVariant,
             relationshipDirective: lessonRelationshipDirective,
             audioAssetProvider: audioAssetProvider
         )
-        var resolvedDashboardAssignments = dashboardAssignments(for: scenario)
+        var resolvedDashboardAssignments = dashboardAssignments(for: accountContentScenario)
         let resolvedLessonRelatedSubjects = lessonRelatedSubjects(
-            for: scenario,
+            for: accountContentScenario,
             arguments: arguments,
             relationshipDirective: lessonRelationshipDirective
         )
-        let resolvedBrowserSubjects = try browserSubjects(
-            for: scenario,
+        var resolvedBrowserSubjects = try browserSubjects(
+            for: accountContentScenario,
             arguments: arguments,
             audioAssetProvider: audioAssetProvider
         )
-        var resolvedSummary = summary(for: scenario)
+        var resolvedSummary = summary(for: accountContentScenario)
 
         switch fixtureScenario {
         case .emptyQueues:
@@ -7747,8 +7771,11 @@ enum UITestDashboardFixture {
         case .highWorkload:
             resolvedSummary = highWorkloadSummary()
             resolvedReviewFixture?.queueCount = 200
-            resolvedLessonQueue = highWorkloadLessonQueue(from: resolvedLessonQueue)
+            resolvedLessonQueue = highWorkloadLessonQueue()
             resolvedDashboardAssignments = highWorkloadDashboardAssignments()
+                + highWorkloadLessonAssignments()
+            resolvedBrowserSubjects = HermeticHighWorkloadSubjectCatalog.subjects
+                + HermeticHighWorkloadSubjectCatalog.lessonSubjects
         case .loading:
             resolvedReviewFixture?.startFailuresBeforeSuccess = 0
             resolvedReviewFixture?.startDelayNanoseconds = 8_000_000_000
@@ -7782,21 +7809,24 @@ enum UITestDashboardFixture {
             )
         }
 
-        if scenario == .activeMidLevel, fixtureScenario == .activeMidLevel,
-           fixtureScriptSelection == nil,
-           !arguments.contains("-FixtureReviewSingleRadical") {
-            let entries = try activeAccountReviewEntries(
-                assignments: resolvedDashboardAssignments,
-                browserSubjects: resolvedBrowserSubjects
-            )
-            guard let first = entries.first else {
+        if permitsSharedAccountQueue,
+           (usesSharedFaultAccount || fixtureScenario == .highWorkload
+            || (scenario == .activeMidLevel && fixtureScenario == .activeMidLevel)) {
+            let entries = try fixtureScenario == .highWorkload
+                ? highWorkloadReviewEntries(assignments: resolvedDashboardAssignments)
+                : activeAccountReviewEntries(
+                    assignments: resolvedDashboardAssignments,
+                    browserSubjects: resolvedBrowserSubjects
+                )
+            guard let first = entries.first, var retainedFixture = resolvedReviewFixture else {
                 throw FixtureMutationContractError.corruptIdempotencyEnvelope
             }
-            resolvedReviewFixture = UITestReviewFixture(
-                assignment: first.assignment,
-                subject: first.subject,
-                entries: entries
-            )
+            // Replace identities without resetting read/submission failure
+            // counters, delays, recovery configuration or the start-state actor.
+            retainedFixture.assignment = first.assignment
+            retainedFixture.subject = first.subject
+            retainedFixture.entries = entries
+            resolvedReviewFixture = retainedFixture
         }
 
         if arguments.contains("-FixtureReviewReconciliationNotAccepted") {
@@ -7991,16 +8021,22 @@ enum UITestDashboardFixture {
         return UITestDashboardAppContainer(
             summary: resolvedSummary,
             dashboardAssignments: resolvedDashboardAssignments,
-            dashboardProgress: dashboardProgress(
-                for: scenario,
-                reviewComparison: dashboardReviewComparison
-            ),
+            dashboardProgress: fixtureScenario == .highWorkload
+                ? highWorkloadDashboardProgress(
+                    subjects: resolvedBrowserSubjects,
+                    assignments: resolvedDashboardAssignments,
+                    reviewComparison: dashboardReviewComparison
+                )
+                : dashboardProgress(
+                    for: accountContentScenario,
+                    reviewComparison: dashboardReviewComparison
+                ),
             reviewFixture: resolvedReviewFixture,
             lessonQueue: resolvedLessonQueue,
             lessonRelatedSubjects: resolvedLessonRelatedSubjects,
             browserSubjects: resolvedBrowserSubjects,
-            subjectFixture: subjectFixture(for: scenario, subjects: resolvedBrowserSubjects),
-            progressScenario: scenario,
+            subjectFixture: subjectFixture(for: accountContentScenario, subjects: resolvedBrowserSubjects),
+            progressScenario: accountContentScenario,
             clock: FixedDashboardClock(date: now),
             dashboardRecoveryState: dashboardRecoveryState,
             lessonRecoveryState: lessonRecoveryState,
@@ -8128,7 +8164,10 @@ enum UITestDashboardFixture {
             url: "https://api.wanikani.com/v2/summary",
             dataUpdatedAt: now,
             data: SummaryData(
-                lessons: [LessonSummary(availableAt: now, subjectIDs: Array(1...80))],
+                lessons: [LessonSummary(
+                    availableAt: now,
+                    subjectIDs: Array(HermeticHighWorkloadSubjectCatalog.lessonSubjectIDs)
+                )],
                 reviews: [
                     ReviewSummary(availableAt: now, subjectIDs: Array(1_000...1_199)),
                     ReviewSummary(
@@ -8141,17 +8180,64 @@ enum UITestDashboardFixture {
         )
     }
 
-    private static func highWorkloadLessonQueue(
-        from baseQueue: [LessonQueueItemSnapshot]
-    ) -> [LessonQueueItemSnapshot] {
-        guard !baseQueue.isEmpty else { return [] }
-        return (0..<80).map { index in
-            let base = baseQueue[index % baseQueue.count]
+    private static func highWorkloadLessonQueue() -> [LessonQueueItemSnapshot] {
+        HermeticHighWorkloadSubjectCatalog.lessonSubjects.enumerated().map { index, subject in
             return LessonQueueItemSnapshot(
                 assignmentID: 10_000 + index,
-                subject: base.subject
+                subject: subject
             )
         }
+    }
+
+    private static func highWorkloadLessonAssignments() -> [AssignmentSnapshot] {
+        highWorkloadLessonQueue().map { lesson in
+            AssignmentSnapshot(
+                id: lesson.assignmentID,
+                subjectID: lesson.subject.id,
+                subjectType: .radical,
+                srsStage: 0,
+                availableAt: nil,
+                unlockedAt: now,
+                startedAt: nil,
+                passedAt: nil,
+                burnedAt: nil,
+                hidden: false
+            )
+        }
+    }
+
+    private static func highWorkloadDashboardProgress(
+        subjects: [SubjectSnapshot],
+        assignments: [AssignmentSnapshot],
+        reviewComparison: FixtureDashboardReviewComparison?
+    ) -> DashboardProgressSnapshot {
+        let snapshot = ProgressSnapshot(
+            currentLevel: subjects.map(\.level).max() ?? 1,
+            accountStartedAt: nil,
+            subjects: subjects,
+            assignments: assignments,
+            reviews: [],
+            reviewStatistics: [],
+            lastSyncDate: now.addingTimeInterval(-300),
+            now: now
+        )
+        let level = snapshot.currentLevelProgress
+        let reviewCounts = reviewComparison?.completedCounts ?? (today: 18, previousDay: 14)
+        return DashboardProgressSnapshot(
+            currentLevel: snapshot.currentLevel ?? 1,
+            radicalProgress: DashboardItemProgress(passed: level.radicals.completed, total: level.radicals.total),
+            kanjiProgress: DashboardItemProgress(passed: level.kanji.completed, total: level.kanji.total),
+            vocabularyProgress: DashboardItemProgress(passed: level.vocabulary.completed, total: level.vocabulary.total),
+            srsStageCounts: SRSStageCounts(
+                apprentice: snapshot.srsCategories[.apprentice]?.total ?? 0,
+                guru: snapshot.srsCategories[.guru]?.total ?? 0,
+                master: snapshot.srsCategories[.master]?.total ?? 0,
+                enlightened: snapshot.srsCategories[.enlightened]?.total ?? 0,
+                burned: snapshot.srsCategories[.burned]?.total ?? 0
+            ),
+            reviewsCompletedToday: reviewCounts.today,
+            reviewsCompletedPreviousDay: reviewCounts.previousDay
+        )
     }
 
     private static func highWorkloadDashboardAssignments() -> [AssignmentSnapshot] {
@@ -8159,7 +8245,7 @@ enum UITestDashboardFixture {
             AssignmentSnapshot(
                 id: subjectID,
                 subjectID: subjectID,
-                subjectType: .kanji,
+                subjectType: .radical,
                 srsStage: 2,
                 availableAt: subjectID <= 1_199 ? now : now.addingTimeInterval(3_600),
                 unlockedAt: now.addingTimeInterval(-172_800),
@@ -8722,6 +8808,20 @@ enum UITestDashboardFixture {
             return searchableSubjects
         }
         return searchableSubjects + highVolumeSearchSubjects()
+    }
+
+    private static func highWorkloadReviewEntries(
+        assignments: [AssignmentSnapshot]
+    ) throws -> [UITestReviewEntry] {
+        try assignments.filter {
+            !$0.hidden && $0.availableAt.map { $0 <= now } == true
+        }.sorted { $0.id < $1.id }.map { assignment in
+            guard assignment.subjectType == .radical,
+                  let subject = HermeticHighWorkloadSubjectCatalog.subject(forID: assignment.subjectID) else {
+                throw FixtureMutationContractError.unsupportedAssignment(assignment.id)
+            }
+            return UITestReviewEntry(assignment: assignment, subject: subject)
+        }
     }
 
     private static func activeAccountReviewEntries(

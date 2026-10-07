@@ -98,6 +98,7 @@ targets:
       - WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
       - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
       - WaniKaniTests/FixtureSupport/HermeticFixtureAccountScenarioSelectorTests.swift
+      - WaniKaniTests/FixtureSupport/HermeticHighWorkloadSubjectCatalogTests.swift
       - WaniKaniTests/ViewModelTests/SubjectReadingPitchPresentationTests.swift
       - WaniKaniTests/NetworkingTests/CommunitySessionCoordinatorTests.swift
       - WaniKaniTests/ViewModelTests/CommunityAuthorizationSessionViewModelTests.swift
@@ -154,10 +155,17 @@ schemes:
           selectedTests:
             - HermeticFixtureRootAdmissionTests
             - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
+            - RootFactoryScenarioIsolationTests/highWorkloadDashboardAndReviewsShareDueAssignments()
+            - RootFactoryScenarioIsolationTests/highWorkloadLessonsPreserveDistinctQueueAndRestoration()
+            - RootFactoryScenarioIsolationTests/highWorkloadProgressPreservesAccountAssignmentsAndFreshness()
+            - RootFactoryScenarioIsolationTests/highWorkloadLongHistoryPreservesDiagnosticLessonTimeline()
+            - RootFactoryScenarioIsolationTests/faultProfileDashboardAndReviewsShareDueAssignments(scenario:)
+            - RootFactoryScenarioIsolationTests/explicitLegacyRecoveryScenarioRetainsFailureAndRetry(scenario:)
             - RootFactoryScenarioIsolationTests/activeAccountDashboardAndReviewsShareDueAssignments()
             - RootFactoryScenarioIsolationTests/activeAccountPriorityZeroSelectorKeepsReviewStagesCoherent()
             - RootFactoryScenarioIsolationTests/legacyPendingReviewRequiresUnambiguousFixtureIdentity()
             - HermeticFixtureAccountScenarioSelectorTests
+            - HermeticHighWorkloadSubjectCatalogTests
             - SubjectReadingPitchPresentationTests
             - CommunitySessionCoordinatorTests
             - CommunityAuthorizationSessionViewModelTests

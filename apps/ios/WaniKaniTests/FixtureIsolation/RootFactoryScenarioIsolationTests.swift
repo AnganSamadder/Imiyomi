@@ -507,6 +507,319 @@ struct RootFactoryScenarioIsolationTests {
         #expect(relaunched.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    @Test("High workload uses 200 distinct due identities and shares accepted progress")
+    func highWorkloadDashboardAndReviewsShareDueAssignments() async throws {
+        let runID = "parallel-high-workload-coherence-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let repository = container.makeFixtureReviewSessionRepository()
+        let dashboard = container.makeDashboardViewModel()
+        await dashboard.load()
+        try #require(dashboard.state == .loaded)
+        let queue = try await repository.startReviewSession()
+        let due = container.dashboardAssignments.filter {
+            !$0.hidden && $0.availableAt.map { $0 <= container.clock.date } == true
+        }
+        #expect(queue.count == 200)
+        #expect(Set(queue.map(\.subjectID)).count == 200)
+        #expect(
+            queue.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == due.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        #expect(dashboard.forecast?.availableReviewsCount == queue.count)
+        let future = try #require(dashboard.forecast).hourlyReviews
+        #expect(future.map(\.incomingCount) == [40])
+        #expect(future.map(\.availableAt) == [container.clock.date.addingTimeInterval(3_600)])
+        let accepted = try #require(queue.last)
+        _ = try await repository.submitReview(
+            assignmentId: accepted.id,
+            incorrectMeaningAnswers: 0,
+            incorrectReadingAnswers: 0
+        )
+        await dashboard.refresh()
+        let remaining = try await repository.startReviewSession()
+        #expect(remaining.count == 199)
+        #expect(
+            remaining.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == due.filter { $0.id != accepted.id }
+                    .sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        #expect(dashboard.forecast?.availableReviewsCount == remaining.count)
+        #expect(dashboard.assignmentForecast?.availableNowCount == remaining.count)
+        #expect(dashboard.forecast?.hourlyReviews.map(\.availableAt) == future.map(\.availableAt))
+        #expect(dashboard.forecast?.hourlyReviews.map(\.incomingCount) == future.map(\.incomingCount))
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test(
+        "Read and submission failures preserve the same active account queue",
+        arguments: [FixtureAccountScenario.offline, .submissionFailsOnce]
+    )
+    func faultProfileDashboardAndReviewsShareDueAssignments(
+        scenario: FixtureAccountScenario
+    ) async throws {
+        let runID = "parallel-fault-coherence-\(scenario.rawValue)-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(scenario: scenario, runID: runID)
+        let repository = container.makeFixtureReviewSessionRepository()
+        let dashboard = container.makeDashboardViewModel()
+        await dashboard.load()
+        try #require(dashboard.state == .loaded)
+        if scenario == .offline {
+            await #expect(throws: NetworkError.noConnection) {
+                _ = try await repository.startReviewSession()
+            }
+            #expect(container.isolation.snapshot().records.isEmpty)
+        }
+        let queue = try await repository.startReviewSession()
+        let due = container.dashboardAssignments.filter {
+            !$0.hidden && $0.availableAt.map { $0 <= container.clock.date } == true
+        }
+        #expect(queue.count == 12)
+        #expect(
+            queue.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == due.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        #expect(dashboard.forecast?.availableReviewsCount == queue.count)
+        let accepted = try #require(queue.first)
+        if scenario == .submissionFailsOnce {
+            await #expect(throws: NetworkError.noConnection) {
+                _ = try await repository.submitReview(
+                    assignmentId: accepted.id,
+                    incorrectMeaningAnswers: 0,
+                    incorrectReadingAnswers: 0
+                )
+            }
+            let afterFailure = try await repository.startReviewSession()
+            #expect(afterFailure == queue)
+            let acceptedAfterFailure = await repository.acceptedReviewAssignmentIDs()
+            #expect(acceptedAfterFailure.isEmpty)
+        }
+        _ = try await repository.submitReview(
+            assignmentId: accepted.id,
+            incorrectMeaningAnswers: 0,
+            incorrectReadingAnswers: 0
+        )
+        await dashboard.refresh()
+        let remaining = try await repository.startReviewSession()
+        #expect(remaining.count == 11)
+        #expect(
+            remaining.sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+                == due.filter { $0.id != accepted.id }
+                    .sorted { $0.id < $1.id }.map { [$0.id, $0.subjectID] }
+        )
+        #expect(dashboard.forecast?.availableReviewsCount == remaining.count)
+        #expect(dashboard.assignmentForecast?.availableNowCount == remaining.count)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test(
+        "Explicit legacy recovery scenarios preserve feature failure and retry behavior",
+        arguments: ["subjectRecovery", "progressRecovery"]
+    )
+    func explicitLegacyRecoveryScenarioRetainsFailureAndRetry(scenario: String) async throws {
+        let runID = "parallel-legacy-recovery-\(scenario)-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let runtime = RootAppRuntime.make(
+            arguments: [
+                "-FixtureAccount", "-FixtureAccountAuthenticated",
+                "-UITestScenario", scenario
+            ],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                preconditionFailure("Legacy recovery checks must use only fixture dependencies.")
+            }
+        )
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        if scenario == "subjectRecovery" {
+            let subjects = container.makeSubjectCatalogViewModel()
+            await subjects.load()
+            #expect(subjects.state == .failed(NetworkError.noConnection.localizedDescription))
+            #expect(subjects.subjects.isEmpty)
+
+            await subjects.load()
+            #expect(subjects.state == .loaded)
+            #expect(subjects.subjects.isEmpty == false)
+            #expect(subjects.isShowingStaleData)
+        } else {
+            let progress = container.makeProgressOverviewViewModel()
+            await progress.load()
+            #expect(progress.state == .failed(NetworkError.noConnection.localizedDescription))
+            #expect(progress.snapshot == nil)
+
+            await progress.refresh()
+            #expect(progress.state == .loaded)
+            #expect(progress.snapshot != nil)
+            #expect(progress.errorMessage == nil)
+        }
+        #expect(container.isolation.snapshot().records.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("High-workload lessons have distinct identities and preserve accepted availability")
+    func highWorkloadLessonsPreserveDistinctQueueAndRestoration() async throws {
+        let runID = "parallel-workload-lessons-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let repository = container.makeFixtureLessonSessionRepository(
+            now: { UITestDashboardFixture.now }
+        )
+        let available = try await repository.fetchAvailableLessonQueue()
+        #expect(available.count == 80)
+        #expect(Set(available.map(\.assignmentID)).count == 80)
+        #expect(Set(available.map { $0.subject.id }).count == 80)
+        let reviewSubjectIDs = Set(container.dashboardAssignments.filter {
+            $0.startedAt != nil && (1...8).contains($0.srsStage)
+        }.map(\.subjectID))
+        #expect(reviewSubjectIDs.isDisjoint(with: available.map { $0.subject.id }))
+        let dashboard = container.makeDashboardViewModel()
+        await dashboard.load()
+        try #require(dashboard.state == .loaded)
+        #expect(dashboard.forecast?.availableLessonsCount == available.count)
+
+        let settings = await repository.fetchStudySettings()
+        let allowance = try await repository.fetchDailyLessonAllowance()
+        let batch = try await repository.fetchLessonQueue()
+        #expect(batch.count == min(settings.lessonBatchSize, allowance))
+        #expect(batch == Array(available.prefix(batch.count)))
+        try #require(batch.count >= 2)
+        let savedOrder = Array(batch.reversed())
+        let saved = LessonSessionSnapshot(
+            remainingAssignmentIDs: savedOrder.map(\.assignmentID),
+            phase: .studying,
+            questionType: .meaning,
+            currentStudyAssignmentID: savedOrder[1].assignmentID
+        )
+        try await repository.persistLessonSession(saved)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let relaunched = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let restoredRepository = relaunched.makeFixtureLessonSessionRepository(
+            now: { UITestDashboardFixture.now }
+        )
+        let restored = try await restoredRepository.loadPersistedLessonSession()
+        #expect(restored == saved)
+        let restoredQueue = try await restoredRepository.fetchLessonQueue()
+        #expect(restoredQueue == savedOrder)
+        let completed = try #require(restoredQueue.first)
+        try await restoredRepository.completeLesson(
+            assignmentID: completed.assignmentID,
+            startedAt: UITestDashboardFixture.now
+        )
+        let remaining = try await restoredRepository.fetchAvailableLessonQueue()
+        #expect(remaining.count == 79)
+        #expect(remaining == available.filter { $0.assignmentID != completed.assignmentID })
+        let refreshedDashboard = relaunched.makeDashboardViewModel()
+        await refreshedDashboard.load()
+        try #require(refreshedDashboard.state == .loaded)
+        #expect(refreshedDashboard.forecast?.availableLessonsCount == remaining.count)
+        #expect(relaunched.isolation.snapshot().externalRequests.isEmpty)
+
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let finalRoot = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let finalAvailable = try await finalRoot.makeFixtureLessonSessionRepository()
+            .fetchAvailableLessonQueue()
+        #expect(finalAvailable == remaining)
+        let finalDashboard = finalRoot.makeDashboardViewModel()
+        await finalDashboard.load()
+        try #require(finalDashboard.state == .loaded)
+        #expect(finalDashboard.forecast?.availableLessonsCount == 79)
+        #expect(finalRoot.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("High-workload Progress shares review assignments and does not invent refresh activity")
+    func highWorkloadProgressPreservesAccountAssignmentsAndFreshness() async throws {
+        let runID = "parallel-workload-progress-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let expected = container.dashboardAssignments.filter {
+            $0.startedAt != nil && (1...8).contains($0.srsStage)
+        }.sorted { $0.id < $1.id }
+        try #require(expected.count == 240)
+        let workloadIDs = Set(expected.map(\.subjectID))
+        let progress = container.makeProgressOverviewViewModel()
+        await progress.load()
+        try #require(progress.state == .loaded)
+        let initial = try #require(progress.snapshot)
+        let lessonIDs = Set(8_000...8_079)
+        let allSubjectIDs = Set(1_000...1_239).union(lessonIDs)
+        #expect(initial.currentLevel == 1)
+        #expect(initial.subjects.count == 320)
+        #expect(initial.subjects.allSatisfy { $0.level == 1 })
+        #expect(Set(initial.subjects.map(\.id)) == allSubjectIDs)
+        #expect(initial.assignments.count == 320)
+        #expect(Set(initial.assignments.map(\.id)).count == 320)
+        #expect(Set(initial.assignments.map(\.subjectID)) == allSubjectIDs)
+        let lessonAssignments = initial.assignments.filter { lessonIDs.contains($0.subjectID) }
+        #expect(lessonAssignments.count == 80)
+        #expect(lessonAssignments.allSatisfy { $0.srsStage == 0 && $0.startedAt == nil })
+        #expect(lessonIDs.allSatisfy { initial.learningState(for: $0) == .lessons })
+        #expect(initial.subjects.filter { lessonIDs.contains($0.id) }
+            .allSatisfy { $0.catalogState == .inLessons })
+        let cohort = initial.assignments.filter { workloadIDs.contains($0.subjectID) }
+            .sorted { $0.id < $1.id }
+        #expect(cohort == expected)
+        #expect(cohort.count == 240)
+        #expect(cohort.allSatisfy { $0.subjectType == .radical && $0.srsStage == 2 })
+        #expect(workloadIDs.allSatisfy { initial.learningState(for: $0) == .inReviews(stage: 2) })
+        #expect(initial.subjects.filter { workloadIDs.contains($0.id) }
+            .allSatisfy { $0.catalogState == .inReviews })
+        #expect(initial.srsCategories[.apprentice]
+            == ProgressTypeCounts(radicals: 240, kanji: 0, vocabulary: 0))
+        for category in [ProgressSRSCategory.guru, .master, .enlightened, .burned] {
+            #expect(initial.srsCategories[category] == .empty)
+        }
+
+        let catalog = container.makeSubjectCatalogViewModel()
+        await catalog.load(level: 1)
+        try #require(catalog.state == .loaded)
+        #expect(catalog.subjects.count == 320)
+        #expect(Set(catalog.subjects.map(\.id)) == allSubjectIDs)
+        #expect(initial.lastSyncDate == catalog.lastSyncDate)
+        await progress.refresh()
+        try #require(progress.state == .loaded)
+        let refreshed = try #require(progress.snapshot)
+        #expect(refreshed.currentLevel == initial.currentLevel)
+        #expect(refreshed.subjects == initial.subjects)
+        #expect(refreshed.assignments == initial.assignments)
+        #expect(refreshed.srsCategories == initial.srsCategories)
+        #expect(refreshed.activityByDay == initial.activityByDay)
+        #expect(refreshed.periodSummaries == initial.periodSummaries)
+        #expect(refreshed.lastSyncDate == initial.lastSyncDate)
+        #expect(refreshed.lastSyncDate == catalog.lastSyncDate)
+        #expect(container.isolation.snapshot().records.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test("Explicit long-history activity keeps its lesson timeline on a workload account")
+    func highWorkloadLongHistoryPreservesDiagnosticLessonTimeline() async throws {
+        let runID = "parallel-workload-long-history-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(
+            scenario: .highWorkload,
+            runID: runID,
+            extraArguments: ["-FixtureProgressLongHistory"]
+        )
+        let progress = container.makeProgressOverviewViewModel()
+        await progress.load()
+        try #require(progress.state == .loaded)
+        let snapshot = try #require(progress.snapshot)
+        let profile = FixtureProgressActivityProfile.longHistory
+        let expectedLessonDays = Dictionary(
+            grouping: profile.lessonStartDates(count: snapshot.subjects.count),
+            by: { profile.calendar.startOfDay(for: $0) }
+        ).mapValues(\.count)
+        try #require(expectedLessonDays.isEmpty == false)
+        #expect(snapshot.referenceDate == profile.referenceDate)
+        #expect(snapshot.accountStartedAt == profile.startDate)
+        #expect(snapshot.activityByDay.filter { $0.value.lessons > 0 }
+            .mapValues(\.lessons) == expectedLessonDays)
+        #expect((snapshot.activityByDay[profile.referenceDate]?.lessons ?? 0) > 0)
+        #expect(container.isolation.snapshot().records.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     @Test("The priority-zero selector uses the same Guru stages in Today and Reviews")
     func activeAccountPriorityZeroSelectorKeepsReviewStagesCoherent() async throws {
         let runID = "parallel-account-priority-zero-\(UUID().uuidString)"
