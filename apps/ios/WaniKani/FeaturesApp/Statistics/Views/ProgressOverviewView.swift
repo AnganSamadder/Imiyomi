@@ -260,9 +260,14 @@ struct ProgressOverviewView: View {
                 if let error = viewModel.errorMessage {
                     refreshError(error)
                 }
-                if snapshot.subjects.isEmpty && snapshot.assignments.isEmpty {
+                if snapshot.subjects.isEmpty && snapshot.assignments.isEmpty
+                    && !ProgressEmptyStatePresentation.showsRetainedActivity(for: snapshot) {
+                    freshnessCard(snapshot)
                     ProgressEmptyStateCard(
-                        presentation: ProgressEmptyStatePresentation.resolve(for: snapshot)
+                        presentation: ProgressEmptyStatePresentation.resolve(
+                            for: snapshot,
+                            hasCompleteStudyHistory: viewModel.hasCompleteStudyHistory
+                        )
                     )
                     studyStreakSection
                 } else {
@@ -286,17 +291,23 @@ struct ProgressOverviewView: View {
     @ViewBuilder
     private func loadedContent(_ snapshot: ProgressSnapshot) -> some View {
         freshnessCard(snapshot)
-        Group { levelProgressSection(snapshot) }
-            .id(ProgressDestination.levelProgress.rawValue)
-        Group { itemSpreadSection(snapshot) }
-            .id(ProgressDestination.itemSpread.rawValue)
+        if snapshot.subjects.isEmpty && snapshot.assignments.isEmpty {
+            ProgressEmptyStateCard(presentation: .historyUnavailable)
+        } else {
+            Group { levelProgressSection(snapshot) }
+                .id(ProgressDestination.levelProgress.rawValue)
+            Group { itemSpreadSection(snapshot) }
+                .id(ProgressDestination.itemSpread.rawValue)
+        }
         Group { reviewActivitySection(snapshot) }
             .id(ProgressDestination.reviewActivity.rawValue)
         daysStudiedSection(snapshot)
         studyStreakSection
         heatMapSection
-        Group { itemListsSection }
-            .id(ProgressOverviewViewModel.itemListsSectionScrollTarget)
+        if !snapshot.subjects.isEmpty || !snapshot.assignments.isEmpty {
+            Group { itemListsSection }
+                .id(ProgressOverviewViewModel.itemListsSectionScrollTarget)
+        }
     }
 
     private func focusRequestedDestinationIfReady() {
@@ -346,7 +357,7 @@ struct ProgressOverviewView: View {
             if let lastSyncDate = snapshot.lastSyncDate {
                 LabeledContent("Core data synced", value: lastSyncDate.formatted(date: .abbreviated, time: .shortened))
             }
-            Text("Review history and percentages refresh read-only from the official API.")
+            Text("Review activity is retained on this device. Reviews completed elsewhere or before local history was saved may be missing. Core sync does not restore complete review history.")
                 .font(.caption)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         }
@@ -694,7 +705,7 @@ struct ProgressOverviewView: View {
         AppSectionTitle(icon: "checkmark.circle.fill", text: "Review Activity")
             .accessibilityIdentifier("progress-review-activity")
         VStack(alignment: .leading, spacing: 8) {
-            Text("Each configured period combines Reviews Completed and Correct Percentage.")
+            Text("Each period compares retained review counts and available correct percentages. Earlier or other-device reviews may be missing.")
                 .font(.caption)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -759,8 +770,8 @@ struct ProgressOverviewView: View {
                     .font(.headline)
                 Text(
                     comparison.period == .allTime
-                        ? "Native Reviews Completed extension"
-                        : "Correct Percentage period · compared with the previous period"
+                        ? "Native Reviews Completed extension · all retained review activity"
+                        : "Correct Percentage period · retained activity compared with the previous period"
                 )
                     .font(.caption)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
@@ -865,10 +876,21 @@ struct ProgressOverviewView: View {
             if ProgressOverviewViewModel.showsCorrectPercentageMetrics(for: comparison.period) {
                 correctPercentageGuidance(
                     ProgressOverviewViewModel.correctPercentageGuidance(
-                        for: summary.correctPercentage
+                        for: summary.correctPercentage,
+                        completed: summary.completed
                     ),
                     period: comparison.period
                 )
+                if summary.previousCorrectPercentage == nil {
+                    correctPercentageGuidance(
+                        ProgressOverviewViewModel.correctPercentageGuidance(
+                            for: summary.previousCorrectPercentage,
+                            completed: summary.previousCompleted
+                        ),
+                        period: comparison.period,
+                        isPreviousPeriod: true
+                    )
+                }
             }
         }
         .accessibilityIdentifier("progress-review-comparison-\(comparison.period.rawValue)")
@@ -876,12 +898,19 @@ struct ProgressOverviewView: View {
 
     private func correctPercentageGuidance(
         _ guidance: ProgressOverviewViewModel.CorrectPercentageGuidance,
-        period: ProgressPeriod
+        period: ProgressPeriod,
+        isPreviousPeriod: Bool = false
     ) -> some View {
         let content: (message: String, symbol: String, tint: Color) = switch guidance {
         case .noData:
             (
-                "Complete reviews in this period to see learning-zone guidance.",
+                "No retained reviews in this period. Correct percentage is unavailable.",
+                "chart.bar.xaxis",
+                AppTheme.secondaryText(for: colorScheme)
+            )
+        case .questionDetailsUnavailable:
+            (
+                "Correct percentage is unavailable because question details are missing for some retained reviews in this period.",
                 "chart.bar.xaxis",
                 AppTheme.secondaryText(for: colorScheme)
             )
@@ -906,7 +935,7 @@ struct ProgressOverviewView: View {
         }
 
         return VStack(alignment: .leading, spacing: 5) {
-            Text("This period")
+            Text(isPreviousPeriod ? "Previous period" : "This period")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             Label {
@@ -921,8 +950,8 @@ struct ProgressOverviewView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(period.displayName), this period’s correct percentage guidance: \(content.message)")
-        .accessibilityIdentifier("progress-correct-guidance-\(period.rawValue)")
+        .accessibilityLabel("\(period.displayName), \(isPreviousPeriod ? "previous" : "this") period's retained correct percentage guidance: \(content.message)")
+        .accessibilityIdentifier(isPreviousPeriod ? "progress-previous-correct-guidance-\(period.rawValue)" : "progress-correct-guidance-\(period.rawValue)")
     }
 
     private func widgetConfigurationError(_ message: String) -> some View {
@@ -1037,7 +1066,7 @@ struct ProgressOverviewView: View {
             Text("\(snapshot.daysStudied)")
                 .font(.largeTitle.bold().monospacedDigit())
                 .accessibilityIdentifier("progress-days-studied-count")
-            Text("Total Days Studied")
+            Text("Recorded Days Studied")
                 .font(.headline)
             if let accountStartedAt = snapshot.accountStartedAt {
                 Text(viewModel.accountOriginText(for: accountStartedAt))
@@ -1048,7 +1077,7 @@ struct ProgressOverviewView: View {
                     .font(.caption)
                     .accessibilityIdentifier("progress-days-studied-origin-unavailable")
             }
-            Text("Unique days with at least one lesson or review")
+            Text("Based on retained reviews and available lesson start dates. Earlier activity may be missing.")
                 .font(.caption)
         }
         .foregroundStyle(daysStudiedForeground)

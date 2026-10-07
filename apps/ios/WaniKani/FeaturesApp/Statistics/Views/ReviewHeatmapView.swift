@@ -14,6 +14,9 @@ struct ReviewHeatmapView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            Text("Based on retained reviews and available lesson start dates. Earlier activity may be missing.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             modePicker
             navigationBar
             themeMenu
@@ -277,7 +280,7 @@ struct ReviewHeatmapView: View {
             .buttonStyle(.plain)
             .id(ProgressYearGridJumpPolicy.YearMonthScrollTarget(month: month))
             .accessibilityLabel(viewModel.formattedMonthYear(month))
-            .accessibilityValue("\(totals.reviews) reviews, \(totals.lessons) lessons")
+            .accessibilityValue("Retained activity: \(totals.reviews) reviews, \(totals.lessons) available lesson starts")
             .accessibilityHint(selected ? "Unlock this month" : "Lock this month's totals")
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier(monthIdentifier(month))
@@ -309,7 +312,7 @@ struct ReviewHeatmapView: View {
             .buttonStyle(.plain)
             .frame(width: daySlotSize, height: daySlotSize)
             .accessibilityLabel(viewModel.formattedCompleteDate(slot.date))
-            .accessibilityValue("\(value.reviews) reviews, \(value.lessons) lessons")
+            .accessibilityValue("Retained activity: \(value.reviews) reviews, \(value.lessons) available lesson starts")
             .accessibilityHint(selected ? "Unlock this day" : "Lock this day's totals")
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier(dayIdentifier(slot.date))
@@ -366,9 +369,12 @@ struct ReviewHeatmapView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(currentPeriodLabel)
                 .font(.subheadline.weight(.semibold))
+            Text("Retained activity")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             totalsView(viewModel.periodTotals)
             if viewModel.periodTotals == .zero {
-                Text("No lessons or reviews occurred in this period.")
+                Text("No retained activity in this period.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -393,6 +399,9 @@ struct ReviewHeatmapView: View {
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("progress-heatmap-unlock")
                 }
+                Text("Retained reviews and available lesson starts")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 totalsView(totals)
             }
             .padding(12)
@@ -403,7 +412,7 @@ struct ReviewHeatmapView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(
-                "\(selectionLabel(selection)). Reviews \(totals.reviews). Lessons \(totals.lessons)."
+                "\(selectionLabel(selection)). Retained activity. Reviews \(totals.reviews). Available lesson starts \(totals.lessons)."
             )
             .accessibilityIdentifier("progress-heatmap-selection")
         }

@@ -34,7 +34,16 @@ public enum ProgressActivityCoverage: Sendable, Hashable {
 }
 
 /// Stored history cannot supply valid activity without a date and answer counts.
-public enum RetainedReviewActivityReadError: Error, Equatable, Sendable {
+public enum RetainedReviewActivityReadError: Error, LocalizedError, Equatable, Sendable {
     case missingCompletionDate
     case invalidAnswerCounts
+
+    public var errorDescription: String? {
+        switch self {
+        case .missingCompletionDate:
+            "Saved review activity is missing a completion date."
+        case .invalidAnswerCounts:
+            "Saved review activity contains invalid answer counts."
+        }
+    }
 }
