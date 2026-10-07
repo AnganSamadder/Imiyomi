@@ -41,6 +41,32 @@ struct FixtureProgressRetainedActivityTests {
     }
 
     @Test
+    func test_retainedActivityProbe_midnightBoundary_preservesAdjacentPeriodsAcrossRestoration() async throws {
+        let runID = "progress-retained-midnight-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        var original: ProgressSnapshot?
+        for reconstruction in 0...1 {
+            if reconstruction == 1 { RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID) }
+            let runtime = makeRuntime(runID: runID, mode: "midnightBoundary")
+            let model = runtime.container.makeProgressOverviewViewModel()
+            await model.load()
+            let snapshot = try #require(model.snapshot)
+            let today = snapshot.summary(for: .today)
+            #expect(today.completed == 1 && today.previousCompleted == 1)
+            #expect(today.correctPercentage == 50 && today.previousCorrectPercentage == 100)
+            #expect(snapshot.summary(for: .allTime).completed == 2)
+            #expect(snapshot.daysStudied == 2)
+            #expect(snapshot.activityCoverage == .retainedLocalHistory)
+            await model.refresh()
+            #expect(model.snapshot == snapshot)
+            #expect(model.errorMessage == nil)
+            if reconstruction == 0 { original = snapshot } else { #expect(snapshot == original) }
+            #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+            #expect(runtime.fixtureIsolation?.snapshot().records.isEmpty == true)
+        }
+    }
+
+    @Test
     func test_retainedActivityProbe_checkedRefreshFailure_retainsFactsAndRecovers() async throws {
         let runID = "progress-retained-error-\(UUID().uuidString)"
         defer { RootAppRuntime.disposeFixtureState(runID: runID) }

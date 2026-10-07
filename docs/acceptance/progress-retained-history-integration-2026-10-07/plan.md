@@ -49,3 +49,32 @@ TODAY-012/017/029 remain partial. The Today fix covers checked read/error
 prerequisites only. Navigation, full periods, history recovery, appearances,
 accessibility and official responsive behavior require their own direct evidence.
 No live account mutation, exclusion, full suite or parity completion is inferred.
+
+## Exact-midnight follow-up
+
+Source tracing identified inclusive `DateInterval.contains` at the shared current /
+previous period boundary. A worker's actual focused Core RED confirmed that an
+event at day start was counted in both periods: previous count 2 and accuracy
+67 instead of 1 and 100; current 1/50 and All Time 2/67 already matched.
+The worker owns a minimal half-open calculation repair and its retained RED/GREEN
+evidence; no date-range, timezone or previous-24-hour policy expansion is intended.
+
+Root prepares a sixth closed diagnostic, `midnightBoundary`, retaining the same
+prewrite selector guard and dependency-free value construction. It supplies two
+known radical events: one precisely at fixed UTC day start with one incorrect
+meaning answer, one a second earlier without errors. No queue, regular study,
+production store, transport, authentication or account-history mutation is involved.
+The actual-root contract checks the two adjacent counts/percentages, All Time
+total, recorded days, refresh, reconstruction and no external/mutation records.
+It is unexecuted until the next exclusive root test lane; the worker's Core RED
+is not presented as execution of this new root method.
+
+After integration/build, manually inspect this Progress-only probe in Light /
+Default, Dark / Default and Accessibility Medium. Current 1/50 and previous
+1/100 must remain unchanged through Refresh and same-namespace reconstruction.
+Check two recorded days and two total retained reviews where reached. Compare
+current/previous labeling with W1/W2, preserving any final browser limitation.
+This is a calendar-boundary check for PROGRESS-015/017/023/035, not proof of
+ordinary Today/Progress account coherence or website previous-24-hour semantics.
+The already installed `a638abef` picker/Retry/totals retest remains valid for its
+unchanged UI source and original fixtures; no new binary was installed during it.
