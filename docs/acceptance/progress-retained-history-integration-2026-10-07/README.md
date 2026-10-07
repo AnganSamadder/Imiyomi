@@ -111,6 +111,40 @@ env WANIKANI_UI_TESTING=1 WANIKANI_NETWORK_DENY_ALL=1 WANIKANI_UI_TEST_RUN_ID=pr
 env WANIKANI_UI_TESTING=1 WANIKANI_NETWORK_DENY_ALL=1 WANIKANI_UI_TEST_RUN_ID=progress-retained-ui-build-20261007 xcodebuild build -project apps/ios/WaniKani.xcodeproj -scheme WaniKani-StrictFixtureAudit -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath .local/project-ops/progress-retained-history-20261007/DerivedData -quiet > docs/acceptance/progress-retained-history-integration-2026-10-07/ui-committed-build.log 2>&1
 ```
 
+### Exact-midnight calculation and manual diagnostic
+
+The [boundary packet](../progress-period-boundary-2026-10-07/README.md) preserves
+one actual Core RED with two assertion failures, the identical GREEN and nearby
+seven XCTest methods / thirteen retained-activity cases. Root read its complete
+logs. Source `9798eaf0` (worker `8f56dbc3`) uses inclusive start / exclusive end,
+without changing date-range construction, storage or question-shape calculation.
+Independent source/evidence review found no actionable issues.
+
+Root's `7183dfd4` adds the closed dependency-free `midnightBoundary` diagnostic
+and one actual-root contract. Its two events are precisely at fixed UTC day
+start and one second earlier. On this committed source, the same two retained
+test classes plus strict-factory neighbor passed nine methods / sixteen
+executions, zero failures/skips/expected failures. The new method is explicitly
+present and passed in the [complete tree](midnight-neighbor-tests-05.json);
+read the [complete output](midnight-neighbor-05.log) and
+[summary](midnight-neighbor-summary-05.json). The serial fixture-guarded command
+is the UI-neighbor command above with namespace
+`progress-retained-midnight-neighbor05-20261007`, result bundle
+`midnight-neighbor-05.xcresult`, and output `midnight-neighbor-05.log`.
+
+The Debug build used the same build command above with namespace
+`progress-retained-midnight-build-20261007` and output
+`midnight-committed-build.log`. It exited zero with [empty complete output](midnight-committed-build.log).
+Dylib SHA-256 is
+`0bfa04e396eed57d5b975158442b0eeaa232317ac1e321b9fadc8bf9a15b50b8`.
+Root installed it on the assigned manual device and retained the previous
+`a638abef` bundle in ignored local storage. The committed-product manual
+boundary check is pending: current 1/50%, previous 1/100%, two retained reviews
+and two recorded days through Refresh/reconstruction and sampled appearances.
+Neither these tests nor the earlier UI-fix screenshots supply that interaction.
+This remains a native calendar-derived comparison, not website previous-24-hour
+equivalence or ordinary-account coherence.
+
 Root observed four public official guides through Helium Computer Use, with
 inline rendered screenshots and [durable URL/structure/limit notes](website-observations.md).
 No authenticated owner tab was selected or mutated. The [acceptance plan](plan.md)
