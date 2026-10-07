@@ -5,6 +5,7 @@ struct ReviewHeatmapView: View {
     @ObservedObject var viewModel: ProgressHeatMapViewModel
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let daySlotSize: CGFloat = 44
 
@@ -448,14 +449,25 @@ struct ReviewHeatmapView: View {
     }
 
     private func totalsView(_ totals: ProgressHeatMapTotals) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 16) {
-                LabeledContent("Reviews", value: totals.reviews.formatted())
-                LabeledContent("Lessons", value: totals.lessons.formatted())
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                LabeledContent("Reviews", value: totals.reviews.formatted())
-                LabeledContent("Lessons", value: totals.lessons.formatted())
+        Group {
+            // Wrapped labels can still satisfy the horizontal ViewThatFits candidate.
+            // Keep each label/value pair on its own row at accessibility sizes.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabeledContent("Reviews", value: totals.reviews.formatted())
+                    LabeledContent("Lessons", value: totals.lessons.formatted())
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) {
+                        LabeledContent("Reviews", value: totals.reviews.formatted())
+                        LabeledContent("Lessons", value: totals.lessons.formatted())
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        LabeledContent("Reviews", value: totals.reviews.formatted())
+                        LabeledContent("Lessons", value: totals.lessons.formatted())
+                    }
+                }
             }
         }
         .font(.subheadline.monospacedDigit())

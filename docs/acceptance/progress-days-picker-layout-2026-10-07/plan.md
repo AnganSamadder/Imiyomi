@@ -51,3 +51,19 @@ This is a separate atomic source candidate after the picker-layout commit, in th
 Pending QA: reset the hermetic `refreshReadFailsOnce` scenario, reproduce the error, then activate the local Retry in Light and Dark. Confirm its distinct accessible button, target size and readable Dynamic Type presentation. Confirm successful recovery removes the error card without losing retained counts/accuracy. During a held refresh, verify only one request starts and repeated taps cannot launch another fetch. If another read fails, retain loaded content and offer the same error-card Retry again. Preserve actual captures and report any missing interaction or AX evidence.
 
 This candidate concerns `PROGRESS-011` (Progress error), `PROGRESS-013` (Progress refresh), and their retained-history failure/recovery checks. It adds no `PROGRESS-010` new-user evidence and does not establish complete review history. All relevant inventory verdicts remain partial; no inventory or evidence index is edited.
+
+## Separate heat-map totals layout candidate
+
+Independent QA captured the `longHistory` fixture's fixed calendar year 2025, Dark appearance, Accessibility Medium text on the same `75fbe38b` baseline. The annual summary shows Reviews 5,577 and Lessons 6, but splits `Reviews` into `Re-` and `views` while both metrics share one horizontal row.
+
+Failing-before capture, opened before editing:
+
+`/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-retained-history-manual-20261007/docs/acceptance/progress-retained-history-manual-2026-10-07/simulator/PROGRESS-028-longHistory-year-dark-axm.png`
+
+The actual layout is `ReviewHeatmapView.totalsView`, not the overview container. Root explicitly expanded ownership to `apps/ios/WaniKani/FeaturesApp/Statistics/Views/ReviewHeatmapView.swift` plus this existing plan. This separate atomic change adds the Dynamic Type environment read and uses the existing vertical label/value layout at accessibility sizes. At ordinary sizes, retain the horizontal-first `ViewThatFits` and its vertical fallback. Do not change `ProgressOverviewView` for this fix.
+
+The same totals helper renders period and locked-selection summaries; both keep Reviews before Lessons, complete formatted counts, full native labels, fonts and accessibility semantics. No computation, time range, selection, navigation, lock/unlock or other action changes. No truncation, font shrinking or Dynamic Type cap. The earlier 811-day account-origin concern was withdrawn because `longHistory` uses an August 2026 clock; no origin repair is made.
+
+Pending installed QA: repeat fixed 2025 / Dark / Accessibility Medium and capture readable `Reviews` with 5,577 and `Lessons` with 6 on separate rows. Check Light appearance, ordinary sizing and the locked day/month summary, preserving exact displayed totals and accessible label/value ordering. Verify selection lock/unlock and period navigation still work. Other accessibility sizes remain unverified until exercised; do not infer a pass from source alone.
+
+Inventory scope is `PROGRESS-028` (monthly and rolling-year modes) and the retained heat-map summary checks under `PROGRESS-014`. Both remain partial. The candidate is unbuilt and unrendered; only source review and `git diff --check` were run. Root owns integration/build and QA owns installed interaction/appearance evidence. No Xcode, Simulator or Helium jobs, new label tests, inventory edits or push were performed here.
