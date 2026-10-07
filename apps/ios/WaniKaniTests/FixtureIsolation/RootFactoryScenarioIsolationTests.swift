@@ -1303,6 +1303,76 @@ struct RootFactoryScenarioIsolationTests {
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    @Test(
+        "Native workload subject detail reads the confirmed assignment after reconstruction",
+        arguments: ["lesson", "review"]
+    )
+    func confirmedWorkloadSubjectDetailSharesAssignment(kind: String) async throws {
+        let runID = "parallel-workload-detail-\(kind)-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        var container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+        let isLesson = kind == "lesson"
+        let subjectID = isLesson ? 8_000 : 1_000
+        let assignmentID = isLesson ? 10_000 : 1_000
+        let acceptedAt = UITestDashboardFixture.now
+        let expectedStartedAt: Date
+        if isLesson {
+            expectedStartedAt = acceptedAt
+        } else {
+            expectedStartedAt = try #require(
+                container.dashboardAssignments.first { $0.id == assignmentID }?.startedAt
+            )
+        }
+        if isLesson {
+            try await container.makeFixtureLessonSessionRepository()
+                .completeLesson(assignmentID: assignmentID, startedAt: acceptedAt)
+        } else {
+            let repository = container.makeFixtureReviewSessionRepository()
+            let payload = ReviewMutationPayload(
+                assignmentID: assignmentID,
+                subjectID: subjectID,
+                subjectType: SubjectType.radical.rawValue,
+                incorrectMeaningAnswers: 0,
+                incorrectReadingAnswers: 0,
+                createdAt: acceptedAt
+            )
+            let prepared = try await repository.prepareReviewMutation(payload)
+            let response = try await repository.submitReviewMutation(prepared)
+            guard case .accepted(let accepted) = response else {
+                Issue.record("The workload detail contract needs one accepted Review.")
+                return
+            }
+            try await repository.finalizeAcceptedReviewMutation(accepted)
+        }
+
+        for reconstruction in 0...1 {
+            if reconstruction == 1 {
+                RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+                container = makeFixtureContainer(scenario: .highWorkload, runID: runID)
+            }
+            let detail = container.makeSubjectDetailViewModel(subjectID: subjectID)
+            await detail.load()
+            try #require(detail.state == .loaded)
+            #expect(detail.progressError == nil)
+            #expect(detail.subject?.catalogState == .inReviews)
+            let assignment = try #require(detail.assignment)
+            #expect(assignment.id == assignmentID)
+            #expect(assignment.subjectID == subjectID)
+            #expect(assignment.subjectType == .radical)
+            #expect(assignment.srsStage == (isLesson ? 1 : 3))
+            #expect(assignment.startedAt == expectedStartedAt)
+            #expect(assignment.passedAt == nil)
+            #expect(assignment.burnedAt == nil)
+            #expect(assignment.availableAt == nil)
+            let progress = container.makeProgressOverviewViewModel()
+            await progress.load()
+            let snapshot = try #require(progress.snapshot)
+            #expect(snapshot.assignments.first { $0.id == assignmentID } == assignment)
+            #expect(detail.lastSyncDate == snapshot.lastSyncDate)
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
     @Test("The priority-zero selector uses the same Guru stages in Today and Reviews")
     func activeAccountPriorityZeroSelectorKeepsReviewStagesCoherent() async throws {
         let runID = "parallel-account-priority-zero-\(UUID().uuidString)"
