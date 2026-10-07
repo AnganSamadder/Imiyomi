@@ -1,0 +1,146 @@
+OS sandbox probe confirmed network permission denial: errno=1
+Building for debugging...
+[0/7] /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-period-boundary-20261007/.local/project-ops/progress-period-boundary-core-20261007/.build/arm64-apple-macosx/debug/ProgressPeriodBoundaryCoreContractsPackageTests.derived/runner.swift
+[1/7] Write sources
+[4/7] Write swift-version--58304C5D6DBC2206.txt
+[6/32] Compiling WaniKaniCore FixtureProgressActivityProfile.swift
+[7/32] Compiling WaniKaniCore HermeticActiveAccountFutureSubjectCatalog.swift
+[8/32] Compiling WaniKaniCore HermeticEmptyQueueAccountSeed.swift
+[9/32] Compiling WaniKaniCore HermeticFixtureAccountProjection.swift
+[10/32] Compiling WaniKaniCore HermeticFixtureAccountScenarioSelector.swift
+[11/32] Compiling WaniKaniCore HermeticFixtureLessonInitialSessionScript.swift
+[12/32] Compiling WaniKaniCore HermeticFixtureLessonQueueReadScript.swift
+[13/32] Compiling WaniKaniCore HermeticFixtureLessonSessionStore.swift
+[14/32] Compiling WaniKaniCore HermeticFixturePlatform.swift
+[15/32] Compiling WaniKaniCore HermeticFixtureReviewRecoveryScript.swift
+[16/32] Compiling WaniKaniCore HermeticFixtureRootAdmission.swift
+[17/32] Compiling WaniKaniCore HermeticFixtureScriptCatalog.swift
+[18/32] Compiling WaniKaniCore HermeticFixtureScriptExecution.swift
+[19/32] Compiling WaniKaniCore HermeticHighWorkloadSubjectCatalog.swift
+[20/32] Compiling WaniKaniCore AnswerChecker.swift
+[21/32] Compiling WaniKaniCore RomajiKanaConverter.swift
+[22/32] Compiling WaniKaniCore LinguisticEnrichmentManager.swift
+[23/32] Compiling WaniKaniCore NotificationManager.swift
+[24/32] Compiling WaniKaniCore PitchAccentProvider.swift
+[25/32] Compiling WaniKaniCore StrokeOrderProvider.swift
+[26/32] Compiling WaniKaniCore SyncManager.swift
+[27/32] Compiling WaniKaniCore Assignment.swift
+[28/32] Compiling WaniKaniCore AssignmentReviewForecast.swift
+[29/32] Compiling WaniKaniCore CollectionEnvelope.swift
+[30/32] Emitting module WaniKaniCore
+[31/78] Compiling WaniKaniCore NetworkRequestPolicy.swift
+[32/78] Compiling WaniKaniCore OfficialReadPaginationError.swift
+[33/78] Compiling WaniKaniCore PolicyEnforcedURLLoader.swift
+[34/78] Compiling WaniKaniCore SubjectPaginationError.swift
+[35/78] Compiling WaniKaniCore URLSessionNetworkClient.swift
+[36/78] Compiling WaniKaniCore WaniKaniAPI.swift
+[37/78] Compiling WaniKaniCore LessonSessionPersistenceError.swift
+[38/78] Compiling WaniKaniCore LessonSessionSnapshot.swift
+[39/78] Compiling WaniKaniCore PersistenceManager.swift
+[40/78] Compiling WaniKaniCore PersistenceModels.swift
+[41/78] Compiling WaniKaniCore ProgressSnapshot.swift
+[42/78] Compiling WaniKaniCore RetainedReviewActivity.swift
+[43/78] Compiling WaniKaniCore ReviewAnswerPersistenceError.swift
+[44/78] Compiling WaniKaniCore Snapshots.swift
+[45/78] Compiling WaniKaniCore StudySettingsSnapshot.swift
+[46/78] Compiling WaniKaniCore AssignmentRepository.swift
+[47/78] Compiling WaniKaniCore CommunityRepository.swift
+[48/78] Compiling WaniKaniCore DashboardRepository.swift
+[49/78] Compiling WaniKaniCore EmptyUsagePatternRepository.swift
+[50/78] Compiling WaniKaniCore ExtraStudyRepository.swift
+[51/78] Compiling WaniKaniCore LessonAssignmentStartCoordinator.swift
+[52/78] Compiling WaniKaniCore LessonSessionRepository.swift
+[53/78] Compiling WaniKaniCore OfficialUsagePatternRepository.swift
+[54/101] Compiling WaniKaniCore DashboardForecast.swift
+[55/101] Compiling WaniKaniCore LevelProgression.swift
+[56/101] Compiling WaniKaniCore PronunciationAudioPreference.swift
+[57/101] Compiling WaniKaniCore ResourceEnvelope.swift
+[58/101] Compiling WaniKaniCore Review.swift
+[59/101] Compiling WaniKaniCore ReviewPresentationOrder.swift
+[60/101] Compiling WaniKaniCore ReviewStatistic.swift
+[61/101] Compiling WaniKaniCore StudyMaterial.swift
+[62/101] Compiling WaniKaniCore Subject.swift
+[63/101] Compiling WaniKaniCore SubjectData.swift
+[64/101] Compiling WaniKaniCore SubjectSnapshot.swift
+[65/101] Compiling WaniKaniCore Summary.swift
+[66/101] Compiling WaniKaniCore UsagePattern.swift
+[67/101] Compiling WaniKaniCore User.swift
+[68/101] Compiling WaniKaniCore CommunityActionService.swift
+[69/101] Compiling WaniKaniCore CommunityAuthStores.swift
+[70/101] Compiling WaniKaniCore CommunitySessionCoordinator.swift
+[71/101] Compiling WaniKaniCore DiscourseAPIClient.swift
+[72/101] Compiling WaniKaniCore DiscourseContracts.swift
+[73/101] Compiling WaniKaniCore DiscourseError.swift
+[74/101] Compiling WaniKaniCore Endpoint.swift
+[75/101] Compiling WaniKaniCore NetworkClient.swift
+[76/101] Compiling WaniKaniCore NetworkError.swift
+[77/124] Compiling WaniKaniCore ProgressRepository.swift
+[78/124] Compiling WaniKaniCore ReviewRepository.swift
+[79/124] Compiling WaniKaniCore ReviewSessionRepository.swift
+[80/124] Compiling WaniKaniCore StudyMaterialRepository.swift
+[81/124] Compiling WaniKaniCore SubjectBrowserRepository.swift
+[82/124] Compiling WaniKaniCore SubjectProgressRepository.swift
+[83/124] Compiling WaniKaniCore SubjectRepository.swift
+[84/124] Compiling WaniKaniCore SubjectStatisticsRepository.swift
+[85/124] Compiling WaniKaniCore V2RepositoryImplementations.swift
+[86/124] Compiling WaniKaniCore AssignmentRepositoryProtocol.swift
+[87/124] Compiling WaniKaniCore CommunityRepositoryProtocol.swift
+[88/124] Compiling WaniKaniCore DashboardRepositoryProtocol.swift
+[89/124] Compiling WaniKaniCore ExtraStudyRepositoryProtocol.swift
+[90/124] Compiling WaniKaniCore LessonSessionRepositoryProtocol.swift
+[91/124] Compiling WaniKaniCore ProgressRepositoryProtocol.swift
+[92/124] Compiling WaniKaniCore ReviewRepositoryProtocol.swift
+[93/124] Compiling WaniKaniCore ReviewSessionRepositoryProtocol.swift
+[94/124] Compiling WaniKaniCore SettingsRepositoryProtocol.swift
+[95/124] Compiling WaniKaniCore StudyMaterialRepositoryProtocol.swift
+[96/124] Compiling WaniKaniCore SubjectCatalogRepositoryProtocol.swift
+[97/124] Compiling WaniKaniCore SubjectDetailRepositoryProtocol.swift
+[98/124] Compiling WaniKaniCore SubjectProgressRepositories.swift
+[99/124] Compiling WaniKaniCore SubjectRelationsRepositoryProtocol.swift
+[100/124] Compiling WaniKaniCore SubjectRepositoryProtocol.swift
+[101/124] Compiling WaniKaniCore UsagePatternRepositoryProtocol.swift
+[102/124] Compiling WaniKaniCore V2Repositories.swift
+[103/124] Compiling WaniKaniCore SummaryRepository.swift
+[104/124] Compiling WaniKaniCore SummaryRepositoryProtocol.swift
+[105/124] Compiling WaniKaniCore SubjectSearchContracts.swift
+[106/124] Compiling WaniKaniCore SubjectSearchMatcher.swift
+[107/124] Compiling WaniKaniCore SubjectSearchModel.swift
+[108/124] Compiling WaniKaniCore SubjectSearchRepository.swift
+[109/124] Compiling WaniKaniCore SubjectSnapshot+SubjectData.swift
+[110/124] Compiling WaniKaniCore AuthenticationManager.swift
+[111/124] Compiling WaniKaniCore AuthenticationRecoveryState.swift
+[112/124] Compiling WaniKaniCore AuthenticationSignInCoordinator.swift
+[113/124] Compiling WaniKaniCore KeychainWrapper.swift
+[114/124] Compiling WaniKaniCore SessionClearing.swift
+[115/124] Compiling WaniKaniCore SessionManager.swift
+[116/124] Compiling WaniKaniCore WaniKaniAPITokenValidator.swift
+[117/124] Compiling WaniKaniCore PreferencesManager.swift
+[118/124] Compiling WaniKaniCore TodayCountsClock.swift
+[119/124] Compiling WaniKaniCore TodayCountsFailure.swift
+[120/124] Compiling WaniKaniCore TodayCountsModel.swift
+[121/124] Compiling WaniKaniCore SmartLogger.swift
+[122/124] Compiling WaniKaniCore WaniKaniCore.swift
+[123/126] Compiling ProgressPeriodBoundaryCoreContractTests ProgressSnapshotTests.swift
+[124/126] Emitting module ProgressPeriodBoundaryCoreContractTests
+[125/128] Compiling ProgressPeriodBoundaryCoreContractsPackageTests runner.swift
+[126/128] Emitting module ProgressPeriodBoundaryCoreContractsPackageTests
+[126/128] Write Objects.LinkFileList
+[127/128] Linking ProgressPeriodBoundaryCoreContractsPackageTests
+Build complete! (34.56s)
+Test Suite 'Selected tests' started at 2026-10-07 10:45:51.795.
+Test Suite 'ProgressPeriodBoundaryCoreContractsPackageTests.xctest' started at 2026-10-07 10:45:51.796.
+Test Suite 'ProgressSnapshotTests' started at 2026-10-07 10:45:51.796.
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_summary_whenReviewCompletesAtDayStart_attributesOnlyToCurrentPeriod]' started.
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-period-boundary-20261007/.local/project-ops/progress-period-boundary-core-20261007/Tests/ProgressSnapshotTests.swift:115: error: -[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_summary_whenReviewCompletesAtDayStart_attributesOnlyToCurrentPeriod] : XCTAssertEqual failed: ("2") is not equal to ("1")
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-period-boundary-20261007/.local/project-ops/progress-period-boundary-core-20261007/Tests/ProgressSnapshotTests.swift:117: error: -[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_summary_whenReviewCompletesAtDayStart_attributesOnlyToCurrentPeriod] : XCTAssertEqual failed: ("Optional(67)") is not equal to ("Optional(100)")
+Test Case '-[ProgressPeriodBoundaryCoreContractTests.ProgressSnapshotTests test_summary_whenReviewCompletesAtDayStart_attributesOnlyToCurrentPeriod]' failed (0.282 seconds).
+Test Suite 'ProgressSnapshotTests' failed at 2026-10-07 10:45:52.079.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.282 (0.283) seconds
+Test Suite 'ProgressPeriodBoundaryCoreContractsPackageTests.xctest' failed at 2026-10-07 10:45:52.079.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.282 (0.283) seconds
+Test Suite 'Selected tests' failed at 2026-10-07 10:45:52.079.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.282 (0.284) seconds
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
