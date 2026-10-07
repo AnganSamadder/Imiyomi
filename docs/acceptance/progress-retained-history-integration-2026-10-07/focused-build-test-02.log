@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-retained-history-integration-20261007/.local/project-ops/progress-retained-history-20261007/focused-02.xcresult
+
+2026-10-07 03:05:37.811 xcodebuild[899:1718009] [MT] IDETestOperationsObserverDebug: 16.451 elapsed -- Testing started completed.
+2026-10-07 03:05:37.811 xcodebuild[899:1718009] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-07 03:05:37.811 xcodebuild[899:1718009] [MT] IDETestOperationsObserverDebug: 16.451 sec, +16.451 sec -- end
+Testing started
