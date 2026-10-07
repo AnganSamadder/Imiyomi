@@ -239,6 +239,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
     public let srsCategories: [ProgressSRSCategory: ProgressTypeCounts]
     public let activityByDay: [Date: ProgressDailyActivity]
     public let daysStudied: Int
+    /// Coverage of review activity and available lesson-start dates, not sync time.
+    public let activityCoverage: ProgressActivityCoverage
     public let periodSummaries: [ProgressPeriod: ProgressPeriodSummary]
     /// Whether the repository supplied any review-statistic history.
     ///
@@ -265,6 +267,40 @@ public struct ProgressSnapshot: Sendable, Hashable {
         now: Date,
         calendar: Calendar = .current
     ) {
+        self.init(
+            currentLevel: currentLevel,
+            accountStartedAt: accountStartedAt,
+            subjects: subjects,
+            assignments: assignments,
+            retainedReviewActivity: reviews.map {
+                RetainedReviewActivity(
+                    assignmentID: $0.assignmentID,
+                    subjectID: $0.subjectID,
+                    completedAt: $0.createdAt,
+                    incorrectMeaningAnswers: $0.incorrectMeaningAnswers,
+                    incorrectReadingAnswers: $0.incorrectReadingAnswers
+                )
+            },
+            reviewStatistics: reviewStatistics,
+            lastSyncDate: lastSyncDate,
+            now: now,
+            calendar: calendar
+        )
+    }
+
+    /// Builds activity from retained facts without fabricating remote Review metadata.
+    public init(
+        currentLevel: Int?,
+        accountStartedAt: Date?,
+        subjects: [SubjectSnapshot],
+        assignments: [AssignmentSnapshot],
+        retainedReviewActivity: [RetainedReviewActivity],
+        reviewStatistics: [ReviewStatisticData],
+        lastSyncDate: Date?,
+        now: Date,
+        calendar: Calendar = .current,
+        activityCoverage: ProgressActivityCoverage = .retainedLocalHistory
+    ) {
         let visibleAssignments = assignments.filter { !$0.hidden }
         let subjectsByID = Dictionary(uniqueKeysWithValues: subjects.map { ($0.id, $0) })
         let assignmentsBySubjectID = Dictionary(
@@ -279,6 +315,7 @@ public struct ProgressSnapshot: Sendable, Hashable {
         self.assignments = visibleAssignments
         self.hasReviewStatisticHistory = !reviewStatistics.isEmpty
         self.lastSyncDate = lastSyncDate
+        self.activityCoverage = activityCoverage
 
         let highestLevel = max(currentLevel ?? 1, subjects.map(\.level).max() ?? 1)
         levels = (1...highestLevel).map { level in
@@ -315,8 +352,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
         ]
 
         var activity: [Date: ProgressDailyActivity] = [:]
-        for review in reviews {
-            let day = calendar.startOfDay(for: review.createdAt)
+        for review in retainedReviewActivity {
+            let day = calendar.startOfDay(for: review.completedAt)
             let existing = activity[day] ?? ProgressDailyActivity(reviews: 0, lessons: 0)
             activity[day] = ProgressDailyActivity(reviews: existing.reviews + 1, lessons: existing.lessons)
         }
@@ -332,7 +369,7 @@ public struct ProgressSnapshot: Sendable, Hashable {
         for period in ProgressPeriod.allCases {
             let ranges = Self.dateRanges(for: period, now: now, accountStartedAt: accountStartedAt, calendar: calendar)
             summaries[period] = Self.periodSummary(
-                reviews: reviews,
+                reviews: retainedReviewActivity,
                 subjectsByID: subjectsByID,
                 current: ranges.current,
                 previous: ranges.previous
@@ -447,28 +484,41 @@ public struct ProgressSnapshot: Sendable, Hashable {
     }
 
     private static func periodSummary(
-        reviews: [ReviewData],
+        reviews: [RetainedReviewActivity],
         subjectsByID: [Int: SubjectSnapshot],
         current: DateInterval?,
         previous: DateInterval?
     ) -> ProgressPeriodSummary {
-        func metrics(in interval: DateInterval?) -> (completed: Int, correct: Int?, total: Int?) {
+        func metrics(in interval: DateInterval?) -> (completed: Int, correct: Double?, total: Double?) {
             guard let interval else { return (0, nil, nil) }
-            let matching = reviews.filter { interval.contains($0.createdAt) }
-            var correct = 0
-            var total = 0
+            let matching = reviews.filter { interval.contains($0.completedAt) }
+            var correct = 0.0
+            var total = 0.0
             for review in matching {
-                let correctQuestions = subjectsByID[review.subjectID]?.object == SubjectType.radical.rawValue ? 1 : 2
-                let incorrect = review.incorrectMeaningAnswers + review.incorrectReadingAnswers
+                // A retained event proves its count and date, not question shape.
+                // Missing catalog details must not invent a two-question review.
+                let correctQuestions: Double
+                switch subjectsByID[review.subjectID]?.object {
+                case SubjectType.radical.rawValue, SubjectType.kanaVocabulary.rawValue:
+                    correctQuestions = 1
+                case SubjectType.kanji.rawValue, SubjectType.vocabulary.rawValue:
+                    correctQuestions = 2
+                default:
+                    return (matching.count, nil, nil)
+                }
+                guard review.incorrectMeaningAnswers >= 0, review.incorrectReadingAnswers >= 0 else {
+                    return (matching.count, nil, nil)
+                }
+                let incorrect = Double(review.incorrectMeaningAnswers) + Double(review.incorrectReadingAnswers)
                 correct += correctQuestions
                 total += correctQuestions + incorrect
             }
             return (matching.count, correct, total)
         }
 
-        func percentage(correct: Int?, total: Int?) -> Int? {
+        func percentage(correct: Double?, total: Double?) -> Int? {
             guard let correct, let total, total > 0 else { return nil }
-            return Int((Double(correct) / Double(total) * 100).rounded())
+            return Int((correct / total * 100).rounded())
         }
 
         let currentMetrics = metrics(in: current)

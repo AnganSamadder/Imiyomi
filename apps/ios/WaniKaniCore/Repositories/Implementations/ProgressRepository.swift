@@ -1,6 +1,6 @@
 import Foundation
 
-/// Combines synchronized account data with the official read-only review APIs.
+/// Combines synchronized account data, retained activity, and supported statistics.
 @MainActor
 public final class ProgressRepository: ProgressRepositoryProtocol {
     private let api: WaniKaniAPI
@@ -19,9 +19,8 @@ public final class ProgressRepository: ProgressRepositoryProtocol {
     }
 
     public func fetchProgress(now: Date) async throws -> ProgressSnapshot {
-        let reviews = try await api.getReviews()
         let statistics = try await api.getReviewStatistics()
-        try persistenceManager.saveReviews(reviews)
+        let activity = try persistenceManager.fetchRetainedReviewActivityChecked()
 
         let user = persistenceManager.fetchUser()
         return ProgressSnapshot(
@@ -29,7 +28,7 @@ public final class ProgressRepository: ProgressRepositoryProtocol {
             accountStartedAt: user?.startedAt,
             subjects: persistenceManager.fetchSubjectSnapshots(),
             assignments: persistenceManager.fetchAssignmentSnapshots(),
-            reviews: reviews.map(\.data),
+            retainedReviewActivity: activity,
             reviewStatistics: statistics.map(\.data),
             lastSyncDate: preferencesManager.lastSyncDate,
             now: now
