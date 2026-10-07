@@ -65,6 +65,52 @@ guards before interaction. Installation is not manual testing.
 
 ## Website, manual and remaining limits
 
+### Bounded UI follow-up, awaiting installed retest
+
+Independent baseline QA found three concrete presentation/recovery gaps: the
+Days Studied `Automatic` menu selection split at Accessibility Medium, retained
+refresh failure offered no card-local Retry, and annual heat-map totals split
+`Reviews` beside 5,577. The imported source candidates are `b16db07d`,
+`bb4358cd` and `a638abef` (worker originals `2f3dffd8`, `0d792e78`,
+`436e3cdc`). Accessibility sizes now use existing full-width stacked layouts;
+ordinary adaptive layout and semantics remain intact. The Retry invokes the
+existing guarded refresh action. Independent source/failure-evidence review
+found no actionable issues; installed interactions remain pending.
+
+On committed `a638abef`, the two retained-history test classes plus the strict
+root-factory isolation neighbor passed eight methods / fifteen executions,
+with zero failures, skips or expected failures. The exact [complete quiet
+output](ui-neighbor-04.log), [summary](ui-neighbor-summary-04.json) and
+[test tree](ui-neighbor-tests-04.json) were read. The run used the same assigned
+test Simulator, serial execution, three fixture process guards and a unique
+`progress-retained-ui-neighbor04-20261007` namespace. The selected classes were
+`FixtureProgressRetainedActivityTests`, `ProgressRetainedActivityPresentationTests`
+and `RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()`
+in `WaniKaniIntegrationTests`, using `WaniKani-StrictFixtureAudit`.
+These checks do not prove rendered layout or button/menu interaction.
+
+The follow-up Debug build exited zero with an empty [complete output](ui-committed-build.log).
+Built and installed dylib SHA-256 is
+`8e3ede9244e82dcc7c571ab9f71229fcf05dc4d3d66bb274ec88a825af6eb722`.
+Source is committed `a638abef`; later baseline evidence import `d1eb6174`
+changes no product code. Root installed it on the same manual device and
+preserved the previous `75fbe38b` bundle in ignored local operational storage.
+Independent QA owns the new installed-control retest; no visual pass is inferred
+from build, installation or source review.
+
+The [39-capture baseline](../progress-retained-history-manual-2026-10-07/README.md)
+preserves exact interactions, three defects, appearance boundaries, the one
+guard-inspection sequencing exception and incomplete final Helium rendering.
+It is evidence on `75fbe38b`, not a retest of these fixes. Long history has its
+own August 2026 clock; a withdrawn January 2025 origin inference is not a defect.
+
+Executed from the feature-worktree root (not equivalent commands or a full suite):
+
+```sh
+env WANIKANI_UI_TESTING=1 WANIKANI_NETWORK_DENY_ALL=1 WANIKANI_UI_TEST_RUN_ID=progress-retained-ui-neighbor04-20261007 xcodebuild test -project apps/ios/WaniKani.xcodeproj -scheme WaniKani-StrictFixtureAudit -destination 'platform=iOS Simulator,id=67109B9F-D2FE-42FD-83E0-92AAE86306DD' -derivedDataPath .local/project-ops/progress-retained-history-20261007/DerivedData -resultBundlePath .local/project-ops/progress-retained-history-20261007/ui-neighbor-04.xcresult -parallel-testing-enabled NO -only-testing:WaniKaniIntegrationTests/FixtureProgressRetainedActivityTests -only-testing:WaniKaniIntegrationTests/ProgressRetainedActivityPresentationTests '-only-testing:WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()' -quiet > docs/acceptance/progress-retained-history-integration-2026-10-07/ui-neighbor-04.log 2>&1
+env WANIKANI_UI_TESTING=1 WANIKANI_NETWORK_DENY_ALL=1 WANIKANI_UI_TEST_RUN_ID=progress-retained-ui-build-20261007 xcodebuild build -project apps/ios/WaniKani.xcodeproj -scheme WaniKani-StrictFixtureAudit -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath .local/project-ops/progress-retained-history-20261007/DerivedData -quiet > docs/acceptance/progress-retained-history-integration-2026-10-07/ui-committed-build.log 2>&1
+```
+
 Root observed four public official guides through Helium Computer Use, with
 inline rendered screenshots and [durable URL/structure/limit notes](website-observations.md).
 No authenticated owner tab was selected or mutated. The [acceptance plan](plan.md)

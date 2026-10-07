@@ -8,7 +8,9 @@ Independent QA captured the installed `75fbe38b83c6a7aa58039a8e4fb0a9b82f518800`
 
 Failing-before capture, inspected before editing:
 
-`/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-retained-history-manual-20261007/docs/acceptance/progress-retained-history-manual-2026-10-07/simulator/PROGRESS-014-missingCatalog-days-dark-axm.png`
+[Days picker failure](../progress-retained-history-manual-2026-10-07/simulator/PROGRESS-016-missingCatalog-days-dark-axm.png).
+The draft prefix was corrected 014→016 before the baseline packet's first commit;
+image bytes did not change.
 
 This is a rendered layout failure, not a label/value contract failure. No label tests were added.
 
@@ -39,10 +41,10 @@ Independent QA found a second installed UI failure on the same `75fbe38b` baseli
 
 Both failing-before captures were opened before this separate change:
 
-- `/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-retained-history-manual-20261007/docs/acceptance/progress-retained-history-manual-2026-10-07/simulator/PROGRESS-010-refreshReadFailsOnce-error-light.png`
-- `/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-retained-history-manual-20261007/docs/acceptance/progress-retained-history-manual-2026-10-07/simulator/PROGRESS-010-refreshReadFailsOnce-error-dark.png`
+- [Light error](../progress-retained-history-manual-2026-10-07/simulator/PROGRESS-011-refreshReadFailsOnce-error-light.png).
+- [Dark error](../progress-retained-history-manual-2026-10-07/simulator/PROGRESS-011-refreshReadFailsOnce-error-dark.png).
 
-QA reported no Retry in the loaded-error accessibility inspection, only the toolbar's `Refresh Progress`. No durable AX artifact was supplied; this document records the written observation, not a fabricated AX file. The filenames' `PROGRESS-010` prefix is preserved provenance, not the behavior's inventory ID.
+QA reported no Retry in the loaded-error accessibility inspection, only the toolbar's `Refresh Progress`. No durable AX artifact was supplied; this document records the written observation, not a fabricated AX file. Draft prefixes were corrected 010→011 before the first baseline commit, preserving image bytes; the original draft naming is recorded in that packet.
 
 Add an `AppPrimaryButton` labeled `Retry` inside `refreshError(_:)`, invoking the existing `viewModel.refresh()` action. Give it a 44-point minimum height, the distinct identifier `progress-refresh-retry`, accessibility label `Retry Progress refresh`, and a hint explaining retained content. Disable it with the existing `isRefreshing` state; `refresh()` already rejects concurrent requests before starting a fetch. Do not alter ViewModel, repository, snapshot or error lifecycle. The view keeps the loaded values and error intact until an explicit refresh action begins; the existing fetch then clears the old error and retains the snapshot on failure.
 
@@ -58,7 +60,7 @@ Independent QA captured the `longHistory` fixture's fixed calendar year 2025, Da
 
 Failing-before capture, opened before editing:
 
-`/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/progress-retained-history-manual-20261007/docs/acceptance/progress-retained-history-manual-2026-10-07/simulator/PROGRESS-028-longHistory-year-dark-axm.png`
+[Annual totals failure](../progress-retained-history-manual-2026-10-07/simulator/PROGRESS-028-longHistory-year-dark-axm.png).
 
 The actual layout is `ReviewHeatmapView.totalsView`, not the overview container. Root explicitly expanded ownership to `apps/ios/WaniKani/FeaturesApp/Statistics/Views/ReviewHeatmapView.swift` plus this existing plan. This separate atomic change adds the Dynamic Type environment read and uses the existing vertical label/value layout at accessibility sizes. At ordinary sizes, retain the horizontal-first `ViewThatFits` and its vertical fallback. Do not change `ProgressOverviewView` for this fix.
 
