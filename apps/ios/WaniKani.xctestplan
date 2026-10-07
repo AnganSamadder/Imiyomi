@@ -17,7 +17,7 @@
         "enabled": true
       },
       {
-        "argument": "signedOut",
+        "argument": "newUser",
         "enabled": true
       }
     ],

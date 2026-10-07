@@ -970,10 +970,17 @@ enum FixtureAccountScenario: String, CaseIterable, Hashable, Sendable {
     }
 
     static func resolve(arguments: [String]) -> FixtureAccountScenario {
-        if let index = arguments.firstIndex(of: "-FixtureAccountScenario"),
-           arguments.indices.contains(index + 1),
-           let scenario = FixtureAccountScenario(rawValue: arguments[index + 1]) {
-            return scenario
+        do {
+            if let selection = try HermeticFixtureAccountScenarioSelector
+                .resolveExplicit(arguments: arguments) {
+                guard let scenario = FixtureAccountScenario(rawValue: selection.rawValue) else {
+                    fatalError("Fixture account scenario catalogs are inconsistent.")
+                }
+                return scenario
+            }
+        } catch {
+            // Typed errors contain no raw values, including misplaced credentials.
+            fatalError("Invalid -FixtureAccountScenario selection: \(error)")
         }
 
         if let index = arguments.firstIndex(of: "-UITestScenario"),

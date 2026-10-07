@@ -175,7 +175,8 @@ struct ReviewSessionView: View {
 
     private var headerTrailingText: String? {
         guard viewModel.state == .ready else { return nil }
-        return "\(viewModel.remainingCount) left"
+        let noun = viewModel.remainingQuestionCount == 1 ? "question" : "questions"
+        return "\(viewModel.remainingQuestionCount) \(noun) left"
     }
 
     private var wrapUpAccessibilityValue: String {

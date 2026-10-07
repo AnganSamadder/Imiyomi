@@ -1569,6 +1569,7 @@ final class WaniKaniUITests: XCTestCase {
             authenticated: true,
             scenario: "activeMidLevel"
         )
+        app.launchArguments += ["-FixtureReviewSingleRadical"]
         app.launch()
 
         let reviewsTab = app.tabBars.buttons["Reviews"]
@@ -1812,7 +1813,9 @@ final class WaniKaniUITests: XCTestCase {
             authenticated: true,
             scenario: "activeMidLevel"
         )
-        app.launchArguments += ["-FixtureAccount", "-FixtureAccountAuthenticated"]
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureReviewSingleRadical"
+        ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "review-history-\(UUID().uuidString)"
         app.launch()
