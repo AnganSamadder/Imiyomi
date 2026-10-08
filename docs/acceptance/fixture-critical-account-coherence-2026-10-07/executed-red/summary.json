@@ -1,0 +1,63 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+        "deviceName" : "WaniKani Platform Gate 20260924",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23A8464",
+        "osVersion" : "26.0.1",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "WaniKani-StrictFixtureAudit · Built with macOS 26.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1791421479.955,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1791421277.711,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Expectation failed: (container.accountProjection → nil) != nil",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "FixtureCriticalAccountCoherenceTests/criticalAccountSurvivesRefreshAndRootReconstruction()",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureCriticalAccountCoherenceTests/criticalAccountSurvivesRefreshAndRootReconstruction()",
+      "testName" : "Critical Room statistics and assignment agree across actual root readers without refresh mutations"
+    }
+  ],
+  "title" : "Test - WaniKani-StrictFixtureAudit",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "4 runs of 1 test failed with Expectation failed: (detail.reviewStatistic?.readingPercentageCorrect → nil) == 42"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "4 runs of 1 test failed with Expectation failed: (detail.reviewStatistic?.meaningPercentageCorrect → nil) == 42"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "4 runs of 1 test failed with Expectation failed: (detail.reviewStatistic → nil) == (expectedStatistic → ReviewStatisticData(createdAt: 2024-12-16 16:00:00 +0000, subjectID: 301, subjectType: WaniKaniCore.SubjectType.vocabulary, meaningCorrect: 21, meaningIncorrect: 29, meaningMaxStreak: 5, meaningCurrentStreak: 3, readingCorrect: 21, readingIncorrect: 29, readingMaxStreak: 4, readingCurrentStreak: 2, percentageCorrect: 42, hidden: false))"
+    }
+  ],
+  "totalTestCount" : 1
+}
