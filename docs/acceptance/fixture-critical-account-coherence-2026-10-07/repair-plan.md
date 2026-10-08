@@ -12,6 +12,15 @@ retryable load failure. A focused actual-root refusal contract will check that
 boundary before the presentation fix. Compilation, passing-after evidence and
 manual acceptance are still pending; this fixture is partial.
 
+The [first repaired-account run](executed-refusal-red/README.md) passed the
+unchanged reader and all three admission/compatibility executions. Refusal failed
+only the four Lesson reason/retry assertions; its direct refusal/preservation
+checks had no failures. The next presentation repair uses an explicit
+`StudySessionUnavailableError` safe-reason contract, not arbitrary LocalizedError
+details. Only critical-study refusal opts in. Lesson queue Retry is unavailable
+and its accessibility hint repeats the restriction rather than suggesting a
+server wait. Passing-after/manual/VoiceOver acceptance is not yet claimed.
+
 ## Safety facts
 
 1. Existing noncritical envelopes without statistics keep their meaning and bytes;

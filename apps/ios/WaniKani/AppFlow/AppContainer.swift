@@ -5655,12 +5655,17 @@ struct UITestFixtureReviewStatistics: Codable {
 /// assignment/history and the cleaned recovery journal in the same envelope.
 /// The legacy server-acceptance ledgers are deliberately not read as client confirmation.
 actor UITestFixtureAccountProjectionStore {
-    enum StoreError: LocalizedError {
+    enum StoreError: StudySessionUnavailableError {
         case legacyConfirmationUnavailable
         case studyProfileMismatch
         case accountAdmissionUnavailable
         case statisticsUnavailable
         case criticalStudyUnavailable
+
+        var unavailableReason: String? {
+            if case .criticalStudyUnavailable = self { return errorDescription }
+            return nil
+        }
 
         var errorDescription: String? {
             switch self {

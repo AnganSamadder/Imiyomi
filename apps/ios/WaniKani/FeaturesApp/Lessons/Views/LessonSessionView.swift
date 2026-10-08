@@ -1134,7 +1134,9 @@ struct LessonSessionView: View {
             }
             .disabled(!failure.allowsRetry(at: date))
             .accessibilityHint(
-                failure.allowsRetry(at: date)
+                failure.kind == .unavailable
+                    ? failure.message
+                    : failure.allowsRetry(at: date)
                     ? "Loads the same Lesson queue again"
                     : "Wait until WaniKani permits another Lesson request"
             )

@@ -337,6 +337,7 @@ final class LessonSessionViewModel: ObservableObject {
             case server(statusCode: Int)
             case rateLimited
             case malformedRateLimit
+            case unavailable
             case generic
         }
 
@@ -349,6 +350,14 @@ final class LessonSessionViewModel: ObservableObject {
         let retryIsUnavailable: Bool
 
         init(error: Error, now: Date) {
+            if let reason = (error as? any StudySessionUnavailableError)?.unavailableReason {
+                kind = .unavailable
+                title = "Lessons unavailable"
+                message = reason
+                retryNotBefore = nil
+                retryIsUnavailable = true
+                return
+            }
             guard let networkError = error as? NetworkError else {
                 kind = .generic
                 title = "Unable to load lessons"
