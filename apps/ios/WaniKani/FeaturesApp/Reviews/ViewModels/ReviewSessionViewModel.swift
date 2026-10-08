@@ -355,6 +355,7 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var submissionError: String? = nil
     @Published private(set) var sessionPersistenceNotice: String? = nil
     @Published private(set) var retryAvailableAt: Date? = nil
+    @Published private(set) var loadUnavailableReason: String? = nil
     @Published private(set) var isClearingSessionForNavigation = false
     @Published private(set) var currentSubject: SubjectSnapshot?
     private var pendingHalfCompletionCountNotice: String?
@@ -595,8 +596,12 @@ final class ReviewSessionViewModel: ObservableObject {
         return pendingMutation?.phase == .accepted ? 0 : retrySecondsRemaining(at: date)
     }
 
+    func canRetryLoad(at date: Date = Date()) -> Bool {
+        loadUnavailableReason == nil && retrySecondsRemaining(at: date) == 0
+    }
+
     func retryLoad() async {
-        guard retrySecondsRemaining(at: now()) == 0 else { return }
+        guard canRetryLoad(at: now()) else { return }
         await load()
     }
 
@@ -706,6 +711,8 @@ final class ReviewSessionViewModel: ObservableObject {
         policy: QueuePolicy,
         restoreSavedSession: Bool
     ) async {
+        // A fresh load re-evaluates dependencies; a prior restriction is not durable state.
+        loadUnavailableReason = nil
         // Close the View-save boundary before clearing visible state. This
         // prevents an older draft save from landing after a relaunch load has
         // restored a cooldown or newer draft.
@@ -1055,12 +1062,14 @@ final class ReviewSessionViewModel: ObservableObject {
             // Cancellation is lifecycle control, not a user-retryable queue
             // failure. The existing repository snapshot remains authoritative.
             loadFailurePreservesDurableSession = true
+            loadUnavailableReason = nil
             retryAvailableAt = nil
             state = .idle
         } catch {
             loadFailurePreservesDurableSession = true
+            loadUnavailableReason = (error as? any StudySessionUnavailableError)?.unavailableReason
             recordRetryCooldown(for: error)
-            state = .failed(error.localizedDescription)
+            state = .failed(loadUnavailableReason ?? error.localizedDescription)
             if retryAvailableAt != nil {
                 if restoreSavedSession {
                     await persistQueueLoadCooldown(preserving: savedSession)

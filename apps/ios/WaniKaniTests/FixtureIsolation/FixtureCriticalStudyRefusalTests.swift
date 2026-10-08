@@ -50,9 +50,12 @@ struct FixtureCriticalStudyRefusalTests {
         #expect(lessonFailure.retryIsUnavailable)
         #expect(lessonFailure.allowsRetry(at: container.clock.date) == false)
         #expect(reviews.state == .failed(unavailableReason))
+        #expect(reviews.loadUnavailableReason == unavailableReason)
+        #expect(reviews.canRetryLoad(at: container.clock.date) == false)
         let beforeReviewRetry = try await capture(store: store, defaults: defaults, suite: suite)
         await reviews.retryLoad()
         #expect(reviews.state == .failed(unavailableReason))
+        #expect(reviews.canRetryLoad(at: container.clock.date) == false)
         expectPreserved(try await capture(store: store, defaults: defaults, suite: suite),
                         baseline: beforeReviewRetry)
         lessons.retire()
