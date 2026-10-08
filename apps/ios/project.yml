@@ -116,6 +116,7 @@ targets:
       - WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureCriticalAccountCoherenceTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureCriticalStatisticsAdmissionTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureCriticalStudyRefusalTests.swift
       - WaniKaniTests/FixtureSupport/HermeticEmptyQueueAccountSeedTests.swift
       - WaniKaniTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift
       - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
@@ -226,6 +227,7 @@ schemes:
             - ProgressRetainedActivityPresentationTests
             - FixtureCriticalAccountCoherenceTests
             - FixtureCriticalStatisticsAdmissionTests
+            - FixtureCriticalStudyRefusalTests
             - HermeticEmptyQueueAccountSeedTests
             - HermeticExtraStudyEligibilityTests
             - ReviewStudyClockBoundaryTests
