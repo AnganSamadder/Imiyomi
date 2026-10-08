@@ -3896,7 +3896,7 @@
       "observations": [
         {
           "packet": "fixture-critical-account-red-2026-10-08",
-          "scope": "One actual-root method fails 42 assertions: generated Progress assignment 20000/stage 5 disagrees with required Room 2301/stage 2 and other readers; refresh changes history/freshness. No manual critical-list acceptance."
+          "scope": "One actual-root method fails 42 assertions: generated Progress assignment 20000/stage 5 disagrees with required Room 2301/stage 2 and other readers; refresh changes freshness. No manual critical-list acceptance."
         },
         {
           "packet": "fixture-critical-study-refusal-red-2026-10-08",
