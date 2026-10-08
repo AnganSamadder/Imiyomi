@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/dashboard-group-controls-20261008/group-controls-green01.xcresult
+
+2026-10-07 22:29:43.895 xcodebuild[98525:692936] [MT] IDETestOperationsObserverDebug: 11.106 elapsed -- Testing started completed.
+2026-10-07 22:29:43.895 xcodebuild[98525:692936] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-07 22:29:43.895 xcodebuild[98525:692936] [MT] IDETestOperationsObserverDebug: 11.106 sec, +11.106 sec -- end
+Testing started
