@@ -1872,6 +1872,8 @@ private struct DashboardCustomizationView: View {
                     isDisabled: index == viewModel.widgetGroups.index(before: viewModel.widgetGroups.endIndex)
                 )
             }
+            // Reject the row when its full labels need more width than the Form provides.
+            .fixedSize(horizontal: true, vertical: false)
             VStack(alignment: .leading, spacing: 8) {
                 groupMoveButton(group, direction: .earlier, title: "Move Group Earlier", isDisabled: index == 0)
                 groupMoveButton(
@@ -1894,6 +1896,7 @@ private struct DashboardCustomizationView: View {
             viewModel.moveWidgetGroup(group.id, direction: direction)
         } label: {
             Label(title, systemImage: direction == .earlier ? "arrow.up" : "arrow.down")
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.bordered)
