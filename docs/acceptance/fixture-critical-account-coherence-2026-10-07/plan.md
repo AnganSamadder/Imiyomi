@@ -1,5 +1,11 @@
 # Critical-persona shared-statistics contract
 
+Subsequent root execution: [actual one-method baseline](executed-red/README.md)
+failed with 42 assertions on October 8. [Official observation](official-observation.md)
+and the [bounded repair plan](repair-plan.md) now record their own source limits.
+The preparation status below describes this note's original boundary, not current
+execution or parity acceptance.
+
 Status: **prepared, unexecuted**. No platform implementation, compilation, RED/GREEN result, website observation, manual Simulator evidence or parity promotion.
 
 Base: exact `origin/main` commit `784e61d3b4f7596eea987d8ea65733532e90e991`, read October 7, 2026. Isolated branch `test/fixture-critical-account-contract-20261007`. The accepted Today worktree and all other worktrees are unchanged.

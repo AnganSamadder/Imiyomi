@@ -4,6 +4,14 @@ Native baseline: `784e61d3b4f7596eea987d8ea65733532e90e991`.
 Root registration/official observation: `adcc6560`. The one-method baseline is
 running; no failing result, implementation or passing-after result is claimed.
 
+Subsequent execution: [one-method baseline](executed-red/README.md) failed with
+42 assertions. The initial account/statistics implementation is now prepared in
+AppContainer, with independent storage/read/guard review clear. Review found a
+remaining Lesson presentation defect: it masks the explicit refusal as a generic
+retryable load failure. A focused actual-root refusal contract will check that
+boundary before the presentation fix. Compilation, passing-after evidence and
+manual acceptance are still pending; this fixture is partial.
+
 ## Safety facts
 
 1. Existing noncritical envelopes without statistics keep their meaning and bytes;

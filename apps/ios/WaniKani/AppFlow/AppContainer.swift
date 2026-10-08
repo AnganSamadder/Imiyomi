@@ -2238,7 +2238,8 @@ struct UITestDashboardAppContainer:
                 accountProjection: accountProjection,
                 studyCalendar: studyProfile?.calendar ?? .current,
                 assignmentSummaryStudyDate: accountProjection != nil
-                    && studyProfile?.accountKind == FixtureAccountScenario.emptyQueues.rawValue
+                    && [FixtureAccountScenario.emptyQueues.rawValue,
+                        FixtureAccountScenario.criticalItems.rawValue].contains(studyProfile?.accountKind ?? "")
                     ? clock.date : nil
             ),
             lessonRepository: makeFixtureLessonSessionRepository(),
@@ -2762,7 +2763,9 @@ struct UITestDashboardAppContainer:
                 resurrectionState: resurrectionState,
                 accountProjection: accountProjection
             ),
-            statisticsRepository: UITestSubjectStatisticsRepository(),
+            statisticsRepository: UITestSubjectStatisticsRepository(
+                accountProjection: fixtureScenario == .criticalItems ? accountProjection : nil
+            ),
             resurrectionRepository: resurrectionRepository,
             clock: subjectStudyMaterialMutationRuntime.clock,
             studyMaterialMutationWriter: mutationDependencies.gateway,
@@ -3878,6 +3881,16 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         fetchCount += 1
         if let retainedActivityProbe {
             return try retainedActivityProbe.snapshot(now: now, fetchCount: fetchCount)
+        }
+        if fixtureScenario == .criticalItems, let accountProjection {
+            let value = try await accountProjection.accountAndReviewStatistics()
+            return ProgressSnapshot(
+                currentLevel: value.account.currentLevel,
+                accountStartedAt: nil,
+                subjects: value.account.subjects, assignments: value.account.assignments,
+                reviews: value.account.reviews, reviewStatistics: value.statistics ?? [],
+                lastSyncDate: value.account.lastFullSyncDate, now: now, calendar: calendar
+            )
         }
         if fixtureScenario == .newUser, let accountProjection {
             let account = try await accountProjection.snapshot()
@@ -5376,7 +5389,14 @@ private struct UITestSubjectProgressRepository: SubjectProgressRepositoryProtoco
 }
 
 private struct UITestSubjectStatisticsRepository: SubjectStatisticsRepositoryProtocol {
+    var accountProjection: UITestFixtureAccountProjectionStore? = nil
+
     func fetchReviewStatistic(subjectID: Int) async throws -> ReviewStatisticData? {
+        if let accountProjection {
+            return try await accountProjection.accountAndReviewStatistics().statistics?.first {
+                $0.subjectID == subjectID
+            }
+        }
         guard subjectID == 302 else { return nil }
         return ReviewStatisticData(
             createdAt: Date(timeIntervalSince1970: 1),
@@ -5625,6 +5645,12 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
     }
 }
 
+/// Explicit fixture lifetime statistics, independent of retained review events.
+struct UITestFixtureReviewStatistics: Codable {
+    let formatVersion: Int
+    let records: [ReviewStatisticData]
+}
+
 /// One serialized, namespace-isolated fixture cache. Review finalization writes
 /// assignment/history and the cleaned recovery journal in the same envelope.
 /// The legacy server-acceptance ledgers are deliberately not read as client confirmation.
@@ -5633,6 +5659,8 @@ actor UITestFixtureAccountProjectionStore {
         case legacyConfirmationUnavailable
         case studyProfileMismatch
         case accountAdmissionUnavailable
+        case statisticsUnavailable
+        case criticalStudyUnavailable
 
         var errorDescription: String? {
             switch self {
@@ -5642,6 +5670,10 @@ actor UITestFixtureAccountProjectionStore {
                 "This preserved fixture account uses a different study clock or predates its profile. Its dates cannot be reinterpreted; use a new fixture namespace and retain this account for inspection."
             case .accountAdmissionUnavailable:
                 "This fixture account has missing or incompatible admitted state. Preserve its namespace; it cannot safely be reseeded."
+            case .statisticsUnavailable:
+                "This fixture account has missing or incompatible review statistics. Preserve its namespace; its lifetime history cannot safely be recreated."
+            case .criticalStudyUnavailable:
+                "This critical-items fixture supports initial statistics and read-only inspection only. Lessons and Reviews are unavailable until their confirmed statistics results are defined."
             }
         }
     }
@@ -5650,6 +5682,7 @@ actor UITestFixtureAccountProjectionStore {
         var reviewStateData: Data?
         var studyProfile: UITestFixtureStudyProfile?
         var seedRevision: Int?
+        var reviewStatistics: UITestFixtureReviewStatistics? = nil
     }
 
     private static let storageKey = "FixtureAccount.confirmedProjection.v1"
@@ -5680,7 +5713,8 @@ actor UITestFixtureAccountProjectionStore {
         runID: String,
         seed: HermeticFixtureAccountProjection,
         studyProfile: UITestFixtureStudyProfile,
-        seedRevision: Int
+        seedRevision: Int,
+        reviewStatistics: UITestFixtureReviewStatistics? = nil
     ) throws -> (store: UITestFixtureAccountProjectionStore, account: HermeticFixtureAccountProjection) {
         try initialAdmissionLock.withLock {
             let suite = "WaniKani.Fixtures.Account.\(runID)"
@@ -5692,8 +5726,9 @@ actor UITestFixtureAccountProjectionStore {
             if domain.isEmpty {
                 envelope = Envelope(
                     account: seed, reviewStateData: nil, studyProfile: studyProfile,
-                    seedRevision: seedRevision
+                    seedRevision: seedRevision, reviewStatistics: reviewStatistics
                 )
+                try validateReviewStatistics(envelope)
                 // Encode before the first persistent write. No selected-key heuristic
                 // or transformation of decoded state can establish fresh admission.
                 let data = try JSONEncoder().encode(envelope)
@@ -5709,6 +5744,7 @@ actor UITestFixtureAccountProjectionStore {
                 guard envelope.studyProfile == studyProfile else {
                     throw StoreError.studyProfileMismatch
                 }
+                try validateReviewStatistics(envelope)
             }
             return (
                 UITestFixtureAccountProjectionStore(
@@ -5753,15 +5789,77 @@ actor UITestFixtureAccountProjectionStore {
         guard envelope.seedRevision == requiredSeedRevision else {
             throw StoreError.accountAdmissionUnavailable
         }
+        try Self.validateReviewStatistics(envelope)
         return envelope
     }
 
     private func save(_ envelope: Envelope) throws {
+        try Self.validateReviewStatistics(envelope)
         let data = try JSONEncoder().encode(envelope)
         defaults.set(data, forKey: Self.storageKey)
     }
 
+    private static func validateReviewStatistics(_ envelope: Envelope) throws {
+        let requiresCriticalStatistics = envelope.studyProfile?.accountKind
+            == FixtureAccountScenario.criticalItems.rawValue
+        guard let payload = envelope.reviewStatistics else {
+            guard !requiresCriticalStatistics else { throw StoreError.statisticsUnavailable }
+            return // Legacy absence is unspecified, never permission to backfill.
+        }
+        guard payload.formatVersion == 1 else { throw StoreError.statisticsUnavailable }
+        var identities: Set<Int> = []
+        for statistic in payload.records {
+            guard identities.insert(statistic.subjectID).inserted,
+                  statistic.createdAt.timeIntervalSinceReferenceDate.isFinite,
+                  let subject = envelope.account.subjects.first(where: { $0.id == statistic.subjectID }),
+                  subject.object == statistic.subjectType.rawValue,
+                  let assignment = envelope.account.assignments.first(where: { $0.subjectID == statistic.subjectID }),
+                  assignment.subjectType == statistic.subjectType else {
+                throw StoreError.statisticsUnavailable
+            }
+            let counters = [statistic.meaningCorrect, statistic.meaningIncorrect,
+                            statistic.readingCorrect, statistic.readingIncorrect]
+            guard counters.allSatisfy({ $0 >= 0 }),
+                  statistic.meaningCurrentStreak >= 0, statistic.readingCurrentStreak >= 0,
+                  statistic.meaningCurrentStreak <= statistic.meaningMaxStreak,
+                  statistic.readingCurrentStreak <= statistic.readingMaxStreak,
+                  statistic.meaningMaxStreak <= statistic.meaningCorrect,
+                  statistic.readingMaxStreak <= statistic.readingCorrect else {
+                throw StoreError.statisticsUnavailable
+            }
+            var total = 0
+            for counter in counters {
+                let result = total.addingReportingOverflow(counter)
+                guard !result.overflow else { throw StoreError.statisticsUnavailable }
+                total = result.partialValue
+            }
+            let correct = statistic.meaningCorrect + statistic.readingCorrect
+            let percentage = total == 0 ? 0 : Int((Double(correct) / Double(total) * 100).rounded())
+            guard statistic.percentageCorrect == percentage else { throw StoreError.statisticsUnavailable }
+        }
+        if requiresCriticalStatistics {
+            guard let room = payload.records.first(where: { $0.subjectID == 301 }),
+                  room.subjectType == .vocabulary, !room.hidden,
+                  envelope.account.assignments.contains(where: { $0.subjectID == 301 && $0.id == 2301 }) else {
+                throw StoreError.statisticsUnavailable
+            }
+        }
+    }
+
     func snapshot() throws -> HermeticFixtureAccountProjection { try load().account }
+
+    func accountAndReviewStatistics() throws
+        -> (account: HermeticFixtureAccountProjection, statistics: [ReviewStatisticData]?) {
+        let envelope = try load()
+        return (envelope.account, envelope.reviewStatistics?.records)
+    }
+
+    func requireStudyMutationSupport() throws {
+        let envelope = try load()
+        if envelope.studyProfile?.accountKind == FixtureAccountScenario.criticalItems.rawValue {
+            throw StoreError.criticalStudyUnavailable
+        }
+    }
 
     func reviewStateData() throws -> Data? { try load().reviewStateData }
 
@@ -5772,6 +5870,7 @@ actor UITestFixtureAccountProjectionStore {
     }
 
     func publishConfirmedLesson(assignmentID: Int, startedAt: Date) throws {
+        try requireStudyMutationSupport()
         var envelope = try load()
         guard let original = seed.assignments.first(where: { $0.id == assignmentID }),
               original.srsStage == 0, original.startedAt == nil else {
@@ -5798,6 +5897,7 @@ actor UITestFixtureAccountProjectionStore {
     func finalizeConfirmedReview(
         assignment: AssignmentSnapshot, review: ReviewData, reviewStateData: Data
     ) throws {
+        try requireStudyMutationSupport()
         var envelope = try load()
         try envelope.account.publishConfirmedAssignment(assignment, acceptedReview: review)
         envelope.reviewStateData = reviewStateData
@@ -6005,6 +6105,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     }
 
     func startReviewSession() async throws -> [AssignmentSnapshot] {
+        try await accountProjection?.requireStudyMutationSupport()
         if let reviewLifecycleRuntime,
            reviewLifecycleRuntime.script == .acceptedFinalizationWriteFailsOnce {
             let state = try await loadPersistenceState()
@@ -6071,6 +6172,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         incorrectReadingAnswers: Int,
         createdAt: Date?
     ) async throws -> Review {
+        try await accountProjection?.requireStudyMutationSupport()
         guard let fixture else { throw CancellationError() }
         guard fixture.queueEntries.contains(where: { $0.assignment.id == assignmentId }) else {
             throw FixtureMutationContractError.unsupportedAssignment(assignmentId)
@@ -6545,6 +6647,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     func prepareReviewMutation(
         _ payload: ReviewMutationPayload
     ) async throws -> ReviewMutationSnapshot {
+        try await accountProjection?.requireStudyMutationSupport()
         var state = try await loadPersistenceState()
         if let existing = state.reviewMutations.first(where: {
             $0.payload.assignmentID == payload.assignmentID
@@ -6566,6 +6669,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     func submitReviewMutation(
         _ mutation: ReviewMutationSnapshot
     ) async throws -> ReviewMutationSubmissionResult {
+        try await accountProjection?.requireStudyMutationSupport()
         guard mutation.version == ReviewMutationSnapshot.currentVersion else {
             throw ReviewMutationError.unsupportedVersion(mutation.version)
         }
@@ -6691,6 +6795,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     func reconcileReviewMutation(
         _ mutation: ReviewMutationSnapshot
     ) async throws -> ReviewMutationReconciliationResult {
+        try await accountProjection?.requireStudyMutationSupport()
         var state = try await loadPersistenceState()
         guard let durable = state.reviewMutations.first(where: {
             $0.payload.assignmentID == mutation.payload.assignmentID
@@ -6771,6 +6876,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         _ mutation: ReviewMutationSnapshot,
         sessionSnapshot: ReviewSessionSnapshot?
     ) async throws {
+        try await accountProjection?.requireStudyMutationSupport()
         guard mutation.version == ReviewMutationSnapshot.currentVersion else {
             throw ReviewMutationError.unsupportedVersion(mutation.version)
         }
@@ -7319,6 +7425,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     }
 
     func fetchLessonQueue() async throws -> [LessonQueueItemSnapshot] {
+        try await accountProjection?.requireStudyMutationSupport()
         _ = try await accountProjection?.snapshot()
         if !queueReadOnlyForPicker {
             try await queueReadFixture?.beforeRequest()
@@ -7358,6 +7465,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     }
 
     func fetchAvailableLessonQueue() async throws -> [LessonQueueItemSnapshot] {
+        try await accountProjection?.requireStudyMutationSupport()
         _ = try await accountProjection?.snapshot()
         try await queueReadFixture?.beforeRequest()
         try await recoveryState?.beforeRequest()
@@ -7404,6 +7512,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     }
 
     func completeLesson(assignmentID: Int, startedAt: Date) async throws {
+        try await accountProjection?.requireStudyMutationSupport()
         // Admit or quarantine an older namespace before any new fixture receipt.
         _ = try await accountProjection?.snapshot()
         guard let completedAssignmentsStorageKey else { return }
@@ -7541,6 +7650,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     func reconcileLessonCompletion(
         assignmentID: Int
     ) async throws -> LessonCompletionReconciliation {
+        try await accountProjection?.requireStudyMutationSupport()
         guard let completionScript,
               let responseLossAssignmentID = storedAssignmentID(
                   forKey: completionResponseLossStorageKey
@@ -8076,6 +8186,7 @@ enum UITestDashboardFixture {
     // The declared no-work persona is not a newly registered user's first-Lesson
     // queue. Its first shared schema refuses legacy namespaces before any write.
     private static let noWorkNewUserSeedRevision = 1
+    private static let criticalAccountSeedRevision = 1
 
     static func makeContainer(
         for scenario: UITestScenario,
@@ -8174,6 +8285,8 @@ enum UITestDashboardFixture {
             && fixtureScenario == .emptyQueues && usesOrdinaryAccountSelectors
         let usesCanonicalNewUserAccount = scenario == .newFreeUser
             && fixtureScenario == .newUser && usesOrdinaryAccountSelectors
+        let usesCanonicalCriticalAccount = scenario == .activeMidLevel
+            && fixtureScenario == .criticalItems && usesOrdinaryAccountSelectors
         var resolvedReviewFixture = try reviewFixture(
             for: scenario,
             arguments: arguments,
@@ -8201,6 +8314,23 @@ enum UITestDashboardFixture {
         let initialLessonQueue = resolvedLessonQueue
 
         switch fixtureScenario {
+        case .criticalItems where usesCanonicalCriticalAccount:
+            // This initial-statistics persona has no declared study-result contract.
+            // Keep relationships inspectable without inventing any other account work.
+            resolvedSummary = emptySummary()
+            resolvedReviewFixture = nil
+            resolvedLessonQueue = []
+            resolvedBrowserSubjects = resolvedBrowserSubjects.map { subject in
+                var value = subject
+                value.catalogState = subject.id == 301 ? .inReviews : .locked
+                return value
+            }
+            resolvedDashboardAssignments = [AssignmentSnapshot(
+                id: 2301, subjectID: 301, subjectType: .vocabulary, srsStage: 2,
+                availableAt: nil, unlockedAt: now.addingTimeInterval(-14 * 86_400),
+                startedAt: now.addingTimeInterval(-12 * 86_400),
+                passedAt: nil, burnedAt: nil, hidden: false
+            )]
         case .emptyQueues:
             resolvedSummary = emptySummary()
             resolvedReviewFixture = nil
@@ -8333,11 +8463,35 @@ enum UITestDashboardFixture {
         let accountProjection: UITestFixtureAccountProjectionStore?
         let studyProfile: UITestFixtureStudyProfile? =
             (usesCanonicalActiveAccount || usesCanonicalEmptyAccount
-                || usesCanonicalNewUserAccount
+                || usesCanonicalNewUserAccount || usesCanonicalCriticalAccount
                 || (usesConfirmedWorkloadCache && usesOrdinaryAccountSelectors))
             ? UITestFixtureStudyProfile(accountKind: fixtureScenario.rawValue, studyDate: now)
             : nil
-        if usesCanonicalNewUserAccount, let studyProfile {
+        if usesCanonicalCriticalAccount, let studyProfile {
+            let seed = try HermeticFixtureAccountProjection(
+                currentLevel: 4, subjects: resolvedBrowserSubjects,
+                assignments: resolvedDashboardAssignments, reviews: [],
+                lastFullSyncDate: now.addingTimeInterval(-300)
+            )
+            let statistics = UITestFixtureReviewStatistics(formatVersion: 1, records: [
+                ReviewStatisticData(
+                    createdAt: now.addingTimeInterval(-30 * 86_400),
+                    subjectID: 301, subjectType: .vocabulary,
+                    meaningCorrect: 21, meaningIncorrect: 29,
+                    meaningMaxStreak: 5, meaningCurrentStreak: 3,
+                    readingCorrect: 21, readingIncorrect: 29,
+                    readingMaxStreak: 4, readingCurrentStreak: 2,
+                    percentageCorrect: 42, hidden: false
+                )
+            ])
+            let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
+                runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
+                seedRevision: criticalAccountSeedRevision, reviewStatistics: statistics
+            )
+            accountProjection = admitted.store
+            resolvedDashboardAssignments = admitted.account.assignments
+            resolvedBrowserSubjects = admitted.account.subjects
+        } else if usesCanonicalNewUserAccount, let studyProfile {
             let seed = try HermeticFixtureAccountProjection(
                 currentLevel: 1, subjects: [], assignments: [], reviews: [],
                 lastFullSyncDate: nil
@@ -8630,7 +8784,8 @@ enum UITestDashboardFixture {
                 failFirstSave: arguments.contains("-FixtureCommunityNavigationSaveFailureOnce")
             ),
             accountProjection: accountProjection,
-            declaredAccountLevel: (usesCanonicalActiveAccount || usesCanonicalEmptyAccount) ? 4 : nil,
+            declaredAccountLevel: (usesCanonicalActiveAccount || usesCanonicalEmptyAccount
+                || usesCanonicalCriticalAccount) ? 4 : nil,
             studyProfile: studyProfile,
             retainedActivityProbe: retainedActivityProbe
         )
