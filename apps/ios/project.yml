@@ -114,6 +114,7 @@ targets:
       - WaniKaniTests/FixtureIsolation/FixtureNewUserAccountCoherenceTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureProgressRetainedActivityTests.swift
       - WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureCriticalAccountCoherenceTests.swift
       - WaniKaniTests/FixtureSupport/HermeticEmptyQueueAccountSeedTests.swift
       - WaniKaniTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift
       - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
@@ -220,8 +221,12 @@ schemes:
             - FixtureInitialPassedCreditTests
             - FixturePassedCreditRevisionAdmissionTests
             - FixtureNewUserAccountCoherenceTests
+<<<<<<< HEAD
             - FixtureProgressRetainedActivityTests
             - ProgressRetainedActivityPresentationTests
+=======
+            - FixtureCriticalAccountCoherenceTests
+>>>>>>> adcc6560 (test(ios): register critical account coherence baseline)
             - HermeticEmptyQueueAccountSeedTests
             - HermeticExtraStudyEligibilityTests
             - ReviewStudyClockBoundaryTests
