@@ -1,7 +1,7 @@
 # Today group movement labels
 
-Root approved this bounded implementation. Source changes are prepared; rendered
-acceptance remains pending root verification.
+Root approved this bounded implementation. The first candidate failed root's
+rendered check. A revised source candidate awaits root verification.
 Base: `793d189dcef99bf3837a41488eb8379cbcd4adaa`.
 Branch: `fix/dashboard-group-controls-axm-20261008`.
 
@@ -65,13 +65,14 @@ This can support `TODAY-018` and neighboring `TODAY-017`, not whole-ID verificat
 The movement controls are a native adaptation. Root reports blank fresh Helium
 guide pages; no fresh official match or website pixel imitation is claimed.
 
-## Source change and verification limits
+## First candidate and verification limits
 
-The horizontal group movement `HStack` now uses
-`fixedSize(horizontal: true, vertical: false)` so its compressed labels cannot
-make it appear to fit. The group button `Label` uses
-`fixedSize(horizontal: false, vertical: true)` so the vertical fallback can grow
-to display wrapped text. Both existing candidates and their strings remain.
+Candidate `3a5bdf94067213cacdacff4833703fd483407586` added
+`fixedSize(horizontal: true, vertical: false)` to the horizontal group movement
+`HStack` and `fixedSize(horizontal: false, vertical: true)` to every group button
+`Label`. That was intended to reject the compressed row and grow fallback text.
+Root's manual check disproved that candidate's rendered acceptance. Both existing
+candidates and their strings remained.
 The action closures, identifiers, disabled conditions, 44-point minimum height,
 bordered style and adjacent widget controls are unchanged.
 
@@ -81,9 +82,42 @@ DerivedData allocation was performed. Neither AXM readability nor default-size
 row selection is established by these source checks. Root must verify both
 layouts and the movement/persistence neighbors before granting bounded credit.
 
+## Failed candidate and revised sizing
+
+Root reports the first candidate was integrated at `e85`, installed with dylib
+hash prefix `69754a`, and exercised in PID `99069` with the ordinary new-user
+fixture and three strict guard checks. Root opened the half-height Customize
+Today sheet and scrolled its Form down twice. Root reports the resulting original
+PNG's timestamp as October 8, 2026, 02:31:41 UTC. Its path is
+`/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-candidate-labels-absent-dark-axm.png`.
+I inspected that image. The two group controls are narrow, tall pills containing
+arrows with no visible label text. Root reports their AX names still contain
+Group Earlier/Later. Root also reports three focused tests passed; those results
+do not establish readable labels. The original candidate and failure evidence
+are preserved, not amended into a passing result.
+
+The source-level sizing hypothesis is that fixing the row's ideal width was not
+enough while its labels still allowed horizontal compression. The combination
+could retain a narrow, tall ideal label shape instead of requiring full text
+width. The screenshot supports that shape mismatch but does not measure SwiftUI's
+internal size proposals, so this remains an unverified explanation.
+
+The revised private helper accepts `usesIntrinsicLabelWidth`, defaulting to false.
+Only the horizontal candidate passes true, requesting intrinsic horizontal label
+sizing. The vertical candidate keeps false so its labels use the available width
+and grow vertically. Both candidates retain the existing strings and the row's
+uncompressed sizing. No callbacks, identifiers, disabled boundaries, typography,
+44-point minimum height, widget movement controls or state code changed.
+
+Root must rerun the same Dark AXM sheet/Form position and a default-size check.
+Visible labels plus selection of the vertical fallback at AXM would support the
+sizing hypothesis. An arrow-only row, overflow or clipped fallback would rule out
+this revision as a repair. Compilation and rendered acceptance are pending; this
+worker ran no jobs or UI and grants no acceptance or whole-ID credit.
+
 ## Technical Analysis
 
-- Problem: compressible labels allow the horizontal fit candidate to remain even
-  when its words split and truncate.
-- Solution: measure the row without compression and let the existing vertical
-  fallback display complete labels, without changing movement behavior.
+- Problem: the original labels split and truncated; the first sizing candidate
+  then rendered arrow-only pills in root's actual AXM check.
+- Solution: revise only horizontal label intrinsic sizing, while preserving
+  width-flexible, height-growing fallback labels. Root must verify the result.
