@@ -1,7 +1,7 @@
 # Today group movement labels
 
-Root approved this bounded implementation. The first candidate failed root's
-rendered check. A revised source candidate awaits root verification.
+Root approved this bounded implementation. Two candidates failed root's rendered
+checks. An explicit-text source candidate awaits root verification.
 Base: `793d189dcef99bf3837a41488eb8379cbcd4adaa`.
 Branch: `fix/dashboard-group-controls-axm-20261008`.
 
@@ -118,6 +118,37 @@ worker ran no jobs or UI and grants no acceptance or whole-ID credit.
 ## Technical Analysis
 
 - Problem: the original labels split and truncated; the first sizing candidate
-  then rendered arrow-only pills in root's actual AXM check.
-- Solution: revise only horizontal label intrinsic sizing, while preserving
-  width-flexible, height-growing fallback labels. Root must verify the result.
+  and its Label-sizing revision both rendered arrow-only pills in actual AXM.
+- Solution: replace only the group button's composite Label with explicit image
+  and text sizing, preserving the exact AX name. Root must verify the result.
+
+## Second failure and explicit text candidate
+
+Root reports `9cab5d090c65b6cc6ddb9f0784669bab630efd36` was integrated at
+`93deb643`. Its build-only job exited zero, installed/current dylib hash prefix
+`3860a72d` matched, and PID `557` passed three separately reported strict guards.
+The same Dark AXM sheet and two Form scrolls still produced narrow, tall arrow-only
+pills. I inspected the new original PNG, which root timestamps at October 8, 2026,
+02:36:42 UTC:
+`/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-revised-labels-absent-dark-axm.png`.
+Root reports unchanged Group Earlier/Later AX names and no vertical fallback.
+No tests were rerun for that candidate; the earlier three passing focused tests
+remain separate and cannot establish this layout. Both failed commits and their
+screenshots remain evidence, not acceptance.
+
+This rules out the private Bool on composite Label as a sufficient repair.
+It does not establish why SwiftUI's composite label showed no visible text.
+The next bounded hypothesis is that direct Text sizing, without composite Label
+measurement or presentation, will require the horizontal candidate's full title
+width. The group button now uses an explicit 8-point HStack containing the same
+arrow Image and Text(title). Only horizontal Text requests intrinsic width; the
+fallback Text remains width-flexible and height-growing. The image is decorative
+for accessibility, and Button.accessibilityLabel(title) preserves the exact name.
+The existing bordered style, callbacks, IDs, disabling, strings, typography and
+44-point minimum remain. No model, navigation or adjacent widget code changed.
+
+Root must repeat the exact AXM check and then inspect default-size row selection,
+fallback wrapping, button names and disabled boundaries. Visible complete labels
+would support this candidate; another arrow-only row would reject it. No worker
+compilation or jobs/UI/network operations ran. This is a new hypothesis and source
+candidate only, with no accepted claim or whole-ID credit.

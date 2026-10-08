@@ -1903,12 +1903,17 @@ private struct DashboardCustomizationView: View {
         Button {
             viewModel.moveWidgetGroup(group.id, direction: direction)
         } label: {
-            Label(title, systemImage: direction == .earlier ? "arrow.up" : "arrow.down")
-                .fixedSize(horizontal: usesIntrinsicLabelWidth, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: 44)
+            HStack(spacing: 8) {
+                Image(systemName: direction == .earlier ? "arrow.up" : "arrow.down")
+                    .accessibilityHidden(true)
+                Text(title)
+                    .fixedSize(horizontal: usesIntrinsicLabelWidth, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.bordered)
         .disabled(isDisabled)
+        .accessibilityLabel(title)
         .accessibilityIdentifier(
             "dashboard-group-move-\(direction == .earlier ? "earlier" : "later")-\(group.id)"
         )
