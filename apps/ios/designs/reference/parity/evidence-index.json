@@ -681,6 +681,41 @@
       "blob": "01bed20de85e1969078c967531d24719ef922e16",
       "productSources": ["e9788875b110915352b652c9489d55e693e50b70"],
       "limits": "Root's post-implementation public Helium recheck renders Item Lists masthead/heading/intro; AX repeats guide semantics. Keyboard paging did not establish lower content; Zoom Out/Actual Size worked but are not responsive validation. No durable browser PNG, lower artwork inspection, owner statistics or final comparison because native critical list/Room were unreached. Fixture refusals have no live website counterpart and are not exclusions."
+    },
+    {
+      "id": "review-permanent-refusal-red-2026-10-08",
+      "path": "docs/acceptance/review-permanent-refusal-2026-10-08/executed-red/README.md",
+      "blob": "82fbfc7e23fd61821fd6d6d353b1979b25e21120",
+      "productSources": ["e9788875b110915352b652c9489d55e693e50b70"],
+      "limits": "Initial executed RED retained at 6219066a: three methods/four executions, one pass and two methods/three failed executions, exit 65. Permanent spy fails five safe-reason/request-count assertions. Two transient arguments fail only the mistaken save-count control, not retry state/request counts. Critical account refusal preservation passes. Seven messages retained without treating the control error as a product defect; no rendered control or whole-ID acceptance."
+    },
+    {
+      "id": "review-permanent-refusal-corrected-red-2026-10-08",
+      "path": "docs/acceptance/review-permanent-refusal-2026-10-08/executed-corrected-red/README.md",
+      "blob": "348e27550b1df429fa855393cfbe7c36457920fe",
+      "productSources": ["e9788875b110915352b652c9489d55e693e50b70"],
+      "limits": "Corrected before-fix RED retained at 853a7dc3: four methods/five executions, three methods/four passes and one failed permanent-refusal method with six assertions, exit 65. Supported spy clearing corrects the control before product repair; original five product assertions remain. Critical preservation, offline/nil-reason controls and fixed-clock 429 deadline pass. No persistence change to manufacture GREEN, manual control state or whole-ID acceptance."
+    },
+    {
+      "id": "review-permanent-refusal-green-2026-10-08",
+      "path": "docs/acceptance/review-permanent-refusal-2026-10-08/executed-green/README.md",
+      "blob": "a41b8c01294016f18980c9a915ada3039277372f",
+      "productSources": ["004e775b0b256c1be8e86f360f4dd0a73501be9c"],
+      "limits": "Executed eleven methods/thirteen passes, exit 0: safe permanent load refusal blocks programmatic Retry without another request or recovery write; fresh-load cancellation resets restriction, offline/nil-reason and 429 controls retain retry, critical/admission/new-user/empty/strict-root neighbors pass. Incremental focused run, not clean build/full suite/XCUITest/manual proof. Shared accepted-submission/reconciliation retry helper unchanged; no study-capable fixture or whole-ID acceptance."
+    },
+    {
+      "id": "review-permanent-refusal-manual-2026-10-08",
+      "path": "docs/acceptance/review-permanent-refusal-2026-10-08/manual/README.md",
+      "blob": "4c3bf853caf5d4903a9959e38eabb50ee5757d02",
+      "productSources": ["004e775b0b256c1be8e86f360f4dd0a73501be9c"],
+      "limits": "Five retained root-inspected fixture PNGs/actual AX actions: full Review refusal and disabled Retry in Light/Default, Dark/Default and Dark/Accessibility Medium; Dark empty Last Answers sheet opened and secondary Cancel returned to refusal. Installed dylib hash and separate PID/argv/guard checks retained. Earlier e978 enabled-Retry failure stays separate. No forced disabled-button activation, filled history, Light/larger history sheet, deep navigation, keyboard, spoken VoiceOver or final website comparison; no whole-ID promotion."
+    },
+    {
+      "id": "review-last-answers-blocked-comparison-2026-10-08",
+      "path": "docs/acceptance/review-permanent-refusal-2026-10-08/official-postimplementation-attempt.md",
+      "blob": "16c2dc074102bddc386322a427c277a12a1611e2",
+      "productSources": ["004e775b0b256c1be8e86f360f4dd0a73501be9c"],
+      "limits": "Root's public Helium post-repair Last Answers comparison attempt reached the official URL/title, then showed blank content with no article/heading in AX after one reload. No fresh observed Last Answers article or empty-state match; cause unknown and not attributed to site failure/rate limit. No durable browser PNG. Prior Item Lists render and historical September reference do not establish this comparison; REVIEW-015 remains partial with this attempt blocked."
     }
   ],
   "requirements": {
@@ -3162,6 +3197,14 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "review-permanent-refusal-manual-2026-10-08",
+          "scope": "Dark/Default Last Answers action opened the actual empty sheet with No attempts yet; heading's exposed secondary Cancel dismissed it and returned to unchanged refusal. Two retained PNGs. No filled history, Light/larger-text sheet, keyboard, spoken VoiceOver or general navigation/restoration acceptance."
+        },
+        {
+          "packet": "review-last-answers-blocked-comparison-2026-10-08",
+          "scope": "Official Last Answers URL/title reached, but body/AX article remained blank after one reload. Comparison attempt is blocked, not a freshly observed article or native empty-state match; no durable browser PNG or whole-ID promotion."
         }
       ]
     },
@@ -3947,6 +3990,22 @@
         {
           "packet": "fixture-critical-refusal-manual-2026-10-08",
           "scope": "Light/Default visible Today Reviews card reaches full permanent restriction but enabled Retry returns to the same refusal; retained PNG after actual AX Retry. Known mismatch remains open; no Dark/AXM Review, answer submission, live mutation or spoken VoiceOver proof."
+        },
+        {
+          "packet": "review-permanent-refusal-red-2026-10-08",
+          "scope": "Initial e978 request-count RED has five permanent safe-reason/extra-Retry failures and two mistaken transient save-count assertions; actual critical preservation passes. Keep product/control failures distinct; no rendered Retry proof."
+        },
+        {
+          "packet": "review-permanent-refusal-corrected-red-2026-10-08",
+          "scope": "On unchanged e978 source, supported empty-session clearing makes transient/nil-reason and 429 controls pass; only permanent safe-reason/extra-Retry behavior fails six assertions. Original initial RED retained, no weakened product expectations or manual acceptance."
+        },
+        {
+          "packet": "review-permanent-refusal-green-2026-10-08",
+          "scope": "Eleven methods/thirteen executions pass on 004e775b: typed safe reason and programmatic load Retry eligibility preserve recovery and issue no extra request; cancellation/transient/429 and account/isolation neighbors pass. Automated load-only evidence, not rendered control or accepted-submission/reconciliation/full-route acceptance."
+        },
+        {
+          "packet": "review-permanent-refusal-manual-2026-10-08",
+          "scope": "Visible Today Reviews card reaches full permanent restriction and disabled Retry in Light/Default, Dark/Default and Dark/Accessibility Medium; AX Help matches. Three retained PNGs close the bounded rendered load-control defect after the earlier immutable enabled-Retry failure. Disabled button not forced; keyboard, spoken VoiceOver, deep routes and live website equivalent remain unproved."
         }
       ]
     }
