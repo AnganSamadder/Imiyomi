@@ -50,6 +50,11 @@ struct FixtureCriticalStudyRefusalTests {
         #expect(lessonFailure.retryIsUnavailable)
         #expect(lessonFailure.allowsRetry(at: container.clock.date) == false)
         #expect(reviews.state == .failed(unavailableReason))
+        let beforeReviewRetry = try await capture(store: store, defaults: defaults, suite: suite)
+        await reviews.retryLoad()
+        #expect(reviews.state == .failed(unavailableReason))
+        expectPreserved(try await capture(store: store, defaults: defaults, suite: suite),
+                        baseline: beforeReviewRetry)
         lessons.retire()
         _ = await reviews.cancelAndDrainAccountEffects()
 
