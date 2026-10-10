@@ -2,10 +2,12 @@ import SwiftUI
 
 struct AppScreenScrollRequest: Equatable {
     let target: String
+    let anchor: UnitPoint
     private let id: UUID
 
-    init(target: String) {
+    init(target: String, anchor: UnitPoint = .top) {
         self.target = target
+        self.anchor = anchor
         id = UUID()
     }
 }
@@ -78,7 +80,7 @@ struct AppScreen<Content: View>: View {
                 // Repeated destinations are separate commands, including after keyboard layout.
                 // Keep this value one-way: clearing a binding can race the caller's next request.
                 withAnimation(.easeInOut(duration: 0.25)) {
-                    proxy.scrollTo(request.target, anchor: .top)
+                    proxy.scrollTo(request.target, anchor: request.anchor)
                 }
             }
             .appTopScrollEdgeProtection()
