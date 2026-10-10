@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-map-early-20261007/.local/project-ops/critical-safe-refusal-integration-20261010/focused01.xcresult
+
+2026-10-10 15:24:38.957 xcodebuild[31579:1379419] [MT] IDETestOperationsObserverDebug: 20.961 elapsed -- Testing started completed.
+2026-10-10 15:24:38.957 xcodebuild[31579:1379419] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-10 15:24:38.957 xcodebuild[31579:1379419] [MT] IDETestOperationsObserverDebug: 20.961 sec, +20.961 sec -- end
+Testing started
