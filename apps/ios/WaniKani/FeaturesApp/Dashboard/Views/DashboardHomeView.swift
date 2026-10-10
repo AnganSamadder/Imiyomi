@@ -1864,14 +1864,23 @@ private struct DashboardCustomizationView: View {
     private func groupMovementControls(_ group: DashboardWidgetGroup, index: Int) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
-                groupMoveButton(group, direction: .earlier, title: "Group Earlier", isDisabled: index == 0)
+                groupMoveButton(
+                    group,
+                    direction: .earlier,
+                    title: "Group Earlier",
+                    isDisabled: index == 0,
+                    usesIntrinsicLabelWidth: true
+                )
                 groupMoveButton(
                     group,
                     direction: .later,
                     title: "Group Later",
-                    isDisabled: index == viewModel.widgetGroups.index(before: viewModel.widgetGroups.endIndex)
+                    isDisabled: index == viewModel.widgetGroups.index(before: viewModel.widgetGroups.endIndex),
+                    usesIntrinsicLabelWidth: true
                 )
             }
+            // Measure the row using the full intrinsic width of both labels.
+            .fixedSize(horizontal: true, vertical: false)
             VStack(alignment: .leading, spacing: 8) {
                 groupMoveButton(group, direction: .earlier, title: "Move Group Earlier", isDisabled: index == 0)
                 groupMoveButton(
@@ -1888,16 +1897,23 @@ private struct DashboardCustomizationView: View {
         _ group: DashboardWidgetGroup,
         direction: DashboardWidgetMoveDirection,
         title: String,
-        isDisabled: Bool
+        isDisabled: Bool,
+        usesIntrinsicLabelWidth: Bool = false
     ) -> some View {
         Button {
             viewModel.moveWidgetGroup(group.id, direction: direction)
         } label: {
-            Label(title, systemImage: direction == .earlier ? "arrow.up" : "arrow.down")
-                .frame(maxWidth: .infinity, minHeight: 44)
+            HStack(spacing: 8) {
+                Image(systemName: direction == .earlier ? "arrow.up" : "arrow.down")
+                    .accessibilityHidden(true)
+                Text(title)
+                    .fixedSize(horizontal: usesIntrinsicLabelWidth, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.bordered)
         .disabled(isDisabled)
+        .accessibilityLabel(title)
         .accessibilityIdentifier(
             "dashboard-group-move-\(direction == .earlier ? "earlier" : "later")-\(group.id)"
         )

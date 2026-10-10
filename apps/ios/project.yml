@@ -114,6 +114,9 @@ targets:
       - WaniKaniTests/FixtureIsolation/FixtureNewUserAccountCoherenceTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureProgressRetainedActivityTests.swift
       - WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift
+      - WaniKaniTests/ViewModelTests/DashboardHomeViewModelTests.swift
+      - WaniKaniTests/Helpers/MockDashboardRepository.swift
+      - WaniKaniTests/ManagersTests/NotificationManagerTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureCriticalAccountCoherenceTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureCriticalStatisticsAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureCriticalStudyRefusalTests.swift
@@ -226,6 +229,8 @@ schemes:
             - FixtureNewUserAccountCoherenceTests
             - FixtureProgressRetainedActivityTests
             - ProgressRetainedActivityPresentationTests
+            - DashboardHomeViewModelTests/test_moveWidgetAcrossGroupsAndMoveGroup_whenReconstructed_preservesPlacement
+            - DashboardHomeViewModelTests/test_moveWidget_whenMovingEarlierAndLater_updatesPersistedOrderAndHonorsBoundaries
             - FixtureCriticalAccountCoherenceTests
             - FixtureCriticalStatisticsAdmissionTests
             - FixtureCriticalStudyRefusalTests
