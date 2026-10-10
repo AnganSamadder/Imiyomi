@@ -1279,6 +1279,177 @@
           "role": "publisher illustration saved from rendered public guide, not a browser/account screenshot"
         }
       ]
+    },
+    {
+      "id": "review-queue-main-integration-2026-10-10",
+      "path": "docs/acceptance/review-queue-main-integration-2026-10-10/README.md",
+      "blob": "3026d131f96427f5ab722682d4084235fffc58bd",
+      "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+      "productSources": [
+        "4c77a5df4f6a9a259277ae0c362bc4fde318e29e"
+      ],
+      "testObservationSource": "4c77a5df4f6a9a259277ae0c362bc4fde318e29e",
+      "testPreparationSource": "c64a7d7d6c4ea0b59bd4d10e870d6952ffa2c4c5",
+      "auditedAppCommit": "3565b7b53f2447da1cdb114a5874cb52f11bb48f",
+      "limits": "October10 main1858 product4c77a5df, audited app3565b7b5; current manual/report/images083256d3. Built/installed strict dylib2c8dd01f6cfe1d6d9914d743e00f5ddd33aa586dc0f6d90ebab839e184d0de28. Retained actual StrictFixtureAudit16methods26executions pass at21:00:36.764-21:04:25.138UTC, zero failures/skips/expected failures, complete outputs at3565; not a new run, main-base RED, clean suite, XCUITest or manual proof. Queue deadline/marker/legacy bootstrap4methods6exec and load/refusal/retry3methods4exec stay distinct from isolation, Lesson, critical/activity and authentication neighbors; no new broad neighbor-ID coverage. Initial21:07 locked-Mac attempt and earlier blank public Rate Limit body remain historical, not resumed state. Manual22:50-23:01UTC in separately guarded owned67109 iPhone17/iOS26.0.1/23A8464 portrait rateLimited namespace review-queue-main-manual-20261010-2251, PID4547 then same-namespace11041. Seventeen native originals: expired Reviews-local fault/enabledRetry in four Light/Dark Default/Accessibility Medium combinations; actual Retry loads blank 部 Kanji Meaning/24questions. Blank Submit and actual software Return do not grade/advance; Return dismisses keys, software-field/Submit layouts have their own four combinations. Today3recommended/3Advanced/12Reviews and Progresslevel4/8of17radicals/3of8kanji preserve counts; actual Today-card return and process reconstruction/reentry keep blank24 and do not rearm429. Retained Features menu obscures initial disabled3seconds; advertised Cancel closes it, no reset/deadline extension, disabled interval remains automated-only. Incognito Helium rendered Rate Limit and First Reviews public guides before/after; API prose is a request contract, not live transient UI. One saved publisher JPEG is an empty radical quiz illustration, not native Kanji same-subject parity, graded state, fresh page or owner screenshot; documented JPEG SHA256b76c3a0c5699bf237cb15f71494e0e91b413d008d32d7989e66369556241ee30. Contrast of placeholder looks low and needs measurement/fix; semantic AX/menu absence is not spoken VoiceOver or universal accessibility unavailability. No answer entered/graded, completion, normalization, offline/server/submission/pending mutation, supported orientation, target measurement, exact authenticated responsive/transient or whole-ID acceptance. Static source policy and automated/manual/public-reference records remain separate; cross-process locking/crash-atomic persistence/concurrent-VM deadlines not proved. No live429 induction, authenticated session/account write, credentials, exclusion or inventory promotion. Independent source/spec and original-artifact QA CLEAR; no repeated source/image review here.",
+      "evidenceBoundaries": [
+        {
+          "type": "automated",
+          "scope": "Retained16-method/26-execution focused run and exact per-suite breakdown; no manual or clean-suite credit."
+        },
+        {
+          "type": "manual",
+          "scope": "Twelve requirement-specific boundaries from17 native originals and actual recorded interactions; missed initial cooldown is excluded."
+        },
+        {
+          "type": "website",
+          "scope": "Rendered public API/First Reviews guides and one saved embedded JPEG; no live error/empty-input or authenticated responsive verification."
+        },
+        {
+          "type": "static",
+          "scope": "Audited queue-only validated-startup/operational-clock policy from the retained source report; not a new source audit or runtime acceptance."
+        }
+      ],
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/comparison.md",
+          "blob": "5d7aec3a9677c7a20b2828e230a64f231a2be6dc",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "bounded manual/report/reference limits"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/focused01-summary.json",
+          "blob": "58df6c38b38bef82c379b61dae5387097bf48810",
+          "evidenceCommit": "3565b7b53f2447da1cdb114a5874cb52f11bb48f",
+          "role": "complete retained automated result, not a fresh run"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/focused01-tests.json",
+          "blob": "7a1081909d5d55d9eb1086771c77ad6a09fffcd5",
+          "evidenceCommit": "3565b7b53f2447da1cdb114a5874cb52f11bb48f",
+          "role": "complete retained automated result, not a fresh run"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/focused01.log",
+          "blob": "d9773070e718325168f979edab340915db9b847f",
+          "evidenceCommit": "3565b7b53f2447da1cdb114a5874cb52f11bb48f",
+          "role": "complete retained automated result, not a fresh run"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/manual-test-log.md",
+          "blob": "8b276c2ebdebfe00622317c9451e456d1a0cda9d",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "bounded manual/report/reference limits"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-021-14-relaunch-blank-24-no-rate-limit-light-default.png",
+          "blob": "a506d257d652aee6393ab7ebdd681b469b8b3943",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-021-15-today-counts-after-relaunch-light-default.png",
+          "blob": "df2f9a3372d3523f0f179bc3cac0cddd701af70a",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-021-16-today-card-restored-blank-24-light-default.png",
+          "blob": "1591869c76314e9fb7eba4792fa18eb28930fd2e",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-026-05-blank-submit-no-advance-light-accessibility-medium.png",
+          "blob": "b95cfdc4e907ac9c70ed76e729438c8f269998f6",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-026-06-software-keyboard-light-accessibility-medium.png",
+          "blob": "9ba125afcc9559dfe02dbc214997cd7cba6bc542",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-026-07-software-keyboard-dark-accessibility-medium.png",
+          "blob": "08fd14096b1a13fa14277e63729bcd5a2a9a0deb",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-026-08-software-keyboard-dark-default.png",
+          "blob": "ff62d615af68cc0637cdad4246a72813826f2978",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-026-09-software-keyboard-light-default.png",
+          "blob": "85ed5ad226deb35a7604eba047be7828d142b832",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-026-10-empty-return-dismissed-no-advance-light-default.png",
+          "blob": "f2ead1a87e9ae2cf3f164c43863246f1accdd636",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-029-04-retry-loaded-blank-light-accessibility-medium.png",
+          "blob": "b95cfdc4e907ac9c70ed76e729438c8f269998f6",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-029-11-today-preserved-counts-light-default.png",
+          "blob": "5eab469462693895ed7720dac6c649561a829c44",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-029-12-progress-preserved-level-light-default.png",
+          "blob": "474154f16ffcfd1fe8e706bb8f7590d6f899bd39",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-029-13-today-card-return-no-second-rate-limit-light-default.png",
+          "blob": "c5140d4e1f5668a9e391ed4ad0d066b5ec335c85",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-030-00-expired-rate-limit-light-default.png",
+          "blob": "168e55f4763b8cfa15db0d8e6c9bbb7034f945bf",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-030-01-expired-rate-limit-dark-default.png",
+          "blob": "1ae0ad9dec6e29cd6a9f33af08531dc902839dab",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-030-02-expired-rate-limit-dark-accessibility-medium.png",
+          "blob": "9e177df5e0a9f4c384048fb4ab92afc1aef23ee7",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/simulator/REVIEW-030-03-expired-rate-limit-light-accessibility-medium.png",
+          "blob": "b0e767eb87f512ecade455e3b2b1c4afc4b74604",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "original native portrait capture"
+        },
+        {
+          "path": "docs/acceptance/review-queue-main-integration-2026-10-10/website/REVIEW-026-official-radical-empty.jpg",
+          "blob": "159376b4eea11c4eb6dec82d5aecd2857140bfdb",
+          "evidenceCommit": "083256d3267982c0dca6085b2836302bcf9ae503",
+          "role": "saved publisher JPEG illustration, not a browser/live-account screenshot"
+        }
+      ]
     }
   ],
   "requirements": {
@@ -3086,6 +3257,11 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Actual Today/Progress navigation and Today-card reentry preserve the blank current部/24questions without another fault. No paired-answer/pending-submission or graded-state restoration is exercised; process reconstruction is recorded separately under REVIEW-021."
         }
       ]
     },
@@ -3115,6 +3291,11 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Guarded termination4547/relaunch11041 in the same namespace and actual Today-card reentry retain blank部/24, consumed queue fault and3/12counts. No graded draft, paired-answer completion, production disk/crash-atomic or all interruption states certified."
         }
       ]
     },
@@ -3133,6 +3314,16 @@
         {
           "packet": "profile-coherence-manual-2026-10-06",
           "scope": "Offline Sync Failed and Retry remains failed. Continue with Cached Data gives explicit read-only scrollable subjects without study tabs. Orthogonal recoverable queue-fault profile still needed."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Guarded rateLimited startup reaches Reviews-local Unable to start reviews/expired Retry, rather than placing the queue fault in startup synchronization. Current resumed witness is distinct from locked21:07 attempt. No verification/token/initial-sync UI journey or whole authentication-state acceptance."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "static",
+          "scope": "Retained audited source report places the validated rateLimited fault at queue entry, keeps operational time separate and leaves production graph/Date defaults and account envelope policy unchanged. This is a source-policy record, not fresh source review, startup-rendering proof or broader auth/initial-sync acceptance."
         }
       ]
     },
@@ -3142,6 +3333,11 @@
         {
           "packet": "profile-coherence-manual-2026-10-06",
           "scope": "Offline Sync Failed and Retry remains failed. Continue with Cached Data gives explicit read-only scrollable subjects without study tabs. Orthogonal recoverable queue-fault profile still needed."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Enabled queue Retry and preserved Today/Progress counts support queue-error separation after startup, not authentication/initial-sync Retry. No token/input or auth-error action is performed; historical auth/verification gates and whole-ID remain partial."
         }
       ]
     },
@@ -3220,6 +3416,11 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Actual enabled Retry loads a blank 部 Kanji Meaning queue with24questions; Today retains3recommended/3Advanced/12Reviews before/after tab return and relaunch. Synthetic rateLimited queue only; no authenticated availability, all due-account states or grade/completion acceptance."
         }
       ]
     },
@@ -3237,6 +3438,11 @@
         {
           "packet": "confirmed-account-projection-manual-2026-10-06",
           "scope": "Exact c98 committed-build manual log and15 fixture captures: one Lesson/Review accepted,14/79/199 and241 restored, sampled large-text table/zero-kanji wording pass. Both full details wrongGuruI, active4due vs3total, graph visible type details and defaultAXduplication fail/open. PublicHeliumItemSpread before/after; no spokenVoiceOver/fullappearance/live mutation pass. Read ID-specific rows and limits."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Expired Reviews-local fault is followed by actual enabled Retry and a blank24-question session; actual Today Reviews-card reentry returns without another429. This is an owned fixture start with no answer entered/graded, not live queue start or complete session-state acceptance."
         }
       ]
     },
@@ -3893,6 +4099,11 @@
         {
           "packet": "confirmed-account-projection-manual-2026-10-06",
           "scope": "Exact c98 committed-build manual log and15 fixture captures: one Lesson/Review accepted,14/79/199 and241 restored, sampled large-text table/zero-kanji wording pass. Both full details wrongGuruI, active4due vs3total, graph visible type details and defaultAXduplication fail/open. PublicHeliumItemSpread before/after; no spokenVoiceOver/fullappearance/live mutation pass. Read ID-specific rows and limits."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Remaining24 stays unchanged after actual blank Submit, software Return, tab return and same-namespace reconstruction/reentry. This is a no-grade preservation witness, not completed-work or correctness/progress counts after answers."
         }
       ]
     },
@@ -3923,6 +4134,16 @@
         {
           "packet": "floating-tab-contrast-2026-09-15",
           "scope": "Neighbor only: software-keyboard sample entry, device Light-to-Dark transition and local Incorrect feedback preserve input/Submit clearance and dark tab material at Accessibility Medium. No complete keyboard, answer or accessibility acceptance."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Actual blank Submit does not grade/advance; software keyboard toggle gives usable field/Submit in four Light/Dark Default/Accessibility Medium portraits. Actual software Return dismisses keys without grade/advance; this Review key is return, not Lesson go. Placeholder contrast remains open; no meaningful answer/IME/orientation/full keyboard-safe-scroll pass."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "website",
+          "scope": "Rendered First Reviews guide before/after and saved publisher JPEG show Radical Name/empty Your Response/arrow and describe Enter or Submit. Native Kanji Meaning layout is a subject-type adaptation, not pixel equivalence. No live blank-input/graded/completion behavior or fresh full-page/account capture."
         }
       ]
     },
@@ -3991,6 +4212,11 @@
         {
           "packet": "confirmed-account-projection-manual-2026-10-06",
           "scope": "Exact c98 committed-build manual log and15 fixture captures: one Lesson/Review accepted,14/79/199 and241 restored, sampled large-text table/zero-kanji wording pass. Both full details wrongGuruI, active4due vs3total, graph visible type details and defaultAXduplication fail/open. PublicHeliumItemSpread before/after; no spokenVoiceOver/fullappearance/live mutation pass. Read ID-specific rows and limits."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "AX exposes question kind/subject/remaining count, field/Submit/Retry and Wrap Up/Last Answers hints; error and keyboard families each have four bounded portrait layouts. Placeholder looks low contrast; no ratio/target measurement or spoken VoiceOver/orientation pass. Missing VO menu alone does not establish universal workflow unavailability."
         }
       ]
     },
@@ -4562,6 +4788,11 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Loaded 部 Kanji Meaning identity, empty response and explicit submission action are observed. No meaningful answer entered/evaluated; public saved illustration is blue Radical Name, not same-subject Kanji comparison or normalization/answer-policy evidence."
         }
       ]
     },
@@ -4807,6 +5038,16 @@
         {
           "packet": "critical-safe-refusal-integration-2026-10-10",
           "scope": "Candidate integration: fresh selected permanent/transient/429 Review load-retry contracts pass within the 13-method/15-execution campaign; critical pre-write refusal/account preservation and other root/activity neighbors retain their distinct scopes. Actual guarded criticalItems Reviews route shows full permanent reason and disabled Retry in four Light/Dark Default/AXM portrait combinations, with empty-history dismissal returning unchanged refusal. Disabled control was not forced. No new transient/offline/429 manual journey, accepted-submission recovery, live refusal equivalent, complete route/appearance/keyboard/VoiceOver or whole-ID acceptance."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Expired queue-fault enabled Retry actually loads blank24; Today3/3/12 and Progresslevel4/8of17radicals/3of8kanji remain unchanged, then tab/card return and same-namespace reconstruction do not rearm429. Error and keyboard layouts are bounded; no offline/server/submission faults, actual answers or live queue-error UI equivalent."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "automated",
+          "scope": "Retained focused main-base run passes3 load/refusal/retry methods4 executions for permanent, transient/unrelated and rate-limited queue contracts. Full campaign16/26 and other neighbors keep separate scopes; automated-only, no fresh RED/run or manual accepted-submission recovery."
         }
       ]
     },
@@ -4860,6 +5101,26 @@
         {
           "packet": "lesson-return-header-go-integration-2026-10-10",
           "scope": "Saved publisher Ground Examples illustration shows Name/Examples tabs and Kanji Examples cards from rendered public guide. New-user native fixture lacks these richer example fields, with lower large-text study reachability unresolved; no fresh native Examples/relationship navigation or general API absence claim."
+        }
+      ]
+    },
+    "REVIEW-030": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Expired Reviews-local rate-limit guidance/enabled Retry fits four portrait appearance/text combinations. Actual Retry, tab/card return and same-namespace process reconstruction keep the consumed fault. Retained menu hid initial disabled3seconds; that interval is not manually observed, no artificial extension/reset or live429 induction."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "automated",
+          "scope": "Retained queue deadline/retry, marker admission/refusal, same-process one-shot consumption and legacy bootstrap pass4methods6executions; the separate load/refusal campaign includes its rate-limit boundary. Initial disabled3second retry is automated-only. No cross-process lock/crash-atomic/concurrent-VM/global-deadline or live-rate-limit proof."
+        },
+        {
+          "packet": "review-queue-main-integration-2026-10-10",
+          "evidenceType": "website",
+          "scope": "Rendered API Rate Limit documentation exposes60requests/minute,HTTP429 and limit/remaining/reset headers. Publisher word Forbidden does not establish403 or native error wording. Request-contract reference only; no authenticated Review transient, live429 induction or same-screen comparison."
         }
       ]
     }
