@@ -1,0 +1,9 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/active-allowance-restoration-20261008/active-red01.xcresult
+
+2026-10-08 00:00:55.185 xcodebuild[22899:862445] [MT] IDETestOperationsObserverDebug: 39.134 elapsed -- Testing started completed.
+2026-10-08 00:00:55.185 xcodebuild[22899:862445] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-08 00:00:55.185 xcodebuild[22899:862445] [MT] IDETestOperationsObserverDebug: 39.134 sec, +39.134 sec -- end
+** TEST FAILED **
+
+Testing started

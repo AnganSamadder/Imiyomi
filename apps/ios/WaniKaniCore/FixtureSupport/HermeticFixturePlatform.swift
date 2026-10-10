@@ -7,6 +7,8 @@ import Foundation
 /// read-failure, mutation, and persistence dimensions.
 public enum HermeticFixtureScenario: String, CaseIterable, Codable, Sendable {
     case newUser
+    /// Synthetic first-lessons behavior; official content and initial order are unprovided.
+    case newUserFirstLessons
     case activeMidLevel
     case highWorkload
     case emptyQueues
@@ -40,6 +42,8 @@ public enum HermeticFixtureScenario: String, CaseIterable, Codable, Sendable {
         switch self {
         case .newUser:
             [.newUserAccount, .emptyQueues]
+        case .newUserFirstLessons:
+            [.newUserAccount, .lessonQueue]
         case .activeMidLevel:
             [.activeAccount]
         case .highWorkload:

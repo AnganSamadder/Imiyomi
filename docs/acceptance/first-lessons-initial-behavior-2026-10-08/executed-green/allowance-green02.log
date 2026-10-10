@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/first-lessons-initial-20261008/allowance-green02.xcresult
+
+2026-10-07 23:34:23.928 xcodebuild[16486:819666] [MT] IDETestOperationsObserverDebug: 14.198 elapsed -- Testing started completed.
+2026-10-07 23:34:23.928 xcodebuild[16486:819666] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-07 23:34:23.928 xcodebuild[16486:819666] [MT] IDETestOperationsObserverDebug: 14.198 sec, +14.198 sec -- end
+Testing started
