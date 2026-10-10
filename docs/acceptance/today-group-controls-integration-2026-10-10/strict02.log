@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/strict02.xcresult
+
+2026-10-10 15:50:51.376 xcodebuild[42825:1434566] [MT] IDETestOperationsObserverDebug: 10.042 elapsed -- Testing started completed.
+2026-10-10 15:50:51.376 xcodebuild[42825:1434566] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-10 15:50:51.376 xcodebuild[42825:1434566] [MT] IDETestOperationsObserverDebug: 10.042 sec, +10.042 sec -- end
+Testing started

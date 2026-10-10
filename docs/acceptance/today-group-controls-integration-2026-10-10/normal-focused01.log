@@ -1,0 +1,663 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/focused01.xcresult
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:96:32: error: cannot find type 'AccountTransitionParticipant' in scope
+    let transitionParticipant: AccountTransitionParticipant
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:100:17: error: cannot find type 'AccountEffectFamily' in scope
+        family: AccountEffectFamily,
+                ^~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:111:20: error: cannot find type 'AccountTransitionCleanupContext' in scope
+        _ context: AccountTransitionCleanupContext,
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:112:23: error: cannot find type 'AccountTransitionParticipant' in scope
+        recordDirty: (AccountTransitionParticipant) async throws -> Void
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:118:20: error: cannot find type 'AccountTransitionCleanupContext' in scope
+        _ context: AccountTransitionCleanupContext,
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:119:23: error: cannot find type 'AccountTransitionParticipant' in scope
+        recordDirty: (AccountTransitionParticipant) async throws -> Void
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:95:46: error: cannot find type 'AccountTransitionCleanupParticipant' in scope
+private struct FixtureTransitionParticipant: AccountTransitionCleanupParticipant {
+                                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:136:23: error: cannot find type 'AccountTransitionCredentialDisposition' in scope
+    ) async throws -> AccountTransitionCredentialDisposition {
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:134:20: error: cannot find type 'AccountTransitionFinalizationContext' in scope
+        _ context: AccountTransitionFinalizationContext,
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:135:23: error: cannot find type 'AccountTransitionParticipant' in scope
+        recordDirty: (AccountTransitionParticipant) async throws -> Void
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:142:20: error: cannot find type 'AccountTransitionFinalizationContext' in scope
+        _ context: AccountTransitionFinalizationContext,
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:143:23: error: cannot find type 'AccountTransitionParticipant' in scope
+        recordDirty: (AccountTransitionParticipant) async throws -> Void
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:149:20: error: cannot find type 'AccountTransitionFinalizationContext' in scope
+        _ context: AccountTransitionFinalizationContext,
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:150:23: error: cannot find type 'AccountTransitionParticipant' in scope
+        recordDirty: (AccountTransitionParticipant) async throws -> Void
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift:126:44: error: cannot find type 'AccountTransitionFinalizing' in scope
+private struct FixtureTransitionFinalizer: AccountTransitionFinalizing {
+                                           ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/AuthenticationRecoveryStateTests.swift:6:8: error: invalid redeclaration of 'AuthenticationRecoveryViewModelTests'
+struct AuthenticationRecoveryViewModelTests {
+       ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/AuthenticationRecoveryViewModelTests.swift:6:13: note: 'AuthenticationRecoveryViewModelTests' previously declared here
+final class AuthenticationRecoveryViewModelTests: XCTestCase {
+            ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/AuthenticationRecoveryViewModelTests.swift:6:13: note: 'AuthenticationRecoveryViewModelTests' previously declared here
+final class AuthenticationRecoveryViewModelTests: XCTestCase {
+            ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:427:35: error: cannot find type 'AccountTransitionCleanupContext' in scope
+    private var canonicalContext: AccountTransitionCleanupContext {
+                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:434:10: error: cannot find type 'AccountTransitionCleanupContext' in scope
+    ) -> AccountTransitionCleanupContext {
+         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:444:44: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+    private func makePartition() throws -> AccountCommunityPartitionIdentity {
+                                           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:451:43: error: cannot find type 'AccountCommunityCleanupManifest' in scope
+    private func makeManifest() throws -> AccountCommunityCleanupManifest {
+                                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:459:33: error: cannot find type 'AccountTransitionParticipant' in scope
+        participantIdentities: [AccountTransitionParticipant],
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:460:28: error: cannot find type 'AccountCommunityCleanupManifest' in scope
+        communityManifest: AccountCommunityCleanupManifest,
+                           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:514:40: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+    private func completeEntries() -> [AccountCommunityCleanupEntryKind] {
+                                       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:529:36: error: cannot find type 'AccountTransitionParticipant' in scope
+    private var rejectStaleDirty: (AccountTransitionParticipant) async throws -> Void {
+                                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:537:22: error: cannot find type 'AccountTransitionCoordinator' in scope
+    let coordinator: AccountTransitionCoordinator
+                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:538:18: error: cannot find type 'AccountTransitionRequest' in scope
+    let request: AccountTransitionRequest
+                 ^~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:542:32: error: cannot find type 'AccountTransitionParticipant' in scope
+    let transitionParticipant: AccountTransitionParticipant
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:544:20: error: cannot find type 'AccountTransitionParticipant' in scope
+    init(identity: AccountTransitionParticipant) {
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:549:20: error: cannot find type 'AccountTransitionCleanupContext' in scope
+        _ context: AccountTransitionCleanupContext,
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:550:23: error: cannot find type 'AccountTransitionParticipant' in scope
+        recordDirty: (AccountTransitionParticipant) async throws -> Void
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:554:20: error: cannot find type 'AccountTransitionCleanupContext' in scope
+        _ context: AccountTransitionCleanupContext,
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:555:23: error: cannot find type 'AccountTransitionParticipant' in scope
+        recordDirty: (AccountTransitionParticipant) async throws -> Void
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:541:53: error: cannot find type 'AccountTransitionCleanupParticipant' in scope
+private struct CommunityCoordinatorPeerParticipant: AccountTransitionCleanupParticipant {
+                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:563:23: error: cannot find type 'AccountTransitionCredentialDisposition' in scope
+    ) async throws -> AccountTransitionCredentialDisposition {
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:561:20: error: cannot find type 'AccountTransitionFinalizationContext' in scope
+        _ context: AccountTransitionFinalizationContext,
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:562:23: error: cannot find type 'AccountTransitionParticipant' in scope
+        recordDirty: (AccountTransitionParticipant) async throws -> Void
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:568:20: error: cannot find type 'AccountTransitionFinalizationContext' in scope
+        _ context: AccountTransitionFinalizationContext,
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:569:23: error: cannot find type 'AccountTransitionParticipant' in scope
+        recordDirty: (AccountTransitionParticipant) async throws -> Void
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:573:20: error: cannot find type 'AccountTransitionFinalizationContext' in scope
+        _ context: AccountTransitionFinalizationContext,
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:574:23: error: cannot find type 'AccountTransitionParticipant' in scope
+        recordDirty: (AccountTransitionParticipant) async throws -> Void
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:559:47: error: cannot find type 'AccountTransitionFinalizing' in scope
+private struct CommunityCoordinatorFinalizer: AccountTransitionFinalizing {
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:584:43: error: cannot find type 'AccountCommunityCleanupAccess' in scope
+private actor TestCommunityCleanupAccess: AccountCommunityCleanupAccess {
+                                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:588:25: error: cannot find type 'AccountCommunityCleanupPreparation' in scope
+        case mismatched(AccountCommunityCleanupPreparation)
+                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:593:22: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+        case prepare(AccountCommunityPartitionIdentity)
+                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:594:30: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+        case readPreparation(AccountCommunityPartitionIdentity)
+                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:595:21: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+        case remove(AccountCommunityCleanupEntryKind, AccountCommunityPartitionIdentity)
+                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:595:55: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+        case remove(AccountCommunityCleanupEntryKind, AccountCommunityPartitionIdentity)
+                                                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:596:24: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+        case readEntry(AccountCommunityCleanupEntryKind, AccountCommunityPartitionIdentity)
+                       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:596:58: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+        case readEntry(AccountCommunityCleanupEntryKind, AccountCommunityPartitionIdentity)
+                                                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:592:18: error: type 'TestCommunityCleanupAccess.Operation' does not conform to protocol 'Equatable'
+    private enum Operation: Equatable {
+                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:593:22: note: associated value type '<<error type>>' does not conform to protocol 'Equatable', preventing synthesized conformance of 'TestCommunityCleanupAccess.Operation' to 'Equatable'
+        case prepare(AccountCommunityPartitionIdentity)
+                     ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:594:30: note: associated value type '<<error type>>' does not conform to protocol 'Equatable', preventing synthesized conformance of 'TestCommunityCleanupAccess.Operation' to 'Equatable'
+        case readPreparation(AccountCommunityPartitionIdentity)
+                             ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:595:21: note: associated value type '<<error type>>' does not conform to protocol 'Equatable', preventing synthesized conformance of 'TestCommunityCleanupAccess.Operation' to 'Equatable'
+        case remove(AccountCommunityCleanupEntryKind, AccountCommunityPartitionIdentity)
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:595:55: note: associated value type '<<error type>>' does not conform to protocol 'Equatable', preventing synthesized conformance of 'TestCommunityCleanupAccess.Operation' to 'Equatable'
+        case remove(AccountCommunityCleanupEntryKind, AccountCommunityPartitionIdentity)
+                                                      ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:596:24: note: associated value type '<<error type>>' does not conform to protocol 'Equatable', preventing synthesized conformance of 'TestCommunityCleanupAccess.Operation' to 'Equatable'
+        case readEntry(AccountCommunityCleanupEntryKind, AccountCommunityPartitionIdentity)
+                       ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:596:58: note: associated value type '<<error type>>' does not conform to protocol 'Equatable', preventing synthesized conformance of 'TestCommunityCleanupAccess.Operation' to 'Equatable'
+        case readEntry(AccountCommunityCleanupEntryKind, AccountCommunityPartitionIdentity)
+                                                         ^
+Swift.==:1:24: note: candidate would match if 'TestCommunityCleanupAccess.Operation' conformed to 'RawRepresentable'
+@inlinable public func == <T>(lhs: T, rhs: T) -> Bool where T : RawRepresentable, T.RawValue : Equatable
+                       ^
+Swift.FloatingPoint.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.Operation' conformed to 'FloatingPoint'
+public static func == (lhs: Self, rhs: Self) -> Bool}
+                   ^
+Swift.BinaryInteger.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.Operation' conformed to 'BinaryInteger'
+public static func == <Other>(lhs: Self, rhs: Other) -> Bool where Other : BinaryInteger}
+                   ^
+Swift._Pointer.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.Operation' conformed to '_Pointer'
+public static func == (lhs: Self, rhs: Self) -> Bool}
+                   ^
+Swift._Pointer.==:2:31: note: candidate would match if 'TestCommunityCleanupAccess.Operation' conformed to '_Pointer'
+@inlinable public static func == <Other>(lhs: Self, rhs: Other) -> Bool where Other : _Pointer}
+                              ^
+Swift.Strideable.==:2:31: note: candidate would match if 'TestCommunityCleanupAccess.Operation' conformed to 'Strideable'
+@inlinable public static func == (x: Self, y: Self) -> Bool}
+                              ^
+Swift.StringProtocol.==:2:31: note: candidate would match if 'TestCommunityCleanupAccess.Operation' conformed to 'StringProtocol'
+@inlinable public static func == <RHS>(lhs: Self, rhs: RHS) -> Bool where RHS : StringProtocol}
+                              ^
+Swift.SIMD.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.Operation' conformed to 'SIMD'
+public static func == (a: Self, b: Self) -> Bool}
+                   ^
+Foundation.AttributedStringProtocol.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.Operation' conformed to 'AttributedStringProtocol'
+public static func == <RHS>(lhs: Self, rhs: RHS) -> Bool where RHS : AttributedStringProtocol}
+                   ^
+Foundation._BridgedStoredNSError.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.Operation' conformed to '_BridgedStoredNSError'
+public static func == (lhs: Self, rhs: Self) -> Bool}
+                   ^
+CoreFoundation._CFObject.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.Operation' conformed to '_CFObject'
+public static func == (left: Self, right: Self) -> Bool}
+                   ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:592:18: note: add stubs for conformance
+    private enum Operation: Equatable {
+                 ^
+Swift.Equatable.==:2:13: note: protocol requires function '==' with type '(TestCommunityCleanupAccess.Operation, TestCommunityCleanupAccess.Operation) -> Bool'
+static func == (lhs: Self, rhs: Self) -> Bool}
+            ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:600:20: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+        let entry: AccountCommunityCleanupEntryKind
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:601:24: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+        let partition: AccountCommunityPartitionIdentity
+                       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:599:20: error: type 'TestCommunityCleanupAccess.EntryKey' does not conform to protocol 'Hashable'
+    private struct EntryKey: Hashable {
+                   ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:600:13: note: stored property type '<<error type>>' does not conform to protocol 'Hashable', preventing synthesized conformance of 'TestCommunityCleanupAccess.EntryKey' to 'Hashable'
+        let entry: AccountCommunityCleanupEntryKind
+            ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:601:13: note: stored property type '<<error type>>' does not conform to protocol 'Hashable', preventing synthesized conformance of 'TestCommunityCleanupAccess.EntryKey' to 'Hashable'
+        let partition: AccountCommunityPartitionIdentity
+            ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:599:20: error: type 'TestCommunityCleanupAccess.EntryKey' does not conform to protocol 'Equatable'
+    private struct EntryKey: Hashable {
+                   ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:600:13: note: stored property type '<<error type>>' does not conform to protocol 'Equatable', preventing synthesized conformance of 'TestCommunityCleanupAccess.EntryKey' to 'Equatable'
+        let entry: AccountCommunityCleanupEntryKind
+            ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:601:13: note: stored property type '<<error type>>' does not conform to protocol 'Equatable', preventing synthesized conformance of 'TestCommunityCleanupAccess.EntryKey' to 'Equatable'
+        let partition: AccountCommunityPartitionIdentity
+            ^
+Swift.==:1:24: note: candidate would match if 'TestCommunityCleanupAccess.EntryKey' conformed to 'RawRepresentable'
+@inlinable public func == <T>(lhs: T, rhs: T) -> Bool where T : RawRepresentable, T.RawValue : Equatable
+                       ^
+Swift.FloatingPoint.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.EntryKey' conformed to 'FloatingPoint'
+public static func == (lhs: Self, rhs: Self) -> Bool}
+                   ^
+Swift.BinaryInteger.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.EntryKey' conformed to 'BinaryInteger'
+public static func == <Other>(lhs: Self, rhs: Other) -> Bool where Other : BinaryInteger}
+                   ^
+Swift._Pointer.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.EntryKey' conformed to '_Pointer'
+public static func == (lhs: Self, rhs: Self) -> Bool}
+                   ^
+Swift._Pointer.==:2:31: note: candidate would match if 'TestCommunityCleanupAccess.EntryKey' conformed to '_Pointer'
+@inlinable public static func == <Other>(lhs: Self, rhs: Other) -> Bool where Other : _Pointer}
+                              ^
+Swift.Strideable.==:2:31: note: candidate would match if 'TestCommunityCleanupAccess.EntryKey' conformed to 'Strideable'
+@inlinable public static func == (x: Self, y: Self) -> Bool}
+                              ^
+Swift.StringProtocol.==:2:31: note: candidate would match if 'TestCommunityCleanupAccess.EntryKey' conformed to 'StringProtocol'
+@inlinable public static func == <RHS>(lhs: Self, rhs: RHS) -> Bool where RHS : StringProtocol}
+                              ^
+Swift.SIMD.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.EntryKey' conformed to 'SIMD'
+public static func == (a: Self, b: Self) -> Bool}
+                   ^
+Foundation.AttributedStringProtocol.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.EntryKey' conformed to 'AttributedStringProtocol'
+public static func == <RHS>(lhs: Self, rhs: RHS) -> Bool where RHS : AttributedStringProtocol}
+                   ^
+Foundation._BridgedStoredNSError.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.EntryKey' conformed to '_BridgedStoredNSError'
+public static func == (lhs: Self, rhs: Self) -> Bool}
+                   ^
+CoreFoundation._CFObject.==:2:20: note: candidate would match if 'TestCommunityCleanupAccess.EntryKey' conformed to '_CFObject'
+public static func == (left: Self, right: Self) -> Bool}
+                   ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:599:20: note: add stubs for conformance
+    private struct EntryKey: Hashable {
+                   ^
+Swift.Equatable.==:2:13: note: protocol requires function '==' with type '(TestCommunityCleanupAccess.EntryKey, TestCommunityCleanupAccess.EntryKey) -> Bool'
+static func == (lhs: Self, rhs: Self) -> Bool}
+            ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:605:27: error: cannot find type 'AccountCommunityCleanupManifest' in scope
+    private let manifest: AccountCommunityCleanupManifest
+                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:606:31: error: cannot find type 'AccountCommunityCleanupPreparation' in scope
+    private var prepared: Set<AccountCommunityCleanupPreparation> = []
+                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:607:36: error: cannot find type 'AccountCommunityCleanupEntryState' in scope
+    private var states: [EntryKey: AccountCommunityCleanupEntryState]
+                                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:608:37: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+    private let stateAfterRemoval: [AccountCommunityCleanupEntryKind: AccountCommunityCleanupEntryState]
+                                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:609:42: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+    private var remainingRemovalFailure: AccountCommunityCleanupEntryKind?
+                                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:610:30: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+    private let failReadFor: AccountCommunityCleanupEntryKind?
+                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:611:34: error: cannot find type 'AccountCommunityCleanupPreparation' in scope
+    private var preparationLog: [AccountCommunityCleanupPreparation] = []
+                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:612:31: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+    private var removalLog: [(AccountCommunityCleanupEntryKind, AccountCommunityPartitionIdentity)] = []
+                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:612:65: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+    private var removalLog: [(AccountCommunityCleanupEntryKind, AccountCommunityPartitionIdentity)] = []
+                                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:614:37: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+    private let unrelatedPartition: AccountCommunityPartitionIdentity?
+                                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:617:19: error: cannot find type 'AccountCommunityCleanupManifest' in scope
+        manifest: AccountCommunityCleanupManifest,
+                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:618:29: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+        unrelatedPartition: AccountCommunityPartitionIdentity? = nil,
+                            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:620:29: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+        failRemovalOnceFor: AccountCommunityCleanupEntryKind? = nil,
+                            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:621:29: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+        stateAfterRemoval: [AccountCommunityCleanupEntryKind: AccountCommunityCleanupEntryState] = [:],
+                            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:622:22: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+        failReadFor: AccountCommunityCleanupEntryKind? = nil
+                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:642:23: error: cannot find type 'AccountCommunityCleanupPreparationState' in scope
+    ) async throws -> AccountCommunityCleanupPreparationState {
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:641:24: error: cannot find type 'AccountCommunityCleanupPreparation' in scope
+        _ preparation: AccountCommunityCleanupPreparation
+                       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:660:23: error: cannot find type 'AccountCommunityCleanupPreparationState' in scope
+    ) async throws -> AccountCommunityCleanupPreparationState {
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:659:26: error: cannot find type 'AccountCommunityCleanupPreparation' in scope
+        for preparation: AccountCommunityCleanupPreparation
+                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:666:18: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+        _ entry: AccountCommunityCleanupEntryKind,
+                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:667:23: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+        in partition: AccountCommunityPartitionIdentity,
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:668:33: error: cannot find type 'AccountCommunityCleanupPreparation' in scope
+        preparedBy preparation: AccountCommunityCleanupPreparation
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:687:23: error: cannot find type 'AccountCommunityCleanupEntryState' in scope
+    ) async throws -> AccountCommunityCleanupEntryState {
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:685:18: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+        _ entry: AccountCommunityCleanupEntryKind,
+                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:686:23: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+        in partition: AccountCommunityPartitionIdentity
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:696:29: error: cannot find type 'AccountCommunityCleanupPreparation' in scope
+    func preparations() -> [AccountCommunityCleanupPreparation] { preparationLog }
+                            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:697:31: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+    func removedEntries() -> [AccountCommunityCleanupEntryKind] { removalLog.map(\.0) }
+                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:698:34: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+    func removedPartitions() -> [AccountCommunityPartitionIdentity] { removalLog.map(\.1) }
+                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:630:33: error: cannot find type 'AccountCommunityCleanupEntryState' in scope
+        var initial: [EntryKey: AccountCommunityCleanupEntryState] = [:]
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:632:79: error: cannot infer contextual base in reference to member 'present'
+            initial[EntryKey(entry: entry, partition: manifest.partition)] = .present
+                                                                             ~^~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift:634:83: error: cannot infer contextual base in reference to member 'present'
+                initial[EntryKey(entry: entry, partition: unrelatedPartition)] = .present
+                                                                                 ~^~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:630:43: error: cannot find type 'AccountCommunityCleanupManifest' in scope
+    private func makeManifest() throws -> AccountCommunityCleanupManifest {
+                                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:642:10: error: cannot find type 'AccountCommunityCleanupPreparation' in scope
+    ) -> AccountCommunityCleanupPreparation {
+         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:641:23: error: cannot find type 'AccountCommunityCleanupManifest' in scope
+        for manifest: AccountCommunityCleanupManifest
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:655:10: error: cannot find type 'AccountTransitionCleanupContext' in scope
+    ) -> AccountTransitionCleanupContext {
+         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:654:23: error: cannot find type 'AccountCommunityCleanupManifest' in scope
+        for manifest: AccountCommunityCleanupManifest
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:667:21: error: cannot find type 'AccountCommunityCleanupEntryKind' in scope
+        _ entries: [AccountCommunityCleanupEntryKind],
+                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:668:23: error: cannot find type 'AccountCommunityPartitionIdentity' in scope
+        in partition: AccountCommunityPartitionIdentity,
+                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:691:17: error: cannot find type 'DurableAccountCommunityCleanupAccess' in scope
+    ) throws -> DurableAccountCommunityCleanupAccess {
+                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:689:19: error: cannot find type 'AccountCommunityCleanupManifest' in scope
+        manifest: AccountCommunityCleanupManifest,
+                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:690:34: error: cannot find type 'DurableAccountCommunityCleanupFaultInjector' in scope
+        faultInjector: @escaping DurableAccountCommunityCleanupFaultInjector = { _ in }
+                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:690:24: error: @escaping attribute only applies to function types
+        faultInjector: @escaping DurableAccountCommunityCleanupFaultInjector = { _ in }
+                       ^~~~~~~~~~
+                       
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:743:27: error: cannot find type 'DurableAccountCommunityCleanupBoundary' in scope
+    private let boundary: DurableAccountCommunityCleanupBoundary
+                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:746:20: error: cannot find type 'DurableAccountCommunityCleanupBoundary' in scope
+    init(boundary: DurableAccountCommunityCleanupBoundary) {
+                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift:750:29: error: cannot find type 'DurableAccountCommunityCleanupBoundary' in scope
+    func inject(_ observed: DurableAccountCommunityCleanupBoundary) throws {
+                            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ReviewsViewModelTests.swift:7:14: error: cannot find type 'ReviewsViewModel' in scope
+    var sut: ReviewsViewModel!
+             ^~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/TodayTests/SummaryReadTests.swift:47:63: warning: conformance of 'SummaryLoadingProtocol' to protocol 'Sendable' is already unavailable
+private class SummaryLoadingProtocol: URLProtocol, @unchecked Sendable {
+                                                              ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/TodayTests/SummaryReadTests.swift:47:15: note: 'SummaryLoadingProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private class SummaryLoadingProtocol: URLProtocol, @unchecked Sendable {
+              ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/TodayTests/SummaryReadTests.swift:76:89: warning: conformance of 'ForbiddenSummaryLoadingProtocol' to protocol 'Sendable' is already unavailable
+private final class ForbiddenSummaryLoadingProtocol: SummaryLoadingProtocol, @unchecked Sendable {
+                                                                                        ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/TodayTests/SummaryReadTests.swift:76:21: note: 'ForbiddenSummaryLoadingProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class ForbiddenSummaryLoadingProtocol: SummaryLoadingProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:185:62: warning: conformance of 'SyntheticUserProtocol' to protocol 'Sendable' is already unavailable
+private class SyntheticUserProtocol: URLProtocol, @unchecked Sendable {
+                                                             ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:185:15: note: 'SyntheticUserProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private class SyntheticUserProtocol: URLProtocol, @unchecked Sendable {
+              ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:225:77: warning: conformance of 'VerifiedUserProtocol' to protocol 'Sendable' is already unavailable
+private final class VerifiedUserProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                            ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:225:21: note: 'VerifiedUserProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class VerifiedUserProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:240:77: warning: conformance of 'UnauthorizedProtocol' to protocol 'Sendable' is already unavailable
+private final class UnauthorizedProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                            ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:240:21: note: 'UnauthorizedProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class UnauthorizedProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:243:76: warning: conformance of 'ServerErrorProtocol' to protocol 'Sendable' is already unavailable
+private final class ServerErrorProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                           ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:243:21: note: 'ServerErrorProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class ServerErrorProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:246:78: warning: conformance of 'MalformedJSONProtocol' to protocol 'Sendable' is already unavailable
+private final class MalformedJSONProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                             ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:246:21: note: 'MalformedJSONProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class MalformedJSONProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:249:82: warning: conformance of 'MissingUserFieldsProtocol' to protocol 'Sendable' is already unavailable
+private final class MissingUserFieldsProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:249:21: note: 'MissingUserFieldsProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class MissingUserFieldsProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:254:72: warning: conformance of 'OfflineProtocol' to protocol 'Sendable' is already unavailable
+private final class OfflineProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                       ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:254:21: note: 'OfflineProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class OfflineProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:257:74: warning: conformance of 'CancelledProtocol' to protocol 'Sendable' is already unavailable
+private final class CancelledProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                         ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:257:21: note: 'CancelledProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class CancelledProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:260:78: warning: conformance of 'ResetBoundaryProtocol' to protocol 'Sendable' is already unavailable
+private final class ResetBoundaryProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                             ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:260:21: note: 'ResetBoundaryProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class ResetBoundaryProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:264:75: warning: conformance of 'RetryAfterProtocol' to protocol 'Sendable' is already unavailable
+private final class RetryAfterProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                          ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:264:21: note: 'RetryAfterProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class RetryAfterProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:268:81: warning: conformance of 'DefaultRateLimitProtocol' to protocol 'Sendable' is already unavailable
+private final class DefaultRateLimitProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                                ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:268:21: note: 'DefaultRateLimitProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class DefaultRateLimitProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:271:81: warning: conformance of 'ForbiddenLoadingProtocol' to protocol 'Sendable' is already unavailable
+private final class ForbiddenLoadingProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                                ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:271:21: note: 'ForbiddenLoadingProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class ForbiddenLoadingProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:278:84: warning: conformance of 'WrongResponseOriginProtocol' to protocol 'Sendable' is already unavailable
+private final class WrongResponseOriginProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                                   ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:278:21: note: 'WrongResponseOriginProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class WrongResponseOriginProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:282:71: warning: conformance of 'InvalidResetProtocol' to protocol 'Sendable' is already unavailable
+private class InvalidResetProtocol: SyntheticUserProtocol, @unchecked Sendable {
+                                                                      ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:282:15: note: 'InvalidResetProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private class InvalidResetProtocol: SyntheticUserProtocol, @unchecked Sendable {
+              ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:289:72: warning: conformance of 'NaNResetProtocol' to protocol 'Sendable' is already unavailable
+private final class NaNResetProtocol: InvalidResetProtocol, @unchecked Sendable {}
+                                                                       ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:289:21: note: 'NaNResetProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class NaNResetProtocol: InvalidResetProtocol, @unchecked Sendable {}
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:290:77: warning: conformance of 'InfiniteResetProtocol' to protocol 'Sendable' is already unavailable
+private final class InfiniteResetProtocol: InvalidResetProtocol, @unchecked Sendable {
+                                                                            ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:290:21: note: 'InfiniteResetProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class InfiniteResetProtocol: InvalidResetProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:293:85: warning: conformance of 'NegativeInfiniteResetProtocol' to protocol 'Sendable' is already unavailable
+private final class NegativeInfiniteResetProtocol: InvalidResetProtocol, @unchecked Sendable {
+                                                                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:293:21: note: 'NegativeInfiniteResetProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class NegativeInfiniteResetProtocol: InvalidResetProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:296:73: warning: conformance of 'HugeResetProtocol' to protocol 'Sendable' is already unavailable
+private final class HugeResetProtocol: InvalidResetProtocol, @unchecked Sendable {
+                                                                        ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:296:21: note: 'HugeResetProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class HugeResetProtocol: InvalidResetProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:299:81: warning: conformance of 'NegativeHugeResetProtocol' to protocol 'Sendable' is already unavailable
+private final class NegativeHugeResetProtocol: InvalidResetProtocol, @unchecked Sendable {
+                                                                                ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:299:21: note: 'NegativeHugeResetProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class NegativeHugeResetProtocol: InvalidResetProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:302:79: warning: conformance of 'NonnumericResetProtocol' to protocol 'Sendable' is already unavailable
+private final class NonnumericResetProtocol: InvalidResetProtocol, @unchecked Sendable {
+                                                                              ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:302:21: note: 'NonnumericResetProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class NonnumericResetProtocol: InvalidResetProtocol, @unchecked Sendable {
+                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:305:88: warning: conformance of 'InvalidResetWithoutRetryProtocol' to protocol 'Sendable' is already unavailable
+private final class InvalidResetWithoutRetryProtocol: InvalidResetProtocol, @unchecked Sendable {
+                                                                                       ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift:305:21: note: 'InvalidResetWithoutRetryProtocol' inherits conformance to protocol 'Sendable' from superclass here
+private final class InvalidResetWithoutRetryProtocol: InvalidResetProtocol, @unchecked Sendable {
+                    ^
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -emit-module -experimental-skip-non-inlinable-function-bodies-without-types /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountLessonBootstrapTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/AccountSessionCleanupTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AccountTransitionFixtureIsolationTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/LogicTests/AnswerCheckerContractTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/LogicTests/AnswerCheckerKanaTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/LogicTests/AnswerCheckerTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/AssignmentReviewForecastTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/AssignmentTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/AudioPlaybackServiceTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/AuthenticationFixtureRootStateTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/AuthenticationManagerTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/AuthenticationRecoveryStateTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/AuthenticationRecoveryViewModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/AuthenticationSignInCoordinatorTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/AuthenticationTransactionBoundaryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/CachedAccountStateTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/CanonicalActiveAccountAdmissionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/CommunityAccountTransitionCleanupParticipantTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/CommunityAuthSessionStoreTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/CommunityAuthorizationSessionViewModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/CommunityRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/CommunityRichContentTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/CommunitySessionCoordinatorTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/CommunitySessionViewModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/CoreAccountProfileBehaviorIsolationTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/DashboardForecastConfigurationTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/DashboardForecastTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/DashboardHomeViewModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/DashboardLocalActivityRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/DashboardWidgetPresentationTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/DurableAccountCommunityCleanupAccessTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ExtraStudyDisplayValueTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ExtraStudyKanaChartTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/ExtraStudyRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ExtraStudySavedSessionProjectionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/FixtureCredentialFailureTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureCriticalAccountCoherenceTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureCriticalStatisticsAdmissionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureCriticalStudyRefusalTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureEmptyQueueAccountProjectionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureEmptyQueueEnvelopeLossTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureEmptyQueueSeedAdmissionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureEmptyQueuesAgreementTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureExtraStudyAccountTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureExtraStudyAdoptionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureInitialPassedCreditTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureLessonMaterialRouteEntryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureNewUserAccountCoherenceTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixturePassedCreditRevisionAdmissionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureProgressRetainedActivityTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureStudyMaterialReaderTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureStudyProfileAdmissionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ForecastPresentationTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureSupport/HermeticActiveAccountFutureSubjectCatalogTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureSupport/HermeticEmptyQueueAccountSeedTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureSupport/HermeticFixtureAccountProjectionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureSupport/HermeticFixtureAccountScenarioSelectorTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureLessonInitialSessionScriptTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixturePlatformTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureReviewRecoveryScriptTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureScriptExecutionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/HermeticFixtureScriptRootAdoptionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureSupport/HermeticHighWorkloadSubjectCatalogTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/JSONDecoder+WaniKani.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/KeychainWrapperTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/LessonMaterialRouteEntryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/LessonQuizReferencePresentationPolicyTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/LessonSessionPresentationPolicyTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/LessonSessionRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/LessonSessionRetirementTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/LessonSessionViewModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/LessonStudyClockTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/MockDashboardRepository.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/MockLessonSessionRepository.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/MockNetworkClient.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/MockReviewEngineDependencies.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/MockReviewSessionDependencies.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/MockStudyMaterialRepository.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/MockSubjectRepository.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/MockUsagePatternRepository.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/Mocks.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/NativeAccountTransitionBoundaryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/NetworkClientTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ManagersTests/NotificationManagerTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/OfficialReadGuardTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/OfficialReadTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/OfficialUsageLoaderTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/OnboardingFlowViewModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/PersistenceTests/PersistenceManagerTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/StorageTests/PreferencesManagerTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/PersistenceTests/ProgressCommittedHistoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/ProgressLocalActivityRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ProgressRouteEntryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/ProgressSnapshotTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/PronunciationAudioSelectorTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/RepositoryReadMockClient.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/ResourceEnvelopeTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/ReviewAnswerPersistenceRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/ReviewHistoryRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/ReviewMutationRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/ReviewPresentationOrderTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ReviewRemainingQuestionCountTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionAccessibilityFocusPolicyTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionEffectLifecycleTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionLoadRefusalTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionQueueTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/ReviewSessionRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ReviewSessionViewModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/ReviewSubmissionAPITests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/ReviewTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ReviewWrapUpTransitionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ReviewsViewModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/LogicTests/RomajiKanaConverterTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/LogicTests/RomajiTextFieldCompositionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/RootReviewAccountEffectScopeTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/SecureExternalHandoffPolicyTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SecurityTests/SessionManagerCompositionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/SettingsHubSaveStateTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/StudyHubViewModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/StudyMaterialRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/SubjectBrowserRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/SubjectBrowserViewModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/SubjectDecodingTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/SubjectNavigationDismissalTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/SubjectNavigationSuspensionTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/SubjectReadTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/SubjectReadTransportTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/SubjectReadingPitchPresentationTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/SubjectRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SearchTests/SubjectSearchMatcherTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SearchTests/SubjectSearchModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SearchTests/SubjectSearchRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/SearchTests/SubjectSearchTestData.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/SubjectSnapshotTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/SubjectTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/TodayTests/SummaryReadTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/SummaryRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/SummaryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ManagersTests/SyncManagerTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/PersistenceTests/SyncPersistenceTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ViewModelTests/ThemeControllerTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/TodayTests/TodayCountsModelTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/TokenVerificationTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/RepositoryTests/UsagePatternRepositoryTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/Helpers/User+Mock.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/ModelsTests/UserTests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/NetworkingTests/WaniKaniAPITests.swift /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios/WaniKaniTests/WaniKaniTests.swift -target arm64-apple-ios17.0-simulator -disable-cross-import-overlay-search -swift-module-cross-import Darwin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/usr/include/Darwin.swiftcrossimport/xlocale.swiftoverlay -swift-module-cross-import SwiftData /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.0.sdk/System/Library/Frameworks/SwiftData.framework/Modules/SwiftData.swiftcrossimport/CoreData.swiftoverlay -swift-module-cross-import SwiftData /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.0.sdk/System/Library/Frameworks/SwiftData.framework/Modules/SwiftData.swiftcrossimport/SwiftUI.swiftoverlay -swift-module-cross-import Testing /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework/Modules/Testing.swiftcrossimport/Foundation.swiftoverlay -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libFoundationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#FoundationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libObservationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#ObservationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libPreviewsMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#PreviewsMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libSwiftDataMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#SwiftDataMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libSwiftMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#SwiftMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#SwiftUIMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing/libTestingMacros.dylib\#\#TestingMacros -disable-implicit-swift-modules -Xcc -fno-implicit-modules -Xcc -fno-implicit-module-maps -explicit-swift-module-map-file /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/Objects-normal/arm64/WaniKaniTests-dependencies-1.json -Xllvm -aarch64-use-tbi -enable-objc-interop -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.0.sdk -I /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.0.sdk/Developer/Library/Frameworks -no-color-diagnostics -Xcc -fno-color-diagnostics -enable-testing -g -debug-info-format\=dwarf -dwarf-version\=4 -module-cache-path /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -profile-generate -profile-coverage-mapping -swift-version 5 -enforce-exclusivity\=checked -Onone -D DEBUG -serialize-debugging-options -const-gather-protocols-file /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/Objects-normal/arm64/WaniKaniTests_const_extract_protocols.json -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -empty-abi-descriptor -validate-clang-modules-once -clang-build-session-file /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -working-directory -Xcc /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios -enable-anonymous-context-mangled-names -file-compilation-dir /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/apps/ios -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -Xcc -ivfsstatcache -Xcc /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/SDKStatCaches.noindex/iphonesimulator26.0-23A339-26257891a6c027eb51374368541b8346.sdkstatcache -Xcc -I/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/swift-overrides.hmap -Xcc -iquote -Xcc /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/WaniKaniTests-generated-files.hmap -Xcc -I/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/WaniKaniTests-own-target-headers.hmap -Xcc -I/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/WaniKaniTests-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKani-093a4e8a375b676424d6fd579da18a79-VFS-iphonesimulator/all-product-headers.yaml -Xcc -iquote -Xcc /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/WaniKaniTests-project-headers.hmap -Xcc -I/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/DerivedSources-normal/arm64 -Xcc -I/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/DerivedSources/arm64 -Xcc -I/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/DerivedSources -Xcc -DDEBUG\=1 -no-auto-bridging-header-chaining -module-name WaniKaniTests -frontend-parseable-output -disable-clang-spi -target-sdk-version 26.0 -target-sdk-name iphonesimulator26.0 -clang-target arm64-apple-ios26.0-simulator -in-process-plugin-server-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/libSwiftInProcPluginServer.dylib -emit-module-doc-path /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/Objects-normal/arm64/WaniKaniTests.swiftdoc -emit-module-source-info-path /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/Objects-normal/arm64/WaniKaniTests.swiftsourceinfo -emit-objc-header-path /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/Objects-normal/arm64/WaniKaniTests-Swift.h -serialize-diagnostics-path /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/Objects-normal/arm64/WaniKaniTests-primary-emit-module.dia -emit-dependencies-path /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/Objects-normal/arm64/WaniKaniTests-primary-emit-module.d -o /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/Objects-normal/arm64/WaniKaniTests.swiftmodule -emit-abi-descriptor-path /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/today-group-controls-integration-20261010/DerivedData/Build/Intermediates.noindex/WaniKani.build/Debug-iphonesimulator/WaniKaniTests.build/Objects-normal/arm64/WaniKaniTests.abi.json
+Testing failed:
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountEffectFamily' in scope
+	Cannot find type 'AccountTransitionCleanupContext' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionCleanupContext' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionCleanupParticipant' in scope
+	Cannot find type 'AccountTransitionCredentialDisposition' in scope
+	Cannot find type 'AccountTransitionFinalizationContext' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionFinalizationContext' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionFinalizationContext' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionFinalizing' in scope
+	Invalid redeclaration of 'AuthenticationRecoveryViewModelTests'
+	Cannot find type 'AccountTransitionCleanupContext' in scope
+	Cannot find type 'AccountTransitionCleanupContext' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Cannot find type 'AccountCommunityCleanupManifest' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountCommunityCleanupManifest' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionCoordinator' in scope
+	Cannot find type 'AccountTransitionRequest' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionCleanupContext' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionCleanupContext' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionCleanupParticipant' in scope
+	Cannot find type 'AccountTransitionCredentialDisposition' in scope
+	Cannot find type 'AccountTransitionFinalizationContext' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionFinalizationContext' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionFinalizationContext' in scope
+	Cannot find type 'AccountTransitionParticipant' in scope
+	Cannot find type 'AccountTransitionFinalizing' in scope
+	Cannot find type 'AccountCommunityCleanupAccess' in scope
+	Cannot find type 'AccountCommunityCleanupPreparation' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Type 'TestCommunityCleanupAccess.Operation' does not conform to protocol 'Equatable'
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Type 'TestCommunityCleanupAccess.EntryKey' does not conform to protocol 'Hashable'
+	Type 'TestCommunityCleanupAccess.EntryKey' does not conform to protocol 'Equatable'
+	Cannot find type 'AccountCommunityCleanupManifest' in scope
+	Cannot find type 'AccountCommunityCleanupPreparation' in scope
+	Cannot find type 'AccountCommunityCleanupEntryState' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityCleanupPreparation' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Cannot find type 'AccountCommunityCleanupManifest' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityCleanupPreparationState' in scope
+	Cannot find type 'AccountCommunityCleanupPreparation' in scope
+	Cannot find type 'AccountCommunityCleanupPreparationState' in scope
+	Cannot find type 'AccountCommunityCleanupPreparation' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Cannot find type 'AccountCommunityCleanupPreparation' in scope
+	Cannot find type 'AccountCommunityCleanupEntryState' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Cannot find type 'AccountCommunityCleanupPreparation' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Cannot find type 'AccountCommunityCleanupEntryState' in scope
+	Cannot infer contextual base in reference to member 'present'
+	Cannot infer contextual base in reference to member 'present'
+	Cannot find type 'AccountCommunityCleanupManifest' in scope
+	Cannot find type 'AccountCommunityCleanupPreparation' in scope
+	Cannot find type 'AccountCommunityCleanupManifest' in scope
+	Cannot find type 'AccountTransitionCleanupContext' in scope
+	Cannot find type 'AccountCommunityCleanupManifest' in scope
+	Cannot find type 'AccountCommunityCleanupEntryKind' in scope
+	Cannot find type 'AccountCommunityPartitionIdentity' in scope
+	Cannot find type 'DurableAccountCommunityCleanupAccess' in scope
+	Cannot find type 'AccountCommunityCleanupManifest' in scope
+	Cannot find type 'DurableAccountCommunityCleanupFaultInjector' in scope
+	@escaping attribute only applies to function types
+	Cannot find type 'DurableAccountCommunityCleanupBoundary' in scope
+	Cannot find type 'DurableAccountCommunityCleanupBoundary' in scope
+	Cannot find type 'DurableAccountCommunityCleanupBoundary' in scope
+	Cannot find type 'ReviewsViewModel' in scope
+	Testing cancelled because the build failed.
+
+** TEST FAILED **
+
