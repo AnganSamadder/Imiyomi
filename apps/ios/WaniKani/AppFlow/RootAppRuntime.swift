@@ -912,6 +912,7 @@ private actor FixtureRunScopedTokenValidationAttemptStore:
 
 enum FixtureAccountScenario: String, CaseIterable, Hashable, Sendable {
     case newUser
+    case newUserFirstLessons
     case activeMidLevel
     case highWorkload
     case emptyQueues
@@ -942,7 +943,7 @@ enum FixtureAccountScenario: String, CaseIterable, Hashable, Sendable {
 
     var legacyScenario: UITestScenario {
         switch self {
-        case .newUser:
+        case .newUser, .newUserFirstLessons:
             return .newFreeUser
         case .emptyQueues:
             return .activeMidLevel

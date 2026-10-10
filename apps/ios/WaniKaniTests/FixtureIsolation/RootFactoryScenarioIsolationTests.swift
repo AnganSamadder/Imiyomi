@@ -1907,7 +1907,7 @@ struct RootFactoryScenarioIsolationTests {
         #expect(settings.usesFixtureIsolatedPersistence)
         #expect(
             settings.accessInformation?.state
-                == (scenario == .newUser ? .free : .activePremium)
+                == ((scenario == .newUser || scenario == .newUserFirstLessons) ? .free : .activePremium)
         )
         let extraStudy = container.makeExtraStudyViewModel()
         constructed.insert(.extraStudy)

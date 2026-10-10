@@ -171,7 +171,7 @@ enum FixtureSettingsEntitlementResolver {
         }
 
         guard let selectorIndex = selectorIndices.first else {
-            return scenario == .newUser
+            return (scenario == .newUser || scenario == .newUserFirstLessons)
                 ? current(isActive: true, kind: .free, maxLevelGranted: 3)
                 : current(isActive: true, kind: .recurring, maxLevelGranted: 60)
         }
@@ -2239,7 +2239,8 @@ struct UITestDashboardAppContainer:
                 studyCalendar: studyProfile?.calendar ?? .current,
                 assignmentSummaryStudyDate: accountProjection != nil
                     && [FixtureAccountScenario.emptyQueues.rawValue,
-                        FixtureAccountScenario.criticalItems.rawValue].contains(studyProfile?.accountKind ?? "")
+                        FixtureAccountScenario.criticalItems.rawValue,
+                        FixtureAccountScenario.newUserFirstLessons.rawValue].contains(studyProfile?.accountKind ?? "")
                     ? clock.date : nil
             ),
             lessonRepository: makeFixtureLessonSessionRepository(),
@@ -2338,6 +2339,7 @@ struct UITestDashboardAppContainer:
     @MainActor
     func makeProgressOverviewViewModel() -> ProgressOverviewViewModel {
         let acceptsLongHistoryProfile = fixtureScenario != .newUser
+            && fixtureScenario != .newUserFirstLessons
             && fixtureScenario != .emptyQueues
         let activityProfile = fixtureArguments.contains("-FixtureProgressLongHistory")
             && acceptsLongHistoryProfile
@@ -2351,6 +2353,8 @@ struct UITestDashboardAppContainer:
             studyStreakHistoryCoverage = .complete(
                 startedAt: clock.date.addingTimeInterval(-3_600)
             )
+        } else if fixtureScenario == .newUserFirstLessons {
+            studyStreakHistoryCoverage = .complete(startedAt: clock.date)
         } else {
             studyStreakHistoryCoverage = .productionUnavailable
         }
@@ -2538,7 +2542,7 @@ struct UITestDashboardAppContainer:
         )
 
         switch fixtureScenario {
-        case .newUser:
+        case .newUser, .newUserFirstLessons:
             return .neverSynced(context: context)
         case .offline:
             return .failedLastAttempt(
@@ -3040,6 +3044,11 @@ struct UITestDashboardAppContainer:
         let seedAnchor = studyProfile?.studyDate ?? fixtureLessonSeedAnchor
         let calendar = studyProfile?.calendar ?? .current
         let seededStartedAt = dashboardAssignments.compactMap { assignment -> Date? in
+            // This seed has no historical starts. Restored confirmed starts are
+            // already counted by its accepted-start ledger, not seeded history.
+            guard studyProfile?.accountKind != FixtureAccountScenario.newUserFirstLessons.rawValue else {
+                return nil
+            }
             guard let startedAt = assignment.startedAt else { return nil }
             if studyProfile != nil { return startedAt }
             guard
@@ -3048,6 +3057,17 @@ struct UITestDashboardAppContainer:
                       to: calendar.startOfDay(for: startedAt)
                   ).day else { return nil }
             return calendar.date(byAdding: .day, value: dayOffset, to: seedAnchor)
+        }
+        let canonicalSeededStartsByAssignmentID: [Int: Date]?
+        if studyProfile?.accountKind == FixtureAccountScenario.activeMidLevel.rawValue {
+            canonicalSeededStartsByAssignmentID = Dictionary(uniqueKeysWithValues:
+                dashboardAssignments.compactMap { assignment -> (Int, Date)? in
+                    guard let startedAt = assignment.startedAt else { return nil }
+                    return (assignment.id, startedAt)
+                }
+            )
+        } else {
+            canonicalSeededStartsByAssignmentID = nil
         }
         return UITestLessonSessionRepository(
             queue: lessonQueue,
@@ -3064,6 +3084,7 @@ struct UITestDashboardAppContainer:
             relatedSubjectsOmitOnceIDs: relationshipFixture.omitOnceIDs,
             persistenceState: lessonPersistenceState,
             seededStartedAt: seededStartedAt,
+            canonicalSeededStartsByAssignmentID: canonicalSeededStartsByAssignmentID,
             now: fixtureStudyNow ?? now,
             defaults: fixtureDefaults,
             isolation: isolation,
@@ -3897,6 +3918,16 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
             return ProgressSnapshot(
                 currentLevel: account.currentLevel,
                 accountStartedAt: now.addingTimeInterval(-3_600),
+                subjects: account.subjects, assignments: account.assignments,
+                reviews: account.reviews, reviewStatistics: [],
+                lastSyncDate: account.lastFullSyncDate, now: now, calendar: calendar
+            )
+        }
+        if fixtureScenario == .newUserFirstLessons, let accountProjection {
+            let account = try await accountProjection.snapshot()
+            return ProgressSnapshot(
+                currentLevel: account.currentLevel,
+                accountStartedAt: now,
                 subjects: account.subjects, assignments: account.assignments,
                 reviews: account.reviews, reviewStatistics: [],
                 lastSyncDate: account.lastFullSyncDate, now: now, calendar: calendar
@@ -6469,9 +6500,11 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         let items = storedItems.filter {
             validAssignmentIDs.contains($0.assignmentID)
         }
-        state.activeQueue = items.map(UITestActiveQueueState.init)
-        try await savePersistenceState(state)
         let removed = storedItems.filter { !validAssignmentIDs.contains($0.assignmentID) }
+        if !removed.isEmpty {
+            state.activeQueue = items.map(UITestActiveQueueState.init)
+            try await savePersistenceState(state)
+        }
         isolation.recordMutation(
             kind: .activeReviewQueuePrune,
             payload: [
@@ -7132,6 +7165,9 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
 
     func clearReviewSession() async throws {
         var state = try await loadPersistenceState()
+        // Opening an empty queue must not create a journal in an unchanged
+        // account. A real saved session still uses the durable clear below.
+        guard state.reviewSession != nil else { return }
         state.reviewSession = nil
         try await savePersistenceState(state)
     }
@@ -7325,6 +7361,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
     let relatedSubjectsOmitOnceIDs: Set<Int>
     let persistenceState: UITestLessonPersistenceState
     let seededStartedAt: [Date]
+    private let canonicalSeededStartsByAssignmentID: [Int: Date]?
     let now: @Sendable () -> Date
     let defaults: UserDefaults
     let isolation: FixtureIsolationBoundary
@@ -7348,6 +7385,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         relatedSubjectsOmitOnceIDs: Set<Int> = [],
         persistenceState: UITestLessonPersistenceState = .clean,
         seededStartedAt: [Date] = [],
+        canonicalSeededStartsByAssignmentID: [Int: Date]? = nil,
         now: @escaping @Sendable () -> Date = { Date() },
         defaults: UserDefaults,
         isolation: FixtureIsolationBoundary,
@@ -7376,6 +7414,7 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         self.relatedSubjectsOmitOnceIDs = relatedSubjectsOmitOnceIDs
         self.persistenceState = persistenceState
         self.seededStartedAt = seededStartedAt
+        self.canonicalSeededStartsByAssignmentID = canonicalSeededStartsByAssignmentID
         self.now = now
         self.defaults = defaults
         self.isolation = isolation
@@ -7462,8 +7501,17 @@ actor UITestLessonSessionRepository: LessonSessionRepositoryProtocol {
         let settings = await fetchStudySettings()
         let calendar = studyCalendar
         let today = now()
-        let acceptedDates = Array(loadAcceptedLessonStarts().values)
-        let startedToday = (seededStartedAt + acceptedDates).count {
+        let acceptedStarts = loadAcceptedLessonStarts()
+        let startedDates: [Date]
+        if var startsByAssignmentID = canonicalSeededStartsByAssignmentID {
+            // A restored confirmed assignment and its receipt are one start.
+            // Different assignments with equal dates remain distinct lessons.
+            startsByAssignmentID.merge(acceptedStarts) { _, accepted in accepted }
+            startedDates = Array(startsByAssignmentID.values)
+        } else {
+            startedDates = seededStartedAt + Array(acceptedStarts.values)
+        }
+        let startedToday = startedDates.count {
             calendar.isDate($0, inSameDayAs: today)
         }
         return max(0, settings.maximumDailyLessons - startedToday)
@@ -8290,8 +8338,15 @@ enum UITestDashboardFixture {
             && fixtureScenario == .emptyQueues && usesOrdinaryAccountSelectors
         let usesCanonicalNewUserAccount = scenario == .newFreeUser
             && fixtureScenario == .newUser && usesOrdinaryAccountSelectors
+        let usesCanonicalFirstLessonsAccount = scenario == .newFreeUser
+            && fixtureScenario == .newUserFirstLessons && usesOrdinaryAccountSelectors
         let usesCanonicalCriticalAccount = scenario == .activeMidLevel
             && fixtureScenario == .criticalItems && usesOrdinaryAccountSelectors
+        // A named initial-only account cannot silently fall back to diagnostic seeds.
+        // Reject before constructor metadata writers or local fixture receipts.
+        if fixtureScenario == .newUserFirstLessons, !usesCanonicalFirstLessonsAccount {
+            throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+        }
         var resolvedReviewFixture = try reviewFixture(
             for: scenario,
             arguments: arguments,
@@ -8469,6 +8524,7 @@ enum UITestDashboardFixture {
         let studyProfile: UITestFixtureStudyProfile? =
             (usesCanonicalActiveAccount || usesCanonicalEmptyAccount
                 || usesCanonicalNewUserAccount || usesCanonicalCriticalAccount
+                || usesCanonicalFirstLessonsAccount
                 || (usesConfirmedWorkloadCache && usesOrdinaryAccountSelectors))
             ? UITestFixtureStudyProfile(accountKind: fixtureScenario.rawValue, studyDate: now)
             : nil
@@ -8496,6 +8552,38 @@ enum UITestDashboardFixture {
             accountProjection = admitted.store
             resolvedDashboardAssignments = admitted.account.assignments
             resolvedBrowserSubjects = admitted.account.subjects
+        } else if usesCanonicalFirstLessonsAccount, let studyProfile {
+            let seed = try HermeticFirstLessonsInitialAccountSeed.make(studyDate: studyProfile.studyDate)
+            let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
+                runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
+                seedRevision: HermeticFirstLessonsInitialAccountSeed.revision
+            )
+            accountProjection = admitted.store
+            resolvedDashboardAssignments = admitted.account.assignments
+            resolvedBrowserSubjects = admitted.account.subjects
+            // Read restored values without applying the fresh seed transformation again.
+            resolvedLessonQueue = try admitted.account.assignments
+                .filter(\.isAvailableForLesson)
+                .sorted { $0.id < $1.id }
+                .map { assignment in
+                    guard let subject = admitted.account.subjects.first(where: {
+                        $0.id == assignment.subjectID
+                    }) else {
+                        throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+                    }
+                    return LessonQueueItemSnapshot(assignmentID: assignment.id, subject: subject)
+                }
+            resolvedReviewFixture = nil
+            resolvedSummary = Summary(
+                object: "report", url: "https://api.wanikani.com/v2/summary", dataUpdatedAt: nil,
+                data: SummaryData(
+                    lessons: resolvedLessonQueue.isEmpty ? [] : [LessonSummary(
+                        availableAt: studyProfile.studyDate,
+                        subjectIDs: resolvedLessonQueue.map(\.subject.id)
+                    )],
+                    reviews: [], nextReviewsAt: nil
+                )
+            )
         } else if usesCanonicalNewUserAccount, let studyProfile {
             let seed = try HermeticFixtureAccountProjection(
                 currentLevel: 1, subjects: [], assignments: [], reviews: [],
