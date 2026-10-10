@@ -65,6 +65,15 @@ documented durable browser screenshot-file export; dated URL/title/blank
 observations are retained, not extracted through private APIs. No login, live
 lesson/review start, account write or credential exposure.
 
+At 20:44–20:45 UTC, one fresh incognito tab was opened through Computer Use.
+The incognito landing page rendered, but the same public First Lessons URL
+again settled to its official title/address with a blank gray body and only
+browser controls in AX. This rules out a limitation confined to the previous
+tab; it does not establish the cause or supply rendered-site comparison.
+No browser settings, extensions, security protections or account state changed.
+Independent artifact review of all 18 fresh originals, the manual log and
+complete focused results was CLEAR; the 22 historical images were not re-reviewed.
+
 - https://knowledge.wanikani.com/getting-started/first-lessons/ — Doing Your First Lessons | WaniKani Knowledge
 - https://www.wanikani.com/level/1 — WaniKani / Level 1
 
