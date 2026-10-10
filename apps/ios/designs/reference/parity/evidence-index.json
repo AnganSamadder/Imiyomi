@@ -806,6 +806,94 @@
           "role": "complete candidate focused log or result metadata"
         }
       ]
+    },
+    {
+      "id": "new-user-baseline-2026-10-08",
+      "path": "docs/acceptance/new-user-baseline-2026-10-08/README.md",
+      "blob": "25900c04aabf3f0cfbdfc4ba17fe854a131fbe10",
+      "evidenceCommit": "27eb4f9a7d1a573211525b38bc2b04e563f7cb32",
+      "productSources": [
+        "004e775b0b256c1be8e86f360f4dd0a73501be9c"
+      ],
+      "limits": "October8 02:05-02:20 UTC ordinary no-work newUser only, source004/binary145f5491, fifteen originals. Fresh and same-namespace Light/Default, Dark/Default and Dark/AXM zero queues/no future work, empty Lesson/Review entry/return and Light/Default Refresh; AXM Refresh partly covered/not invoked. Customize Done preserves zeros but Dark/AXM group labels split/truncate: failure retained. Offscreen Progress/Subjects/Extra text is AX-only and uncredited. First Lessons/Level1 initially blank; later02:28 public Level1 roster renders25radicals, not numeric IDs/lesson order/first-account seed/native empty match. Earlier two new-user methods in separate11-method13-execution run are reused source evidence, no new automation here. No onboarding/token entry, initial25 lessons, accepted mutation/byte-preservation proof, loading/fault/429, Light larger text/orientation, spoken VoiceOver/contrast/hit audit or whole-ID promotion.",
+      "relatedArtifacts": [
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/official-observation-attempts.md","blob":"bef79105a4d8e2db2b25487b0502de81cfcc7198","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"retained report, failure, source boundary or complete result artifact"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/AUTH-012-relaunch-dark-axm.png","blob":"231cd40fed2bc2ea566cef2af72a546c34b6f48a","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/AUTH-012-relaunch-dark-default.png","blob":"7c933499c8de2a94c3d18c16b65db7c4e6739d3a","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/AUTH-012-startup-light-default.png","blob":"63036dbe5138619377eba2f245951b2654318d84","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/LESSON-024-empty-dark-axm.png","blob":"44a8ce9c3bcf45fc29fee79440cbd4bd29d1f83a","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/LESSON-024-empty-dark-default.png","blob":"69c16f9ab3777e2fbdfa15fc6a71072846c45753","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/LESSON-024-empty-light-default.png","blob":"c80051807fb8cc2ddd1e395ce14b7b27e59f1f8c","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/REVIEW-019-empty-dark-axm.png","blob":"21c00afa2144741f0eb0058a48adf6b7b45d573c","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/REVIEW-019-empty-dark-default.png","blob":"8833f3a04529ffca24db6e7b351c69351e4b274c","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/REVIEW-019-empty-light-default.png","blob":"7f7585dca29d228af6549495cf94ec0fc61e1261","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/TODAY-013-customization-dismissed-dark-axm.png","blob":"22901964de36b53bb19b9fae333bc17deb3efe44","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/TODAY-013-round-trip-dark-axm.png","blob":"aa7d09b6caadd241f056f2941183f662075334d9","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/TODAY-013-round-trip-dark-default.png","blob":"5759b08bbfce2999f5266f46e9c906061878afde","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/TODAY-013-round-trip-light-default.png","blob":"db5d0112a0ff776c11e6d9a7a5a47fb474af9a45","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/TODAY-016-refresh-light-default.png","blob":"942b6ecf630248ac885bf9440575e4c82555384f","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/new-user-baseline-2026-10-08/simulator/TODAY-018-customization-group-labels-dark-axm.png","blob":"0939687e9229beaa3fb89b3c8ec2014072b5c5d0","evidenceCommit":"27eb4f9a7d1a573211525b38bc2b04e563f7cb32","role":"original unedited source-specific manual capture"}
+      ]
+    },
+    {
+      "id": "dashboard-group-controls-2026-10-08",
+      "path": "docs/acceptance/dashboard-group-controls-2026-10-08/manual-result.md",
+      "blob": "47f3a7e51378d0cc04e247dfee5b15a87fdab483",
+      "evidenceCommit": "db6023fd4dba469a03b66d0a295eaa3f201febf6",
+      "productSources": [
+        "e85a72315cc03aeea766a97af385fb509a232f4b",
+        "93deb643b6524a6f285cc171dc609efd3d9520cd",
+        "b5f07900b1c1fdeb4c6e2658daaf10f2400d9ac1"
+      ],
+      "limits": "October8 source chronology stays distinct: baseline004 split text; e85 candidate and93 composite-label revision render arrow-only Dark/AXM pills. Earlier e85 three-method/three-execution account/isolation pass is not movement or layout proof;93 and b5 build-only have no new tests. b5 explicit Image/Text source/binary84d05350 has twelve bounded manual originals, plus two failure originals: complete horizontal Default/vertical AXM labels across four portraits, Later move/same-namespace restoration, reverse Earlier move/restoration and actual Light/Default last-boundary disabling. Historical landscape directions/upright return sampled; second rotation retains sideways content in reverse-portrait bezel, mismatch/cause unknown. Source-only plan and two failures retained; no full appearance cross-product, measured targets/contrast, spoken VoiceOver or broader customization pass. Post-fix First Lessons/Item Lists bodies blank, no rendered official match/native-extension exclusion. Two fixture preference writes only; no owner/live or whole-ID promotion.",
+      "relatedArtifacts": [
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/candidate-failure.md","blob":"a1e163553df3e7877efbfdecbaebfcead3cdbe69","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"retained report, failure, source boundary or complete result artifact"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/executed-candidate/group-controls-green01.log","blob":"58980a0c258089ca04fd6fd72d050d5d33b10cde","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"earlier e85 account/isolation result, not label acceptance"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/executed-candidate/summary.json","blob":"6591cce6ce0e329f965dd9c1441c343033eab58a","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"earlier e85 account/isolation result, not label acceptance"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/executed-candidate/tests.json","blob":"78bb4cc55464b1257ab3d13bf0e8eb5812f0696c","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"earlier e85 account/isolation result, not label acceptance"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/plan.md","blob":"312ba1834229e47010b0bc5f115ab77f407a2b49","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"source-only plan, not executed acceptance"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/revision-failure.md","blob":"5ecd1f25cbc7136cad46b77c5b7b70a0a602b380","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"retained report, failure, source boundary or complete result artifact"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-017-earlier-restored-dark-default.png","blob":"ecb28d83f16f83bb1a9be47f4918b23d006afbcc","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-017-group-moved-dark-axm.png","blob":"c94a7ff25a6446d4d3cf26e732587913baefbf00","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-017-move-restored-light-default.png","blob":"1a9823ae57aeb039c8f802d324485dc577451afa","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-candidate-labels-absent-dark-axm.png","blob":"b155d1885b85b9a0ad915d928157642de051c37c","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-last-boundary-light-default.png","blob":"abd9ab4542be33d8736c7d39524a293319b2098f","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-light-axm-landscape-island-left.png","blob":"238e420645f6c9aaeefa47da0fbf22eda2d903c1","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-light-axm-landscape-island-right.png","blob":"400bfbc5a91ef6aeb6109545f3b532dfeaeb3331","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-light-axm-portrait-restored.png","blob":"dee7ea8abb4e75ba3e66418497b2668b3ad9fa30","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-reflow-pass-dark-axm.png","blob":"29edcf413259bf2dd031585368841375d851ec1d","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-reflow-pass-dark-default.png","blob":"1fbfef3717ccc87f61a57c74787d1c15e8cc9184","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-reflow-pass-light-axm.png","blob":"ff90c78dd8cad7faf9c8c9bd3bd91c4b05879a8f","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-reflow-pass-light-default.png","blob":"0dab30e7a16dc71d1bc3273d338a8147c3bb3f97","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-revised-labels-absent-dark-axm.png","blob":"e22c417cfc2bca4493b55319fa6ed59184696a58","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/dashboard-group-controls-2026-10-08/simulator/TODAY-018-rotation-two-retained-landscape-light-axm.png","blob":"1467be50cf4846945f19d821aac54091615110ff","evidenceCommit":"db6023fd4dba469a03b66d0a295eaa3f201febf6","role":"original unedited source-specific manual capture"}
+      ]
+    },
+    {
+      "id": "today-group-controls-integration-2026-10-10",
+      "path": "docs/acceptance/today-group-controls-integration-2026-10-10/README.md",
+      "blob": "1fb8302e33eb6eac588d93620dde6cf48846e0b3",
+      "evidenceCommit": "328862aed74887c39c8001f07dab52ec7975aebf",
+      "productSources": [
+        "9c9979e904918f73147f55bf63724b3c7eb2f6f1"
+      ],
+      "testObservationSource": "178265f93bb0a11abea8b12b331b80c10a828c0b",
+      "limits": "October10 protected-main916/PR144 candidate, product9c9979e9 and registered runtime/test assembly178265f9; built/installed dylib48d99726ad58d0a7f3ed4a9254b12a51da908cbb1f8d6c4021075d9f2e961d27. Normal Debug selected build exits65 before tests, complete663-line compiler-failure log retained; no normal-suite/product-behavior RED/pass. Strict02 unchanged movement/persistence methods pass2methods2executions after one additive strict-target registration, no assertion weakening or normal test deletion. Eight originals use guarded newUser/PIDs43986/44368 and fresh namespace: four portrait label/boundary samples, one Later move and same-namespace Light/Default placement restoration, one reverse Earlier move/Done without another relaunch. Fresh last-boundary scroll fails noWindowsAvailable; historical last-boundary evidence is not fresh. No orientation change/pass; prior reverse-portrait mismatch stays open. Public Item Lists pre/post body blank/chrome-only AX, no rendered comparison or durable website PNG. Spoken VoiceOver/menu dismissal, contrast/hit audit, whole-dashboard clipping/full customization, clean/full-suite/XCUITest and whole-ID verdicts remain unverified. Independent source/artifact QA already CLEAR; indexing adds no repeat review or execution.",
+      "relatedArtifacts": [
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/TODAY-017-03-moved-light-axm.png","blob":"38f56c1bb5beefb2b8ca18620808ee32a7806198","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/TODAY-017-04-restored-light-default.png","blob":"04e1d044c2fd64dd5b4be4cbba5ab72dcb2646b4","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/TODAY-017-07-reversed-dark-default.png","blob":"0d927e6af45829207cc03ec64f102a9dd4cbef74","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/TODAY-017-08-returned-dark-default.png","blob":"f56dae883cb3d91736e74be2a2514da570186f90","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/TODAY-018-01-first-group-dark-axm.png","blob":"54b0401b55821d2a340fb1d91e2a674d299f42c7","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/TODAY-018-02-first-group-light-axm.png","blob":"2c3dc8a87016b342bb60a9e0da33f6cdbbde310a","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/TODAY-018-05-first-group-light-default.png","blob":"3eba976df254c3b0996837c8766e012dd4b66bdf","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/TODAY-018-06-first-group-dark-default.png","blob":"65b09a84246b63124c41c587e92b82b0ca020d5c","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"original unedited source-specific manual capture"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/normal-focused01.log","blob":"a53f2464a522e2520a5e59c8bf5c111c95cc0a34","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"retained report, failure, source boundary or complete result artifact"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/screenshots.sha256","blob":"00d3af3723747509e7250a7dd480507fdece71b8","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"retained report, failure, source boundary or complete result artifact"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/strict02-summary.json","blob":"2dafae0cf977b8e8328bac6826b599147b498bdd","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"retained report, failure, source boundary or complete result artifact"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/strict02-tests.json","blob":"649bb8aaec6abee2304012172d83054869c54a91","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"retained report, failure, source boundary or complete result artifact"},
+        {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/strict02.log","blob":"2a5de4812e19ea5da13c0226195e4271dee1132e","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"retained report, failure, source boundary or complete result artifact"}
+      ]
     }
   ],
   "requirements": {
@@ -977,14 +1065,24 @@
       "observations": [{
         "packet": "fixture-new-user-account-coherence-2026-10-07",
         "scope": "Declared synthetic no-work startup and same-namespace Dark AXM/Default reconstruction share an empty admitted account. W1 initial25radicals not modeled; onboarding/sign-in/real new registration and spoken VoiceOver remain open."
-      }]
+      },
+        {
+          "packet": "new-user-baseline-2026-10-08",
+          "scope": "Historical October8 manual no-work startup only: source004e ordinary guarded newUser shows zero Lessons/Reviews/no future work, retained through Dark/Default and Dark/AXM same-namespace relaunch. Fifteen-original packet is distinct from prior account contracts. No actual onboarding/token entry, initial25radical lessons, account byte audit or whole-ID startup acceptance."
+        }
+      ]
     },
     "TODAY-013": {
       "verdictEffect": "none",
       "observations": [{
         "packet": "fixture-new-user-account-coherence-2026-10-07",
         "scope": "Manual zero queues, forecasts, SRS/activity and 0-of-0 level targets; native empty Lesson/Review navigation, refresh and guarded reconstruction in sampled Light/Dark/AXM. Large SRS labels hyphenate; W2 post blank. No real initial Lesson queue or full appearance/accessibility acceptance."
-      }]
+      },
+        {
+          "packet": "new-user-baseline-2026-10-08",
+          "scope": "Historical October8 manual: genuine empty Lesson/Review routes and actual Return to Today preserve0/0/no upcoming in Light/Default, Dark/Default and Dark/AXM. Customize Done changes no preferences; underlying zeros are visible, offscreen domain totals only AX. Group-label split/truncation remains failure. Not complete empty-dashboard appearances/loading/errors/live composite or first-lessons persona."
+        }
+      ]
     },
     "PROGRESS-010": {
       "verdictEffect": "none",
@@ -1115,6 +1213,10 @@
         {
           "packet": "empty-queue-shared-account-integration-2026-10-06",
           "scope": "Actual ordinary empty-account Lesson ViewModel reaches empty without account/projection mutation; manual empty route and appearance checks pending."
+        },
+        {
+          "packet": "new-user-baseline-2026-10-08",
+          "scope": "Historical October8 manual ordinary no-work fixture: visible Lessons card opens zero lessons/zero quiz questions, No lessons available/full explanation and Return to Today in Light/Default, Dark/Default and Dark/AXM; actual returns preserve zeros. This is not initial25lessons/onboarding, live queue emptiness, full appearance/VoiceOver or a changed blocked historical verdict."
         }
       ]
     },
@@ -1165,6 +1267,10 @@
         {
           "packet": "ground-empty-root-regressions-2026-10-06",
           "scope": "Actual-root baseline: missing Ground detail material and four empty-queue due-count mismatches. Accepted-empty and strict admission neighbors pass; no manual, appearance or whole-item credit. Read exact method/ID scope."
+        },
+        {
+          "packet": "new-user-baseline-2026-10-08",
+          "scope": "Historical October8 manual ordinary no-work fixture: visible Reviews card opens No reviews are ready yet/full explanation/Return to Today, disabled Wrap Up and available Last Answers in three recorded portrait combinations. Actual returns preserve0/0/no upcoming; no answer/acceptance, filled history, live empty state, loading/error/429 or complete accessibility pass."
         }
       ]
     },
@@ -1464,6 +1570,10 @@
         {
           "packet": "progress-route-entry-integration-2026-10-06",
           "scope": "Focused route-entry repair passes six executed methods after three-method red. Root active-tab binding committed; manual product repeat pending, not a whole-item verdict."
+        },
+        {
+          "packet": "new-user-baseline-2026-10-08",
+          "scope": "Historical October8 source004e: actual visible Light/Default Refresh leaves no-work zeros/no upcoming unchanged. Dark/AXM Refresh is partly covered by tab bar and was not invoked. No transient loading, synchronization freshness, fault/retry, larger-text refresh or account byte-preservation acceptance."
         }
       ]
     },
@@ -3544,6 +3654,14 @@
         {
           "packet": "progress-retained-history-integration-2026-10-07",
           "scope": "Checked destination-data prerequisite integrated only. Progress diagnostic tab return is not Today actionable-card navigation acceptance."
+        },
+        {
+          "packet": "dashboard-group-controls-2026-10-08",
+          "scope": "Historical October8 native group-control support only: b5 explicit-text candidate later-moves Session Summary, Done and same-namespace relaunch retain placement; reverse Earlier move and another relaunch restore default order. Two isolated preferences, source-specific12-original manual journey. Earlier e85 account/isolation passes are not movement automation; no broad actionable-card navigation, complete customization or whole-ID acceptance."
+        },
+        {
+          "packet": "today-group-controls-integration-2026-10-10",
+          "scope": "October10 main-base bounded group-control support: strict02 executes two unchanged movement/persistence methods,2/2 pass after normal-target compile failure with zero tests. Actual Later move/Done and guarded same-namespace Light/Default relaunch retain Upcoming-first placement; enabled Earlier reverses and Done returns. Reverse move not relaunched again. Eight portrait originals do not certify broad actionable-card routing, root sheet restoration or full customization."
         }
       ]
     },
@@ -4104,6 +4222,23 @@
         {
           "packet": "critical-safe-refusal-integration-2026-10-10",
           "scope": "Candidate integration: fresh selected permanent/transient/429 Review load-retry contracts pass within the 13-method/15-execution campaign; critical pre-write refusal/account preservation and other root/activity neighbors retain their distinct scopes. Actual guarded criticalItems Reviews route shows full permanent reason and disabled Retry in four Light/Dark Default/AXM portrait combinations, with empty-history dismissal returning unchanged refusal. Disabled control was not forced. No new transient/offline/429 manual journey, accepted-submission recovery, live refusal equivalent, complete route/appearance/keyboard/VoiceOver or whole-ID acceptance."
+        }
+      ]
+    },
+    "TODAY-018": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "new-user-baseline-2026-10-08",
+          "scope": "Historical October8 baseline failure: Dark/AXM Customize Today/Form shows Group Earlier split/truncated and Group Later split despite full AX names. Done makes no preference change. This failure remains source004e evidence, not replaced by later reflow passes; public roster is not official native group-control comparison."
+        },
+        {
+          "packet": "dashboard-group-controls-2026-10-08",
+          "scope": "Historical October8: e85 and93 failed arrow-only pills remain distinct from b5 full horizontal Default/vertical AXM labels across four portraits. Actual first/last disabling and two moves/restorations are bounded; both landscapes/upright return sampled, second rotation retains sideways content in reverse-portrait bezel and stays mismatch. Website bodies blank; no spoken VoiceOver/contrast/target/full-hierarchy promotion."
+        },
+        {
+          "packet": "today-group-controls-integration-2026-10-10",
+          "scope": "October10 product9c9979e9/runtime178: eight-original main-base packet shows complete Default horizontal/AXM vertical labels and first Earlier-disabled/Later-enabled in Light/Dark portraits. Done/reconstruction and reverse move separately bounded. Last-boundary scroll fails noWindowsAvailable; no fresh orientation check or reverse-portrait pass. Item Lists pre/post bodies blank, spoken VoiceOver/contrast/hit regions/full hierarchy remain open; strict2/2 methods test movement, not pixels."
         }
       ]
     }
