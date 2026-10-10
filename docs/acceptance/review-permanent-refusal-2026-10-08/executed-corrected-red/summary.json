@@ -1,0 +1,56 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+        "deviceName" : "WaniKani Platform Gate 20260924",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23A8464",
+        "osVersion" : "26.0.1",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 4,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "WaniKani-StrictFixtureAudit · Built with macOS 26.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1791423597.424,
+  "passedTests" : 3,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1791423556.224,
+  "statistics" : [
+    {
+      "subtitle" : "2 test runs",
+      "title" : "1 test ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Expectation failed: (sut.state → .failed(\"The queue request failed.\")) == (.failed(LoadRestriction.reason) → .failed(\"This declared fixture supports read-only initial statistics, not Reviews.\"))",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 2,
+      "testIdentifierString" : "ReviewSessionLoadRefusalTests/test_retryLoad_whenPermanentlyUnavailable_preservesRecoveryWithoutAnotherQueueRequest()",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/ReviewSessionLoadRefusalTests/test_retryLoad_whenPermanentlyUnavailable_preservesRecoveryWithoutAnotherQueueRequest()",
+      "testName" : "test_retryLoad_whenPermanentlyUnavailable_preservesRecoveryWithoutAnotherQueueRequest()"
+    }
+  ],
+  "title" : "Test - WaniKani-StrictFixtureAudit",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "2 runs of 1 test failed with Expectation failed: (sut.state → .failed(\"The queue request failed.\")) == (.failed(LoadRestriction.reason) → .failed(\"This declared fixture supports read-only initial statistics, not Reviews.\"))"
+    }
+  ],
+  "totalTestCount" : 4
+}

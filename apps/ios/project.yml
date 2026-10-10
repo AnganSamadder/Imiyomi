@@ -114,6 +114,10 @@ targets:
       - WaniKaniTests/FixtureIsolation/FixtureNewUserAccountCoherenceTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureProgressRetainedActivityTests.swift
       - WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureCriticalAccountCoherenceTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureCriticalStatisticsAdmissionTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureCriticalStudyRefusalTests.swift
+      - WaniKaniTests/ViewModelTests/ReviewSessionLoadRefusalTests.swift
       - WaniKaniTests/FixtureSupport/HermeticEmptyQueueAccountSeedTests.swift
       - WaniKaniTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift
       - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
@@ -222,6 +226,10 @@ schemes:
             - FixtureNewUserAccountCoherenceTests
             - FixtureProgressRetainedActivityTests
             - ProgressRetainedActivityPresentationTests
+            - FixtureCriticalAccountCoherenceTests
+            - FixtureCriticalStatisticsAdmissionTests
+            - FixtureCriticalStudyRefusalTests
+            - ReviewSessionLoadRefusalTests
             - HermeticEmptyQueueAccountSeedTests
             - HermeticExtraStudyEligibilityTests
             - ReviewStudyClockBoundaryTests

@@ -242,9 +242,14 @@ struct ReviewSessionView: View {
                         Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        retryButton(title: "Retry", accessibilityIdentifier: "review-load-retry-button") {
+                        retryButton(
+                            title: viewModel.loadUnavailableReason == nil ? "Retry" : "Retry unavailable",
+                            accessibilityIdentifier: "review-load-retry-button"
+                        ) {
                             await viewModel.retryLoad()
                         }
+                        .disabled(!viewModel.canRetryLoad(at: context.date))
+                        .accessibilityHint(viewModel.loadUnavailableReason ?? "")
                     }
                 }
             }

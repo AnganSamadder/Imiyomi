@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/review-permanent-refusal-20261008/review-refusal-green03.xcresult
+
+2026-10-07 21:44:20.730 xcodebuild[85694:612648] [MT] IDETestOperationsObserverDebug: 12.291 elapsed -- Testing started completed.
+2026-10-07 21:44:20.730 xcodebuild[85694:612648] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-07 21:44:20.730 xcodebuild[85694:612648] [MT] IDETestOperationsObserverDebug: 12.291 sec, +12.291 sec -- end
+Testing started

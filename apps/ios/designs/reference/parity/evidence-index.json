@@ -639,6 +639,173 @@
         "33df4cbc"
       ],
       "limits": "Behavioralred3failed→green6passed: active route invalidation/cancelledread/errorretention plus twoaccount andSearchneighbors. Nonexistentstrictselectorunmatched/noexecutioncredit. ProductionGETfrequency acknowledged. Manualcommitted21adc productrepeat pending; compactcolumn/Guruterminology/appearance/VO remainopen."
+    },
+    {
+      "id": "fixture-critical-account-red-2026-10-08",
+      "path": "docs/acceptance/fixture-critical-account-coherence-2026-10-07/executed-red/README.md",
+      "blob": "b5addbecaec14f87b2cae4cb9b8e4d7faf16ccd5",
+      "productSources": ["784e61d3b4f7596eea987d8ea65733532e90e991"],
+      "limits": "Executed actual-root baseline: one method/one failed execution, 42 assertion messages, exit 65. No admitted critical account/profile; Room statistics, assignment identity, Today/Progress and refresh freshness disagree. Guard/production-trap/external-request assertions did not fail, supporting automated isolation only. No repair, manual acceptance or whole-ID promotion."
+    },
+    {
+      "id": "fixture-critical-study-refusal-red-2026-10-08",
+      "path": "docs/acceptance/fixture-critical-account-coherence-2026-10-07/executed-refusal-red/README.md",
+      "blob": "71cfc213eb2033a7e472721d466923eedff794db",
+      "productSources": ["af9a63244ba9d51f028d88f737b0eabf6fec397d"],
+      "limits": "Mixed executed result: three methods/four executions pass; one refusal method fails four Lesson reason/Retry assertions, exit 65. Unchanged reader, critical admission and legacy absence checks pass. Review reason, five direct refusal calls and account/raw-envelope/recovery/restoration assertions have no failures, not rendered controls or manual proof. Read-only initial statistics only; no whole-ID promotion."
+    },
+    {
+      "id": "fixture-critical-account-green-2026-10-08",
+      "path": "docs/acceptance/fixture-critical-account-coherence-2026-10-07/executed-green/README.md",
+      "blob": "f003f796292b7b3c7da8201b8e6da0227ede9690",
+      "productSources": ["e9788875b110915352b652c9489d55e693e50b70"],
+      "limits": "Executed eight methods/nine passes, exit 0: shared initial statistics/readers, preserved critical admission/legacy absence, explicit Lesson reason/unavailable Retry, Review reason/direct refusal and recovery/restoration plus new-user/empty/strict-root neighbors. Actual-root factory supports automated isolation, not manual acceptance. Review enabled-Retry gap later observed manually is not covered by this message-only Review assertion. Study-result/statistics publication remains unsupported; no whole-ID promotion."
+    },
+    {
+      "id": "fixture-critical-refusal-manual-2026-10-08",
+      "path": "docs/acceptance/fixture-critical-account-coherence-2026-10-07/manual/README.md",
+      "blob": "c093868f41e0972a52b29608fd11090ca7ecd9eb",
+      "productSources": ["e9788875b110915352b652c9489d55e693e50b70"],
+      "limits": "Four retained fixture PNGs/root-inspected visible-card AX actions: Lesson restriction and disabled Retry in Light/Default, Dark/Default and Dark/Accessibility Medium; Light Review enabled Retry returns to refusal, known mismatch. Exact installed dylib hash, PID/argv and separate guards retained. Critical list/Room, coordinate/tab/back/scroll, Light larger text, Dark Review and spoken VoiceOver unverified. Public Helium pre/post notes are limited references, not final comparison or live refusal equivalents. No whole-ID promotion."
+    },
+    {
+      "id": "fixture-critical-official-pre-observation-2026-10-08",
+      "path": "docs/acceptance/fixture-critical-account-coherence-2026-10-07/official-observation.md",
+      "blob": "f118fbbfd0d69b3bb9ae88418c9141ce9bca03b4",
+      "productSources": ["784e61d3b4f7596eea987d8ea65733532e90e991"],
+      "limits": "Root's public/read-only Helium pre-implementation Item Lists reference: header/title/intro rendered; full AX article supplies below-75% threshold, weakest-first ordering and list limits. Lower artwork not visually reached after bounded scroll errors; no durable browser PNG, authenticated dashboard, owner statistics, iPhone-responsive or final native comparison. Product SHA is native context, not website source or a tested native result."
+    },
+    {
+      "id": "fixture-critical-official-post-observation-2026-10-08",
+      "path": "docs/acceptance/fixture-critical-account-coherence-2026-10-07/official-postimplementation-observation.md",
+      "blob": "01bed20de85e1969078c967531d24719ef922e16",
+      "productSources": ["e9788875b110915352b652c9489d55e693e50b70"],
+      "limits": "Root's post-implementation public Helium recheck renders Item Lists masthead/heading/intro; AX repeats guide semantics. Keyboard paging did not establish lower content; Zoom Out/Actual Size worked but are not responsive validation. No durable browser PNG, lower artwork inspection, owner statistics or final comparison because native critical list/Room were unreached. Fixture refusals have no live website counterpart and are not exclusions."
+    },
+    {
+      "id": "review-permanent-refusal-red-2026-10-08",
+      "path": "docs/acceptance/review-permanent-refusal-2026-10-08/executed-red/README.md",
+      "blob": "82fbfc7e23fd61821fd6d6d353b1979b25e21120",
+      "productSources": ["e9788875b110915352b652c9489d55e693e50b70"],
+      "limits": "Initial executed RED retained at 6219066a: three methods/four executions, one pass and two methods/three failed executions, exit 65. Permanent spy fails five safe-reason/request-count assertions. Two transient arguments fail only the mistaken save-count control, not retry state/request counts. Critical account refusal preservation passes. Seven messages retained without treating the control error as a product defect; no rendered control or whole-ID acceptance."
+    },
+    {
+      "id": "review-permanent-refusal-corrected-red-2026-10-08",
+      "path": "docs/acceptance/review-permanent-refusal-2026-10-08/executed-corrected-red/README.md",
+      "blob": "348e27550b1df429fa855393cfbe7c36457920fe",
+      "productSources": ["e9788875b110915352b652c9489d55e693e50b70"],
+      "limits": "Corrected before-fix RED retained at 853a7dc3: four methods/five executions, three methods/four passes and one failed permanent-refusal method with six assertions, exit 65. Supported spy clearing corrects the control before product repair; original five product assertions remain. Critical preservation, offline/nil-reason controls and fixed-clock 429 deadline pass. No persistence change to manufacture GREEN, manual control state or whole-ID acceptance."
+    },
+    {
+      "id": "review-permanent-refusal-green-2026-10-08",
+      "path": "docs/acceptance/review-permanent-refusal-2026-10-08/executed-green/README.md",
+      "blob": "a41b8c01294016f18980c9a915ada3039277372f",
+      "productSources": ["004e775b0b256c1be8e86f360f4dd0a73501be9c"],
+      "limits": "Executed eleven methods/thirteen passes, exit 0: safe permanent load refusal blocks programmatic Retry without another request or recovery write; fresh-load cancellation resets restriction, offline/nil-reason and 429 controls retain retry, critical/admission/new-user/empty/strict-root neighbors pass. Incremental focused run, not clean build/full suite/XCUITest/manual proof. Shared accepted-submission/reconciliation retry helper unchanged; no study-capable fixture or whole-ID acceptance."
+    },
+    {
+      "id": "review-permanent-refusal-manual-2026-10-08",
+      "path": "docs/acceptance/review-permanent-refusal-2026-10-08/manual/README.md",
+      "blob": "4c3bf853caf5d4903a9959e38eabb50ee5757d02",
+      "productSources": ["004e775b0b256c1be8e86f360f4dd0a73501be9c"],
+      "limits": "Five retained root-inspected fixture PNGs/actual AX actions: full Review refusal and disabled Retry in Light/Default, Dark/Default and Dark/Accessibility Medium; Dark empty Last Answers sheet opened and secondary Cancel returned to refusal. Installed dylib hash and separate PID/argv/guard checks retained. Earlier e978 enabled-Retry failure stays separate. No forced disabled-button activation, filled history, Light/larger history sheet, deep navigation, keyboard, spoken VoiceOver or final website comparison; no whole-ID promotion."
+    },
+    {
+      "id": "review-last-answers-blocked-comparison-2026-10-08",
+      "path": "docs/acceptance/review-permanent-refusal-2026-10-08/official-postimplementation-attempt.md",
+      "blob": "16c2dc074102bddc386322a427c277a12a1611e2",
+      "productSources": ["004e775b0b256c1be8e86f360f4dd0a73501be9c"],
+      "limits": "Root's public Helium post-repair Last Answers comparison attempt reached the official URL/title, then showed blank content with no article/heading in AX after one reload. No fresh observed Last Answers article or empty-state match; cause unknown and not attributed to site failure/rate limit. No durable browser PNG. Prior Item Lists render and historical September reference do not establish this comparison; REVIEW-015 remains partial with this attempt blocked."
+    },
+    {
+      "id": "critical-safe-refusal-integration-2026-10-10",
+      "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/README.md",
+      "blob": "23302f51d218f935c4f56bf922062246ff2f0ef8",
+      "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+      "productSources": [
+        "6211ba979ac5edd5a360fabbf24d3f0e68191e4e"
+      ],
+      "limits": "First main-base critical statistics/safe-refusal candidate verification on PR143 main f8cb4137; accepted retainedActivityProbe priority and registrations preserved. Fresh focused incremental build/test exits0, 13 methods/15 executions pass with zero failures/skips/expected failures; two parameterized methods contribute four executions. Exact selected critical admission/shared-reader/restoration/refusal, Review permanent/transient/429 retry, new-user/empty account, typed root isolation and retained-activity refresh/midnight neighbors are separate contract scopes, not broad requirement coverage. Candidate6211 built/installed dylib SHA256 6dd5882cb6cc78d8f90dd61c9784f3b053ea0087c594d6a1055568e1a9d0ce73; actual guarded criticalItems namespace/PIDs34127/36009. Nine original 1206x2622 captures sample refusal/empty Last Answers and safe dismissal in Light/Dark Default/AXM portrait. Disabled Retry not forced; dark transitions are appearance-only, relaunch returns Today rather than restoring navigation. Guide URL/title settles with blank body/chrome-only AX: no rendered comparison; historical enabled-Retry failures, Lesson refusal and domain evidence remain separate. Toolbar light-gray change has no assigned cause/equivalence. Filled history, critical Room/list comparison, deep routes, transient/manual mutation results, keyboard/focus, landscape, spoken VoiceOver/quantitative contrast, live behavior, final clean build/full suite/XCUITest and whole-ID acceptance remain open. Intermediate project conflict markers were removed before any candidate build; history is retained. Inventory verdicts unchanged.",
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-015-02-candidate-history-light-default.png",
+          "blob": "9764a3b548bf7bffde7399dfdee874f0481fd0d0",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-015-03-candidate-history-dismissed-light-default.png",
+          "blob": "07e864d41fe12274440e3d3f23a82521ed4f9977",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-015-05-candidate-history-dark-default.png",
+          "blob": "6b04b940646a0084aa1f989ff2a2281902e0d05f",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-015-07-candidate-history-light-axm.png",
+          "blob": "ade51bd5ef921d06e99ebe350ffbfc3283f55a6f",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-015-08-candidate-history-dark-axm.png",
+          "blob": "b443bb3a2b40c07730ab72bb426e02bb1101b620",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-029-01-candidate-refusal-light-default.png",
+          "blob": "cc34080606d250fae01118ffaab95df3c360b194",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-029-04-candidate-refusal-dark-default.png",
+          "blob": "8c57e244776a2b703af8f572c03abbb044db34d5",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-029-06-candidate-refusal-light-axm.png",
+          "blob": "f7b9c38b4a39bcfb2eb1ffb555d110e6d859fa92",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-029-09-candidate-refusal-dark-axm.png",
+          "blob": "2684a554b017e360abf9d716531efbd5b5b5565d",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/SHA256SUMS",
+          "blob": "90dbbade28e32dadad14e54b11d71a5cedf58c50",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "nine-original SHA256 manifest"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/focused01.log",
+          "blob": "4146ded7b6282fb22e394d431f1724757282b659",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "complete candidate focused log or result metadata"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/summary.json",
+          "blob": "90d3c42692f6b232308fb912a9df2ca70576b242",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "complete candidate focused log or result metadata"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/tests.json",
+          "blob": "c79a0866955bc7e63f485a8b1979c095882a07c9",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "complete candidate focused log or result metadata"
+        }
+      ]
     }
   ],
   "requirements": {
@@ -3120,6 +3287,18 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "review-permanent-refusal-manual-2026-10-08",
+          "scope": "Dark/Default Last Answers action opened the actual empty sheet with No attempts yet; heading's exposed secondary Cancel dismissed it and returned to unchanged refusal. Two retained PNGs. No filled history, Light/larger-text sheet, keyboard, spoken VoiceOver or general navigation/restoration acceptance."
+        },
+        {
+          "packet": "review-last-answers-blocked-comparison-2026-10-08",
+          "scope": "Official Last Answers URL/title reached, but body/AX article remained blank after one reload. Comparison attempt is blocked, not a freshly observed article or native empty-state match; no durable browser PNG or whole-ID promotion."
+        },
+        {
+          "packet": "critical-safe-refusal-integration-2026-10-10",
+          "scope": "Candidate manual only: actual Last Answers opens No attempts yet in Light/Default, Dark/Default and Light/AXM; Dark/AXM is an appearance transition on the open sheet. Exposed heading Cancel returns to unchanged permanent refusal in Light/Default and Dark/AXM. Nine-capture packet includes these empty-history/return states, not nine history captures. Root relaunch returns Today, not prior modal/tab. Official Last Answers guide body remains blank; no filled history, general navigation restoration, software-keyboard/focus, landscape, spoken VoiceOver, contrast audit or whole-ID pass."
         }
       ]
     },
@@ -3817,6 +3996,114 @@
         {
           "packet": "extra-study-account-clock-red-2026-10-06",
           "scope": "Shared-account membership contract failed before practice; later practice/retention/isolation assertions were not executed. Pre-implementation official guide only."
+        }
+      ]
+    },
+    "TODAY-011": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "fixture-critical-account-red-2026-10-08",
+          "scope": "Actual ordinary critical root has no shared admission; Room/Today/Progress and refresh freshness disagree in the one-method 42-message RED. Isolation assertions did not fail, not manual acceptance."
+        },
+        {
+          "packet": "fixture-critical-study-refusal-red-2026-10-08",
+          "scope": "Shared Room/Today/Progress reader and admission checks pass; Lesson reason and unavailable-Retry presentation fails four assertions. Mixed automated result, no rendered priority/critical list acceptance."
+        },
+        {
+          "packet": "fixture-critical-account-green-2026-10-08",
+          "scope": "Eight-method/nine-execution campaign passes shared read-only Room assignment/statistics and Today/Progress agreement, refresh/restoration and Lesson/direct refusal checks. Strict-root neighbor supports automated isolation only; full critical information UI remains partial."
+        },
+        {
+          "packet": "fixture-critical-refusal-manual-2026-10-08",
+          "scope": "Visible zero-count Today Lessons card reaches full restriction and disabled Retry in Light/Default, Dark/Default and Dark/AXM; three retained Lesson PNGs. Critical-list/Room routes, tab/scroll and spoken VoiceOver unreached; fixture limitation is not website parity."
+        },
+        {
+          "packet": "fixture-critical-official-pre-observation-2026-10-08",
+          "scope": "Public Item Lists intro rendered; AX article exposes under-75% threshold, weakest-first ordering and list limits. Lower artwork/owner dashboard not inspected; no durable browser PNG or native comparison."
+        },
+        {
+          "packet": "fixture-critical-official-post-observation-2026-10-08",
+          "scope": "Post-implementation public guide intro rendered again; lower content not established. Native critical list was not reached, so this is a recheck rather than final comparison or full Apprentice/critical acceptance."
+        }
+      ]
+    },
+    "PROGRESS-006": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "fixture-critical-account-red-2026-10-08",
+          "scope": "One actual-root method fails 42 assertions: generated Progress assignment 20000/stage 5 disagrees with required Room 2301/stage 2 and other readers; refresh changes freshness. No manual critical-list acceptance."
+        },
+        {
+          "packet": "fixture-critical-study-refusal-red-2026-10-08",
+          "scope": "Initial shared critical reader/admission contracts pass on af9a6324 despite a separate Lesson presentation RED. Progress exposes the declared Room identity and 42%; no actual rendered ordering/list interaction proof."
+        },
+        {
+          "packet": "fixture-critical-account-green-2026-10-08",
+          "scope": "Passing campaign retains shared initial critical membership/42% projection and assignment through refresh/reconstruction without invented history. Manual Progress list/deep navigation/appearance/VoiceOver and study-result publication remain unproved."
+        },
+        {
+          "packet": "fixture-critical-official-pre-observation-2026-10-08",
+          "scope": "Public guide article AX provides critical threshold/weakest-first ordering and expanded exact-percent semantics; only header/title/intro visually inspected. No lower critical artwork or authenticated list comparison."
+        },
+        {
+          "packet": "fixture-critical-official-post-observation-2026-10-08",
+          "scope": "Limited rendered intro/AX semantics recheck after implementation. Native critical list and lower website artwork remain unreached; no side-by-side or mobile-responsive acceptance."
+        }
+      ]
+    },
+    "SUBJECT-037": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "fixture-critical-account-red-2026-10-08",
+          "scope": "Actual-root Room Detail has nil statistics/per-question accuracy against explicit synthetic 42% lifetime counters/streaks. One-method 42-message RED, not four executions or manual subject-statistics proof."
+        },
+        {
+          "packet": "fixture-critical-study-refusal-red-2026-10-08",
+          "scope": "Unchanged initial-reader contract now passes full declared Room statistic/assignment and refresh/restoration. Direct study refusals preserve raw envelope/account/recovery; lifetime mutation results and rendered Room remain unverified."
+        },
+        {
+          "packet": "fixture-critical-account-green-2026-10-08",
+          "scope": "Exact declared Room counters/streaks survive shared reads and reconstruction; refusal prevents unsupported study publication. Automated synthetic initial-state evidence only, not official lifetime formulas, owner values, rendered Room or study-capable parity."
+        }
+      ]
+    },
+    "REVIEW-029": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "fixture-critical-study-refusal-red-2026-10-08",
+          "scope": "Review localized refusal and direct start/submission guards have no failures while Lesson presentation fails. Existing recovery/raw envelope remain preserved; Review Retry control was not asserted or manually exercised."
+        },
+        {
+          "packet": "fixture-critical-account-green-2026-10-08",
+          "scope": "Review message and direct pre-write refusal pass with recovery/account preservation. This message-only assertion grants no rendered Retry classification or accepted-submission recovery acceptance."
+        },
+        {
+          "packet": "fixture-critical-refusal-manual-2026-10-08",
+          "scope": "Light/Default visible Today Reviews card reaches full permanent restriction but enabled Retry returns to the same refusal; retained PNG after actual AX Retry. Known mismatch remains open; no Dark/AXM Review, answer submission, live mutation or spoken VoiceOver proof."
+        },
+        {
+          "packet": "review-permanent-refusal-red-2026-10-08",
+          "scope": "Initial e978 request-count RED has five permanent safe-reason/extra-Retry failures and two mistaken transient save-count assertions; actual critical preservation passes. Keep product/control failures distinct; no rendered Retry proof."
+        },
+        {
+          "packet": "review-permanent-refusal-corrected-red-2026-10-08",
+          "scope": "On unchanged e978 source, supported empty-session clearing makes transient/nil-reason and 429 controls pass; only permanent safe-reason/extra-Retry behavior fails six assertions. Original initial RED retained, no weakened product expectations or manual acceptance."
+        },
+        {
+          "packet": "review-permanent-refusal-green-2026-10-08",
+          "scope": "Eleven methods/thirteen executions pass on 004e775b: typed safe reason and programmatic load Retry eligibility preserve recovery and issue no extra request; cancellation/transient/429 and account/isolation neighbors pass. Automated load-only evidence, not rendered control or accepted-submission/reconciliation/full-route acceptance."
+        },
+        {
+          "packet": "review-permanent-refusal-manual-2026-10-08",
+          "scope": "Visible Today Reviews card reaches full permanent restriction and disabled Retry in Light/Default, Dark/Default and Dark/Accessibility Medium; AX Help matches. Three retained PNGs close the bounded rendered load-control defect after the earlier immutable enabled-Retry failure. Disabled button not forced; keyboard, spoken VoiceOver, deep routes and live website equivalent remain unproved."
+        },
+        {
+          "packet": "critical-safe-refusal-integration-2026-10-10",
+          "scope": "Candidate integration: fresh selected permanent/transient/429 Review load-retry contracts pass within the 13-method/15-execution campaign; critical pre-write refusal/account preservation and other root/activity neighbors retain their distinct scopes. Actual guarded criticalItems Reviews route shows full permanent reason and disabled Retry in four Light/Dark Default/AXM portrait combinations, with empty-history dismissal returning unchanged refusal. Disabled control was not forced. No new transient/offline/429 manual journey, accepted-submission recovery, live refusal equivalent, complete route/appearance/keyboard/VoiceOver or whole-ID acceptance."
         }
       ]
     }
