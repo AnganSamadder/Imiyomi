@@ -716,6 +716,96 @@
       "blob": "16c2dc074102bddc386322a427c277a12a1611e2",
       "productSources": ["004e775b0b256c1be8e86f360f4dd0a73501be9c"],
       "limits": "Root's public Helium post-repair Last Answers comparison attempt reached the official URL/title, then showed blank content with no article/heading in AX after one reload. No fresh observed Last Answers article or empty-state match; cause unknown and not attributed to site failure/rate limit. No durable browser PNG. Prior Item Lists render and historical September reference do not establish this comparison; REVIEW-015 remains partial with this attempt blocked."
+    },
+    {
+      "id": "critical-safe-refusal-integration-2026-10-10",
+      "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/README.md",
+      "blob": "23302f51d218f935c4f56bf922062246ff2f0ef8",
+      "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+      "productSources": [
+        "6211ba979ac5edd5a360fabbf24d3f0e68191e4e"
+      ],
+      "limits": "First main-base critical statistics/safe-refusal candidate verification on PR143 main f8cb4137; accepted retainedActivityProbe priority and registrations preserved. Fresh focused incremental build/test exits0, 13 methods/15 executions pass with zero failures/skips/expected failures; two parameterized methods contribute four executions. Exact selected critical admission/shared-reader/restoration/refusal, Review permanent/transient/429 retry, new-user/empty account, typed root isolation and retained-activity refresh/midnight neighbors are separate contract scopes, not broad requirement coverage. Candidate6211 built/installed dylib SHA256 6dd5882cb6cc78d8f90dd61c9784f3b053ea0087c594d6a1055568e1a9d0ce73; actual guarded criticalItems namespace/PIDs34127/36009. Nine original 1206x2622 captures sample refusal/empty Last Answers and safe dismissal in Light/Dark Default/AXM portrait. Disabled Retry not forced; dark transitions are appearance-only, relaunch returns Today rather than restoring navigation. Guide URL/title settles with blank body/chrome-only AX: no rendered comparison; historical enabled-Retry failures, Lesson refusal and domain evidence remain separate. Toolbar light-gray change has no assigned cause/equivalence. Filled history, critical Room/list comparison, deep routes, transient/manual mutation results, keyboard/focus, landscape, spoken VoiceOver/quantitative contrast, live behavior, final clean build/full suite/XCUITest and whole-ID acceptance remain open. Intermediate project conflict markers were removed before any candidate build; history is retained. Inventory verdicts unchanged.",
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-015-02-candidate-history-light-default.png",
+          "blob": "9764a3b548bf7bffde7399dfdee874f0481fd0d0",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-015-03-candidate-history-dismissed-light-default.png",
+          "blob": "07e864d41fe12274440e3d3f23a82521ed4f9977",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-015-05-candidate-history-dark-default.png",
+          "blob": "6b04b940646a0084aa1f989ff2a2281902e0d05f",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-015-07-candidate-history-light-axm.png",
+          "blob": "ade51bd5ef921d06e99ebe350ffbfc3283f55a6f",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-015-08-candidate-history-dark-axm.png",
+          "blob": "b443bb3a2b40c07730ab72bb426e02bb1101b620",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-029-01-candidate-refusal-light-default.png",
+          "blob": "cc34080606d250fae01118ffaab95df3c360b194",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-029-04-candidate-refusal-dark-default.png",
+          "blob": "8c57e244776a2b703af8f572c03abbb044db34d5",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-029-06-candidate-refusal-light-axm.png",
+          "blob": "f7b9c38b4a39bcfb2eb1ffb555d110e6d859fa92",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/REVIEW-029-09-candidate-refusal-dark-axm.png",
+          "blob": "2684a554b017e360abf9d716531efbd5b5b5565d",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "original unedited candidate manual capture"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/SHA256SUMS",
+          "blob": "90dbbade28e32dadad14e54b11d71a5cedf58c50",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "nine-original SHA256 manifest"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/focused01.log",
+          "blob": "4146ded7b6282fb22e394d431f1724757282b659",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "complete candidate focused log or result metadata"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/summary.json",
+          "blob": "90d3c42692f6b232308fb912a9df2ca70576b242",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "complete candidate focused log or result metadata"
+        },
+        {
+          "path": "docs/acceptance/critical-safe-refusal-integration-2026-10-10/tests.json",
+          "blob": "c79a0866955bc7e63f485a8b1979c095882a07c9",
+          "evidenceCommit": "c883c8531080ed0fbe58770ac0227d59b77c9910",
+          "role": "complete candidate focused log or result metadata"
+        }
+      ]
     }
   ],
   "requirements": {
@@ -3205,6 +3295,10 @@
         {
           "packet": "review-last-answers-blocked-comparison-2026-10-08",
           "scope": "Official Last Answers URL/title reached, but body/AX article remained blank after one reload. Comparison attempt is blocked, not a freshly observed article or native empty-state match; no durable browser PNG or whole-ID promotion."
+        },
+        {
+          "packet": "critical-safe-refusal-integration-2026-10-10",
+          "scope": "Candidate manual only: actual Last Answers opens No attempts yet in Light/Default, Dark/Default and Light/AXM; Dark/AXM is an appearance transition on the open sheet. Exposed heading Cancel returns to unchanged permanent refusal in Light/Default and Dark/AXM. Nine-capture packet includes these empty-history/return states, not nine history captures. Root relaunch returns Today, not prior modal/tab. Official Last Answers guide body remains blank; no filled history, general navigation restoration, software-keyboard/focus, landscape, spoken VoiceOver, contrast audit or whole-ID pass."
         }
       ]
     },
@@ -4006,6 +4100,10 @@
         {
           "packet": "review-permanent-refusal-manual-2026-10-08",
           "scope": "Visible Today Reviews card reaches full permanent restriction and disabled Retry in Light/Default, Dark/Default and Dark/Accessibility Medium; AX Help matches. Three retained PNGs close the bounded rendered load-control defect after the earlier immutable enabled-Retry failure. Disabled button not forced; keyboard, spoken VoiceOver, deep routes and live website equivalent remain unproved."
+        },
+        {
+          "packet": "critical-safe-refusal-integration-2026-10-10",
+          "scope": "Candidate integration: fresh selected permanent/transient/429 Review load-retry contracts pass within the 13-method/15-execution campaign; critical pre-write refusal/account preservation and other root/activity neighbors retain their distinct scopes. Actual guarded criticalItems Reviews route shows full permanent reason and disabled Retry in four Light/Dark Default/AXM portrait combinations, with empty-history dismissal returning unchanged refusal. Disabled control was not forced. No new transient/offline/429 manual journey, accepted-submission recovery, live refusal equivalent, complete route/appearance/keyboard/VoiceOver or whole-ID acceptance."
         }
       ]
     }
