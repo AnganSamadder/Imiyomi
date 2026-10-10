@@ -1,0 +1,29 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/canonical-review-queue-rate-limit-20261010/strict02.xcresult
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:72:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:73:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Products/StrictFixtureAudit-iphonesimulator/WaniKani.app/PlugIns/WaniKaniIntegrationTests.xctest/Frameworks/WaniKaniCore.framework/_CodeSignature'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Products/StrictFixtureAudit-iphonesimulator/WaniKani.app/PlugIns/WaniKaniIntegrationTests.xctest/_CodeSignature'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Products/StrictFixtureAudit-iphonesimulator/WaniKaniCore.framework/_CodeSignature'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKani.build/DerivedSources/Entitlements-Simulated.plist'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKani.build/WaniKani.app-Simulated.xcent'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKani.build/WaniKani.app-Simulated.xcent.der'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Products/StrictFixtureAudit-iphonesimulator/WaniKani.app/Frameworks/WaniKaniCore.framework/_CodeSignature'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Products/StrictFixtureAudit-iphonesimulator/WaniKani.app/_CodeSignature'
+
+2026-10-10 16:14:24.260 xcodebuild[56825:1490244] [MT] IDETestOperationsObserverDebug: 16.220 elapsed -- Testing started completed.
+2026-10-10 16:14:24.260 xcodebuild[56825:1490244] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-10 16:14:24.260 xcodebuild[56825:1490244] [MT] IDETestOperationsObserverDebug: 16.220 sec, +16.220 sec -- end
+Testing started

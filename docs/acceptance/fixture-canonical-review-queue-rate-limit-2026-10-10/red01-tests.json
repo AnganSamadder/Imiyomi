@@ -1,0 +1,57 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+      "deviceName" : "WaniKani Platform Gate 20260924",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "FixtureCanonicalReviewQueueRateLimitTests.swift:56: Expectation failed: (container → UITestDashboardAppContainer(routeCatalog: [WaniKani.AppRouteDescriptor(route: WaniKani.AppRoute.dashboard, label: \"Today\", systemImage: \"sun.max.fill\", isPrimaryTab: true), WaniKani.AppRouteDescriptor(route: WaniKani.AppRoute.reviews, label: \"Reviews\", systemImage: \"flame.fill\", isPrimaryTab: true), WaniKani.AppRouteDescriptor(route: WaniKani.AppRoute.lessons, label: \"Lessons\", systemImage: \"book.fill\", isPrimaryTab: true), WaniKani.AppRouteDescriptor(route: WaniKani.AppRoute.statistics, label: \"Progress\", systemImage: \"chart.bar.fill\", isPrimaryTab: true), WaniKani.AppRouteDescriptor(route: WaniKani.AppRoute.settings, label: \"Settings\", systemImage: \"gearshape.fill\", isPrimaryTab: true), WaniKani.AppRouteDescriptor(route: WaniKani.AppRoute.subjects, label: \"Subjects\", systemImage: \"text.book.closed.fill\", isPrimaryTab: false), WaniKani.AppRouteDescriptor(route: WaniKani.AppRoute.search, label: \"Search\", systemImage: \"magnifyingglass\", isPrimaryTab: false), WaniKani.AppRouteDescriptor(route: WaniKani.AppRoute.extraStudy, label: \"Extra Study\", systemImage: \"bolt.fill\", isPrimaryTab: false), WaniKani.AppRouteDescriptor(route: WaniKani.AppRoute.community, label: \"Community\", systemImage: \"person.3.fill\", isPrimaryTab: false)], summary: WaniKaniCore.Summary(object: \"report\", url: \"https://api.wanikani.com/v2/summary\", dataUpdatedAt: Optional(2025-01-15 16:00:00 +0000), data: WaniKaniCore.SummaryData(lessons: [], reviews: [], nextReviewsAt: nil)), dashboardAssignments: [], dashboardProgress: WaniKaniCore.DashboardProgressSnapshot(currentLevel: Optional(1), radicalProgress: WaniKaniCore.DashboardItemProgress(passed: 0, total: 18), kanjiProgress: WaniKaniCore.DashboardItemProgress(passed: 0, total: 18), vocabularyProgress: WaniKaniCore.DashboardItemProgress(passed: 0, total: 0), srsStageCounts: WaniKaniCore.SRSStageCounts(apprentice: 0, guru: 0, master: 0, enlightened: 0, burned: 0), reviewsCompletedToday: 0, reviewsCompletedPreviousDay: 0), reviewFixture: Optional(WaniKani.UITestReviewFixture(assignment: WaniKaniCore.AssignmentSnapshot(id: 56, subjectID: 305, subjectType: WaniKaniCore.SubjectType.radical, srsStage: 1, availableAt: Optional(2025-01-15 16:00:00 +0000), unlockedAt: Optional(2025-01-14 16:00:00 +0000), startedAt: Optional(2025-01-15 04:00:00 +0000), passedAt: nil, burnedAt: nil, hidden: false), subject: WaniKaniCore.SubjectSnapshot(id: 305, object: \"radical\", characters: Optional(\"言\"), characterImages: [], slug: \"speech\", level: 1, lessonPosition: nil, documentURL: nil, meanings: [WaniKaniCore.MeaningSnapshot(meaning: \"Speech\", primary: true, acceptedAnswer: true)], readings: [], meaningMnemonic: Optional(\"Words leave your mouth when you make a speech.\"), meaningHint: nil, readingMnemonic: nil, readingHint: nil, auxiliaryMeanings: [], contextSentences: [], pronunciationAudios: [], componentSubjectIDs: [], amalgamationSubjectIDs: [], visuallySimilarSubjectIDs: [], partsOfSpeech: [], catalogState: nil), entries: nil, meaningSynonyms: [], staleMeaningSynonyms: [], studyMaterialSyncFailuresBeforeSuccess: 0, queueCount: 1, startFailuresBeforeSuccess: 1, startFailure: Rate limited. Try again in 3 seconds., startDelayNanoseconds: 0, submissionFailuresBeforeSuccess: 1, submissionResponseLossesAfterAcceptance: 0, submissionFailure: Rate limited. Try again in 3 seconds., answerPersistenceFailuresBeforeSuccess: 0, reconciliationOutcome: WaniKani.UITestReviewReconciliationOutcome.unknown, returnsIncoherentAcceptedResult: false, terminateAfterAcceptedFinalization: false, startState: WaniKani.UITestReviewStartState)), lessonQueue: [], lessonRelatedSubjects: [], browserSubjects: [], subjectFixture: WaniKani.UITestSubjectFixture(subjects: [], catalogDelayNanoseconds: 0, catalogFailuresBeforeSuccess: 0, returnsDetail: true, lastSyncDate: nil, catalogState: WaniKani.UITestSubjectCatalogState), progressScenario: WaniKani.UITestScenario.reviewRateLimited, clock: WaniKani.FixedDashboardClock(date: 2025-01-15 16:00:00 +0000), dashboardRecoveryState: nil, lessonRecoveryState: nil, lessonCompletionFailureAssignmentID: nil, lessonCompletionScript: nil, assignmentResurrectionScript: nil, lessonRelationshipDirective: nil, fixtureScenario: WaniKani.FixtureAccountScenario.rateLimited, isolation: WaniKani.FixtureIsolationBoundary(recorder: WaniKani.FixtureIsolationRecorder, admissionLedger: nil, externalNetworkClient: WaniKani.DenyAllFixtureNetworkClient(recorder: WaniKani.FixtureIsolationRecorder, admissionLedger: nil)), communityMutationRecorder: WaniKani.CommunityFixtureMutationRecorder, communityTopicCreationRecorder: WaniKani.CommunityFixtureTopicCreationRecorder, communityEditingRecorder: WaniKani.CommunityFixtureEditingRecorder, communityAuthSessionRecorder: WaniKaniCore.CommunityFixtureAuthSessionRecorder, communityAdvancedSearchRequestRecorder: WaniKani.CommunityFixtureAdvancedSearchRequestRecorder, subjectStudyMaterialMutationRuntime: WaniKani.UITestSubjectStudyMaterialMutationRuntime, fixtureRunID: \"canonical-review-queue-429-FE61CFF1-1C48-4E6E-8D4D-C77A65912104\", fixtureArguments: [\"-UITesting\", \"-FixtureAccount\", \"-FixtureAccountAuthenticated\", \"-FixtureAccountScenario\", \"rateLimited\"], audioVerificationSelection: WaniKani.FixtureAudioVerificationSelection.none, fixtureScriptSelection: nil, fixtureScriptExecutor: nil, rootReviewFixtureLifecycleRuntime: nil, settingsLoadGate: nil, extraStudyReadGate: nil, communityNavigationStorage: WaniKani.CommunityNavigationStorageOwner, accountProjection: nil, declaredAccountLevel: nil, studyProfile: nil, reviewOperationalClock: (Function))).studyProfile → nil → nil",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "name" : "test_rateLimited_queueStart_restoresDeadlineThenRetriesOnceWithoutAccountMutation()",
+                  "nodeIdentifier" : "FixtureCanonicalReviewQueueRateLimitTests/test_rateLimited_queueStart_restoresDeadlineThenRetriesOnceWithoutAccountMutation()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureCanonicalReviewQueueRateLimitTests/test_rateLimited_queueStart_restoresDeadlineThenRetriesOnceWithoutAccountMutation()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "FixtureCanonicalReviewQueueRateLimitTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureCanonicalReviewQueueRateLimitTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

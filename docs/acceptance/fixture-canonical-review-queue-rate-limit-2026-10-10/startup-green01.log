@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/canonical-review-queue-rate-limit-20261010/startup-green01.xcresult
+
+2026-10-10 16:24:12.623 xcodebuild[59564:1508442] [MT] IDETestOperationsObserverDebug: 14.274 elapsed -- Testing started completed.
+2026-10-10 16:24:12.623 xcodebuild[59564:1508442] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-10 16:24:12.623 xcodebuild[59564:1508442] [MT] IDETestOperationsObserverDebug: 14.274 sec, +14.274 sec -- end
+Testing started
