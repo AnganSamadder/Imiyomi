@@ -114,6 +114,10 @@ targets:
       - WaniKaniTests/FixtureIsolation/FixtureNewUserAccountCoherenceTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureActiveLessonAllowanceRestorationTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureCanonicalReviewQueueRateLimitTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureCanonicalReviewQueueRateLimitAdmissionTests.swift
+      - WaniKaniTests/FixtureIsolation/FixtureCanonicalReviewQueueBootstrapTests.swift
+      - WaniKaniTests/FixtureIsolation/AuthenticationFixtureRootStateTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureProgressRetainedActivityTests.swift
       - WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift
       - WaniKaniTests/ViewModelTests/DashboardHomeViewModelTests.swift
@@ -232,6 +236,11 @@ schemes:
             - FixtureNewUserAccountCoherenceTests
             - FixtureFirstLessonsAccountCoherenceTests
             - FixtureActiveLessonAllowanceRestorationTests
+            - FixtureCanonicalReviewQueueRateLimitTests
+            - FixtureCanonicalReviewQueueRateLimitAdmissionTests
+            - FixtureCanonicalReviewQueueBootstrapTests
+            - AuthenticationFixtureRootStateTests/explicitSelectorBuildsExpectedFixtureRuntime(state:)
+            - AuthenticationFixtureRootStateTests/suspendedAuthenticationStatesRemainLocalAndCancellable()
             - FixtureProgressRetainedActivityTests
             - ProgressRetainedActivityPresentationTests
             - DashboardHomeViewModelTests/test_moveWidgetAcrossGroupsAndMoveGroup_whenReconstructed_preservesPlacement

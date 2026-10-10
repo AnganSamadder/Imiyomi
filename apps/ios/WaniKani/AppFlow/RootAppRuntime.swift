@@ -1608,7 +1608,8 @@ struct FixtureRootAppBootstrapper: RootAppBootstrapping {
     init(
         authenticationState: HermeticFixtureAuthenticationState,
         scenario: FixtureAccountScenario,
-        automaticallyReleasesSuspension: Bool = false
+        automaticallyReleasesSuspension: Bool = false,
+        bootstrapBehaviorOverride: FixtureBootstrapBehavior? = nil
     ) {
         self.automaticallyReleasesSuspension = automaticallyReleasesSuspension
         if authenticationState == .verified {
@@ -1616,7 +1617,7 @@ struct FixtureRootAppBootstrapper: RootAppBootstrapping {
             holdsAfterProgress = true
             loadingProgressMessage = "Fixture token verified. Preparing account data..."
         } else {
-            behavior = scenario.bootstrapBehavior
+            behavior = bootstrapBehaviorOverride ?? scenario.bootstrapBehavior
             holdsAfterProgress = false
             loadingProgressMessage = "Loading fixture account..."
         }
@@ -1778,6 +1779,7 @@ struct RootAppRuntime {
     static func make(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         environment: [String: String] = ProcessInfo.processInfo.environment,
+        fixtureReviewOperationalClock: @escaping @Sendable () -> Date = { Date() },
         makeFixtureScriptCapability: @MainActor (String) throws
             -> HermeticFixtureScriptStorageCapability = {
                 try .fixtureProcess(accountID: $0)
@@ -1806,6 +1808,7 @@ struct RootAppRuntime {
                 scenario: FixtureAccountScenario.resolve(arguments: arguments),
                 arguments: arguments,
                 environment: environment,
+                reviewOperationalClock: fixtureReviewOperationalClock,
                 makeFixtureScriptCapability: makeFixtureScriptCapability
             )
         }
@@ -1868,6 +1871,7 @@ struct RootAppRuntime {
         scenario: FixtureAccountScenario,
         arguments: [String],
         environment: [String: String],
+        reviewOperationalClock: @escaping @Sendable () -> Date = { Date() },
         makeFixtureScriptCapability: @MainActor (String) throws
             -> HermeticFixtureScriptStorageCapability = {
                 try .fixtureProcess(accountID: $0)
@@ -1965,7 +1969,8 @@ struct RootAppRuntime {
             preconditionFailure("Invalid fixture audio verification selection: \(error)")
         }
         let audioVerificationSelection = audioPreparation.selection
-        let container = audioPreparation.value
+        var container = audioPreparation.value
+        container.reviewOperationalClock = reviewOperationalClock
         let authenticated = authenticationState == .verified || authenticationState == .loaded
         let authenticationFailureScript = FixtureAuthenticationFailureScript.resolve(
             arguments: arguments
@@ -2086,7 +2091,12 @@ struct RootAppRuntime {
                 scenario: scenario,
                 automaticallyReleasesSuspension: arguments.contains(
                     "-FixtureAuthenticationAutoRelease"
-                )
+                ),
+                // The admitted account's rate limit belongs to queue start, not
+                // account synchronization. Legacy/authentication probes retain
+                // the scenario's bootstrap failure without a canonical profile.
+                bootstrapBehaviorOverride: container.studyProfile?.accountKind
+                    == FixtureAccountScenario.rateLimited.rawValue ? .ready : nil
             )
         }
         let tokenValidator = admissionConstruct(
