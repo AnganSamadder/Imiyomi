@@ -41,7 +41,7 @@ Two existing redundant-`#require` compiler warnings remain recorded in the log;
 no assertion was weakened. Historical REDs retain their original source scopes;
 no fresh main-base RED or sum of historical runs is claimed.
 
-## Manual and website acceptance
+## Historical manual blocker — October 10, 21:07 UTC
 
 At this continuation, Computer Use again reported a locked Mac and failed
 automatic unlock. Manual verification is **blocked-verification: human Mac unlock
@@ -78,4 +78,31 @@ marker, and place the fault at queue entry for the validated fixture profile.
 Marker consumption is synchronized within this process and leaves the account
 envelope unchanged. Cross-process locking, crash-atomic disk persistence,
 concurrent-VM global deadlines and rateLimited lesson completion are not proved.
-The focused main-base checks pass; manual and visual acceptance remain open.
+The focused main-base checks pass; the historical attempt above did not supply
+manual or visual acceptance.
+
+## Resumed manual acceptance — October 10, 22:50–23:01 UTC
+
+The Mac was unlocked for this attempt. On unchanged committed app
+`3565b7b53f2447da1cdb114a5874cb52f11bb48f`, the installed strict dylib matched the
+SHA256 above. Computer Use manually exercised the owned Simulator under a new
+`rateLimited` namespace, then relaunched the same namespace without another429.
+[State-by-state log](manual-test-log.md) records 17 native captures and exact
+controls; [comparison](comparison.md) records the rendered official Helium
+observations before and after native interaction plus a saved public illustration.
+No new build or automated test was run; the focused16/26 evidence above applies.
+
+Bounded acceptance: the expired queue fault displays in Reviews, enabled Retry
+loads a blank Kanji Meaning question with24 questions, blank Submit/Return do not
+grade or advance, software keyboard remains usable at all four appearance/text
+combinations, Today and Progress preserve3/12 and level4, and same-namespace
+relaunch/Today-card reentry do not rearm the one-shot fault. The error screen also
+fits all four combinations. This is not a whole Review-flow acceptance.
+
+Still partial: a retained Simulator menu obscured the initial three-second
+disabled cooldown, so that interval is automated-only. Placeholder contrast needs
+measurement/fix; spoken VoiceOver, orientations, completion, actual answers,
+offline/submission states and an authenticated responsive Review-page comparison
+were not exercised here. No full inventory verdict or exclusion is promoted.
+Live mutation intentionally not performed; no account credentials were read,
+live Reviews started/submitted, external write sent or private screenshot stored.
