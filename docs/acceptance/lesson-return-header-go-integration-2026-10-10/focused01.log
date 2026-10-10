@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/remaining-vertical-readiness-20261007/.local/project-ops/lesson-return-header-go-integration-20261010/focused01.xcresult
+
+2026-10-10 16:52:22.885 xcodebuild[88576:1587802] [MT] IDETestOperationsObserverDebug: 30.505 elapsed -- Testing started completed.
+2026-10-10 16:52:22.885 xcodebuild[88576:1587802] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-10 16:52:22.885 xcodebuild[88576:1587802] [MT] IDETestOperationsObserverDebug: 30.505 sec, +30.505 sec -- end
+Testing started
