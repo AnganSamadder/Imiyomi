@@ -1,0 +1,13 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/active-allowance-restoration-20261008/active-green01.xcresult
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:72:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:73:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-10-08 00:04:23.906 xcodebuild[26324:875160] [MT] IDETestOperationsObserverDebug: 15.818 elapsed -- Testing started completed.
+2026-10-08 00:04:23.906 xcodebuild[26324:875160] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-08 00:04:23.906 xcodebuild[26324:875160] [MT] IDETestOperationsObserverDebug: 15.818 sec, +15.818 sec -- end
+Testing started
