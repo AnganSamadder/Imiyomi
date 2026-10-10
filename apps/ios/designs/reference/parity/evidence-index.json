@@ -894,6 +894,136 @@
         {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/strict02-tests.json","blob":"649bb8aaec6abee2304012172d83054869c54a91","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"retained report, failure, source boundary or complete result artifact"},
         {"path":"docs/acceptance/today-group-controls-integration-2026-10-10/strict02.log","blob":"2a5de4812e19ea5da13c0226195e4271dee1132e","evidenceCommit":"328862aed74887c39c8001f07dab52ec7975aebf","role":"retained report, failure, source boundary or complete result artifact"}
       ]
+    },
+    {
+      "id": "first-lessons-provenance-2026-10-08",
+      "path": "docs/acceptance/first-lessons-provenance-2026-10-08/plan.md",
+      "blob": "95e6070d7d208df315eb5227bfab732ac2a8540b",
+      "evidenceCommit": "6ea5d15b2d11bf471a33a6d3142c1101024ff944",
+      "limits": "October8 provenance plan only, retained at6ea. Observed public25radical names/slugs/display order and historical guides do not establish official numeric IDs, initial lesson eligibility/order, accepted-answer flags, glyphs/mnemonics/images/examples/audio or scheduling. Additive synthetic option preserves ordinary no-work newUser and every namespace. No implementation, test execution, fresh website/native witness or whole-ID acceptance in this packet.",
+      "relatedArtifacts": []
+    },
+    {
+      "id": "first-lessons-readers-2026-10-08",
+      "path": "docs/acceptance/first-lessons-readers-2026-10-08/compile-before.md",
+      "blob": "6f84e785cb41803ee3b402dab747d3319980f75b",
+      "evidenceCommit": "6ea5d15b2d11bf471a33a6d3142c1101024ff944",
+      "testObservationSource": "94253e6c57823e8b856d6be54bd7d0c8d3399b1c",
+      "limits": "October8 reader/admission/one-start TESTPREP plus first compiler attempt only:942 exits65 before tests, raw unknown/zero-test summary and throwing-try macro log retained at6ea. Corrected expression preserves expectations; not behavior RED/GREEN/manual. Root integration draft predicts accepted-start double count and then documents still-unexecuted repairs; later executed failures/GREEN are a separate packet. Synthetic IDs/order/15recommendation/5batch/unknown material are policies, not official facts; no whole-ID promotion.",
+      "relatedArtifacts": [
+        {"path":"docs/acceptance/first-lessons-readers-2026-10-08/compile-before/initial-red01.log","blob":"dd686cf53c78809b53ced981bf7705a2e48969c7","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"complete source-specific log or result metadata"},
+        {"path":"docs/acceptance/first-lessons-readers-2026-10-08/compile-before/summary.json","blob":"7022eb8c0ea8fa908bf5c8a0115b3ecd6c0a64b6","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"complete source-specific log or result metadata"},
+        {"path":"docs/acceptance/first-lessons-readers-2026-10-08/plan.md","blob":"4e5a2e92b77f2e20814121a87794c09a7e0c7898","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"retained plan/report and its limits"},
+        {"path":"docs/acceptance/first-lessons-readers-2026-10-08/root-integration-plan.md","blob":"e5d20de3ebc491f196545997b39d9f745c51a2f6","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"retained plan/report and its limits"}
+      ]
+    },
+    {
+      "id": "first-lessons-initial-behavior-2026-10-08",
+      "path": "docs/acceptance/first-lessons-initial-behavior-2026-10-08/manual-result.md",
+      "blob": "624ffad4e734922245e54611b4f0fe79cdd32383",
+      "evidenceCommit": "6ea5d15b2d11bf471a33a6d3142c1101024ff944",
+      "productSources": [
+        "5ed7d9b9a3320aacbee4ed066209bbcd660c8999"
+      ],
+      "limits": "Consolidated fixture-local newUserFirstLessons boundary, preserving no-work newUser. Initial RED: 6 methods/9 executions, missing seed/selector. Allowance RED: 8/12, no-op envelope writes and reconstructed allowance. Failed repair: 11/16, allowance passes but the same five envelope assertions fail; two requested recovery selectors did not run. Final incremental GREEN: 13/18 passes including both registered recovery neighbors, not clean/full-suite/XCUITest. Root manual 22 originals on matching installed 5ed dylib: picker, one local answer/completion, remaining 14 recommended/24 Advanced/0 Reviews, study cursor restoration and sampled Light/Default, Dark/Default, Dark/AXM. Local IDs/order/accepted names are synthetic; glyph/material/API identities/schedule and official content parity unproved. Completion return, software-key grid and generic scrolling blocked; reverse-portrait retains landscape and fails. Incomplete appearances, spoken VO/contrast/runtime hit measurement and fresh website match open. Public pre/post titles/URLs had blank bodies; earlier 02:28 roster render is separate provenance. No whole-ID promotion, live mutation or newer active TESTPREP credit.",
+      "relatedArtifacts": [
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/allowance-red.md","blob":"39d9caac4af7f55ed71e408dc5bdbab5acf98d63","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"observed restoration allowance and no-op envelope RED"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/allowance-red/allowance-red01.log","blob":"9dcb277d412ee0d9313c81d97aa34d843ebdd6ac","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"restoration/read-only RED raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/allowance-red/summary.json","blob":"8be41582e12fdf1496f432161a6d67458b4c7529","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"restoration/read-only RED raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/allowance-red/tests.json","blob":"d2402cca0848baf6ce81abd7068d93eab1515331","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"restoration/read-only RED raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/evidence-reconciliation.md","blob":"1d7e89afe03d3f906b6711410277487309970834","evidenceCommit":"7fc6f5c4a00de6ac3bb86f1c4dd3e6ac7e3cfae7","role":"retained plan/report and its limits"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/executed-green.md","blob":"933edc83d9316ae8b220f2c07f49e9900c48be55","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"final focused GREEN, separate from manual evidence"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/executed-green/allowance-green02.log","blob":"fa383baeb0d9ce905bde2c1d63c51465185b3a39","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"final GREEN raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/executed-green/summary.json","blob":"4fe750893b2d05951e1e923e35c545bb269ddb0b","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"final GREEN raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/executed-green/tests.json","blob":"1f4da2cba42e0c3e36d7fd9c5b2c6e6e046b2b03","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"final GREEN raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/executed-red.md","blob":"65d033d574b3e732c8eda6f670033e0b66cba7be","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"observed missing seed and selector RED"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/executed-red/initial-red02.log","blob":"511d80f8c308152d0842ba338102b46a3e093056","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"initial missing-behavior RED raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/executed-red/summary.json","blob":"4f2203a6b02da18e9b578b673e2548f3ad1d2d8d","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"initial missing-behavior RED raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/executed-red/tests.json","blob":"222ff2242b51332a4a8140746f17b00af13661f7","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"initial missing-behavior RED raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/plan.md","blob":"80fe8bfed467edd8a3af26e4e68429abb9da4b90","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"fixture-local seed preparation and implementation plan"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/repair-check01.md","blob":"1aebd3cdefd31f89b994ad9a34af06f3828ba09a","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"failed first repair, not GREEN"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/repair-check01/allowance-green01.log","blob":"2be4a88d3b84c5ab7afbaea11f5d41fb0a822d15","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"failed repair raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/repair-check01/summary.json","blob":"7397e30d46bf56d2211d7507f537372f3af925b9","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"failed repair raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/repair-check01/tests.json","blob":"99e443df93d739eddc53312f0db9a7f729ae70e7","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"failed repair raw artifact"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/AUTH-012-first-lessons-restored-dark-axm.png","blob":"ec37d279434a5aae37a59e9cde17e4b84428ca22","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/AUTH-012-first-lessons-startup-light-default.png","blob":"c7cfb09cc22e2f7cc911c55826bce4683f7b6606","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-001-first-batch-light-default.png","blob":"321ba627141db134dadd3526c9ecf2798b5a588d","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-001-remaining-batch-dark-default.png","blob":"7858633889a708f79afbd8ad99d8b34f2306b8b1","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-002-picker-bottom-selected-light-default.png","blob":"9881584f18c5ccb9a2e963b456a05c18406311a2","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-002-picker-initial-light-default.png","blob":"4a82a68ac6ad8d4da826651921304c7634ba3161","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-002-picker-middle-selected-light-default.png","blob":"e1ac91ce3a070c2c7d2b7658e73db9709d2a00ee","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-002-selected-batch-light-default.png","blob":"fd05ec4cb44ac050860e033b6574071ccef600bd","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-014-first-boundary-dark-axm.png","blob":"5dc7ccdcbfe549321294256044494847cef2e591","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-014-next-dark-axm-landscape-island-right.png","blob":"50aabfbaaa58af547cb7c5bc87c0470d6bcdad10","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-016-quiz-start-light-default.png","blob":"ad5704cddf92b6248102b5c06fee838fc5b07410","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-018-correct-local-answer-light-default.png","blob":"26cd6ba0deeced1f2a66042bdc9583ca2138fa52","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-023-one-local-completion-light-default.png","blob":"4c3c0ad538b74c373bfd5a565282cbc976cabaea","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-025-study-before-interruption-dark-default.png","blob":"9939880f26e2d8fdfca8e0d81cb4c27bc8cb51e6","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-026-accepted-start-restored-dark-default.png","blob":"2b126fdfbd4136ed3dacb8625498b80ff57db799","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-026-rotation-two-retained-landscape-dark-axm.png","blob":"55c1b4e8b99b9dc9c113dfaa4c0b55949077de94","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-026-study-portrait-restored-dark-axm.png","blob":"c09c97ac7be673f5b07acf311d2ecf10b0811bc2","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-026-study-position-restored-dark-axm.png","blob":"ef9d98964e4c204e0ac7b444165cdf71af1c4e86","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-026-study-restored-dark-axm-landscape-island-left.png","blob":"7befcfb6b1acbdbf0098f238d3a9e8738c799beb","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/LESSON-026-study-restored-dark-axm-landscape-island-right.png","blob":"3ec3674a67db8e021f39058ba0bd8e60150a77b4","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/REVIEW-019-after-one-lesson-dark-default.png","blob":"52094bf250963cfb0c912b3897561f2e4624aae1","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-initial-behavior-2026-10-08/simulator/TODAY-016-first-lessons-refresh-light-default.png","blob":"f021bf8bb3c8a8482139dfbca21b7f433934ef26","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"original fixture Simulator capture"},
+        {"path":"docs/acceptance/first-lessons-provenance-2026-10-08/plan.md","blob":"95e6070d7d208df315eb5227bfab732ac2a8540b","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"retained original packet provenance reference, source-only limits"}
+      ]
+    },
+    {
+      "id": "fixture-active-allowance-restoration-2026-10-08",
+      "path": "docs/acceptance/fixture-active-allowance-restoration-2026-10-08/executed-green.md",
+      "blob": "ef5b46c975894df789c1a7973f3134b020ecd5da",
+      "evidenceCommit": "7fc6f5c4a00de6ac3bb86f1c4dd3e6ac7e3cfae7",
+      "productSources": [
+        "c82da4a80065a564e87efde9c52ae711b46b6057"
+      ],
+      "limits": "October8 ordinary activeMidLevel allowance boundary only. Prepared15->14->14 actual-root contract retains26 distinct historical assignments even at equal dates. RED source6ed executes1method1time, repeated13-versus14 assertions are two failures, not two executions. Productc82 identity merge GREEN9methods10executions preserves receipt/account/history and diagnostic/no-work/first-lessons neighbors. No manual active allowance-cap journey, Return/header/keyboard evidence, full suite/official schedule/live mutation/whole-ID credit; main133 reuses only additive admitted-reader/allowance logic.",
+      "relatedArtifacts": [
+        {"path":"docs/acceptance/fixture-active-allowance-restoration-2026-10-08/executed-green/active-green01.log","blob":"f974b6cd7d26d93de8a855cf495fc47f1c9dd03d","evidenceCommit":"7fc6f5c4a00de6ac3bb86f1c4dd3e6ac7e3cfae7","role":"complete source-specific log or result metadata"},
+        {"path":"docs/acceptance/fixture-active-allowance-restoration-2026-10-08/executed-green/summary.json","blob":"52505d97c81d5b4d0268fbe80828cd12c22a95b0","evidenceCommit":"7fc6f5c4a00de6ac3bb86f1c4dd3e6ac7e3cfae7","role":"complete source-specific log or result metadata"},
+        {"path":"docs/acceptance/fixture-active-allowance-restoration-2026-10-08/executed-green/tests.json","blob":"b0bde10456a63f1802d9cd6e765ba2ee678af491","evidenceCommit":"7fc6f5c4a00de6ac3bb86f1c4dd3e6ac7e3cfae7","role":"complete source-specific log or result metadata"},
+        {"path":"docs/acceptance/fixture-active-allowance-restoration-2026-10-08/executed-red.md","blob":"3a273fabba4af5019d47e5e974cba24677f0d87d","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"retained plan/report and its limits"},
+        {"path":"docs/acceptance/fixture-active-allowance-restoration-2026-10-08/executed-red/active-red01.log","blob":"b8cf021a0fbe44f02edc5d624c6648a8a0f67a79","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"complete source-specific log or result metadata"},
+        {"path":"docs/acceptance/fixture-active-allowance-restoration-2026-10-08/executed-red/summary.json","blob":"69d5b8e9d5d1dce533117e18330c4b4afee31d80","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"complete source-specific log or result metadata"},
+        {"path":"docs/acceptance/fixture-active-allowance-restoration-2026-10-08/executed-red/tests.json","blob":"8c025a63af97fcd81d774524c85105046b5b20a7","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"complete source-specific log or result metadata"},
+        {"path":"docs/acceptance/fixture-active-allowance-restoration-2026-10-08/plan.md","blob":"c0cd95ca26b63ffe8173cca0cdf2c7071ff14d5b","evidenceCommit":"6ea5d15b2d11bf471a33a6d3142c1101024ff944","role":"retained plan/report and its limits"}
+      ]
+    },
+    {
+      "id": "first-lessons-integration-2026-10-10",
+      "path": "docs/acceptance/first-lessons-integration-2026-10-10/README.md",
+      "blob": "dbe5ef72cbdfe5a2c735cbc559a00b20b3d981fa",
+      "evidenceCommit": "6b42f221cb9e2313274b99037712fc9e93eff26c",
+      "productSources": [
+        "133ba917b304e6e4adf596b9faac0d6a1410dcc9"
+      ],
+      "testObservationSource": "133ba917b304e6e4adf596b9faac0d6a1410dcc9",
+      "limits": "October10 main2b9edfdc candidate, product133ba917, focused actual StrictFixtureAudit11methods15executions pass, zero failures/skips/expected failures, retained log/tree atb116. Historical6ea/7fc packets remain historical; no later Return/header/keyboard/recovery changes imported. Built/installed dylibc51d8cd8e2fdd1152e63452c920ef14355fc02640226e12837e7a845f90a7b96. Eighteen fresh originals in guarded newUserFirstLessons namespace/PIDs65866/66388/66929:15recommended/25Advanced/0Reviews, Refresh, selectBarb/one local correct answer/completion, same-namespace14/24/0, genuine empty Reviews/actual Return, remaining Big1/5 and restored Construction2/5, sampled Light/Dark Default/AXMedium study controls. Exactly one synthetic lesson accepted. Picker-dismissed hero partly offscreen; quiz Done overlaps tab bar/no software keyboard; completion lacks Return control. Stale AX Lessons ID fails before input then fresh AX resolves it. First Lessons/Level1 pre/post public URLs/titles have blank gray bodies/chrome-only AX, no rendered comparison or durable website PNG. Final6b42 fresh-incognito landing renders but same First Lessons URL again settles blank/chrome-only AX at20:44-20:45UTC; no settings/security/account changes, cause unknown. Independent18-original/full-result artifact QA CLEAR;22historical images not re-reviewed. Local IDs/order/answers/15recommendation/5batch and nil next-review availability are synthetic policy; unknown material is unprovided, not official absence. No full screen appearance coverage/lower-content scrolling, incorrect/requeue/submission faults, software keyboard/IME, spoken VoiceOver, contrast/hit audit, orientation recertification/live/whole-ID promotion.",
+      "relatedArtifacts": [
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/focused01-summary.json","blob":"4f57912fef0ff26cd5f2b07816afbc5dc6868cfd","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"complete source-specific log or result metadata"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/focused01-tests.json","blob":"9c3a30281367b5b44b76bd2cb56eb3ea95aa5f0a","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"complete source-specific log or result metadata"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/focused01.log","blob":"3912def3fa7a417a163f06bab9815cbdc1f7fee0","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"complete source-specific log or result metadata"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/manual-test-log.md","blob":"a26c4592c7505cffafc0ab4b90fe9de23fd3ef37","evidenceCommit":"ba06fbae8142ff8b4256f65eca0a55e6541b4e49","role":"retained plan/report and its limits"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/AUTH-012-00-initial-counts-light-default.png","blob":"c0fb902d791288f3d83f64e0a8da6ac0c23511d5","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/AUTH-012-14-restored-counts-dark-accessibility-medium.png","blob":"d212240a87c9ca44d0e3b49595ac7879d342322e","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-001-01-first-batch-light-default.png","blob":"4b6cd7fad2118f2107d64279c7e42dc5a85851a9","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-001-12-remaining-big-dark-default.png","blob":"6cd4824a546254ac08480bcb2fa43fac28c3acaf","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-002-02-picker-light-default.png","blob":"7a1a4a8255758989e42cad5a9b70c2e87c6c91ae","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-002-03-one-selection-light-default.png","blob":"fbe624dcd8f4758ccd23fa2a542739c48368603a","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-002-04-selected-study-header-offset-light-default.png","blob":"79f42bb86c1f6bf60caf607d449bd98ba7c508a6","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-014-17-first-boundary-light-accessibility-medium.png","blob":"b90d4df56dfa1698402ef7717e8a4368dd0759d8","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-016-05-quiz-empty-light-default.png","blob":"847f14aa60f4950da8aa4caf8838cd3e745088c1","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-016-06-typed-answer-light-default.png","blob":"234f153d3fc0cbb5e82915c147f13c3edb2ff163","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-018-07-correct-light-default.png","blob":"dad3cb38245fd236cde2c4640ed02f16fe72338c","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-023-08-complete-no-return-light-default.png","blob":"9d6deaad20ced50861f53bd84fe4bbc455b58368","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-023-09-complete-no-return-dark-default.png","blob":"f6a7d755116e6fc9df164f2b5d7c51ea0c22c45b","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-025-13-before-interruption-dark-default.png","blob":"1a2c0c4872594f3b7656e7e0d68e5595754c1d88","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-026-10-restored-counts-dark-default.png","blob":"94988d1bd16fccaf9b3ea60ce6505e9b9503d8f3","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-026-15-restored-cursor-dark-accessibility-medium.png","blob":"ae8650028589907aba18583c715d07bf959449c0","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/LESSON-026-16-restored-cursor-light-accessibility-medium.png","blob":"eaa698f6aa5d1bd429a1470ca4fbc83721ad2bb7","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"},
+        {"path":"docs/acceptance/first-lessons-integration-2026-10-10/simulator/REVIEW-019-11-empty-after-one-lesson-dark-default.png","blob":"c8ca1de135cabdedec0225f98c090b0a54948a26","evidenceCommit":"b116af6f72865d98d4e80361ff1fc22db01245aa","role":"retained original source-specific capture"}
+      ]
     }
   ],
   "requirements": {
@@ -1069,6 +1199,14 @@
         {
           "packet": "new-user-baseline-2026-10-08",
           "scope": "Historical October8 manual no-work startup only: source004e ordinary guarded newUser shows zero Lessons/Reviews/no future work, retained through Dark/Default and Dark/AXM same-namespace relaunch. Fifteen-original packet is distinct from prior account contracts. No actual onboarding/token entry, initial25radical lessons, account byte audit or whole-ID startup acceptance."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Additive fixture-local first-lessons startup shows 15 recommended/25 Advanced/0 Reviews in Light/Default; same namespace restores 14/24/0 after one local completion in Dark/Default/Dark/AXM. Actual PID/argv, separate guards and matching installed 5ed hash retained. No-work newUser stays unchanged; not authentication/onboarding, official initial account or whole-ID acceptance."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Additive newUserFirstLessons native startup15recommended/25Advanced/0Reviews, then same namespace14/24/0 after exactly one local lesson; Default and Dark/AXMedium relaunch preserve counts. Matching133 installed hash/PIDs/guards retained. Recommendation AX still calls15 available. Not authentication/onboarding or official initial-account acceptance."
         }
       ]
     },
@@ -1367,6 +1505,14 @@
         {
           "packet": "ground-empty-root-regressions-2026-10-06",
           "scope": "Actual-root baseline: missing Ground detail material and four empty-queue due-count mismatches. Accepted-empty and strict admission neighbors pass; no manual, appearance or whole-item credit. Read exact method/ID scope."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "After one synthetic lesson, Dark/Default Reviews reaches genuine empty queue/full explanation, disabled Wrap Up and enabled Return to Today; actual Return restores 14/24/0. No upcoming date is declared fixture policy, not official scheduling. Final no-op envelope/recovery GREEN is separate automation; no live empty-state/content or whole-ID match."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: After one local first lesson, actual Dark/Default Reviews entry reaches genuine empty reason, disabled Wrap Up and Return to Today; actual Return preserves14/24/0. Nil next-review availability is local policy, not server scheduling/live empty-state proof. No whole-ID promotion."
         }
       ]
     },
@@ -1599,6 +1745,22 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Declared local 25-radical cohort reaches actual Today Lesson card, initial Barb 1/5 and remaining Big 1/5 after one local start. Seed/admission/shared-reader/allowance contracts pass final 13-method/18-execution GREEN after retained REDs; existing no-work neighbors unchanged. IDs, order, batch 5 and daily allowance 15 are fixture policies, not official eligibility/order/content."
+        },
+        {
+          "packet": "first-lessons-provenance-2026-10-08",
+          "scope": "Historical source-only provenance boundary: public25radical roster establishes names/slugs/display order, not official numeric identities, initial eligibility/lesson order or study material. Approved candidate remains explicitly synthetic and additive to no-work newUser. Plan has no execution/manual/whole-ID credit."
+        },
+        {
+          "packet": "first-lessons-readers-2026-10-08",
+          "scope": "Historical reader TESTPREP/compile boundary only: first942 attempt fails throwing-try macro before tests, unknown/zero-test result retained. Prepared actual-root reader, refusal and single-start contracts do not themselves prove admission/read agreement. Later behavior REDs/GREEN remain separately indexed; no official-content/manual/whole-ID acceptance."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Actual Today Lessons opens Barb1/5; after one locally accepted Barb and relaunch, remaining Big1/5 excludes Barb. Current strict seed/readers/refusal/allowance methods pass with unchanged no-work and isolation neighbors.25availability/15recommendation/5batch and identities/order remain declared synthetic policy, not official queue eligibility/content."
         }
       ]
     },
@@ -1620,6 +1782,14 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Actual Advanced Picker exposes 25 selectable names; selecting Barb retains 1 selected across Form scrolls to bottom/middle, Batch Please returns only Barb 1/1 with Start Quiz. Full 22-capture manual packet retains navigation and selection; settled parent offset leaves a small hero strip. AX 0/25 and 1/25 are not visible fractions. Official configured-batch equivalence and broader picker behavior unverified."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Light/Default Advanced Picker shows25 local radical names, Cancel/Select All/Interleave On and configured-batch footer. Actual Barb selection shows1 selected and Batch,Please returns1/1 in AX. Dismissed study hero remains partly offscreen; no Select All/Interleave action, scrolling matrix or official configured-batch equivalence."
         }
       ]
     },
@@ -1633,6 +1803,14 @@
         {
           "packet": "workload-persona-manual-2026-10-06",
           "scope": "One manually selected/completed synthetic lesson changes15/80 to14/79 and restores study/availability; keyboard and sampled appearances exercised. Progress240 remains stale, AXM digits wrap, loaded zero-kanji wording fails. See exact per-ID log; no whole-item/content/VoiceOver pass."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Manual initial Barb and remaining Big after accepted Barb follow the declared local display-order policy; picker top/middle/bottom names observed. Pure seed/root contracts preserve independent local identity/order. Public Level1 roster display order is not official initial lesson order; no lessonPosition/API identity parity or whole-ID credit."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Initial Barb and remaining Big follow declared local display order; pure seed methods and reader contract pass at133. Public roster display order does not establish initial lessonPosition/API order. No official queue-order or whole-ID acceptance."
         }
       ]
     },
@@ -1670,6 +1848,14 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Manual Dark/Default study cursor reaches Construction 2/5 through actual Previous/Next before owned-app termination; interruption baseline retained. Same-namespace Dark/AXM re-entry restores that cursor. Study-only interrupted state, not quiz draft/answer restoration, pending mutation, general tab navigation or failure-lifecycle acceptance."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Actual Dark/Default remaining-study Next reaches Construction2/5 before guarded owned termination. This is study-cursor interruption baseline only, not quiz answer/draft or pending-mutation restoration."
         }
       ]
     },
@@ -1707,6 +1893,18 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "After one local completion, same namespace reconstructs 14/24/0; interrupted Construction 2/5 restores in Dark/AXM. Two landscapes and upright return retain cursor/actions, but second rotation leaves landscape inside reverse-portrait bezel. Final GREEN protects exact account/envelope/receipt restoration separately; lower-content scrolling, broad lifecycle and complete appearance/orientation parity remain open."
+        },
+        {
+          "packet": "fixture-active-allowance-restoration-2026-10-08",
+          "scope": "Historical ordinary activeMidLevel restoration only: one executed RED method repeats allowance13-versus14 failure; identity-merged GREEN9methods10executions retains15->14->14 and26 distinct same-date historical assignments, exact receipts/account/history through root reconstruction. No manual active allowance-cap, Return/header/keyboard or full lifecycle/whole-ID acceptance."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: After exactly one local completion, same namespace restores14recommended/24Advanced/0Reviews. Dark/AXMedium Lesson reentry restores Construction2/5; Light/AXMedium keeps cursor/header/actions. Opaque reader and allowance contracts pass separately. No orientation change or prior reverse-portrait recertification, lower-content/full lifecycle pass."
         }
       ]
     },
@@ -1724,6 +1922,14 @@
         {
           "packet": "confirmed-account-projection-manual-2026-10-06",
           "scope": "Exact c98 committed-build manual log and15 fixture captures: one Lesson/Review accepted,14/79/199 and241 restored, sampled large-text table/zero-kanji wording pass. Both full details wrongGuruI, active4due vs3total, graph visible type details and defaultAXduplication fail/open. PublicHeliumItemSpread before/after; no spokenVoiceOver/fullappearance/live mutation pass. Read ID-specific rows and limits."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Actual Advanced Picker shows Cancel, Select All and Interleave on, Level 1 Radicals, configured-batch footer and Batch Please; selecting Barb and Batch Please chooses one local item. Select All and Interleave are visible controls, not exercised actions. Official picker behavior/content and remaining state/appearance matrix unverified."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Advanced Picker visibly exposes Cancel, Select All, Interleave On, Level1 Radicals/configured-batch footer and Batch,Please. Only Barb selection and Batch,Please are exercised. No Select All/Interleave behavior, official picker equivalence or full appearance/state acceptance."
         }
       ]
     },
@@ -2127,6 +2333,14 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Actual Start Quiz from the selected one-item Barb study batch reaches one Radical Name question with empty input and disabled Submit. Local study-to-quiz transition observed in Light/Default; no official content/ordering, larger-text or Dark quiz witness, pending submission or full transition acceptance."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Actual Start Lesson Quiz from one selected Barb opens one Radical Name question with empty caret and disabled Submit in Light/Default. Native transition observed only; no official content/order, Dark/larger-text quiz or fault/pending-submission coverage."
         }
       ]
     },
@@ -2140,6 +2354,14 @@
         {
           "packet": "confirmed-account-projection-manual-2026-10-06",
           "scope": "Exact c98 committed-build manual log and15 fixture captures: one Lesson/Review accepted,14/79/199 and241 restored, sampled large-text table/zero-kanji wording pass. Both full details wrongGuruI, active4due vs3total, graph visible type details and defaultAXduplication fail/open. PublicHeliumItemSpread before/after; no spokenVoiceOver/fullappearance/live mutation pass. Read ID-specific rows and limits."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Light/Default one-item Radical Name question shows Character Unavailable, empty focused input and disabled Submit. Synthetic accepted-name answer is evaluated locally; unknown glyph/material remain unprovided, not officially absent. Software-key grid and other question/content/appearance cases remain unverified."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Light/Default one-item quiz shows Character unavailable, empty focused input and disabled Submit; actual manual typeText barb shows answer and enabled Submit. Local name/answer policy only; unprovided glyph/material is not official absence. No software-keyboard/IME/other question types or full appearance acceptance."
         }
       ]
     },
@@ -2157,6 +2379,14 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "One fixture-local typed Barb answer produces Correct/Your Answer Accepted, View Meaning Details and Continue; Continue reaches completion. Only this correct-name feedback witnessed. No reading, alternative/incorrect answer, meaning-details navigation, requeue or official answer-policy proof."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Actual enabled Submit evaluates one synthetic barb answer as Correct/Your answer was accepted; Meaning Details and Continue appear, and actual Continue completes1/1. No incorrect/requeue/reading/alternative answer, details navigation or official answer-policy credit."
         }
       ]
     },
@@ -2195,6 +2425,14 @@
         {
           "packet": "confirmed-study-clock-manual-2026-10-06",
           "scope": "Read exact M1–M12/W1–W3 rows: bounded manual counts/dates/dismissal, failed Progress reentry, sampled appearances and retained visual gaps; Extra Study is website-only reference. No whole-item promotion."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Actual Continue shows 1/1 Lesson Session Complete; same-namespace relaunch shows 14 recommended/24 Advanced/0 Reviews. Final contract preserves 15→14→14, exact projection/receipt and no duplicate local acceptance after retained allowance RED. Completion has no Return Today button; tab coordinate attempt fails noWindowsAvailable before input. Return-navigation, live start/schedule and whole-ID acceptance remain open."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Actual Continue completes one synthetic lesson1/1; Light/Dark Default completion still lacks Return to Today. Same-namespace count restoration shows14/24/0 separately. No tab workaround attempted; completion return, live assignment-start scheduling and whole-ID remain open."
         }
       ]
     },
@@ -2208,6 +2446,14 @@
         {
           "packet": "confirmed-account-projection-manual-2026-10-06",
           "scope": "Exact c98 committed-build manual log and15 fixture captures: one Lesson/Review accepted,14/79/199 and241 restored, sampled large-text table/zero-kanji wording pass. Both full details wrongGuruI, active4due vs3total, graph visible type details and defaultAXduplication fail/open. PublicHeliumItemSpread before/after; no spokenVoiceOver/fullappearance/live mutation pass. Read ID-specific rows and limits."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Dark/AXM hero/cursor and full Previous/Next labels with first-boundary disabling observed in portrait and readable controls in landscape. Lower material stays below fold; generic scroll fails noWindowsAvailable. AX roles/help are not spoken VO, measured contrast/hit regions or a representative accessibility audit; reverse-portrait failure retained."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Study headers/vertical Previous/Next fit Light/Dark Default/AXMedium portraits across different subjects; completion has bounded Dark Default fit. Lower material/scrolling, full picker/quiz/completion appearance matrix, spoken VoiceOver, quantitative contrast/runtime targets and supported orientation remain unverified."
         }
       ]
     },
@@ -3267,6 +3513,14 @@
         {
           "packet": "confirmed-study-clock-contracts-2026-10-06",
           "scope": "Final11methods/21executions pass after actual direct Lesson reader byte-quarantine red. Fixed study intent/UTC account calendar separated from operational retry; incompatible old state refused without rewriting. Compiler/setup failures classified separately. No new manual/website/appearance/VO/full-clock parity; Extra Study and diagnostic profiles excluded from this repair, not product scope."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Light/Default quiz shows input caret/disabled empty Submit; actual typing enables local answer submission. Done overlaps the Tab Bar region; no software-key grid observed. Completion Tab Bar lacks child AX buttons and coordinate tap fails before input. Focus/keyboard/tab-return acceptance remains blocked, not inferred from typed text."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Quiz input caret and actual typed barb/Submit are witnessed in Light/Default, but no software keyboard appears and Done overlaps tab-bar area. Manual text entry is not software-key/IME/resizing/tab-return acceptance. Completion has no Return control; no coordinate rescue attempted."
         }
       ]
     },
@@ -3637,6 +3891,14 @@
         {
           "packet": "progress-route-entry-integration-2026-10-06",
           "scope": "Focused route-entry repair passes six executed methods after three-method red. Root active-tab binding committed; manual product repeat pending, not a whole-item verdict."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Manual Light/Default Refresh retains the initial 15 recommended/25 Advanced/0 Reviews with no upcoming work; original capture retained, no loading transient. Focused actual-root GREEN preserves the opaque account through reads/refresh/reconstruction after retained no-op-write RED and failed repair. No manual full-sync freshness, error/retry or larger-text Refresh claim."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Actual visible Light/Default Refresh preserves15/25/0 before entering Lessons; no loading transient captured. Current strict actual-root reader/allowance checks pass in11/15 campaign. Dark/AXMedium Refresh below fold is not exercised; no full synchronization/freshness/error/whole-ID acceptance."
         }
       ]
     },
@@ -3675,6 +3937,14 @@
         {
           "packet": "floating-tab-contrast-2026-09-15",
           "scope": "Neighbor only: final Dark/Accessibility Medium Ground-to-School Next Subject action retains visible footer and dark tab labels. No live lesson, complete subject-navigation, all-appearance or accessibility claim."
+        },
+        {
+          "packet": "first-lessons-initial-behavior-2026-10-08",
+          "scope": "Actual Dark/Default Next/Previous preserves Big 1/5 and Construction 2/5; Dark/AXM first-boundary Previous is disabled and Next restores Construction. In island-right landscape Next reaches Cross 3/5 and Previous returns Construction. Full labels/control states observed, not every subject/boundary, lower-content, spoken VO or orientation acceptance."
+        },
+        {
+          "packet": "first-lessons-integration-2026-10-10",
+          "scope": "October10 main-base bounded witness: Actual remaining-study Next reaches Construction2/5; after larger-text restoration, Previous reaches Big1/5 with disabled Previous and enabled Next, then Next returns Construction2/5 in AX. Labels/actions fit sampled portraits; selected-study picker dismissal offset remains partial. No forced disabled input, every subject/boundary or orientation coverage."
         }
       ]
     },
