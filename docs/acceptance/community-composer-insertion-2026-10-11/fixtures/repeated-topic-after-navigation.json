@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "scope": "fixture.community041-20261011-repeated-topic-after-01",
+  "frames": [
+    { "topicID": 1003, "title": "Fixture latest topic 3", "filter": "topReplies" },
+    { "topicID": 1003, "title": "Fixture latest topic 3", "filter": "all" }
+  ]
+}
