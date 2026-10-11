@@ -3,7 +3,7 @@
 Scope: LESSON-002/014/034. Base
 `b3eaf739eaff0247b85060fa361bc2d08781bb4b` retains the Ground display supplement
 and its synthetic-content notice. These gates were written before implementation;
-this packet is not fresh rendered acceptance or a parity verdict.
+the root results below supplement that intent, without a whole-ID parity verdict.
 
 ## Retained failure and source boundary
 
@@ -98,4 +98,26 @@ manual gate even if these neighboring checks pass.
 Problem: Cancel has no successful-Batch focus intent, so the old callback returned
 before requesting the header. Solution: request the header independently for an
 existing study subject, then resolve the unchanged Batch-only focus intent.
-Rendered restoration and nearby workflow acceptance remain root-owned gates.
+Rendered restoration and nearby workflow acceptance are recorded in
+[manual-test-log.md](manual-test-log.md). Eighteen current native captures show
+repeated settled Cancel headers in Light/Default, Dark/Default,
+Light/Accessibility Medium and Dark/Accessibility Medium. Same-subject Barb and
+different-subject Ground Batch pass the scoped regression at larger light text;
+Ground Examples and same-namespace relaunch remain intact. Cancel does not start
+the draft Big batch. Interleave Off persists by the existing preference policy;
+picker selection resets to zero on reopening. No quiz or answer was submitted.
+
+Fresh post-fix Helium First Lessons rendering is blocked: URL/title loaded but
+the body remained gray after one Reload. No current website-body comparison pass
+is claimed. Later-subject Cancel could not be exercised because Advanced was not
+exposed on Big2/5. Gestural dismissal, spoken VoiceOver, orientation and visible
+Ground notice at larger text remain unverified. The whole inventory IDs remain
+partial. This packet is a native bounded acceptance, not full parity or live
+mutation verification; source-only claims above retain their historical scope.
+
+Current committed strict app: `ca84b71ddd409d976787356a3823e8ad297f5327`;
+installed Debug dylib SHA-256
+`2c08677d103a9501342220475b612736c9e84d68dc487e50e1636ee7eb54297a`.
+`committed-build.log` is the complete empty quiet output of the exit0 build.
+The original declined composite launch and stale Computer Use binding are
+explicitly recorded as failed setup/input attempts, not product passes.
