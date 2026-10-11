@@ -1,5 +1,13 @@
 # COMMUNITY-032 reply discard confirmation
 
+Current root checkpoint: committed sourcefe076397 built/installed with matching
+hash. After human unlock, all four full-warning appearances, Keep, accessibility
+dismissal, exact draft restoration and confirmed local deletion/relaunch were
+observed. Default action contrast fails; styling follow-up is required.
+See [manual-test-log.md](manual-test-log.md) and
+[comparison.md](comparison.md); this is partial, not accepted. The worker
+verification/intent below describes its source-only boundary8c442798.
+
 ## Observed failure and acceptance criteria
 
 Written before implementation. Base: protected main `2f6b3c7de1f3ecddceb2d318bdb7169a026f7772`. Root's existing original captures `COMMUNITY-032-06-discard-confirm-light-axm.png` and `COMMUNITY-032-07-discard-confirm-dark-axm.png` omit the warning's final clause, “and must be reconciled.” The worker inspected both originals and default-size control `COMMUNITY-032-09-discard-confirm-light-default.png`, which includes that clause. Originals remain in the root-owned `community-reply-draft-manual-2026-10-11` acceptance packet; this packet does not duplicate or claim ownership of that manual evidence.
