@@ -9,7 +9,11 @@ combinations, two AXM landscapes, nested/details/link/Back/filter/relaunch.
 Fresh public Helium76043 actually exercised conceal/reveal before and after;
 website-observation.md documents capture omission and exact read-only scope.
 See manual-test-log.md and comparison.md for direct actions and adaptations.
-One artifact/contrast QA pending. Whole COMMUNITY-040 remains partial: scrolling,
+Independent artifact-review.md is scoped clear for originals00–17 plus a separate
+reload18–20 addendum. Sampled first control/answer contrast19.431637:1 Light and
+13.252737:1 Dark at default/AXM; not every-state certification. reload-manual-log.md
+records the actual filter/remount revisionA→B path, not retained-instance replacement.
+Whole COMMUNITY-040 remains partial: scrolling,
 spoken VoiceOver, retained-instance replacement/transient gates are unverified.
 Relaunch exposed missing category label, diagnosed separately. No live write or
 credential exposure; all existing namespaces/source/history remain preserved.
