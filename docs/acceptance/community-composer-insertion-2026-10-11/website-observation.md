@@ -80,3 +80,26 @@ fixture candidates are not built. The signed-out page cannot expose repeated
 authenticated editing/pending transactions. Those checks remain fixture/manual
 work, and authenticated composition behavior is still unobserved. No additional
 website image was exported for the documented export/privacy limitation above.
+
+## Committed footer/color comparison, 2026-10-11 approximately18:50UTC
+
+After manual committed5d1fca06 build10 replay, Computer Use inspected the rendered
+Helium Incognito public76043 page again. Log In remained visible. The sticky
+topic/category header, courtesy list, expanded grey spoiler instructions,
+separate Hide Details/Blur Spoiler options, placeholder/summary explanation,
+collapsed Example and concealed blurred sample were visible. No live website
+control, login or mutation was activated. A read-only inspection also occurred
+at18:24UTC before build09; that earlier view is not substituted for this final
+post-correction comparison.
+
+Sequential comparison with native73–76: explicit body-adjacent Insert spoiler and
+selection wrapping preserve selected text rather than replacing a website
+placeholder. Native Done is keyboard-only; opaque footer separates guidance and
+local draft removal without removing content or changing action priority.
+Light/Dark and larger native text are deliberate iOS adaptations, not assertions
+about the website's authenticated/mobile editor. Native77–84's local frozen,
+reconcile/retry and success receipt have fixture/manual evidence only. The read
+view still shows original text after local acceptance; no server-echo parity is
+claimed. Full formatting/Hide Details, authenticated selection/Undo/IME, mobile
+layout and live transient editing remain incomplete/unobserved. No new durable
+website image was exported for the previously documented technical/privacy limit.
