@@ -1,5 +1,13 @@
 # COMMUNITY-032 confirmation button contrast
 
+Root current evidence: committed3732f2ec strict build/install match; default native
+pixel ratios pass4.5:1 and portrait warning/action layout fits all four modes.
+Direct touches, accessibility Cancel, preservation/relaunch and local discard/
+empty relaunch pass within the synthetic boundary. Landscape Discard reachability,
+actual gesture dismissal and spoken VoiceOver remain unverified. See
+[manual-test-log.md](manual-test-log.md) and [comparison.md](comparison.md).
+Worker intent/checks below are historical source-only results, not current passes.
+
 Acceptance written before implementation. Base `fe07639785f46d31a3560331c84bd11e6d5026ff`; this is a separate follow-up to the manually exercised scrollable confirmation, not an amendment of that work.
 
 ## Failure and scope
