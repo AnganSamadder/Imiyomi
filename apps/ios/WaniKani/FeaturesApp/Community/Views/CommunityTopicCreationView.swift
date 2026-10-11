@@ -145,9 +145,8 @@ private struct CommunityTopicComposerView: View {
     }
 
     private var titleField: some View {
-        TextField("Title", text: titleBinding, axis: .vertical)
+        TextField("Title", text: titleBinding)
             .font(.body)
-            .lineLimit(1...3)
             .textInputAutocapitalization(.sentences)
             .submitLabel(.next)
             .focused($focusedField, equals: .title)

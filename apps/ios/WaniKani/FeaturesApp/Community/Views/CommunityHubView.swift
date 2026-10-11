@@ -6002,7 +6002,11 @@ struct CommunityHubView: View {
         .navigationDestination(for: CommunityNavigationDestination.self) { destination in
             switch destination {
             case .topic(let topic):
-                CommunityTopicDetailView(destination: topic, viewModel: viewModel)
+                CommunityTopicDetailView(
+                    destination: topic,
+                    viewModel: viewModel,
+                    editingViewModel: viewModel.editing
+                )
                     .toolbar { sheetDismissalToolbar }
             case .user(let user):
                 CommunityUserSearchResultView(user: user)
@@ -8325,6 +8329,7 @@ private struct CommunityNavigationPersistenceNotice: View {
 private struct CommunityTopicDetailView: View {
     let destination: CommunityTopicNavigationDestination
     @ObservedObject var viewModel: CommunityHubViewModel
+    @ObservedObject var editingViewModel: CommunityEditingViewModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var linkSession = CommunityLinkPresentationSession()
@@ -8388,13 +8393,13 @@ private struct CommunityTopicDetailView: View {
         }
         .sheet(
             isPresented: Binding(
-                get: { viewModel.editing.isPresented },
+                get: { editingViewModel.isPresented },
                 set: { isPresented in
-                    if !isPresented { Task { await viewModel.editing.dismiss() } }
+                    if !isPresented { Task { await editingViewModel.dismiss() } }
                 }
             )
         ) {
-            CommunityEditingView(viewModel: viewModel.editing)
+            CommunityEditingView(viewModel: editingViewModel)
         }
         .sheet(item: linkPresentationBinding, onDismiss: revealPostLinkFeedback) { presentation in
             linkPresentationContent(presentation)
@@ -8889,7 +8894,7 @@ private struct CommunityTopicDetailView: View {
             Label("Topic editing is unavailable for this session", systemImage: "lock.fill")
                 .font(.caption)
         }
-        if case .succeeded(_, let result) = viewModel.editing.state,
+        if case .succeeded(_, let result) = editingViewModel.state,
            result.target == .topic(id: detail.topic.id) {
             Label("Fixture topic edit saved locally", systemImage: "checkmark.circle.fill")
                 .font(.caption)
@@ -8921,7 +8926,7 @@ private struct CommunityTopicDetailView: View {
             post: post,
             family: .bookmark
         )
-        if case .succeeded(_, let result) = viewModel.editing.state,
+        if case .succeeded(_, let result) = editingViewModel.state,
            result.target == .post(id: post.id) {
             Label("Fixture edit saved locally", systemImage: "checkmark.circle.fill")
                 .font(.caption)
