@@ -5944,6 +5944,7 @@ struct CommunityHubView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject private var viewModel: CommunityHubViewModel
+    @ObservedObject private var editingViewModel: CommunityEditingViewModel
     private let sessionViewModel: CommunitySessionViewModel?
     private let onAuthorizationBoundary: (CommunityAuthorizationBoundaryIntent) -> Void
     private let onRevocationBoundary: (CommunityRevocationBoundaryIntent) -> Void
@@ -5965,12 +5966,28 @@ struct CommunityHubView: View {
         onDismiss: (@MainActor () -> Void)? = nil
     ) {
         self.viewModel = viewModel
+        self.editingViewModel = viewModel.editing
         self.sessionViewModel = sessionViewModel
         self.onAuthorizationBoundary = onAuthorizationBoundary
         self.onRevocationBoundary = onRevocationBoundary
         self.navigationRequest = navigationRequest
         self.onNavigationRequestHandled = onNavigationRequestHandled
         self.onDismiss = onDismiss
+    }
+
+    // Repeated topic destinations are valid saved frames. A single presenter
+    // avoids asking equal covered ancestors to present or dismiss this editor.
+    private var editingPresentationBinding: Binding<Bool> {
+        Binding(
+            get: {
+                guard case .topic? = viewModel.navigationPath.last else { return false }
+                return editingViewModel.isPresented
+            },
+            set: { isPresented in
+                guard case .topic? = viewModel.navigationPath.last else { return }
+                if !isPresented { Task { await editingViewModel.dismiss() } }
+            }
+        )
     }
 
     var body: some View {
@@ -6002,7 +6019,11 @@ struct CommunityHubView: View {
         .navigationDestination(for: CommunityNavigationDestination.self) { destination in
             switch destination {
             case .topic(let topic):
-                CommunityTopicDetailView(destination: topic, viewModel: viewModel)
+                CommunityTopicDetailView(
+                    destination: topic,
+                    viewModel: viewModel,
+                    editingViewModel: viewModel.editing
+                )
                     .toolbar { sheetDismissalToolbar }
             case .user(let user):
                 CommunityUserSearchResultView(user: user)
@@ -6027,6 +6048,9 @@ struct CommunityHubView: View {
         .sheet(item: $googleSearchConfirmation) { confirmation in
             CommunityGoogleSearchConfirmationSheet(query: confirmation.query)
                 .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: editingPresentationBinding) {
+            CommunityEditingView(viewModel: editingViewModel)
         }
     }
 
@@ -8325,6 +8349,7 @@ private struct CommunityNavigationPersistenceNotice: View {
 private struct CommunityTopicDetailView: View {
     let destination: CommunityTopicNavigationDestination
     @ObservedObject var viewModel: CommunityHubViewModel
+    @ObservedObject var editingViewModel: CommunityEditingViewModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var linkSession = CommunityLinkPresentationSession()
@@ -8385,16 +8410,6 @@ private struct CommunityTopicDetailView: View {
             )
         ) {
             CommunityReplyComposerView(topic: topic, viewModel: viewModel)
-        }
-        .sheet(
-            isPresented: Binding(
-                get: { viewModel.editing.isPresented },
-                set: { isPresented in
-                    if !isPresented { Task { await viewModel.editing.dismiss() } }
-                }
-            )
-        ) {
-            CommunityEditingView(viewModel: viewModel.editing)
         }
         .sheet(item: linkPresentationBinding, onDismiss: revealPostLinkFeedback) { presentation in
             linkPresentationContent(presentation)
@@ -8889,7 +8904,7 @@ private struct CommunityTopicDetailView: View {
             Label("Topic editing is unavailable for this session", systemImage: "lock.fill")
                 .font(.caption)
         }
-        if case .succeeded(_, let result) = viewModel.editing.state,
+        if case .succeeded(_, let result) = editingViewModel.state,
            result.target == .topic(id: detail.topic.id) {
             Label("Fixture topic edit saved locally", systemImage: "checkmark.circle.fill")
                 .font(.caption)
@@ -8921,7 +8936,7 @@ private struct CommunityTopicDetailView: View {
             post: post,
             family: .bookmark
         )
-        if case .succeeded(_, let result) = viewModel.editing.state,
+        if case .succeeded(_, let result) = editingViewModel.state,
            result.target == .post(id: post.id) {
             Label("Fixture edit saved locally", systemImage: "checkmark.circle.fill")
                 .font(.caption)
@@ -9664,7 +9679,9 @@ private struct CommunityReplyComposerView: View {
     @ObservedObject var viewModel: CommunityHubViewModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @FocusState private var isEditorFocused: Bool
+    // UIKit owns the actual responder; an unassociated SwiftUI FocusState can
+    // reset this request during draft updates and dismiss the native keyboard.
+    @State private var isEditorFocused = false
     @State private var showsDiscardConfirmation = false
 
     private var draftBinding: Binding<String> {
@@ -9691,10 +9708,24 @@ private struct CommunityReplyComposerView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("community-reply-destination")
 
-                    TextEditor(text: draftBinding)
-                        .focused($isEditorFocused)
-                        .font(.body)
-                        .frame(minHeight: 180)
+                    CommunityRawBodyEditor(
+                        text: draftBinding,
+                        isFocused: Binding(
+                            get: { isEditorFocused },
+                            set: { isEditorFocused = $0 }
+                        ),
+                        isEditable: !viewModel.isReplyDraftLocked,
+                        documentID: "reply-\(topic.id)-\(viewModel.replyDestinationPostNumber ?? 0)",
+                        minimumHeight: 180,
+                        editorLabel: "Reply text",
+                        editorHint: viewModel.replyDraftRecoveryState == .quarantined
+                            ? "Draft storage is quarantined. Reset it before editing or submitting this reply."
+                            : viewModel.isReplyDraftLocked
+                                ? "This exact payload is locked until its pending result is resolved or safely discarded"
+                                : "Enter a multiline reply to the selected post",
+                        editorIdentifier: "community-reply-editor",
+                        insertionIdentifier: "community-reply-insert-spoiler"
+                    )
                         .padding(8)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
@@ -9704,16 +9735,6 @@ private struct CommunityReplyComposerView: View {
                             RoundedRectangle(cornerRadius: 12)
                                 .stroke(AppTheme.cardBorder(for: colorScheme), lineWidth: 1)
                         }
-                        .accessibilityLabel("Reply text")
-                        .accessibilityHint(
-                            viewModel.replyDraftRecoveryState == .quarantined
-                                ? "Draft storage is quarantined. Reset it before editing or submitting this reply."
-                                : viewModel.isReplyDraftLocked
-                                    ? "This exact payload is locked until its pending result is resolved or safely discarded"
-                                    : "Enter a multiline reply to the selected post"
-                        )
-                        .accessibilityIdentifier("community-reply-editor")
-                        .disabled(viewModel.isReplyDraftLocked)
 
                     replyStatus
                     Spacer(minLength: 0)

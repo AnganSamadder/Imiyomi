@@ -86,11 +86,11 @@ private struct CommunityTopicComposerView: View {
     @ObservedObject var viewModel: CommunityTopicCreationViewModel
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var focusedField: Field?
+    @State private var isBodyFocused = false
     @State private var showsDiscardConfirmation = false
 
     private enum Field: Hashable {
         case title
-        case body
     }
 
     private var titleBinding: Binding<String> {
@@ -134,18 +134,22 @@ private struct CommunityTopicComposerView: View {
             }
             .interactiveDismissDisabled(viewModel.state.isPending)
             .defaultFocus($focusedField, .title)
+            .onChange(of: focusedField) { _, field in
+                if field == .title { isBodyFocused = false }
+            }
             .onDisappear { Task { await viewModel.persistDraft() } }
         }
     }
 
     private var titleField: some View {
-        TextField("Title", text: titleBinding, axis: .vertical)
+        TextField("Title", text: titleBinding)
             .font(.body)
-            .lineLimit(1...3)
             .textInputAutocapitalization(.sentences)
             .submitLabel(.next)
             .focused($focusedField, equals: .title)
-            .onSubmit { focusedField = .body }
+            .onSubmit {
+                isBodyFocused = true
+            }
             .padding(12)
             .frame(minHeight: 44)
             .background(AppTheme.cardBackground(for: colorScheme))
@@ -164,10 +168,17 @@ private struct CommunityTopicComposerView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Body")
                 .font(.headline)
-            TextEditor(text: bodyBinding)
-                .font(.body)
-                .focused($focusedField, equals: .body)
-                .frame(minHeight: 220)
+            CommunityRawBodyEditor(
+                text: bodyBinding,
+                isFocused: $isBodyFocused,
+                isEditable: !viewModel.isDraftLocked && viewModel.state != .corruptLedger,
+                documentID: "new-topic-body",
+                minimumHeight: 220,
+                editorLabel: "Topic body",
+                editorHint: "Enter a multiline discussion body",
+                editorIdentifier: "community-topic-body",
+                insertionIdentifier: "community-topic-insert-spoiler"
+            )
                 .padding(8)
                 .background(AppTheme.cardBackground(for: colorScheme))
                 .overlay {
@@ -176,10 +187,6 @@ private struct CommunityTopicComposerView: View {
                 }
                 .compositingGroup()
                 .clipShape(.rect(cornerRadius: 12))
-                .disabled(viewModel.isDraftLocked)
-                .accessibilityLabel("Topic body")
-                .accessibilityHint("Enter a multiline discussion body")
-                .accessibilityIdentifier("community-topic-body")
         }
     }
 
@@ -218,7 +225,10 @@ private struct CommunityTopicComposerView: View {
         }
         ToolbarItemGroup(placement: .keyboard) {
             Spacer()
-            Button("Done") { focusedField = nil }
+            Button("Done") {
+                focusedField = nil
+                isBodyFocused = false
+            }
                 .accessibilityIdentifier("community-topic-keyboard-done")
         }
     }

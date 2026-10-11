@@ -2985,6 +2985,21 @@ struct FixtureCommunityRepository:
         case .all:
             return try await fetchTopic(id: id)
         case .topReplies:
+            if scenario == .communityLoaded,
+               id == 1003,
+               spoilerSelection == nil {
+                // Declared local projection for writable repeated-topic scenarios;
+                // this does not model the live server's reply-ranking algorithm.
+                let detail = try await fetchTopic(id: id)
+                return CommunityTopicDetail(
+                    topic: detail.topic,
+                    posts: Array(detail.posts.prefix(1)),
+                    orderedPostIDs: detail.orderedPostIDs,
+                    canReply: detail.canReply,
+                    canEditMetadata: detail.canEditMetadata,
+                    relatedTopics: detail.relatedTopics
+                )
+            }
             try await prepareRead()
             if spoilerSelection != nil, id == CommunitySpoilerFixturePayloads.topicID {
                 return CommunitySpoilerFixturePayloads.detail(

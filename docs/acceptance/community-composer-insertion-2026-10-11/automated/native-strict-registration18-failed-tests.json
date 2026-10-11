@@ -1,0 +1,232 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+      "deviceName" : "WaniKani Platform Gate 20260924",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "0.0037s",
+                  "durationInSeconds" : 0.003740072250366211,
+                  "name" : "test_insertion_emptyAndMiddleCaret_placesCaretInsideEmptyTags()",
+                  "nodeIdentifier" : "CommunitySpoilerInsertionTests/test_insertion_emptyAndMiddleCaret_placesCaretInsideEmptyTags()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunitySpoilerInsertionTests/test_insertion_emptyAndMiddleCaret_placesCaretInsideEmptyTags",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0013s",
+                  "durationInSeconds" : 0.0012699365615844727,
+                  "name" : "test_insertion_invalidOrPartialCharacterRanges_rejectsWithoutEdit()",
+                  "nodeIdentifier" : "CommunitySpoilerInsertionTests/test_insertion_invalidOrPartialCharacterRanges_rejectsWithoutEdit()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunitySpoilerInsertionTests/test_insertion_invalidOrPartialCharacterRanges_rejectsWithoutEdit",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.029s",
+                  "durationInSeconds" : 0.028522014617919922,
+                  "name" : "test_insertion_multiline_preservesWhitespaceAndExistingMarkup()",
+                  "nodeIdentifier" : "CommunitySpoilerInsertionTests/test_insertion_multiline_preservesWhitespaceAndExistingMarkup()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunitySpoilerInsertionTests/test_insertion_multiline_preservesWhitespaceAndExistingMarkup",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0011s",
+                  "durationInSeconds" : 0.0011180639266967773,
+                  "name" : "test_insertion_repeatedAtReturnedSelection_wrapsContentWithoutToggleGuess()",
+                  "nodeIdentifier" : "CommunitySpoilerInsertionTests/test_insertion_repeatedAtReturnedSelection_wrapsContentWithoutToggleGuess()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunitySpoilerInsertionTests/test_insertion_repeatedAtReturnedSelection_wrapsContentWithoutToggleGuess",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.0014809370040893555,
+                  "name" : "test_insertion_selectedUnicode_preservesRawTextAndSelectsOriginalContent()",
+                  "nodeIdentifier" : "CommunitySpoilerInsertionTests/test_insertion_selectedUnicode_preservesRawTextAndSelectsOriginalContent()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunitySpoilerInsertionTests/test_insertion_selectedUnicode_preservesRawTextAndSelectsOriginalContent",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0042s",
+                  "durationInSeconds" : 0.004161953926086426,
+                  "name" : "test_insertion_staleOrCanonicallyEquivalentText_rejectsSelection()",
+                  "nodeIdentifier" : "CommunitySpoilerInsertionTests/test_insertion_staleOrCanonicallyEquivalentText_rejectsSelection()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunitySpoilerInsertionTests/test_insertion_staleOrCanonicallyEquivalentText_rejectsSelection",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "CommunitySpoilerInsertionTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunitySpoilerInsertionTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.019s",
+                  "durationInSeconds" : 0.01853001117706299,
+                  "name" : "test_categoriesRetry_whenNewerSupersedesThenIsCancelled_restoresStableStateAndRejectsLateOlder()",
+                  "nodeIdentifier" : "CommunityTopicCategoryRestorationTests/test_categoriesRetry_whenNewerSupersedesThenIsCancelled_restoresStableStateAndRejectsLateOlder()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityTopicCategoryRestorationTests/test_categoriesRetry_whenNewerSupersedesThenIsCancelled_restoresStableStateAndRejectsLateOlder",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.02s",
+                  "durationInSeconds" : 0.019855976104736328,
+                  "name" : "test_load_whenMetadataStartedFirstAndHubCancelled_preservesVisibleLeafCatalogOwner()",
+                  "nodeIdentifier" : "CommunityTopicCategoryRestorationTests/test_load_whenMetadataStartedFirstAndHubCancelled_preservesVisibleLeafCatalogOwner()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityTopicCategoryRestorationTests/test_load_whenMetadataStartedFirstAndHubCancelled_preservesVisibleLeafCatalogOwner",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.1s",
+                  "durationInSeconds" : 0.10359799861907959,
+                  "name" : "test_loadNavigationDestination_whenCatalogSuccessfullyEmpty_doesNotRefetchOnFilterOrRepeatedLoad()",
+                  "nodeIdentifier" : "CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenCatalogSuccessfullyEmpty_doesNotRefetchOnFilterOrRepeatedLoad()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenCatalogSuccessfullyEmpty_doesNotRefetchOnFilterOrRepeatedLoad",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0034s",
+                  "durationInSeconds" : 0.003435969352722168,
+                  "name" : "test_loadNavigationDestination_whenCategoryTransportFails_preservesTopicAndCategoriesRetryRecovers()",
+                  "nodeIdentifier" : "CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenCategoryTransportFails_preservesTopicAndCategoriesRetryRecovers()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenCategoryTransportFails_preservesTopicAndCategoriesRetryRecovers",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0035s",
+                  "durationInSeconds" : 0.0034979581832885742,
+                  "name" : "test_loadNavigationDestination_whenLoaderCancelledButLeafRemains_hydratesCategoryAndPreservesDiscussion()",
+                  "nodeIdentifier" : "CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenLoaderCancelledButLeafRemains_hydratesCategoryAndPreservesDiscussion()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenLoaderCancelledButLeafRemains_hydratesCategoryAndPreservesDiscussion",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0047s",
+                  "durationInSeconds" : 0.004680037498474121,
+                  "name" : "test_loadNavigationDestination_whenReadsOverlap_joinsCatalogAndRejectsHiddenAncestorAndLateTopic()",
+                  "nodeIdentifier" : "CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenReadsOverlap_joinsCatalogAndRejectsHiddenAncestorAndLateTopic()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenReadsOverlap_joinsCatalogAndRejectsHiddenAncestorAndLateTopic",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.043s",
+                  "durationInSeconds" : 0.04290902614593506,
+                  "name" : "test_loadNavigationDestination_whenRecreated_hydratesCategoryAndSavedFilterWithoutFeedRead()",
+                  "nodeIdentifier" : "CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenRecreated_hydratesCategoryAndSavedFilterWithoutFeedRead()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenRecreated_hydratesCategoryAndSavedFilterWithoutFeedRead",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "CommunityTopicCategoryRestorationTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityTopicCategoryRestorationTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Strict host constructs and exercises every typed fixture root surface",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Writable Community fixture supports independent topic filters",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/communityWritableTopicFiltersRemainHermetic()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/communityWritableTopicFiltersRemainHermetic()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "Test crashed with signal trap.",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "name" : "Community topic root flags fail or reconcile locally",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/communityTopicNegativeAndAmbiguousContractsRemainHermetic()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/communityTopicNegativeAndAmbiguousContractsRemainHermetic()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "Crash: WaniKani at RootFactoryScenarioIsolationTests.makeFixtureContainer(scenario:runID:extraArguments:)",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "name" : "Community reply draft quarantine is root-launchable and survives reconstruction",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/communityReplyDraftQuarantineIsRootLaunchableAndHermetic()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/communityReplyDraftQuarantineIsRootLaunchableAndHermetic()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "Crash: WaniKani at RootFactoryScenarioIsolationTests.makeFixtureContainer(scenario:runID:extraArguments:)",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "name" : "Community editing root flags fail or reconcile locally",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/communityEditingNegativeAndAmbiguousContractsRemainHermetic()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/communityEditingNegativeAndAmbiguousContractsRemainHermetic()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "RootFactoryScenarioIsolationTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

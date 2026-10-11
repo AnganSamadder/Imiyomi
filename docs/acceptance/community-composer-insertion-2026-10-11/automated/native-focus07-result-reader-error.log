@@ -1,0 +1,3 @@
+Error: Failed to create a new result bundle reader, underlying error: failed to read metadata with underlying error (type: FileSystemError: 3 - [:] - The operation couldn’t be completed. (MinimalTSCBasic.FileSystemError error 3.)
+Usage: xcresulttool <subcommand>
+  See 'xcresulttool --help' for more information.

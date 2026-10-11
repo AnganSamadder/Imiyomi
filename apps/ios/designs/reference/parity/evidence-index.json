@@ -3012,6 +3012,21 @@
           "role": "exact tested committed project membership"
         }
       ]
+    },
+    {
+      "id": "community-composer-insertion-2026-10-11",
+      "path": "docs/acceptance/community-composer-insertion-2026-10-11/README.md",
+      "blob": "1ec7c74e23bbb401554ed143c94b3a78cebfb914",
+      "sha256": "3577199570e69a1c190bd61e3e145fb69aba713b2cfd1b6cd6b775ec6397e0d3",
+      "evidenceCommit": "69f53d69ff1b111a55fc7b9e37c3f7132c84f2cd",
+      "productSources": ["5d1fca06e4993e943e9507fce6b898cdefafca21", "27dd364404a517a536dc58f8be54cb0db786fdf3"],
+      "limits": "Local spoiler insertion/keyboard/draft/presenter/footer/color boundaries only. Actual manual steps and synthetic Simulator originals00–87 retain failures and corrections; not87 tests or a unique executed-state total. Final73–87 use committed5d1 build10/matched app code, Light/Dark default/AXM sampled controls, same-namespace pending relaunch/Reconcile/Retry local receipt and Settings departure/reentry. Native reader still original after local edit; readback partial. Large-text Retry below viewport; touch scrolling, popup contrast, spoken VoiceOver and final complete orientation unverified. Fresh read-only Helium public76043 comparison18:50 written observation, documented capture limitation; authenticated/mobile editor/details/full formatting unobserved. Failed native18 at5d1 actual15pass/3same-process ledger traps retained; recovered reply/editing stacks, topic same path inferred. Three test-only explicit relaunch hooks at27dd preserve stores/assertions/guards; corrected same18 actual18pass/zero fail/skip at19:02:28.931–19:03:48.612UTC. Strict root isolation passes; no full suite or XCUITest. No live mutation, credentials, reset or cleanup. Full COMMUNITY-041 partial, no exclusion/verdict promotion.",
+      "relatedArtifacts": [
+        {"path": "docs/acceptance/community-composer-insertion-2026-10-11/manual-color-correction.md", "blob": "ebda57234fe3c8392ecf18249e9405b5d37e1479", "sha256": "0124388264b2b8fee2111774e7647c012f2a62a06031c2a68225dcb8b2e26a39", "evidenceCommit": "69f53d69ff1b111a55fc7b9e37c3f7132c84f2cd", "role": "exact manual73–87 controls, source/device/fixture and limits"},
+        {"path": "docs/acceptance/community-composer-insertion-2026-10-11/website-observation.md", "blob": "dadd8aab882a6f75dab4f6da0ea2caca33ad3e96", "sha256": "b91275e591f9211e9d43a9d7bc7ed364ae09c9621f53d06b204e66aadeda1041", "evidenceCommit": "69f53d69ff1b111a55fc7b9e37c3f7132c84f2cd", "role": "read-only rendered Helium observations and native adaptation, no stored browser image"},
+        {"path": "docs/acceptance/community-composer-insertion-2026-10-11/color-correction-runtime-review.md", "blob": "f433dbf64c576e423b7412ec587e35e31521094a", "sha256": "180963bf3f965c2e1db31c00fc3e3574a7ab4cc047bb9c37d418b2e5ac21d96a", "evidenceCommit": "69f53d69ff1b111a55fc7b9e37c3f7132c84f2cd", "role": "one independent new-pixel measured contrast review, retained gaps"},
+        {"path": "docs/acceptance/community-composer-insertion-2026-10-11/automated/native-strict-registration18-corrected-summary.json", "blob": "8defff77bdf2d9b2280f76256a2d6efbd1dc839a", "sha256": "af05719e107ef05bc1bf3972b4db879b63d1a93e675c64c94bf4ab415f78c34d", "evidenceCommit": "69f53d69ff1b111a55fc7b9e37c3f7132c84f2cd", "role": "exact same18 corrected native result; failed result and full names/log linked by packet"}
+      ]
     }
   ],
   "requirements": {
@@ -6884,6 +6899,11 @@
     "COMMUNITY-041": {
       "verdictEffect": "none",
       "observations": [
+        {"packet": "community-composer-insertion-2026-10-11", "evidenceType": "website", "scope": "Read-only rendered Helium public76043 pre/post comparisons including final18:50 after committed color repair. Spoiler instructions/Hide Details/Blur Spoiler/placeholder guidance; direct native selection wrapping documented adaptation. Authenticated/mobile editor/full formatting unobserved; no durable browser export for recorded limitation or live write."},
+        {"packet": "community-composer-insertion-2026-10-11", "evidenceType": "manual", "scope": "Actual native selection/Unicode/marked Kana/Undo/Redo/Done, title-to-body input and exact Cancel/relaunch draft boundaries; equal-topic frames exercised with declared new existing-schema host seed then actual Back/relaunch, no dedup/reset. Final5d1 manual73–87 includes frozen input/Cancel refusal and same-store Reconcile/Retry local receipt, Settings return with no auto-editor. Each log carries source/device/fixture and precise outcomes; partial matrices, live editor, reader echo, touch scrolling, VO and final orientation stay open."},
+        {"packet": "community-composer-insertion-2026-10-11", "evidenceType": "manual", "scope": "Observed AXM guidance/footer overlap and Discard/recovery contrast failures retained; opaque footer and local colors corrected. New final visible Discard measured5.249Light/6.607Dark and default recovery7.244. Larger-text Retry belowviewport/system confirmation not contrast/reachability pass. Independent original-resolution review73–82 only, not action or whole-family certification."},
+        {"packet": "community-composer-insertion-2026-10-11", "evidenceType": "automated", "scope": "Failed native18 actual15pass/3traps/0skips at5d1 retained, duplicate process-local ledger recovered for reply/editing and topic path inferred. Three explicit test relaunch hooks preserve storage/guards/assertions; corrected27dd same18 actual18pass/zero fail/skip. Six insertion, seven category, five root checks including all typed root isolation and no-redispatch reconstruction. No full suite/XCUITest/literal OS relaunch/manual replacement credit."},
+        {"packet": "community-composer-insertion-2026-10-11", "evidenceType": "static", "scope": "Source/visual correction reviews, committed app-only builds and matched app-code identity preserve exact boundaries. Scoped test relaunch review clear; copied exact reports retain EOF whitespace. Full041 partial, no approved exclusion or inventory mutation."},
         {
           "packet": "community-discard-confirmation-2026-10-11",
           "evidenceType": "website",

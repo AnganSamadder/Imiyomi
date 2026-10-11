@@ -5,13 +5,13 @@ import WaniKaniCore
 struct CommunityEditingView: View {
     private enum Field: Hashable {
         case title
-        case body
     }
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var viewModel: CommunityEditingViewModel
     @FocusState private var focusedField: Field?
+    @State private var isBodyFocused = false
     @State private var confirmsDiscard = false
 
     init(viewModel: CommunityEditingViewModel) {
@@ -55,7 +55,10 @@ struct CommunityEditingView: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Done") { focusedField = nil }
+                    Button("Done") {
+                        focusedField = nil
+                        isBodyFocused = false
+                    }
                         .accessibilityIdentifier("community-edit-keyboard-done")
                 }
             }
@@ -63,9 +66,16 @@ struct CommunityEditingView: View {
                 if viewModel.canDiscardDraft {
                     Button("Discard Draft", role: .destructive) { confirmsDiscard = true }
                         .buttonStyle(.bordered)
+                        .foregroundStyle(
+                            colorScheme == .dark
+                                ? Color(red: 1, green: 0.65, blue: 0.63)
+                                : AppTheme.errorText(for: colorScheme)
+                        )
                         .frame(minHeight: 44)
                         .padding(.horizontal)
-                        .padding(.bottom, 8)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(AppTheme.screenBackground(for: colorScheme))
                         .accessibilityIdentifier("community-edit-discard")
                 }
             }
@@ -85,6 +95,12 @@ struct CommunityEditingView: View {
             }
         }
         .interactiveDismissDisabled(viewModel.state.isPending)
+        .onChange(of: focusedField) { _, field in
+            if field == .title { isBodyFocused = false }
+        }
+        .onChange(of: isBodyFocused) { _, focused in
+            if focused { focusedField = nil }
+        }
     }
 
     private var editorTitle: String {
@@ -129,21 +145,23 @@ struct CommunityEditingView: View {
             case .postBody(let raw):
                 Text("Post body")
                     .font(.headline)
-                TextEditor(
+                CommunityRawBodyEditor(
                     text: Binding(
                         get: { currentPostBody ?? raw },
                         set: viewModel.updatePostBody
-                    )
+                    ),
+                    isFocused: $isBodyFocused,
+                    isEditable: !viewModel.isDraftLocked && viewModel.state != .corruptLedger,
+                    documentID: draft.subject.target.storageKey,
+                    minimumHeight: 180,
+                    editorLabel: "Post body draft",
+                    editorHint: "Edit the exact raw body saved by the fixture",
+                    editorIdentifier: "community-edit-post-body",
+                    insertionIdentifier: "community-edit-insert-spoiler"
                 )
-                .focused($focusedField, equals: .body)
-                .frame(minHeight: 180)
                 .padding(8)
                 .background(AppTheme.screenBackground(for: colorScheme))
                 .clipShape(.rect(cornerRadius: 8))
-                .disabled(viewModel.isDraftLocked)
-                .accessibilityLabel("Post body draft")
-                .accessibilityHint("Edit the exact raw body saved by the fixture")
-                .accessibilityIdentifier("community-edit-post-body")
             case .topicMetadata(let title, let categoryID):
                 TextField(
                     "Topic title",
@@ -243,6 +261,8 @@ struct CommunityEditingView: View {
     private func retryButton(date: Date?) -> some View {
         Button("Retry Same Frozen Edit") { Task { await viewModel.submit() } }
             .buttonStyle(.borderedProminent)
+            .tint(Color(red: 0, green: 0.32, blue: 0.72))
+            .foregroundStyle(.white)
             .frame(minHeight: 44)
             .disabled(!viewModel.canSubmit(at: date))
             .accessibilityIdentifier("community-edit-retry")
@@ -251,6 +271,8 @@ struct CommunityEditingView: View {
     private func reconcileButton(date: Date?) -> some View {
         Button("Reconcile Edit Result") { Task { await viewModel.reconcile() } }
             .buttonStyle(.borderedProminent)
+            .tint(Color(red: 0, green: 0.32, blue: 0.72))
+            .foregroundStyle(.white)
             .frame(minHeight: 44)
             .disabled(!viewModel.canReconcile(at: date))
             .accessibilityIdentifier("community-edit-reconcile")
