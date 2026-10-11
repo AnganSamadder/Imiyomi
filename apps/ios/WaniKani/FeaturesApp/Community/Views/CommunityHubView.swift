@@ -9706,6 +9706,7 @@ private struct CommunityReplyComposerView: View {
                    !viewModel.replyMutationState.isPending,
                    !viewModel.isReplyMutationAmbiguous {
                     Button("Discard Draft", role: .destructive) {
+                        isEditorFocused = false
                         showsDiscardConfirmation = true
                     }
                     .padding(.horizontal)
@@ -9713,21 +9714,49 @@ private struct CommunityReplyComposerView: View {
                     .accessibilityIdentifier("community-reply-discard")
                 }
             }
-            .confirmationDialog(
-                "Discard this reply draft?",
-                isPresented: $showsDiscardConfirmation
-            ) {
-                Button("Discard Draft", role: .destructive) {
-                    Task { await viewModel.discardReplyDraft() }
-                }
-                Button("Keep Draft", role: .cancel) {}
-            } message: {
-                Text("This removes the saved draft. A request with an uncertain result can’t be discarded here and must be reconciled.")
+            .sheet(isPresented: $showsDiscardConfirmation) {
+                discardConfirmation
             }
             .interactiveDismissDisabled(viewModel.replyMutationState.isPending)
             .task { isEditorFocused = !viewModel.isReplyDraftLocked }
             .onDisappear { Task { await viewModel.persistReplyDraft() } }
         }
+    }
+
+    private var discardConfirmation: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    Text("This removes only the saved draft on this device. It does not cancel a submitted reply.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("A request with an uncertain result can’t be discarded here and must be reconciled.")
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Button("Keep Draft", role: .cancel) {
+                        showsDiscardConfirmation = false
+                    }
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("community-reply-discard-keep")
+
+                    Button("Discard Draft", role: .destructive) {
+                        showsDiscardConfirmation = false
+                        Task { await viewModel.discardReplyDraft() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("community-reply-discard-confirm")
+                }
+                .font(.body)
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .navigationTitle("Discard Draft")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
     }
 
     @ViewBuilder
