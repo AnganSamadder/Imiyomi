@@ -52,6 +52,26 @@ Actual worker execution:
 
 Native status is **implemented but unverified for this bounded sub-slice**, pending root compilation and all five manual gates. Full COMMUNITY-041 is **partial**, not verified. No exclusion was approved. Root must register new source/test files where required by the generated-project source lists, without treating that as feature evidence.
 
+## Root continuation checkpoint — 2026-10-11
+
+The earlier implementation/execution sections are historical, not current native
+status. Root integrated source through committed `2f715f0c`; the initial keyboard,
+Next and editor-presentation failures remain preserved. Native focused05 actually
+passed 14 tests; focused06 was a successful build only. Focused07 is in progress
+and has no credited result at this checkpoint.
+
+`manual-continuation.md` records actual controls and 41 continuation captures04–44,
+including four appearance/text combinations, draft restoration, marked Kana,
+Undo/Redo and local corrupt/pending mutation boundaries. Local Create/Save was
+used only in isolated recorder scenarios to obtain those states, superseding
+acceptance check4's earlier proposed no-activation procedure. No live write or
+production dependency was permitted. `website-observation.md` records fresh
+read-only Helium comparisons; `final-artifact-review.md` reviews24 current-candidate
+originals. `repeated-topic-editor-ownership.md` records a reachable ownership risk
+that is not yet repaired or manually reproduced. Full COMMUNITY-041 stays partial:
+details/full formatting, authenticated/mobile editor comparison, spoken VoiceOver
+and complete orientation remain open. No user-approved exclusion exists.
+
 ## Technical Analysis
 
 - **Problem:** the three native body editors expose raw text without a selection-preserving spoiler insertion command; SwiftUI selection support starts after the app's minimum iOS version.

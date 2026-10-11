@@ -45,3 +45,23 @@ Hide Details composition, the full formatting toolbar, authenticated website
 selection/Undo/IME, mobile website layout and transient states remain unobserved
 or missing. The public guidance cannot prove those behaviors. No additional
 website image was exported for the same export/privacy limitation above.
+
+## Final-candidate sequential comparison, 2026-10-11 14:14 UTC
+
+Computer Use re-read the rendered expanded public guidance and screenshot in the
+same signed-out Helium Incognito topic76043 after candidate `2f715f0c` was manually
+exercised. Sticky topic/category labels, Log In, courtesy rules, grey disclosure,
+separate Hide Details/Blur Spoiler instructions, nested collapsed Example and
+concealed blurred sample remain visible. No website control was activated during
+this comparison; no authenticated editor or mutation occurred.
+
+Native captures21–42 show explicit Insert spoiler adjacent to raw body fields,
+native keyboard Done, title Next-to-body transfer, retained drafts and visibly
+frozen mutation boundaries. Direct wrapping preserves selected raw text rather
+than asking the user to replace a website placeholder; this is documented native
+adaptation, not an assertion of identical website selection/undo behavior.
+The read-only public page cannot show corrupt, pending or relaunch composer
+states; those are fixture-verified only. Hide Details composition, complete
+formatting, authenticated editor interaction and mobile website layout remain
+outside this bounded comparison and incomplete. No durable browser image was
+exported for the technical/privacy reasons above.
