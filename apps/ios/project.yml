@@ -102,6 +102,7 @@ targets:
       - WaniKaniTests/FixtureIsolation/CommunitySpoilerFixtureAdmissionTests.swift
       - WaniKaniTests/RepositoryTests/CommunitySpoilerContentTests.swift
       - WaniKaniTests/RepositoryTests/CommunityRichContentTests.swift
+      - WaniKaniTests/ViewModelTests/CommunityTopicCategoryRestorationTests.swift
       - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/CanonicalActiveAccountAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureStudyProfileAdmissionTests.swift
