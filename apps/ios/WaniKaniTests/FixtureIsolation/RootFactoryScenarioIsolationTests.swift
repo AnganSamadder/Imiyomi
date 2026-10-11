@@ -3781,6 +3781,7 @@ struct RootFactoryScenarioIsolationTests {
         #expect(firstRecords.isEmpty)
         #expect(first.isolation.snapshot().externalRequests.isEmpty)
 
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
         let reconstructed = makeFixtureContainer(runID: runID, extraArguments: arguments)
         let reconstructedViewModel = reconstructed.makeCommunityViewModel()
         await reconstructedViewModel.loadTopic(id: CommunityParityFixturePayloads.topicID)
@@ -4003,6 +4004,7 @@ struct RootFactoryScenarioIsolationTests {
         #expect(firstRequestCount == 1)
         #expect(first.isolation.snapshot().externalRequests.isEmpty)
 
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
         let relaunched = makeFixtureContainer(runID: runID, extraArguments: arguments)
         let relaunchedTopicCreation = relaunched.makeCommunityViewModel().topicCreation
         await relaunchedTopicCreation.present(
@@ -4038,6 +4040,7 @@ struct RootFactoryScenarioIsolationTests {
         #expect(firstRequestCount == 1)
         #expect(first.isolation.snapshot().externalRequests.isEmpty)
 
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
         let relaunched = makeFixtureContainer(runID: runID, extraArguments: arguments)
         let relaunchedEditing = relaunched.makeCommunityViewModel().editing
         await preparePostEditing(relaunchedEditing)
