@@ -40,6 +40,7 @@ targets:
       - WaniKani/Generated/Assets+Generated.swift
       - WaniKani/Assets.xcassets
       - WaniKani/AppFlow/FixtureSilentAudioAssetWriter.swift
+      - WaniKani/AppFlow/CommunitySpoilerFixtureSelection.swift
       - WaniKani/AppFlow/HermeticFixtureScriptLaunchSelection.swift
       - WaniKani/AppFlow/Routing/AppRouteCatalog.swift
       - WaniKani/AppFlow/AppContainer.swift

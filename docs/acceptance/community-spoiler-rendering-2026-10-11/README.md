@@ -1,5 +1,15 @@
 # COMMUNITY-040 bounded native spoiler rendering
 
+## Native source-membership correction
+
+The first root native focused run on `be8129d2` exited65 before tests: the
+application's explicit AppFlow source list omitted the new fixture helper.
+The complete original log/result bundle remain in the ignored local result
+directory. The correction adds that one source to project.yml and regenerates
+XcodeGen output; no fixture admission or product behavior changes. Source QA of
+the fixture boundary was clear before this compilation attempt. Focused native
+execution and manual verification remain pending, not passed by this repair.
+
 ## Root integration and fixture gates — October 11, before native build
 
 Root integrated the reviewed source/fix as `5f99c6cb`/`30d63d28` on protected
