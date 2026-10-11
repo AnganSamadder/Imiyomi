@@ -51,7 +51,10 @@ struct CommunityRawBodyEditor: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .onChange(of: isEditable) { _, editable in
-            if !editable { controller.isComposing = false }
+            if !editable {
+                controller.isComposing = false
+                isFocused = false
+            }
         }
         .onChange(of: documentID) {
             controller.isComposing = false
@@ -99,6 +102,9 @@ private struct CommunityRawTextView: UIViewRepresentable {
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         view.text = text
         view.delegate = context.coordinator
+        // SwiftUI's keyboard toolbar is associated with its own focused inputs.
+        // This UIKit responder needs its own dismissal control on iOS 17+.
+        view.inputAccessoryView = context.coordinator.makeKeyboardToolbar()
         context.coordinator.textView = view
         controller.coordinator = context.coordinator
         return view
@@ -124,6 +130,26 @@ private struct CommunityRawTextView: UIViewRepresentable {
         private var hasUserSelection = false
 
         init(parent: CommunityRawTextView) { self.parent = parent }
+
+        func makeKeyboardToolbar() -> UIToolbar {
+            let toolbar = UIToolbar(frame: CGRect(x: 0, y: 0, width: 0, height: 44))
+            toolbar.autoresizingMask = .flexibleWidth
+            let done = UIBarButtonItem(
+                title: "Done", style: .plain,
+                target: self, action: #selector(dismissKeyboard)
+            )
+            done.accessibilityIdentifier = "community-body-keyboard-done"
+            toolbar.items = [
+                UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
+                done
+            ]
+            return toolbar
+        }
+
+        @objc private func dismissKeyboard() {
+            parent.isFocused = false
+            textView?.resignFirstResponder()
+        }
 
         func update(parent: CommunityRawTextView, view: UITextView) {
             let changedDocument = self.parent.documentID != parent.documentID

@@ -9664,7 +9664,9 @@ private struct CommunityReplyComposerView: View {
     @ObservedObject var viewModel: CommunityHubViewModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @FocusState private var isEditorFocused: Bool
+    // UIKit owns the actual responder; an unassociated SwiftUI FocusState can
+    // reset this request during draft updates and dismiss the native keyboard.
+    @State private var isEditorFocused = false
     @State private var showsDiscardConfirmation = false
 
     private var draftBinding: Binding<String> {

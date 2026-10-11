@@ -86,11 +86,11 @@ private struct CommunityTopicComposerView: View {
     @ObservedObject var viewModel: CommunityTopicCreationViewModel
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var focusedField: Field?
+    @State private var isBodyFocused = false
     @State private var showsDiscardConfirmation = false
 
     private enum Field: Hashable {
         case title
-        case body
     }
 
     private var titleBinding: Binding<String> {
@@ -134,6 +134,12 @@ private struct CommunityTopicComposerView: View {
             }
             .interactiveDismissDisabled(viewModel.state.isPending)
             .defaultFocus($focusedField, .title)
+            .onChange(of: focusedField) { _, field in
+                if field == .title { isBodyFocused = false }
+            }
+            .onChange(of: isBodyFocused) { _, focused in
+                if focused { focusedField = nil }
+            }
             .onDisappear { Task { await viewModel.persistDraft() } }
         }
     }
@@ -145,7 +151,10 @@ private struct CommunityTopicComposerView: View {
             .textInputAutocapitalization(.sentences)
             .submitLabel(.next)
             .focused($focusedField, equals: .title)
-            .onSubmit { focusedField = .body }
+            .onSubmit {
+                focusedField = nil
+                isBodyFocused = true
+            }
             .padding(12)
             .frame(minHeight: 44)
             .background(AppTheme.cardBackground(for: colorScheme))
@@ -166,13 +175,7 @@ private struct CommunityTopicComposerView: View {
                 .font(.headline)
             CommunityRawBodyEditor(
                 text: bodyBinding,
-                isFocused: Binding(
-                    get: { focusedField == .body },
-                    set: { focused in
-                        if focused { focusedField = .body }
-                        else if focusedField == .body { focusedField = nil }
-                    }
-                ),
+                isFocused: $isBodyFocused,
                 isEditable: !viewModel.isDraftLocked && viewModel.state != .corruptLedger,
                 documentID: "new-topic-body",
                 minimumHeight: 220,
@@ -227,7 +230,10 @@ private struct CommunityTopicComposerView: View {
         }
         ToolbarItemGroup(placement: .keyboard) {
             Spacer()
-            Button("Done") { focusedField = nil }
+            Button("Done") {
+                focusedField = nil
+                isBodyFocused = false
+            }
                 .accessibilityIdentifier("community-topic-keyboard-done")
         }
     }

@@ -5,13 +5,13 @@ import WaniKaniCore
 struct CommunityEditingView: View {
     private enum Field: Hashable {
         case title
-        case body
     }
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var viewModel: CommunityEditingViewModel
     @FocusState private var focusedField: Field?
+    @State private var isBodyFocused = false
     @State private var confirmsDiscard = false
 
     init(viewModel: CommunityEditingViewModel) {
@@ -55,7 +55,10 @@ struct CommunityEditingView: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Done") { focusedField = nil }
+                    Button("Done") {
+                        focusedField = nil
+                        isBodyFocused = false
+                    }
                         .accessibilityIdentifier("community-edit-keyboard-done")
                 }
             }
@@ -85,6 +88,12 @@ struct CommunityEditingView: View {
             }
         }
         .interactiveDismissDisabled(viewModel.state.isPending)
+        .onChange(of: focusedField) { _, field in
+            if field == .title { isBodyFocused = false }
+        }
+        .onChange(of: isBodyFocused) { _, focused in
+            if focused { focusedField = nil }
+        }
     }
 
     private var editorTitle: String {
@@ -134,13 +143,7 @@ struct CommunityEditingView: View {
                         get: { currentPostBody ?? raw },
                         set: viewModel.updatePostBody
                     ),
-                    isFocused: Binding(
-                        get: { focusedField == .body },
-                        set: { focused in
-                            if focused { focusedField = .body }
-                            else if focusedField == .body { focusedField = nil }
-                        }
-                    ),
+                    isFocused: $isBodyFocused,
                     isEditable: !viewModel.isDraftLocked && viewModel.state != .corruptLedger,
                     documentID: draft.subject.target.storageKey,
                     minimumHeight: 180,

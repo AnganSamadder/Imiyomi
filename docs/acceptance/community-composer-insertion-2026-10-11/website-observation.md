@@ -1,0 +1,26 @@
+# COMMUNITY-041 public composition guidance
+
+Computer Use observation: 2026-10-11 approximately12:53 UTC, Helium Incognito,
+public signed-out topic https://community.wanikani.com/t/76043. The rendered
+address resolved to the Conan IMC Week1 topic. No authenticated session was used.
+
+I opened the visible “Instructions for Spoiler Tags” disclosure, after confirming
+the incognito window and public Log In control. The expanded guidance describes
+a cog above the editor with Blur Spoiler and Hide Details options. It instructs
+readers to replace the example hidden text and optionally change a details
+summary. A nested Example disclosure and separate hidden-content control follow.
+The earlier surrounding Spoiler Courtesy section distinguishes current reading,
+external-source labels and later-section labels. No live composer or write
+control was opened or activated.
+
+This is rendered official public guidance, not observation of the authenticated
+editor. It supports raw spoiler markup and the need for separate details editing;
+it does not prove exact native insertion, selection, undo or IME behavior.
+The implementation adds an explicit local Insert spoiler button adjacent to each
+body field instead of the website cog. Full formatting/details remain incomplete.
+
+No durable website screenshot was exported: this Computer Use surface has no
+documented screenshot export path, and the surrounding page contains public
+identity-bearing avatars. The dated written observation preserves only labels
+and structure, not voter identities or post bodies. Native screenshots use only
+synthetic fixture data. A final post-implementation comparison remains pending.
