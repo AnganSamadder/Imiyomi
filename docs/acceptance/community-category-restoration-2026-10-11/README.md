@@ -1,6 +1,12 @@
 # Restored Community topic category metadata
 
 Scoped requirements: COMMUNITY-006/033/037, not whole-route certification.
+Current result: source217d852e/274e7971 GREEN16 methods pass, zero fail/skip,
+11:51:30.978→11:52:52.692UTC, exit0. Full log/summary/tree under automated/.
+ONE source-review.md scoped clear. Manual first-fix-manual-failure.md still fails
+restored category in both all-post and Top Replies routes; fix is not accepted.
+The earlier pending statements below retain their original checkpoint meaning.
+
 Failure observed manually on source d7a6cb3a, namespace
 `community040-20261011-static-manual-01`, iPhone17/iOS26.0.1/23A8464:
 Japanese Language appeared before process48118→51819 reconstruction, but disappeared
