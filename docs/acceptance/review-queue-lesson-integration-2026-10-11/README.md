@@ -42,7 +42,17 @@ tree are `focused01.log`, `focused01-summary.json`, and `focused01-tests.json`.
 Run2026-10-11 07:40:51.517–07:43:57.362UTC on the owned iPhone17/iOS26.0.1.
 Two redundant `#require` warnings remain; no compile failure. This is unit/
 integration evidence, not manual Simulator or website proof. No clean full-suite
-or new XCUITest is claimed. Manual and fresh website gates remain pending.
+or new XCUITest is claimed.
+
+Current [manual log](manual-test-log.md) records nine native captures from the
+committed strict build: actual Retry, blank Submit/Return, keyboard LD/DD/LA/DA,
+and same-namespace restoration without another429. [Comparison](comparison.md)
+separates current gray Helium captures from historical rendered reference.
+Today-card navigation remains provider-blocked; no full acceptance or whole-ID
+promotion. The written Today-first expectation above was not observed: existing
+rateLimited startup policy deliberately selects Reviews. It was not changed or
+silently treated as a Today pass. Initial disabled cooldown, fresh website pixels,
+contrast/VoiceOver/orientation and wider Review states remain unverified.
 
 ## Technical Analysis
 
