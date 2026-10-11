@@ -37,6 +37,29 @@ root must retain it when documenting/presenting the fixture.
 
 ## Root-only integration and acceptance
 
+Root acceptance criteria, written before runtime wiring:
+
+- Actual admitted ordinary first-Lessons root exposes Ground glyph and ordered
+  One/Three/Above examples in the Lesson repository and picked study session.
+- Account revision1,25 subjects/25 assignments,15/25/0, nil seed content, browser
+  catalog, Summary and confirmed account-envelope bytes remain unchanged.
+- Same-namespace reconstruction restores the selected Ground session using
+  assignment IDs only; no example identity enters persisted study/account state.
+- Refusal and accepted-start allowance neighbors still pass; deny-all remains
+  resolved and no production factory, external request or mutation is invoked
+  by display/relationship reads.
+- The native screen visibly reaches Name/Examples via ordinary controls/scroll,
+  labels synthetic metadata, and fits Light/Dark at Default/Accessibility Medium.
+  Manual comparison and representative accessibility observations remain required.
+
+Fresh pre-wiring Computer Use observation, public incognito Helium at
+UTC23:07–23:08, official First Lessons guide: Ground blue glyph/name header,
+Name/Examples tab priority, pink 一/One, 三/Three and 上/Above example cards;
+Name illustration also shows mnemonic story/image and Name Notes. The latter
+remain known unprovided content here, not an exclusion or evidence of absence.
+No live lesson/note action. Existing saved publisher illustration above is the
+durable source; fresh full-page observation remained inline Computer Use output.
+
 1. In the existing `usesCanonicalFirstLessonsAccount` branch, keep seed creation,
    `admitInitialAccount`, seed revision, account projection, browser subjects,
    assignments and Summary unchanged. While mapping admitted available
@@ -63,14 +86,72 @@ scrolling, root persistence isolation or official mnemonic/content parity.
 
 ## Local checks and remaining execution
 
+Root pre-wiring `red01` exited73 during Swift compilation before any test result.
+The [complete quiet output](red01-infrastructure.log) contains repeated existing
+redundant-`#require` warnings and two SwiftCompile failures. Its partial xcresult
+has unreadable metadata; no behavioral RED or test execution is claimed. This
+coincided with disk exhaustion and a worker checkout's explicit `No space left
+on device`. Root's attempted SIGINT found the build already exited; no process
+was killed. One targeted repair limited only the newly created Ground checkout
+to source/current acceptance paths using Git sparse checkout, preserving all
+three dirty files, committed history, original evidence worktrees and local
+fixture stores. Free capacity rose from516MiB to825MiB. The unchanged-test
+`red02` retry was interrupted after free space fell to141MiB. Its [complete
+output](red02-interrupted.log) and [result summary](red02-summary.json) are
+retained: result `unknown`, zero executed/passed/failed tests. The shell exited0
+after interruption; that is **not a test pass or behavioral RED**.
+
+October11 resume follows explicit user approval for the exact build-artifact
+cleanup proposal. Source/history, evidence, fixture stores and current compatible
+Lesson/Review build products were preserved; capacity recovered to about11GiB.
+The two failed pre-wiring attempts are not counted as verification. No third
+unchanged RED rerun is planned; the first actual post-wiring execution below is
+the focused correctness gate, not proof of a failing-before result.
+
+Fresh pre-implementation Computer Use in public incognito Helium on October11:
+the same official guide visibly shows the blue Ground glyph/name, Name/Examples
+tabs, and ordered pink 一/One, 三/Three, 上/Above cards. The guide describes
+cycling these sections before the next radical and quiz. No live lesson started.
+The saved publisher illustration above remains the durable pixel source; fresh
+page rendering is an inline Computer Use observation, not a stored page capture.
+
+Root runtime wiring now applies the immutable supplement only while mapping
+admitted available first-Lessons assignments. Examples/notices feed the existing
+Lesson repository/ViewModel; account/catalog/Summary identities stay unchanged.
+The UI adds a Dynamic Type-aware synthetic-metadata notice after Examples.
+The actual-root regression checks picked Ground display, ordered example reads,
+notice selection, assignment-only saved session, same-namespace reconstruction,
+unchanged envelope/catalog/counts and deny-all/no-mutation observations.
+First post-wiring `green01` exited65 with12 methods/24 executions:23 passed,
+one failed. The [summary](green01-summary.json), [full test tree](green01-tests.json)
+and [complete quiet log](green01-failed.log) retain the actual result. The new
+root regression incorrectly required an empty mutation recorder after loading
+and picking lessons; both actions intentionally save a local study cursor.
+The corrected assertion requires exactly two successful/studying
+`lessonSessionSave` records, targets940001 then940008, with final remaining
+assignment940008; reconstruction requires no new record. Account-envelope
+byte equality and empty external requests remain required. No product code was
+changed for this correction; independent review of the assertion delta was CLEAR.
+`green02` exited0 at2026-10-11T07:27:00UTC:12 methods/24 executions passed,
+zero failures/skips. Read the [summary](green02-summary.json),
+[complete test tree](green02-tests.json) and [quiet output](green02-passed.log).
+It ran the Ground supplement5/13, initial seed2/5, actual-root coherence4/5,
+and strict actual fixture-root factory1/1. Device: owned iPhone17 Simulator,
+iOS26.0.1/23A8464,67109B9F-D2FE-42FD-83E0-92AAE86306DD; isolated host run
+`ground-display-green02-host-20261011`, deny-all enabled. No automated UI test.
+Committed manual appearance/restore/Helium comparison remains pending.
+This packet does not verify an entire inventory requirement.
+
 Apple Swift 6.2 (`swiftlang-6.2.0.19.9`), host arm64/macOS: both new Swift files
 passed `swiftc -frontend -parse -module-cache-path <unique temporary directory>`.
 This is syntax parsing, **not typechecking, compilation, behavioral RED/GREEN or
 test execution**. Five Swift Testing methods intend thirteen executions (four
-single cases plus nine refusal inputs); none ran here. Root must register and run
+single cases plus nine refusal inputs); these13 executions now passed in green01.
+The worker itself ran no Xcode tests. Root registered and ran
 `WaniKaniIntegrationTests/HermeticFirstLessonsGroundContentSupplementTests`, the
-unchanged seed suite and actual-root account/display neighbors. No production
-dependency, existing seed/test/UI/shared-runtime/project/index edit was made.
+unchanged seed suite and actual-root account/display neighbors. The worker made
+no production dependency or existing seed/test/UI/shared-runtime/project/index
+edit; the root-only integration described above supplies runtime/UI/registration.
 
 ## Technical Analysis
 

@@ -125,6 +125,7 @@ targets:
       - WaniKaniTests/ViewModelTests/ReviewSessionLoadRefusalTests.swift
       - WaniKaniTests/FixtureSupport/HermeticEmptyQueueAccountSeedTests.swift
       - WaniKaniTests/FixtureSupport/HermeticFirstLessonsInitialAccountSeedTests.swift
+      - WaniKaniTests/FixtureSupport/HermeticFirstLessonsGroundContentSupplementTests.swift
       - WaniKaniTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift
       - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
       - WaniKaniTests/ViewModelTests/LessonStudyClockTests.swift
@@ -242,6 +243,7 @@ schemes:
             - ReviewSessionLoadRefusalTests
             - HermeticEmptyQueueAccountSeedTests
             - HermeticFirstLessonsInitialAccountSeedTests
+            - HermeticFirstLessonsGroundContentSupplementTests
             - HermeticExtraStudyEligibilityTests
             - ReviewStudyClockBoundaryTests
             - LessonStudyClockTests

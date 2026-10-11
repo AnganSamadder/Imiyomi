@@ -1458,6 +1458,18 @@ struct LessonSessionView: View {
                 state: viewModel.relatedExamplesState,
                 family: .examples
             )
+            if let notice = viewModel.currentStudyContentNotice {
+                AppCard {
+                    Text("Fixture display content")
+                        .font(.headline)
+                    Text(notice)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("lesson-fixture-content-notice")
+            }
         }
 
         if studyLayoutMode.reservesMeasuredFooterHeight, studyNavigationHeight > 0 {
