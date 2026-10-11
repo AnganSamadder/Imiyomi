@@ -1,5 +1,7 @@
 # COMMUNITY-032 confirmation actions in landscape
 
+Current bounded result: both warnings and both buttons fit in portrait and landscape in Light/Default, Dark/Default, Light/Accessibility Medium and Dark/Accessibility Medium. Direct Keep and Discard taps, open-sheet rotation, exposed accessibility Cancel, and same-namespace keep/clear restoration were manually exercised on the committed product. See [manual-test-log.md](manual-test-log.md) and [comparison.md](comparison.md). Spoken VoiceOver, swipe dismissal, pressed feedback, and overflow scrolling remain unverified; this is not whole COMMUNITY-032 acceptance.
+
 Acceptance written before implementation. Base `699467c35219a9409bb5057beb206c67652d0124`; previous product source `3732f2ec`. Read the complete contrast packet and inspected its original `simulator/COMMUNITY-032-04-confirmation-landscape-axm-before-scroll.png`: warnings and Keep Draft render, but Discard Draft is below the visible area. Root's wheel/coordinate-scroll/drag attempts did not change offset. That establishes failed reachability verification, not the cause of the unsuccessful scrolling.
 
 ## Five acceptance checks
