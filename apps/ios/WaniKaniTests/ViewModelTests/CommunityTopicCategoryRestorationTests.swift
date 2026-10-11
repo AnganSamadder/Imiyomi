@@ -245,6 +245,66 @@ final class CommunityTopicCategoryRestorationTests: XCTestCase {
         XCTAssertEqual(reads.feedCount, 0)
     }
 
+    @MainActor
+    func test_load_whenMetadataStartedFirstAndHubCancelled_preservesVisibleLeafCatalogOwner() async {
+        let topic = Self.topic(id: 1_003)
+        let destination = CommunityTopicNavigationDestination(topic: topic)
+        let categoryStarted = expectation(description: "Visible leaf starts its held category read")
+        let feedStarted = expectation(description: "Covered hub starts its held feed read")
+        let repository = CategoryRestorationRepository(
+            categories: [.success(Self.categories)], topics: [topic],
+            holdCategories: true, holdFeed: true,
+            categoryStarted: categoryStarted, feedStarted: feedStarted
+        )
+        let sut = CommunityHubViewModel(repository: repository, loadsNativePreview: true)
+        sut.navigationPath = [.topic(destination)]
+        await sut.loadTopic(id: topic.id)
+        XCTAssertEqual(sut.topicDetail?.orderedPostIDs, [940_401, 940_402])
+
+        let destinationLoad = Task { await sut.loadNavigationDestination(destination) }
+        await fulfillment(of: [categoryStarted], timeout: 2)
+        let metadataReads = await repository.reads()
+        guard metadataReads.categoryCount == 1 else {
+            XCTFail("The visible leaf must start exactly one held catalog read before hub startup.")
+            destinationLoad.cancel()
+            await repository.releaseFeed()
+            await repository.releaseCategories()
+            await destinationLoad.value
+            return
+        }
+
+        // Unlike explicit Retry, ordinary covered-hub startup must join the
+        // already-owned catalog read. Hold both transports through cancellation.
+        let hubLoad = Task { await sut.load() }
+        await fulfillment(of: [feedStarted], timeout: 2)
+        let hubReads = await repository.reads()
+        guard hubReads.feedCount == 1 else {
+            XCTFail("Hub startup must reach its held feed read before cancellation.")
+            hubLoad.cancel()
+            destinationLoad.cancel()
+            await repository.releaseFeed()
+            await repository.releaseCategories()
+            await hubLoad.value
+            await destinationLoad.value
+            return
+        }
+
+        hubLoad.cancel()
+        await repository.releaseFeed()
+        await repository.releaseCategories()
+        await hubLoad.value
+        await destinationLoad.value
+
+        XCTAssertEqual(sut.navigationPath, [.topic(destination)])
+        XCTAssertEqual(sut.topicDetail?.topic.id, topic.id)
+        XCTAssertEqual(sut.topicDetail?.orderedPostIDs, [940_401, 940_402])
+        XCTAssertEqual(sut.categories, Self.categories, "Covered-hub cancellation must not abandon the visible leaf's catalog.")
+        XCTAssertEqual(sut.categoryState, .loaded(categoryCount: 1, topicCount: 0))
+        let reads = await repository.reads()
+        XCTAssertEqual(reads.categoryCount, 1, "Ordinary hub startup must not supersede a metadata-owned category read.")
+        XCTAssertEqual(reads.feedCount, 1)
+    }
+
     private static let categories = [CommunityCategory(id: 1, name: "Japanese Language")]
 
     private static func topic(id: Int) -> CommunityTopic {
@@ -272,9 +332,13 @@ private actor CategoryRestorationRepository:
     private var feedCount = 0
     private var topicReads: [TopicRead] = []
     private var holdsCategories: Bool
+    private var holdsFeed: Bool
     private var heldTopics: Set<TopicRead>
+    private let categoryStarted: XCTestExpectation?
+    private let feedStarted: XCTestExpectation?
     private var categoryStartWaiters: [CheckedContinuation<Void, Never>] = []
     private var categoryReleaseWaiters: [CheckedContinuation<Void, Never>] = []
+    private var feedReleaseWaiters: [CheckedContinuation<Void, Never>] = []
     private var topicStartWaiters: [TopicRead: [CheckedContinuation<Void, Never>]] = [:]
     private var topicReleaseWaiters: [TopicRead: [CheckedContinuation<Void, Never>]] = [:]
 
@@ -282,16 +346,23 @@ private actor CategoryRestorationRepository:
         categories: [Result<[CommunityCategory], DiscourseError>],
         topics: [CommunityTopic],
         holdCategories: Bool = false,
-        heldTopics: Set<TopicRead> = []
+        heldTopics: Set<TopicRead> = [],
+        holdFeed: Bool = false,
+        categoryStarted: XCTestExpectation? = nil,
+        feedStarted: XCTestExpectation? = nil
     ) {
         categoryResults = categories
         topicsByID = Dictionary(uniqueKeysWithValues: topics.map { ($0.id, $0) })
         holdsCategories = holdCategories
+        holdsFeed = holdFeed
         self.heldTopics = heldTopics
+        self.categoryStarted = categoryStarted
+        self.feedStarted = feedStarted
     }
 
     func fetchCategories() async throws -> [CommunityCategory] {
         categoryCount += 1
+        if categoryCount == 1 { categoryStarted?.fulfill() }
         let result: Result<[CommunityCategory], DiscourseError> = categoryResults.isEmpty
             ? .success([]) : categoryResults.removeFirst()
         let waiters = categoryStartWaiters
@@ -328,15 +399,23 @@ private actor CategoryRestorationRepository:
     }
 
     func fetchTopics(categoryId: Int?) async throws -> [CommunityTopic] {
-        feedCount += 1
+        await recordFeedRead()
         return []
     }
 
     func fetchTopicPage(
         feed: CommunityTopicFeed, categoryId: Int?, continuation: CommunityPageContinuation?
     ) async throws -> CommunityTopicPage {
-        feedCount += 1
+        await recordFeedRead()
         return CommunityTopicPage(topics: [], continuation: nil)
+    }
+
+    private func recordFeedRead() async {
+        feedCount += 1
+        if feedCount == 1 { feedStarted?.fulfill() }
+        if holdsFeed {
+            await withCheckedContinuation { feedReleaseWaiters.append($0) }
+        }
     }
 
     func searchTopics(query: String) async throws -> [CommunityTopic] {
@@ -367,6 +446,13 @@ private actor CategoryRestorationRepository:
     func releaseTopic(_ request: TopicRead) {
         heldTopics.remove(request)
         let waiters = topicReleaseWaiters.removeValue(forKey: request) ?? []
+        waiters.forEach { $0.resume() }
+    }
+
+    func releaseFeed() {
+        holdsFeed = false
+        let waiters = feedReleaseWaiters
+        feedReleaseWaiters.removeAll()
         waiters.forEach { $0.resume() }
     }
 }
