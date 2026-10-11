@@ -63,6 +63,12 @@ The local ignored SwiftPM harness symlinks the real parser and test files. It me
 - `git diff --check` passed.
 - After the final scope-preservation/test-guard edits, the same focused command ran at local `2026-10-11 06:44:44`: **12 tests in 2 suites passed**, exit 0. Transcript: `.local/spoiler-domain-handoff.log`.
 
+### Independent review follow-up
+
+The sole independent source reviewer found that a plain `div` wrapper inside a spoiler took the string-flattening path, removing a nested closed details control and publishing its body on spoiler reveal. Added `test_document_spoilerBlockWrapper_preservesNestedDetailsBoundary` before fixing source. At local `2026-10-11 06:52:08`, it failed with three intended assertions: before/after paragraphs were flattened together, an unsupported fallback replaced the trailing paragraph, and the expected disclosure was absent. Transcript: `.local/spoiler-wrapper-before.log`.
+
+The fix adds structural recursion for `p`/`div` wrappers only while transforming a spoiler body. It preserves the existing details control, surrounding order, and details-local links. The previous commit remains intact. The same focused filter now runs **13 tests in 2 suites**, all passed at local `2026-10-11 06:52:33`, exit 0. Transcript: `.local/spoiler-wrapper-after.log`. This is still domain evidence only; the nested closed-details reveal must also be manually exercised in Simulator.
+
 ## Remaining manual gates / Technical Analysis
 
 Status: **implemented-unverified**, pending root integration/build and manual validation. No whole-COMMUNITY-040, website interaction, appearance, accessibility, or parity verdict is promoted. The upstream version remains distinct from WaniKani's unknown deployed version. No approved exclusion exists.

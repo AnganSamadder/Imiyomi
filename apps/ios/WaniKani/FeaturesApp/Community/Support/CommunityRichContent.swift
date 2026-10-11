@@ -965,6 +965,12 @@ private struct CommunityHTMLDocumentTransformer {
                 appendTextBlock(blockKind(for: normalizedInlineText(buffer)))
                 buffer = ""
                 processSpoiler(node)
+            } else if spoilerDepth > 0, node.name == "p" || node.name == "div" {
+                // A block wrapper must not flatten a nested details section into
+                // visible text when its enclosing spoiler is revealed.
+                appendTextBlock(blockKind(for: normalizedInlineText(buffer)))
+                buffer = ""
+                processFlow(children: node.children, style: style)
             } else if spoilerDepth > 0, node.name == "a",
                       containsMedia(node.children) {
                 appendTextBlock(blockKind(for: normalizedInlineText(buffer)))

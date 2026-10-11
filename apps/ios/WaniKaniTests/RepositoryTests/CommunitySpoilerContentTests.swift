@@ -3,6 +3,33 @@ import Testing
 @testable import WaniKani
 
 struct CommunitySpoilerContentTests {
+    @Test("A block wrapper inside a spoiler preserves closed details and their links")
+    func test_document_spoilerBlockWrapper_preservesNestedDetailsBoundary() throws {
+        let document = CommunityPostDocumentParser.document(from: """
+        <div class="spoiler"><div><p>Before details.</p>
+        <details><summary>Resources</summary><p>Answer
+        <a href="/t/answer/42">Answer destination</a></p></details>
+        <p>After details.</p></div></div>
+        """)
+        let spoiler = try #require(document.blocks.compactMap { block in
+            if case .spoiler(let value) = block.kind { return value }
+            return nil
+        }.first)
+        #expect(spoiler.blocks.first?.kind == .paragraph("Before details."))
+        #expect(spoiler.blocks.last?.kind == .paragraph("After details."))
+        let disclosure = try #require(spoiler.blocks.compactMap { block in
+            if case .disclosure(let value) = block.kind { return value }
+            return nil
+        }.first)
+        #expect(disclosure.summary == "Resources")
+        #expect(disclosure.initiallyExpanded == false)
+        #expect(disclosure.blocks.map(\.kind) == [.paragraph("Answer Answer destination")])
+        #expect(disclosure.links.map(\.label) == ["Answer destination"])
+        #expect(spoiler.links.isEmpty)
+        #expect(document.links.isEmpty)
+        #expect(document.plainText.contains("Answer") == false)
+    }
+
     @Test("Cooked spoilers do not expose their text, media alternatives, or links")
     func test_document_spoiler_keepsConcealedContentOutOfPublicSummary() {
         let document = CommunityPostDocumentParser.document(from: """
