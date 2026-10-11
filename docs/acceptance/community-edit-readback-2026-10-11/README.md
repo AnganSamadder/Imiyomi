@@ -36,6 +36,15 @@ These results establish the scoped domain contract only. No existing broad app s
 
 ## Root integration handoff — mandatory safety prerequisites
 
+Root integration acceptance, recorded before wiring: only the opted-in local
+communityLoaded factory may decorate reads. Non-fixture, duplicate and conflicting
+selectors must fail before production construction. The hub must deny metadata
+and non1003/1 post editors before presentation, including caller-supplied stale
+posts. On actual sheet dismissal after success, refresh only the exact captured
+navigation path's still-visible leaf, cancel/supersede older reads, and preserve
+the receipt if loading fails. No refresh on Cancel/pending/ambiguous or on a
+different path. The ordinary factory and production editing stay unchanged.
+
 - Register the two new Swift files (support/test) in root's project workflow. Root chooses a fresh namespace; do not reuse/reset old fixture stores or alter their keys.
 - Opt-in flag `-FixtureCommunityEditReadback` remains **proposed, not currently admitted**. Root must reject non-fixture/non-communityLoaded and conflicting read-script/spoiler selections. Construct `CommunityEditingFixtureReadback(topicID: 1003, postID: 1, originalBody: "Deterministic fixture post.", recorder: communityEditingRecorder)` and wrap only the local base with `CommunityEditingFixtureReadbackRepository(base: base, readback: readback)`.
 - **Before wiring readback, root must restrict both post and topic edit admission in this opt-in to Topic1003/Post1.** No other topic/post metadata editor may submit. Post-only ledger entries do not carry topic provenance, so equal raw strings or the read-side scope cannot substitute for this admission boundary. The new API intentionally does not change that persisted schema. Ordinary fixtures and production remain unchanged.
