@@ -32,6 +32,15 @@ The nine discovery rows now record seven missing and two partial requirements.
 No discovered requirement is excluded or fully verified. The previous 361
 requirements and their historical status fields remain unchanged.
 
+The three October 11 Community packets are now indexed separately: original
+draft interaction, full-warning repair with failed contrast, and measured
+contrast repair. The index grows from 89 packets/161 linked IDs/709 observations
+to 92/168/734. All previous raw packet/requirement prefixes and metadata remain
+unchanged. Fifty-one exact file pins resolve, including forty distinct native
+captures. The twenty-five added observations are fifteen manual, seven website
+and three static; no automated execution or whole-ID acceptance is added.
+Landscape, gesture, VoiceOver and authenticated-composer gaps remain explicit.
+
 ## Provenance and sanitation
 
 The exact original inventory is retained locally at `refs/intakes/2684c1ef`, path `apps/ios/designs/reference/parity/inventory.json`. It is 1,006,693 bytes with SHA-256 `84631bc49f3d762e42a014ba77e6e26451511f5a53314d4ab1679d9f76ee6c13`, matching the published provenance snapshot. The original metadata is preserved under `sourceProvenance.originalMetadata`; its old branch and baseline identify the source record, not the resumed development branch.
