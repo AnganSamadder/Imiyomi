@@ -39,9 +39,9 @@
     ]
   },
   "counts": {
-    "totalRequirements": 374,
+    "totalRequirements": 375,
     "inheritedHistoricalRequirements": 357,
-    "newDiscoveryRequirements": 17,
+    "newDiscoveryRequirements": 18,
     "historicalVerdicts": {
       "verified": 2,
       "partial": 346,
@@ -49,7 +49,7 @@
       "missing": 4
     },
     "newDiscoveryVerdicts": {
-      "missing": 14,
+      "missing": 15,
       "partial": 3
     },
     "currentFullyVerifiedByThisReconciliation": 0
@@ -21438,10 +21438,10 @@
         "route": "https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%B3-imc-week-1/76043",
         "officialSource": "https://community.wanikani.com/",
         "requiredState": "A poll whose Results action can be established as read-only; observe resulting content and return/navigation behavior without choosing or submitting a vote.",
-        "status": "not-observed",
-        "observedAt": null,
+        "status": "observed",
+        "observedAt": "2026-10-11T12:23:00Z",
         "evidencePath": "apps/ios/designs/reference/parity/workstreams/community/community-poll-discovery-20261011.md",
-        "limitation": "Root read-only Helium on 2026-10-11 at approximately 11:46–11:48 UTC, public Conan Week 1 topic 76043: accessibility tree exposed four choice buttons, 13 voters, a public-votes notice and a Results button. No option, Results or vote control was clicked. Worker performed no browser interaction. This is surface discovery, not selection/results/voting verification. Root owns the exact resolved URL, durable observation and screenshot/capture-omission record. Results was present in the root observation but was not clicked. Result layout, values, eligibility restrictions, zero-vote presentation and return controls are unknown."
+        "limitation": "Read-only Helium incognito public desktop Light, approximately12:21–12:24 UTC: actual Results opened 85% along, 15% previously read, 0% catch-up and 0% after, with 13 voters and public-votes notice. Exact Vote / Back to your votes return restored four unselected choices in original order. No option, cast/remove vote, profile or account action. Pinned official Discourse source confirms these specific controls are local presentation toggles, not proof of deployed version or traced network behavior. Capture omitted for unavailable documented export and identity-bearing public avatars; dated structure and actions are recorded. Mobile/Dark, zero-vote, withheld/account-dependent and transient states remain unobserved. Native support remains missing."
       },
       "native": {
         "route": "settings/community",
@@ -21469,7 +21469,7 @@
       },
       "knownGaps": [
         "There is no typed native results model, Results action or result-to-choice presentation state.",
-        "Establish the official read-only contract before activating Results; the label alone does not establish absence of mutation.",
+        "Actual Results and exact return were observed read-only; native Results model/action is still absent. Deployed version, zero-vote and withheld/eligibility variants remain unverified.",
         "Acceptance criteria, not website observations: authoritative result semantics and zero-vote fixture, correct poll identity, and safe return without implicit vote or lost context."
       ],
       "mutationLimitation": {
@@ -21799,6 +21799,60 @@
       "mutationLimitation": {
         "applies": false,
         "details": "Appearance and navigation checks must use read-only official surfaces and hermetic native fixtures. No live selection/vote is authorized to create a visual state."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance"
+    },
+    {
+      "id": "COMMUNITY-053",
+      "category": "Community",
+      "feature": "Poll result tally display and percentage return",
+      "website": {
+        "route": "https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%B3-imc-week-1/76043",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public poll Results exposing Display tally and its inverse; observe aggregate count presentation and return without selecting or submitting a vote.",
+        "status": "observed",
+        "observedAt": "2026-10-11T12:38:00Z",
+        "evidencePath": "apps/ios/designs/reference/parity/workstreams/community/community-poll-discovery-20261011.md",
+        "limitation": "Read-only Helium incognito public desktop Light, approximately12:36–12:38 UTC: actual Display tally changed aggregate rows to 11, 2, 0 and 0 votes, 13 voters unchanged; Display as percentage returned to 85%, 15%, 0% and 0%. Exact Vote / Back to your votes restored four unselected choices. Proportional bars and result order retained. No option, cast/remove vote or identity action. Pinned upstream toggles local display only; deployed version and request tracing unknown. Written evidence records capture omission. Native implementation and all Simulator gates are missing; mobile/Dark, zero/withheld and transient variants remain unobserved."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityPostRichContentView / CommunityHubView (native poll support absent)",
+        "behavior": "Offer supported aggregate tally/percentage display within the same result identity, preserving truthful supplied counts, sorting, bars, public/privacy semantics and return without any mutation request.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "No native typed poll results, tally display or percentage return exists.",
+        "Acceptance criteria, not observed success: display authoritative optional counts without treating withheld values as zero; preserve bar proportions, poll identity and result ordering across local display toggles.",
+        "Actual public tally/percentage return was observed read-only; zero-vote/missing counts, responsive/Dark, native appearance/restoration and accessibility gates are unverified."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "Read-only aggregate presentation requires no live vote. Never click options, cast/remove votes, change poll status or open identity-bearing voter/profile controls to create this state."
       },
       "verdict": "missing",
       "exclusion": {
