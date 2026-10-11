@@ -68,7 +68,9 @@ struct CommunityEditingView: View {
                         .buttonStyle(.bordered)
                         .frame(minHeight: 44)
                         .padding(.horizontal)
-                        .padding(.bottom, 8)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(AppTheme.screenBackground(for: colorScheme))
                         .accessibilityIdentifier("community-edit-discard")
                 }
             }
