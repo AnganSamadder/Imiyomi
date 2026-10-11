@@ -3152,9 +3152,19 @@ final class CommunityHubViewModel: ObservableObject {
         invalidatePromotedCategoryOpen()
         selectedSection = .latest
         selectedCategory = nil
-        async let categoryLoad: Void = loadCategories()
+        async let categoryLoad: Void = loadCategoriesForInitialHub()
         async let topicLoad: Void = loadTopics(feed: .latest, categoryId: nil)
         _ = await (categoryLoad, topicLoad)
+    }
+
+    private func loadCategoriesForInitialHub() async {
+        if categoryTask != nil {
+            // A restored topic may already own catalog hydration. Covered hub
+            // startup must not supersede that read or cancel its publication.
+            await withCheckedContinuation { categoryMetadataWaiters.append($0) }
+            return
+        }
+        await loadCategories()
     }
 
     func showCategories() {

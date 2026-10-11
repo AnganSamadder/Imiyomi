@@ -1,6 +1,14 @@
 # Restored Community topic category metadata
 
 Scoped requirements: COMMUNITY-006/033/037, not whole-route certification.
+Current candidate: ordinary hub startup joins an existing category publication
+rather than replacing the visible leaf's read. Seventh regression90136725 executed
+and failed on the preceding product: categories empty, state idle, two reads rather
+than one. RED05 exit65, one failed method, zero passes/skips,
+12:22:16.341→12:23:17.748UTC. Complete output/summary/tree are under
+automated/metadata-first-red05-*. GREEN and actual preserved-route validation are
+pending; earlier manual failures remain below and are not converted into passes.
+
 Current result: candidate9c88469e GREEN17/17 passes, but the actual preserved
 Top Replies relaunch still lacks category. Native Back shows the covered hub's
 Community Content Unavailable state. Second-fix-manual-failure.md and originals03–04
