@@ -119,11 +119,12 @@ private final class ReadbackRefreshFixture {
         let repository = ReadbackRefreshRepository(
             recorder: recorder, heldReads: heldReads, failingReads: failingReads
         )
-        let admission = try #require(CommunityEditingReadbackAdmission.resolve(
+        let resolvedAdmission = try CommunityEditingReadbackAdmission.resolve(
             arguments: ["-FixtureAccount", "-FixtureAccountScenario", "communityLoaded",
                         CommunityEditingReadbackAdmission.argument],
             scenarioRawValue: "communityLoaded"
-        ))
+        )
+        let admission = try #require(resolvedAdmission)
         self.recorder = recorder
         self.repository = repository
         model = CommunityHubViewModel(
