@@ -8393,8 +8393,12 @@ private struct CommunityTopicDetailView: View {
         }
         .sheet(
             isPresented: Binding(
-                get: { editingViewModel.isPresented },
+                get: {
+                    viewModel.navigationPath.last == .topic(destination)
+                        && editingViewModel.isPresented
+                },
                 set: { isPresented in
+                    guard viewModel.navigationPath.last == .topic(destination) else { return }
                     if !isPresented { Task { await editingViewModel.dismiss() } }
                 }
             )

@@ -30,6 +30,11 @@ into the actual topic view, using it for presentation and result labels. It does
 not create another editor, alter access or write state, or change persistence.
 Rendered replay is required; this explanation is source-informed, not a trace.
 
+The editor child is shared by retained topic destinations. Its observed sheet
+getter and dismissal setter are scoped to the actual navigation leaf, so a
+covered ancestor cannot present or dismiss that same editor. This is a source
+ownership safeguard; nested-leaf manual verification is still required.
+
 ## New Topic title Next: fail
 
 From the visible Community list I tapped New Topic, typed
