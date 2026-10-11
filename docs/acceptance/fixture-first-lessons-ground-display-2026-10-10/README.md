@@ -139,7 +139,15 @@ It ran the Ground supplement5/13, initial seed2/5, actual-root coherence4/5,
 and strict actual fixture-root factory1/1. Device: owned iPhone17 Simulator,
 iOS26.0.1/23A8464,67109B9F-D2FE-42FD-83E0-92AAE86306DD; isolated host run
 `ground-display-green02-host-20261011`, deny-all enabled. No automated UI test.
-Committed manual appearance/restore/Helium comparison remains pending.
+Committed strict b3eaf739 manually inspected via Computer Use on October11:
+[state log](manual-test-log.md) and [post-implementation Helium comparison](comparison.md).
+Glyph/examples, section jumps, default disclosure, cross-subject clearing and
+relaunch restoration pass their scoped checks. Four appearance/text combinations
+show examples; larger-text notice, gestures, spoken VoiceOver and orientation
+remain unverified. Installation-error captures retain the old Debug-product
+mistake and are not current acceptance. Independent artifact review viewed all12
+originals and reconciled timestamps/reference hash/claims: CLEAR, no actionable
+factual, visual or privacy mismatch. Unverified gates remain unverified.
 This packet does not verify an entire inventory requirement.
 
 Apple Swift 6.2 (`swiftlang-6.2.0.19.9`), host arm64/macOS: both new Swift files
