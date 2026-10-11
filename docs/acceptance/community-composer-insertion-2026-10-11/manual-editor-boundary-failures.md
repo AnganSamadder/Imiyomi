@@ -58,3 +58,13 @@ Next after a fresh committed build, then complete appearance, lock, relaunch,
 comparison and accessibility checks. Whole COMMUNITY-041 remains partial.
 Official read-only guidance and capture limits are in `website-observation.md`.
 All screenshots are synthetic; no live Community mutation occurred.
+
+## Compiler gate, 13:22 UTC
+
+The first native compile of `091b71be` (native-focus04, exit65) stopped before
+tests with `the compiler is unable to type-check this expression in reasonable
+time` at the topic view body. Complete output is retained in
+`automated/native-focus04-complete.log`; zero tests or rendered gates are credited.
+One targeted repair extracts the unchanged leaf-scoped closure binding into an
+explicit `Binding<Bool>` property outside the modifier chain. Native rerun and
+manual acceptance remain required. No AnyView erasure or behavior workaround.

@@ -8341,6 +8341,19 @@ private struct CommunityTopicDetailView: View {
     private var linkFeedback: CommunityLinkFeedback? { linkSession.feedback }
     private var selectedPostFilter: CommunityTopicPostFilter { viewModel.navigationFilter(for: destination) }
 
+    private var editingPresentationBinding: Binding<Bool> {
+        Binding(
+            get: {
+                viewModel.navigationPath.last == .topic(destination)
+                    && editingViewModel.isPresented
+            },
+            set: { isPresented in
+                guard viewModel.navigationPath.last == .topic(destination) else { return }
+                if !isPresented { Task { await editingViewModel.dismiss() } }
+            }
+        )
+    }
+
     var body: some View {
         AppScreen(
             title: topic.title,
@@ -8391,18 +8404,7 @@ private struct CommunityTopicDetailView: View {
         ) {
             CommunityReplyComposerView(topic: topic, viewModel: viewModel)
         }
-        .sheet(
-            isPresented: Binding(
-                get: {
-                    viewModel.navigationPath.last == .topic(destination)
-                        && editingViewModel.isPresented
-                },
-                set: { isPresented in
-                    guard viewModel.navigationPath.last == .topic(destination) else { return }
-                    if !isPresented { Task { await editingViewModel.dismiss() } }
-                }
-            )
-        ) {
+        .sheet(isPresented: editingPresentationBinding) {
             CommunityEditingView(viewModel: editingViewModel)
         }
         .sheet(item: linkPresentationBinding, onDismiss: revealPostLinkFeedback) { presentation in
