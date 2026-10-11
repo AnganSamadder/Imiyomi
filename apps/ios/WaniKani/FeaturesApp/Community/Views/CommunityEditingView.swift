@@ -66,6 +66,11 @@ struct CommunityEditingView: View {
                 if viewModel.canDiscardDraft {
                     Button("Discard Draft", role: .destructive) { confirmsDiscard = true }
                         .buttonStyle(.bordered)
+                        .foregroundStyle(
+                            colorScheme == .dark
+                                ? Color(red: 1, green: 0.65, blue: 0.63)
+                                : AppTheme.errorText(for: colorScheme)
+                        )
                         .frame(minHeight: 44)
                         .padding(.horizontal)
                         .frame(maxWidth: .infinity)
@@ -256,6 +261,8 @@ struct CommunityEditingView: View {
     private func retryButton(date: Date?) -> some View {
         Button("Retry Same Frozen Edit") { Task { await viewModel.submit() } }
             .buttonStyle(.borderedProminent)
+            .tint(Color(red: 0, green: 0.32, blue: 0.72))
+            .foregroundStyle(.white)
             .frame(minHeight: 44)
             .disabled(!viewModel.canSubmit(at: date))
             .accessibilityIdentifier("community-edit-retry")
@@ -264,6 +271,8 @@ struct CommunityEditingView: View {
     private func reconcileButton(date: Date?) -> some View {
         Button("Reconcile Edit Result") { Task { await viewModel.reconcile() } }
             .buttonStyle(.borderedProminent)
+            .tint(Color(red: 0, green: 0.32, blue: 0.72))
+            .foregroundStyle(.white)
             .frame(minHeight: 44)
             .disabled(!viewModel.canReconcile(at: date))
             .accessibilityIdentifier("community-edit-reconcile")
