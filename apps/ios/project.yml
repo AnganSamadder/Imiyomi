@@ -200,6 +200,12 @@ schemes:
             - HermeticFixtureAccountProjectionTests
             - HermeticFixtureRootAdmissionTests
             - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
+            - RootFactoryScenarioIsolationTests/communityWritableTopicFiltersRemainHermetic()
+            - RootFactoryScenarioIsolationTests/communityTopicNegativeAndAmbiguousContractsRemainHermetic()
+            - RootFactoryScenarioIsolationTests/communityEditingNegativeAndAmbiguousContractsRemainHermetic()
+            - RootFactoryScenarioIsolationTests/communityReplyDraftQuarantineIsRootLaunchableAndHermetic()
+            - CommunitySpoilerInsertionTests
+            - CommunityTopicCategoryRestorationTests
             - RootFactoryScenarioIsolationTests/highWorkloadDashboardAndReviewsShareDueAssignments()
             - RootFactoryScenarioIsolationTests/highWorkloadLessonsPreserveDistinctQueueAndRestoration()
             - RootFactoryScenarioIsolationTests/highWorkloadProgressPreservesAccountAssignmentsAndFreshness()
