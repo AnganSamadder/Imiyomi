@@ -1,0 +1,21 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-lesson-integrated-20261011/.local/project-ops/review-queue-lesson-integration-20261011/focused01.xcresult
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-lesson-integrated-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:72:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-lesson-integrated-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:73:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniCore.build/Objects-normal/arm64/HermeticFirstLessonsGroundContentSupplement.o'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniCore.build/Objects-normal/arm64/HermeticFirstLessonsGroundContentSupplement.swiftconstvalues'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniIntegrationTests.build/Objects-normal/arm64/HermeticFirstLessonsGroundContentSupplementTests.o'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniIntegrationTests.build/Objects-normal/arm64/HermeticFirstLessonsGroundContentSupplementTests.swiftconstvalues'
+
+2026-10-11 03:43:57.302 xcodebuild[59338:2722908] [MT] IDETestOperationsObserverDebug: 29.749 elapsed -- Testing started completed.
+2026-10-11 03:43:57.303 xcodebuild[59338:2722908] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-11 03:43:57.303 xcodebuild[59338:2722908] [MT] IDETestOperationsObserverDebug: 29.750 sec, +29.749 sec -- end
+Testing started
