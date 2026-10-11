@@ -1,7 +1,17 @@
 # Restored Community topic category metadata
 
 Scoped requirements: COMMUNITY-006/033/037, not whole-route certification.
-Current result: source217d852e/274e7971 GREEN16 methods pass, zero fail/skip,
+Current checkpoint: cancelled-visible-leaf test b953177e fails on product274e.
+RED03 executed one method, zero passes/skips, exit65, 12:02:28.499→12:03:19.782UTC.
+The path/posts remain intact; category is empty/idle rather than hydrated/loaded.
+Exact complete log/summary/tree are preserved under automated/cancelled-leaf-red03-*.
+The next product candidate uses a feature-local metadata Task with a visible-leaf
+guard, independent of transient loader cancellation; synchronous topic admission
+and existing Retry/publication behavior are unchanged. GREEN/manual gates pending.
+This executable cancellation failure supports the diagnosis; it is not a trace
+proving why SwiftUI cancels the actual restored route.
+
+Previous result: source217d852e/274e7971 GREEN16 methods pass, zero fail/skip,
 11:51:30.978→11:52:52.692UTC, exit0. Full log/summary/tree under automated/.
 ONE source-review.md scoped clear. Manual first-fix-manual-failure.md still fails
 restored category in both all-post and Top Replies routes; fix is not accepted.

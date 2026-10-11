@@ -3104,11 +3104,16 @@ final class CommunityHubViewModel: ObservableObject {
         // Restoring several frames can instantiate ancestor views too. Only the
         // visible topic may replace the shared topic detail projection.
         guard navigationPath.last == .topic(destination) else { return }
-        async let metadataLoad: Void = hydrateTopicCategoryMetadata(for: destination)
+        // SwiftUI can cancel its loader while this restored leaf stays visible.
+        // Metadata belongs to that leaf, not the transient view-loading task.
+        let metadataLoad = Task {
+            guard navigationPath.last == .topic(destination) else { return }
+            await hydrateTopicCategoryMetadata(for: destination)
+        }
         await loadTopic(
             id: destination.topic.id, filter: navigationFilter(for: destination)
         )
-        await metadataLoad
+        await metadataLoad.value
     }
 
     private func hydrateTopicCategoryMetadata(
