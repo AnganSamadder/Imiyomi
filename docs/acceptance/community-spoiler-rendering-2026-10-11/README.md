@@ -1,5 +1,43 @@
 # COMMUNITY-040 bounded native spoiler rendering
 
+## Root integration and fixture gates — October 11, before native build
+
+Root integrated the reviewed source/fix as `5f99c6cb`/`30d63d28` on protected
+main `695a92f3`. Existing source dates/history remain preserved in worker commits.
+The root-owned opt-in selector is `-FixtureCommunitySpoilerContent static` or
+`reload-once`, explicit `-FixtureAccount` and `.communityLoaded` only. Resolve it
+before run-ID storage/reset; direct fixture repository construction also rejects
+invalid selection. No token, production constructor or transport is added.
+Overlay only existing topic1003 with two non-sensitive posts940401/940402; keep
+the ten-row feed, old9001 content, all unselected scenarios and old stores intact.
+Both top-replies and all-post reads must agree with this overlay. Replacement
+revision is process-local and consumed only by targeted all-post reads, never
+admission/feed/other-topic reads; same-namespace process relaunch resets that
+counter, not the saved account/navigation state.
+
+Focused gates: three selector/scope/replacement contracts; seven spoiler domain
+checks plus the existing six meaningful parser neighbors; existing strict root
+factory isolation seam. New fixture source has syntax-only checks so far, not a
+RED/pass runtime claim. Root owns project whitelist/regeneration and one Xcode
+lane; independent fixture-boundary source review is pending.
+
+Manual fresh static namespace `community040-20261011-static-manual-01` (verify
+unused before launch), then a distinct reload namespace
+`community040-20261011-reload-identity-01`. No reset/reseed flag. Inspect actual
+Latest row1003 and fresh spoiler AX selectors. Exercise first/second/outer/nested
+Reveal/Hide, inner and neighboring details, hidden native9001 link/Back, top/all
+filters, four appearance/text modes, supported orientation and same-namespace
+relaunch. Record concealment in pixels/AX and distinguish it from spoken VoiceOver.
+Hidden nested controls must not appear before outer reveal. Route/filter/relaunch
+does not prove post-ID-only replacement in a retained renderer instance; the UI
+has no such control, so that precise gate stays unverified until a genuine seam
+exists. Never open invented synthetic topic paths on the live site.
+
+Fresh read-only Helium observation of an actual official spoiler toggle remains
+needed; upstream source/Welcome guidance cannot substitute for it. No inventory
+verdict or exclusion is promoted by source integration, compilation or fixtures.
+
+
 Source baseline `e609ecb294c853cce21cf34f074073d8433d3757`. Investigation and acceptance written before implementation. This is concealed/revealed post content, not editor spoiler insertion (COMMUNITY-041) or existing details disclosures (COMMUNITY-035).
 
 ## Concrete seam at the baseline
