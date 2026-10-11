@@ -44,3 +44,25 @@ For an installed manual fixture, root should use a new dedicated namespace with 
 ## Preservation and skills
 
 Worker's unrelated untracked category-restoration test remains hash-object `0a712f6b12546d407142bb684e14e1bb87d8665b`. This note is ignored. Used systematic-debugging, swiftui-expert-skill, and change-safety to distinguish the reachable ownership ambiguity from unobserved platform failure and keep old navigation/draft contracts intact.
+
+## Root candidate checkpoint, 2026-10-11 14:23 UTC
+
+Root applied the proposed one-file single-Hub presenter boundary after the
+native07 job stopped. Hub observes the exact existing editing child and presents
+it only when the current leaf is a topic. Topic instances retain result-label
+observation but no editor sheet. Navigation equality, saved frames, permissions,
+drafts, request freezing and child dismissal guards are unchanged. No new factory,
+fixture selector, timer or owner flag was introduced.
+
+`swiftc -frontend -parse` and `git diff --check` pass. One exact-delta source review
+is `source-single-presenter-review.md`; its reviewed product blob is
+`4ff459d9347d8850b5e1e665a88e0a775f32912f`. Neither syntax nor source review proves
+Hub hosting. This candidate is temporarily implemented-unverified; native/manual
+verification is blocked by storage headroom. Screens21–44 remain evidence of
+`2f715f0c`, not this new presenter candidate.
+
+Next acceptance sequence remains the written host fixture above: actual visible
+Edit Post/Topic, Cancel/swipe/reopen; admitted repeated path with one sheet;
+pop/filter preservation; non-topic leave/return; pending Cancel/typing refusal;
+Reply/New Topic/link neighbors; appearances and official read-only comparison.
+Do not ship or mark this repair accepted before those controls are exercised.
