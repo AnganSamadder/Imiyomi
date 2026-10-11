@@ -137,9 +137,6 @@ private struct CommunityTopicComposerView: View {
             .onChange(of: focusedField) { _, field in
                 if field == .title { isBodyFocused = false }
             }
-            .onChange(of: isBodyFocused) { _, focused in
-                if focused { focusedField = nil }
-            }
             .onDisappear { Task { await viewModel.persistDraft() } }
         }
     }
@@ -151,7 +148,6 @@ private struct CommunityTopicComposerView: View {
             .submitLabel(.next)
             .focused($focusedField, equals: .title)
             .onSubmit {
-                focusedField = nil
                 isBodyFocused = true
             }
             .padding(12)
