@@ -1,0 +1,194 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+      "deviceName" : "WaniKani Platform Gate 20260924",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "Exact fixture opt-in admits only the declared compound edit identity",
+                  "nodeIdentifier" : "CommunityEditingReadbackAdmissionTests/admittedScopeIsExclusive()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackAdmissionTests/admittedScopeIsExclusive()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Absent opt-in leaves ordinary launches outside this helper's scope",
+                  "nodeIdentifier" : "CommunityEditingReadbackAdmissionTests/absentOptInDoesNotAlterOtherLaunches()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackAdmissionTests/absentOptInDoesNotAlterOtherLaunches()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Missing fixture mode, duplicate flags and incompatible resolved scenarios fail closed",
+                  "nodeIdentifier" : "CommunityEditingReadbackAdmissionTests/rejectsInvalidAccountAdmission()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackAdmissionTests/rejectsInvalidAccountAdmission()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Explicit scenario must be singular, valid and agree with resolved account scope",
+                  "nodeIdentifier" : "CommunityEditingReadbackAdmissionTests/rejectsAmbiguousExplicitScenario()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackAdmissionTests/rejectsAmbiguousExplicitScenario()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Read scripts and spoiler overlays cannot compose with write readback",
+                  "nodeIdentifier" : "CommunityEditingReadbackAdmissionTests/rejectsConflictingSelectorsBeforeParsingTheirValues()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackAdmissionTests/rejectsConflictingSelectorsBeforeParsingTheirValues()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Scoped recovery outcome flags remain usable without read or spoiler overrides",
+                  "nodeIdentifier" : "CommunityEditingReadbackAdmissionTests/admitsExistingLocalRecoveryOutcomes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackAdmissionTests/admitsExistingLocalRecoveryOutcomes()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "CommunityEditingReadbackAdmissionTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackAdmissionTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "A late pre-acceptance read cannot replace the accepted refresh",
+                  "nodeIdentifier" : "CommunityEditingReadbackRefreshTests/test_refreshAcceptedEditingReadback_whenOldReadFinishesLate_preservesAcceptedBody()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackRefreshTests/test_refreshAcceptedEditingReadback_whenOldReadFinishesLate_preservesAcceptedBody()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "A leaf change rejects the accepted reload's late topic response",
+                  "nodeIdentifier" : "CommunityEditingReadbackRefreshTests/test_refreshAcceptedEditingReadback_whenNavigationLeafChanges_rejectsLateResponse()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackRefreshTests/test_refreshAcceptedEditingReadback_whenNavigationLeafChanges_rejectsLateResponse()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Read transport failure preserves the accepted receipt without redispatch",
+                  "nodeIdentifier" : "CommunityEditingReadbackRefreshTests/test_refreshAcceptedEditingReadback_whenReadTransportFails_preservesReceiptWithoutRedispatch()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackRefreshTests/test_refreshAcceptedEditingReadback_whenReadTransportFails_preservesReceiptWithoutRedispatch()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "CommunityEditingReadbackRefreshTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackRefreshTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "An accepted fixture edit changes reader content and the next edit original",
+                  "nodeIdentifier" : "CommunityEditingReadbackTests/acceptedPostChangesReaderAndOriginal()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackTests/acceptedPostChangesReaderAndOriginal()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Unaccepted ambiguity keeps original content until exact-identity retry accepts",
+                  "nodeIdentifier" : "CommunityEditingReadbackTests/ambiguousUnacceptedThenRetry()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackTests/ambiguousUnacceptedThenRetry()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "A held pending write cannot appear in the reader before acceptance",
+                  "nodeIdentifier" : "CommunityEditingReadbackTests/heldPendingRemainsOriginal()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackTests/heldPendingRemainsOriginal()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Readback scopes topic and post identity and rejects stale or foreign accepted chains",
+                  "nodeIdentifier" : "CommunityEditingReadbackTests/compoundScopeAndChainFailClosed()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackTests/compoundScopeAndChainFailClosed()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Same-storage restoration retains accepted chain and literal plain-text rendering",
+                  "nodeIdentifier" : "CommunityEditingReadbackTests/restorationAndLiteralText()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackTests/restorationAndLiteralText()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Corrupt or mismatched stored acceptance cannot become an empty successful read",
+                  "nodeIdentifier" : "CommunityEditingReadbackTests/corruptAcceptedSnapshotFailsLoudly()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackTests/corruptAcceptedSnapshotFailsLoudly()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Read decorator preserves filtered and paged reads while replacing only the allocated body",
+                  "nodeIdentifier" : "CommunityEditingReadbackTests/repositoryReadSeams()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackTests/repositoryReadSeams()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "CommunityEditingReadbackTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityEditingReadbackTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "Scoped edit readback preserves accepted receipt, foreign-topic denial and relaunch",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/communityEditReadbackFactoryPreservesScopeReceiptAndRelaunch()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/communityEditReadbackFactoryPreservesScopeReceiptAndRelaunch()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Readback opt-in constructs and exercises only the actual fixture root graph",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/communityEditReadbackStrictRootGraphRemainsHermetic()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/communityEditReadbackStrictRootGraphRemainsHermetic()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "RootFactoryScenarioIsolationTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}
