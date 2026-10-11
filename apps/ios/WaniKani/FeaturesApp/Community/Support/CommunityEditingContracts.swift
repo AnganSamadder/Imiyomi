@@ -401,6 +401,20 @@ actor CommunityFixtureEditingRecorder:
     }
 
     func recordedEditingMutations() -> [Record] { records }
+
+    /// Accepted records in ledger order, or a failure if restoration was unsafe.
+    /// Unlike diagnostic record inspection, readback must not use a partial ledger.
+    func acceptedEditingSnapshot() throws -> [Record] {
+        guard !ledgerIsCorrupt else { throw CommunityEditingLocalError.corruptLedger }
+        return try records.filter { record in
+            guard let result = record.acceptedResult else { return false }
+            guard Self.isValid(record.attempt), Self.matches(result, attempt: record.attempt) else {
+                throw CommunityEditingLocalError.mismatchedIdentity
+            }
+            return true
+        }
+    }
+
     func editingRequestCount() -> Int { requestCount }
 
     func waitUntilFirstRequestIsHeld() async {
