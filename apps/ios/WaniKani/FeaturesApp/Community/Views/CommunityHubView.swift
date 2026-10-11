@@ -9621,6 +9621,7 @@ private struct CommunityReplyComposerView: View {
     let topic: CommunityTopic
     @ObservedObject var viewModel: CommunityHubViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @FocusState private var isEditorFocused: Bool
     @State private var showsDiscardConfirmation = false
 
@@ -9731,7 +9732,16 @@ private struct CommunityReplyComposerView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Text("A request with an uncertain result can’t be discarded here and must be reconciled.")
                         .fixedSize(horizontal: false, vertical: true)
-
+                }
+                .font(.body)
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                let actionLayout = verticalSizeClass == .compact
+                    ? AnyLayout(HStackLayout(spacing: 12))
+                    : AnyLayout(VStackLayout(spacing: 12))
+                actionLayout {
                     Button("Keep Draft", role: .cancel) {
                         showsDiscardConfirmation = false
                     }
@@ -9745,9 +9755,9 @@ private struct CommunityReplyComposerView: View {
                     .buttonStyle(DiscardConfirmationButtonStyle())
                     .accessibilityIdentifier("community-reply-discard-confirm")
                 }
-                .font(.body)
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+                .background(.background)
             }
             .navigationTitle("Discard Draft")
             .navigationBarTitleDisplayMode(.inline)
