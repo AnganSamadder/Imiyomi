@@ -1,6 +1,6 @@
 # Development requirement inventory
 
-[inventory.json](inventory.json) restores the full requirement registry for resumed canonical development. It contains 361 stable IDs: 357 inherited requirements and four new Extra Study discoveries. This reconciliation changes no inherited verdict or subgate value and certifies no requirement on the integrated app.
+[inventory.json](inventory.json) restores the full requirement registry for resumed canonical development. It contains 366 stable IDs: 357 inherited requirements, four Extra Study discoveries and five Community discoveries. This reconciliation changes no inherited verdict or subgate value and certifies no requirement on the integrated app.
 
 ## Historical results and current evidence
 
@@ -11,6 +11,45 @@ EXTRA-022 through EXTRA-025 add Kana Chart access, insertion, Backspace and typi
 [evidence-index.json](evidence-index.json) links ID-specific observations to canonical acceptance packets. Each link names its narrow scope. The packets retain their own source checkpoints, dates, fixture conditions, failures and remaining gaps. Links do not overwrite the inherited status fields. Unlisted IDs have no indexed current packet, not a new missing verdict or an approved exclusion.
 
 When recording new work, add the ID-specific observation and its evidence first. Change a verdict or subgate only through a separate, explicit assessment of the complete requirement and its remaining states. Preserve failed, unstarted and superseded results with their actual source and time. Do not infer a test or implementation date from a publication commit.
+
+## Community discoveries — October 11, 2026
+
+Read-only Helium inspection of the public Welcome topic identified five additional
+requirements: COMMUNITY-040 concealed spoilers/content warnings, 041 editor
+formatting controls, 042 post edit-history viewing, 043 link-summary expansion
+and 044 related-topic columns/sorting. The [09:32–09:33 observation](../../../../../docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md)
+separates rendered body from AX-discovered controls. Spoiler reveal, formatting,
+history and related sorting were not activated. The [09:45–09:47 follow-up](../../../../../docs/acceptance/community-discard-contrast-2026-10-11/comparison.md)
+includes actual read-only expansion of 88 additional links and reaction-count
+popover open/close; no like, reply or other live write occurred.
+
+Current source at protected main `2f6b3c7de1f3ecddceb2d318bdb7169a026f7772`
+has no complete native implementation of 040–042. Existing link handling and
+related cards provide partial infrastructure for 043–044, not those behaviors.
+Each discovery pins its source and observation; all native manual, appearance,
+accessibility, automated and visual-comparison gates remain unverified.
+The nine discovery rows now record seven missing and two partial requirements.
+No discovered requirement is excluded or fully verified. The previous 361
+requirements and their historical status fields remain unchanged.
+
+The three October 11 Community packets are now indexed separately: original
+draft interaction, full-warning repair with failed contrast, and measured
+contrast repair. The index grows from 89 packets/161 linked IDs/709 observations
+to 92/168/734. All previous raw packet/requirement prefixes and metadata remain
+unchanged. Fifty-one exact file pins resolve, including forty distinct native
+captures. The twenty-five added observations are fifteen manual, seven website
+and three static; no automated execution or whole-ID acceptance is added.
+Landscape, gesture, VoiceOver and authenticated-composer gaps remain explicit.
+
+The [adaptive-action layout packet](../../../../../docs/acceptance/community-discard-action-layout-2026-10-11/README.md)
+adds fifteen distinct native originals and six scoped observations, bringing the
+local index to 93/168/740. Both complete warnings and both actions fit the checked
+four appearance/text combinations in portrait and landscape; direct Keep/Discard,
+rotation, accessible Cancel and same-namespace saved/cleared restoration are logged.
+Nineteen new exact pins resolve, including the compiled-library provenance and
+current manual metadata. Prior index bytes survive unchanged outside the two
+append insertions. Swipe, spoken VoiceOver, pressed/edge-target checks, overflow
+scrolling and authenticated composer remain unverified; COMMUNITY-032 stays partial.
 
 ## Provenance and sanitation
 

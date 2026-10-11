@@ -9621,6 +9621,7 @@ private struct CommunityReplyComposerView: View {
     let topic: CommunityTopic
     @ObservedObject var viewModel: CommunityHubViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @FocusState private var isEditorFocused: Bool
     @State private var showsDiscardConfirmation = false
 
@@ -9706,6 +9707,7 @@ private struct CommunityReplyComposerView: View {
                    !viewModel.replyMutationState.isPending,
                    !viewModel.isReplyMutationAmbiguous {
                     Button("Discard Draft", role: .destructive) {
+                        isEditorFocused = false
                         showsDiscardConfirmation = true
                     }
                     .padding(.horizontal)
@@ -9713,20 +9715,85 @@ private struct CommunityReplyComposerView: View {
                     .accessibilityIdentifier("community-reply-discard")
                 }
             }
-            .confirmationDialog(
-                "Discard this reply draft?",
-                isPresented: $showsDiscardConfirmation
-            ) {
-                Button("Discard Draft", role: .destructive) {
-                    Task { await viewModel.discardReplyDraft() }
-                }
-                Button("Keep Draft", role: .cancel) {}
-            } message: {
-                Text("This removes the saved draft. A request with an uncertain result can’t be discarded here and must be reconciled.")
+            .sheet(isPresented: $showsDiscardConfirmation) {
+                discardConfirmation
             }
             .interactiveDismissDisabled(viewModel.replyMutationState.isPending)
             .task { isEditorFocused = !viewModel.isReplyDraftLocked }
             .onDisappear { Task { await viewModel.persistReplyDraft() } }
+        }
+    }
+
+    private var discardConfirmation: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    Text("This removes only the saved draft on this device. It does not cancel a submitted reply.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("A request with an uncertain result can’t be discarded here and must be reconciled.")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.body)
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                let actionLayout = verticalSizeClass == .compact
+                    ? AnyLayout(HStackLayout(spacing: 12))
+                    : AnyLayout(VStackLayout(spacing: 12))
+                actionLayout {
+                    Button("Keep Draft", role: .cancel) {
+                        showsDiscardConfirmation = false
+                    }
+                    .buttonStyle(DiscardConfirmationButtonStyle())
+                    .accessibilityIdentifier("community-reply-discard-keep")
+
+                    Button("Discard Draft", role: .destructive) {
+                        showsDiscardConfirmation = false
+                        Task { await viewModel.discardReplyDraft() }
+                    }
+                    .buttonStyle(DiscardConfirmationButtonStyle())
+                    .accessibilityIdentifier("community-reply-discard-confirm")
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+                .background(.background)
+            }
+            .navigationTitle("Discard Draft")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private struct DiscardConfirmationButtonStyle: ButtonStyle {
+        @Environment(\.colorScheme) private var colorScheme
+
+        func makeBody(configuration: Configuration) -> some View {
+            let isDestructive = configuration.role == .destructive
+            let destructiveFill = colorScheme == .dark
+                ? Color(.sRGB, red: 0.64, green: 0.10, blue: 0.12, opacity: 1)
+                : Color(.sRGB, red: 0.70, green: 0.10, blue: 0.08, opacity: 1)
+            let shape = RoundedRectangle(cornerRadius: 12)
+
+            configuration.label
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isDestructive ? Color.white : AppTheme.primaryText(for: colorScheme))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(shape.fill(isDestructive ? destructiveFill : AppTheme.cardBackground(for: colorScheme)))
+                .overlay {
+                    shape.strokeBorder(
+                        configuration.isPressed
+                            ? AppTheme.primaryText(for: colorScheme)
+                            : AppTheme.cardBorder(for: colorScheme),
+                        lineWidth: configuration.isPressed ? 2 : 1
+                    )
+                }
+                .contentShape(shape)
         }
     }
 
