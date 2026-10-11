@@ -727,7 +727,9 @@ struct ReviewSessionView: View {
                 } else {
                     TextField(
                         viewModel.prompt?.placeholder ?? "Enter meaning",
-                        text: $viewModel.userAnswer
+                        text: $viewModel.userAnswer,
+                        prompt: Text(viewModel.prompt?.placeholder ?? "Enter meaning")
+                            .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                     )
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
