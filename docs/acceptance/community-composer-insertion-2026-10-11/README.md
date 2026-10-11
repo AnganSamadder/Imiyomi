@@ -57,8 +57,8 @@ Native status is **implemented but unverified for this bounded sub-slice**, pend
 The earlier implementation/execution sections are historical, not current native
 status. Root integrated source through committed `2f715f0c`; the initial keyboard,
 Next and editor-presentation failures remain preserved. Native focused05 actually
-passed 14 tests; focused06 was a successful build only. Focused07 is in progress
-and has no credited result at this checkpoint.
+passed 14 tests; focused06 was a successful build only. Focused07 was interrupted
+for storage margin and has no credited result; see `native-focus07-interruption.md`.
 
 `manual-continuation.md` records actual controls and 41 continuation captures04–44,
 including four appearance/text combinations, draft restoration, marked Kana,
