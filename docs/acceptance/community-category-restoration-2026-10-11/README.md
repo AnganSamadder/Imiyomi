@@ -1,6 +1,14 @@
 # Restored Community topic category metadata
 
 Scoped requirements: COMMUNITY-006/033/037, not whole-route certification.
+Latest result: product094f45b8 GREEN06 actual18/18, zero fail/skip, exit0;
+12:29:19.602→12:30:40.683UTC. Same preserved namespace now manually restores
+Japanese Language in saved Top Replies and All Posts, including Dark/Accessibility
+Medium and Light/default reconstruction, filter changes, safe-link Back and
+Done/reopen. Eleven new originals05–15 and exact steps/limits in
+final-manual-comparison.md. Bounded category fix passes; whole IDs remain partial.
+Earlier candidate failures below are retained, not relabeled as passing.
+
 Current candidate: ordinary hub startup joins an existing category publication
 rather than replacing the visible leaf's read. Seventh regression90136725 executed
 and failed on the preceding product: categories empty, state idle, two reads rather
