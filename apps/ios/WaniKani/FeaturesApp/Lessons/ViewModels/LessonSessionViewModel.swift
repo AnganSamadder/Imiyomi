@@ -552,6 +552,7 @@ final class LessonSessionViewModel: ObservableObject {
     private let studyMaterialRepository: StudyMaterialRepositoryProtocol
     private let usagePatternRepository: UsagePatternRepositoryProtocol
     private let contentReplayRequest: LessonContentReplayRequest?
+    private let studyContentNotices: [Int: String]
     private let now: @Sendable () -> Date
     private let studyNow: @Sendable () -> Date
     private var queue: [LessonQueueItemSnapshot] = []
@@ -597,6 +598,7 @@ final class LessonSessionViewModel: ObservableObject {
         pronunciationSelectionSeed: Int? = nil,
         pronunciationAssetPolicy: LessonPronunciationAssetPolicy = .production,
         contentReplayRequest: LessonContentReplayRequest? = nil,
+        studyContentNotices: [Int: String] = [:],
         studyNow: (@Sendable () -> Date)? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -606,6 +608,7 @@ final class LessonSessionViewModel: ObservableObject {
         self.pronunciationSelectionSeed = pronunciationSelectionSeed ?? Int.random(in: 0...Int.max)
         self.pronunciationAssetPolicy = pronunciationAssetPolicy
         self.contentReplayRequest = contentReplayRequest
+        self.studyContentNotices = studyContentNotices
         self.now = now
         self.studyNow = studyNow ?? now
     }
@@ -623,6 +626,10 @@ final class LessonSessionViewModel: ObservableObject {
         default:
             return nil
         }
+    }
+
+    var currentStudyContentNotice: String? {
+        currentSubject.flatMap { studyContentNotices[$0.id] }
     }
 
     private var currentMeaningAnswerSourceOwner: LessonMeaningAnswerSourceOwner? {

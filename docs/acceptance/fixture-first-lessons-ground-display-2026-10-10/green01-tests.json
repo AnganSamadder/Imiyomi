@@ -1,0 +1,278 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+      "deviceName" : "WaniKani Platform Gate 20260924",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "FixtureFirstLessonsAccountCoherenceTests.swift:82: Expectation failed: (container.isolation.snapshot().records → [WaniKani.FixtureMutationRecord(kind: WaniKani.FixtureMutationKind.lessonSessionSave, targetID: Optional(\"940001\"), payload: [\"phase\": \"studying\", \"remainingAssignmentIDs\": \"940001,940002,940003,940004,940005\", \"draftAnswer\": \"\"], attempt: 1, result: WaniKani.FixtureMutationResult.succeeded), WaniKani.FixtureMutationRecord(kind: WaniKani.FixtureMutationKind.lessonSessionSave, targetID: Optional(\"940008\"), payload: [\"remainingAssignmentIDs\": \"940008\", \"phase\": \"studying\", \"draftAnswer\": \"\"], attempt: 1, result: WaniKani.FixtureMutationResult.succeeded)]).isEmpty → false",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "name" : "Ground display content resolves in actual Lessons without changing admitted account bytes",
+                  "nodeIdentifier" : "FixtureFirstLessonsAccountCoherenceTests/groundDisplaySurvivesPickedSessionAndRootReconstruction()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureFirstLessonsAccountCoherenceTests/groundDisplaySurvivesPickedSessionAndRootReconstruction()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "name" : "One local first-lesson completion consumes one allowance before and after reconstruction",
+                  "nodeIdentifier" : "FixtureFirstLessonsAccountCoherenceTests/test_completeLesson_firstLessonsReconstruction_countsAcceptedStartOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureFirstLessonsAccountCoherenceTests/test_completeLesson_firstLessonsReconstruction_countsAcceptedStartOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".explicitDiagnosticSelector",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".occupiedUnadmittedNamespace",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "First-lessons admission rejects preserved or diagnostic namespaces before writes",
+                  "nodeIdentifier" : "FixtureFirstLessonsAccountCoherenceTests/test_makeValidatedContainer_firstLessonsRefusal_preservesEntireNamespace(_:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureFirstLessonsAccountCoherenceTests/test_makeValidatedContainer_firstLessonsRefusal_preservesEntireNamespace(_:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Synthetic first lessons agree across actual root readers, refresh and reconstruction",
+                  "nodeIdentifier" : "FixtureFirstLessonsAccountCoherenceTests/firstLessonsAccountSurvivesRefreshAndRootReconstruction()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureFirstLessonsAccountCoherenceTests/firstLessonsAccountSurvivesRefreshAndRootReconstruction()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "FixtureFirstLessonsAccountCoherenceTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureFirstLessonsAccountCoherenceTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "test_make_canonicalGround_preservesIdentityPolicyAndInput()",
+                  "nodeIdentifier" : "HermeticFirstLessonsGroundContentSupplementTests/test_make_canonicalGround_preservesIdentityPolicyAndInput()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticFirstLessonsGroundContentSupplementTests/test_make_canonicalGround_preservesIdentityPolicyAndInput()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "test_make_examples_resolveOrderedDisplayOnlyIdentities()",
+                  "nodeIdentifier" : "HermeticFirstLessonsGroundContentSupplementTests/test_make_examples_resolveOrderedDisplayOnlyIdentities()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticFirstLessonsGroundContentSupplementTests/test_make_examples_resolveOrderedDisplayOnlyIdentities()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "test_make_repeatedAndPreviouslySupplementedInput_isDeterministicAndIdempotent()",
+                  "nodeIdentifier" : "HermeticFirstLessonsGroundContentSupplementTests/test_make_repeatedAndPreviouslySupplementedInput_isDeterministicAndIdempotent()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticFirstLessonsGroundContentSupplementTests/test_make_repeatedAndPreviouslySupplementedInput_isDeterministicAndIdempotent()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "test_make_preservesRevisionOneAccountAndQueueIdentity()",
+                  "nodeIdentifier" : "HermeticFirstLessonsGroundContentSupplementTests/test_make_preservesRevisionOneAccountAndQueueIdentity()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticFirstLessonsGroundContentSupplementTests/test_make_preservesRevisionOneAccountAndQueueIdentity()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".answerPolicy",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".glyph",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".id",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".level",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".mnemonic",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".name",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".object",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".partialRelations",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".slug",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "test_make_incompatibleIdentityOrContent_refusesWithoutApplying(input:)",
+                  "nodeIdentifier" : "HermeticFirstLessonsGroundContentSupplementTests/test_make_incompatibleIdentityOrContent_refusesWithoutApplying(input:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticFirstLessonsGroundContentSupplementTests/test_make_incompatibleIdentityOrContent_refusesWithoutApplying(input:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "HermeticFirstLessonsGroundContentSupplementTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticFirstLessonsGroundContentSupplementTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "1736956800.0",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "1737043200.0",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "test_make_finiteStudyDate_declaresOnlyTheLocalInitialLessonCohort(seconds:)",
+                  "nodeIdentifier" : "HermeticFirstLessonsInitialAccountSeedTests/test_make_finiteStudyDate_declaresOnlyTheLocalInitialLessonCohort(seconds:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticFirstLessonsInitialAccountSeedTests/test_make_finiteStudyDate_declaresOnlyTheLocalInitialLessonCohort(seconds:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "-inf",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "inf",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : "nan",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "test_make_nonfiniteStudyDate_rejectsWithTheNamedInputError(seconds:)",
+                  "nodeIdentifier" : "HermeticFirstLessonsInitialAccountSeedTests/test_make_nonfiniteStudyDate_rejectsWithTheNamedInputError(seconds:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticFirstLessonsInitialAccountSeedTests/test_make_nonfiniteStudyDate_rejectsWithTheNamedInputError(seconds:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "HermeticFirstLessonsInitialAccountSeedTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/HermeticFirstLessonsInitialAccountSeedTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "Strict host constructs and exercises every typed fixture root surface",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "RootFactoryScenarioIsolationTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

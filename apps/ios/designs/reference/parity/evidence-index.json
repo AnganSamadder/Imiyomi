@@ -1279,6 +1279,250 @@
           "role": "publisher illustration saved from rendered public guide, not a browser/account screenshot"
         }
       ]
+    },
+    {
+      "id": "fixture-first-lessons-ground-display-2026-10-10",
+      "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/README.md",
+      "blob": "a8b4c98b250db5133e18009a075f21dc2db913eb",
+      "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+      "productSources": [
+        "0bbe1db71e2c17963f6716b16ccceac01b70f8e3",
+        "b3eaf739eaff0247b85060fa361bc2d08781bb4b"
+      ],
+      "testObservationSource": "b3eaf739eaff0247b85060fa361bc2d08781bb4b",
+      "limits": "Ground-only immutable Lesson display supplement prepared from main1858; pure0bbe1db7/runtime+b3eaf739/current manualc2b2d0e5. Canonical subject930008 gains 一/Name/Examples and ordered display-only 一/One,三/Three,上/Above; synthetic950001..950003 IDs/slugs/level/order are not official API identities or accepted quiz answers. Seedrevision1/nil original content/account/catalog/assignments/Summary remain unchanged; no invented readings/mnemonic/image/audio/URLs. Pre-wiring red01 exit73 compilation/disk infrastructure and interrupted red02 unknown0executions are not behavioral RED. First post-wiring green01 is12methods24executions with23pass/1failed new assertion expecting no local cursor-save records; corrected expected two successful studying lessonSessionSave records targets940001 then940008, reconstruction no new record, without product change. Corrected green02 passes12methods24executions at2026-10-11T07:27:00UTC, zero failures/skips/expected failures: supplement5/13, unchangedseed2/5, actual-root coherence4/5, strictfactory1/1. No clean suite/UItest/failing-before proof; syntax parse is not typecheck. Manual strictb3 build/installed dylibf6bc88bac25312c89fbc63c26530803f4671c00f791783810c878b80a9c7e649, owned67109 iPhone17/iOS26.0.1/23A8464 portrait newUserFirstLessons namespace ground-display-manual-20261011-0732, guards separately completed before input, currentPID55993 then57219. Twelve original captures, but00/01 are wrong old-Debug productf8fbad68c37f75d7fe42324399e3e1135d793ad2fc46d2d32ae051ecdb9b3c0f/PID55559 and excluded from current acceptance. Ten current captures02-11 show Ground/name jumps, ordered Examples in four Light/Dark Default/AccessibilityMedium combinations, full synthetic notice Light/Dark Default, Barb clearing through fresh AX, no-completion15/25/0 and Ground/examples reconstruction after guarded relaunch. Stale AX resolved before retry; immediate CUA glyph omissions are not final settled PNG defects. Coordinate scroll/drag return noWindowsAvailable before input, not observed app-scroll failure; larger-text notice remains below viewport/unverified. Public incognito First Lessons guide rendered before/after at07:34-07:35UTC onOctober11; retained publisher Examples illustration8c SHA81867af263e2e211dcf8f622d044e58a186203a3c7d64ef4cceacc7458f67d1a is durable reference, not fresh page/account screenshot. Native card/jump layout/black glyphs/disclosure deliberately differ from publisher browser tabs/white glyphs. Mnemonic/image/Name Notes and full rich material remain unprovided or unverified; no exclusion/API-renderer absence inferred. No quiz answer/completion/note/live account mutation, loading/error/retry acceptance, manual gestures, large-text disclosure reachability, spoken VoiceOver, measured contrast/targets, supported orientation, authenticated responsive/transient or whole-ID promotion. Source/manual/original-artifact QA CLEAR; no duplicate visual/source review or execution in this proposal.",
+      "evidenceBoundaries": [
+        {
+          "type": "manual",
+          "scope": "Six ID-specific bounded display/meaning/interruption/restoration/accessibility/example records;10 strict-build captures only,00/01 excluded."
+        },
+        {
+          "type": "automated",
+          "scope": "Three feature-specific supplement/root/relationship/restoration contracts within final12methods24executions; preserve infrastructure attempts and erroneous assertion result separately."
+        },
+        {
+          "type": "website",
+          "scope": "Three reference-specific glyph/examples/mnemonic boundaries, public guide plus one existing saved publisher image; not live authenticated mutation/UX."
+        },
+        {
+          "type": "static",
+          "scope": "Two fixture-only meaning-policy/unprovided-mnemonic records; synthetic metadata is not official content or grading."
+        }
+      ],
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/committed-build.log",
+          "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "role": "bounded source/manual/report evidence"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/comparison.md",
+          "blob": "86d613db93202caed7f11f4cf4e4bb03c35ea60f",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "49daefa453b457587efc5b50e8d79d5a9821d96a9219dd4541d0964c8da2ade7",
+          "role": "bounded source/manual/report evidence"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/green01-failed.log",
+          "blob": "e9e6c142762a56f2d3b9d685e4b17f3f5c198ef1",
+          "evidenceCommit": "b3eaf739eaff0247b85060fa361bc2d08781bb4b",
+          "sha256": "23ee09537d2c43df38bdfd3dfb8e08ceac1fcfb00688ce3ef5d7c5e685fb35b5",
+          "role": "post-wiring failed assertion and exact result"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/green01-summary.json",
+          "blob": "53cc420de1c4a1a0c2ecd6bc512197c57426997d",
+          "evidenceCommit": "b3eaf739eaff0247b85060fa361bc2d08781bb4b",
+          "sha256": "fc797a55fa935a8d2c1689535c75657343bb1c1e17a51c4a8e283500756ed3a2",
+          "role": "post-wiring failed assertion and exact result"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/green01-tests.json",
+          "blob": "f51759072cb56abb3b27c11fda6e19586766b3f9",
+          "evidenceCommit": "b3eaf739eaff0247b85060fa361bc2d08781bb4b",
+          "sha256": "7b1842777d101422dc4e78d5db6f10b855dcea36ef9e222d9cf3ac5496b3c423",
+          "role": "post-wiring failed assertion and exact result"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/green02-passed.log",
+          "blob": "412b2752e3081476c2309662384f1d2196c1268c",
+          "evidenceCommit": "b3eaf739eaff0247b85060fa361bc2d08781bb4b",
+          "sha256": "c2fe5e375c3c48bd5ac6a09ab8937eacb5835e67cde3aed7fbe6728465827342",
+          "role": "corrected post-wiring focused pass and complete result"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/green02-summary.json",
+          "blob": "5b39b34ffb21de412b0fe6e23da195e17be22ca8",
+          "evidenceCommit": "b3eaf739eaff0247b85060fa361bc2d08781bb4b",
+          "sha256": "60ce9218d9e834ab911fa923eea6b53c67efe8242523f278fdd786ee33c3e3cb",
+          "role": "corrected post-wiring focused pass and complete result"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/green02-tests.json",
+          "blob": "a8fbee4b7f6940daf7df626bba84a33ca33765e1",
+          "evidenceCommit": "b3eaf739eaff0247b85060fa361bc2d08781bb4b",
+          "sha256": "7bb0718c730442edba729393ccce2b0978413d95e83b880c1ab6f96bbfe847bb",
+          "role": "corrected post-wiring focused pass and complete result"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/manual-test-log.md",
+          "blob": "fc30ced9b0f595d42e77f31f024add94f8987859",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "6e90ab5bb6bf9ad57640302650eb57fc7be1f79a1888cc9d8e13e9f6febd12c9",
+          "role": "bounded source/manual/report evidence"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/red01-infrastructure.log",
+          "blob": "8baaa76ea9942661150e156f1c85ad2b9c8bae69",
+          "evidenceCommit": "b3eaf739eaff0247b85060fa361bc2d08781bb4b",
+          "sha256": "387f06cb1431fa744e3b5b05b8ab2944d9ae20d9c51248b7d49603de21e9989b",
+          "role": "pre-wiring infrastructure/interruption evidence; not behavioral RED"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/red02-interrupted.log",
+          "blob": "20b05ab1491d153bee6bb2c973987eccffd08fd6",
+          "evidenceCommit": "b3eaf739eaff0247b85060fa361bc2d08781bb4b",
+          "sha256": "820c7ab07a248db1670257674cab2add0f39bd2e18f80f41f8bb355ceea9d17e",
+          "role": "pre-wiring infrastructure/interruption evidence; not behavioral RED"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/red02-summary.json",
+          "blob": "f68c676fe163aad41d8b7b43a37131509e0efcbc",
+          "evidenceCommit": "b3eaf739eaff0247b85060fa361bc2d08781bb4b",
+          "sha256": "de6688a8f2717a817cb8625328acf3e7fff0327909909683f794f158f1ffcdf7",
+          "role": "pre-wiring infrastructure/interruption evidence; not behavioral RED"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-004-00-today-light-default.png",
+          "blob": "03a88cea6d9039562e0d00f36c2c261fb7b1f646",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "e3151842f4e28b4d013245c99e387d496c552bc2c7fc074bb0bdebdbed846747",
+          "role": "retained wrong-Debug-installation capture; excluded from current passes",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "excluded-misinstallation"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-004-01-ground-fallback-light-default.png",
+          "blob": "fb3ec3ab51a275a733a37755daa34c013cd5eebc",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "eae58482b4b75219b24c0ff4068e104242705130d24edbecdbc0b1d8e1ad6135",
+          "role": "retained wrong-Debug-installation capture; excluded from current passes",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "excluded-misinstallation"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-004-02-ground-header-light-default.png",
+          "blob": "994cb07722e665d6efbe9e48758aab7de83511be",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "b81aabb1deea910e7d63630ff6b99aba8a2ae5112b9e7b2be73a879e134d26df",
+          "role": "current strict-build original manual capture",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "bounded-current-display"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-004-07-name-light-axm.png",
+          "blob": "7ca4bd9ec3d647d2087c24662503fd6cfab97dc0",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "9ccb4dbf95a6a569ce6bde599d6012860d5474dc32391a0f377e62d2b2359930",
+          "role": "current strict-build original manual capture",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "bounded-current-display"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-026-09-relaunch-today-light-default.png",
+          "blob": "4b1af623edc207646fd6ad58c249962b56220c14",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "1323b63176975dabf0c04461923cb33d6cd26304b1834248e9c2f9337d9c4cc1",
+          "role": "current strict-build original manual capture",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "bounded-current-display"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-026-10-ground-restored-light-default.png",
+          "blob": "e8fbdf88d51b470ee0101b4c29869ec156f23539",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "95ade646dd19f796ad049e458cf54513962a6fcb9b48d0e2382661fc685c1ef3",
+          "role": "current strict-build original manual capture",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "bounded-current-display"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-026-11-examples-restored-light-default.png",
+          "blob": "f049ec05be6e31ef34920ac965bfe53c2b70fe49",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "d99da723c2c136ccf6206b4f7a8b0229f310f953e7f57c7de8d154a4b3bdc913",
+          "role": "current strict-build original manual capture",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "bounded-current-display"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-035-03-examples-light-default.png",
+          "blob": "b1430271e1ebbea4fea9a41d62558ce580258b99",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "37e6a7e6f4386a833d7ff43b389e9270787487b4c5fb4b7ad890e630601c6ffb",
+          "role": "current strict-build original manual capture",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "bounded-current-display"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-035-04-examples-dark-default.png",
+          "blob": "e54fdc7220c1a29d7d538afdc4c43abe7875b1b5",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "122ca8c6714e16f5792e0b770431d9b0085d88387655977e1a329ff58d98e3ce",
+          "role": "current strict-build original manual capture",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "bounded-current-display"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-035-05-examples-dark-axm.png",
+          "blob": "77263d74b9da259fee797177e24b7967e6bd49b3",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "b7bda5e1710a41d03a35102f74fb1d988aa8be846d26db0084d6c6a233775035",
+          "role": "current strict-build original manual capture",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "bounded-current-display"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-035-06-examples-light-axm.png",
+          "blob": "42645d571da5d66b33de944aa1b5712aa45ff77c",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "469821c09dcce03321b839eac0f6930a2a20945bea0f2818b4fefc40d12efcef",
+          "role": "current strict-build original manual capture",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "bounded-current-display"
+        },
+        {
+          "path": "docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/simulator/LESSON-035-08-barb-notice-cleared-light-axm.png",
+          "blob": "2c5fa8de0455d65e68eb7bc09e8630bd3c10f37f",
+          "evidenceCommit": "c2b2d0e56fc258a70b97e265b5da49c991cd58ad",
+          "sha256": "b66073ec591dc877b1c1cee8f1956807c83abad9acb5f7bbeea2f9f3075b23cc",
+          "role": "current strict-build original manual capture",
+          "width": 1206,
+          "height": 2622,
+          "acceptanceScope": "bounded-current-display"
+        },
+        {
+          "path": "docs/acceptance/lesson-return-header-go-integration-2026-10-10/website/LESSON-004-official-ground-examples.png",
+          "blob": "5dfa0c4fe540a2151dbdc356596b79c046e810e5",
+          "evidenceCommit": "8c9289ce6dda89d72a218150030427cc4e57873c",
+          "sha256": "81867af263e2e211dcf8f622d044e58a186203a3c7d64ef4cceacc7458f67d1a",
+          "role": "retained publisher illustration; not a fresh page/account screenshot"
+        }
+      ],
+      "sha256": "73e7762796183bb0dd31e9ff7f10584586053da3064f36fbe4368fadedf08026"
     }
   ],
   "requirements": {
@@ -2123,6 +2367,11 @@
         {
           "packet": "lesson-return-header-go-integration-2026-10-10",
           "scope": "Construction2/5 reached through actual Next survives guarded termination98078/relaunch1164 in the same namespace and actual Today Lessons reentry. Restored study headers/controls have four portrait captures; larger-text lower content remains unreachable in attempted scroll/swipe. No quiz-answer/phase/fault/full interruption acceptance."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Picker returns to Ground before guarded strict-process interruption; same retained namespace restarts with15/25/0, and actual Today Lessons route restores selected Ground Study1/1. This is study-display interruption only, no quiz phase/answer/pending-submission restoration."
         }
       ]
     },
@@ -2176,6 +2425,16 @@
         {
           "packet": "lesson-return-header-go-integration-2026-10-10",
           "scope": "One accepted Barb retains14/24/0 through guarded same-namespace process reconstruction and actual route reentry restores Construction2/5; later Advanced0/24 excludes Barb. This is one synthetic completion/cursor witness, not production disk/live assignment publication, active-persona cap or every restoration gate."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Guarded termination55993/relaunch57219 preserves15recommended/25available/0Reviews without a lesson completion. Actual Today Lessons reentry restores 一/Ground/Name/Examples, then Examples rebuilds ordered three identities/notice. No seed/store reset, production disk/crash-atomic or all lifecycle acceptance."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "automated",
+          "scope": "Corrected actual-root regression requires assignment-only saved selected Ground state, same-namespace reconstruction, byte-identical account envelope, unchanged25assignments/15/25/0 and no new reconstruction mutation. Exactly two pre-reconstruction successful studying lessonSessionSave records target940001 then940008. No cross-process/crash-atomic storage or manual phase/answer restoration inferred."
         }
       ]
     },
@@ -2569,6 +2828,21 @@
         {
           "packet": "lesson-return-header-go-integration-2026-10-10",
           "scope": "Rendered public guide and saved Ground illustration establish blue radical identity and Name/Examples hierarchy. Native blue Name study observed, but English synthetic slugs/Character unavailable and unprovided rich material are content gaps. This does not establish absence in the general API-backed renderer or certify the radical lesson."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Current strictb3 capture02 displays 一/Ground/Radical/Level1 and Study1/1 with Name/Examples; actual section jumps and fresh AX Barb switch clear Ground-only content. Current captures02-11 only;00/01 retain wrong Debug installation and grant no current pass. No quiz/full rich-radical or whole-ID acceptance."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "automated",
+          "scope": "Final green02 supplement5methods13executions and actual-root Ground display contract within coherence4/5 pass identity/refusal/idempotence, picked Ground glyph and unchanged admitted envelope/catalog/counts. Earlier infrastructure attempts are not RED; green01's single false empty-recorder assertion is retained, corrected to two local studying saves without product change. No rendering/UItest acceptance."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "website",
+          "scope": "Public incognito First Lessons guide before/after shows blue Ground 一/name and Name then Examples hierarchy. Native glyph/semantic priority match bounded reference; duplicate native card glyph, black themed glyphs and section jumps adapt white-glyph browser tabs. Saved8c publisher image is not a fresh page/account or authenticated lesson capture."
         }
       ]
     },
@@ -2582,6 +2856,16 @@
         {
           "packet": "confirmed-account-projection-manual-2026-10-06",
           "scope": "Exact c98 committed-build manual log and15 fixture captures: one Lesson/Review accepted,14/79/199 and241 restored, sampled large-text table/zero-kanji wording pass. Both full details wrongGuruI, active4due vs3total, graph visible type details and defaultAXduplication fail/open. PublicHeliumItemSpread before/after; no spokenVoiceOver/fullappearance/live mutation pass. Read ID-specific rows and limits."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Actual Name jump in Light/AccessibilityMedium shows Ground/Primary Meaning and study-material prompt without clipping. Display meaning only; no note edit, grading or full accepted-alternative/content/appearance/VoiceOver pass."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "static",
+          "scope": "Immutable Ground930008 display copy preserves the primary Ground answer policy; synthetic example950001..950003 meanings are display-only with acceptedAnswer false. Seedrevision1, original nil content and admitted account remain unchanged; display labels do not grant official answer/metadata or quiz acceptance."
         }
       ]
     },
@@ -2599,6 +2883,16 @@
         {
           "packet": "lesson-return-header-go-integration-2026-10-10",
           "scope": "Public guide visibly presents mnemonic story/image and personal Name Notes; current new-user fixture lacks this richer material and larger-text lower study reachability remains unresolved. Comparison records a content gap, not mnemonic markup/VoiceOver acceptance or a deliberate native-design substitution."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "website",
+          "scope": "Official Name illustration visibly includes mnemonic story/image and Name Notes. Ground supplement leaves these unprovided; this is a retained content gap, not an approved exclusion, absence in the API-backed renderer or mnemonic-accessibility acceptance."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "static",
+          "scope": "Fixture supplement adds no mnemonic, image/audio/readings or Name Notes; no fabricated rich material. LESSON-009 remains a negative content-scope record, not runtime mnemonic rendering/accessibility or full-radical acceptance."
         }
       ]
     },
@@ -2761,6 +3055,11 @@
         {
           "packet": "lesson-return-header-go-integration-2026-10-10",
           "scope": "AX identifies subject/question/progress, selection count, selected rows, disabled Previous/Submit, hints, details/Continue/Return. Family-specific four portrait captures remain bounded; attempted large-study scroll/swipe fails lower reachability. No spoken VoiceOver/contrast/target measurement/orientation pass; missing Simulator VO menu is not proof every workflow unavailable."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "AX combines subject glyph/type/name, section jump hints, example glyph/Kanji/name, full fixture disclosure and disabled Previous. Current four portrait example layouts remain scoped. Scroll/drag fails noWindowsAvailable before input; not observed app-scroll failure. No larger-text notice reachability, spoken VO, contrast/target or orientation pass."
         }
       ]
     },
@@ -4860,6 +5159,21 @@
         {
           "packet": "lesson-return-header-go-integration-2026-10-10",
           "scope": "Saved publisher Ground Examples illustration shows Name/Examples tabs and Kanji Examples cards from rendered public guide. New-user native fixture lacks these richer example fields, with lower large-text study reachability unresolved; no fresh native Examples/relationship navigation or general API absence claim."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "manual",
+          "scope": "Actual Examples jump shows ordered One/Three/Above, two columns Default and one AccessibilityMedium, in all four portrait combinations. Full synthetic notice visible Light/Dark Default; AX confirms Ground-only Examples/notice absent after Barb switch. AXMnotice below viewport and gestures unverified; no live relationship navigation or official metadata claim."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "automated",
+          "scope": "Supplement5/13 includes ordered display-only related subjects, disjoint example/queue identities, explicit nine-input refusal and idempotence; actual root reads example order/notice without account/catalog/Summary mutation. Synthetic example meanings are display labels, acceptedAnswer false; automated contracts do not certify pixels, gestures or live relationship metadata."
+        },
+        {
+          "packet": "fixture-first-lessons-ground-display-2026-10-10",
+          "evidenceType": "website",
+          "scope": "Rendered official guide and retained8c Examples image show 一/One,三/Three,上/Above in that order. Native ordered cards are two-column Default/one-column AXMedium adaptation. Synthetic IDs/slugs/level/order/read-only notice are not API records or website features; exact authenticated responsive/live relationship behavior unverified."
         }
       ]
     }

@@ -78,6 +78,15 @@ The [current three-persona audit](../../../../../docs/acceptance/fixture-persona
 
 ## Completion rule
 
+The [bounded Ground packet](../../../../../docs/acceptance/fixture-first-lessons-ground-display-2026-10-10/README.md)
+adds Lesson-only glyph/examples and an explicit synthetic-content notice without
+reseeding account data. The [main delivery record](../../../../../docs/acceptance/ground-display-main-2026-10-11/README.md)
+proves exact source/evidence tree equivalence after PR147's squash. Registry
+totals88/161/695 become89/161/709; previous prefixes and inventory stay unchanged.
+The12-method/24-execution pass and scoped manual/Helium evidence do not verify a
+whole ID. Wrong-Debug captures, larger-text notice reachability, provider-blocked
+gestures, mnemonic/content, VoiceOver/orientation and wider states remain explicit.
+
 The original completion rule still applies. Verified requires complete website, native, manual Simulator, required appearance, Dynamic Type, accessibility, automated and visual-comparison evidence. Blocked-verification requires complete native implementation and completion of safely obtainable checks, with an exact remaining prohibited or unobservable state. Partial means implementation or safely obtainable verification remains incomplete. Missing means no complete native user-visible implementation exists. Excluded requires explicit user approval and a recorded reason.
 
 Fixture checks do not establish live-account behavior. Screenshots do not establish manual interaction, accessibility-tree inspection does not establish VoiceOver, and a focused pass does not establish full-suite or full-parity acceptance. This reconciliation grants no exclusion, changes no live account and adds no new acceptance claim.

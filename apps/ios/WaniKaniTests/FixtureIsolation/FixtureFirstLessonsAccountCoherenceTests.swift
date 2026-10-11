@@ -11,6 +11,88 @@ private struct FirstLessonsAdmissionAudioAssetProvider: FixtureSilentAudioAssetP
 
 @MainActor
 struct FixtureFirstLessonsAccountCoherenceTests {
+    @Test("Ground display content resolves in actual Lessons without changing admitted account bytes")
+    func groundDisplaySurvivesPickedSessionAndRootReconstruction() async throws {
+        let runID = "first-lessons-ground-display-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let defaults = try #require(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
+        let arguments = ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                         "-FixtureAccountScenario", "newUserFirstLessons"]
+        let environment = ["WANIKANI_UI_TESTING": "1", "WANIKANI_NETWORK_DENY_ALL": "1",
+                           "WANIKANI_UI_TEST_RUN_ID": runID]
+        #expect(NetworkRequestPolicy.resolved(arguments: arguments, environment: environment) == .denyAll)
+        var originalAccount: HermeticFixtureAccountProjection?
+        var originalEnvelope: Data?
+        for reconstruction in 0...1 {
+            if reconstruction == 1 { RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID) }
+            let runtime = RootAppRuntime.make(arguments: arguments, environment: environment,
+                makeProductionRuntime: {
+                    preconditionFailure("Ground display must never construct production dependencies.")
+                })
+            let container = try #require(runtime.container as? UITestDashboardAppContainer)
+            let store = try #require(container.accountProjection)
+            let account = try await store.snapshot()
+            let envelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+            if reconstruction == 0 {
+                originalAccount = account
+                originalEnvelope = envelope
+            }
+            #expect(account == originalAccount)
+            #expect(envelope == originalEnvelope)
+            #expect(account.subjects.count == 25 && account.assignments.count == 25)
+            #expect(account.subjects.allSatisfy { $0.characters == nil && $0.amalgamationSubjectIDs.isEmpty })
+            let repository = container.makeFixtureLessonSessionRepository()
+            let available = try await repository.fetchAvailableLessonQueue()
+            #expect(available.map(\.assignmentID) == Array(940001...940025))
+            let ground = try #require(available.first { $0.subject.id == 930008 }?.subject)
+            // This is the missing behavior the pre-wiring regression targets.
+            // Infrastructure prevented both earlier attempts from executing it.
+            try #require(ground.characters == "一")
+            #expect(ground.acceptedMeanings == ["Ground"])
+            #expect(ground.meaningMnemonic == nil)
+            #expect(ground.amalgamationSubjectIDs == [950001, 950002, 950003])
+            let examples = try await repository.fetchRelatedSubjects(ids: ground.amalgamationSubjectIDs)
+            #expect(examples.map(\.id) == [950001, 950002, 950003])
+            #expect(examples.map(\.characters) == ["一", "三", "上"].map(Optional.some))
+            #expect(examples.map(\.primaryMeaning) == ["One", "Three", "Above"].map(Optional.some))
+            #expect(examples.allSatisfy { $0.acceptedMeanings.isEmpty && $0.documentURL == nil })
+            let lessons = container.makeLessonsViewModel()
+            await lessons.load()
+            if reconstruction == 0 {
+                #expect(lessons.currentStudyContentNotice == nil)
+                await lessons.loadLessonPicker()
+                lessons.toggleLessonSelection(940008)
+                #expect(await lessons.startPickedLessons())
+            }
+            #expect(lessons.state == .studying)
+            #expect(lessons.currentSubject == ground)
+            #expect(lessons.relatedExamples.map(\.id) == [950001, 950002, 950003])
+            #expect(lessons.currentStudyContentNotice ==
+                "Synthetic fixture example IDs, slugs, display level 1 and relationship order; not official API records. Display labels are not grading answers.")
+            let saved = try #require(await repository.loadPersistedLessonSession())
+            #expect(saved.remainingAssignmentIDs == [940008])
+            #expect(saved.currentStudyAssignmentID == 940008)
+            let today = container.makeDashboardViewModel()
+            await today.load()
+            #expect(today.lessonsCount == 15 && today.availableLessonsCount == 25)
+            #expect(today.forecast?.availableReviewsCount == 0)
+            #expect(container.browserSubjects == account.subjects)
+            #expect(try await store.snapshot() == originalAccount)
+            #expect(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1") == originalEnvelope)
+            let records = container.isolation.snapshot().records
+            if reconstruction == 0 {
+                // Loading and picking persist the local cursor, not account mutations.
+                #expect(records.map(\.kind) == [.lessonSessionSave, .lessonSessionSave])
+                #expect(records.map(\.targetID) == ["940001", "940008"].map(Optional.some))
+                #expect(records.allSatisfy { $0.result == .succeeded && $0.payload["phase"] == "studying" })
+                #expect(records.last?.payload["remainingAssignmentIDs"] == "940008")
+            } else {
+                #expect(records.isEmpty)
+            }
+            #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        }
+    }
+
     enum AdmissionRefusalCase: String, CaseIterable, Sendable {
         case occupiedUnadmittedNamespace
         case explicitDiagnosticSelector

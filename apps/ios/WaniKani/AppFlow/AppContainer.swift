@@ -2090,6 +2090,7 @@ struct UITestDashboardAppContainer:
     let reviewFixture: UITestReviewFixture?
     let lessonQueue: [LessonQueueItemSnapshot]
     let lessonRelatedSubjects: [SubjectSnapshot]
+    let lessonContentNotices: [Int: String]
     let browserSubjects: [SubjectSnapshot]
     let subjectFixture: UITestSubjectFixture
     let progressScenario: UITestScenario
@@ -2291,6 +2292,7 @@ struct UITestDashboardAppContainer:
             usagePatternRepository: UITestUsagePatternRepository(),
             pronunciationSelectionSeed: 0,
             pronunciationAssetPolicy: .hermeticFixture,
+            studyContentNotices: lessonContentNotices,
             studyNow: fixtureStudyNow
         )
     }
@@ -8360,11 +8362,12 @@ enum UITestDashboardFixture {
             audioAssetProvider: audioAssetProvider
         )
         var resolvedDashboardAssignments = dashboardAssignments(for: accountContentScenario)
-        let resolvedLessonRelatedSubjects = lessonRelatedSubjects(
+        var resolvedLessonRelatedSubjects = lessonRelatedSubjects(
             for: accountContentScenario,
             arguments: arguments,
             relationshipDirective: lessonRelationshipDirective
         )
+        var resolvedLessonContentNotices: [Int: String] = [:]
         var resolvedBrowserSubjects = try browserSubjects(
             for: accountContentScenario,
             arguments: arguments,
@@ -8570,6 +8573,14 @@ enum UITestDashboardFixture {
                         $0.id == assignment.subjectID
                     }) else {
                         throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+                    }
+                    // Keep observed display content separate from the admitted account.
+                    // Unknown material is refused rather than overwritten or persisted.
+                    if subject.id == 930008 {
+                        let display = try HermeticFirstLessonsGroundContentSupplement.make(for: subject)
+                        resolvedLessonRelatedSubjects.append(contentsOf: display.relatedSubjects)
+                        resolvedLessonContentNotices[subject.id] = display.syntheticMetadataNotice
+                        return LessonQueueItemSnapshot(assignmentID: assignment.id, subject: display.subject)
                     }
                     return LessonQueueItemSnapshot(assignmentID: assignment.id, subject: subject)
                 }
@@ -8840,6 +8851,7 @@ enum UITestDashboardFixture {
             reviewFixture: resolvedReviewFixture,
             lessonQueue: resolvedLessonQueue,
             lessonRelatedSubjects: resolvedLessonRelatedSubjects,
+            lessonContentNotices: resolvedLessonContentNotices,
             browserSubjects: resolvedBrowserSubjects,
             subjectFixture: subjectFixture(for: accountContentScenario, subjects: resolvedBrowserSubjects),
             progressScenario: accountContentScenario,

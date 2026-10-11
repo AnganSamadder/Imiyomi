@@ -1,0 +1,52 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+        "deviceName" : "WaniKani Platform Gate 20260924",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23A8464",
+        "osVersion" : "26.0.1",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 23,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "WaniKani-StrictFixtureAudit · Built with macOS 26.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1791703395.386,
+  "passedTests" : 11,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1791703102.893,
+  "statistics" : [
+    {
+      "subtitle" : "16 test runs",
+      "title" : "4 tests ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Expectation failed: (container.isolation.snapshot().records → [WaniKani.FixtureMutationRecord(kind: WaniKani.FixtureMutationKind.lessonSessionSave, targetID: Optional(\"940001\"), payload: [\"phase\": \"studying\", \"remainingAssignmentIDs\": \"940001,940002,940003,940004,940005\", \"draftAnswer\": \"\"], attempt: 1, result: WaniKani.FixtureMutationResult.succeeded), WaniKani.FixtureMutationRecord(kind: WaniKani.FixtureMutationKind.lessonSessionSave, targetID: Optional(\"940008\"), payload: [\"remainingAssignmentIDs\": \"940008\", \"phase\": \"studying\", \"draftAnswer\": \"\"], attempt: 1, result: WaniKani.FixtureMutationResult.succeeded)]).isEmpty → false",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "FixtureFirstLessonsAccountCoherenceTests/groundDisplaySurvivesPickedSessionAndRootReconstruction()",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/FixtureFirstLessonsAccountCoherenceTests/groundDisplaySurvivesPickedSessionAndRootReconstruction()",
+      "testName" : "Ground display content resolves in actual Lessons without changing admitted account bytes"
+    }
+  ],
+  "title" : "Test - WaniKani-StrictFixtureAudit",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 12
+}
