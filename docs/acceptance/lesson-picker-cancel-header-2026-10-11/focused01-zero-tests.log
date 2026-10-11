@@ -1,0 +1,65 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/.local/results/lesson-picker-cancel-20261011/focused01.xcresult
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniIntegrationTests.build/Objects-normal/arm64/AuthenticationFixtureRootStateTests.o'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniIntegrationTests.build/Objects-normal/arm64/AuthenticationFixtureRootStateTests.swiftconstvalues'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniIntegrationTests.build/Objects-normal/arm64/FixtureCanonicalReviewQueueBootstrapTests.o'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniIntegrationTests.build/Objects-normal/arm64/FixtureCanonicalReviewQueueBootstrapTests.swiftconstvalues'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniIntegrationTests.build/Objects-normal/arm64/FixtureCanonicalReviewQueueRateLimitAdmissionTests.o'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniIntegrationTests.build/Objects-normal/arm64/FixtureCanonicalReviewQueueRateLimitAdmissionTests.swiftconstvalues'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniIntegrationTests.build/Objects-normal/arm64/FixtureCanonicalReviewQueueRateLimitTests.o'
+
+note: Removed stale file '/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/critical-account-coherence-20261008/DerivedData/Build/Intermediates.noindex/WaniKani.build/StrictFixtureAudit-iphonesimulator/WaniKaniIntegrationTests.build/Objects-normal/arm64/FixtureCanonicalReviewQueueRateLimitTests.swiftconstvalues'
+
+2026-10-11 03:57:37.590 xcodebuild[68506:2754770] [MT] IDETestOperationsObserverDebug: 13.609 elapsed -- Testing started completed.
+2026-10-11 03:57:37.590 xcodebuild[68506:2754770] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-11 03:57:37.591 xcodebuild[68506:2754770] [MT] IDETestOperationsObserverDebug: 13.609 sec, +13.609 sec -- end
+Testing started

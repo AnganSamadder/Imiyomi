@@ -79,6 +79,22 @@ dismissal callback and its visual scroll request.
 
 ## Technical Analysis
 
+October11 root focused01 shell exit0 but result unknown, zero tests. All outputs
+are retained in `focused01-zero-tests.log`, `focused01-summary.json`, and
+`focused01-tests.json`. No pass or behavioral execution is claimed. The six
+selectors were absent from the strict Integration target. One narrow repair
+registers the two existing test files, their existing UsagePattern mock and just
+those six selectors in project.yml; regenerate rather than edit the project.
+Focused02 is the single corrected rerun: exit0,6 methods/6 executions passed,
+zero failures/skips,2026-10-11 07:59:54.398–08:00:18.802UTC, owned iPhone17/
+iOS26.0.1/23A8464. Complete log and summary/test tree read and retained as
+`focused02-passed.log`, `focused02-summary.json`, `focused02-tests.json`.
+An existing unused Lesson ViewModel test emits a non-Sendable clock-conversion
+warning at line3409; no assertion/product change or suppressed warning.
+No new tests, altered assertions,
+production dependencies, CI or broad harness work. Rendered header remains a
+manual gate even if these neighboring checks pass.
+
 Problem: Cancel has no successful-Batch focus intent, so the old callback returned
 before requesting the header. Solution: request the header independently for an
 existing study subject, then resolve the unchanged Batch-only focus intent.

@@ -130,8 +130,11 @@ targets:
       - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
       - WaniKaniTests/ViewModelTests/LessonStudyClockTests.swift
       - WaniKaniTests/ViewModelTests/LessonMaterialRouteEntryTests.swift
+      - WaniKaniTests/ViewModelTests/LessonSessionPresentationPolicyTests.swift
+      - WaniKaniTests/ViewModelTests/LessonSessionViewModelTests.swift
       - WaniKaniTests/ViewModelTests/ProgressRouteEntryTests.swift
       - WaniKaniTests/Helpers/MockLessonSessionRepository.swift
+      - WaniKaniTests/Helpers/MockUsagePatternRepository.swift
       - WaniKaniTests/FixtureSupport/HermeticFixtureAccountScenarioSelectorTests.swift
       - WaniKaniTests/FixtureSupport/HermeticHighWorkloadSubjectCatalogTests.swift
       - WaniKaniTests/FixtureSupport/HermeticActiveAccountFutureSubjectCatalogTests.swift
@@ -248,6 +251,12 @@ schemes:
             - ReviewStudyClockBoundaryTests
             - LessonStudyClockTests
             - LessonMaterialRouteEntryTests
+            - LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_pickerDismissedWithoutDeferredTransition_returnsNil
+            - LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_successfulPickerCompletionWithSameSubject_defersFocus
+            - LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_successfulPickerCompletion_defersAndConsumesMatchingSubject
+            - LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_pickerDismissalWithStaleSubject_clearsIntentWithoutFocus
+            - LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_lateCompletionAfterDismissalAndReopen_doesNotRefocusOnCancel
+            - LessonSessionViewModelTests/test_loadLessonPicker_whenCancelled_thenReopenedErrorAndRetry_neverStartsUnreadyQueue
             - ProgressRouteEntryTests
             - SubjectReadingPitchPresentationTests
             - CommunitySessionCoordinatorTests

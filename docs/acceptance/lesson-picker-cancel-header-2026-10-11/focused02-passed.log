@@ -1,0 +1,10 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/.local/results/lesson-picker-cancel-20261011/focused02.xcresult
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/lesson-picker-cancel-header-20261011/apps/ios/WaniKaniTests/ViewModelTests/LessonSessionViewModelTests.swift:3409:24: warning: converting non-Sendable function value to '@Sendable () -> Date' may introduce data races
+            now: clock.read
+                       ^
+2026-10-11 04:00:18.745 xcodebuild[72021:2767087] [MT] IDETestOperationsObserverDebug: 11.866 elapsed -- Testing started completed.
+2026-10-11 04:00:18.745 xcodebuild[72021:2767087] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-11 04:00:18.746 xcodebuild[72021:2767087] [MT] IDETestOperationsObserverDebug: 11.866 sec, +11.866 sec -- end
+Testing started
