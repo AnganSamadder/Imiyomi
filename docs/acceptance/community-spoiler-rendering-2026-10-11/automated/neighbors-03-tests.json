@@ -1,0 +1,103 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+      "deviceName" : "WaniKani Platform Gate 20260924",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "Discourse details preserve collapsed and open disclosure semantics",
+                  "nodeIdentifier" : "CommunityRichContentTests/test_document_discourseDetails_preservesDisclosureStateAndRichBody()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityRichContentTests/test_document_discourseDetails_preservesDisclosureStateAndRichBody()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Collapsed disclosure owns its link actions instead of publishing them globally",
+                  "nodeIdentifier" : "CommunityRichContentTests/test_document_collapsedDisclosureLink_keepsActionInsideDisclosure()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityRichContentTests/test_document_collapsedDisclosureLink_keepsActionInsideDisclosure()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Nested disclosures keep outer summary fallbacks and omissions in the outer scope",
+                  "nodeIdentifier" : "CommunityRichContentTests/test_document_nestedDisclosureSummaryFallbacks_restoreExactParentScope()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityRichContentTests/test_document_nestedDisclosureSummaryFallbacks_restoreExactParentScope()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Supported blocks preserve semantic source order and nested list depth",
+                  "nodeIdentifier" : "CommunityRichContentTests/test_document_supportedBlocks_preservesSemanticOrder()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityRichContentTests/test_document_supportedBlocks_preservesSemanticOrder()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Media is classified without fetching and always has an alternative",
+                  "nodeIdentifier" : "CommunityRichContentTests/test_document_media_usesLocalFixtureOrNonNetworkFallback()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityRichContentTests/test_document_media_usesLocalFixtureOrNonNetworkFallback()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Malformed fragments degrade to a non-executable visible fallback",
+                  "nodeIdentifier" : "CommunityRichContentTests/test_document_malformedFragment_returnsSafeFallback()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityRichContentTests/test_document_malformedFragment_returnsSafeFallback()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "Community safe rich content",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityRichContentTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Strict host constructs and exercises every typed fixture root surface",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "RootFactoryScenarioIsolationTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

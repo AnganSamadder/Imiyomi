@@ -20825,6 +20825,15 @@
       "category": "Community",
       "feature": "Content-warning spoilers and concealed post content",
       "website": {
+        "route": "https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%8A%E3%83%B3-imc-week-1/76043",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public rendered spoiler demonstration: conceal, reveal, reconceal and independently expanded neighboring details.",
+        "status": "observed",
+        "observedAt": "2026-10-11T11:28:00Z",
+        "evidencePath": "docs/acceptance/community-spoiler-rendering-2026-10-11/website-observation.md",
+        "limitation": "Actual read-only Helium reader toggles observed before/native/after at approximately11:09–11:28UTC. Public desktop Light only; no authenticated editor, mobile/dark/transient or deeper nested spoiler claim. Browser screenshot export unavailable; dated structural/action evidence retained. No live account write."
+      },
+      "websiteHistory": [{
         "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
         "officialSource": "https://community.wanikani.com/",
         "requiredState": "Public topic guidance identifying spoiler/content-warning markup. Concealed and revealed body states remain unobserved.",
@@ -20832,46 +20841,48 @@
         "observedAt": "2026-10-11",
         "evidencePath": "docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md",
         "limitation": "Read-only signed-out Helium at approximately09:32–09:33UTC on October11. Top hierarchy/media/body visually observed; feature guidance and controls below discovered through AX. No spoiler reveal, editor formatting, history viewer or related-table sorting activated. No authenticated composer or live mutation. Later public link expansion is separately observed in the contrast comparison, not a native pass."
-      },
+      }],
       "native": {
         "route": "settings/community",
         "view": "CommunityPostRichContentView",
         "behavior": "Preserve spoiler/content-warning concealment and provide an accessible deliberate reveal without exposing hidden body text by default.",
-        "status": "missing"
+        "status": "partial"
       },
       "verification": {
         "manualSimulator": {
-          "status": "not-run",
-          "evidencePath": null
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-spoiler-rendering-2026-10-11/manual-test-log.md"
         },
         "lightMode": "unverified",
         "darkMode": "unverified",
         "dynamicType": "unverified",
         "accessibility": "unverified",
         "automated": {
-          "status": "not-run",
-          "evidence": []
+          "status": "pass",
+          "evidence": [
+            "docs/acceptance/community-spoiler-rendering-2026-10-11/automated/README.md"
+          ]
         },
         "visualComparison": {
-          "status": "not-run",
-          "evidencePath": null
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-spoiler-rendering-2026-10-11/comparison.md"
         }
       },
       "knownGaps": [
-        "No spoiler-specific block, state or reveal control exists at exact protected main. Generic details disclosures are already COMMUNITY-035 and do not establish inline spoiler concealment. CommunityRichContent.swift treats span as ordinary inline children and renders the text; source inspection is not a runtime disclosure or accessibility pass.",
-        "Website evidence is guidance/AX discovery only, not an exercised conceal/reveal transition. Correct spoiler markup, default concealment, restoration, Light/Dark/Dynamic Type, VoiceOver and exact native/official comparison remain unverified."
+        "Historical discovery source2f6b lacked spoiler controls; preserved discovery pins and websiteHistory document that baseline. Current native source d7a6cb3a adds typed scoped parser/renderer and read-only fixture;17 focused native methods pass. Eighteen manually captured boundary states/actions include reveal/hide, nested/details/link/Back/filter/relaunch and first-control four appearance/text combinations plus AXM landscapes. See direct evidence; no whole-item or every-state/mode certification is inferred.",
+        "Spoken VoiceOver, direct touch scrolling, retained-instance post-ID/HTML-only replacement, reload-once UI and transient preparation remain unverified. CUA link-child omission and no-offset pointer gestures retained; fresh native indexed taps and actual safe-link/Back coordinates succeeded. Artifact/contrast QA pending. Category label disappeared after same-namespace reconstruction; separate diagnosis pending. All unverified appearance/accessibility flags intentionally remain until the complete state family is checked."
       ],
       "mutationLimitation": {
         "applies": false,
         "details": "Read-only public presentation/disclosure requires no owner write. Official states remain unverified where not observed; this is not a prohibited-mutation exclusion."
       },
-      "verdict": "missing",
+      "verdict": "partial",
       "exclusion": {
         "reason": null,
         "approvedByUser": false,
         "approvedAt": null
       },
-      "recordScope": "scoped-discovery-not-acceptance",
+      "recordScope": "scoped-current-validation-with-historical-discovery",
       "discovery": {
         "sourceCommit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
         "websiteEvidenceCommit": "fedfb034b213c526eab8b00190ea9d453ec6d84a",

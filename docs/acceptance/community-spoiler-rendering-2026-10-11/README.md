@@ -1,5 +1,22 @@
 # COMMUNITY-040 bounded native spoiler rendering
 
+## Current bounded evidence — October11 11:28UTC
+
+Native product d7a6cb3a:17 distinct focused methods executed/passed across10+7
+runs; complete failed pre-test attempt and exact results retained under automated/.
+Manual Computer Use exercised18 captured states/actions, four appearance/text
+combinations, two AXM landscapes, nested/details/link/Back/filter/relaunch.
+Fresh public Helium76043 actually exercised conceal/reveal before and after;
+website-observation.md documents capture omission and exact read-only scope.
+See manual-test-log.md and comparison.md for direct actions and adaptations.
+One artifact/contrast QA pending. Whole COMMUNITY-040 remains partial: scrolling,
+spoken VoiceOver, retained-instance replacement/transient gates are unverified.
+Relaunch exposed missing category label, diagnosed separately. No live write or
+credential exposure; all existing namespaces/source/history remain preserved.
+
+Older sections below describe their original pre-build/source checkpoints; do
+not mistake their then-pending reader observation for the current result above.
+
 ## Native source-membership correction
 
 The first root native focused run on `be8129d2` exited65 before tests: the
