@@ -1,7 +1,12 @@
 # Restored Community topic category metadata
 
 Scoped requirements: COMMUNITY-006/033/037, not whole-route certification.
-Current checkpoint: cancelled-visible-leaf test b953177e fails on product274e.
+Current result: candidate9c88469e GREEN17/17 passes, but the actual preserved
+Top Replies relaunch still lacks category. Native Back shows the covered hub's
+Community Content Unavailable state. Second-fix-manual-failure.md and originals03–04
+retain this failure. The category fix is not accepted; ordering diagnosis pending.
+
+Previous checkpoint: cancelled-visible-leaf test b953177e fails on product274e.
 RED03 executed one method, zero passes/skips, exit65, 12:02:28.499→12:03:19.782UTC.
 The path/posts remain intact; category is empty/idle rather than hydrated/loaded.
 Exact complete log/summary/tree are preserved under automated/cancelled-leaf-red03-*.
