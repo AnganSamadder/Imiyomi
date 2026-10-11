@@ -152,6 +152,66 @@ final class CommunityTopicCategoryRestorationTests: XCTestCase {
         XCTAssertEqual(reads.topics, [parentRequest, childRequest])
     }
 
+    @MainActor
+    func test_categoriesRetry_whenNewerSupersedesThenIsCancelled_restoresStableStateAndRejectsLateOlder() async {
+        for retainsCatalog in [false, true] {
+            let initialStarted = retainsCatalog
+                ? expectation(description: "Initial retained catalog starts") : nil
+            let olderStarted = expectation(description: "Older explicit Retry starts (retained: \(retainsCatalog))")
+            let newerStarted = expectation(description: "Newer explicit Retry starts (retained: \(retainsCatalog))")
+            let olderID = retainsCatalog ? 2 : 1
+            let newerID = olderID + 1
+            var observers = [olderID: olderStarted, newerID: newerStarted]
+            if let initialStarted { observers[1] = initialStarted }
+            let repository = ExplicitCategoryRetryRepository(startObservers: observers)
+            let sut = CommunityHubViewModel(repository: repository, loadsNativePreview: true)
+            sut.showCategories()
+            let retained = retainsCatalog ? Self.categories : []
+            let stableState: CommunityHubViewModel.State = retainsCatalog
+                ? .loaded(categoryCount: retained.count, topicCount: 0) : .idle
+
+            if let initialStarted {
+                let initial = Task { await sut.retry() }
+                await fulfillment(of: [initialStarted], timeout: 2)
+                await repository.release(1, with: retained)
+                await initial.value
+                XCTAssertEqual(sut.categories, retained)
+                XCTAssertEqual(sut.categoryState, stableState)
+            }
+
+            let older = Task { await sut.retry() }
+            await fulfillment(of: [olderStarted], timeout: 2)
+            let newer = Task { await sut.retry() }
+            await fulfillment(of: [newerStarted], timeout: 2)
+            guard await repository.hasStarted(newerID) else {
+                // A mistaken metadata-style join must fail rather than hang.
+                newer.cancel()
+                older.cancel()
+                await repository.releaseAll()
+                await older.value
+                await newer.value
+                return
+            }
+
+            newer.cancel()
+            await repository.release(newerID, with: [CommunityCategory(id: 30, name: "Cancelled newer")])
+            await newer.value
+            XCTAssertEqual(sut.categoryState, stableState)
+            XCTAssertEqual(sut.categories, retained)
+            XCTAssertEqual(sut.displaysCategories, retainsCatalog)
+
+            await repository.release(olderID, with: [CommunityCategory(id: 20, name: "Late older")])
+            await older.value
+            XCTAssertEqual(sut.categoryState, stableState)
+            XCTAssertEqual(sut.categories, retained)
+            XCTAssertEqual(sut.displaysCategories, retainsCatalog)
+            let cancelledRequests = await repository.cancelledRequests()
+            XCTAssertEqual(cancelledRequests, Set([olderID, newerID]), "Explicit Retry must cancel the superseded transport; caller cancellation must reach the newer transport.")
+            let startedRequests = await repository.startedRequests()
+            XCTAssertEqual(startedRequests, Array(1...newerID))
+        }
+    }
+
     private static let categories = [CommunityCategory(id: 1, name: "Japanese Language")]
 
     private static func topic(id: Int) -> CommunityTopic {
@@ -276,4 +336,58 @@ private actor CategoryRestorationRepository:
         let waiters = topicReleaseWaiters.removeValue(forKey: request) ?? []
         waiters.forEach { $0.resume() }
     }
+}
+
+/// Separate mock leaves the four metadata contracts unchanged. Responses ignore
+/// cancellation until explicitly released, exposing both the transport flag and
+/// the model's stable-state/generation checks without sleeps or scheduler yields.
+private actor ExplicitCategoryRetryRepository: CommunityRepositoryProtocol {
+    private let startObservers: [Int: XCTestExpectation]
+    private var started: [Int] = []
+    private var cancelled: Set<Int> = []
+    private var pending: [Int: CheckedContinuation<[CommunityCategory], Never>] = [:]
+    private var releases: [Int: [CommunityCategory]] = [:]
+    private var isReleasedForCleanup = false
+
+    init(startObservers: [Int: XCTestExpectation]) {
+        self.startObservers = startObservers
+    }
+
+    func fetchCategories() async throws -> [CommunityCategory] {
+        let requestID = started.count + 1
+        started.append(requestID)
+        startObservers[requestID]?.fulfill()
+        let response: [CommunityCategory]
+        if let released = releases.removeValue(forKey: requestID) {
+            response = released
+        } else if isReleasedForCleanup {
+            response = []
+        } else {
+            response = await withCheckedContinuation { pending[requestID] = $0 }
+        }
+        if Task.isCancelled { cancelled.insert(requestID) }
+        return response
+    }
+
+    func release(_ requestID: Int, with categories: [CommunityCategory]) {
+        if let continuation = pending.removeValue(forKey: requestID) {
+            continuation.resume(returning: categories)
+        } else {
+            releases[requestID] = categories
+        }
+    }
+
+    func releaseAll() {
+        isReleasedForCleanup = true
+        let continuations = Array(pending.values)
+        pending.removeAll()
+        continuations.forEach { $0.resume(returning: []) }
+    }
+
+    func hasStarted(_ requestID: Int) -> Bool { started.contains(requestID) }
+    func startedRequests() -> [Int] { started }
+    func cancelledRequests() -> Set<Int> { cancelled }
+    func fetchTopics(categoryId: Int?) async throws -> [CommunityTopic] { [] }
+    func searchTopics(query: String) async throws -> [CommunityTopic] { [] }
+    func fetchTopic(id: Int) async throws -> CommunityTopicDetail { throw DiscourseError.invalidResponse }
 }

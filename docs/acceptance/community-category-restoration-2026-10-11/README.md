@@ -1,0 +1,61 @@
+# Restored Community topic category metadata
+
+Scoped requirements: COMMUNITY-006/033/037, not whole-route certification.
+Failure observed manually on source d7a6cb3a, namespace
+`community040-20261011-static-manual-01`, iPhone17/iOS26.0.1/23A8464:
+Japanese Language appeared before process48118→51819 reconstruction, but disappeared
+from restored topic1003. Two posts, topic ID and concealed spoilers survived.
+Unchanged originals00 and17 and exact steps are in the sibling spoiler packet.
+
+## Acceptance criteria written before passing-after verification
+
+1. Restore the saved topic/filter and resolve its category without loading/resetting
+   the feed or replacing posts, navigation or permissions.
+2. Catalog failure cannot prevent the discussion from loading. Existing Categories
+   Retry remains available; rate-limit/cancellation state stays truthful.
+3. A successful empty catalog is initialized metadata, not a reason to refetch on
+   every filter/navigation task. No invented category name or persisted schema change.
+4. Metadata-only callers join a held catalog publication; hidden ancestors perform
+   no reads and late topic responses cannot overwrite the leaf. Explicit user Retry
+   still supersedes older requests; its cancellation behavior must not change.
+5. Manually reconstruct the retained static namespace, inspect category/two posts/
+   concealment, then exercise Top Replies/All, safe link/Back, Done/reopen and layout
+   in Light/default, Dark/default and Accessibility Medium. No reset/reseed or writes.
+
+## Official read-only comparison
+
+Helium incognito official public topic76043 on 2026-10-11 approximately11:46–11:48 UTC,
+same full URL in the sibling website-observation.md. Before reload the sticky topic
+header displayed Japanese Language and Book Clubs below the title. Actual Cmd+R
+initiated a read-only reload; the first observation was still loading, not a completed
+reload pass. Subsequent rendered observation showed the loaded top header with both
+category links retained and title/author/post/timeline intact. No category link,
+login, reaction, reply or poll choice was activated. Public desktop Light only.
+No durable Helium screenshot-export API; dated structure/actions are retained instead.
+Native flat fixture category is an information-preserving adaptation within this
+healthy single-category boundary, not proof of full hierarchical catalog parity.
+
+## Focused failing-before result
+
+Committed tests94b853b3, unchanged product loader. StrictFixtureAudit native run
+`community-category-red-20261011-1150`, red-01: exit65, four XCTest methods executed
+and failed, zero passes/skips. Full result tree confirms intended missing catalog:
+nil Japanese Language, zero category reads, idle rather than empty/offline, and
+the concurrency test's explicit hydration preflight failure. No held-read hang.
+Start11:46:21.064→finish11:47:34.927 UTC. Exact logs/summary/test tree preserved.
+This is a failing behavior run, not a compiler/infrastructure failure.
+
+Product fix274e7971 uses existing MainActor metadata lifecycle. One structured child
+hydrates categories alongside the unchanged synchronous topic admission path.
+Metadata waiters finish at latest-generation publication, not transport completion.
+An already-successful empty catalog is retained; a joined cancelled initial hub load
+can be replaced once by the still-visible leaf. No automatic failure retry loop,
+feed reset, category hardcoding, authentication/storage/mutation/schema change.
+Passing-after, source QA and manual reconstruction remain pending at this checkpoint.
+
+## Technical Analysis
+
+- Problem: restored-detail loading omitted the in-memory catalog required to render
+  its category name.
+- Solution: bounded visible-topic metadata hydration, shared publication waiting,
+  and unchanged explicit category request supersession/recovery.
