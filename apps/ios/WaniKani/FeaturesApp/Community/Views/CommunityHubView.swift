@@ -9735,17 +9735,14 @@ private struct CommunityReplyComposerView: View {
                     Button("Keep Draft", role: .cancel) {
                         showsDiscardConfirmation = false
                     }
-                    .buttonStyle(.bordered)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .buttonStyle(DiscardConfirmationButtonStyle())
                     .accessibilityIdentifier("community-reply-discard-keep")
 
                     Button("Discard Draft", role: .destructive) {
                         showsDiscardConfirmation = false
                         Task { await viewModel.discardReplyDraft() }
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.red)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .buttonStyle(DiscardConfirmationButtonStyle())
                     .accessibilityIdentifier("community-reply-discard-confirm")
                 }
                 .font(.body)
@@ -9757,6 +9754,37 @@ private struct CommunityReplyComposerView: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+    }
+
+    private struct DiscardConfirmationButtonStyle: ButtonStyle {
+        @Environment(\.colorScheme) private var colorScheme
+
+        func makeBody(configuration: Configuration) -> some View {
+            let isDestructive = configuration.role == .destructive
+            let destructiveFill = colorScheme == .dark
+                ? Color(.sRGB, red: 0.64, green: 0.10, blue: 0.12, opacity: 1)
+                : Color(.sRGB, red: 0.70, green: 0.10, blue: 0.08, opacity: 1)
+            let shape = RoundedRectangle(cornerRadius: 12)
+
+            configuration.label
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isDestructive ? Color.white : AppTheme.primaryText(for: colorScheme))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(shape.fill(isDestructive ? destructiveFill : AppTheme.cardBackground(for: colorScheme)))
+                .overlay {
+                    shape.strokeBorder(
+                        configuration.isPressed
+                            ? AppTheme.primaryText(for: colorScheme)
+                            : AppTheme.cardBorder(for: colorScheme),
+                        lineWidth: configuration.isPressed ? 2 : 1
+                    )
+                }
+                .contentShape(shape)
+        }
     }
 
     @ViewBuilder
