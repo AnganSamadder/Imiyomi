@@ -2208,6 +2208,396 @@
           "role": "exact product source; not automated or manual acceptance"
         }
       ]
+    },
+    {
+      "id": "community-spoiler-rendering-2026-10-11",
+      "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/README.md",
+      "blob": "4b750c6ec46d2bc98296f97f48896613a3e697e0",
+      "sha256": "428e13b48e5b495d3fc10225cb6f06dc8015f5fd8b87b8d484279bda57afb222",
+      "evidenceCommit": "0883b1e6feb9cd99a45dd9128601c86dea2f147b",
+      "productSources": [
+        "d7a6cb3a0f1273937dcc4e9f4f828a4877dc167b"
+      ],
+      "limits": "Bounded October 11 COMMUNITY-040 native spoiler reader only. Compiled/manual source d7a6cb3a and built/installed WaniKani.debug.dylib compiled app-code library SHA256 834563c1705ac7cfa3f37978d3b6c1dffc23cd09609ddb4d62e560150e5aa2d4; not the launch stub, evidence commits or later category regression-test commit 94b853b3. Original 18 app PNGs/manual/website/comparison/native results pin bc2dcb4b; README, independent artifact review and three reload app PNGs pin 0883b1e6; reload log including blocked VoiceOver check and separate system capture 21 pin 2555d4a1. Independent artifact QA CLEAR for app originals 00–17 plus separate 18–20 addendum; no repeated image/source review by registry worker. Static namespace community040-20261011-static-manual-01 checked unused without reset, PIDs 48118→51819; reload namespace community040-20261011-reload-manual-01 not checked for nonexistence before launch, PID 55744. Owned iPhone 17/iOS 26.0.1/23A8464/67109B9F-D2FE-42FD-83E0-92AAE86306DD, explicit admitted synthetic communityLoaded/static or reload-once, actual argv and UI_TESTING/NETWORK_DENY_ALL/exact run-ID guards checked before manual interactions/reconstruction. No account/token/Keychain/live writes, production dependency, external request, reset or reseed. Website public76043 actual reader reveal/reconceal and independent details observed before 11:09–11:12 and after approximately 11:28; written record, no durable browser export or authenticated editor. Native initial concealed descendants absent from AX/pixels, independent/nested/details ownership, revealed native-safe9001 link/Back, top/all filter/relaunch reset, four appearance/text modes and selected AXM landscape rotation logged. Default/AXM sampled first control/answer contrast 19.4316371255:1 Light / 13.2527368957:1 Dark, not every-state/pressed/control certification. Reload revisionA→B after Top Replies/All Posts removes/remounts first post; not retained-instance HTML-only or different-post-ID replacement. Initial compile failure focused01 exit65 before tests/unknown0 preserved. Exact native focused02 10/10 plus neighbors03 7/7 are 17 distinct methods/executions pass, not full suite or automated XCUITest; invalid original neighbor selectors did not run in focused02. Unrelated redundant-require warnings retained. System Settings Vision capture21 documents unavailable spoken VoiceOver control, not a successful app state, exclusion or spoken accessibility pass. Direct pointer scroll/swipes failed, stale AX attempts retained; safe-link and Back coordinates do not prove spoken discoverability. Initial relaunch category loss remains historical finding; later reload resume category intact is not broad metadata restoration certification. Transient preparation, retained-instance replacement, all orientation/mode combinations, mobile/Dark website, full routes/control families, editor insertion COMMUNITY-041 and live writes outside scope. Current packet partial, no whole-ID promotion; historical inventory040 missing verdict and old metadata remain unchanged by this proposal.",
+      "evidenceBoundaries": [
+        {
+          "type": "manual",
+          "scope": "Eight semantic boundaries: independent conceal/reveal; outer/nested/details; safe link/Back; post filter; relaunch conceal reset; sampled modes/contrast/rotation; filter/remount revision replacement; blocked VoiceOver availability. Twenty-one app originals and one system original are not 22 tests."
+        },
+        {
+          "type": "website",
+          "scope": "One direct public reader before/after observation. No public body copied into synthetic fixtures or authenticated editor mutation."
+        },
+        {
+          "type": "automated",
+          "scope": "One exact 17-method/17-execution focused native boundary across 10+7 results; initial pre-test compilation failure separately retained."
+        },
+        {
+          "type": "static",
+          "scope": "One exact source/build/test provenance record; later category-test-only commit is not manually exercised product identity."
+        }
+      ],
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/artifact-review.md",
+          "blob": "88895b08630f316b73507519023289c46ecbaeee",
+          "evidenceCommit": "0883b1e6feb9cd99a45dd9128601c86dea2f147b",
+          "sha256": "fdd354616d844dba4161af39d163f4986cd4654f49d1193e4348dfb8cceddf97",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/automated/README.md",
+          "blob": "0ad798a724ac52e612c2d4b2e30c1dea608cce4d",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "d720fe58c777066c87358ddaaf3cd43c78e614c22bc43d7cdb24df455cae29a8",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/automated/focused-01-complete.log",
+          "blob": "8b987fda8fa268a09fc85fe5f608e9763bf9c31d",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "6d6a920369055f5f73a22f759b1c56ae75a77820d9a67ad4806da2242edf632a",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/automated/focused-01-summary.json",
+          "blob": "6d059e90bc17303e31cbd138a999616380d7651a",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "bee2377ece21d1bdcee8f6ee61e98ca430ad37ceff7ded545fb92f79600be393",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/automated/focused-02-complete.log",
+          "blob": "44752b60bf2c1d67c374e27caaba9269668c2d46",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "006ca5316577a034344f18f43ec2358b98517502cec99336192aefc302993c96",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/automated/focused-02-summary.json",
+          "blob": "e0070560b0619ca73cad88f10ee9397642b1b870",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "e709ce993b39784fdbf51f3b7579e6f37eab7065751dc14e8047b6d2eb58f33b",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/automated/focused-02-tests.json",
+          "blob": "361a1c640f3fd02126598fff049fc727da069b0c",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "943236597a8981474dbe9e8272a5e956e9fd73e063eb9f837a984a0be2311461",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/automated/neighbors-03-complete.log",
+          "blob": "5d468963f8980eccdd052f71109c5ac3a7456bb8",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "f9f1dcc19f1ac646f154324ce3789c3fcf444239670979a64282dcd2b57bf806",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/automated/neighbors-03-summary.json",
+          "blob": "03b8e8924d96ef0fc1e11d7eaf081616c96987f2",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "822ef63832a1503acaca5fc78fead5a38df3c8e9c66c96b0b01294da9aa98cb3",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/automated/neighbors-03-tests.json",
+          "blob": "72f6d4584d7881d32334d5a4238624ef2ace03be",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "f568d944c10dcf1a049a288faf0a759081a5877da26e53ba17adda1a7e851451",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/comparison.md",
+          "blob": "5a6e740efa67d01e9181978fcfbaf07f5d5167fc",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "f16cbf11fc03c247bd751ab63442d5aba4ab782b7483b6a4e56fdfb32f41e4de",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/manual-test-log.md",
+          "blob": "fe148d4fbf96076a3750a031277a90130324d5d2",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "67f6f4ede343a045f69b0941f6f99566f7232cf9ddb738d42717e57baf84afe6",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/reload-manual-log.md",
+          "blob": "7e1c5909c61643d9be9da8c1c354ac76215b4368",
+          "evidenceCommit": "2555d4a19cd9733c8957504a8d5ac9f698075c34",
+          "sha256": "b6a172f16dd18509b439bdcc066d949fcb562debc52de113c488b58e502208ee",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-00-first-revealed-light-default.png",
+          "blob": "c03b67f931bb2280a7ab1bcb5dfe927fa3593f8c",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "cd060521b60cc10bf98723b5e1c025bbd09d55f0bb4b9213c850117ea9983412",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-01-first-reconcealed-light-default.png",
+          "blob": "a46c293f0d0824cc0305e7938ac0e109d4097ab6",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "a1044047f1d22553073d86307e7545303e5c460291545f2f519b7cef14a51473",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-02-independent-second-light-default.png",
+          "blob": "dce76608791fdf4734fcfb59a9cfbae644a39662",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "b52903b16a7c8cb85a9e2cf25a0ee2d1d744536f1453d4bf097f6acc92549ee9",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-03-outer-revealed-details-open-light-default.png",
+          "blob": "41f7303aa5bd282c9c0786e2c9c14a04d4185e81",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "640a6efcf274e6f0693ff1cd71a8ceba5b920b91f50a29c34a074e78f9455366",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-04-nested-revealed-light-default.png",
+          "blob": "1b71b4828f7e9e79d0e11ca25a8793b00e1ab319",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "349978c4e6c9743361a90c33f5f24ec230dcc14bf87539c98ad06c33aa1d522c",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-05-outer-reconcealed-light-default.png",
+          "blob": "7d6af787fecc2f409dc0dfc66259c6f522d29657",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "3038214dd99cebce1a885881a7d8ea590cec83561391b0c92a0e5b2ea023b858",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-06-hidden-link-native-destination-light-default.png",
+          "blob": "0d112f7964c3764418eef124eaa8e60eda1e8dc1",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "0b6b06a416133a5a08bdd4535617f913ba9ca070a09587330545ce6f09995b8f",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-07-first-revealed-dark-default.png",
+          "blob": "651ee25746a8ea03de3dd97449ee94046146f7dc",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "e08736a88fc4d573103361269dadb85087f0b1e13bd484141bf81ddb0f278ce7",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-08-first-concealed-dark-accessibility-medium.png",
+          "blob": "ab4c52b009e0b01d749f42a7ae5deb20c493201d",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "b9113820a5005e19c6159c457f7ccdf9b9165160d28b84a3fa4db2b8835c62d5",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-09-first-revealed-dark-accessibility-medium.png",
+          "blob": "6bd4bd3977853296e234309254fe07aadbb24b05",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "619a7ac627782f388766d59326282ecd31f9ffb6ddf6809f73da8420f35374c4",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-10-first-concealed-light-accessibility-medium.png",
+          "blob": "d516c70f21ed650b2deb24f7c57acb46d9a3f901",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "8b18c20bccf26218a9fe6d86931039139323e6fb708504f46ea63b47f8070cd3",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-11-first-revealed-light-accessibility-medium.png",
+          "blob": "aa6a9889384c4380c0b97025dfdb7bd1c52dc924",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "471d9eaff27d0c4fc7bb5af2da268337bdb5183b76873b3a1cf8467637bd6924",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-12-revealed-light-accessibility-medium-landscape.png",
+          "blob": "0019dc1a1f74ba5a467f4f924792a1cefae9a1b6",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "99a9890eaa3ca322e49f099b544ffcc9e632575ad47565dc4fd8300d60dd121f",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-13-concealed-light-accessibility-medium-landscape.png",
+          "blob": "cea4cca7711deaabaa96631e4b4fed478cf7eb0f",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "431080d567d8d3516a9082d5da5860e44450e6c9b50c146aed6c6e1a4dcfa82c",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-14-revealed-dark-accessibility-medium-landscape.png",
+          "blob": "a83544028165349fe2b54b4bff282f2def1efeab",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "0201085c3e40ca4261349cafe78fd70314326e21e013e06388dcc57028a0cd86",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-15-revealed-dark-accessibility-medium-opposite-landscape.png",
+          "blob": "6f4ebb50cab80e324d721823383faa55d9e352f3",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "2798956f1f28acba49a0dc292f0d5f76dcf046585e7ced97b0d46c5dc02decb5",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-16-top-replies-second-post-dark-accessibility-medium.png",
+          "blob": "766167b927fd80b349e3e5c064424ce7c66fd0ec",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "f05fbeafe2d9eb8cf4e5f23034ee13fe30c97ecebc53e5fbf9a13d2545e0c16b",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-17-relaunch-restored-topic-light-default.png",
+          "blob": "2d4a7befbb235d8a3b72acf78f4950e96e524ee7",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "7607c311633b0c606bc3b10e35581464351dc9faeb1cd7075fba0511e0bf70b7",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-18-reload-revision-a-revealed-light-default.png",
+          "blob": "bf39d8b8a395feab96bda0cdb35345566f580131",
+          "evidenceCommit": "0883b1e6feb9cd99a45dd9128601c86dea2f147b",
+          "sha256": "9f211c7a7ebce3404c3cbd79e6a70c2da135acefe362bbe53071c1ba066c9a08",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-19-reload-revision-b-revealed-light-default.png",
+          "blob": "e014cda3a5c1d035af7b4ddbf67dced20336f1b0",
+          "evidenceCommit": "0883b1e6feb9cd99a45dd9128601c86dea2f147b",
+          "sha256": "d7c1d03aafc936656bd13e03fa33ac2054a92ef9d04ed8ef083d885161dfd076",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-20-reload-revision-b-concealed-light-default.png",
+          "blob": "b8ba03bd472855bd9a6f67eb3af664ce83c06d3b",
+          "evidenceCommit": "0883b1e6feb9cd99a45dd9128601c86dea2f147b",
+          "sha256": "186381345f9d6008bb5c9229f103d56af8ee4d72e778f3aa6001a74b59a0f01b",
+          "role": "new original synthetic app reader capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/simulator/COMMUNITY-040-21-simulator-vision-settings-no-voiceover.png",
+          "blob": "da40a8a95118dcc89e7c24fbfb2057ab3adf785c",
+          "evidenceCommit": "2555d4a19cd9733c8957504a8d5ac9f698075c34",
+          "sha256": "42860712c3e272c2685c04a4f8b5b179b6558551efbbd006b8c5332b54231218",
+          "role": "system Vision-settings availability original; blocked VoiceOver, not app acceptance",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-spoiler-rendering-2026-10-11/website-observation.md",
+          "blob": "e955fdb03212d8fba8db4d6825b8267c0c610e87",
+          "evidenceCommit": "bc2dcb4bdf31eed9f4a9b98ffa4aadfb009067b1",
+          "sha256": "7b2d6acbfb42df8276246edc5a367ee5ae03a01afbf8efc95ab2c22f268ce711",
+          "role": "original bounded report or exact result record"
+        },
+        {
+          "path": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityRichContent.swift",
+          "blob": "a1a07c39a0dee7612da73d68a19ba3bade13db80",
+          "evidenceCommit": "d7a6cb3a0f1273937dcc4e9f4f828a4877dc167b",
+          "sha256": "9111b76a7a97f13625f4f962d9110e2760cd5357fa0b5b3f5ed2ede014c7f44f",
+          "role": "exact product or admitted fixture source; not manual acceptance"
+        },
+        {
+          "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityPostRichContentView.swift",
+          "blob": "6fb2b7f74892969e538e6a14fa2fff83470efb98",
+          "evidenceCommit": "d7a6cb3a0f1273937dcc4e9f4f828a4877dc167b",
+          "sha256": "01f85e954933f1c16a979ce38ac30043dfd76cfc6bce2fd40296fb6835de83d3",
+          "role": "exact product or admitted fixture source; not manual acceptance"
+        },
+        {
+          "path": "apps/ios/WaniKani/AppFlow/CommunitySpoilerFixtureSelection.swift",
+          "blob": "95925f8cf68d4c4ecbd94ae090751eb376818dfe",
+          "evidenceCommit": "d7a6cb3a0f1273937dcc4e9f4f828a4877dc167b",
+          "sha256": "29855f2889f73e9c915dcd0e7b0ef4779dae88631ce2015f4e59fa4ee2f3f62d",
+          "role": "exact product or admitted fixture source; not manual acceptance"
+        },
+        {
+          "path": "apps/ios/WaniKani/AppFlow/RootAppRuntime.swift",
+          "blob": "39c497af4cae210b5667aebb9b7dfe44204af59f",
+          "evidenceCommit": "d7a6cb3a0f1273937dcc4e9f4f828a4877dc167b",
+          "sha256": "6f846f0d4d91fc02d905430abcc5c0fc4f1ccf80e055804674b9ab4c87a0a72a",
+          "role": "exact product or admitted fixture source; not manual acceptance"
+        },
+        {
+          "path": "apps/ios/WaniKaniTests/RepositoryTests/CommunitySpoilerContentTests.swift",
+          "blob": "5658679b0052f3e66402b944ad9d477ac206c520",
+          "evidenceCommit": "d7a6cb3a0f1273937dcc4e9f4f828a4877dc167b",
+          "sha256": "00ad6d7bccf6da8a6e463f08649a8e6f786a31714a118c96ae5fb23aa238046d",
+          "role": "exact native test source for retained results; not a new execution"
+        },
+        {
+          "path": "apps/ios/WaniKaniTests/RepositoryTests/CommunityRichContentTests.swift",
+          "blob": "ea8887ed0eb899a1e0c6b0b2d4e4018b4e21f073",
+          "evidenceCommit": "d7a6cb3a0f1273937dcc4e9f4f828a4877dc167b",
+          "sha256": "92972a5427e1b8e6841fdf2abcee336f07d51cc1dbffb9772265dd53d0b8ac1b",
+          "role": "exact native test source for retained results; not a new execution"
+        },
+        {
+          "path": "apps/ios/WaniKaniTests/FixtureIsolation/CommunitySpoilerFixtureAdmissionTests.swift",
+          "blob": "f119f602fc17e468413855966971e6efb4e5be5f",
+          "evidenceCommit": "d7a6cb3a0f1273937dcc4e9f4f828a4877dc167b",
+          "sha256": "e75c2e45279c072b5c401775a360c63032ea8b7864d2bc4e84ed95403969c1d6",
+          "role": "exact native test source for retained results; not a new execution"
+        },
+        {
+          "path": "apps/ios/WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift",
+          "blob": "5b2c6eafa086b9eebb1a384c835832195b7255e4",
+          "evidenceCommit": "d7a6cb3a0f1273937dcc4e9f4f828a4877dc167b",
+          "sha256": "e4047156ca45fabd653b8b1f116f4774469523c786aa55a315e06f50e2328575",
+          "role": "exact native test source for retained results; not a new execution"
+        },
+        {
+          "path": "apps/ios/project.yml",
+          "blob": "6f88aed555b777325408531eca5b206810e033c1",
+          "evidenceCommit": "d7a6cb3a0f1273937dcc4e9f4f828a4877dc167b",
+          "sha256": "651adfc9c75513d13c18f4cd6b4cb0a25d70c23d02a347c0d0162be26891d205",
+          "role": "exact committed source membership for tested binary; not current category-test scheme"
+        }
+      ]
     }
   ],
   "requirements": {
@@ -5999,6 +6389,61 @@
           "packet": "community-discard-confirmation-2026-10-11",
           "evidenceType": "website",
           "scope": "Public signed-out Welcome topic09:32-09:33 AX contains spoiler/content-warning guidance. Header/title/banner/author/date/media/body top visually inspected, not concealed/revealed spoiler states; no disclosure activated. New inventory discovery only, no native concealment/acceptance or generic-details duplication."
+        },
+        {
+          "packet": "community-spoiler-rendering-2026-10-11",
+          "evidenceType": "website",
+          "scope": "Actual read-only incognito Helium public topic76043 before 11:09–11:12 UTC and after approximately 11:28: Instructions expands, Show hidden content reveals example text/AX child, second noninteractive-container click reblurs/removes child, nested Example details independently expands while neighboring spoiler stays concealed. Native explicit Reveal/Hide replaces blur/click with conditional descendant absence. Written operator record only, no durable browser export; desktop Light, no authenticated editor, mobile/Dark/transient comparison or live write."
+        },
+        {
+          "packet": "community-spoiler-rendering-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "Static admitted fixture initial AX exposes four concealed controls, not answerA/B/outer/nested answer, hidden destination/media or inner resources. First Reveal/Hide shows/removes answerA (00–01); independently revealing second answerB leaves first concealed (02). Local synthetic view state only, not production content or spoken accessibility."
+        },
+        {
+          "packet": "community-spoiler-rendering-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "Outer Reveal and inner-resources details expansion retain nested concealment (03); deliberate nested Reveal changes only nested body while details remains expanded (04). Outer Hide removes all eight logged descendants, including answers/controls/link/media (05), and neighboring details stays separate. Outer re-reveal resets inner details/nested spoiler to collapsed/concealed. Deeper nesting is fixture-verified, not directly matched to live nested spoilers."
+        },
+        {
+          "packet": "community-spoiler-rendering-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "Revealed safe9001 destination coordinate tap opens native topic9001 with synthetic 5/6 posts (06), not browser. Actual Back coordinate returns to1003 with all spoilers concealed. CUA link container omits its child action; Header Back/Done lack individual provider AX entries. Coordinate success does not establish spoken link discoverability or full link-family parity."
+        },
+        {
+          "packet": "community-spoiler-rendering-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "After returning to portrait, actual Show Top Replies leaves only940402; its independent spoiler reveal shows its own wrapped answer (16). Show All Posts restores both posts with all spoilers concealed. Filter ownership/reset is exercised on synthetic topic1003 only; no blanket list/detail/filter acceptance or current selection of other Community IDs."
+        },
+        {
+          "packet": "community-spoiler-rendering-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "Guarded same-static-namespace terminate/relaunch restores topic1003/two posts/revisionA with all spoilers concealed in fresh AX (17). Captured pixels show header/post beginning, not below-viewport controls; conceal reset rests on manual AX. Category label missing after this reconstruction remains recorded. No full topic metadata/crash-atomic/live restoration claim."
+        },
+        {
+          "packet": "community-spoiler-rendering-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "Four Light/Dark default/Accessibility Medium modes and selected Light/Dark AXM landscapes plus opposite landscape exercise visible Reveal/Hide/answer states (00,07–15). Independent 21-app-original QA CLEAR; sampled first Hide label/answer ratios 19.4316371255:1 Light and 13.2527368957:1 Dark at default/AXM exceed4.5:1, screenshot sRGB estimates only. Selected rotation preserves reveal; intermediate upside-down device retains sideways app layout, not upside-down app pass. No every-state matrix, pressed/neighbor-control contrast or direct scrolling pass."
+        },
+        {
+          "packet": "community-spoiler-rendering-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "Reload-once fixture Light/default/portrait revisionA first reveal (18), actual Show Top Replies→Show All Posts removes/remounts first post940401 and loads revisionB initially concealed in fresh AX, deliberate Reveal shows Synthetic replacement answer not answerA (19), Hide removes it (20). Independent separate three-image QA CLEAR. Namespace nonexistence was not checked before launch. This proves filter/remount replacement, not HTML-only replacement in a retained renderer, different-post-ID replacement, transient preparation or other reload modes."
+        },
+        {
+          "packet": "community-spoiler-rendering-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "Approximately11:44 UTC, guarded55744 rechecked; actual owned Simulator Settings→Accessibility Vision surface exposes Hover Text, Display & Text Size, Motion, Spoken Content but no VoiceOver. Capture21 is a separate system availability image, not app success or part of21-app-original QA. No setting, host accessibility control, sign-in or permission changed; no audible traversal. Spoken Content is not VoiceOver: blocked-verification, no approved exclusion. Existing55744 resume retains revisionB/concealed controls/category, not a new reconstruction pass."
+        },
+        {
+          "packet": "community-spoiler-rendering-2026-10-11",
+          "evidenceType": "automated",
+          "scope": "Exact strict native results at compiled d7a6cb3a: focused02 10 methods/executions pass, seven spoiler parser and three admitted fixture/read-scope/process-local replacement contracts; intended neighbor selectors without parentheses did not execute there. Corrected neighbors03 test-without-building runs six existing parser neighbors plus actual strict root-factory isolation, seven methods/executions pass. Combined17 distinct methods/17 executions, zero failed/skipped. Retained focused01 at be8129d2 exits65 before tests for omitted app-source helper, summary0/unknown, not behavioral RED/pass. No XCUITest/full-suite/VoiceOver/retained-renderer replacement credit; existing warnings preserved."
+        },
+        {
+          "packet": "community-spoiler-rendering-2026-10-11",
+          "evidenceType": "static",
+          "scope": "Exact parser/renderer, admitted fixture/root, native test sources and project membership pinned at d7a6cb3a for retained results/manual binary. Typed cooked spoiler blocks keep hidden text/actions in local scope and conditional descendant views; source identity/guards are not runtime proof of retained-instance replacement. WaniKani.debug.dylib834563…aa2d4 is compiled app-code identity. Later94b853b3 only adds category regression tests/project test registration; no test execution or manual result from that commit is asserted in this packet."
         }
       ]
     },
