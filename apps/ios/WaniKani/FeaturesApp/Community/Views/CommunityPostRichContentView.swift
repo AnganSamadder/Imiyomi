@@ -3,11 +3,13 @@ import WaniKaniCore
 
 private struct CommunityPostRichContentTaskID: Hashable {
     let html: String
+    let postID: Int
     let allowsFixtureMedia: Bool
 }
 
 struct CommunityPostRichContentView: View {
     @State private var document: CommunityPostDocument?
+    @State private var loadedTaskID: CommunityPostRichContentTaskID?
 
     let html: String
     let postID: Int
@@ -16,9 +18,15 @@ struct CommunityPostRichContentView: View {
     let onSelectCategory: (CommunityCategory) -> Void
     let onRequestExternalConfirmation: (CommunityExternalLinkConfirmation) -> Void
 
+    private var contentID: CommunityPostRichContentTaskID {
+        CommunityPostRichContentTaskID(
+            html: html, postID: postID, allowsFixtureMedia: allowsFixtureMedia
+        )
+    }
+
     var body: some View {
         Group {
-            if let document {
+            if let document, loadedTaskID == contentID {
                 VStack(alignment: .leading, spacing: 14) {
                     CommunityPostDocumentBlocksView(
                         document: document,
@@ -38,18 +46,17 @@ struct CommunityPostRichContentView: View {
                         )
                     }
                 }
+                // Revealed state belongs to this exact post payload, not its row slot.
+                .id(contentID)
             } else {
                 ProgressView("Preparing post content…")
                     .accessibilityIdentifier("community-post-content-loading-\(postID)")
             }
         }
-        .task(
-            id: CommunityPostRichContentTaskID(
-                html: html,
-                allowsFixtureMedia: allowsFixtureMedia
-            )
-        ) {
+        .task(id: contentID) {
             document = nil
+            loadedTaskID = nil
+            let sourceID = contentID
             let sourceHTML = html
             let fixtureMediaAllowed = allowsFixtureMedia
             let parseTask = Task.detached(priority: .userInitiated) {
@@ -66,8 +73,9 @@ struct CommunityPostRichContentView: View {
             }
             guard Task.isCancelled == false,
                   parsedDocument.status != .cancelled,
-                  sourceHTML == html else { return }
+                  sourceID == contentID else { return }
             document = parsedDocument
+            loadedTaskID = sourceID
         }
     }
 }
@@ -162,6 +170,17 @@ private struct CommunityPostDocumentBlockView: View {
             .accessibilityElement(children: .contain)
         case .media(let media):
             CommunityPostMediaView(media: media)
+        case .spoiler(let spoiler):
+            AnyView(
+                CommunityPostSpoilerView(
+                    spoiler: spoiler,
+                    spoilerID: block.id,
+                    postID: postID,
+                    onShowCommunityHome: onShowCommunityHome,
+                    onSelectCategory: onSelectCategory,
+                    onRequestExternalConfirmation: onRequestExternalConfirmation
+                )
+            )
         case .disclosure(let disclosure):
             AnyView(
                 CommunityPostDisclosureView(
@@ -196,6 +215,66 @@ private struct CommunityPostDocumentBlockView: View {
         case 3: .title3.bold()
         default: .headline
         }
+    }
+}
+
+private struct CommunityPostSpoilerView: View {
+    @State private var isRevealed = false
+
+    let spoiler: CommunityPostSpoiler
+    let spoilerID: Int
+    let postID: Int
+    let onShowCommunityHome: () -> Void
+    let onSelectCategory: (CommunityCategory) -> Void
+    let onRequestExternalConfirmation: (CommunityExternalLinkConfirmation) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Button {
+                isRevealed.toggle()
+            } label: {
+                Label(
+                    isRevealed ? "Hide spoiler" : "Reveal spoiler",
+                    systemImage: isRevealed ? "eye.slash" : "eye"
+                )
+                .font(.body.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isRevealed ? "Revealed" : "Concealed")
+            .accessibilityIdentifier("community-post-\(postID)-spoiler-\(spoilerID)-toggle")
+
+            // Do not blur or merely hide opacity: absent descendants cannot leak
+            // through VoiceOver, text selection, or offscreen link controls.
+            if isRevealed {
+                ForEach(spoiler.blocks) { block in
+                    CommunityPostDocumentBlockView(
+                        block: block,
+                        postID: postID,
+                        onShowCommunityHome: onShowCommunityHome,
+                        onSelectCategory: onSelectCategory,
+                        onRequestExternalConfirmation: onRequestExternalConfirmation
+                    )
+                }
+                if spoiler.links.isEmpty == false {
+                    CommunityPostDocumentLinksView(
+                        links: spoiler.links,
+                        postID: postID,
+                        accessibilityIdentifier:
+                            "community-post-links-\(postID)-spoiler-\(spoilerID)",
+                        onShowCommunityHome: onShowCommunityHome,
+                        onSelectCategory: onSelectCategory,
+                        onRequestExternalConfirmation: onRequestExternalConfirmation
+                    )
+                }
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.secondary.opacity(0.08), in: .rect(cornerRadius: 8))
+        .accessibilityElement(children: .contain)
     }
 }
 
