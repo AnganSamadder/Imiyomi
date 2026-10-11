@@ -212,6 +212,39 @@ final class CommunityTopicCategoryRestorationTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func test_loadNavigationDestination_whenLoaderCancelledButLeafRemains_hydratesCategoryAndPreservesDiscussion() async {
+        let topic = Self.topic(id: 1_003)
+        let destination = CommunityTopicNavigationDestination(topic: topic)
+        let repository = CategoryRestorationRepository(
+            categories: [.success(Self.categories)], topics: [topic], holdCategories: true
+        )
+        let sut = CommunityHubViewModel(repository: repository, loadsNativePreview: true)
+        sut.navigationPath = [.topic(destination)]
+        // Establish the still-visible discussion through the public topic seam,
+        // without loading metadata. Cancellation must not race initial posts.
+        await sut.loadTopic(id: topic.id)
+        XCTAssertEqual(sut.topicDetail?.orderedPostIDs, [940_401, 940_402])
+        XCTAssertTrue(sut.categories.isEmpty)
+        let primedReads = await repository.reads()
+        XCTAssertEqual(primedReads.categoryCount, 0)
+
+        let loader = Task { await sut.loadNavigationDestination(destination) }
+        await repository.waitUntilCategoryStarted()
+        loader.cancel()
+        await repository.releaseCategories()
+        await loader.value
+
+        XCTAssertEqual(sut.navigationPath, [.topic(destination)])
+        XCTAssertEqual(sut.topicDetail?.topic.id, topic.id)
+        XCTAssertEqual(sut.topicDetail?.orderedPostIDs, [940_401, 940_402])
+        XCTAssertEqual(sut.categories, Self.categories, "A cancelled view task must not abandon metadata needed by the still-visible leaf.")
+        XCTAssertEqual(sut.categoryState, .loaded(categoryCount: 1, topicCount: 0))
+        let reads = await repository.reads()
+        XCTAssertEqual(reads.categoryCount, 1)
+        XCTAssertEqual(reads.feedCount, 0)
+    }
+
     private static let categories = [CommunityCategory(id: 1, name: "Japanese Language")]
 
     private static func topic(id: Int) -> CommunityTopic {
