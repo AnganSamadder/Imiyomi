@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/community-composer-integrated-20261011/.local/results/community-composer-20261011/native-strict-registration18-corrected.xcresult
+
+2026-10-11 15:03:48.514 xcodebuild[71417:3726177] [MT] IDETestOperationsObserverDebug: 28.928 elapsed -- Testing started completed.
+2026-10-11 15:03:48.516 xcodebuild[71417:3726177] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-11 15:03:48.517 xcodebuild[71417:3726177] [MT] IDETestOperationsObserverDebug: 28.928 sec, +28.928 sec -- end
+Testing started

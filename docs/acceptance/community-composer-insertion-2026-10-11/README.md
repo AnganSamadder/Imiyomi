@@ -72,6 +72,68 @@ that is not yet repaired or manually reproduced. Full COMMUNITY-041 stays partia
 details/full formatting, authenticated/mobile editor comparison, spoken VoiceOver
 and complete orientation remain open. No user-approved exclusion exists.
 
+## Current bounded acceptance — 2026-10-11
+
+Product `5d1fca06e4993e943e9507fce6b898cdefafca21` fixes the observed editor
+presentation, title-to-body focus, equal-topic presenter ownership, opaque footer
+and action contrast defects. [Manual73–87](manual-color-correction.md) records
+actual controls, guarded same-namespace relaunch, local frozen/reconcile/retry
+completion and Settings departure/reentry. [Manual48–58](manual-single-presenter-continuation.md)
+and [59–72](manual-footer-continuation.md) preserve earlier outcomes, including
+the failures corrected afterward. These are manual Computer Use interactions,
+not XCUITest. Screenshots use synthetic data, owned iPhone17/iOS26.0.1, default
+or Accessibility Medium text. Build10 exited0 with matching installed app-code
+hash; the complete quiet log is empty, not itself proof of process success.
+
+[Independent final pixel review](color-correction-runtime-review.md) measures
+Discard5.249:1 Light/6.607:1 Dark and default recovery7.244:1. Full guidance and
+footer separation pass both AXM appearances. Recovery Retry remains below the
+AXM viewport; wheel/drag did not visibly move it, so touch reachability and that
+label's contrast are **unverified**, not passed or excluded. System confirmation
+contrast, spoken VoiceOver and the final full orientation contract remain open.
+The local successful edit receipt does not update the reader's original body:
+edited-content readback remains **partial**.
+
+[Final official comparison](website-observation.md) re-observed rendered Helium
+Incognito public topic76043 at approximately18:50UTC after correction. Explicit
+selection wrapping is a documented native adaptation to website spoiler markup
+guidance, not a match for the unobserved authenticated/mobile editor. No live
+lesson/review/account/community mutation or credential exposure occurred. Website
+capture omission has the recorded technical/privacy limitation, not an invented
+stored screenshot.
+
+The initial strict native18 batch at5d1 executed15pass/3traps/0skips, exit65;
+[complete failure](automated/native-strict-registration18-failed-complete.log),
+[summary](automated/native-strict-registration18-failed-summary.json) and
+[test names](automated/native-strict-registration18-failed-tests.json) remain.
+[Diagnosis](automated/native-strict-registration18-failure-diagnosis.md) recovered
+reply/editing duplicate-ledger crash frames; the identical topic path is an
+inference, not a recovered third stack. Commit27dd3644 adds only the existing
+process-relaunch hook before three explicit second constructions. All scenarios,
+assertions, stored data and production/network guards remain unchanged; the
+[scoped review](automated/native-strict-registration18-relaunch-review.md) is clear.
+The corrected same18 run at27dd3644 exited0: **18 distinct methods/executions
+passed, zero failures/skips/expected failures**, 19:02:28.931–19:03:48.612UTC.
+Read complete [output](automated/native-strict-registration18-corrected-complete.log),
+[summary](automated/native-strict-registration18-corrected-summary.json) and
+[all test names](automated/native-strict-registration18-corrected-tests.json).
+Six insertion, seven category and five root methods actually executed. Fresh
+namespace `community041-strict-corrected-20261011`, owned67109 device, committed
+StrictFixtureAudit scheme, single job/no parallel testing, existing compatible
+DerivedData, and explicit run-ID build setting plus UI_TESTING/NETWORK_DENY_ALL
+environment guards. No source/scenario/selector/assertion changed between the
+failed run and this correction except the three test relaunch calls. Results
+preserve no-redispatch/receipt and quarantine restoration intent; they emulate
+process-local reconstruction, not literal OS relaunch. No full-suite/XCUITest
+or additional manual result is implied. Storage stayed above the owned-job
+1.5GiB stop threshold; no cleanup, fixture reset or production access.
+
+This accepts only directly evidenced local spoiler insertion/keyboard/draft/
+presenter/footer/color boundaries. Full COMMUNITY-041 remains **partial**:
+Hide Details/full formatting, authenticated/mobile comparison, accessibility,
+large-text recovery, orientation and readback are not completed. No user-approved
+exclusion or whole inventory verdict change.
+
 ## Technical Analysis
 
 - **Problem:** the three native body editors expose raw text without a selection-preserving spoiler insertion command; SwiftUI selection support starts after the app's minimum iOS version.
