@@ -33,3 +33,16 @@ Website comparison remains the before/after read-only Helium reader record in
 website-observation.md; no official post was edited to manufacture replacement.
 Independent review of these three new images is separate from the original18.
 Whole COMMUNITY-040 remains partial; no exclusion approved.
+
+## Spoken VoiceOver availability check — approximately11:44 UTC
+
+Guard55744 rechecked. Opened owned Simulator Settings app, then manually tapped
+Accessibility through Computer Use. Its full visible Vision section and AX expose
+Hover Text, Display & Text Size, Motion and Spoken Content, but no VoiceOver entry.
+Original `simulator/COMMUNITY-040-21-simulator-vision-settings-no-voiceover.png`
+records that local system surface, not an app parity pass. No Settings control was
+changed, no sign-in/permission prompt accepted and no host accessibility setting
+altered. Spoken Content is not treated as VoiceOver. Current tooling does not expose
+an audible VoiceOver test on this device: blocked-verification, not an exclusion.
+Relaunch command resumed existing guarded55744; fresh native AX showed topic1003,
+revisionB, all concealed controls and category intact. No reconstruction/reset.
