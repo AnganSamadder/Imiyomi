@@ -24,3 +24,24 @@ documented screenshot export path, and the surrounding page contains public
 identity-bearing avatars. The dated written observation preserves only labels
 and structure, not voter identities or post bodies. Native screenshots use only
 synthetic fixture data. A final post-implementation comparison remains pending.
+
+## Fresh rendered comparison, 2026-10-11 13:25–13:26 UTC
+
+After committed insertion/focus/editor-boundary work, I re-read this same public
+expanded guidance in Helium Incognito through Computer Use and inspected its
+rendered screenshot. Log In remains visible; no authenticated editor opened.
+The topic/category header stays above the courtesy rules. The expanded grey
+guidance contains the separate cog options, replacement-text/summary explanation,
+a collapsed nested Example, and concealed blurred text below it. No change to
+the public page or any live account was made.
+
+Sequential native comparison: captures04–09 show the explicit body-adjacent
+Insert spoiler action, exact raw tags, preserved selected Unicode, middle caret,
+newline and committed Kana. Native uses direct selection wrapping rather than
+the website's cog/placeholder workflow; semantics are concealment around the
+chosen text, not a live post or server-rendered preview. Native Done is an iOS
+keyboard adaptation and does not submit. This is only a partial comparison:
+Hide Details composition, the full formatting toolbar, authenticated website
+selection/Undo/IME, mobile website layout and transient states remain unobserved
+or missing. The public guidance cannot prove those behaviors. No additional
+website image was exported for the same export/privacy limitation above.

@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/community-composer-integrated-20261011/.local/results/community-composer-20261011/native-focus03.xcresult
+
+2026-10-11 09:05:24.408 xcodebuild[3888:3345978] [MT] IDETestOperationsObserverDebug: 20.697 elapsed -- Testing started completed.
+2026-10-11 09:05:24.409 xcodebuild[3888:3345978] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-11 09:05:24.409 xcodebuild[3888:3345978] [MT] IDETestOperationsObserverDebug: 20.697 sec, +20.697 sec -- end
+Testing started
