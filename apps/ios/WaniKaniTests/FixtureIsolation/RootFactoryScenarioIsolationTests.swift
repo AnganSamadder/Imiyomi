@@ -3582,6 +3582,37 @@ struct RootFactoryScenarioIsolationTests {
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    @Test("Writable Community fixture supports independent topic filters")
+    func communityWritableTopicFiltersRemainHermetic() async throws {
+        let runID = "community-writable-topic-filters-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let container = makeFixtureContainer(scenario: .communityLoaded, runID: runID)
+        let repository = try #require(
+            container.makeCommunityRepository() as? any CommunityTopicFilteringRepositoryProtocol
+        )
+        let all = try await repository.fetchTopic(id: 1003, filter: .all)
+        let top = try await repository.fetchTopic(id: 1003, filter: .topReplies)
+        let restoredAll = try await repository.fetchTopic(id: 1003, filter: .all)
+
+        #expect(all.posts.map(\.id) == [1, 2])
+        #expect(top.topic == all.topic)
+        #expect(top.orderedPostIDs == all.orderedPostIDs)
+        #expect(top.posts == Array(all.posts.prefix(1)))
+        #expect(top.posts.first?.rawBody == "Deterministic fixture post.")
+        #expect(top.posts.first?.canEdit == true)
+        #expect(top.canReply == all.canReply)
+        #expect(top.canEditMetadata == all.canEditMetadata)
+        #expect(restoredAll == all)
+        await #expect(throws: DiscourseError.invalidResponse) {
+            try await repository.fetchTopic(id: 1004, filter: .topReplies)
+        }
+        let mutations = await container.communityMutationRecorder.recordedMutations()
+        let edits = await container.communityEditingRecorder.recordedEditingMutations()
+        #expect(mutations.isEmpty)
+        #expect(edits.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     @Test("Community topic root flags fail or reconcile locally")
     func communityTopicNegativeAndAmbiguousContractsRemainHermetic() async throws {
         enum ExpectedFailure {

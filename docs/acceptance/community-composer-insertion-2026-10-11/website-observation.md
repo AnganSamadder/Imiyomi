@@ -65,3 +65,18 @@ states; those are fixture-verified only. Hide Details composition, complete
 formatting, authenticated editor interaction and mobile website layout remain
 outside this bounded comparison and incomplete. No durable browser image was
 exported for the technical/privacy reasons above.
+
+## Read-only continuation checkpoint, 2026-10-11 14:39 UTC
+
+After the Mac was unlocked, Computer Use inspected the same rendered Helium
+Incognito topic again. The selected page still has Log In, the sticky topic and
+category header, expanded spoiler guidance, collapsed Example and concealed
+sample. The cog instructions distinguish Blur Spoiler from Hide Details and
+summary editing. No website control, login or mutation was activated.
+
+This is an official-site observation only, not a new final native comparison:
+the installed app remains `2f715f0c`; the single-presenter and writable Top Replies
+fixture candidates are not built. The signed-out page cannot expose repeated
+authenticated editing/pending transactions. Those checks remain fixture/manual
+work, and authenticated composition behavior is still unobserved. No additional
+website image was exported for the documented export/privacy limitation above.
