@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/lesson-keyboard-diagnosis-20261008/focused02.xcresult
+
+2026-10-08 00:51:10.167 xcodebuild[49581:962067] [MT] IDETestOperationsObserverDebug: 23.702 elapsed -- Testing started completed.
+2026-10-08 00:51:10.167 xcodebuild[49581:962067] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-08 00:51:10.167 xcodebuild[49581:962067] [MT] IDETestOperationsObserverDebug: 23.702 sec, +23.702 sec -- end
+Testing started

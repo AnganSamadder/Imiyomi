@@ -1,0 +1,4 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/fixture-critical-account-contract-20261007/.local/project-ops/lesson-keyboard-diagnosis-20261008/focused01.xcresult
+
+xcodebuild: error: Failed to build project WaniKani with scheme WaniKani-StrictFixtureAudit.: Tests in the target “WaniKaniTests” can’t be run because “WaniKaniTests” isn’t a member of the specified test plan or scheme.

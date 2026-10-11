@@ -26,7 +26,7 @@ struct RomajiTextField: UIViewRepresentable {
         textField.autocapitalizationType = .none
         textField.autocorrectionType = .no
         textField.keyboardType = .asciiCapable
-        textField.returnKeyType = .done
+        textField.returnKeyType = .go
         textField.inputAccessoryView = context.coordinator.makeKeyboardToolbar()
         textField.adjustsFontForContentSizeCategory = true
         textField.font = .preferredFont(forTextStyle: .title3)

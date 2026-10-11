@@ -765,10 +765,14 @@ struct LessonSessionView: View {
                     )
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                    if viewModel.isContentReplay, let onReturnToToday {
+                    if let onReturnToToday {
                         AppPrimaryButton(title: "Return to Today", action: onReturnToToday)
-                            .accessibilityIdentifier("lesson-replay-return-to-today")
-                            .accessibilityHint("Returns to Today without changing WaniKani progress.")
+                            .accessibilityIdentifier(viewModel.isContentReplay
+                                ? "lesson-replay-return-to-today"
+                                : "lesson-complete-return-to-today")
+                            .accessibilityHint(viewModel.isContentReplay
+                                ? "Returns to Today without changing WaniKani progress."
+                                : "Returns to Today without starting another lesson.")
                     }
                 }
             case .failed(let message):
@@ -944,6 +948,10 @@ struct LessonSessionView: View {
             if previousState == .studying, state == .quizzing {
                 focusQuizAnswerAfterTransition()
             }
+            if state == .complete {
+                // Completion reveals the header again instead of retaining the quiz scroll position.
+                lessonScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.header)
+            }
             if viewModel.isContentReplay && (state == .complete || state == .empty) {
                 onContentReplayPositionChanged?(nil)
             }
@@ -983,14 +991,16 @@ struct LessonSessionView: View {
             // Rotation changes the card layout, not ownership of the active native field.
             lessonScrollRequest = AppScreenScrollRequest(target: viewModel.feedback == .none
                 ? quizInputScrollTarget
-                : quizFeedbackScrollTarget)
+                : quizFeedbackScrollTarget,
+                anchor: viewModel.feedback == .none ? .top : .bottom)
         }
         .onChange(of: dynamicTypeSize) { _, _ in
             guard viewModel.state == .quizzing else { return }
             // Text-size changes can move Submit beneath an already visible keyboard.
             lessonScrollRequest = AppScreenScrollRequest(target: viewModel.feedback == .none
                 ? quizInputScrollTarget
-                : quizFeedbackScrollTarget)
+                : quizFeedbackScrollTarget,
+                anchor: viewModel.feedback == .none ? .top : .bottom)
         }
     }
 
@@ -2069,6 +2079,8 @@ struct LessonSessionView: View {
             currentSubjectID: viewModel.currentSubject?.id,
             state: viewModel.state
         ) else { return }
+        // A successful batch can keep the same subject, so its ID change cannot reset the scroll.
+        lessonScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.header)
         focusStudySubjectAfterTransition(subjectID: subjectID)
     }
 
@@ -2137,7 +2149,7 @@ struct LessonSessionView: View {
     private func revealQuizFeedback() {
         isAnswerFocused = false
         isAnswerAccessibilityFocused = false
-        lessonScrollRequest = AppScreenScrollRequest(target: quizFeedbackScrollTarget)
+        lessonScrollRequest = AppScreenScrollRequest(target: quizFeedbackScrollTarget, anchor: .bottom)
         Task { @MainActor in
             await Task.yield()
             guard viewModel.feedback != .none, !isQuizReferencePresented else { return }
