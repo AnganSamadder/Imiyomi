@@ -39,9 +39,9 @@
     ]
   },
   "counts": {
-    "totalRequirements": 366,
+    "totalRequirements": 374,
     "inheritedHistoricalRequirements": 357,
-    "newDiscoveryRequirements": 9,
+    "newDiscoveryRequirements": 17,
     "historicalVerdicts": {
       "verified": 2,
       "partial": 346,
@@ -49,8 +49,8 @@
       "missing": 4
     },
     "newDiscoveryVerdicts": {
-      "missing": 7,
-      "partial": 2
+      "missing": 14,
+      "partial": 3
     },
     "currentFullyVerifiedByThisReconciliation": 0
   },
@@ -21375,6 +21375,438 @@
           }
         ]
       }
+    },
+    {
+      "id": "COMMUNITY-045",
+      "category": "Community",
+      "feature": "Rendered public post poll structure",
+      "website": {
+        "route": "https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%B3-imc-week-1/76043",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public topic containing a poll: inspect exact poll context, choice labels/order, voter count, public-votes notice and Results affordance.",
+        "status": "observed",
+        "observedAt": "2026-10-11T12:05:00Z",
+        "evidencePath": "apps/ios/designs/reference/parity/workstreams/community/community-poll-discovery-20261011.md",
+        "limitation": "Read-only Helium incognito observation approximately11:46–11:48 UTC, repeated approximately12:05 UTC. Public desktop Light poll context, four choices in order, 13 voters, public-votes notice and Results with Display the poll results help are exposed in rendered AX. Exact choices and capture omission are recorded in the evidence path. No option, Results, vote, account or privacy action was activated. Results content, selected states, eligibility, responsive/mobile/dark and mutation behavior remain unobserved."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityPostRichContentView / CommunityHubView (native poll support absent)",
+        "behavior": "Render the poll's exact supported content and action hierarchy natively within its post, preserving topic/post/poll identity and semantic labels.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "CommunityPostBlock.Kind has no typed poll case; CommunityPostRichContentView has no native poll/option rendering. CommunityPost and the topic post DTO do not retain typed poll/options metadata.",
+        "Existing synthetic <poll> fixture/test deliberately renders Unsupported poll content. It does not establish official Discourse cooked markup or genuine native poll support.",
+        "Acceptance criteria, not observed success: retain exact option text/order and voter/privacy semantics; do not infer selection mode or immediate-submit behavior from the observed buttons."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "Read-only poll presentation requires no live vote. Any future option action must remain separate from this rendering requirement; no live interaction was performed."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance"
+    },
+    {
+      "id": "COMMUNITY-046",
+      "category": "Community",
+      "feature": "Poll Results presentation and return",
+      "website": {
+        "route": "https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%B3-imc-week-1/76043",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "A poll whose Results action can be established as read-only; observe resulting content and return/navigation behavior without choosing or submitting a vote.",
+        "status": "not-observed",
+        "observedAt": null,
+        "evidencePath": "apps/ios/designs/reference/parity/workstreams/community/community-poll-discovery-20261011.md",
+        "limitation": "Root read-only Helium on 2026-10-11 at approximately 11:46–11:48 UTC, public Conan Week 1 topic 76043: accessibility tree exposed four choice buttons, 13 voters, a public-votes notice and a Results button. No option, Results or vote control was clicked. Worker performed no browser interaction. This is surface discovery, not selection/results/voting verification. Root owns the exact resolved URL, durable observation and screenshot/capture-omission record. Results was present in the root observation but was not clicked. Result layout, values, eligibility restrictions, zero-vote presentation and return controls are unknown."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityPostRichContentView / CommunityHubView (native poll support absent)",
+        "behavior": "Expose supported read-only Results content, totals and result semantics; preserve poll/post context when returning to choices or navigating back.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "There is no typed native results model, Results action or result-to-choice presentation state.",
+        "Establish the official read-only contract before activating Results; the label alone does not establish absence of mutation.",
+        "Acceptance criteria, not website observations: authoritative result semantics and zero-vote fixture, correct poll identity, and safe return without implicit vote or lost context."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live voting is needed for a proven read-only Results state. If the website requires a vote to expose a state, use authoritative documentation and deterministic fixtures; never cast a live vote to unlock results."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance"
+    },
+    {
+      "id": "COMMUNITY-047",
+      "category": "Community",
+      "feature": "Poll local choice selection and validation",
+      "website": {
+        "route": "https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%B3-imc-week-1/76043",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Observe pre-action selection semantics only if authoritative source establishes that selecting does not itself submit; otherwise use source-backed synthetic fixtures.",
+        "status": "not-observed",
+        "observedAt": null,
+        "evidencePath": "apps/ios/designs/reference/parity/workstreams/community/community-poll-discovery-20261011.md",
+        "limitation": "Root read-only Helium on 2026-10-11 at approximately 11:46–11:48 UTC, public Conan Week 1 topic 76043: accessibility tree exposed four choice buttons, 13 voters, a public-votes notice and a Results button. No option, Results or vote control was clicked. Worker performed no browser interaction. This is surface discovery, not selection/results/voting verification. Root owns the exact resolved URL, durable observation and screenshot/capture-omission record. Four option buttons were discovered, but none was clicked. Single versus multiple selection, selection limits, deselection and auto-submit behavior are not known."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityPostRichContentView / CommunityHubView (native poll support absent)",
+        "behavior": "Provide local choice selection/deselection, accessible selected state and applicable single/multiple-choice validation without dispatching a vote.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "No native poll selection model or selection controls exist in the inspected source.",
+        "Acceptance criteria, not observations: exact current poll/option identity, supported selection/deselection rules, validation, and zero recorder/outbound requests for local-only changes.",
+        "Do not infer single-choice from button appearance or implement guessed option identifiers/limits before the official poll contract is established."
+      ],
+      "mutationLimitation": {
+        "applies": true,
+        "details": "Treat live option clicks as potentially mutating until authoritative read-only research proves otherwise. No live option selection, vote or change-vote is authorized. Verify local selection using deny-all hermetic fixtures."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance"
+    },
+    {
+      "id": "COMMUNITY-048",
+      "category": "Community",
+      "feature": "Hermetic poll vote result and request contract",
+      "website": {
+        "route": "https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%B3-imc-week-1/76043",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Official read-only pre-submission guidance and pinned poll contract plus deterministic local fixture states; never submit a live vote.",
+        "status": "not-observed",
+        "observedAt": null,
+        "evidencePath": "apps/ios/designs/reference/parity/workstreams/community/community-poll-discovery-20261011.md",
+        "limitation": "Root read-only Helium on 2026-10-11 at approximately 11:46–11:48 UTC, public Conan Week 1 topic 76043: accessibility tree exposed four choice buttons, 13 voters, a public-votes notice and a Results button. No option, Results or vote control was clicked. Worker performed no browser interaction. This is surface discovery, not selection/results/voting verification. Root owns the exact resolved URL, durable observation and screenshot/capture-omission record. No choice or submission occurred. Live success, changing/removing a vote, request shape, idempotency and result-after-vote behavior are not observed; contract research has not been performed in this worker task."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityPostRichContentView / CommunityHubView (native poll support absent)",
+        "behavior": "Implement fixture-only vote request/result behavior with exact poll/post/options identity, frozen requests, duplicate suppression, retry/idempotency and uncertain-outcome reconciliation.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "No poll vote operation exists in CommunityMutationRepositoryProtocol/CommunityActionService; no poll-specific in-memory mutation recorder, result state or request contract is present.",
+        "Acceptance criteria, not observed behavior: synthetic success/failure, unchanged payload across permitted retry, no duplicate after interruption/relaunch, and explicit reconciliation for uncertain result.",
+        "Fixture mode must never construct production authentication, persistence, clients or repositories for this feature; deny-all transport and focused root-factory isolation checks remain required."
+      ],
+      "mutationLimitation": {
+        "applies": true,
+        "details": "Live voting, changing votes and removing votes are prohibited. After implementation the correct status is implemented and fixture-verified; live mutation intentionally not performed. This safety limitation is not an exclusion of native functionality."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance"
+    },
+    {
+      "id": "COMMUNITY-049",
+      "category": "Community",
+      "feature": "Poll account, permission and availability states",
+      "website": {
+        "route": "https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%B3-imc-week-1/76043",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Read-only official account/capability states when safely available; synthetic fixtures for supported signed-out, denied, already-voted, closed/expired or unavailable poll states.",
+        "status": "not-observed",
+        "observedAt": null,
+        "evidencePath": "apps/ios/designs/reference/parity/workstreams/community/community-poll-discovery-20261011.md",
+        "limitation": "Root read-only Helium on 2026-10-11 at approximately 11:46–11:48 UTC, public Conan Week 1 topic 76043: accessibility tree exposed four choice buttons, 13 voters, a public-votes notice and a Results button. No option, Results or vote control was clicked. Worker performed no browser interaction. This is surface discovery, not selection/results/voting verification. Root owns the exact resolved URL, durable observation and screenshot/capture-omission record. The observed public poll does not establish authentication requirements, account vote state, permission-denied behavior or whether the poll is open/closed. No account/session state was changed."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityPostRichContentView / CommunityHubView (native poll support absent)",
+        "behavior": "Represent applicable account/permission/availability states without offering unauthorized voting, losing poll content or confusing previously recorded results with new selection.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "No typed poll capability, recorded-vote identity or closed/unavailable state is retained by the inspected model/UI.",
+        "State list is candidate acceptance scope, not a claim that every variant applies to the observed poll. Determine applicable states from authoritative read-only contract/source.",
+        "Use independent local fixture account states; do not alter the owner's account or submit a vote to manufacture an already-voted state."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "Read existing public/session states only when safe. Account-dependent or mutation-derived prerequisites must be synthesized locally; no owner login/session change, vote or poll modification is authorized."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance"
+    },
+    {
+      "id": "COMMUNITY-050",
+      "category": "Community",
+      "feature": "Public and private poll voter privacy",
+      "website": {
+        "route": "https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%B3-imc-week-1/76043",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Read-only public-votes notice and authoritative privacy rules; observe voter disclosure only if supported, safely accessible and non-mutating; model private/anonymous variants with synthetic data when applicable.",
+        "status": "not-observed",
+        "observedAt": null,
+        "evidencePath": "apps/ios/designs/reference/parity/workstreams/community/community-poll-discovery-20261011.md",
+        "limitation": "Root read-only Helium on 2026-10-11 at approximately 11:46–11:48 UTC, public Conan Week 1 topic 76043: accessibility tree exposed four choice buttons, 13 voters, a public-votes notice and a Results button. No option, Results or vote control was clicked. Worker performed no browser interaction. This is surface discovery, not selection/results/voting verification. Root owns the exact resolved URL, durable observation and screenshot/capture-omission record. A public-votes notice was AX-discovered; no voter list or disclosure was opened. Private/anonymous rules, permitted identity fields and disclosure permissions remain unknown."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityPostRichContentView / CommunityHubView (native poll support absent)",
+        "behavior": "Preserve public/private voter privacy explanations and permitted disclosure boundaries without leaking identities through rows, results, accessibility, logs, screenshots or caches.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "No typed poll privacy metadata or scoped voter disclosure exists in the inspected native source.",
+        "Acceptance criteria, not observed success: explain supported visibility before any local vote action, expose only permitted synthetic voter information, and prevent private voter data leaking through fallback/search/accessibility or retained state.",
+        "Do not infer a voter-list action from the count or public notice. Do not store real voter identities/account data as acceptance fixtures or screenshots."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "Privacy observation must remain read-only; no vote or poll-privacy change may be performed. Use synthetic identities for required disclosure tests and fixtures, never captured owner/account details."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance"
+    },
+    {
+      "id": "COMMUNITY-051",
+      "category": "Community",
+      "feature": "Poll loading, offline, error and rate-limit states",
+      "website": {
+        "route": "https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%B3-imc-week-1/76043",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Read-only poll/results data availability plus deterministic loading, empty/unavailable, stale-cache, offline/error/retry and rate-limit fixtures.",
+        "status": "not-observed",
+        "observedAt": null,
+        "evidencePath": "apps/ios/designs/reference/parity/workstreams/community/community-poll-discovery-20261011.md",
+        "limitation": "Root read-only Helium on 2026-10-11 at approximately 11:46–11:48 UTC, public Conan Week 1 topic 76043: accessibility tree exposed four choice buttons, 13 voters, a public-votes notice and a Results button. No option, Results or vote control was clicked. Worker performed no browser interaction. This is surface discovery, not selection/results/voting verification. Root owns the exact resolved URL, durable observation and screenshot/capture-omission record. The root observation showed a loaded poll surface only. Loading, failure, retry, stale data and rate limiting were not observed."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityPostRichContentView / CommunityHubView (native poll support absent)",
+        "behavior": "Expose poll-specific read/loading/recovery states and freshness; preserve current poll identity and avoid stale choices/results when posts or polls change.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "Generic topic loading/error handling does not verify a poll/results state machine; no poll-specific read contract or recovery state exists.",
+        "Acceptance criteria, not observations: deterministic loading, empty/malformed/unavailable, cached/stale and offline/error states; correct retry deadline and identity-scoped cancellation/replacement.",
+        "Vote submission retries/uncertain outcomes belong to COMMUNITY-048 and must not be smuggled into a read-only retry action."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "Do not induce production failures or send live mutations to obtain transient states. Use deterministic deny-all/local fixtures and focused read-contract checks; record unobservable official transients honestly."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance"
+    },
+    {
+      "id": "COMMUNITY-052",
+      "category": "Community",
+      "feature": "Poll appearance, accessibility and navigation restoration",
+      "website": {
+        "route": "https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%B3-imc-week-1/76043",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Rendered official poll states at relevant responsive widths, plus supported native appearance/Dynamic Type/orientation and accessibility scenarios.",
+        "status": "not-observed",
+        "observedAt": null,
+        "evidencePath": "apps/ios/designs/reference/parity/workstreams/community/community-poll-discovery-20261011.md",
+        "limitation": "Root read-only Helium on 2026-10-11 at approximately 11:46–11:48 UTC, public Conan Week 1 topic 76043: accessibility tree exposed four choice buttons, 13 voters, a public-votes notice and a Results button. No option, Results or vote control was clicked. Worker performed no browser interaction. This is surface discovery, not selection/results/voting verification. Root owns the exact resolved URL, durable observation and screenshot/capture-omission record. Root's public AX discovery is not a complete responsive/pixel/accessibility audit. No Simulator poll state, VoiceOver interaction or website result/navigation restoration was exercised."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityPostRichContentView / CommunityHubView (native poll support absent)",
+        "behavior": "Verify poll controls/results in Light/Default, Dark/Default, Light/Accessibility Medium and Dark/Accessibility Medium, with accessible selection/result semantics and correct back/reentry/relaunch ownership.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "No native poll screen/control family exists to audit; all manual, light/dark, Dynamic Type, VoiceOver, orientation and restoration gates are unverified.",
+        "Acceptance criteria, not observations: reachable controls with keyboard/focus where relevant, correct labels/state announcements, readable results without clipping, sufficient contrast/targets and preserved topic context.",
+        "Restore only appropriate local poll state for the same fixture identity. Changing post/poll/account must not reuse another poll's choices or results. Synthetic voted states must not trigger a request on reentry/relaunch."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "Appearance and navigation checks must use read-only official surfaces and hermetic native fixtures. No live selection/vote is authorized to create a visual state."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance"
     }
   ]
 }
