@@ -2025,6 +2025,189 @@
           "height": 2622
         }
       ]
+    },
+    {
+      "id": "community-discard-action-layout-2026-10-11",
+      "path": "docs/acceptance/community-discard-action-layout-2026-10-11/README.md",
+      "blob": "bdc8923e89b571c8a47e5653bd42aa61dc6943ab",
+      "sha256": "6a7bc1df223c7b6163ba4bf00d45a15a2cf628912e4b77b562d7864e91f672b0",
+      "evidenceCommit": "e609ecb294c853cce21cf34f074073d8433d3757",
+      "productSources": [
+        "eab70628c614372e1ba16510ffdf1db30207f888"
+      ],
+      "limits": "October11 adaptive reply-confirmation action placement only, after indexed original draft/failing-warning/contrast-repair packets. Exact producteab70628, manual51d17149/comparison+originals1bd57f48 and corrected currentREADMEe609ecb2; inventory/index-only2a4dea0d does not change app source. StrictFixtureAudit build exit0 with empty quiet output, built/installed WaniKani.debug.dylib compiled app-code library SHAf0b7245a001d4a7229d00431afb13311c2ec1d27eb4643cd68385e959c9acdab; no new automated test. Fifteen new originals00-14, owned67109 iPhone17/iOS26.0.1/23A8464, retained communityLoaded namespacecommunity-reply-draft-manual-20261011-0823, independently read argv/UI_TESTING/exact runID/NETWORK_DENY_ALL guards before input/appearance/termination; PIDs23969→24804→26978. Reported complete warning and fixed adaptive actions visible in portrait/landscape at all four Light/Dark Default/AccessibilityMedium combinations, open-sheet rotation preserves state. Direct landscape Keep and Discard center taps plus guarded saved/cleared relaunch and exposed secondary Cancel logged. Grabber drag has no effect, so no swipe pass. Full warning fits checked viewport, so no overflowing-warning scrolling or larger accessibility size pass. AX heading/warning/Keep/Discard order is not spoken VoiceOver. Pressed feedback, exact edge hit targets, keyboard/Done/composer overflow, pending/reconciliation/auth journeys unverified. Independent current15-original review reports default rendered Keep17.4975/13.2314 and Discard6.8496/7.7315 Light/Dark ratios, passing4.5:1. No independent larger-text/pressed-state ratio measurement. Fresh public signed-out incognito Helium10:22-10:23 settled page and actual footer scrolling observed; no popup/link expansion/sorting repeated or authenticated composer/discard/live persistence; no names/contact text captured. No Reply/submission/account write/reset/reseed. Source/spec review previously complete; independent15-original artifact QA CLEAR, stale historical README wording corrected at e609ecb2; proposal itself does not certify a whole ID. Whole COMMUNITY-032 remains partial; prior failed visual/gesture boundaries preserved.",
+      "evidenceBoundaries": [
+        {
+          "type": "manual",
+          "scope": "Four feature-boundary observations: action visibility/rotation, landscape Keep/restoration, accessibility Cancel with failed swipe, landscape Discard/durable clear.15 originals are not15 tests or complete journeys."
+        },
+        {
+          "type": "website",
+          "scope": "One10:22-10:23 public read-only hierarchy/footer-scroll observation; current authenticated composer unobservable."
+        },
+        {
+          "type": "static",
+          "scope": "One product/action-layout provenance record. Build/parse/source review does not create automated or accessibility acceptance."
+        }
+      ],
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/comparison.md",
+          "blob": "649d89234f3508c37b2df23e1a3a102664ccea5b",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "c5bcc36997cbf6897d8a1a4bf9a4e85a03f49dc38b031be3201a997497598519",
+          "role": "current bounded manual/comparison report"
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/manual-test-log.md",
+          "blob": "a454c53c3bea218642468cb6645869048d2d8c64",
+          "evidenceCommit": "51d17149abc484a00b9275f254a932f4cae83bf6",
+          "sha256": "06abf1c92e3a7eb58ff7d4ba1d17c58eb84c511dec32e821c871737dd0b3ff94",
+          "role": "current bounded manual/comparison report"
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-00-portrait-light-axm.png",
+          "blob": "c02c4552e3a598d7e68baf5a26eeb2aca881afcc",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "cb8a412a596de273075622e1a4ecea349927fbdd6d1e46a5e96ae76cda261750",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-01-landscape-light-axm.png",
+          "blob": "341ab278c5901d278d27cf2edf240113ee45cf19",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "722b5fd983b953f62660b47a71316237a46936dec94398d3c0708225c84fded5",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-02-landscape-dark-axm.png",
+          "blob": "24564308348a666622b5f2a447bd230e22809736",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "773a8ba2fa20b391c0e7a9f617b0f85b453b38ff816aaeefc669dd972dd35d2c",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-03-landscape-dark-default.png",
+          "blob": "2bacfa501aaa55e406d6d42e7e4e82706ff08094",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "59a8e25045870dbc421b4f7573611e59be215e2cf71c71c840b28ca1b9fdb4ae",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-04-landscape-light-default.png",
+          "blob": "f01c1993c14ac2716cdc7b59843ae074e32bff52",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "9d8c73974bc8390152bebb7f4e79479b808bccffaa05807923b41f03fd9a8c0f",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-05-landscape-keep-preserves.png",
+          "blob": "41274991ef6142450414a5d2ad28ca1e6c3f38a1",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "f1a3e91de96c3115a23540445a0bbabfce51200168c65c8248a2b6d2206a7cef",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-06-relaunch-kept-draft.png",
+          "blob": "b7a9d91b11003c8a534a4137e48f0e85f7aadccf",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "1157e6a330d04846fcfc410ab61deb2313b0393c50c00dd2db723c450c000528",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-07-portrait-light-default.png",
+          "blob": "1ce41bf41157e2a8821019f2bac9915d1c31e11e",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "9c92b078d943d8ea1585f5112036233195e8d65bf73fc1e605faf0f68fb1803e",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-08-portrait-dark-default.png",
+          "blob": "28c438d794ccaac7fa10e3caccf3fb3ebd007f85",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "cd31bf08774a9c139b974695f5403619bbd2710dd5d3340a3f622cefd6437ae0",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-09-portrait-dark-axm.png",
+          "blob": "ceb020df554b24f873175a486142156224c11c73",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "52e842ee54fe6a4a014cb71b894a9bebfe76ac553365271b0c49df29c38b7ed8",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-10-open-sheet-rotate-landscape.png",
+          "blob": "8e4a7d7fe190fb7618b5d9399a456ac906d0dfc8",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "4bc40749c4c5b8709f9807f2f5bd3878dc70aaa3c755f188a44f7375cdea6572",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-11-open-sheet-return-portrait-dark-axm.png",
+          "blob": "cec7acbe31e1eac0d25fc7e95e71b6211873a44c",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "f31230b04023d330803a5a6224b129f6e79d75ccb2eeaeeb1a6de2ddbee4ac86",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-12-accessibility-cancel-keeps-draft.png",
+          "blob": "0af6d54ebfc7b511b78b589654974054001c25b7",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "2a4bfd4bbcd18a3efdf8549e28b5315d4b49082f0a7d386406f27be49982d9c2",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-13-discard-reopen-empty.png",
+          "blob": "667c4e043018b6597831eb4dd9f269e329ed84be",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "7cb482f0bdf9b26c41e870b605d59910fd3c9910477552ab7b9838d3a946d092",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "docs/acceptance/community-discard-action-layout-2026-10-11/simulator/COMMUNITY-032-14-relaunch-discarded-draft-empty.png",
+          "blob": "2fef85bae2d7aef58b13328bdad26a6eb05cb11a",
+          "evidenceCommit": "1bd57f482368c431ccdba5b208b9e04d4d54809b",
+          "sha256": "b1740a7591966434e6770fd24fb5221d2ab5347378cc11e8120a62588ab22297",
+          "role": "new original manual layout capture",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift",
+          "blob": "9ca9524e3f0b595cfa14ff1ff2125fd775810511",
+          "evidenceCommit": "eab70628c614372e1ba16510ffdf1db30207f888",
+          "sha256": "82b6917cb01a21943a781800bc52e3bc17d5732a2919e1027a0347f510ff5328",
+          "role": "exact product source; not automated or manual acceptance"
+        }
+      ]
     }
   ],
   "requirements": {
@@ -5776,6 +5959,36 @@
           "packet": "community-discard-contrast-2026-10-11",
           "evidenceType": "static",
           "scope": "Source-only04688cb8 changes only two reply-confirmation button styles/private ButtonStyle; current3732f2ec build/install matchdc7b77…65e4. Intended palette calculations are design inputs, separate from native measured ratios. Guards/warning/action/storage remain unchanged; no new automated run."
+        },
+        {
+          "packet": "community-discard-action-layout-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "Current producteab70628 logged both complete warnings and both actions visible in portrait and landscape in four Light/Dark Default/AccessibilityMedium combinations (00-04,07-11). Open-sheet rotation preserves warnings/action arrangement/draft; landscape actions side by side, portrait stacked. Full warning fits checked viewports, so overflowing scroll/larger sizes remain unverified. Independent15-original QA CLEAR; current default rendered contrast Keep17.4975/13.2314, Discard6.8496/7.7315 Light/Dark pass4.5:1. No larger-text/pressed ratio measurement or blanket orientation/VoiceOver pass."
+        },
+        {
+          "packet": "community-discard-action-layout-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "Direct landscape Keep center tap[455,736] preserves exact synthetic two-line body/topic3-post1 destination (05). Guarded same-namespace terminate/relaunch and explicit Reply retain exact draft/destination (06). No Reply submission or automatic composer-reopen claim; checked fixture route only."
+        },
+        {
+          "packet": "community-discard-action-layout-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "Actual portrait grabber drag[374,330]→[374,1062] produces no offset/dismissal; exposed Sheet Grabber secondary Cancel succeeds and preserves draft/destination (12). AX heading/warnings/Keep/Discard order observed, not spoken VoiceOver or swipe/pressed/edge-target proof. Reopened landscape composer Done near viewport edge remains a separate open check."
+        },
+        {
+          "packet": "community-discard-action-layout-2026-10-11",
+          "evidenceType": "manual",
+          "scope": "Direct landscape Discard center tap[1038,721], then settled topic/post1 Reply shows empty body/destination/disabled Reply (13); guarded same-namespace relaunch remains empty (14). Brief unavailable transition is not credited as settled result. Only synthetic local draft cleared, no live mutation; independent artifact QA CLEAR, whole032 remains partial."
+        },
+        {
+          "packet": "community-discard-action-layout-2026-10-11",
+          "evidenceType": "website",
+          "scope": "Fresh read-only signed-out Helium Welcome topic10:22-10:23 renders header/title/author/date/media/body/timeline. Actual four-page plus1.5-page scroll reaches footer/link summary/views/Reply/Related Topic columns. No expansion/reaction/sort/authenticated composer/write action performed in this observation. No durable browser screenshot export; exact official draft/discard/persistence comparison remains blocked."
+        },
+        {
+          "packet": "community-discard-action-layout-2026-10-11",
+          "evidenceType": "static",
+          "scope": "Exact producteab70628 moves unchanged confirmation actions into adaptive bottom safe-area inset outside warning ScrollView; no new warning/button-style/closure/guard/storage/admission behavior. Reported StrictFixtureAudit build0 and matching compiled app-code WaniKani.debug.dylib fingerprint f0b724…cdab are build provenance, not an automated test. Baseline/changed parse source checks retain their source-only boundary; prior contrast ratios not relabeled new measurements."
         }
       ]
     },

@@ -41,6 +41,16 @@ captures. The twenty-five added observations are fifteen manual, seven website
 and three static; no automated execution or whole-ID acceptance is added.
 Landscape, gesture, VoiceOver and authenticated-composer gaps remain explicit.
 
+The [adaptive-action layout packet](../../../../../docs/acceptance/community-discard-action-layout-2026-10-11/README.md)
+adds fifteen distinct native originals and six scoped observations, bringing the
+local index to 93/168/740. Both complete warnings and both actions fit the checked
+four appearance/text combinations in portrait and landscape; direct Keep/Discard,
+rotation, accessible Cancel and same-namespace saved/cleared restoration are logged.
+Nineteen new exact pins resolve, including the compiled-library provenance and
+current manual metadata. Prior index bytes survive unchanged outside the two
+append insertions. Swipe, spoken VoiceOver, pressed/edge-target checks, overflow
+scrolling and authenticated composer remain unverified; COMMUNITY-032 stays partial.
+
 ## Provenance and sanitation
 
 The exact original inventory is retained locally at `refs/intakes/2684c1ef`, path `apps/ios/designs/reference/parity/inventory.json`. It is 1,006,693 bytes with SHA-256 `84631bc49f3d762e42a014ba77e6e26451511f5a53314d4ab1679d9f76ee6c13`, matching the published provenance snapshot. The original metadata is preserved under `sourceProvenance.originalMetadata`; its old branch and baseline identify the source record, not the resumed development branch.
