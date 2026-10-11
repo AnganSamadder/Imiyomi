@@ -39,9 +39,9 @@
     ]
   },
   "counts": {
-    "totalRequirements": 361,
+    "totalRequirements": 366,
     "inheritedHistoricalRequirements": 357,
-    "newDiscoveryRequirements": 4,
+    "newDiscoveryRequirements": 9,
     "historicalVerdicts": {
       "verified": 2,
       "partial": 346,
@@ -49,7 +49,8 @@
       "missing": 4
     },
     "newDiscoveryVerdicts": {
-      "missing": 4
+      "missing": 7,
+      "partial": 2
     },
     "currentFullyVerifiedByThisReconciliation": 0
   },
@@ -20817,6 +20818,551 @@
           "docs/acceptance/extra-study-input-2026-09-14/EXTRA-008-06-final-dark-axm-restored.png"
         ],
         "mappingNote": "The supplement reports native absence, not successful chart interaction. No direct Extra Study chart observation, manual chart run, visual comparison, automation or exclusion approval is inferred."
+      }
+    },
+    {
+      "id": "COMMUNITY-040",
+      "category": "Community",
+      "feature": "Content-warning spoilers and concealed post content",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public topic guidance identifying spoiler/content-warning markup. Concealed and revealed body states remain unobserved.",
+        "status": "observed",
+        "observedAt": "2026-10-11",
+        "evidencePath": "docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md",
+        "limitation": "Read-only signed-out Helium at approximately09:32–09:33UTC on October11. Top hierarchy/media/body visually observed; feature guidance and controls below discovered through AX. No spoiler reveal, editor formatting, history viewer or related-table sorting activated. No authenticated composer or live mutation. Later public link expansion is separately observed in the contrast comparison, not a native pass."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityPostRichContentView",
+        "behavior": "Preserve spoiler/content-warning concealment and provide an accessible deliberate reveal without exposing hidden body text by default.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "No spoiler-specific block, state or reveal control exists at exact protected main. Generic details disclosures are already COMMUNITY-035 and do not establish inline spoiler concealment. CommunityRichContent.swift treats span as ordinary inline children and renders the text; source inspection is not a runtime disclosure or accessibility pass.",
+        "Website evidence is guidance/AX discovery only, not an exercised conceal/reveal transition. Correct spoiler markup, default concealment, restoration, Light/Dark/Dynamic Type, VoiceOver and exact native/official comparison remain unverified."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "Read-only public presentation/disclosure requires no owner write. Official states remain unverified where not observed; this is not a prohibited-mutation exclusion."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance",
+      "discovery": {
+        "sourceCommit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+        "websiteEvidenceCommit": "fedfb034b213c526eab8b00190ea9d453ec6d84a",
+        "websiteEvidencePath": "docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md",
+        "sourceAssessment": "Scoped source inspection from protected main; no manual/appearance/accessibility/automated/visual acceptance.",
+        "sourcePins": [
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityRichContent.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "2596e91cce7e60b5cef607d9a98161df2c773ab9",
+            "sha256": "d0653a2de40d8f668218706a7850bf560fbb31a6bdfad894ffd0b4dc42316ec0"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityPostRichContentView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "e0aa2498b7d77357da4d0364bb86cc1fb9e15ed0",
+            "sha256": "518c045064b6c0f1b3973ea6ad6deff0dfdffe8af560efdf065c85eaae7516cc"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "07050930b1a3107918e3631e64cdf00174452ba2",
+            "sha256": "aa7227c903b0fb6f4037f02298e0bba29640189a9a2b507f4c6802176e5d9061"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityEditingView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "6ffe62ed5b9c7adc525fc07bc931882ac7bed33b",
+            "sha256": "491d5935127da8808b36de9caeab0fa327c8b5e91d945db67e108702003d822c"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityTopicCreationView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "69867d0fc588a872775e7c533aeb0b7727c1e52e",
+            "sha256": "6ce6e4f6df886e87f59bb0eb1212d9fa477c25892d98d6fdc51e0166cafb9458"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityLinkContracts.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "f875bbbcd6652cf7b64de7fac2324f67fcce8836",
+            "sha256": "6fa349c4f6d2c67534d6765a165aba81ed612a9db51b714b9991dcbc298c198d"
+          },
+          {
+            "path": "apps/ios/WaniKaniCore/Networking/Community/DiscourseAPIClient.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "47b7897304577afd28246584c7be79af5055865f",
+            "sha256": "aaed38331d7ea80460c79355bf860da6cf93ff5a91a869d6c863c54ea2f70e45"
+          },
+          {
+            "path": "apps/ios/WaniKaniCore/Networking/Community/DiscourseContracts.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "467a486c27444939266c56ac2c0bbbbf3071c3dd",
+            "sha256": "c5355541b73eb8909c7e988260edd2299e65a53e7cdd8f04397da8c6f7395de0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "COMMUNITY-041",
+      "category": "Community",
+      "feature": "Composer formatting menu and spoiler/details insertion guidance",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public post guidance referring to editor-gear formatting/spoiler/details tools. Official formatting menu and authenticated composer states remain unavailable.",
+        "status": "observed",
+        "observedAt": "2026-10-11",
+        "evidencePath": "docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md",
+        "limitation": "Read-only signed-out Helium at approximately09:32–09:33UTC on October11. Top hierarchy/media/body visually observed; feature guidance and controls below discovered through AX. No spoiler reveal, editor formatting, history viewer or related-table sorting activated. No authenticated composer or live mutation. Later public link expansion is separately observed in the contrast comparison, not a native pass."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityHubView / CommunityEditingView / CommunityTopicCreationView",
+        "behavior": "Expose native formatting guidance and supported spoiler/details insertion controls while preserving draft content and selection without submitting.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "Current reply/post/topic editors use plain text fields/TextEditor with Cancel/submit/Done/discard controls; no editor-gear formatting menu or spoiler/details insertion control was found. Existing COMMUNITY-013/017/032 composition, editing and draft support does not cover this formatting feature.",
+        "Public guidance was discovered through AX; no official editor or menu was opened. Supported formatting commands, selection/caret preservation, escaping, draft restoration, keyboard reachability, appearance, VoiceOver and exact official composer comparison remain unverified."
+      ],
+      "mutationLimitation": {
+        "applies": true,
+        "details": "Website discovery was signed out and read-only. No account, authenticated composer, post/reaction/bookmark/edit or other production mutation was touched. Future mutation-adjacent native checks require isolated fixtures."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance",
+      "discovery": {
+        "sourceCommit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+        "websiteEvidenceCommit": "fedfb034b213c526eab8b00190ea9d453ec6d84a",
+        "websiteEvidencePath": "docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md",
+        "sourceAssessment": "Scoped source inspection from protected main; no manual/appearance/accessibility/automated/visual acceptance.",
+        "sourcePins": [
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityRichContent.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "2596e91cce7e60b5cef607d9a98161df2c773ab9",
+            "sha256": "d0653a2de40d8f668218706a7850bf560fbb31a6bdfad894ffd0b4dc42316ec0"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityPostRichContentView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "e0aa2498b7d77357da4d0364bb86cc1fb9e15ed0",
+            "sha256": "518c045064b6c0f1b3973ea6ad6deff0dfdffe8af560efdf065c85eaae7516cc"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "07050930b1a3107918e3631e64cdf00174452ba2",
+            "sha256": "aa7227c903b0fb6f4037f02298e0bba29640189a9a2b507f4c6802176e5d9061"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityEditingView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "6ffe62ed5b9c7adc525fc07bc931882ac7bed33b",
+            "sha256": "491d5935127da8808b36de9caeab0fa327c8b5e91d945db67e108702003d822c"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityTopicCreationView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "69867d0fc588a872775e7c533aeb0b7727c1e52e",
+            "sha256": "6ce6e4f6df886e87f59bb0eb1212d9fa477c25892d98d6fdc51e0166cafb9458"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityLinkContracts.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "f875bbbcd6652cf7b64de7fac2324f67fcce8836",
+            "sha256": "6fa349c4f6d2c67534d6765a165aba81ed612a9db51b714b9991dcbc298c198d"
+          },
+          {
+            "path": "apps/ios/WaniKaniCore/Networking/Community/DiscourseAPIClient.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "47b7897304577afd28246584c7be79af5055865f",
+            "sha256": "aaed38331d7ea80460c79355bf860da6cf93ff5a91a869d6c863c54ea2f70e45"
+          },
+          {
+            "path": "apps/ios/WaniKaniCore/Networking/Community/DiscourseContracts.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "467a486c27444939266c56ac2c0bbbbf3071c3dd",
+            "sha256": "c5355541b73eb8909c7e988260edd2299e65a53e7cdd8f04397da8c6f7395de0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "COMMUNITY-042",
+      "category": "Community",
+      "feature": "Post edit-history viewer",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public topic AX exposes a post edit-history action. Revision-history content and action outcome remain unobserved.",
+        "status": "observed",
+        "observedAt": "2026-10-11",
+        "evidencePath": "docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md",
+        "limitation": "Read-only signed-out Helium at approximately09:32–09:33UTC on October11. Top hierarchy/media/body visually observed; feature guidance and controls below discovered through AX. No spoiler reveal, editor formatting, history viewer or related-table sorting activated. No authenticated composer or live mutation. Later public link expansion is separately observed in the contrast comparison, not a native pass."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityHubView",
+        "behavior": "Open a read-only post revision history with revision identity, timing and differences while preserving the originating topic/post.",
+        "status": "missing"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "DiscourseContracts.swift retains revisionNumber/editCount and CommunityHubView.swift displays a noninteractive edited-count/date label. No revision-history destination, loader or comparison viewer was found in current Community source. Editing current content under COMMUNITY-017 and edit metadata under COMMUNITY-037 are distinct.",
+        "Official action was identified through AX but not activated. Permission/unavailable/loading/error/retry states, revision contents, return/restoration, native interaction, appearance/accessibility and side-by-side comparison remain unverified."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "Read-only public presentation/disclosure requires no owner write. Official states remain unverified where not observed; this is not a prohibited-mutation exclusion."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance",
+      "discovery": {
+        "sourceCommit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+        "websiteEvidenceCommit": "fedfb034b213c526eab8b00190ea9d453ec6d84a",
+        "websiteEvidencePath": "docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md",
+        "sourceAssessment": "Scoped source inspection from protected main; no manual/appearance/accessibility/automated/visual acceptance.",
+        "sourcePins": [
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityRichContent.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "2596e91cce7e60b5cef607d9a98161df2c773ab9",
+            "sha256": "d0653a2de40d8f668218706a7850bf560fbb31a6bdfad894ffd0b4dc42316ec0"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityPostRichContentView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "e0aa2498b7d77357da4d0364bb86cc1fb9e15ed0",
+            "sha256": "518c045064b6c0f1b3973ea6ad6deff0dfdffe8af560efdf065c85eaae7516cc"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "07050930b1a3107918e3631e64cdf00174452ba2",
+            "sha256": "aa7227c903b0fb6f4037f02298e0bba29640189a9a2b507f4c6802176e5d9061"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityEditingView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "6ffe62ed5b9c7adc525fc07bc931882ac7bed33b",
+            "sha256": "491d5935127da8808b36de9caeab0fa327c8b5e91d945db67e108702003d822c"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityTopicCreationView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "69867d0fc588a872775e7c533aeb0b7727c1e52e",
+            "sha256": "6ce6e4f6df886e87f59bb0eb1212d9fa477c25892d98d6fdc51e0166cafb9458"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityLinkContracts.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "f875bbbcd6652cf7b64de7fac2324f67fcce8836",
+            "sha256": "6fa349c4f6d2c67534d6765a165aba81ed612a9db51b714b9991dcbc298c198d"
+          },
+          {
+            "path": "apps/ios/WaniKaniCore/Networking/Community/DiscourseAPIClient.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "47b7897304577afd28246584c7be79af5055865f",
+            "sha256": "aaed38331d7ea80460c79355bf860da6cf93ff5a91a869d6c863c54ea2f70e45"
+          },
+          {
+            "path": "apps/ios/WaniKaniCore/Networking/Community/DiscourseContracts.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "467a486c27444939266c56ac2c0bbbbf3071c3dd",
+            "sha256": "c5355541b73eb8909c7e988260edd2299e65a53e7cdd8f04397da8c6f7395de0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "COMMUNITY-043",
+      "category": "Community",
+      "feature": "Topic/post link-summary expansion",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Read-only public link summary: actual '88 more' expansion adds88 links,93 total; collapse/restoration not observed.",
+        "status": "observed",
+        "observedAt": "2026-10-11",
+        "evidencePath": "docs/acceptance/community-discard-contrast-2026-10-11/comparison.md",
+        "limitation": "Signed-out Helium October11 approximately09:45–09:47UTC: actual public expansion replaces88-more control with additional links and visible continuation. No link destination or mutation used. Collapse/loading/error/responsive states and native counterpart remain unverified."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityPostRichContentView / CommunityHubView",
+        "behavior": "Present the topic/post link summary and deliberately expand remaining links with safe destination handling, counts and stable topic context.",
+        "status": "partial"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "Current source renders parsed Post links and total link metadata, but no full link-summary expansion control. Parser production limit is12 native link actions and then an omission notice; DiscourseAPIClient.swift maps link_counts only to its count, not a retained expandable link collection. This is partial link infrastructure, not the official '88 more links' behavior.",
+        "Existing COMMUNITY-034 safe-link handling and037 link metadata are distinct. Official expansion was exercised read-only; native full collection/order/count semantics, collapse/restoration, loading/retry, safe navigation, larger-text, VoiceOver and comparison remain unverified."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "Read-only public presentation/disclosure requires no owner write. Official states remain unverified where not observed; this is not a prohibited-mutation exclusion."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance",
+      "discovery": {
+        "sourceCommit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+        "websiteEvidenceCommit": "699467c35219a9409bb5057beb206c67652d0124",
+        "websiteEvidencePath": "docs/acceptance/community-discard-contrast-2026-10-11/comparison.md",
+        "sourceAssessment": "Scoped source inspection from protected main; no manual/appearance/accessibility/automated/visual acceptance.",
+        "sourcePins": [
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityRichContent.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "2596e91cce7e60b5cef607d9a98161df2c773ab9",
+            "sha256": "d0653a2de40d8f668218706a7850bf560fbb31a6bdfad894ffd0b4dc42316ec0"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityPostRichContentView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "e0aa2498b7d77357da4d0364bb86cc1fb9e15ed0",
+            "sha256": "518c045064b6c0f1b3973ea6ad6deff0dfdffe8af560efdf065c85eaae7516cc"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "07050930b1a3107918e3631e64cdf00174452ba2",
+            "sha256": "aa7227c903b0fb6f4037f02298e0bba29640189a9a2b507f4c6802176e5d9061"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityEditingView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "6ffe62ed5b9c7adc525fc07bc931882ac7bed33b",
+            "sha256": "491d5935127da8808b36de9caeab0fa327c8b5e91d945db67e108702003d822c"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityTopicCreationView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "69867d0fc588a872775e7c533aeb0b7727c1e52e",
+            "sha256": "6ce6e4f6df886e87f59bb0eb1212d9fa477c25892d98d6fdc51e0166cafb9458"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityLinkContracts.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "f875bbbcd6652cf7b64de7fac2324f67fcce8836",
+            "sha256": "6fa349c4f6d2c67534d6765a165aba81ed612a9db51b714b9991dcbc298c198d"
+          },
+          {
+            "path": "apps/ios/WaniKaniCore/Networking/Community/DiscourseAPIClient.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "47b7897304577afd28246584c7be79af5055865f",
+            "sha256": "aaed38331d7ea80460c79355bf860da6cf93ff5a91a869d6c863c54ea2f70e45"
+          },
+          {
+            "path": "apps/ios/WaniKaniCore/Networking/Community/DiscourseContracts.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "467a486c27444939266c56ac2c0bbbbf3071c3dd",
+            "sha256": "c5355541b73eb8909c7e988260edd2299e65a53e7cdd8f04397da8c6f7395de0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "COMMUNITY-044",
+      "category": "Community",
+      "feature": "Related-topic table columns and sorting",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public topic AX identifies sortable Topic/Replies/Views/Activity columns in Related Topics. Sort direction and reordered results remain unobserved.",
+        "status": "observed",
+        "observedAt": "2026-10-11",
+        "evidencePath": "docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md",
+        "limitation": "Read-only signed-out Helium at approximately09:32–09:33UTC on October11. Top hierarchy/media/body visually observed; feature guidance and controls below discovered through AX. No spoiler reveal, editor formatting, history viewer or related-table sorting activated. No authenticated composer or live mutation. Later public link expansion is separately observed in the contrast comparison, not a native pass."
+      },
+      "native": {
+        "route": "settings/community",
+        "view": "CommunityHubView",
+        "behavior": "Expose related-topic identity, replies, views and activity with accessible column sorting and preserved topic navigation/context.",
+        "status": "partial"
+      },
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": null
+        },
+        "lightMode": "unverified",
+        "darkMode": "unverified",
+        "dynamicType": "unverified",
+        "accessibility": "unverified",
+        "automated": {
+          "status": "not-run",
+          "evidence": []
+        },
+        "visualComparison": {
+          "status": "not-run",
+          "evidencePath": null
+        }
+      },
+      "knownGaps": [
+        "CommunityRelatedTopicsSection renders navigable cards, a five-row expansion control and reply/category/activity metadata. CommunityRelatedTopicList.presentations preserves incoming order via prefix/map; no related-table sort state/control or related-row Views presentation was found. Existing related navigation under COMMUNITY-033 is partial supporting infrastructure, not column/sorting parity.",
+        "COMMUNITY-021 sorting is scoped to Latest topic-list metadata and COMMUNITY-024 to Search, not this related table. Official sortable labels were AX-discovered but not activated. Sort direction, tie/order rules, responsive columns, return/restoration, loading/retry, appearance/accessibility and exact comparison remain unverified."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "Read-only public presentation/disclosure requires no owner write. Official states remain unverified where not observed; this is not a prohibited-mutation exclusion."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      },
+      "recordScope": "scoped-discovery-not-acceptance",
+      "discovery": {
+        "sourceCommit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+        "websiteEvidenceCommit": "fedfb034b213c526eab8b00190ea9d453ec6d84a",
+        "websiteEvidencePath": "docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md",
+        "sourceAssessment": "Scoped source inspection from protected main; no manual/appearance/accessibility/automated/visual acceptance.",
+        "sourcePins": [
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityRichContent.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "2596e91cce7e60b5cef607d9a98161df2c773ab9",
+            "sha256": "d0653a2de40d8f668218706a7850bf560fbb31a6bdfad894ffd0b4dc42316ec0"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityPostRichContentView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "e0aa2498b7d77357da4d0364bb86cc1fb9e15ed0",
+            "sha256": "518c045064b6c0f1b3973ea6ad6deff0dfdffe8af560efdf065c85eaae7516cc"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "07050930b1a3107918e3631e64cdf00174452ba2",
+            "sha256": "aa7227c903b0fb6f4037f02298e0bba29640189a9a2b507f4c6802176e5d9061"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityEditingView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "6ffe62ed5b9c7adc525fc07bc931882ac7bed33b",
+            "sha256": "491d5935127da8808b36de9caeab0fa327c8b5e91d945db67e108702003d822c"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityTopicCreationView.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "69867d0fc588a872775e7c533aeb0b7727c1e52e",
+            "sha256": "6ce6e4f6df886e87f59bb0eb1212d9fa477c25892d98d6fdc51e0166cafb9458"
+          },
+          {
+            "path": "apps/ios/WaniKani/FeaturesApp/Community/Support/CommunityLinkContracts.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "f875bbbcd6652cf7b64de7fac2324f67fcce8836",
+            "sha256": "6fa349c4f6d2c67534d6765a165aba81ed612a9db51b714b9991dcbc298c198d"
+          },
+          {
+            "path": "apps/ios/WaniKaniCore/Networking/Community/DiscourseAPIClient.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "47b7897304577afd28246584c7be79af5055865f",
+            "sha256": "aaed38331d7ea80460c79355bf860da6cf93ff5a91a869d6c863c54ea2f70e45"
+          },
+          {
+            "path": "apps/ios/WaniKaniCore/Networking/Community/DiscourseContracts.swift",
+            "commit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
+            "blob": "467a486c27444939266c56ac2c0bbbbf3071c3dd",
+            "sha256": "c5355541b73eb8909c7e988260edd2299e65a53e7cdd8f04397da8c6f7395de0"
+          }
+        ]
       }
     }
   ]

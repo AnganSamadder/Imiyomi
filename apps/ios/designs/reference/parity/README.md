@@ -1,6 +1,6 @@
 # Development requirement inventory
 
-[inventory.json](inventory.json) restores the full requirement registry for resumed canonical development. It contains 361 stable IDs: 357 inherited requirements and four new Extra Study discoveries. This reconciliation changes no inherited verdict or subgate value and certifies no requirement on the integrated app.
+[inventory.json](inventory.json) restores the full requirement registry for resumed canonical development. It contains 366 stable IDs: 357 inherited requirements, four Extra Study discoveries and five Community discoveries. This reconciliation changes no inherited verdict or subgate value and certifies no requirement on the integrated app.
 
 ## Historical results and current evidence
 
@@ -11,6 +11,26 @@ EXTRA-022 through EXTRA-025 add Kana Chart access, insertion, Backspace and typi
 [evidence-index.json](evidence-index.json) links ID-specific observations to canonical acceptance packets. Each link names its narrow scope. The packets retain their own source checkpoints, dates, fixture conditions, failures and remaining gaps. Links do not overwrite the inherited status fields. Unlisted IDs have no indexed current packet, not a new missing verdict or an approved exclusion.
 
 When recording new work, add the ID-specific observation and its evidence first. Change a verdict or subgate only through a separate, explicit assessment of the complete requirement and its remaining states. Preserve failed, unstarted and superseded results with their actual source and time. Do not infer a test or implementation date from a publication commit.
+
+## Community discoveries — October 11, 2026
+
+Read-only Helium inspection of the public Welcome topic identified five additional
+requirements: COMMUNITY-040 concealed spoilers/content warnings, 041 editor
+formatting controls, 042 post edit-history viewing, 043 link-summary expansion
+and 044 related-topic columns/sorting. The [09:32–09:33 observation](../../../../../docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md)
+separates rendered body from AX-discovered controls. Spoiler reveal, formatting,
+history and related sorting were not activated. The [09:45–09:47 follow-up](../../../../../docs/acceptance/community-discard-contrast-2026-10-11/comparison.md)
+includes actual read-only expansion of 88 additional links and reaction-count
+popover open/close; no like, reply or other live write occurred.
+
+Current source at protected main `2f6b3c7de1f3ecddceb2d318bdb7169a026f7772`
+has no complete native implementation of 040–042. Existing link handling and
+related cards provide partial infrastructure for 043–044, not those behaviors.
+Each discovery pins its source and observation; all native manual, appearance,
+accessibility, automated and visual-comparison gates remain unverified.
+The nine discovery rows now record seven missing and two partial requirements.
+No discovered requirement is excluded or fully verified. The previous 361
+requirements and their historical status fields remain unchanged.
 
 ## Provenance and sanitation
 
