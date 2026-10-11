@@ -104,6 +104,7 @@ targets:
       - WaniKaniTests/RepositoryTests/CommunitySpoilerInsertionTests.swift
       - WaniKaniTests/RepositoryTests/CommunityEditingReadbackTests.swift
       - WaniKaniTests/RepositoryTests/CommunityEditingReadbackAdmissionTests.swift
+      - WaniKaniTests/ViewModelTests/CommunityEditingReadbackRefreshTests.swift
       - WaniKaniTests/RepositoryTests/CommunityRichContentTests.swift
       - WaniKaniTests/ViewModelTests/CommunityTopicCategoryRestorationTests.swift
       - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
@@ -211,6 +212,7 @@ schemes:
             - RootFactoryScenarioIsolationTests/communityEditReadbackStrictRootGraphRemainsHermetic()
             - CommunityEditingReadbackTests
             - CommunityEditingReadbackAdmissionTests
+            - CommunityEditingReadbackRefreshTests
             - RootFactoryScenarioIsolationTests/communityTopicNegativeAndAmbiguousContractsRemainHermetic()
             - RootFactoryScenarioIsolationTests/communityEditingNegativeAndAmbiguousContractsRemainHermetic()
             - RootFactoryScenarioIsolationTests/communityReplyDraftQuarantineIsRootLaunchableAndHermetic()

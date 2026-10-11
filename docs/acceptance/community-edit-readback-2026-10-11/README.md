@@ -58,3 +58,33 @@ Manual gate: fresh guarded namespace → Topic1003 → Post1 Edit → change bod
 ## Technical Analysis
 
 Problem: the accepted fixture ledger and reader seed are disconnected; receipts do not imply content readback. The proposed solution reads a validated accepted-only snapshot into one explicitly allocated plain-text fixture post, preserving compound identity and the real-account mutation boundary.
+
+## Root continuation — 20:12 UTC
+
+The earlier handoff describes prerequisites, not the current wiring status. Root
+committed the admitted factory, compound editor/receipt scope, and actual
+sheet-dismissal refresh at `fd4fc389`. The focused strict app build exited0 and
+was installed; debug binary SHA256
+`91389d57d0006b152be3013ea5f456cafb6d22832dc3e60ba779bb3bc55846d1`.
+The complete quiet build log is empty, as expected for this successful invocation;
+it is retained as `native-app01-complete.log`.
+
+Manual fixture launch used iPhone17/iOS26.0.1 (23A8464), portrait, Light/default
+text, namespace `community017-readback-20261011-2005-01`. Actual argv admitted
+UITesting/FixtureAccount/authenticated/communityLoaded/readback/hold-first-request;
+the three process guards were checked (`WANIKANI_UI_TESTING=1`,
+`WANIKANI_NETWORK_DENY_ALL=1`, matching run namespace). Today → Community →
+Topic1003 reached the native reader and showed topic-metadata editing unavailable.
+No Edit/Save/Reconcile/Retry was performed in this root attempt. Wheel and upward
+drag inputs did not visibly expose the post Edit control; app AX subtree was
+unavailable after the preceding XCUITest. Input-bridge versus app-scroll cause is
+unknown. Screens `simulator/COMMUNITY-017-00-local-readback-hub.png` and
+`simulator/COMMUNITY-017-01-topic-scroll-boundary.png` preserve this boundary.
+Independent manual QA now owns the same guarded process/device; no reset,
+uninstall, production dependency, account write or accepted readback is claimed.
+
+Signed-out official topic76043 was rendered through Helium at20:02 UTC, recorded
+in `website-observation.md`. Final native comparison remains pending. Three
+actual-VM lifecycle tests were integrated at `01515548` and registered; they have
+not yet executed. Root-factory tests likewise remain unexecuted. Whole
+COMMUNITY-017 and COMMUNITY-041 stay partial.
