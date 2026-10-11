@@ -129,21 +129,29 @@ struct CommunityEditingView: View {
             case .postBody(let raw):
                 Text("Post body")
                     .font(.headline)
-                TextEditor(
+                CommunityRawBodyEditor(
                     text: Binding(
                         get: { currentPostBody ?? raw },
                         set: viewModel.updatePostBody
-                    )
+                    ),
+                    isFocused: Binding(
+                        get: { focusedField == .body },
+                        set: { focused in
+                            if focused { focusedField = .body }
+                            else if focusedField == .body { focusedField = nil }
+                        }
+                    ),
+                    isEditable: !viewModel.isDraftLocked && viewModel.state != .corruptLedger,
+                    documentID: draft.subject.target.storageKey,
+                    minimumHeight: 180,
+                    editorLabel: "Post body draft",
+                    editorHint: "Edit the exact raw body saved by the fixture",
+                    editorIdentifier: "community-edit-post-body",
+                    insertionIdentifier: "community-edit-insert-spoiler"
                 )
-                .focused($focusedField, equals: .body)
-                .frame(minHeight: 180)
                 .padding(8)
                 .background(AppTheme.screenBackground(for: colorScheme))
                 .clipShape(.rect(cornerRadius: 8))
-                .disabled(viewModel.isDraftLocked)
-                .accessibilityLabel("Post body draft")
-                .accessibilityHint("Edit the exact raw body saved by the fixture")
-                .accessibilityIdentifier("community-edit-post-body")
             case .topicMetadata(let title, let categoryID):
                 TextField(
                     "Topic title",

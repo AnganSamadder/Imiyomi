@@ -9691,10 +9691,24 @@ private struct CommunityReplyComposerView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("community-reply-destination")
 
-                    TextEditor(text: draftBinding)
-                        .focused($isEditorFocused)
-                        .font(.body)
-                        .frame(minHeight: 180)
+                    CommunityRawBodyEditor(
+                        text: draftBinding,
+                        isFocused: Binding(
+                            get: { isEditorFocused },
+                            set: { isEditorFocused = $0 }
+                        ),
+                        isEditable: !viewModel.isReplyDraftLocked,
+                        documentID: "reply-\(topic.id)-\(viewModel.replyDestinationPostNumber ?? 0)",
+                        minimumHeight: 180,
+                        editorLabel: "Reply text",
+                        editorHint: viewModel.replyDraftRecoveryState == .quarantined
+                            ? "Draft storage is quarantined. Reset it before editing or submitting this reply."
+                            : viewModel.isReplyDraftLocked
+                                ? "This exact payload is locked until its pending result is resolved or safely discarded"
+                                : "Enter a multiline reply to the selected post",
+                        editorIdentifier: "community-reply-editor",
+                        insertionIdentifier: "community-reply-insert-spoiler"
+                    )
                         .padding(8)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
@@ -9704,16 +9718,6 @@ private struct CommunityReplyComposerView: View {
                             RoundedRectangle(cornerRadius: 12)
                                 .stroke(AppTheme.cardBorder(for: colorScheme), lineWidth: 1)
                         }
-                        .accessibilityLabel("Reply text")
-                        .accessibilityHint(
-                            viewModel.replyDraftRecoveryState == .quarantined
-                                ? "Draft storage is quarantined. Reset it before editing or submitting this reply."
-                                : viewModel.isReplyDraftLocked
-                                    ? "This exact payload is locked until its pending result is resolved or safely discarded"
-                                    : "Enter a multiline reply to the selected post"
-                        )
-                        .accessibilityIdentifier("community-reply-editor")
-                        .disabled(viewModel.isReplyDraftLocked)
 
                     replyStatus
                     Spacer(minLength: 0)

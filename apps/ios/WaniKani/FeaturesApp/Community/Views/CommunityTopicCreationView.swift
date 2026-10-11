@@ -164,10 +164,23 @@ private struct CommunityTopicComposerView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Body")
                 .font(.headline)
-            TextEditor(text: bodyBinding)
-                .font(.body)
-                .focused($focusedField, equals: .body)
-                .frame(minHeight: 220)
+            CommunityRawBodyEditor(
+                text: bodyBinding,
+                isFocused: Binding(
+                    get: { focusedField == .body },
+                    set: { focused in
+                        if focused { focusedField = .body }
+                        else if focusedField == .body { focusedField = nil }
+                    }
+                ),
+                isEditable: !viewModel.isDraftLocked && viewModel.state != .corruptLedger,
+                documentID: "new-topic-body",
+                minimumHeight: 220,
+                editorLabel: "Topic body",
+                editorHint: "Enter a multiline discussion body",
+                editorIdentifier: "community-topic-body",
+                insertionIdentifier: "community-topic-insert-spoiler"
+            )
                 .padding(8)
                 .background(AppTheme.cardBackground(for: colorScheme))
                 .overlay {
@@ -176,10 +189,6 @@ private struct CommunityTopicComposerView: View {
                 }
                 .compositingGroup()
                 .clipShape(.rect(cornerRadius: 12))
-                .disabled(viewModel.isDraftLocked)
-                .accessibilityLabel("Topic body")
-                .accessibilityHint("Enter a multiline discussion body")
-                .accessibilityIdentifier("community-topic-body")
         }
     }
 
