@@ -2123,6 +2123,13 @@ struct UITestDashboardAppContainer:
     var studyProfile: UITestFixtureStudyProfile? = nil
     var retainedActivityProbe: HermeticProgressRetainedActivityProbe? = nil
 
+    // Retry deadlines use elapsed operational time, not the fixed study date.
+    var reviewOperationalClock: @Sendable () -> Date = { Date() }
+
+    func reviewQueueAttemptCount() async -> Int {
+        await reviewFixture?.startState.attemptCount ?? 0
+    }
+
     private var fixtureStudyNow: (@Sendable () -> Date)? {
         guard let studyProfile else { return nil }
         return { studyProfile.studyDate }
@@ -2262,7 +2269,7 @@ struct UITestDashboardAppContainer:
     func makeReviewsViewModel(
         effectLifecycle: ReviewSessionEffectLifecycle
     ) -> ReviewSessionViewModel {
-        let now: @Sendable () -> Date = { Date() }
+        let now = reviewOperationalClock
         let repository = makeFixtureReviewSessionRepository(now: now)
         return ReviewSessionViewModel(
             reviewSessionRepository: repository,
@@ -5514,8 +5521,16 @@ enum UITestReviewReconciliationOutcome: Sendable {
 
 actor UITestReviewStartState {
     private var failureCount = 0
+    private(set) var attemptCount = 0
 
-    func shouldFail(beforeSuccess failureLimit: Int) -> Bool {
+    func shouldFail(
+        beforeSuccess failureLimit: Int,
+        accountProjection: UITestFixtureAccountProjectionStore? = nil
+    ) async throws -> Bool {
+        attemptCount += 1
+        if let persistedDecision = try await accountProjection?.consumeQueueStartRateLimit() {
+            return persistedDecision
+        }
         guard failureCount < failureLimit else { return false }
         failureCount += 1
         return true
@@ -5723,7 +5738,15 @@ actor UITestFixtureAccountProjectionStore {
         var reviewStatistics: UITestFixtureReviewStatistics? = nil
     }
 
+    private struct QueueStartRateLimitState: Codable {
+        let formatVersion: Int
+        let studyProfile: UITestFixtureStudyProfile
+        let seedRevision: Int
+        var consumed: Bool
+    }
+
     private static let storageKey = "FixtureAccount.confirmedProjection.v1"
+    private static let queueStartRateLimitKey = "FixtureAccount.reviewQueueStart429.v1"
     // Admission is synchronous and precedes all constructor metadata writers.
     // Serialize the domain check/write even if two callers request the same root.
     private static let initialAdmissionLock = NSLock()
@@ -5732,11 +5755,13 @@ actor UITestFixtureAccountProjectionStore {
     private let seed: HermeticFixtureAccountProjection
     private let studyProfile: UITestFixtureStudyProfile?
     private let requiredSeedRevision: Int?
+    private let requiresQueueStartRateLimitState: Bool
 
     init(
         runID: String, seed: HermeticFixtureAccountProjection,
         studyProfile: UITestFixtureStudyProfile? = nil,
-        requiredSeedRevision: Int? = nil
+        requiredSeedRevision: Int? = nil,
+        requiresQueueStartRateLimitState: Bool = false
     ) {
         guard let defaults = UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)") else {
             preconditionFailure("Unable to open the isolated fixture projection store.")
@@ -5745,6 +5770,7 @@ actor UITestFixtureAccountProjectionStore {
         self.seed = seed
         self.studyProfile = studyProfile
         self.requiredSeedRevision = requiredSeedRevision
+        self.requiresQueueStartRateLimitState = requiresQueueStartRateLimitState
     }
 
     static func admitInitialAccount(
@@ -5752,7 +5778,8 @@ actor UITestFixtureAccountProjectionStore {
         seed: HermeticFixtureAccountProjection,
         studyProfile: UITestFixtureStudyProfile,
         seedRevision: Int,
-        reviewStatistics: UITestFixtureReviewStatistics? = nil
+        reviewStatistics: UITestFixtureReviewStatistics? = nil,
+        requiresQueueStartRateLimitState: Bool = false
     ) throws -> (store: UITestFixtureAccountProjectionStore, account: HermeticFixtureAccountProjection) {
         try initialAdmissionLock.withLock {
             let suite = "WaniKani.Fixtures.Account.\(runID)"
@@ -5760,6 +5787,9 @@ actor UITestFixtureAccountProjectionStore {
                 throw StoreError.accountAdmissionUnavailable
             }
             let domain = defaults.persistentDomain(forName: suite) ?? [:]
+            guard !requiresQueueStartRateLimitState || studyProfile.accountKind == "rateLimited" else {
+                throw StoreError.accountAdmissionUnavailable
+            }
             let envelope: Envelope
             if domain.isEmpty {
                 envelope = Envelope(
@@ -5770,7 +5800,20 @@ actor UITestFixtureAccountProjectionStore {
                 // Encode before the first persistent write. No selected-key heuristic
                 // or transformation of decoded state can establish fresh admission.
                 let data = try JSONEncoder().encode(envelope)
-                defaults.set(data, forKey: storageKey)
+                if requiresQueueStartRateLimitState {
+                    let marker = QueueStartRateLimitState(
+                        formatVersion: 1, studyProfile: studyProfile,
+                        seedRevision: seedRevision, consumed: false
+                    )
+                    let markerData = try JSONEncoder().encode(marker)
+                    // The domain was checked empty under the admission lock.
+                    // Never replace a preserved domain or replenish a lost marker.
+                    defaults.setPersistentDomain([
+                        storageKey: data, queueStartRateLimitKey: markerData
+                    ], forName: suite)
+                } else {
+                    defaults.set(data, forKey: storageKey)
+                }
             } else {
                 guard let data = domain[storageKey] as? Data else {
                     throw StoreError.accountAdmissionUnavailable
@@ -5783,13 +5826,55 @@ actor UITestFixtureAccountProjectionStore {
                     throw StoreError.studyProfileMismatch
                 }
                 try validateReviewStatistics(envelope)
+                if requiresQueueStartRateLimitState {
+                    _ = try validatedQueueStartRateLimitState(
+                        data: domain[queueStartRateLimitKey] as? Data,
+                        studyProfile: studyProfile, seedRevision: seedRevision
+                    )
+                }
             }
             return (
                 UITestFixtureAccountProjectionStore(
                     runID: runID, seed: seed, studyProfile: studyProfile,
-                    requiredSeedRevision: seedRevision
+                    requiredSeedRevision: seedRevision,
+                    requiresQueueStartRateLimitState: requiresQueueStartRateLimitState
                 ), envelope.account
             )
+        }
+    }
+
+    private static func validatedQueueStartRateLimitState(
+        data: Data?, studyProfile: UITestFixtureStudyProfile, seedRevision: Int
+    ) throws -> QueueStartRateLimitState {
+        guard let data,
+              let state = try? JSONDecoder().decode(QueueStartRateLimitState.self, from: data),
+              state.formatVersion == 1,
+              state.studyProfile == studyProfile,
+              state.studyProfile.accountKind == "rateLimited",
+              state.seedRevision == seedRevision else {
+            throw StoreError.accountAdmissionUnavailable
+        }
+        return state
+    }
+
+    /// Only the admitted ordinary queue-fault account opts in. The marker is
+    /// separate from recovery/session state and from later account-envelope saves.
+    func consumeQueueStartRateLimit() throws -> Bool? {
+        guard requiresQueueStartRateLimitState else { return nil }
+        return try Self.initialAdmissionLock.withLock {
+            guard let studyProfile, let requiredSeedRevision else {
+                throw StoreError.accountAdmissionUnavailable
+            }
+            _ = try load()
+            var state = try Self.validatedQueueStartRateLimitState(
+                data: defaults.object(forKey: Self.queueStartRateLimitKey) as? Data,
+                studyProfile: studyProfile, seedRevision: requiredSeedRevision
+            )
+            guard !state.consumed else { return false }
+            state.consumed = true
+            let data = try JSONEncoder().encode(state)
+            defaults.set(data, forKey: Self.queueStartRateLimitKey)
+            return true
         }
     }
 
@@ -6165,8 +6250,9 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
             if fixture.startDelayNanoseconds > 0 {
                 try await Task.sleep(nanoseconds: fixture.startDelayNanoseconds)
             }
-            if await fixture.startState.shouldFail(
-                beforeSuccess: fixture.startFailuresBeforeSuccess
+            if try await fixture.startState.shouldFail(
+                beforeSuccess: fixture.startFailuresBeforeSuccess,
+                accountProjection: accountProjection
             ) {
                 throw fixture.startFailure
             }
@@ -8238,6 +8324,7 @@ enum UITestDashboardFixture {
     // First versioned ordinary active seed. Legacy nil-revision accounts are
     // preserved and refused, never assigned new passed dates on restoration.
     private static let activeAccountSeedRevision = 1
+    private static let reviewQueueRateLimitAccountSeedRevision = 1
     // The declared no-work persona is not a newly registered user's first-Lesson
     // queue. Its first shared schema refuses legacy namespaces before any write.
     private static let noWorkNewUserSeedRevision = 1
@@ -8318,9 +8405,6 @@ enum UITestDashboardFixture {
         let usesSharedFaultAccount = permitsSharedAccountQueue
             && !arguments.contains("-UITestScenario")
             && (fixtureScenario == .offline || fixtureScenario == .submissionFailsOnce)
-        // Account-level faults alter operations, not the underlying persona.
-        // Explicit legacy probes/scripts retain their original isolated seeds.
-        let accountContentScenario: UITestScenario = usesSharedFaultAccount ? .activeMidLevel : scenario
         // Ordinary accounts adopt one declared seed. Dedicated probes retain
         // their own identities until explicitly admitted by a compatibility check.
         let ordinaryAccountFlags: Set<String> = [
@@ -8336,6 +8420,14 @@ enum UITestDashboardFixture {
             }
         let usesCanonicalActiveAccount = scenario == .activeMidLevel
             && fixtureScenario == .activeMidLevel && usesOrdinaryAccountSelectors
+        let usesCanonicalReviewQueueRateLimitAccount = scenario == .reviewRateLimited
+            && fixtureScenario == .rateLimited && usesOrdinaryAccountSelectors
+        let usesCanonicalActiveSeedAccount = usesCanonicalActiveAccount
+            || usesCanonicalReviewQueueRateLimitAccount
+        // Account-level faults alter operations, not the underlying persona.
+        // Explicit legacy probes/scripts retain their original isolated seeds.
+        let accountContentScenario: UITestScenario =
+            (usesSharedFaultAccount || usesCanonicalReviewQueueRateLimitAccount) ? .activeMidLevel : scenario
         let usesCanonicalEmptyAccount = scenario == .activeMidLevel
             && fixtureScenario == .emptyQueues && usesOrdinaryAccountSelectors
         let usesCanonicalNewUserAccount = scenario == .newFreeUser
@@ -8433,7 +8525,7 @@ enum UITestDashboardFixture {
             break
         }
 
-        if usesCanonicalActiveAccount || usesCanonicalEmptyAccount {
+        if usesCanonicalActiveSeedAccount || usesCanonicalEmptyAccount {
             let canonicalLessonQueue = usesCanonicalEmptyAccount
                 ? initialLessonQueue : resolvedLessonQueue
             let dueSubjects = try activeAccountReviewEntries(
@@ -8477,6 +8569,7 @@ enum UITestDashboardFixture {
 
         if permitsSharedAccountQueue,
            (usesSharedFaultAccount || fixtureScenario == .highWorkload
+            || usesCanonicalReviewQueueRateLimitAccount
             || (scenario == .activeMidLevel && fixtureScenario == .activeMidLevel)) {
             let entries = try fixtureScenario == .highWorkload
                 ? highWorkloadReviewEntries(assignments: resolvedDashboardAssignments)
@@ -8525,7 +8618,7 @@ enum UITestDashboardFixture {
             && !arguments.contains("-FixtureProgressItemListsMixedEmpty")
         let accountProjection: UITestFixtureAccountProjectionStore?
         let studyProfile: UITestFixtureStudyProfile? =
-            (usesCanonicalActiveAccount || usesCanonicalEmptyAccount
+            (usesCanonicalActiveSeedAccount || usesCanonicalEmptyAccount
                 || usesCanonicalNewUserAccount || usesCanonicalCriticalAccount
                 || usesCanonicalFirstLessonsAccount
                 || (usesConfirmedWorkloadCache && usesOrdinaryAccountSelectors))
@@ -8607,7 +8700,7 @@ enum UITestDashboardFixture {
             accountProjection = admitted.store
             resolvedDashboardAssignments = admitted.account.assignments
             resolvedBrowserSubjects = admitted.account.subjects
-        } else if usesConfirmedWorkloadCache || usesCanonicalActiveAccount || usesCanonicalEmptyAccount {
+        } else if usesConfirmedWorkloadCache || usesCanonicalActiveSeedAccount || usesCanonicalEmptyAccount {
             let reviewedAssignments = resolvedDashboardAssignments.filter { $0.startedAt != nil }
             let historicalReviews = (0..<32).map { index in
                 let assignment = reviewedAssignments[index % reviewedAssignments.count]
@@ -8638,7 +8731,7 @@ enum UITestDashboardFixture {
                 accountProjection = admitted.store
                 resolvedDashboardAssignments = admitted.account.assignments
                 resolvedBrowserSubjects = admitted.account.subjects
-            } else if usesCanonicalActiveAccount, let studyProfile {
+            } else if usesCanonicalActiveSeedAccount, let studyProfile {
                 let seed = try HermeticFixtureAccountProjection(
                     currentLevel: 4, subjects: resolvedBrowserSubjects,
                     assignments: resolvedDashboardAssignments, reviews: historicalReviews,
@@ -8646,7 +8739,9 @@ enum UITestDashboardFixture {
                 )
                 let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
                     runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
-                    seedRevision: activeAccountSeedRevision
+                    seedRevision: usesCanonicalReviewQueueRateLimitAccount
+                        ? reviewQueueRateLimitAccountSeedRevision : activeAccountSeedRevision,
+                    requiresQueueStartRateLimitState: usesCanonicalReviewQueueRateLimitAccount
                 )
                 accountProjection = admitted.store
                 resolvedDashboardAssignments = admitted.account.assignments
@@ -8889,7 +8984,7 @@ enum UITestDashboardFixture {
                 failFirstSave: arguments.contains("-FixtureCommunityNavigationSaveFailureOnce")
             ),
             accountProjection: accountProjection,
-            declaredAccountLevel: (usesCanonicalActiveAccount || usesCanonicalEmptyAccount
+            declaredAccountLevel: (usesCanonicalActiveSeedAccount || usesCanonicalEmptyAccount
                 || usesCanonicalCriticalAccount) ? 4 : nil,
             studyProfile: studyProfile,
             retainedActivityProbe: retainedActivityProbe
