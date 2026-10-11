@@ -1,0 +1,49 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+        "deviceName" : "WaniKani Platform Gate 20260924",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23A8464",
+        "osVersion" : "26.0.1",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "WaniKani-StrictFixtureAudit · Built with macOS 26.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1791720199.782,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1791720148.499,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "XCTAssertEqual failed: (\"[]\") is not equal to (\"[WaniKaniCore.CommunityCategory(id: 1, name: \"Japanese Language\", slug: nil, parentCategoryID: nil, descriptionText: nil, colorHex: nil, topicCount: nil, topicsPerWeek: nil, catalogTopics: nil)]\") - A cancelled view task must not abandon metadata needed by the still-visible leaf.",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenLoaderCancelledButLeafRemains_hydratesCategoryAndPreservesDiscussion()",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommunityTopicCategoryRestorationTests/test_loadNavigationDestination_whenLoaderCancelledButLeafRemains_hydratesCategoryAndPreservesDiscussion",
+      "testName" : "test_loadNavigationDestination_whenLoaderCancelledButLeafRemains_hydratesCategoryAndPreservesDiscussion()"
+    }
+  ],
+  "title" : "Test - WaniKani-StrictFixtureAudit",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 1
+}

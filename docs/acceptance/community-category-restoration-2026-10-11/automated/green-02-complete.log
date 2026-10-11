@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/community-spoiler-integrated-20261011/.local/results/community-category-restoration-20261011/green-02.xcresult
+
+2026-10-11 07:52:52.652 xcodebuild[61333:3187184] [MT] IDETestOperationsObserverDebug: 16.780 elapsed -- Testing started completed.
+2026-10-11 07:52:52.652 xcodebuild[61333:3187184] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-11 07:52:52.652 xcodebuild[61333:3187184] [MT] IDETestOperationsObserverDebug: 16.780 sec, +16.780 sec -- end
+Testing started

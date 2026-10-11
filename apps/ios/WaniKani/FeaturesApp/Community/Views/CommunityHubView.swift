@@ -1753,6 +1753,7 @@ final class CommunityHubViewModel: ObservableObject {
     private var searchPaginationRetryDeadline: Date?
     private var topicDetailTask: Task<CommunityTopicDetail, Error>?
     private var categoryTask: Task<[CommunityCategory], Error>?
+    private var categoryMetadataWaiters: [CheckedContinuation<Void, Never>] = []
     private var topicDetailSource: CommunitySnapshotSource?
     private var topicDetailFilter: CommunityTopicPostFilter?
     private var topicRetryDeadlines: [TopicProjectionRequest: Date] = [:]
@@ -3103,7 +3104,35 @@ final class CommunityHubViewModel: ObservableObject {
         // Restoring several frames can instantiate ancestor views too. Only the
         // visible topic may replace the shared topic detail projection.
         guard navigationPath.last == .topic(destination) else { return }
-        await loadTopic(id: destination.topic.id, filter: navigationFilter(for: destination))
+        // SwiftUI can cancel its loader while this restored leaf stays visible.
+        // Metadata belongs to that leaf, not the transient view-loading task.
+        let metadataLoad = Task {
+            guard navigationPath.last == .topic(destination) else { return }
+            await hydrateTopicCategoryMetadata(for: destination)
+        }
+        await loadTopic(
+            id: destination.topic.id, filter: navigationFilter(for: destination)
+        )
+        await metadataLoad.value
+    }
+
+    private func hydrateTopicCategoryMetadata(
+        for destination: CommunityTopicNavigationDestination
+    ) async {
+        guard loadsNativePreview, !Task.isCancelled,
+              navigationPath.last == .topic(destination),
+              categorySnapshotFetchedAt == nil else { return }
+        if categoryTask != nil {
+            // Join the publication boundary, not just the transport result.
+            // Explicit Categories Retry still owns supersession/cancellation.
+            await withCheckedContinuation { categoryMetadataWaiters.append($0) }
+            guard !Task.isCancelled, navigationPath.last == .topic(destination),
+                  categorySnapshotFetchedAt == nil, categoryState == .idle else { return }
+            // A covered hub load can be cancelled when the detail appears.
+            // One visible-leaf read may replace that cancelled initial load;
+            // failures/cooldowns are not automatically retried in a loop.
+        }
+        await loadCategories()
     }
 
     func retryNavigationSave() {
@@ -3123,9 +3152,19 @@ final class CommunityHubViewModel: ObservableObject {
         invalidatePromotedCategoryOpen()
         selectedSection = .latest
         selectedCategory = nil
-        async let categoryLoad: Void = loadCategories()
+        async let categoryLoad: Void = loadCategoriesForInitialHub()
         async let topicLoad: Void = loadTopics(feed: .latest, categoryId: nil)
         _ = await (categoryLoad, topicLoad)
+    }
+
+    private func loadCategoriesForInitialHub() async {
+        if categoryTask != nil {
+            // A restored topic may already own catalog hydration. Covered hub
+            // startup must not supersede that read or cancel its publication.
+            await withCheckedContinuation { categoryMetadataWaiters.append($0) }
+            return
+        }
+        await loadCategories()
     }
 
     func showCategories() {
@@ -4471,6 +4510,9 @@ final class CommunityHubViewModel: ObservableObject {
         defer {
             if generation == categoryRequestGeneration {
                 categoryTask = nil
+                let waiters = categoryMetadataWaiters
+                categoryMetadataWaiters.removeAll()
+                waiters.forEach { $0.resume() }
             }
         }
         do {

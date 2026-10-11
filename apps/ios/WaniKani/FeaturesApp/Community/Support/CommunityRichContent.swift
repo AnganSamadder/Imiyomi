@@ -39,6 +39,9 @@ struct CommunityPostDocument: Equatable, Sendable {
                 return "Code:\n" + text
             case .media(let media):
                 return "Image: " + media.alternative
+            case .spoiler:
+                // Summaries and malformed fallback have no user reveal context.
+                return includingFallbackLabels ? "Concealed spoiler" : nil
             case .disclosure(let disclosure):
                 let body = text(
                     in: disclosure.blocks,
@@ -142,12 +145,18 @@ struct CommunityPostBlock: Identifiable, Equatable, Sendable {
         case quote(String)
         case code(String)
         case media(CommunityPostMedia)
+        case spoiler(CommunityPostSpoiler)
         case disclosure(CommunityPostDisclosure)
         case unsupported(label: String, text: String?)
     }
 
     let id: Int
     let kind: Kind
+}
+
+struct CommunityPostSpoiler: Equatable, Sendable {
+    let blocks: [CommunityPostBlock]
+    let links: [CommunityPostLink]
 }
 
 struct CommunityPostDisclosure: Equatable, Sendable {
@@ -626,6 +635,7 @@ private struct CommunityHTMLDocumentTransformer {
     private var emittedBlockCount = 0
     private var emittedLinkCount = 0
     private var currentLinkGroupStartIndex = 0
+    private var spoilerDepth = 0
 
     init(
         baseURL: URL,
@@ -705,11 +715,19 @@ private struct CommunityHTMLDocumentTransformer {
 
     private mutating func process(node: CommunityHTMLNode) {
         guard stopRequested() == false else { return }
+        if isSpoiler(node) {
+            processSpoiler(node)
+            return
+        }
         switch node.name {
         case "h1", "h2", "h3", "h4", "h5", "h6":
             let level = Int(node.name.dropFirst()) ?? 3
-            appendTextBlock(.heading(level: level, text: inlineText(from: node.children)))
-            drainInvalidLinkFallbacks()
+            if containsSpoiler(node.children) {
+                processFlow(children: node.children, style: .heading(level))
+            } else {
+                appendTextBlock(.heading(level: level, text: inlineText(from: node.children)))
+                drainInvalidLinkFallbacks()
+            }
         case "p":
             processFlow(children: node.children, style: .paragraph)
         case "blockquote":
@@ -719,9 +737,13 @@ private struct CommunityHTMLDocumentTransformer {
         case "ol":
             processList(node, ordered: true, depth: 0)
         case "pre":
-            let code = rawText(from: node.children)
-                .trimmingCharacters(in: .newlines)
-            appendTextBlock(.code(code))
+            if containsSpoiler(node.children) {
+                processFlow(children: node.children, style: .code)
+            } else {
+                let code = rawText(from: node.children)
+                    .trimmingCharacters(in: .newlines)
+                appendTextBlock(.code(code))
+            }
         case "img":
             if isEmoji(node) {
                 appendTextBlock(.paragraph(imageAlternative(node)))
@@ -733,8 +755,12 @@ private struct CommunityHTMLDocumentTransformer {
         case "aside" where hasClass("quote", node: node):
             process(children: node.children)
         case "summary":
-            appendTextBlock(.heading(level: 3, text: inlineText(from: node.children)))
-            drainInvalidLinkFallbacks()
+            if containsSpoiler(node.children) {
+                processFlow(children: node.children, style: .heading(3))
+            } else {
+                appendTextBlock(.heading(level: 3, text: inlineText(from: node.children)))
+                drainInvalidLinkFallbacks()
+            }
         case "div", "section", "article", "main", "header", "footer":
             process(children: node.children)
         case "community-unsafe":
@@ -743,6 +769,10 @@ private struct CommunityHTMLDocumentTransformer {
         case "hr":
             appendBlock(.unsupported(label: "Section break", text: nil))
         default:
+            if containsSpoiler(node.children) {
+                processFlow(children: node.children, style: .paragraph)
+                return
+            }
             let text = inlineText(from: node.children)
             appendBlock(
                 .unsupported(
@@ -752,6 +782,37 @@ private struct CommunityHTMLDocumentTransformer {
             )
             drainInvalidLinkFallbacks()
         }
+    }
+
+    private mutating func processSpoiler(_ node: CommunityHTMLNode) {
+        guard reserveBlockSlot(),
+              boundedToRemainingText(.paragraph("Concealed spoiler")) != nil else {
+            reachedSafetyLimit = true
+            return
+        }
+        let spoilerID = nextBlockID
+        nextBlockID += 1
+        let bodyStartIndex = blocks.count
+        let linkStartIndex = links.count
+        let parentLinkScope = beginDisclosureLinkScope(linkStartIndex: linkStartIndex)
+        // A concealed URL must not suppress an independently visible link, or
+        // inherit its label. Deduplication stays local to this reveal boundary.
+        let parentSeenLinkURLs = seenLinkURLs
+        seenLinkURLs = []
+        spoilerDepth += 1
+        processFlow(children: node.children, style: .paragraph)
+        spoilerDepth -= 1
+        drainInvalidLinkFallbacks()
+        _ = appendCurrentLinkOmissionIfNeeded()
+        let spoiler = CommunityPostSpoiler(
+            blocks: Array(blocks[bodyStartIndex...]),
+            links: Array(links[linkStartIndex...])
+        )
+        blocks.removeSubrange(bodyStartIndex...)
+        links.removeSubrange(linkStartIndex...)
+        seenLinkURLs = parentSeenLinkURLs
+        restoreLinkScope(parentLinkScope)
+        blocks.append(CommunityPostBlock(id: spoilerID, kind: .spoiler(spoiler)))
     }
 
     private mutating func processDetails(_ node: CommunityHTMLNode) {
@@ -797,6 +858,15 @@ private struct CommunityHTMLDocumentTransformer {
         let bodyStartIndex = blocks.count
         drainInvalidLinkFallbacks()
         let summaryPublishedLinkOmission = appendCurrentLinkOmissionIfNeeded()
+        // A spoiler in a details title cannot become the disclosure label.
+        // Keep its reveal control at the beginning of the expanded section.
+        if let summaryNode {
+            for child in separatingSpoilers(in: summaryNode.children) {
+                if case .element(let spoiler) = child, isSpoiler(spoiler) {
+                    processSpoiler(spoiler)
+                }
+            }
+        }
         let bodyChildren = node.children.filter { child in
             guard case .element(let element) = child else { return true }
             guard let summaryNode else { return true }
@@ -865,6 +935,8 @@ private struct CommunityHTMLDocumentTransformer {
     private enum FlowStyle {
         case paragraph
         case quote
+        case heading(Int)
+        case code
     }
 
     private mutating func processFlow(
@@ -877,17 +949,43 @@ private struct CommunityHTMLDocumentTransformer {
             switch style {
             case .paragraph: .paragraph(text)
             case .quote: .quote(text)
+            case .heading(let level): .heading(level: level, text: text)
+            case .code: .code(text)
             }
         }
 
-        for child in children {
+        for child in separatingSpoilers(in: children) {
             guard stopRequested() == false else { return }
             guard case .element(let node) = child else {
                 buffer += rawInlineText(from: [child])
                 continue
             }
 
-            if node.name == "img", isEmoji(node) == false {
+            if isSpoiler(node) {
+                appendTextBlock(blockKind(for: normalizedInlineText(buffer)))
+                buffer = ""
+                processSpoiler(node)
+            } else if spoilerDepth > 0, node.name == "p" || node.name == "div" {
+                // A block wrapper must not flatten a nested details section into
+                // visible text when its enclosing spoiler is revealed.
+                appendTextBlock(blockKind(for: normalizedInlineText(buffer)))
+                buffer = ""
+                processFlow(children: node.children, style: style)
+            } else if spoilerDepth > 0, node.name == "a",
+                      containsMedia(node.children) {
+                appendTextBlock(blockKind(for: normalizedInlineText(buffer)))
+                buffer = ""
+                processFlow(children: node.children, style: style)
+                let label = normalizedInlineText(rawText(from: node.children))
+                registerLink(node, label: label)
+            } else if spoilerDepth > 0,
+                      ["p", "div", "strong", "b", "em", "i", "span"]
+                        .contains(node.name),
+                      containsMedia(node.children) {
+                appendTextBlock(blockKind(for: normalizedInlineText(buffer)))
+                buffer = ""
+                processFlow(children: node.children, style: style)
+            } else if node.name == "img", isEmoji(node) == false {
                 appendTextBlock(blockKind(for: normalizedInlineText(buffer)))
                 buffer = ""
                 appendBlock(.media(media(from: node)))
@@ -902,7 +1000,9 @@ private struct CommunityHTMLDocumentTransformer {
                     buffer += "\u{E000}"
                 }
                 buffer += segment
-            } else if ["ul", "ol", "pre", "blockquote"].contains(node.name) {
+            } else if ["ul", "ol", "pre", "blockquote"].contains(node.name)
+                        || (node.name == "details"
+                            && (spoilerDepth > 0 || containsSpoiler(node.children))) {
                 appendTextBlock(blockKind(for: normalizedInlineText(buffer)))
                 buffer = ""
                 process(node: node)
@@ -937,14 +1037,31 @@ private struct CommunityHTMLDocumentTransformer {
                 return ordered ? "\(index + 1)." : "•"
             }
 
-            for child in item.children {
+            for child in separatingSpoilers(in: item.children) {
                 guard stopRequested() == false else { return }
                 guard case .element(let childNode) = child else {
                     buffer += rawInlineText(from: [child])
                     continue
                 }
 
-                if childNode.name == "ul" || childNode.name == "ol" {
+                if isSpoiler(childNode) {
+                    let itemText = normalizedInlineText(buffer)
+                    if itemText.isEmpty == false {
+                        appendBlock(.listItem(marker: marker(), depth: depth, text: itemText))
+                        emittedPrimarySegment = true
+                    }
+                    buffer = ""
+                    processSpoiler(childNode)
+                } else if ["details", "blockquote", "pre"].contains(childNode.name),
+                          containsSpoiler(childNode.children) {
+                    let itemText = normalizedInlineText(buffer)
+                    if itemText.isEmpty == false {
+                        appendBlock(.listItem(marker: marker(), depth: depth, text: itemText))
+                        emittedPrimarySegment = true
+                    }
+                    buffer = ""
+                    process(node: childNode)
+                } else if childNode.name == "ul" || childNode.name == "ol" {
                     let itemText = normalizedInlineText(buffer)
                     if itemText.isEmpty == false {
                         appendBlock(
@@ -998,6 +1115,9 @@ private struct CommunityHTMLDocumentTransformer {
             case .text(let text):
                 result += text
             case .element(let node):
+                // Defensive boundary for labels/fallback paths that only accept
+                // strings. Structured flow retains the separate reveal control.
+                if isSpoiler(node) { continue }
                 switch node.name {
                 case "br":
                     result += "\u{E000}"
@@ -1008,7 +1128,11 @@ private struct CommunityHTMLDocumentTransformer {
                 case "a":
                     let label = normalizedInlineText(rawInlineText(from: node.children))
                     result += label
-                    registerLink(node, label: label)
+                    // Label-only paths (notably details summaries) must not
+                    // publish an enclosing hidden link before its reveal control.
+                    if containsSpoiler(node.children) == false {
+                        registerLink(node, label: label)
+                    }
                 case "strong", "b", "em", "i", "span", "code", "small",
                      "kbd", "mark", "time", "del", "s", "u", "sub", "sup":
                     result += rawInlineText(from: node.children)
@@ -1040,6 +1164,7 @@ private struct CommunityHTMLDocumentTransformer {
             case .text(let text):
                 result += text
             case .element(let node):
+                if isSpoiler(node) { continue }
                 result += node.name == "br" ? "\n" : rawText(from: node.children)
             }
         }
@@ -1142,6 +1267,64 @@ private struct CommunityHTMLDocumentTransformer {
         (node.attributes["class"] ?? "")
             .split(whereSeparator: \.isWhitespace)
             .contains { $0.lowercased() == expected }
+    }
+
+    private func isSpoiler(_ node: CommunityHTMLNode) -> Bool {
+        (node.name == "span" || node.name == "div")
+            && (node.attributes["class"] ?? "")
+                .split(whereSeparator: \.isWhitespace).contains("spoiler")
+    }
+
+    private func containsSpoiler(_ children: [CommunityHTMLNode.Child]) -> Bool {
+        children.contains { child in
+            guard case .element(let node) = child else { return false }
+            return isSpoiler(node) || containsSpoiler(node.children)
+        }
+    }
+
+    private func containsMedia(_ children: [CommunityHTMLNode.Child]) -> Bool {
+        children.contains { child in
+            guard case .element(let node) = child else { return false }
+            return node.name == "img" || containsMedia(node.children)
+        }
+    }
+
+    /// Split flow wrappers, keeping their attributes inside each segment.
+    /// An anchor around a spoiler follows its text into the concealed link scope.
+    private mutating func separatingSpoilers(
+        in children: [CommunityHTMLNode.Child]
+    ) -> [CommunityHTMLNode.Child] {
+        var result: [CommunityHTMLNode.Child] = []
+        for child in children {
+            guard stopRequested() == false else { break }
+            guard case .element(let node) = child,
+                  isSpoiler(node) == false,
+                  ["details", "ul", "ol", "pre", "blockquote"]
+                    .contains(node.name) == false,
+                  containsSpoiler(node.children) else {
+                result.append(child)
+                continue
+            }
+            for segment in separatingSpoilers(in: node.children) {
+                let wrapper = CommunityHTMLNode(name: node.name, attributes: node.attributes)
+                if case .element(let spoiler) = segment, isSpoiler(spoiler) {
+                    wrapper.children = spoiler.children
+                    let concealed = CommunityHTMLNode(name: spoiler.name, attributes: spoiler.attributes)
+                    // These wrappers already render as plain native text. Do not
+                    // let one flatten revealed media back into an inline string.
+                    let plainInlineWrapper = ["strong", "b", "em", "i", "span",
+                        "small", "kbd", "mark", "time", "del", "s", "u", "sub", "sup"]
+                        .contains(node.name)
+                    concealed.children = plainInlineWrapper
+                        ? spoiler.children : [.element(wrapper)]
+                    result.append(.element(concealed))
+                } else {
+                    wrapper.children = [segment]
+                    result.append(.element(wrapper))
+                }
+            }
+        }
+        return result
     }
 
     private mutating func appendTextBlock(_ kind: CommunityPostBlock.Kind) {
@@ -1318,8 +1501,8 @@ private struct CommunityHTMLDocumentTransformer {
                     )
                 }
             )
-        case .disclosure:
-            // Disclosure summaries and bodies are bounded before they are wrapped.
+        case .disclosure, .spoiler:
+            // Container labels and bodies are bounded before they are wrapped.
             return nil
         case .unsupported(let label, let text):
             fixedText = label + (text == nil ? "" : ": ")

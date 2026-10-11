@@ -40,6 +40,7 @@ targets:
       - WaniKani/Generated/Assets+Generated.swift
       - WaniKani/Assets.xcassets
       - WaniKani/AppFlow/FixtureSilentAudioAssetWriter.swift
+      - WaniKani/AppFlow/CommunitySpoilerFixtureSelection.swift
       - WaniKani/AppFlow/HermeticFixtureScriptLaunchSelection.swift
       - WaniKani/AppFlow/Routing/AppRouteCatalog.swift
       - WaniKani/AppFlow/AppContainer.swift
@@ -98,6 +99,10 @@ targets:
     platform: iOS
     sources:
       - WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
+      - WaniKaniTests/FixtureIsolation/CommunitySpoilerFixtureAdmissionTests.swift
+      - WaniKaniTests/RepositoryTests/CommunitySpoilerContentTests.swift
+      - WaniKaniTests/RepositoryTests/CommunityRichContentTests.swift
+      - WaniKaniTests/ViewModelTests/CommunityTopicCategoryRestorationTests.swift
       - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/CanonicalActiveAccountAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureStudyProfileAdmissionTests.swift

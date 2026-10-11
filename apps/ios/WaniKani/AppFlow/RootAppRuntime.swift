@@ -1881,6 +1881,11 @@ struct RootAppRuntime {
             arguments: arguments,
             environment: environment
         )
+        do {
+            _ = try CommunitySpoilerFixtureSelection.resolve(arguments: arguments, scenario: scenario)
+        } catch {
+            preconditionFailure("Invalid hermetic Community spoiler fixture selection.")
+        }
         let runID = sanitizedRunID(environment["WANIKANI_UI_TEST_RUN_ID"])
         if arguments.contains("-FixtureResetPersistentState") {
             disposeFixtureState(runID: runID)
@@ -2726,6 +2731,13 @@ struct RootAppRuntime {
 private actor FixtureCommunityReadState {
     private var failedTopicIDs: Set<Int> = []
     private var failedPostTopicIDs: Set<Int> = []
+    private var spoilerTopicWasRead = false
+
+    func nextSpoilerReadIsReplacement() -> Bool {
+        let wasRead = spoilerTopicWasRead
+        spoilerTopicWasRead = true
+        return wasRead
+    }
 
     func consumeTopicFailure(id: Int) -> Bool {
         failedTopicIDs.insert(id).inserted
@@ -2746,6 +2758,7 @@ struct FixtureCommunityRepository:
     let isolation: FixtureIsolationBoundary
     private let arguments: Set<String>
     private let readState: FixtureCommunityReadState
+    private let spoilerSelection: CommunitySpoilerFixtureSelection?
 
     init(
         scenario: FixtureAccountScenario,
@@ -2756,6 +2769,13 @@ struct FixtureCommunityRepository:
         self.isolation = isolation
         self.arguments = Set(arguments)
         readState = FixtureCommunityReadState()
+        do {
+            spoilerSelection = try CommunitySpoilerFixtureSelection.resolve(
+                arguments: arguments, scenario: scenario
+            )
+        } catch {
+            preconditionFailure("Invalid hermetic Community spoiler fixture selection.")
+        }
     }
 
     func fetchCategories() async throws -> [CommunityCategory] {
@@ -2888,6 +2908,14 @@ struct FixtureCommunityRepository:
 
     func fetchTopic(id: Int) async throws -> CommunityTopicDetail {
         try await prepareRead()
+        if let spoilerSelection, id == CommunitySpoilerFixturePayloads.topicID {
+            let replacement = spoilerSelection == .reloadOnce
+                ? await readState.nextSpoilerReadIsReplacement() : false
+            return CommunitySpoilerFixturePayloads.detail(
+                topic: Self.topic(for: .latest, index: 3, postsCount: 2),
+                isReplacement: replacement
+            )
+        }
         if arguments.contains("-FixtureCommunityRelatedTopicOfflineOnce"),
            CommunityParityFixturePayloads.relatedTopicIDs.contains(id),
            await readState.consumeTopicFailure(id: id) {
@@ -2958,6 +2986,11 @@ struct FixtureCommunityRepository:
             return try await fetchTopic(id: id)
         case .topReplies:
             try await prepareRead()
+            if spoilerSelection != nil, id == CommunitySpoilerFixturePayloads.topicID {
+                return CommunitySpoilerFixturePayloads.detail(
+                    topic: Self.topic(for: .latest, index: 3, postsCount: 2), filter: .topReplies
+                )
+            }
             guard scenario == .communityLoaded,
                   id == CommunityParityFixturePayloads.topicID else {
                 throw DiscourseError.invalidResponse
@@ -3299,6 +3332,10 @@ struct FixtureCommunityRepository:
         _ topics: [CommunityTopic],
         includesParityTopic: Bool = false
     ) -> [CommunityTopic] {
+        let topics = spoilerSelection == nil ? topics : topics.map { topic in
+            topic.id == CommunitySpoilerFixturePayloads.topicID
+                ? Self.topic(for: .latest, index: 3, postsCount: 2) : topic
+        }
         if scenario == .communityLoaded, includesParityTopic {
             let parityTopic = CommunityParityFixturePayloads.topicDetail().topic
             return [parityTopic] + topics.dropFirst()
