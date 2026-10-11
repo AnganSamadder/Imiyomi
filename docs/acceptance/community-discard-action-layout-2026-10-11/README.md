@@ -18,11 +18,13 @@ Moved only the existing action group to a bottom safe-area inset outside the war
 
 Root retains the sole build, Simulator, and read-only Helium lane. Worker owns only this note and the reply confirmation layout within `CommunityHubView.swift`. No project/index/shared/root edits or live writes; deny-all fixture boundaries remain unchanged.
 
-## Verification
+## Historical worker verification before root manual replay
 
 Baseline and changed-source `xcrun swiftc -frontend -parse apps/ios/WaniKani/FeaturesApp/Community/Views/CommunityHubView.swift` passed with exit 0. `git diff --check` passed. Full diff inspection confirms only the reply composer's vertical-size-class dependency and confirmation action placement changed. Parse is not typecheck or a build.
 
 No static-label/private-property tests were added for this layout-only change. Worker ran no Xcode build, Simulator, Helium, or network action. Root must build and exercise the five checks above; no whole COMMUNITY-032 promotion follows from source checks. Remaining risk: safe-area allocation and compact-height propagation must be observed in the actual nested sheet; warning scrolling, rotation and spoken VoiceOver remain unverified for this revision.
+
+The paragraph above records the worker handoff, not the current result. Root subsequently built and manually exercised the bounded layout, rotation and draft transitions in the linked manual log. One independent artifact review inspected all 15 new originals: full warnings/actions visible, no privacy mismatch, and default rendered contrast passes (Keep Light 17.4975:1/Dark 13.2314:1; Discard Light 6.8496:1/Dark 7.7315:1). Current remaining limits are stated at the top and in the manual log; no spoken VoiceOver or swipe pass is granted.
 
 ## Technical Analysis
 
