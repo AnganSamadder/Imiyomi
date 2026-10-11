@@ -1,0 +1,85 @@
+# Lesson picker Cancel header acceptance intent
+
+Scope: LESSON-002/014/034. Base
+`b3eaf739eaff0247b85060fa361bc2d08781bb4b` retains the Ground display supplement
+and its synthetic-content notice. These gates were written before implementation;
+this packet is not fresh rendered acceptance or a parity verdict.
+
+## Retained failure and source boundary
+
+The October 10 manual packet
+`docs/acceptance/lesson-return-header-go-integration-2026-10-10/manual-test-log.md`
+records Cancel at UTC22:29:28, light/default, capture
+`simulator/LESSON-002-03-cancel-retained-cursor-cropped-header-light-default.png`.
+The original was inspected: Barb remains visible in the study card, while only
+the bottom strip of the main hero header remains onscreen. The log retains the
+Barb1/5 cursor and labels this CANCEL-CROP, not accepted header restoration.
+
+The picker sheet's `onDismiss` currently returns before issuing its header scroll
+request unless a successful Batch recorded an accessibility-focus intent.
+Cancel deliberately records no such intent. The correction separates the visual
+header request from that Batch-only focus decision: every dismissal back to an
+existing study subject requests the header; successful Batch alone still resolves
+its existing deferred subject-focus intent. Non-study/nil-subject dismissal does
+not issue a header request.
+
+Safety facts: Cancel must not start a batch, advance a subject, grade an answer,
+mutate account/allowance/queue data or gain successful-Batch accessibility focus.
+Accepted same/different-subject Batch header/focus behavior must stay intact.
+The Ground examples and synthetic-content notice are untouched.
+
+## Root-owned manual gates
+
+1. On the committed built candidate, open a first-Lessons study subject, move the
+   viewport down enough to hide its header, open Advanced Lesson Picker, then
+   tap Cancel. After dismissal settles, the complete main header and study
+   subject/progress must be visible; subject and batch cursor must be unchanged.
+   Repeat light/dark at default/accessibility-medium text, including a subject
+   later than the first item and repeated open/Cancel cycles.
+2. Change picker selection and Interleave, then Cancel without Batch. The active
+   study queue, cursor and account/allowance counts must not change. Reopening
+   the picker must retain its existing selection policy, without an implicit
+   successful-start callback. Interactive sheet dismissal should restore the
+   header through the same path, where the platform permits it.
+3. Recheck accepted same-subject and different-subject Batch, Please flows:
+   settled full header and correct new study cursor, with the existing focus
+   behavior. Distinguish transient animation frames from the settled result.
+4. On Ground, cancel and then navigate to Examples. Glyph/examples and the
+   explicit synthetic-content notice must still render. No mnemonic, official
+   content parity or lower-study scroll fix is claimed by this patch.
+
+## Validation plan and limits
+
+The defect is the sheet-dismissal-to-rendered-scroll boundary. The existing pure
+`LessonStudyAccessibilityFocusIntent` seam correctly returns nil on Cancel and
+already tests successful/stale Batch and late callbacks. Changing that policy or
+adding a source-text/private-view assertion would not prove header rendering.
+No new contract test is added. Behavioral RED/GREEN and fresh build, tests,
+screenshots and manual acceptance are not run in this source-only lane.
+
+Useful existing root-owned focused selectors, not run here:
+
+- `LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_pickerDismissedWithoutDeferredTransition_returnsNil`
+- `LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_successfulPickerCompletionWithSameSubject_defersFocus`
+- `LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_successfulPickerCompletion_defersAndConsumesMatchingSubject`
+- `LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_pickerDismissalWithStaleSubject_clearsIntentWithoutFocus`
+- `LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_lateCompletionAfterDismissalAndReopen_doesNotRefocusOnCancel`
+- `LessonSessionViewModelTests/test_loadLessonPicker_whenCancelled_thenReopenedErrorAndRetry_neverStartsUnreadyQueue`
+
+These retain focus/load behavior; they are not rendered Cancel-header proof.
+Root owns Xcode, Simulator, shared project/test registration and evidence indexing.
+Empty reserved local paths are `.local/DerivedData-lesson-picker-cancel-20261011`
+and `.local/results/lesson-picker-cancel-20261011`; no jobs run here.
+
+Swift CLI `swiftc -frontend -parse` passed before and after the source change,
+each with a unique temporary module-cache path. This proves syntax only, not
+typechecking or behavior. `git diff --check` passed. No shared source, fixture,
+existing test, project or index changed; the only source delta is the picker
+dismissal callback and its visual scroll request.
+
+## Technical Analysis
+
+Problem: Cancel has no successful-Batch focus intent, so the old callback returned
+before requesting the header. Solution: request the header independently for an
+existing study subject, then resolve the unchanged Batch-only focus intent.
+Rendered restoration and nearby workflow acceptance remain root-owned gates.
