@@ -109,6 +109,7 @@ final class SubjectDetailViewModel: ObservableObject {
     @Published private(set) var previousSubject: SubjectSnapshot?
     @Published private(set) var nextSubject: SubjectSnapshot?
     @Published private(set) var adjacentContentError: String?
+    @Published private(set) var isAdjacentContentLoading = false
     @Published private(set) var componentRelatedState: RelatedSubjectState = .empty
     @Published private(set) var amalgamationRelatedState: RelatedSubjectState = .empty
     @Published private(set) var visuallySimilarRelatedState: RelatedSubjectState = .empty
@@ -145,6 +146,7 @@ final class SubjectDetailViewModel: ObservableObject {
     private let studyMaterialMutationStore: (any SubjectStudyMaterialMutationStoreProtocol)?
     private let studyMaterialMutationReconciler: (any SubjectStudyMaterialMutationReconcilerProtocol)?
     private let studyMaterialMutationIDProvider: @MainActor () -> String
+    private var adjacentRequestGeneration: UInt = 0
     private var relatedRequestGenerations: [RelatedSubjectFamily: UInt] = [:]
     private var relatedRequestsInFlight: Set<RelatedSubjectFamily> = []
 
@@ -682,6 +684,8 @@ final class SubjectDetailViewModel: ObservableObject {
 
     private func resetContent() {
         invalidateRelatedRequests()
+        adjacentRequestGeneration &+= 1
+        isAdjacentContentLoading = false
         subject = nil
         lastSyncDate = nil
         previousSubject = nil
@@ -707,16 +711,27 @@ final class SubjectDetailViewModel: ObservableObject {
     }
 
     private func loadAdjacentSubjects(for subject: SubjectSnapshot) async {
+        guard !isAdjacentContentLoading, let catalogRepository else { return }
+        adjacentRequestGeneration &+= 1
+        let generation = adjacentRequestGeneration
+        isAdjacentContentLoading = true
         previousSubject = nil
         nextSubject = nil
         adjacentContentError = nil
-        guard let catalogRepository else { return }
+        defer {
+            // A full retry can begin another read of the same subject before this one returns.
+            if adjacentRequestGeneration == generation {
+                isAdjacentContentLoading = false
+            }
+        }
 
         do {
             let orderedSubjects = try await catalogRepository.fetchSubjects(level: subject.level)
                 .filter { $0.object == subject.object }
                 .sorted(by: officialLessonOrder)
-            guard self.subject?.id == subject.id,
+            try Task.checkCancellation()
+            guard adjacentRequestGeneration == generation,
+                  self.subject?.id == subject.id,
                   let index = orderedSubjects.firstIndex(where: { $0.id == subject.id }) else { return }
             if index > orderedSubjects.startIndex {
                 previousSubject = orderedSubjects[orderedSubjects.index(before: index)]
@@ -726,7 +741,10 @@ final class SubjectDetailViewModel: ObservableObject {
                 nextSubject = orderedSubjects[followingIndex]
             }
         } catch {
-            guard self.subject?.id == subject.id else { return }
+            guard adjacentRequestGeneration == generation,
+                  self.subject?.id == subject.id,
+                  !Task.isCancelled,
+                  !(error is CancellationError) else { return }
             adjacentContentError = error.localizedDescription
         }
     }

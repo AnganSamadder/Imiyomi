@@ -499,7 +499,16 @@ struct SubjectDetailView: View {
 
     @ViewBuilder
     private var adjacentNavigationSection: some View {
-        if previousOrNextSubjectExists, let makeDetailViewModel {
+        if viewModel.isAdjacentContentLoading {
+            AppCard {
+                ProgressView {
+                    Text("Loading adjacent subjects...")
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityIdentifier("subject-detail-adjacent-loading")
+            }
+        } else if previousOrNextSubjectExists, let makeDetailViewModel {
             AppCard {
                 HStack(spacing: 12) {
                     if let previous = viewModel.previousSubject {
