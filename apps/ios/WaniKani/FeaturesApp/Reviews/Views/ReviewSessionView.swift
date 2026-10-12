@@ -849,7 +849,7 @@ struct ReviewSessionView: View {
                 }()
                 Text("Correct: \(expected)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
 
             if let hint = viewModel.answerFeedbackHint {
