@@ -56,7 +56,7 @@ Run only these selections on the committed strict fixture graph with explicit
 deny-all and a new native-test namespace. One root-owned expensive lane; reuse
 compatible DerivedData, unique result path, no clean/full suite.
 
-## Current evidence boundary
+## Initial evidence boundary
 
 Source composition and diff whitespace pass. No native execution, fresh Helium
 observation or manual Simulator pass is claimed by this initial record.
@@ -65,6 +65,16 @@ the owner confirmed an unlocked Mac/visible Simulator. Manual verification is
 blocked-verification until a documented input action succeeds; the feature IDs
 remain partial. No alternative input mechanism, shared-service reset, device
 erase, live-account mutation or credential access is authorized by this packet.
+
+## Native/manual continuation
+
+native01-result.md records current417's16methods/25executions PASS,0 failures/
+skips. manual-test-log.md records actual eligible Retry, blank Submit, editing/
+clearing and software Return, plus DD/DA inspections and the later failed input.
+comparison.md records a fresh Helium guide attempt that remained blank after
+one reload, granting no fresh official Review-content credit. Five original
+Simulator PNGs map to named states. Remaining gates are not accepted, and all
+inventory/index counts remain unchanged.
 
 ## Technical Analysis
 
