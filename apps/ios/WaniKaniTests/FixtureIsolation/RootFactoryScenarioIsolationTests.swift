@@ -350,6 +350,127 @@ struct RootFactoryScenarioIsolationTests {
         }
     }
 
+    @Test("Selected adjacent-content failure preserves Room and retries only its section")
+    func test_subjectDetailAdjacent_selected503Failure_retriesOnlyAdjacentContentHermetically()
+        async throws {
+        let script = try #require(
+            HermeticFixtureScriptCatalog.wave85Foundation
+                .readScriptsBySurface[.subjectDetailAdjacent]?
+                .first(where: {
+                    $0.phase == .initial &&
+                        $0.gate == .immediate &&
+                        $0.outcome == .failsOnce(.serverUnavailable(statusCode: 503))
+                })
+        )
+        let selector = HermeticFixtureScriptSelector.read(
+            surface: .subjectDetailAdjacent,
+            script: script
+        )
+        let runID = "subject-adjacent-root-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let arguments = rootArguments(scenario: .activeMidLevel) + [
+            FixtureScriptLaunchSelection.argument, selector.stateKey.storageIdentifier
+        ]
+        let environment = ["WANIKANI_UI_TEST_RUN_ID": runID]
+        var productionRuntimeBuildCount = 0
+        var requestedAccountIDs: [String] = []
+        let runtime = RootAppRuntime.make(
+            arguments: arguments,
+            environment: environment,
+            makeFixtureScriptCapability: { accountID in
+                requestedAccountIDs.append(accountID)
+                return try .testingFixtureProcess(
+                    arguments: arguments,
+                    environment: environment,
+                    boundaryIsActive: true,
+                    accountID: accountID
+                )
+            },
+            makeProductionRuntime: {
+                productionRuntimeBuildCount += 1
+                preconditionFailure("Adjacent-content scripts must never construct production.")
+            }
+        )
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        let executor = try #require(runtime.fixtureScriptExecutor)
+        let isolation = try #require(runtime.fixtureIsolation)
+        #expect(runtime.isFixture)
+        #expect(runtime.fixtureScriptSelection?.selector == selector)
+        #expect(requestedAccountIDs == [FixtureAccountScenario.activeMidLevel.rawValue])
+        #expect(productionRuntimeBuildCount == 0)
+
+        // An adjacent-only selector must not affect the ordinary catalog or counts.
+        let catalog = container.makeSubjectCatalogViewModel()
+        await catalog.load()
+        try #require(catalog.state == .loaded)
+        let catalogSubjects = catalog.subjects
+        let room = try #require(catalogSubjects.first { $0.id == 301 })
+        let kitchen = try #require(catalogSubjects.first { $0.id == 307 })
+        #expect(room.characters == "部屋")
+        #expect(room.primaryMeaning == "Room")
+        let dashboard = container.makeDashboardViewModel()
+        await dashboard.load()
+        try #require(dashboard.state == .loaded)
+        let initialCounts = try #require(dashboard.forecast)
+        #expect(try await executor.consumedAttemptCount(for: selector) == 0)
+
+        let detail = container.makeSubjectDetailViewModel(subjectID: room.id)
+        await detail.load()
+        #expect(detail.state == .loaded)
+        #expect(detail.subject == room)
+        #expect(detail.adjacentContentError == NetworkError.serverError(statusCode: 503).localizedDescription)
+        #expect(detail.previousSubject == nil)
+        #expect(detail.nextSubject == nil)
+        #expect(try await executor.consumedAttemptCount(for: selector) == 1)
+        #expect(detail.relatedContentError == nil)
+        #expect(detail.studyMaterialError == nil)
+        #expect(detail.usagePatternsError == nil)
+        #expect(detail.progressError == nil)
+        #expect(detail.statisticsError == nil)
+        let syncDate = detail.lastSyncDate
+        let componentState = detail.componentRelatedState
+        let amalgamationState = detail.amalgamationRelatedState
+        let visuallySimilarState = detail.visuallySimilarRelatedState
+        let material = detail.studyMaterial
+        let patterns = detail.usagePatterns
+        let assignment = detail.assignment
+        let statistic = detail.reviewStatistic
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+        #expect(isolation.snapshot().records.isEmpty)
+
+        await detail.retryAdjacentContent()
+        #expect(detail.state == .loaded)
+        #expect(detail.subject == room)
+        #expect(detail.adjacentContentError == nil)
+        #expect(detail.previousSubject == nil)
+        #expect(detail.nextSubject == kitchen)
+        #expect(try await executor.consumedAttemptCount(for: selector) == 2)
+        #expect(detail.lastSyncDate == syncDate)
+        #expect(detail.componentRelatedState == componentState)
+        #expect(detail.amalgamationRelatedState == amalgamationState)
+        #expect(detail.visuallySimilarRelatedState == visuallySimilarState)
+        #expect(detail.studyMaterial == material)
+        #expect(detail.usagePatterns == patterns)
+        #expect(detail.assignment == assignment)
+        #expect(detail.reviewStatistic == statistic)
+        #expect(detail.relatedContentError == nil)
+        #expect(detail.studyMaterialError == nil)
+        #expect(detail.usagePatternsError == nil)
+        #expect(detail.progressError == nil)
+        #expect(detail.statisticsError == nil)
+
+        await catalog.load()
+        #expect(catalog.state == .loaded)
+        #expect(catalog.subjects == catalogSubjects)
+        await dashboard.refresh()
+        #expect(dashboard.state == .loaded)
+        #expect(dashboard.forecast?.availableLessonsCount == initialCounts.availableLessonsCount)
+        #expect(dashboard.forecast?.availableReviewsCount == initialCounts.availableReviewsCount)
+        #expect(productionRuntimeBuildCount == 0)
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+        #expect(isolation.snapshot().records.isEmpty)
+    }
+
     #if STRICT_FIXTURE_AUDIT
     @Test("Strict host constructs and exercises every typed fixture root surface")
     func strictHostAdmitsOnlyTheActualFixtureRootGraph() async throws {
