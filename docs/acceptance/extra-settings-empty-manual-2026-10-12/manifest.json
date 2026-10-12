@@ -1,0 +1,354 @@
+{
+  "schema_version": 1,
+  "acceptance_ids": [
+    "EXTRA-005",
+    "EXTRA-011",
+    "SETTINGS-011",
+    "AUTH-012"
+  ],
+  "scope": "Bounded fixture manual empty modes, Settings entry/back, handoff confirmation/intercept, and declared-empty account cold reconstruction. No whole-ID parity claim.",
+  "date_utc": "2026-10-12",
+  "product_source_commit": "1a3ce7711c54f84c56207ef313a037d419f6b779",
+  "evidence_base_commit": "41a99e987206711037f45508e13575c1c4adc368",
+  "branch": "test/extra-settings-empty-manual-20261012",
+  "model": "GPT-6.1-Sol HIGH",
+  "fixture": {
+    "namespace": "extra-settings-empty-manual-20261012-1a3",
+    "scenario": "newUser",
+    "pids": [
+      55853,
+      61089
+    ],
+    "argv": [
+      "-UITesting",
+      "-FixtureAccount",
+      "-FixtureAccountAuthenticated",
+      "-FixtureAccountScenario",
+      "newUser",
+      "-AppleLanguages",
+      "(en)",
+      "-AppleLocale",
+      "en_US"
+    ],
+    "guards": {
+      "WANIKANI_UI_TESTING": "1",
+      "WANIKANI_NETWORK_DENY_ALL": "1",
+      "WANIKANI_UI_TEST_RUN_ID": "extra-settings-empty-manual-20261012-1a3"
+    },
+    "debug_sha256": "cf734b283de2f37f162e717f6d38b226ce866ccdf7c11f236909321cb1765b17",
+    "guards_checked": "Completed read-only actual PID/argv, separately allowlisted named env and installed debug hash checks before each input/appearance/text/termination boundary; both PIDs matched. No full environment retained."
+  },
+  "device": {
+    "udid": "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+    "label": "WaniKani Platform Gate 20260924",
+    "model": "iPhone 17",
+    "os": "iOS 26.0.1",
+    "build": "23A8464",
+    "orientation": "portrait"
+  },
+  "capture": {
+    "method": "Original scoped xcrun simctl io screenshot after actual documented CUA actions and settled observations; images unedited. Browser pixels observed through CUA, not exported as local PNG.",
+    "timestamps": "UTC file creation/capture completion, not tap or repository load timestamps.",
+    "screenshot_is_not_interaction_proof": true
+  },
+  "final": {
+    "lease_released_at_utc": "2026-10-12T05:28:45Z",
+    "pid": 61089,
+    "page": "Settings after cold handoff Cancel",
+    "appearance": "light",
+    "content_size": "large",
+    "inspector": "unused; no pointer or permission changes",
+    "helium": "Incognito public Extra Study guide after fresh reload and actual scroll",
+    "no_live_writes": true
+  },
+  "limitations": [
+    "Native gesture wheel/drag did not move viewport. AX reach produced actual visible enlarged cards/note but does not prove ordinary touch scrolling.",
+    "VoiceOver spoken output/focus traversal not observed; AX labels/hints/disabled state are not spoken VoiceOver.",
+    "Confirmation rendered as native popover with Cancel secondary action on dismiss region, not visible Cancel button. Cancellation exercised Dark/default and post-cold Light/default; enlarged appearance captures do not prove cancellation in each enlarged mode.",
+    "Warm zero-only reentry is not claimed. Stale Recent Mistakes capture is consistent with source five-minute TTL; exact deadline/load timestamp not measured and manual Refresh recovery unverified.",
+    "Cold zeros prove visible declared-fixture reconstruction, not real new-account authentication, saved bytes, or navigation/dialog stack restoration.",
+    "Live empty account and private official App Settings page unobserved. Continue verified only fixture-handled boundary; no runtime event count or real OS browser handoff claim.",
+    "No orientation/other device/full VoiceOver/active quiz/retry failure/offline coverage; optional Sign Out Cancel not exercised."
+  ],
+  "screenshots": [
+    {
+      "path": "simulator/00-today-light-large.png",
+      "captured_at_utc": "2026-10-12T05:15:47Z",
+      "bytes": 664349,
+      "sha256": "8c7ca13a760a2c3b344176e733051552c4b89747355bea8dd013a07af0809658",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 0,
+      "ids": [
+        "AUTH-012"
+      ],
+      "mode": "light/large",
+      "pid": 55853,
+      "observation": "Ordinary fixture Today shows 0 lessons and 0 reviews."
+    },
+    {
+      "path": "simulator/01-extra-light-large.png",
+      "captured_at_utc": "2026-10-12T05:16:24Z",
+      "bytes": 612234,
+      "sha256": "a056e499011ec190257e840439cafe0ee856ba51ebe2b7b1ba72ef9c8c5d51ae",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 1,
+      "ids": [
+        "EXTRA-005",
+        "EXTRA-011"
+      ],
+      "mode": "light/large",
+      "pid": 55853,
+      "observation": "Actual Settings entry then Extra Study shows three zero disabled cards and full read-only note. Visible coordinate card taps afterward left selector unchanged."
+    },
+    {
+      "path": "simulator/02-extra-dark-large.png",
+      "captured_at_utc": "2026-10-12T05:17:11Z",
+      "bytes": 598358,
+      "sha256": "9cffe81a3fcfc7b99e080cc8df1ab6bcb50a3985ef85f6b1c2f7dd818fb9f028",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 2,
+      "ids": [
+        "EXTRA-005",
+        "EXTRA-011"
+      ],
+      "mode": "dark/large",
+      "pid": 55853,
+      "observation": "Dark default all-empty selector and note visible."
+    },
+    {
+      "path": "simulator/03-extra-dark-accessibility-medium-top.png",
+      "captured_at_utc": "2026-10-12T05:17:28Z",
+      "bytes": 808313,
+      "sha256": "2bcf3057959cef44dda93ee0fc8689ded6380234ae52faafbfc55741c78ff433",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 3,
+      "ids": [
+        "EXTRA-005",
+        "EXTRA-011"
+      ],
+      "mode": "dark/accessibility-medium",
+      "pid": 55853,
+      "observation": "Enlarged top viewport before attempted wheel/drag; Burned detail/note below viewport."
+    },
+    {
+      "path": "simulator/04-extra-dark-accessibility-medium-lower-ax-reach.png",
+      "captured_at_utc": "2026-10-12T05:18:18Z",
+      "bytes": 293763,
+      "sha256": "0957476fc729af9d4cd35edd2d632ea42ae2a6f3529e4db028c8b8d4a9452da2",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 4,
+      "ids": [
+        "EXTRA-005",
+        "EXTRA-011"
+      ],
+      "mode": "dark/accessibility-medium",
+      "pid": 55853,
+      "observation": "AX click on note brought lower viewport into view; full note/Burned count visible. Wheel/drag did not move viewport."
+    },
+    {
+      "path": "simulator/05-extra-light-accessibility-medium-lower-ax-reach.png",
+      "captured_at_utc": "2026-10-12T05:18:32Z",
+      "bytes": 307052,
+      "sha256": "cbe8ad501a897924e3b91f1b130a9e3d540fb1618fd68487db63d341376c3a9b",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 5,
+      "ids": [
+        "EXTRA-005",
+        "EXTRA-011"
+      ],
+      "mode": "light/accessibility-medium",
+      "pid": 55853,
+      "observation": "Light enlarged lower viewport retained after appearance change."
+    },
+    {
+      "path": "simulator/06-extra-light-accessibility-medium-all-ax-reach.png",
+      "captured_at_utc": "2026-10-12T05:18:47Z",
+      "bytes": 381096,
+      "sha256": "432106b17136fbc5a640c6ae8065d6a1c2497c5f93ce3522f7556518204ab72c",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 6,
+      "ids": [
+        "EXTRA-005",
+        "EXTRA-011"
+      ],
+      "mode": "light/accessibility-medium",
+      "pid": 55853,
+      "observation": "AX click on disabled Recent Lessons brought all three full descriptions/counts and note into viewport; no study opened."
+    },
+    {
+      "path": "simulator/07-extra-dark-accessibility-medium-all-ax-reach.png",
+      "captured_at_utc": "2026-10-12T05:19:01Z",
+      "bytes": 348013,
+      "sha256": "512178e08e3ab594840f5ab1c9ae40a964e5e7a80a7c7965a3545e3e23a04b2a",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 7,
+      "ids": [
+        "EXTRA-005",
+        "EXTRA-011"
+      ],
+      "mode": "dark/accessibility-medium",
+      "pid": 55853,
+      "observation": "Dark enlarged all-card/note viewport retained after appearance change."
+    },
+    {
+      "path": "simulator/08-handoff-dark-accessibility-medium.png",
+      "captured_at_utc": "2026-10-12T05:19:32Z",
+      "bytes": 812833,
+      "sha256": "9ce13d1d533f4456402cd59497ea252c5ae3fcbeae957e5fde8da4a048d71094",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 8,
+      "ids": [
+        "SETTINGS-011"
+      ],
+      "mode": "dark/accessibility-medium",
+      "pid": 55853,
+      "observation": "App Settings confirmation popover; title/message/Continue visible. Dismiss popup exposes Cancel secondary action; no visible Cancel button."
+    },
+    {
+      "path": "simulator/09-handoff-light-accessibility-medium.png",
+      "captured_at_utc": "2026-10-12T05:19:48Z",
+      "bytes": 867488,
+      "sha256": "06ed8eb7301330876cd96e9bd3d27e8199922825512d10c5cbd399818907d9a7",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 9,
+      "ids": [
+        "SETTINGS-011"
+      ],
+      "mode": "light/accessibility-medium",
+      "pid": 55853,
+      "observation": "Light enlarged same confirmation; full text readable."
+    },
+    {
+      "path": "simulator/10-handoff-light-large.png",
+      "captured_at_utc": "2026-10-12T05:20:02Z",
+      "bytes": 515092,
+      "sha256": "5221d2269e3edb2db6355c75e5868c78c9300b84dae1520636999a2fefbd40ee",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 10,
+      "ids": [
+        "SETTINGS-011"
+      ],
+      "mode": "light/large",
+      "pid": 55853,
+      "observation": "Light default same confirmation; full text readable."
+    },
+    {
+      "path": "simulator/11-handoff-dark-large.png",
+      "captured_at_utc": "2026-10-12T05:20:17Z",
+      "bytes": 503480,
+      "sha256": "0430048ebead251fccf859e23d356970d39cf8e04545122ae72a954e96f073e9",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 11,
+      "ids": [
+        "SETTINGS-011"
+      ],
+      "mode": "dark/large",
+      "pid": 55853,
+      "observation": "Dark default same confirmation; Cancel secondary action then returns Settings."
+    },
+    {
+      "path": "simulator/12-settings-after-fixture-continue.png",
+      "captured_at_utc": "2026-10-12T05:21:30Z",
+      "bytes": 294592,
+      "sha256": "ce3ace1b958bf08fa1677805e9a813d99bb83539714f9d3bef288defbcff01aa",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 12,
+      "ids": [
+        "SETTINGS-011"
+      ],
+      "mode": "dark/large",
+      "pid": 55853,
+      "observation": "Reopened confirmation then Continue exactly once; fixture kept Settings, no OS browser visible."
+    },
+    {
+      "path": "simulator/13-extra-reentry-mistake-count-unavailable.png",
+      "captured_at_utc": "2026-10-12T05:23:16Z",
+      "bytes": 628333,
+      "sha256": "31175ae07d4cea2db0944483ebb9d762535d14f177bf4ad3371d80616bdf1d09",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 13,
+      "ids": [
+        "EXTRA-005",
+        "EXTRA-011"
+      ],
+      "mode": "light/large",
+      "pid": 55853,
+      "observation": "Warm Extra reentry after elapsed work shows stale Recent Mistakes label and actual Refresh button; other zeros unchanged; no refresh attempted."
+    },
+    {
+      "path": "simulator/14-cold-today-light-large.png",
+      "captured_at_utc": "2026-10-12T05:23:50Z",
+      "bytes": 665545,
+      "sha256": "7d372beb663e31762babcb4e6260475a2bf12b0e4c16e8028eba7093d3244059",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 14,
+      "ids": [
+        "AUTH-012"
+      ],
+      "mode": "light/large",
+      "pid": 61089,
+      "observation": "Owned terminate/relaunch exact same namespace/argv, new PID 61089; Today 0/0 reconstructed."
+    },
+    {
+      "path": "simulator/15-cold-extra-zero.png",
+      "captured_at_utc": "2026-10-12T05:25:29Z",
+      "bytes": 612964,
+      "sha256": "e0e1fc94502aca93a812fdfe312a25e4b5e3832ad9183c8a2a5e8aa518945650",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 15,
+      "ids": [
+        "EXTRA-005",
+        "EXTRA-011"
+      ],
+      "mode": "light/large",
+      "pid": 61089,
+      "observation": "Manually Settings then Extra after cold launch restores three zero disabled cards, full note, no saved session or Refresh."
+    },
+    {
+      "path": "simulator/16-cold-handoff-confirmation.png",
+      "captured_at_utc": "2026-10-12T05:26:14Z",
+      "bytes": 617816,
+      "sha256": "d518ea55ce801fff67685e670317b3a672494c5ccfafe4fc130c48f9a9843f1c",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 16,
+      "ids": [
+        "SETTINGS-011"
+      ],
+      "mode": "light/large",
+      "pid": 61089,
+      "observation": "Post-cold Back then App Settings still shows required confirmation."
+    },
+    {
+      "path": "simulator/17-final-settings-after-cold-cancel.png",
+      "captured_at_utc": "2026-10-12T05:26:46Z",
+      "bytes": 394298,
+      "sha256": "00690ec9ba55e6abf5cd65436b22c59e4a3e69b5fdd68dded0a75994f6834836",
+      "width": 1206,
+      "height": 2622,
+      "sequence": 17,
+      "ids": [
+        "SETTINGS-011"
+      ],
+      "mode": "light/large",
+      "pid": 61089,
+      "observation": "Post-cold exposed Cancel action returns Settings, no dialog/browser. Final Light/large."
+    }
+  ]
+}
