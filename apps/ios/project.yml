@@ -207,6 +207,7 @@ schemes:
             - HermeticFixtureAccountProjectionTests
             - HermeticFixtureRootAdmissionTests
             - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
+            - RootFactoryScenarioIsolationTests/test_subjectDetailAdjacent_selected503Failure_retriesOnlyAdjacentContentHermetically()
             - RootFactoryScenarioIsolationTests/communityWritableTopicFiltersRemainHermetic()
             - RootFactoryScenarioIsolationTests/communityEditReadbackFactoryPreservesScopeReceiptAndRelaunch()
             - RootFactoryScenarioIsolationTests/communityEditReadbackStrictRootGraphRemainsHermetic()
