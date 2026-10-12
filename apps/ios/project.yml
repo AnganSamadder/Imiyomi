@@ -99,6 +99,7 @@ targets:
     platform: iOS
     sources:
       - WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
+      - WaniKaniTests/FixtureIsolation/SubjectAdjacentHeldRootTests.swift
       - WaniKaniTests/FixtureIsolation/CommunitySpoilerFixtureAdmissionTests.swift
       - WaniKaniTests/RepositoryTests/CommunitySpoilerContentTests.swift
       - WaniKaniTests/RepositoryTests/CommunitySpoilerInsertionTests.swift
@@ -208,6 +209,7 @@ schemes:
             - HermeticFixtureRootAdmissionTests
             - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
             - RootFactoryScenarioIsolationTests/test_subjectDetailAdjacent_selected503Failure_retriesOnlyAdjacentContentHermetically()
+            - SubjectAdjacentHeldRootTests
             - RootFactoryScenarioIsolationTests/communityWritableTopicFiltersRemainHermetic()
             - RootFactoryScenarioIsolationTests/communityEditReadbackFactoryPreservesScopeReceiptAndRelaunch()
             - RootFactoryScenarioIsolationTests/communityEditReadbackStrictRootGraphRemainsHermetic()
