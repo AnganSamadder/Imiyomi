@@ -353,15 +353,14 @@ struct RootFactoryScenarioIsolationTests {
     @Test("Selected adjacent-content failure preserves Room and retries only its section")
     func test_subjectDetailAdjacent_selected503Failure_retriesOnlyAdjacentContentHermetically()
         async throws {
-        let script = try #require(
-            HermeticFixtureScriptCatalog.wave85Foundation
-                .readScriptsBySurface[.subjectDetailAdjacent]?
-                .first(where: {
-                    $0.phase == .initial &&
-                        $0.gate == .immediate &&
-                        $0.outcome == .failsOnce(.serverUnavailable(statusCode: 503))
-                })
-        )
+        let scripts = HermeticFixtureScriptCatalog.wave85Foundation
+            .readScriptsBySurface[.subjectDetailAdjacent]
+        let candidate = scripts?.first(where: {
+            $0.phase == .initial &&
+                $0.gate == .immediate &&
+                $0.outcome == .failsOnce(.serverUnavailable(statusCode: 503))
+        })
+        let script = try #require(candidate)
         let selector = HermeticFixtureScriptSelector.read(
             surface: .subjectDetailAdjacent,
             script: script
