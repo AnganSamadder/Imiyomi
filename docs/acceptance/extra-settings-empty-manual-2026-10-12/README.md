@@ -37,6 +37,8 @@ Continue was exercised exactly once after guard verification. Settings remained 
 
 [manual-log.md](manual-log.md) records actual steps and freshness bounds. [website-comparison.md](website-comparison.md) records fresh public Helium observations. The manifest records each original PNG's UTC capture-completion time, SHA256, bytes, dimensions, mode, PID, IDs, and result.
 
+The [independent review](artifact-review.md) inspected all18 originals, exact source and action log once. It is scoped clear to retain this partial packet, not whole-ID acceptance. No product change or repeated test campaign was requested.
+
 Read-only Ruby validation passed for all 18 PNGs: complete inventory, sequence, SHA256, file sizes, PNG IHDR dimensions, and UTC file times matched the manifest. Local original-image inspection confirmed representative enlarged cards, confirmation, and stale-count captures. Staged whitespace validation passed. No native automated result is counted as manual evidence.
 
 VoiceOver speech/focus traversal was not observed. Computer Use supplied AX text and screenshots but no spoken-output channel; no microphone permission or accessibility-service changes were made. AX semantics are not a spoken VoiceOver pass. No numeric contrast measurement was performed. Disabled cards were visibly muted, with no observed clipping at the reached viewports.
