@@ -2754,6 +2754,18 @@ struct UITestDashboardAppContainer:
                 : nil,
             accountProjection: accountProjection
         )
+        let catalogRepository: any SubjectCatalogRepositoryProtocol
+        if let fixtureScriptExecutor,
+           case .read(surface: .subjectDetailAdjacent, let script) = fixtureScriptSelection?.selector {
+            catalogRepository = HermeticFixtureSubjectCatalogRepositoryAdapter(
+                base: repository,
+                executor: fixtureScriptExecutor,
+                script: script,
+                readSurface: .subjectDetailAdjacent
+            )
+        } else {
+            catalogRepository = repository
+        }
         let resurrectionRepository = fixtureScenario == .burnedSubjects
             ? UITestAssignmentResurrectionRepository(
                 stateStore: resurrectionState,
@@ -2768,7 +2780,7 @@ struct UITestDashboardAppContainer:
         return SubjectDetailViewModel(
             subjectID: subjectID,
             repository: repository,
-            catalogRepository: repository,
+            catalogRepository: catalogRepository,
             relationsRepository: repository,
             studyMaterialRepository: mutationDependencies.repository,
             usagePatternRepository: UITestUsagePatternRepository(),
@@ -4462,6 +4474,7 @@ private actor HermeticFixtureSubjectCatalogRepositoryAdapter:
     let base: UITestSubjectBrowserRepository
     let executor: HermeticFixtureScriptExecutor
     let script: HermeticFixtureReadScript
+    let readSurface: HermeticFixtureReadSurface
     private var didCompleteInitialLoad = false
     private var isScriptAttemptInFlight = false
     private var didCompleteScriptLifecycle = false
@@ -4469,11 +4482,13 @@ private actor HermeticFixtureSubjectCatalogRepositoryAdapter:
     init(
         base: UITestSubjectBrowserRepository,
         executor: HermeticFixtureScriptExecutor,
-        script: HermeticFixtureReadScript
+        script: HermeticFixtureReadScript,
+        readSurface: HermeticFixtureReadSurface = .subjectCatalog
     ) {
         self.base = base
         self.executor = executor
         self.script = script
+        self.readSurface = readSurface
     }
 
     func fetchSubjects(level: Int?) async throws -> [SubjectSnapshot] {
@@ -4491,7 +4506,7 @@ private actor HermeticFixtureSubjectCatalogRepositoryAdapter:
         isScriptAttemptInFlight = true
         do {
             try await executeHermeticFixtureRead(
-                surface: .subjectCatalog,
+                surface: readSurface,
                 executor: executor,
                 script: script
             )

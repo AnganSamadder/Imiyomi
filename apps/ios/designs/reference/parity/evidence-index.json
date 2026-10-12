@@ -3898,6 +3898,333 @@
           "sha256": "01dcf3f453c3dc841780dbadab7b79039fe930bacc8b3118fee1bdd9e57ce9b3"
         }
       ]
+    },
+    {
+      "id": "subject-adjacent-manual-2026-10-12",
+      "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/README.md",
+      "blob": "182e4fbd53084c890976ca610580635a13491bcc",
+      "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+      "role": "current guarded manual evidence",
+      "sha256": "214296ef2a1be4f6909af42eac33d77c6867963657089894d9234388c2a31061",
+      "productSources": [
+        "1a3ce7711c54f84c56207ef313a037d419f6b779"
+      ],
+      "limits": "Bounded selected adjacent-detail fixture wiring only. Actual guarded development67109 iPhone17/iOS26.0.1/23A8464 portrait manual16 originals corroborate actual503/sectionRetry, four appearance/text error/recovered families, Next/Back/Context jump, same-namespace44636→46960 cold restoredRoom/Kitchen and unchangedCatalog9of10/Today3/12. Compiled WaniKani.debug.dylib app-code SHA256cf734b283de2f37f162e717f6d38b226ce866ccdf7c11f236909321cb1765b17 matches before input/coldlaunch/release per retained record. Capture UTC values are host filesystem metadata, not Simulator clock or additional action times. No new captures or live app/source/pixel reenactment here. ActualGREEN3methods/3executions includes one adjacent contract and two isolation neighbors;61-line output/summary/tree retain existingFirstLessons macro warnings. Acceptance preserves compileRED01zero versus meaningfulRED02one failed execution/four assertions. Factory wiring changes only selected adjacent catalog dependency and existing adapter readSurface; ordinary catalog/search, primary content, schema/persistence/production composition unchanged per scoped independent review. Manual source mapping supplied by root, not independently reconstructed by artifact reviewer. SpokenVoiceOver, landscape, ordinary gestures, held/loading, focus traversal/keyboard/measured targets, broader failures/arbitrary scroll offset and official503/loading/Retry remain unverified. Public signed-outRoom Level9 Residents/Sale differs from declared Level1Kitchen; guide URL/link behavior supplies structural navigation comparison only. No officiallive ordering/equaldata/fullcontent/transient proof, no websitePNG export or audio/note/synonym/study/account/livewrite. Owner4347 and reservedReviews/stores/namespaces untouched. Both wholeSUBJECT043/031 remainpartial, verdictEffectnone, no exclusion/inventorypromotion. Scoped independent review is CLEAR and retained durably at41a99e98 artifact-review.md, exact bytes match the original ignored report. The native acceptance.md pin at8820 is its historical GREEN checkpoint, not a claim that manual acceptance is still pending. No repeated source/artifact QA or legacy-pin campaign.",
+      "evidenceBoundaries": [
+        {
+          "type": "manual",
+          "scope": "Two semantic boundaries: isolated503/Retry/restoration043 and actualNext/nativeBack031.16 originals are captures, not16tests."
+        },
+        {
+          "type": "automated",
+          "scope": "One selected adjacent503/Retry contract plus two explicit isolation neighbors, actual3/3, not whole-suite coverage."
+        },
+        {
+          "type": "website",
+          "scope": "One fresh read-only public adjacent-link comparison; publicResidents/Sale differs from syntheticKitchen."
+        }
+      ],
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/manifest.json",
+          "blob": "c9fce68609dcc788b886bcc4d9073f22165ae2fa",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "current guarded manual evidence",
+          "sha256": "c758ac65631e3ed999dbd356f6f1fdbf5c4236684fec2cec1c7de01c8e9f0af4"
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/manual-log.md",
+          "blob": "ba72cd9cb6a84595a746400ee7617aa018f9150c",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "current guarded manual evidence",
+          "sha256": "4034b5f4c2dfbae0c231d58131ebae4520c0a17f771085faa6e29dcbe776d66a"
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-031-10-next-kitchen-light-default.png",
+          "blob": "eed12e41600fdb8fcd8afc612803d47bc36d3646",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "3ef4419efcbab3edb7f6a8e6a690d65724ae1494e80f7493cbfa791c5c196e34",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 233701,
+          "capturedAtUTC": "2026-10-12T04:40:38Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 10
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-031-11-back-room-light-default.png",
+          "blob": "72a7906a52df84bc08655469eed0b2d3e091fd01",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "fc7b846f879c225d6b23cfbea87623bd5641e5fe319442685007fe7417414281",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 221031,
+          "capturedAtUTC": "2026-10-12T04:41:04Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 11
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-00-today-baseline-light-default.png",
+          "blob": "d6c5401976d521d1892ddaf51870d675016e23a1",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "e687b8756afa612e7358e5dd718dd5dd4b5e22e62d0cd563b5616061d8d9da88",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 668293,
+          "capturedAtUTC": "2026-10-12T04:37:00Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 0
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-01-catalog-baseline-light-default.png",
+          "blob": "7025a2a251c5b07a20e2eb3d401ec0ff607237aa",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "9b1a8ab928245f0d9091e880d391fa302e5502ae6a0c9af183980d8238a86de8",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 601989,
+          "capturedAtUTC": "2026-10-12T04:37:32Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 1
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-02-room-error-light-default.png",
+          "blob": "93d881bbabd79a4b2991c9d31d96a50f03173e4a",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "4f8e20e0313fe0f38ad6691c1d81f0725e605720c6900c19b2ec826319e8ee53",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 227134,
+          "capturedAtUTC": "2026-10-12T04:37:55Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 2
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-03-room-error-dark-default.png",
+          "blob": "cbee225f940b22f88027ef2b17edbaccf5619cc3",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "fb243961094bdf43828648520042f3aa103d13fb8a665fac28db79caeb083f7c",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 221490,
+          "capturedAtUTC": "2026-10-12T04:38:20Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 3
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-04-room-error-dark-accessibility-medium.png",
+          "blob": "6bea9078c3671baab09e6579fa9c4ac0fe6b2a81",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "b31c0ade2f19144a5e94e493784fa759fac335bd9f3254fa746a9db5ee03e4cd",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 215833,
+          "capturedAtUTC": "2026-10-12T04:38:45Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 4
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-05-room-error-light-accessibility-medium.png",
+          "blob": "eba76192b207928788e561eb6701ad12a01539ba",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "5150e91ff05e524e0f453dcc07cd17bb5fa1ffabf3be5f4161665069b06a7d35",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 223938,
+          "capturedAtUTC": "2026-10-12T04:39:08Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 5
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-06-room-recovered-light-accessibility-medium.png",
+          "blob": "f628e2e95f274f3a9e08fa60f9b0ffd976fb7621",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "958680697a74dc0e4e26137defe9ad9e16c79839e0e21d3e0c95be915f520ee4",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 219579,
+          "capturedAtUTC": "2026-10-12T04:39:25Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 6
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-07-room-recovered-dark-accessibility-medium.png",
+          "blob": "91fdd2049e40450667de8422e2cb378a474037fd",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "01719501a34b6901bf58cc7029d9dd03d536381ffb1d48c23853bda346fa7cf6",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 212239,
+          "capturedAtUTC": "2026-10-12T04:39:43Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 7
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-08-room-recovered-dark-default.png",
+          "blob": "ee3d1129ae304b59e0d52082071318fd4ce7df8d",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "9829e580e35a338c3efcce8388fa0eb576eddc4221d666c67d7037db10471e4f",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 216183,
+          "capturedAtUTC": "2026-10-12T04:40:01Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 8
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-09-room-recovered-light-default.png",
+          "blob": "91214b758972b0c8607d0c6c4455d0f984312040",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "4fde4bb6ff75b5806c6425ad5693a96ffcb3d2e23d561d5688d817f379d2f3c3",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 221904,
+          "capturedAtUTC": "2026-10-12T04:40:19Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 9
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-12-context-after-retry-light-default.png",
+          "blob": "b226c1a404197ae64108a17d9df823aeef56ab0f",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "c7f337e3729d4dcdf4cbbf4749a9ef9f5531089e01034da9ca772233d8a220bf",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 231271,
+          "capturedAtUTC": "2026-10-12T04:41:50Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 12
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-13-cold-restored-room-light-default.png",
+          "blob": "9e98a92f395fb3da71641f3653dab367304a2b99",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "84140ccb94781d4b4bd4407f1a99450ba29d4464cc2d2f3b025b2dfa901f530a",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 221630,
+          "capturedAtUTC": "2026-10-12T04:43:15Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 13
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-14-catalog-after-restoration-light-default.png",
+          "blob": "567dee9905a24860e8c08aa8389bb5ea44f48266",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "a0b2f6871419eb531ccab6354136f0d05c2027b69b329ae90ede22669c3d27f5",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 600848,
+          "capturedAtUTC": "2026-10-12T04:44:04Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 14
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/simulator/SUBJECT-043-15-today-after-restoration-light-default.png",
+          "blob": "4b9f21bdcff54e7a1e29df191127d5aca651eed6",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "original manual portrait PNG",
+          "sha256": "27e6936550410beb3be2ec5244e61663f0d902920ddd75b240d3931afbe17442",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 667292,
+          "capturedAtUTC": "2026-10-12T04:44:41Z",
+          "captureTimeMeaning": "host filesystem mtime, not simulator clock or additional action time",
+          "sequence": 15
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/website-comparison.md",
+          "blob": "785a1d02c3fce87a99d1b39363432a19570a37a9",
+          "evidenceCommit": "4c65d315d882678c022661ae37045383cd927aa9",
+          "role": "current guarded manual evidence",
+          "sha256": "d7ce2a8dbc2a7a05368f662d3c6618c2dbaaeb724931e0c0567b19c82d81afd7"
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-fixture-2026-10-12/acceptance.md",
+          "blob": "10d4f4964642d33c714a4ca43b4f812d984b2ee9",
+          "evidenceCommit": "8820f05d1a1cf6c032328671abeef8cd8fdd5e80",
+          "role": "retained actual native GREEN provenance, not new execution",
+          "sha256": "f2ddf5528009c26f14e7b095d270270e3f1b287fff58322a049ff138a1e697b3"
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-fixture-2026-10-12/native-green01-complete.log",
+          "blob": "df19a8778eae8918d5cda6b89369d655d050859e",
+          "evidenceCommit": "8820f05d1a1cf6c032328671abeef8cd8fdd5e80",
+          "role": "retained actual native GREEN provenance, not new execution",
+          "sha256": "4dbd5c704d537789e78b1bc991595e7a15b0e0e0f2cf402fcb02d705ac6ec31f"
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-fixture-2026-10-12/native-green01-summary.json",
+          "blob": "e59b8f51994f1ae1472816ecaf47494c9369fb9e",
+          "evidenceCommit": "8820f05d1a1cf6c032328671abeef8cd8fdd5e80",
+          "role": "retained actual native GREEN provenance, not new execution",
+          "sha256": "d0e527b5c29e5a01407cd660dd27ddcddb9ffcb334a500ac9abf274b330559ce"
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-fixture-2026-10-12/native-green01-tests.json",
+          "blob": "e112df8ca78a57518e043b45c6f2db7581228a02",
+          "evidenceCommit": "8820f05d1a1cf6c032328671abeef8cd8fdd5e80",
+          "role": "retained actual native GREEN provenance, not new execution",
+          "sha256": "8293cce1e57a7db10c598be6c60277dea2a0fc0688293c16b1806caf0d5c6aaa"
+        },
+        {
+          "path": "apps/ios/WaniKani/AppFlow/AppContainer.swift",
+          "blob": "13788359cbf14e3a3c1e9a8c3ae587d1cc20efe2",
+          "evidenceCommit": "1a3ce7711c54f84c56207ef313a037d419f6b779",
+          "role": "relevant immutable source/test/scheme boundary, no repeated source review",
+          "sha256": "56d9f1ad7f75f7346581321502fd3f3525530e9f6c7ceb8a5edef2520066e71b"
+        },
+        {
+          "path": "apps/ios/WaniKani/FeaturesApp/Subjects/ViewModels/SubjectDetailViewModel.swift",
+          "blob": "c88b0689c55636f458a8159718c7d1bb157fdd58",
+          "evidenceCommit": "1a3ce7711c54f84c56207ef313a037d419f6b779",
+          "role": "relevant immutable source/test/scheme boundary, no repeated source review",
+          "sha256": "a49584ea45c184204346c8391f4015d3aab61be2cea8f9d63f2cdd88dcbfd306"
+        },
+        {
+          "path": "apps/ios/WaniKani/FeaturesApp/Subjects/Views/SubjectDetailView.swift",
+          "blob": "0cbd946c0da02a914854eb6890c46c04ead77602",
+          "evidenceCommit": "1a3ce7711c54f84c56207ef313a037d419f6b779",
+          "role": "relevant immutable source/test/scheme boundary, no repeated source review",
+          "sha256": "b29485793fa958fff72da76a5cb7213af5926e9872c91dde29e76663ebf1c7fa"
+        },
+        {
+          "path": "apps/ios/WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift",
+          "blob": "355d64ce23397724020d3c46f2df0a9af409b57e",
+          "evidenceCommit": "1a3ce7711c54f84c56207ef313a037d419f6b779",
+          "role": "relevant immutable source/test/scheme boundary, no repeated source review",
+          "sha256": "93e4d77bdd30f2b89c4f3d222ab6e7d11feddcd79c75bf5797b05487562bd05f"
+        },
+        {
+          "path": "apps/ios/project.yml",
+          "blob": "46cc5fc840ad814ba04cbf4570d4690d5c093d56",
+          "evidenceCommit": "1a3ce7711c54f84c56207ef313a037d419f6b779",
+          "role": "relevant immutable source/test/scheme boundary, no repeated source review",
+          "sha256": "ced99940566d0eb5ef969055a96d8e277d602ef9e6e6037f90c345b7e652356f"
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-manual-2026-10-12/artifact-review.md",
+          "blob": "d614a6fb44fb68c9812784c16288a678d69d6d3a",
+          "evidenceCommit": "41a99e987206711037f45508e13575c1c4adc368",
+          "sha256": "a8d1a2415d59cd1e4e87e82ded8b0b8490d0bdf407234280cb0c73f03c6f9981",
+          "role": "durable exact scoped independent source/GREEN/manual artifact review; no repeated QA"
+        }
+      ]
     }
   ],
   "requirements": {
@@ -8027,6 +8354,36 @@
           "packet": "review-owner-preview-2026-10-12",
           "evidenceType": "automated",
           "scope": "automated/native-attempts.md/result exports preserve separate boundaries: native01 compile exit65/0executed on37d; native02 only the held-submission/account-transition XCTest passes1/1 on99bd (six malformed SwiftTesting selectors unmatched); native03 runs6/6 on that99bd host, including mixed shared-account restoration, final-completion and ten-review remainder relaunch contracts; native04 target-membership exit70/0executed; native05 on final f8 executes only mixed-account and bothWrapUp contracts3/3 with zero failures/skips. Strict fixture-root isolation is a neighbor, not broad AUTH coverage. No combined7/10 current-source run or every interruption boundary."
+        }
+      ]
+    },
+    "SUBJECT-043": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "subject-adjacent-manual-2026-10-12",
+          "evidenceType": "manual",
+          "scope": "manual-log.md actions1–7 and10–12, originals00–09/12–15: guarded activeMidLevel adjacent-only immediate fail-once503 leaves Room301 loaded, with visible full error/Retry in Light/Dark default large and AccessibilityMedium. Actual fresh-pixel section Retry in LightAccessibilityMedium removes the error and exposes declared Kitchen307; recovered family is observed in all four modes. Context jump exposes retained content, but one wheel input did not move and supplies no gesture-scroll pass. Same installed compiled app-code library cf734b283de2f37f162e717f6d38b226ce866ccdf7c11f236909321cb1765b17, same arguments/selector/namespace subject-adjacent-manual-20261012-01 cold-launches44636→46960 into Room/Kitchen without another Retry. Catalog9of10/Today3Lessons12Reviews match baselines. Captures do not prove request counts/internal equality; no arbitrary scroll-offset, held/loading, broader failure, spokenVoiceOver, landscape, targets/focus/keyboard or live503 pass."
+        },
+        {
+          "packet": "subject-adjacent-manual-2026-10-12",
+          "evidenceType": "automated",
+          "scope": "Retained native-green01 at8820 for product1a3: exact selected503 actual-root contract passes, with two separately named root-isolation neighbors, actual three methods/three executions PASS,0failure/skip/expectedfailure,2026-10-12T04:23:25.803Z–04:33:42.830Z. Complete61-line output, summary and full test tree are pinned. Contract asserts attempt0→1→2, only adjacent error/retry while primary/freshness/material/pattern/related-family/assignment/statistics and catalog/counts remain unchanged, no outbound/mutation record or production constructor. One adjacent journey plus two isolation passes is not three adjacent journeys or whole-suite coverage. Fixture acceptance retains RED01 compile0 separately from RED02 one intended failed execution/four assertions; no new execution or manufactured production/manual RED."
+        }
+      ]
+    },
+    "SUBJECT-031": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "subject-adjacent-manual-2026-10-12",
+          "evidenceType": "manual",
+          "scope": "manual-log.md action8, originalsSUBJECT-031-10/11: actual recovered Next opens Level1 Kitchen with previousRoom, and actual native Back returns recoveredRoom. Action9 Context jump and cold settledRoom13 retain section delivery and the declared link, not component/audio actions, arbitrary navigation stacks or ordinary gesture scrolling. Synthetic Room301→Kitchen307 ordering is not official real-data adjacency; whole031 remains partial."
+        },
+        {
+          "packet": "subject-adjacent-manual-2026-10-12",
+          "evidenceType": "website",
+          "scope": "website-comparison.md records fresh signed-out public Helium Room before the journey about04:36UTC and after about04:45UTC. Actual next発売 changes URL/pixels/tree to primarySale, alternativeSelling, Level9; actual previous部屋 returnsRoom. PublicRoom Level9 Residents/Sale ordering differs from syntheticLevel1Kitchen. Earlier acceptance pre-observation called the neighbor OnSale; current rendered labelSale is retained without historical rewrite. Structural read-only link comparison only, not equal-data/full lower-content/live503/loading/Retry/transient parity. No login/audio/account/note/synonym/lesson/review write or durable websitePNG."
         }
       ]
     }
