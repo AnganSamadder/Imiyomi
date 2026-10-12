@@ -914,6 +914,7 @@ enum FixtureAccountScenario: String, CaseIterable, Hashable, Sendable {
     case newUser
     case newUserFirstLessons
     case activeMidLevel
+    case reviewPreviewMixed
     case highWorkload
     case emptyQueues
     case lessons
@@ -959,7 +960,7 @@ enum FixtureAccountScenario: String, CaseIterable, Hashable, Sendable {
             return .reviewRateLimited
         case .loading, .offline, .serverError:
             return .reviewQueueRetry
-        case .activeMidLevel, .highWorkload, .burnedSubjects, .criticalItems,
+        case .activeMidLevel, .reviewPreviewMixed, .highWorkload, .burnedSubjects, .criticalItems,
              .pendingMutation, .interruptedSession, .communitySignedOut,
              .communityPublicReadUnauthorized,
              .communityLoading, .communityLoaded, .communityTopicPaged, .communityEmpty,

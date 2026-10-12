@@ -5,6 +5,114 @@ import WaniKaniCore
 
 @MainActor
 struct CanonicalActiveAccountAdmissionTests {
+    @Test
+    func reviewPreviewMixedCompletesSharedAccountAndRestoresWithoutProduction() async throws {
+        let runID = "review-preview-mixed-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let arguments = ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                         "-FixtureAccountScenario", "reviewPreviewMixed"]
+        let environment = ["WANIKANI_UI_TEST_RUN_ID": runID, "WANIKANI_UI_TESTING": "1",
+                           "WANIKANI_NETWORK_DENY_ALL": "1"]
+        try #require(NetworkRequestPolicy.resolved(arguments: arguments, environment: environment) == .denyAll)
+        var productionConstructionCount = 0
+        func makeRoot() -> RootAppRuntime {
+            RootAppRuntime.make(arguments: arguments, environment: environment, makeProductionRuntime: {
+                productionConstructionCount += 1
+                preconditionFailure("The mixed review preview must never construct production dependencies.")
+            })
+        }
+        let runtime = makeRoot()
+        try #require(runtime.isFixture)
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        let store = try #require(container.accountProjection)
+        let before = try await store.snapshot()
+        try #require(container.studyProfile?.accountKind == "reviewPreviewMixed")
+        #expect(before.currentLevel == 1)
+        #expect(before.subjects.map(\.id) == [950001, 950002, 950003])
+        #expect(before.assignments.map(\.subjectType) == [.radical, .kanji, .vocabulary])
+        #expect(before.assignments.allSatisfy { $0.srsStage == 1 })
+        #expect(before.reviews.isEmpty)
+        try await runtime.bootstrapper.bootstrap(apiToken: "fixture-bootstrap", progress: { _ in })
+        let today = container.makeDashboardViewModel()
+        await today.load()
+        #expect(today.forecast?.availableLessonsCount == 0)
+        #expect(today.forecast?.availableReviewsCount == 3)
+        #expect(today.progress?.srsStageCounts == SRSStageCounts(
+            apprentice: 3, guru: 0, master: 0, enlightened: 0, burned: 0
+        ))
+        #expect(today.progress?.reviewsCompletedToday == 0)
+        let progress = container.makeProgressOverviewViewModel()
+        await progress.load()
+        #expect(progress.snapshot?.periodSummaries[.allTime]?.completed == 0)
+        #expect(progress.snapshot?.hasReviewStatisticHistory == false)
+        let model = container.makeReviewsViewModel()
+        await model.load()
+        try #require(model.state == .ready)
+        #expect(model.remainingQuestionCount == 5)
+        let expected = [
+            ("radical", "Meaning", "Speech"), ("kanji", "Meaning", "Department"),
+            ("kanji", "Reading", "ぶ"), ("vocabulary", "Meaning", "Chamber"),
+            ("vocabulary", "Reading", "へや")
+        ]
+        for (type, question, answer) in expected {
+            let prompt = try #require(model.prompt)
+            #expect(prompt.subjectType == type)
+            #expect(prompt.questionType.rawValue == question)
+            model.userAnswer = answer
+            await model.submitCurrentAnswer()
+            try #require(model.phase == .feedback)
+            #expect(model.lastAnswerCorrect == true)
+            await model.next()
+        }
+        #expect(model.state == .complete)
+        #expect(model.attemptHistory.count == 5)
+        let after = try await store.snapshot()
+        #expect(after.reviews.count == 3)
+        #expect(Set(after.reviews.map(\.assignmentID)) == Set(before.assignments.map(\.id)))
+        #expect(after.assignments.allSatisfy { $0.srsStage == 2 })
+        await today.refresh()
+        await progress.refresh()
+        #expect(today.forecast?.availableLessonsCount == 0)
+        #expect(today.forecast?.availableReviewsCount == 0)
+        #expect(today.progress?.reviewsCompletedToday == 3)
+        #expect(progress.snapshot?.periodSummaries[.allTime]?.completed == 3)
+        #expect(progress.snapshot?.assignments == after.assignments)
+        #expect(container.isolation.snapshot().records.filter {
+            $0.kind == .reviewSubmission && $0.result == .succeeded
+        }.count == 3)
+
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let restored = try #require(makeRoot().container as? UITestDashboardAppContainer)
+        #expect(try await restored.accountProjection?.snapshot() == after)
+        let restoredToday = restored.makeDashboardViewModel()
+        await restoredToday.load()
+        #expect(restoredToday.forecast?.availableReviewsCount == 0)
+        #expect(restoredToday.progress?.reviewsCompletedToday == 3)
+        let accepted = await restored.makeFixtureReviewSessionRepository().acceptedReviewAssignmentIDs()
+        #expect(accepted == Set(before.assignments.map(\.id)))
+        #expect(productionConstructionCount == 0)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        #expect(restored.isolation.snapshot().externalRequests.isEmpty)
+
+        // A foreign profile cannot reinterpret or replace this durable account.
+        let suite = "WaniKani.Fixtures.Account.\(runID)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let preserved = try #require(defaults.persistentDomain(forName: suite))
+        do {
+            _ = try UITestDashboardFixture.makeValidatedContainer(
+                for: .activeMidLevel, fixtureScenario: .activeMidLevel,
+                fixtureRunID: runID,
+                arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated"],
+                audioAssetProvider: FixtureSilentAudioAssetWriter()
+            )
+            Issue.record("An ordinary active account must not replace the mixed preview profile.")
+        } catch UITestFixtureAccountProjectionStore.StoreError.studyProfileMismatch {
+            // Expected before fixture metadata or account writes.
+        }
+        #expect(NSDictionary(dictionary: defaults.persistentDomain(forName: suite) ?? [:])
+            .isEqual(NSDictionary(dictionary: preserved)))
+    }
+
     @Test(arguments: [
         "-UITestLessonRelationshipParity", "-UITestLessonRelationshipPartial",
         "-UITestLessonRelationshipFailure", "-UITestLessonRelationshipLoading"

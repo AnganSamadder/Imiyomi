@@ -2248,6 +2248,7 @@ struct UITestDashboardAppContainer:
                 assignmentSummaryStudyDate: accountProjection != nil
                     && [FixtureAccountScenario.emptyQueues.rawValue,
                         FixtureAccountScenario.criticalItems.rawValue,
+                        FixtureAccountScenario.reviewPreviewMixed.rawValue,
                         FixtureAccountScenario.newUserFirstLessons.rawValue].contains(studyProfile?.accountKind ?? "")
                     ? clock.date : nil
             ),
@@ -3932,11 +3933,13 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
                 lastSyncDate: account.lastFullSyncDate, now: now, calendar: calendar
             )
         }
-        if fixtureScenario == .newUserFirstLessons, let accountProjection {
+        if fixtureScenario == .newUserFirstLessons || fixtureScenario == .reviewPreviewMixed,
+           let accountProjection {
             let account = try await accountProjection.snapshot()
             return ProgressSnapshot(
                 currentLevel: account.currentLevel,
-                accountStartedAt: now,
+                accountStartedAt: fixtureScenario == .reviewPreviewMixed
+                    ? now.addingTimeInterval(-86_400) : now,
                 subjects: account.subjects, assignments: account.assignments,
                 reviews: account.reviews, reviewStatistics: [],
                 lastSyncDate: account.lastFullSyncDate, now: now, calendar: calendar
@@ -8329,6 +8332,7 @@ enum UITestDashboardFixture {
     // queue. Its first shared schema refuses legacy namespaces before any write.
     private static let noWorkNewUserSeedRevision = 1
     private static let criticalAccountSeedRevision = 1
+    private static let reviewPreviewMixedSeedRevision = 1
 
     static func makeContainer(
         for scenario: UITestScenario,
@@ -8420,6 +8424,19 @@ enum UITestDashboardFixture {
             }
         let usesCanonicalActiveAccount = scenario == .activeMidLevel
             && fixtureScenario == .activeMidLevel && usesOrdinaryAccountSelectors
+        // Only this named profile may use the small mixed queue. Allow the existing
+        // submission-rate-limit probe, but never reinterpret legacy/script seeds.
+        let previewAccountFlags = ordinaryAccountFlags.union(["-FixtureReviewSubmissionRateLimitedOnce"])
+        let usesCanonicalReviewPreview = scenario == .activeMidLevel
+            && fixtureScenario == .reviewPreviewMixed
+            && fixtureScriptSelection == nil
+            && arguments.filter { $0.hasPrefix("-UITest") }.allSatisfy { $0 == "-UITesting" }
+            && arguments.filter { $0.hasPrefix("-Fixture") }.allSatisfy {
+                previewAccountFlags.contains($0)
+            }
+        if fixtureScenario == .reviewPreviewMixed, !usesCanonicalReviewPreview {
+            throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+        }
         let usesCanonicalReviewQueueRateLimitAccount = scenario == .reviewRateLimited
             && fixtureScenario == .rateLimited && usesOrdinaryAccountSelectors
         let usesCanonicalActiveSeedAccount = usesCanonicalActiveAccount
@@ -8469,6 +8486,27 @@ enum UITestDashboardFixture {
         let initialLessonQueue = resolvedLessonQueue
 
         switch fixtureScenario {
+        case .reviewPreviewMixed:
+            let entries = try mixedReviewPreviewEntries(
+                browserSubjects: resolvedBrowserSubjects,
+                speech: resolvedReviewFixture?.subject
+            )
+            guard let first = entries.first else {
+                throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+            }
+            resolvedReviewFixture = UITestReviewFixture(
+                assignment: first.assignment, subject: first.subject, entries: entries
+            )
+            resolvedDashboardAssignments = entries.map(\.assignment)
+            resolvedBrowserSubjects = entries.map(\.subject)
+            resolvedLessonQueue = []
+            resolvedLessonRelatedSubjects = []
+            resolvedSummary = Summary(
+                object: "report", url: "https://api.wanikani.com/v2/summary", dataUpdatedAt: nil,
+                data: SummaryData(lessons: [], reviews: [ReviewSummary(
+                    availableAt: now, subjectIDs: entries.map(\.subject.id)
+                )], nextReviewsAt: nil)
+            )
         case .criticalItems where usesCanonicalCriticalAccount:
             // This initial-statistics persona has no declared study-result contract.
             // Keep relationships inspectable without inventing any other account work.
@@ -8620,11 +8658,25 @@ enum UITestDashboardFixture {
         let studyProfile: UITestFixtureStudyProfile? =
             (usesCanonicalActiveSeedAccount || usesCanonicalEmptyAccount
                 || usesCanonicalNewUserAccount || usesCanonicalCriticalAccount
+                || usesCanonicalReviewPreview
                 || usesCanonicalFirstLessonsAccount
                 || (usesConfirmedWorkloadCache && usesOrdinaryAccountSelectors))
             ? UITestFixtureStudyProfile(accountKind: fixtureScenario.rawValue, studyDate: now)
             : nil
-        if usesCanonicalCriticalAccount, let studyProfile {
+        if usesCanonicalReviewPreview, let studyProfile {
+            let seed = try HermeticFixtureAccountProjection(
+                currentLevel: 1, subjects: resolvedBrowserSubjects,
+                assignments: resolvedDashboardAssignments, reviews: [],
+                lastFullSyncDate: now.addingTimeInterval(-300)
+            )
+            let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
+                runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
+                seedRevision: reviewPreviewMixedSeedRevision
+            )
+            accountProjection = admitted.store
+            resolvedDashboardAssignments = admitted.account.assignments
+            resolvedBrowserSubjects = admitted.account.subjects
+        } else if usesCanonicalCriticalAccount, let studyProfile {
             let seed = try HermeticFixtureAccountProjection(
                 currentLevel: 4, subjects: resolvedBrowserSubjects,
                 assignments: resolvedDashboardAssignments, reviews: [],
@@ -8985,7 +9037,7 @@ enum UITestDashboardFixture {
             ),
             accountProjection: accountProjection,
             declaredAccountLevel: (usesCanonicalActiveSeedAccount || usesCanonicalEmptyAccount
-                || usesCanonicalCriticalAccount) ? 4 : nil,
+                || usesCanonicalCriticalAccount) ? 4 : (usesCanonicalReviewPreview ? 1 : nil),
             studyProfile: studyProfile,
             retainedActivityProbe: retainedActivityProbe
         )
@@ -9726,6 +9778,44 @@ enum UITestDashboardFixture {
             return searchableSubjects
         }
         return searchableSubjects + highVolumeSearchSubjects()
+    }
+
+    /// Synthetic assignment/subject IDs are local preview identities, not API IDs.
+    /// Content comes from existing fixtures; omit relationships to absent subjects.
+    private static func mixedReviewPreviewEntries(
+        browserSubjects: [SubjectSnapshot], speech: SubjectSnapshot?
+    ) throws -> [UITestReviewEntry] {
+        guard let speech, speech.object == "radical",
+              let part = browserSubjects.first(where: { $0.id == 302 && $0.object == "kanji" }),
+              let room = browserSubjects.first(where: { $0.id == 301 && $0.object == "vocabulary" }) else {
+            throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+        }
+        return try [speech, part, room].enumerated().map { index, template in
+            let syntheticID = 950001 + index
+            guard let type = SubjectType(rawValue: template.object) else {
+                throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+            }
+            let subject = SubjectSnapshot(
+                id: syntheticID, object: template.object, characters: template.characters,
+                slug: template.slug, level: 1, lessonPosition: index,
+                documentURL: template.documentURL,
+                meanings: template.meanings, readings: template.readings,
+                meaningMnemonic: template.meaningMnemonic, meaningHint: template.meaningHint,
+                readingMnemonic: template.readingMnemonic, readingHint: template.readingHint,
+                auxiliaryMeanings: template.auxiliaryMeanings,
+                contextSentences: template.contextSentences,
+                pronunciationAudios: template.pronunciationAudios,
+                partsOfSpeech: template.partsOfSpeech, catalogState: .inReviews
+            )
+            return UITestReviewEntry(
+                assignment: AssignmentSnapshot(
+                    id: syntheticID, subjectID: syntheticID, subjectType: type, srsStage: 1,
+                    availableAt: now, unlockedAt: now.addingTimeInterval(-86_400),
+                    startedAt: now.addingTimeInterval(-43_200), passedAt: nil, burnedAt: nil,
+                    hidden: false
+                ), subject: subject
+            )
+        }
     }
 
     private static func highWorkloadReviewEntries(
