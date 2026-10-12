@@ -542,6 +542,22 @@ struct SubjectDetailView: View {
                     }
                 }
             }
+        } else if viewModel.isAdjacentContentInterrupted {
+            AppCard {
+                Text("Adjacent subject loading interrupted")
+                    .font(.headline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("subject-detail-adjacent-interrupted")
+                Text("Retry to load previous and next subjects.")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Retry") {
+                    Task { await viewModel.retryAdjacentContent() }
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("subject-detail-adjacent-retry")
+            }
         } else if let message = viewModel.adjacentContentError {
             AppCard {
                 Text("Unable to load adjacent subjects")

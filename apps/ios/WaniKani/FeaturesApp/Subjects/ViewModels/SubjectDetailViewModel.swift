@@ -110,6 +110,7 @@ final class SubjectDetailViewModel: ObservableObject {
     @Published private(set) var nextSubject: SubjectSnapshot?
     @Published private(set) var adjacentContentError: String?
     @Published private(set) var isAdjacentContentLoading = false
+    @Published private(set) var isAdjacentContentInterrupted = false
     @Published private(set) var componentRelatedState: RelatedSubjectState = .empty
     @Published private(set) var amalgamationRelatedState: RelatedSubjectState = .empty
     @Published private(set) var visuallySimilarRelatedState: RelatedSubjectState = .empty
@@ -686,6 +687,7 @@ final class SubjectDetailViewModel: ObservableObject {
         invalidateRelatedRequests()
         adjacentRequestGeneration &+= 1
         isAdjacentContentLoading = false
+        isAdjacentContentInterrupted = false
         subject = nil
         lastSyncDate = nil
         previousSubject = nil
@@ -715,6 +717,7 @@ final class SubjectDetailViewModel: ObservableObject {
         adjacentRequestGeneration &+= 1
         let generation = adjacentRequestGeneration
         isAdjacentContentLoading = true
+        isAdjacentContentInterrupted = false
         previousSubject = nil
         nextSubject = nil
         adjacentContentError = nil
@@ -742,9 +745,11 @@ final class SubjectDetailViewModel: ObservableObject {
             }
         } catch {
             guard adjacentRequestGeneration == generation,
-                  self.subject?.id == subject.id,
-                  !Task.isCancelled,
-                  !(error is CancellationError) else { return }
+                  self.subject?.id == subject.id else { return }
+            if Task.isCancelled || error is CancellationError {
+                isAdjacentContentInterrupted = true
+                return
+            }
             adjacentContentError = error.localizedDescription
         }
     }

@@ -40,7 +40,7 @@ The bounded implementation adds `isAdjacentContentLoading` and a same-request ow
 Three new Swift Testing selectors in `SubjectAdjacentLoadingTests`:
 
 - `test_adjacentLoading_heldFailureAndRetry_preservesPrimaryAndIndependentContent()`
-- `test_adjacentLoading_cancelledRead_clearsLoadingWithoutPublishingLateResult()`
+- `test_adjacentLoading_cancelledRead_exposesInterruptedRecoveryAfterReappearance()`
 - `test_adjacentLoading_fullRetry_ignoresOlderCompletionWhileNewReadIsHeld()`
 
 They use an actor-held injected catalog and immutable primary-content stub. There is no root factory, Keychain, persistence, namespace store or network client. The controller supports a deliberately late response after cancellation, so result suppression is tested independently from repository cancellation cooperation. Five-second monotonic deadlines bound observations; every thrown requirement cancels the owned task, releases pending continuations and drains it. No arbitrary sleeps are used.
@@ -48,3 +48,15 @@ They use an actor-held injected catalog and immutable primary-content stub. Ther
 Source-only validation on 2026-10-12: `swiftc -frontend -parse` over the two changed product Swift files and new test file returned exit 0; `git diff --check` returned exit 0. These results are not native compilation, test execution or manual evidence. The duplicate/stale-completion regression cases are authored but not behaviorally demonstrated until root executes them. Root must register the new test through the generated project and run these selectors plus neighboring Subject contracts before accepting the change.
 
 Skills used: SwiftUI expert guidance kept state in the existing MainActor ViewModel and used a semantic, wrapping native label; Swift Testing and concurrency guidance shaped deterministic injected dependencies and bounded task cleanup; change-safety kept request ownership local; frontend-design guidance deferred to the existing app hierarchy; test-driven-development kept criteria/tests ahead of implementation without mislabeling syntax checks as RED; commit-work keeps this slice atomic.
+
+## Cancellation recovery correction (before integration)
+
+Review of `45b78966` found that cancelling the view's `.task { await viewModel.load() }` could leave primary state `.loaded`, no adjacent links and no error. Reappearance calls `load()` again, but its idle guard returns, leaving no visible recovery action. The earlier test invoked a retry method without requiring an exposed recovery state. Preserve that original result as a source-only limitation, not successful acceptance.
+
+Revised cancellation criterion: cancellation of the current adjacent request must publish a distinct interrupted state, preserve primary content, suppress late links and service-error messaging, and show a local Retry action. Reappearance must not issue an implicit read or a global reset. Explicit Retry clears interruption, shows pending progress and recovers real adjacency. An older request cannot publish interruption into a replacement request. The new interrupted card must receive the same four-mode and representative VoiceOver review as loading/error cards; none has been performed here.
+
+The cancellation test will require the interrupted affordance state, call the actual reappearance `load()` entry point and confirm no additional read, then exercise the section Retry method and recovery. Swift Testing negative Boolean expectations will use `== false` to retain diagnostic operands. Existing duplicate and stale-generation contracts remain in scope.
+
+Correction implemented: `isAdjacentContentInterrupted` is published only for the current request's cancellation. Reset and explicit Retry clear it. The view shows a wrapping “Adjacent subject loading interrupted” card (`subject-detail-adjacent-interrupted`) and the existing section Retry identifier (`subject-detail-adjacent-retry`), not a service error. No `.task(id:)`, automatic retry or root lifecycle change is introduced. The revised cancellation contract asserts interruption survives the view's existing `load()` entry point without another catalog read, then clears during explicit retry and remains clear after success. The stale-read contract also checks that the replacement is not marked interrupted.
+
+Follow-up source checks: parsing the same three Swift files returned exit 0; whitespace check returned exit 0. These are still syntax-only checks. The earlier `45b78966` commit is retained, with a separate corrective commit; no test execution, manual acceptance, screenshot or new website observation is claimed.

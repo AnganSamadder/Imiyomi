@@ -21,7 +21,7 @@ struct SubjectAdjacentLoadingTests {
             await catalog.finish(1, result: .failure(NetworkError.serverError(statusCode: 503)))
             try await waitUntil { operation.finished }
         }
-        #expect(!model.isAdjacentContentLoading)
+        #expect(model.isAdjacentContentLoading == false)
         #expect(model.adjacentContentError == NetworkError.serverError(statusCode: 503).localizedDescription)
         let material = model.studyMaterial
         let freshness = model.lastSyncDate
@@ -42,7 +42,7 @@ struct SubjectAdjacentLoadingTests {
             await catalog.finish(2, result: .success([kitchen, room]))
             try await waitUntil { operation.finished }
         }
-        #expect(!model.isAdjacentContentLoading)
+        #expect(model.isAdjacentContentLoading == false)
         #expect(model.adjacentContentError == nil)
         #expect(model.previousSubject == nil)
         #expect(model.nextSubject == kitchen)
@@ -57,7 +57,7 @@ struct SubjectAdjacentLoadingTests {
     }
 
     @Test
-    func test_adjacentLoading_cancelledRead_clearsLoadingWithoutPublishingLateResult() async throws {
+    func test_adjacentLoading_cancelledRead_exposesInterruptedRecoveryAfterReappearance() async throws {
         let catalog = HeldAdjacentCatalog()
         let model = makeModel(catalog: catalog)
         try await withOperation(catalog: catalog, { await model.load() }) { operation in
@@ -68,18 +68,27 @@ struct SubjectAdjacentLoadingTests {
             await catalog.finish(1, result: .success([room, kitchen]))
             try await waitUntil { operation.finished }
         }
-        #expect(!model.isAdjacentContentLoading)
+        #expect(model.isAdjacentContentLoading == false)
+        #expect(model.isAdjacentContentInterrupted)
         #expect(model.adjacentContentError == nil)
         #expect(model.nextSubject == nil)
         #expect(model.subject == room)
 
+        // This is the view's reappearance entry point; recovery must remain visible without an implicit read.
+        await model.load()
+        #expect(await catalog.requestCount == 1)
+        #expect(model.isAdjacentContentInterrupted)
+
         try await withOperation(catalog: catalog, { await model.retryAdjacentContent() }) { operation in
             try await waitUntil { await catalog.requestCount == 2 }
             #expect(model.isAdjacentContentLoading)
+            #expect(model.isAdjacentContentInterrupted == false)
+            #expect(model.adjacentContentError == nil)
             await catalog.finish(2, result: .success([room, kitchen]))
             try await waitUntil { operation.finished }
         }
-        #expect(!model.isAdjacentContentLoading)
+        #expect(model.isAdjacentContentLoading == false)
+        #expect(model.isAdjacentContentInterrupted == false)
         #expect(model.nextSubject == kitchen)
     }
 
@@ -96,15 +105,16 @@ struct SubjectAdjacentLoadingTests {
                 #expect(model.state == .loaded)
                 #expect(model.subject == room)
                 #expect(model.isAdjacentContentLoading)
+                #expect(model.isAdjacentContentInterrupted == false)
                 #expect(model.nextSubject == nil)
                 #expect(model.adjacentContentError == nil)
-                #expect(!replacement.finished)
+                #expect(replacement.finished == false)
 
                 await catalog.finish(2, result: .failure(NetworkError.serverError(statusCode: 503)))
                 try await waitUntil { replacement.finished }
             }
         }
-        #expect(!model.isAdjacentContentLoading)
+        #expect(model.isAdjacentContentLoading == false)
         #expect(model.nextSubject == nil)
         #expect(model.adjacentContentError == NetworkError.serverError(statusCode: 503).localizedDescription)
     }
