@@ -2572,7 +2572,7 @@ struct UITestDashboardAppContainer:
                 failure: .rateLimited,
                 retainedData: retainedData
             )
-        case .activeMidLevel, .highWorkload, .emptyQueues, .lessons, .reviews,
+        case .activeMidLevel, .reviewPreviewMixed, .highWorkload, .emptyQueues, .lessons, .reviews,
              .burnedSubjects, .criticalItems, .loading, .submissionFailsOnce,
              .submissionResponseLostOnce, .reviewPersistenceFailsOnce, .pendingMutation,
              .interruptedSession, .communitySignedOut, .communityPublicReadUnauthorized,
