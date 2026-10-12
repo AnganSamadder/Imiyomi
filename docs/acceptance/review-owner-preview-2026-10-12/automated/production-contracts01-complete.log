@@ -1,0 +1,703 @@
+OS sandbox probe confirmed network permission denial: errno=1
+Building for debugging...
+[0/7] /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/.build/arm64-apple-macosx/debug/ReviewProductionContractsPackageTests.derived/runner.swift
+[1/7] Write swift-version--58304C5D6DBC2206.txt
+[2/7] Write sources
+[5/8] Emitting module WaniKaniCore
+[6/32] Compiling WaniKaniCore FixtureProgressActivityProfile.swift
+[7/32] Compiling WaniKaniCore HermeticActiveAccountFutureSubjectCatalog.swift
+[8/32] Compiling WaniKaniCore HermeticEmptyQueueAccountSeed.swift
+[9/32] Compiling WaniKaniCore HermeticFirstLessonsGroundContentSupplement.swift
+[10/32] Compiling WaniKaniCore HermeticFirstLessonsInitialAccountSeed.swift
+[11/32] Compiling WaniKaniCore HermeticFixtureAccountProjection.swift
+[12/32] Compiling WaniKaniCore HermeticFixtureAccountScenarioSelector.swift
+[13/32] Compiling WaniKaniCore HermeticFixtureLessonInitialSessionScript.swift
+[14/32] Compiling WaniKaniCore HermeticFixtureLessonQueueReadScript.swift
+[15/32] Compiling WaniKaniCore HermeticFixtureLessonSessionStore.swift
+[16/32] Compiling WaniKaniCore HermeticFixturePlatform.swift
+[17/32] Compiling WaniKaniCore HermeticFixtureReviewRecoveryScript.swift
+[18/32] Compiling WaniKaniCore HermeticFixtureRootAdmission.swift
+[19/32] Compiling WaniKaniCore HermeticFixtureScriptCatalog.swift
+[20/32] Compiling WaniKaniCore HermeticFixtureScriptExecution.swift
+[21/32] Compiling WaniKaniCore HermeticHighWorkloadSubjectCatalog.swift
+[22/32] Compiling WaniKaniCore AnswerChecker.swift
+[23/32] Compiling WaniKaniCore RomajiKanaConverter.swift
+[24/32] Compiling WaniKaniCore LinguisticEnrichmentManager.swift
+[25/32] Compiling WaniKaniCore NotificationManager.swift
+[26/32] Compiling WaniKaniCore PitchAccentProvider.swift
+[27/32] Compiling WaniKaniCore StrokeOrderProvider.swift
+[28/32] Compiling WaniKaniCore SyncManager.swift
+[29/32] Compiling WaniKaniCore Assignment.swift
+[30/56] Compiling WaniKaniCore AssignmentReviewForecast.swift
+[31/56] Compiling WaniKaniCore CollectionEnvelope.swift
+[32/56] Compiling WaniKaniCore DashboardForecast.swift
+[33/56] Compiling WaniKaniCore LevelProgression.swift
+[34/56] Compiling WaniKaniCore PronunciationAudioPreference.swift
+[35/56] Compiling WaniKaniCore ResourceEnvelope.swift
+[36/56] Compiling WaniKaniCore Review.swift
+[37/56] Compiling WaniKaniCore ReviewPresentationOrder.swift
+[38/56] Compiling WaniKaniCore ReviewStatistic.swift
+[39/56] Compiling WaniKaniCore StudyMaterial.swift
+[40/56] Compiling WaniKaniCore Subject.swift
+[41/56] Compiling WaniKaniCore SubjectData.swift
+[42/56] Compiling WaniKaniCore SubjectSnapshot.swift
+[43/56] Compiling WaniKaniCore Summary.swift
+[44/56] Compiling WaniKaniCore UsagePattern.swift
+[45/56] Compiling WaniKaniCore User.swift
+[46/56] Compiling WaniKaniCore CommunityActionService.swift
+[47/56] Compiling WaniKaniCore CommunityAuthStores.swift
+[48/56] Compiling WaniKaniCore CommunitySessionCoordinator.swift
+[49/56] Compiling WaniKaniCore DiscourseAPIClient.swift
+[50/56] Compiling WaniKaniCore DiscourseContracts.swift
+[51/56] Compiling WaniKaniCore DiscourseError.swift
+[52/56] Compiling WaniKaniCore Endpoint.swift
+[53/56] Compiling WaniKaniCore NetworkClient.swift
+[54/80] Compiling WaniKaniCore NetworkError.swift
+[55/80] Compiling WaniKaniCore NetworkRequestPolicy.swift
+[56/80] Compiling WaniKaniCore OfficialReadPaginationError.swift
+[57/80] Compiling WaniKaniCore PolicyEnforcedURLLoader.swift
+[58/80] Compiling WaniKaniCore SubjectPaginationError.swift
+[59/80] Compiling WaniKaniCore URLSessionNetworkClient.swift
+[60/80] Compiling WaniKaniCore WaniKaniAPI.swift
+[61/80] Compiling WaniKaniCore LessonSessionPersistenceError.swift
+[62/80] Compiling WaniKaniCore LessonSessionSnapshot.swift
+[63/80] Compiling WaniKaniCore PersistenceManager.swift
+[64/80] Compiling WaniKaniCore PersistenceModels.swift
+[65/80] Compiling WaniKaniCore ProgressSnapshot.swift
+[66/80] Compiling WaniKaniCore RetainedReviewActivity.swift
+[67/80] Compiling WaniKaniCore ReviewAnswerPersistenceError.swift
+[68/80] Compiling WaniKaniCore Snapshots.swift
+[69/80] Compiling WaniKaniCore StudySettingsSnapshot.swift
+[70/80] Compiling WaniKaniCore AssignmentRepository.swift
+[71/80] Compiling WaniKaniCore CommunityRepository.swift
+[72/80] Compiling WaniKaniCore DashboardRepository.swift
+[73/80] Compiling WaniKaniCore EmptyUsagePatternRepository.swift
+[74/80] Compiling WaniKaniCore ExtraStudyRepository.swift
+[75/80] Compiling WaniKaniCore LessonAssignmentStartCoordinator.swift
+[76/80] Compiling WaniKaniCore LessonSessionRepository.swift
+[77/80] Compiling WaniKaniCore OfficialUsagePatternRepository.swift
+[78/104] Compiling WaniKaniCore ProgressRepository.swift
+[79/104] Compiling WaniKaniCore ReviewRepository.swift
+[80/104] Compiling WaniKaniCore ReviewSessionRepository.swift
+[81/104] Compiling WaniKaniCore StudyMaterialRepository.swift
+[82/104] Compiling WaniKaniCore SubjectBrowserRepository.swift
+[83/104] Compiling WaniKaniCore SubjectProgressRepository.swift
+[84/104] Compiling WaniKaniCore SubjectRepository.swift
+[85/104] Compiling WaniKaniCore SubjectStatisticsRepository.swift
+[86/104] Compiling WaniKaniCore V2RepositoryImplementations.swift
+[87/104] Compiling WaniKaniCore AssignmentRepositoryProtocol.swift
+[88/104] Compiling WaniKaniCore CommunityRepositoryProtocol.swift
+[89/104] Compiling WaniKaniCore DashboardRepositoryProtocol.swift
+[90/104] Compiling WaniKaniCore ExtraStudyRepositoryProtocol.swift
+[91/104] Compiling WaniKaniCore LessonSessionRepositoryProtocol.swift
+[92/104] Compiling WaniKaniCore ProgressRepositoryProtocol.swift
+[93/104] Compiling WaniKaniCore ReviewRepositoryProtocol.swift
+[94/104] Compiling WaniKaniCore ReviewSessionRepositoryProtocol.swift
+[95/104] Compiling WaniKaniCore SettingsRepositoryProtocol.swift
+[96/104] Compiling WaniKaniCore StudyMaterialRepositoryProtocol.swift
+[97/104] Compiling WaniKaniCore StudySessionUnavailableError.swift
+[98/104] Compiling WaniKaniCore SubjectCatalogRepositoryProtocol.swift
+[99/104] Compiling WaniKaniCore SubjectDetailRepositoryProtocol.swift
+[100/104] Compiling WaniKaniCore SubjectProgressRepositories.swift
+[101/104] Compiling WaniKaniCore SubjectRelationsRepositoryProtocol.swift
+[102/127] Compiling WaniKaniCore SubjectRepositoryProtocol.swift
+[103/127] Compiling WaniKaniCore UsagePatternRepositoryProtocol.swift
+[104/127] Compiling WaniKaniCore V2Repositories.swift
+[105/127] Compiling WaniKaniCore SummaryRepository.swift
+[106/127] Compiling WaniKaniCore SummaryRepositoryProtocol.swift
+[107/127] Compiling WaniKaniCore SubjectSearchContracts.swift
+[108/127] Compiling WaniKaniCore SubjectSearchMatcher.swift
+[109/127] Compiling WaniKaniCore SubjectSearchModel.swift
+[110/127] Compiling WaniKaniCore SubjectSearchRepository.swift
+[111/127] Compiling WaniKaniCore SubjectSnapshot+SubjectData.swift
+[112/127] Compiling WaniKaniCore AuthenticationManager.swift
+[113/127] Compiling WaniKaniCore AuthenticationRecoveryState.swift
+[114/127] Compiling WaniKaniCore AuthenticationSignInCoordinator.swift
+[115/127] Compiling WaniKaniCore KeychainWrapper.swift
+[116/127] Compiling WaniKaniCore SessionClearing.swift
+[117/127] Compiling WaniKaniCore SessionManager.swift
+[118/127] Compiling WaniKaniCore WaniKaniAPITokenValidator.swift
+[119/127] Compiling WaniKaniCore PreferencesManager.swift
+[120/127] Compiling WaniKaniCore TodayCountsClock.swift
+[121/127] Compiling WaniKaniCore TodayCountsFailure.swift
+[122/127] Compiling WaniKaniCore TodayCountsModel.swift
+[123/127] Compiling WaniKaniCore SmartLogger.swift
+[124/127] Compiling WaniKaniCore WaniKaniCore.swift
+[124/127] Write sources
+[126/128] Emitting module ReviewProductionContractsTests
+[127/136] Compiling ReviewProductionContractsTests MockNetworkClient.swift
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:66: note: expanded code originates here
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[reading],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[reading]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+ 55 |     }
+ 56 | 
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 55 |     }
+ 56 | 
+
+macro expansion #expect:1:43: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:61: note: expanded code originates here
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkPropertyAccess(persistence.fetchActiveQueueItems().self,getting: { $0.isEmpty },expression: .__fromPropertyAccess(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),.__fromSyntaxNode("isEmpty")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                           `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:65: note: expanded code originates here
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[active],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[active]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[128/136] Compiling ReviewProductionContractsTests MockReviewSessionDependencies.swift
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:66: note: expanded code originates here
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[reading],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[reading]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+ 55 |     }
+ 56 | 
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 55 |     }
+ 56 | 
+
+macro expansion #expect:1:43: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:61: note: expanded code originates here
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkPropertyAccess(persistence.fetchActiveQueueItems().self,getting: { $0.isEmpty },expression: .__fromPropertyAccess(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),.__fromSyntaxNode("isEmpty")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                           `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:65: note: expanded code originates here
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[active],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[active]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[129/136] Compiling ReviewProductionContractsTests NetworkClientTests.swift
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:66: note: expanded code originates here
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[reading],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[reading]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+ 55 |     }
+ 56 | 
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 55 |     }
+ 56 | 
+
+macro expansion #expect:1:43: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:61: note: expanded code originates here
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkPropertyAccess(persistence.fetchActiveQueueItems().self,getting: { $0.isEmpty },expression: .__fromPropertyAccess(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),.__fromSyntaxNode("isEmpty")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                           `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:65: note: expanded code originates here
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[active],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[active]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[130/136] Compiling ReviewProductionContractsTests ReviewAnswerPersistenceRepositoryTests.swift
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:66: note: expanded code originates here
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[reading],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[reading]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+ 55 |     }
+ 56 | 
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 55 |     }
+ 56 | 
+
+macro expansion #expect:1:43: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:61: note: expanded code originates here
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkPropertyAccess(persistence.fetchActiveQueueItems().self,getting: { $0.isEmpty },expression: .__fromPropertyAccess(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),.__fromSyntaxNode("isEmpty")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                           `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:65: note: expanded code originates here
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[active],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[active]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[131/136] Compiling ReviewProductionContractsTests ReviewMutationRepositoryTests.swift
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:66: note: expanded code originates here
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[reading],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[reading]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+ 55 |     }
+ 56 | 
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 55 |     }
+ 56 | 
+
+macro expansion #expect:1:43: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:61: note: expanded code originates here
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkPropertyAccess(persistence.fetchActiveQueueItems().self,getting: { $0.isEmpty },expression: .__fromPropertyAccess(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),.__fromSyntaxNode("isEmpty")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                           `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:65: note: expanded code originates here
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[active],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[active]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[132/136] Compiling ReviewProductionContractsTests ReviewSessionRepositoryTests.swift
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:66: note: expanded code originates here
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[reading],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[reading]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+ 55 |     }
+ 56 | 
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 55 |     }
+ 56 | 
+
+macro expansion #expect:1:43: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:61: note: expanded code originates here
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkPropertyAccess(persistence.fetchActiveQueueItems().self,getting: { $0.isEmpty },expression: .__fromPropertyAccess(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),.__fromSyntaxNode("isEmpty")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                           `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:65: note: expanded code originates here
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[active],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[active]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[133/136] Compiling ReviewProductionContractsTests ReviewSubmissionAPITests.swift
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:66: note: expanded code originates here
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[reading],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[reading]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+ 55 |     }
+ 56 | 
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 55 |     }
+ 56 | 
+
+macro expansion #expect:1:43: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:61: note: expanded code originates here
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkPropertyAccess(persistence.fetchActiveQueueItems().self,getting: { $0.isEmpty },expression: .__fromPropertyAccess(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),.__fromSyntaxNode("isEmpty")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                           `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:65: note: expanded code originates here
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[active],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[active]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[134/136] Compiling ReviewProductionContractsTests WaniKaniAPITests.swift
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:66: note: expanded code originates here
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[reading],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[reading]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+ 55 |     }
+ 56 | 
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:54:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 52 |         #expect(savedPending.incorrectMeaningAnswers == 1)
+ 53 |         #expect(savedPending.meaningCompleted == false)
+ 54 |         #expect(persistence.fetchActiveQueueItems() == [reading])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+ 55 |     }
+ 56 | 
+
+macro expansion #expect:1:43: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:61: note: expanded code originates here
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkPropertyAccess(persistence.fetchActiveQueueItems().self,getting: { $0.isEmpty },expression: .__fromPropertyAccess(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),.__fromSyntaxNode("isEmpty")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                           `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:147:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+145 | 
+146 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == nil)
+147 |         #expect(persistence.fetchActiveQueueItems().isEmpty)
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+148 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == nil)
+149 |         #expect(try persistence.fetchReviewSession() == postUndoSession)
+
+macro expansion #expect:1:44: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+`- /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:65: note: expanded code originates here
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |         `- note: in expansion of macro 'expect' here
+    +--- macro expansion #expect ---------------------------------------
+    |1 | Testing.__checkBinaryOperation(persistence.fetchActiveQueueItems(),{ $0 == $1() },[active],expression: .__fromBinaryOperation(.__fromSyntaxNode("persistence.fetchActiveQueueItems()"),"==",.__fromSyntaxNode("[active]")),comments: [],isRequired: false,sourceLocation: Testing.SourceLocation.__here()).__expected()
+    |  |                                            `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+    +-------------------------------------------------------------------
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/project-ops/review-production-contracts-20261012/Tests/ReviewAnswerPersistenceRepositoryTests.swift:243:29: warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+241 | 
+242 |         #expect(persistence.fetchPendingReview(assignmentID: 42) == pending)
+243 |         #expect(persistence.fetchActiveQueueItems() == [active])
+    |                             `- warning: 'fetchActiveQueueItems()' is deprecated: Use fetchActiveQueueItemsChecked() so storage failures remain visible. [#DeprecatedDeclaration]
+244 |         #expect(try persistence.fetchReviewMutation(assignmentID: 42) == durablePrepared)
+245 |         #expect(try persistence.fetchReviewSession() == postAnswerSession)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[135/137] Emitting module ReviewProductionContractsPackageTests
+[136/138] Compiling ReviewProductionContractsPackageTests runner.swift
+[136/138] Write Objects.LinkFileList
+[137/138] Linking ReviewProductionContractsPackageTests
+Build complete! (132.14s)
+Test Suite 'Selected tests' started at 2026-10-11 20:57:51.694.
+Test Suite 'ReviewProductionContractsPackageTests.xctest' started at 2026-10-11 20:57:51.698.
+Test Suite 'NetworkClientTests' started at 2026-10-11 20:57:51.698.
+Test Case '-[ReviewProductionContractsTests.NetworkClientTests test_request_rateLimited_throwsRateLimitedError]' started.
+Test Case '-[ReviewProductionContractsTests.NetworkClientTests test_request_rateLimited_throwsRateLimitedError]' passed (0.032 seconds).
+Test Case '-[ReviewProductionContractsTests.NetworkClientTests test_request_rateLimitedWithRateLimitReset_usesEpochCooldownAheadOfLegacyFallback]' started.
+Test Case '-[ReviewProductionContractsTests.NetworkClientTests test_request_rateLimitedWithRateLimitReset_usesEpochCooldownAheadOfLegacyFallback]' passed (0.002 seconds).
+Test Suite 'NetworkClientTests' passed at 2026-10-11 20:57:51.734.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.034 (0.035) seconds
+Test Suite 'ReviewSubmissionAPITests' started at 2026-10-11 20:57:51.734.
+Test Case '-[ReviewProductionContractsTests.ReviewSubmissionAPITests test_submitReview_sendsCorrectPOSTBody]' started.
+Test Case '-[ReviewProductionContractsTests.ReviewSubmissionAPITests test_submitReview_sendsCorrectPOSTBody]' passed (0.012 seconds).
+Test Suite 'ReviewSubmissionAPITests' passed at 2026-10-11 20:57:51.746.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.012 (0.013) seconds
+Test Suite 'WaniKaniAPITests' started at 2026-10-11 20:57:51.746.
+Test Case '-[ReviewProductionContractsTests.WaniKaniAPITests test_request_includesAuthorizationHeader]' started.
+Test Case '-[ReviewProductionContractsTests.WaniKaniAPITests test_request_includesAuthorizationHeader]' passed (0.003 seconds).
+Test Case '-[ReviewProductionContractsTests.WaniKaniAPITests test_request_includesWaniKaniRevisionHeader]' started.
+Test Case '-[ReviewProductionContractsTests.WaniKaniAPITests test_request_includesWaniKaniRevisionHeader]' passed (0.001 seconds).
+Test Suite 'WaniKaniAPITests' passed at 2026-10-11 20:57:51.754.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.003 (0.007) seconds
+Test Suite 'ReviewProductionContractsPackageTests.xctest' passed at 2026-10-11 20:57:51.754.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.050 (0.056) seconds
+Test Suite 'Selected tests' passed at 2026-10-11 20:57:51.754.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.050 (0.060) seconds
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite ReviewQueueReadPreservationTests started.
+◇ Suite ReviewMutationRepositoryTests started.
+◇ Suite ReviewAnswerPersistenceRepositoryTests started.
+◇ Test "A failed production assignment read preserves Review recovery and can be retried" started.
+◇ Test "An ambiguous POST response is durable and cannot be posted again" started.
+◇ Test "An accepted response survives accepted-marker write failure without another POST" started.
+◇ Test "A prepared Review mutation freezes its payload before transport" started.
+◇ Test "HTTP 429 is durably retryable after its deadline with the original payload" started.
+◇ Test "A received success is journaled before one atomic local finalization" started.
+◇ Test "A dirty shared context fails before the answer batch changes storage" started.
+◇ Test "A final answer and its exact feedback session commit together before UI advancement" started.
+✔ Test "A final answer and its exact feedback session commit together before UI advancement" passed after 0.282 seconds.
+✔ Test "A prepared Review mutation freezes its payload before transport" passed after 0.299 seconds.
+✔ Test "A failed production assignment read preserves Review recovery and can be retried" passed after 0.345 seconds.
+✔ Suite ReviewQueueReadPreservationTests passed after 0.346 seconds.
+✔ Test "A dirty shared context fails before the answer batch changes storage" passed after 0.364 seconds.
+✔ Suite ReviewAnswerPersistenceRepositoryTests passed after 0.365 seconds.
+✔ Test "An accepted response survives accepted-marker write failure without another POST" passed after 0.386 seconds.
+✔ Test "An ambiguous POST response is durable and cannot be posted again" passed after 0.386 seconds.
+✔ Test "A received success is journaled before one atomic local finalization" passed after 0.401 seconds.
+✔ Test "HTTP 429 is durably retryable after its deadline with the original payload" passed after 0.405 seconds.
+✔ Suite ReviewMutationRepositoryTests passed after 0.406 seconds.
+✔ Test run with 8 tests in 3 suites passed after 0.407 seconds.
