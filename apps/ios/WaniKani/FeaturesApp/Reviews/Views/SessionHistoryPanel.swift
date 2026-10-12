@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SessionHistoryPanel: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     let records: [ReviewSessionViewModel.ReviewAttemptRecord]
     let cooldownRecords: [ReviewSessionViewModel.CooldownLastAnswer]
@@ -78,6 +79,14 @@ struct SessionHistoryPanel: View {
             }
             .navigationTitle("Last Answers")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("review-history-done")
+                }
+            }
         }
     }
 }
