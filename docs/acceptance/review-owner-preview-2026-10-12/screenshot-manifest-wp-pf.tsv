@@ -1,0 +1,22 @@
+sourceCommit	f8bb9409
+appCodeSHA256	dc1fd906b1db00e9d09f8dde910ce6150d86ffea68dc0498cec369b6db92f532
+device	iPhone17/iOS26.0.1/23A8464/67109B9F-D2FE-42FD-83E0-92AAE86306DD/portrait
+dimensions	1206x2622 for every original PNG
+wpNamespace	review-preview-wrap-manual-20261012-02/reviewPreviewMixed
+pfNamespace	review-preview-persistence-manual-20261012-03/reviewPersistenceFailsOnce
+evidenceType	Original Simulator PNG after manual Computer Use; exact steps/limits in manual-wrap-failure-log.md
+inventoryID	path	exportedAtUTC	sha256
+REVIEW-042	simulator/REVIEW-042-wp-00-restored-draft-count3-light-default.png	2026-10-12T01:58:17.393Z	afbda083fa316976c502bd15284ea5c3b161ef4c2cd10d590c32a659478dc876
+REVIEW-042	simulator/REVIEW-042-wp-01-reenabled-draft-count3-light-default.png	2026-10-12T01:58:43.077Z	29c351c1d88c7b1a492c50dc20bd8c54ada3816e011ef4320423b64f06615484
+REVIEW-015	simulator/REVIEW-015-wp-02-history-done-light-default.png	2026-10-12T01:59:12.420Z	0306329b8de5d8623ee99c500805d231ef0eaa37cac4d457ccceb0360e350aa9
+REVIEW-042	simulator/REVIEW-042-wp-03-vocabulary-boundary1-light-default.png	2026-10-12T02:00:16.490Z	7a4b89f962eafafd672061ad3e30764c6add4b36c89821c741fb33311f6e8645
+REVIEW-042	simulator/REVIEW-042-wp-04-completion-five-correct-light-default.png	2026-10-12T02:01:28.853Z	dfba971571462b35312fd6c1e8e90ef1f7ef785592d6ce7104c68fd05ab7cf85
+REVIEW-030	simulator/REVIEW-030-pf-00-answer-save-failure-light-default.png	2026-10-12T02:02:16.524Z	399e97aed0d557cd22b491db607180bb4db115def85d77b2ef3711dfd8cf46fe
+REVIEW-009	simulator/REVIEW-009-pf-01-retry-wrong-contrast-light-default.png	2026-10-12T02:02:29.506Z	338f4fb258c7476e081ebdfd7636bc26971d76f208d44eb7cb7d85d290252428
+REVIEW-013	simulator/REVIEW-013-pf-02-meaning-details-light-default.png	2026-10-12T02:03:10.726Z	bd0decef51bf16daef112ff257239cdb6ca14720ac71eaa7e87b63af988b5699
+REVIEW-009	simulator/REVIEW-009-pf-03-wrong-contrast-dark-accessibility-medium.png	2026-10-12T02:03:49.922Z	866854b165f7cca5d07b45572364264b218a80ce41a89acc60cc8d9cd7b814eb
+REVIEW-015	simulator/REVIEW-015-pf-04-history-done-dark-accessibility-medium.png	2026-10-12T02:04:10.654Z	f295956dfc242245d03cce4ef1e3f454c90e15cf16d0713c618cb585d63af9e6
+REVIEW-009	simulator/REVIEW-009-pf-05-wrong-contrast-light-accessibility-medium.png	2026-10-12T02:04:50.297Z	cc8e9c6a24e7f63db51169db4499223bdf2a0fcda9243060bc3ff9debe9d0892
+REVIEW-015	simulator/REVIEW-015-pf-06-history-done-light-accessibility-medium.png	2026-10-12T02:05:09.935Z	8f09c35a2eca13fbe581aab111ba7d27a6d2c48e08efa3287ee76ebfaf7eddd3
+REVIEW-009	simulator/REVIEW-009-pf-07-wrong-contrast-dark-default.png	2026-10-12T02:05:35.068Z	ec0dd3c6cfe55bfd53364c39ef0adeeeb15f3fd1f6a556f2c939049ad9d71253
+REVIEW-015	simulator/REVIEW-015-pf-08-history-done-dark-default.png	2026-10-12T02:05:48.609Z	6c6a59153f223082cb904af8b5c2a69023f405f62ea12802c8d9a0663cb53342
