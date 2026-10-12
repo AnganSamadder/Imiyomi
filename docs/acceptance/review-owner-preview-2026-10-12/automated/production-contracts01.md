@@ -1,6 +1,6 @@
 # Current production-component contracts
 
-Source during compilation: `e8325a3b`; acceptance-only HEAD during execution: `d177bd30`. The production/test bytes are unchanged between those commits. Original checked-fetch source: `56141010`. October 12, 2026, 00:57:51.694–00:57:52.162 UTC. macOS `arm64e-apple-macos14.0`, Testing Library 1085. Exit 0; build 132.14 seconds. Complete output is preserved in `production-contracts01-complete.log`, including existing deprecation warnings. Root read all 703 lines.
+Source during compilation: `e8325a3b`; acceptance-only HEAD during execution: `d177bd30`. The production/test bytes are unchanged between those commits. Original checked-fetch source: `56141010`. October 12, 2026: the logged XCTest interval is 00:57:51.694–00:57:51.754 UTC; the following Swift Testing run reports 0.407 seconds without absolute start/end timestamps. macOS `arm64e-apple-macos14.0`, Testing Library 1085. Exit 0; build 132.14 seconds. Complete output is preserved in `production-contracts01-complete.log`, including existing deprecation warnings and exact trailing whitespace. SHA-256 `c953219f3acae3e7ce226ef40ae62d38980e6f804e3cbe65fe95cbb6e663af4d`. Root read all 703 lines.
 
 Thirteen distinct methods/executions passed: five XCTest and eight Swift Testing, zero failures. No UI/XCUITest, manual interaction, clean full suite, live submission, disk/process relaunch or production root construction is claimed.
 
