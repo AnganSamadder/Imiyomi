@@ -526,7 +526,8 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         return assignments?.first
     }
 
-    public func fetchAvailableAssignments(before date: Date) -> [PersistentAssignment] {
+    /// Reads due assignments without disguising a storage failure as an empty queue.
+    public func fetchAvailableAssignments(before date: Date) throws -> [PersistentAssignment] {
         let descriptor = FetchDescriptor<PersistentAssignment>(
             predicate: #Predicate<PersistentAssignment> {
                 if let availableAt = $0.availableAt {
@@ -537,7 +538,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             },
             sortBy: [SortDescriptor(\.availableAt)]
         )
-        return (try? context.fetch(descriptor)) ?? []
+        return try assignmentFetcher(context, descriptor)
     }
 
     // MARK: - Snapshot Conversions
@@ -568,8 +569,9 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         return AssignmentSnapshot(from: persistent)
     }
 
-    public func fetchAvailableAssignmentSnapshots(before date: Date) -> [AssignmentSnapshot] {
-        let persistents = fetchAvailableAssignments(before: date)
+    /// Preserves read failures so queue owners cannot prune recovery from a false empty result.
+    public func fetchAvailableAssignmentSnapshots(before date: Date) throws -> [AssignmentSnapshot] {
+        let persistents = try fetchAvailableAssignments(before: date)
         return persistents.map { AssignmentSnapshot(from: $0) }
     }
 

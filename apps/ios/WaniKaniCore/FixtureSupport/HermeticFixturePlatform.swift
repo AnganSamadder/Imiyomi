@@ -10,6 +10,8 @@ public enum HermeticFixtureScenario: String, CaseIterable, Codable, Sendable {
     /// Synthetic first-lessons behavior; official content and initial order are unprovided.
     case newUserFirstLessons
     case activeMidLevel
+    /// Small versioned synthetic account with radical, kanji, and vocabulary reviews.
+    case reviewPreviewMixed
     case highWorkload
     case emptyQueues
     case lessons
@@ -46,6 +48,8 @@ public enum HermeticFixtureScenario: String, CaseIterable, Codable, Sendable {
             [.newUserAccount, .lessonQueue]
         case .activeMidLevel:
             [.activeAccount]
+        case .reviewPreviewMixed:
+            [.activeAccount, .reviewQueue, .relaunchRestoration]
         case .highWorkload:
             [.activeAccount, .highWorkload]
         case .emptyQueues:

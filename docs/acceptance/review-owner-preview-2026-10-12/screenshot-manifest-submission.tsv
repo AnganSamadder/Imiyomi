@@ -1,0 +1,15 @@
+sourceCommit	f8bb9409
+appCodeSHA256	dc1fd906b1db00e9d09f8dde910ce6150d86ffea68dc0498cec369b6db92f532
+device	iPhone17/iOS26.0.1/23A8464/67109B9F-D2FE-42FD-83E0-92AAE86306DD/portrait/Light/default
+dimensions	1206x2622 for every original PNG
+sfNamespace	review-preview-submission-manual-20261012-04/submissionFailsOnce/FixtureReviewReconciliationNotAccepted
+rlNamespace	review-preview-response-loss-manual-20261012-05/submissionResponseLostOnce
+evidenceType	Original Simulator PNG after manual Computer Use; steps/limits in manual-submission-log.md
+inventoryID	path	exportedAtUTC	sha256
+REVIEW-029	simulator/REVIEW-029-sf-00-uncertain-no-repost-light-default.png	2026-10-12T02:09:33.424Z	acaf2628e0dbcedf86d63a96e63b58099f62a211dc1945f1a900031637cd0068
+REVIEW-029	simulator/REVIEW-029-sf-01-uncertain-restored-light-default.png	2026-10-12T02:09:51.737Z	bad93e2489699e3f48543c04e987c8ad13f178d43109315c52a136a260c17c02
+REVIEW-029	simulator/REVIEW-029-sf-02-confirmed-notaccepted-retry-light-default.png	2026-10-12T02:10:04.923Z	a70f92028a8aef088c44d4cbbca5541e5c14536a82eb6db44890ff67ee8d2a39
+REVIEW-029	simulator/REVIEW-029-sf-03-retry-accepted-next-roof-light-default.png	2026-10-12T02:10:36.046Z	6b61210d1eea35fe401c290dcfa75af8637fb8a53e41ed8905f95757d02f8572
+REVIEW-029	simulator/REVIEW-029-rl-00-accepted-response-lost-light-default.png	2026-10-12T02:11:17.159Z	f30ac477d322115363545a63d6b5b980f3bffb355a76bcdbe7dfa853982277fc
+REVIEW-029	simulator/REVIEW-029-rl-01-resolved-finish-ondevice-light-default.png	2026-10-12T02:11:44.444Z	3d38730126432726f9e51698fe69f3e76c2ccd489622af04660443f2a596fd4c
+REVIEW-029	simulator/REVIEW-029-rl-02-local-finalized-summary-light-default.png	2026-10-12T02:12:07.521Z	b0cdfdb451b8fddc5b2290a929cb5b39f44666b9717c7b5d9677665e3de0b3ef

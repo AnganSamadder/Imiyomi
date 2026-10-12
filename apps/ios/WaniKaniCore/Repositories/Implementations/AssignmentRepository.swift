@@ -10,7 +10,7 @@ public final class AssignmentRepository: AssignmentRepositoryProtocol {
     }
 
     public func fetchAssignments(availableBefore: Date) async throws -> [AssignmentSnapshot] {
-        persistenceManager.fetchAvailableAssignmentSnapshots(before: availableBefore)
+        try persistenceManager.fetchAvailableAssignmentSnapshots(before: availableBefore)
     }
 
     public func fetchAssignment(id: Int) async throws -> AssignmentSnapshot? {

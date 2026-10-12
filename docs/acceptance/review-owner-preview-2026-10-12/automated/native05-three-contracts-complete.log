@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/review-queue-clock-main-20261011/.local/results/review-owner-preview-20261012/native05.xcresult
+
+2026-10-11 21:56:59.563 xcodebuild[86353:4273617] [MT] IDETestOperationsObserverDebug: 66.638 elapsed -- Testing started completed.
+2026-10-11 21:56:59.567 xcodebuild[86353:4273617] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-11 21:56:59.567 xcodebuild[86353:4273617] [MT] IDETestOperationsObserverDebug: 66.638 sec, +66.638 sec -- end
+Testing started

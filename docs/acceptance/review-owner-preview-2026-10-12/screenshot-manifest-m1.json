@@ -1,0 +1,178 @@
+{
+  "sourceCommit": "99bd8828",
+  "appCodeSHA256": "37bfde82ca47c9dcd34feb49ef47a648059dc88584ee2649a44ae897b64c1b5a",
+  "device": "iPhone17/iOS26.0.1/23A8464/67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+  "orientation": "portrait",
+  "namespace": "review-preview-manual-20261012-0110-01",
+  "evidenceType": "original PNG after manual Simulator interaction; steps and limits in manual-test-log.md",
+  "screenshots": [
+    {
+      "inventoryID": "REVIEW-001",
+      "path": "simulator/REVIEW-001-00-today-three-due-light-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:11:10.285Z",
+      "sha256": "057b35753ca8e4796e1a5d69e4d63c53cba4f6b64faf9c5b25edbff888a79db4"
+    },
+    {
+      "inventoryID": "REVIEW-007",
+      "path": "simulator/REVIEW-007-11-reading-correct-dark-accessibility-medium.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:19:46.906Z",
+      "sha256": "3f09b4a071db2132b0db476edebcd90f793fce80c4abcfa8794a7930e798e921"
+    },
+    {
+      "inventoryID": "REVIEW-008",
+      "path": "simulator/REVIEW-008-07-room-whitelist-correct-light-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:15:53.692Z",
+      "sha256": "cd00799bfdecfc563b8cdd119713fc5a6e283d2d9af5d07cd5bc8494ed977c33"
+    },
+    {
+      "inventoryID": "REVIEW-008",
+      "path": "simulator/REVIEW-008-12-department-alternative-dark-accessibility-medium.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:20:41.982Z",
+      "sha256": "85b73051bec7e4084688c5ac11329a09ca7d5c8c103b6db662d53ce23668dd5d"
+    },
+    {
+      "inventoryID": "REVIEW-009",
+      "path": "simulator/REVIEW-009-03-kanji-wrong-four-remaining-light-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:13:07.380Z",
+      "sha256": "ceba325e0d137b5c8515d34e37d8da8ee23b9cebbb68f07958330a2152feb98b"
+    },
+    {
+      "inventoryID": "REVIEW-010",
+      "path": "simulator/REVIEW-010-02-radical-correct-return-light-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:12:29.288Z",
+      "sha256": "4e6d0549d0924e12c89784ea3cbe15e7c175f2375d2e2465ec8a00bf2b0d48e0"
+    },
+    {
+      "inventoryID": "REVIEW-013",
+      "path": "simulator/REVIEW-013-04-details-reading-disclosure-light-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:14:24.267Z",
+      "sha256": "27eb4043280b7a28ad11c6bd1d1419d137ea8c3f1639a7fcedd1b147ba596f08"
+    },
+    {
+      "inventoryID": "REVIEW-015",
+      "path": "simulator/REVIEW-015-15-filled-history-dark-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:23:25.360Z",
+      "sha256": "f83e2ded677453c0a54699393e3deee1fddb2c7f4b00ec1a6824ab07110680c6"
+    },
+    {
+      "inventoryID": "REVIEW-018",
+      "path": "simulator/REVIEW-018-16-six-five-one-three-complete-dark-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:26:34.857Z",
+      "sha256": "b5bdc1b6441711da7e41b198b20f4d59b614ae5fbeef5947d4c74307073dd97a"
+    },
+    {
+      "inventoryID": "REVIEW-018",
+      "path": "simulator/REVIEW-018-17-complete-light-accessibility-medium.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:28:38.120Z",
+      "sha256": "b815368c9766a9ce6f1c705c4e2590facdd1e4fde5f16aee04367447f135bc96"
+    },
+    {
+      "inventoryID": "REVIEW-018",
+      "path": "simulator/REVIEW-018-19-extra-study-one-mistake-light-accessibility-medium.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:33:06.476Z",
+      "sha256": "7c8925798e72714621d58a78ffef2af244b145f94081d870bcd8bb46c05ea232"
+    },
+    {
+      "inventoryID": "REVIEW-018",
+      "path": "simulator/REVIEW-018-20-return-today-refresh-zero-light-accessibility-medium.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:37:04.447Z",
+      "sha256": "3122ee28f5c95dcab18e71fb44451b87b9debe085fabd2996e587821e0d03201"
+    },
+    {
+      "inventoryID": "REVIEW-020",
+      "path": "simulator/REVIEW-020-05-today-two-due-after-leaving-light-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:14:45.339Z",
+      "sha256": "298ecf3a7324f07593c7e0e57087b7be369ace941387505ccf15b8b28bfb68da"
+    },
+    {
+      "inventoryID": "REVIEW-021",
+      "path": "simulator/REVIEW-021-06-wrong-feedback-restored-light-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:15:13.205Z",
+      "sha256": "d103ba7e8583d1f137077ddb7cec7d38608a2cf10563057f05224af9e1445e1c"
+    },
+    {
+      "inventoryID": "REVIEW-021",
+      "path": "simulator/REVIEW-021-18-completion-restored-light-accessibility-medium.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:30:02.333Z",
+      "sha256": "0ed99d4aa6dbdc9d4b0ddaaec707c4e197969bded7db6cbc8b54e1a3e131b385"
+    },
+    {
+      "inventoryID": "REVIEW-026",
+      "path": "simulator/REVIEW-026-01-radical-draft-software-keyboard-light-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:12:06.472Z",
+      "sha256": "b177d79aada6ac6e419f2fadff5f6abd832c9a5c1e9ec0928ff58710edb5cf78"
+    },
+    {
+      "inventoryID": "REVIEW-027",
+      "path": "simulator/REVIEW-027-09-reading-draft-dark-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:18:31.283Z",
+      "sha256": "d201d74957f99874de10b10e9f7e6991e627358e875acc2629d2105d2f868617"
+    },
+    {
+      "inventoryID": "REVIEW-027",
+      "path": "simulator/REVIEW-027-10-reading-keyboard-dark-accessibility-medium.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:19:11.031Z",
+      "sha256": "6f994dfd0c090680798e650d3599687d7d7cafea108f6b54ca3913c63ab6150d"
+    },
+    {
+      "inventoryID": "REVIEW-032",
+      "path": "simulator/REVIEW-032-14-alternate-reading-correct-dark-accessibility-medium.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:22:24.276Z",
+      "sha256": "f6d9498c00f3af7b75d01c01ab8e6527797a04d6434f1eed1ff9e80070e21b28"
+    },
+    {
+      "inventoryID": "REVIEW-037",
+      "path": "simulator/REVIEW-037-13-wrong-kind-not-graded-dark-accessibility-medium.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:21:32.365Z",
+      "sha256": "26e7deb2c2a262f1cd2dfe34f7bddf2d277658ce3ba94c18d8d91d2fe22b025b"
+    },
+    {
+      "inventoryID": "REVIEW-044",
+      "path": "simulator/REVIEW-044-08-chart-backspace-restores-heya-light-default.png",
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T01:17:24.157Z",
+      "sha256": "f03dd8dac501bc300fe038363b834a3c832d5d485d272120a6164ac4d751231b"
+    }
+  ]
+}

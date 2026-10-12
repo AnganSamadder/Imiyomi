@@ -584,7 +584,7 @@ final class ReviewSessionViewModel: ObservableObject {
         guard retryAvailableAt != nil else { return fallback }
         let remaining = retrySecondsRemaining(at: date)
         if remaining > 0 {
-            return "Rate limited. Retry available in \(remaining) seconds."
+            return "Rate limited. Retry available in \(remaining) \(remaining == 1 ? "second" : "seconds")."
         }
         return "Rate limit window cleared. Retry now."
     }

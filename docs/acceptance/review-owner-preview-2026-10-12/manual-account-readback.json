@@ -1,0 +1,18 @@
+{
+  "evidenceType": "read-only synthetic persistence inspection supporting manual interactions",
+  "sourceCommit": "99bd8828",
+  "namespace": "review-preview-manual-20261012-0110-01",
+  "completedRelaunchEvidenceTime": "2026-10-12T01:30:02Z",
+  "seedRevision": 1,
+  "profile": "reviewPreviewMixed",
+  "appliedReceiptCount": 3,
+  "uniqueAssignmentCount": 3,
+  "reviewCount": 3,
+  "acceptedReviewOrder": [950001, 950003, 950002],
+  "reviews": [
+    {"assignmentID":950001,"incorrectMeaningAnswers":0,"incorrectReadingAnswers":0,"startingSRSStage":1,"endingSRSStage":2},
+    {"assignmentID":950003,"incorrectMeaningAnswers":0,"incorrectReadingAnswers":0,"startingSRSStage":1,"endingSRSStage":2},
+    {"assignmentID":950002,"incorrectMeaningAnswers":1,"incorrectReadingAnswers":0,"startingSRSStage":1,"endingSRSStage":2}
+  ],
+  "limitations": "Declared synthetic namespace only. No owner/production preference, credential or Keychain read. Fixture stage advancement and missing future dates are not official SRS scheduling proof. In-memory network denial and actual-root contracts are separate evidence."
+}

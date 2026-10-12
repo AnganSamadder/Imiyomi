@@ -1,0 +1,22 @@
+356611144d998e2a32f60106511a5ce1d002467e 2026-10-11T09:30:52-04:00 2026-10-11T19:55:47-04:00 test(reviews): preserve queue replay preparation on current main
+fccd93b1908c1ae95b62a6ccf623b9647d7cf364 2026-10-11T09:31:32-04:00 2026-10-11T19:55:47-04:00 fix(reviews): preserve adaptive meaning prompt on current main
+417d0190e2faa4d4af6f697984d4d81070b0d358 2026-10-11T19:57:09-04:00 2026-10-11T19:57:09-04:00 fix(reviews): preserve fixture queue retry across root restoration
+17b7e51d8b8cb8f5f9238212ce3ef20bb84aa163 2026-10-11T20:10:53-04:00 2026-10-11T20:10:53-04:00 test(reviews): preserve ce1 replay and partial manual evidence
+f7e9f38eeb70f34e8c25ea2316f5ca7916919cbc 2026-10-11T20:11:34-04:00 2026-10-11T20:11:34-04:00 fix(reviews): use singular wording for one-second retry
+0dc626ad53ef19901b185dbc2a4fc471c37bed61 2026-10-11T20:26:27-04:00 2026-10-11T20:26:27-04:00 test(reviews): record restored manual retry journey and contrast failure
+0bcdbede18235ab2485d1c2cc0e19fd3df822d41 2026-10-11T20:27:16-04:00 2026-10-11T20:27:16-04:00 fix(reviews): improve active queue-recovery caption contrast
+5a2ffced20355567af3fd2d55f73332280bfceee 2026-10-11T20:36:09-04:00 2026-10-11T20:36:09-04:00 test(reviews): verify final recovery contrast and native Retry
+d7363839fab0415a896237370b3061655d3fd13f 2026-10-11T20:52:44-04:00 2026-10-11T20:52:44-04:00 docs(parity): link scoped review recovery evidence
+e8325a3b597c0ac1b08bec1b4498ff6e34a32916 2026-10-11T20:50:54-04:00 2026-10-11T20:53:30-04:00 fix(reviews): propagate assignment cache read failures
+d177bd30f9c0f32c95da13ff00fa3e8a8bc1dfa0 2026-10-11T20:56:25-04:00 2026-10-11T20:56:25-04:00 docs(reviews): define usable preview acceptance
+4d6983cb61405f783ab12c36948e66ddd832df58 2026-10-11T20:59:08-04:00 2026-10-11T20:59:08-04:00 test(reviews): record isolated production contracts
+61a3c9bf2abe111023fad58258bb7d0df321d045 2026-10-11T20:59:24-04:00 2026-10-11T20:59:24-04:00 docs(reviews): preserve exact contract timing bounds
+37d4a9cb7a674c1ccbe2092d21bc109cb9caed00 2026-10-11T20:59:56-04:00 2026-10-11T21:00:34-04:00 feat(fixtures): add a mixed Reviews preview account
+99bd882853bf63b2f6a0ddf1bf5a365a0e71de75 2026-10-11T21:03:02-04:00 2026-10-11T21:03:02-04:00 fix(fixtures): classify mixed preview sync freshness
+d590461192d0bdd9dc1c3114df15073b6dc666ac 2026-10-11T21:08:36-04:00 2026-10-11T21:08:36-04:00 docs(reviews): record rendered controls reference
+8d71dc6a58e8a827b6a1e5fa5a0aa975a16e7978 2026-10-11T21:10:43-04:00 2026-10-11T21:10:43-04:00 test(reviews): record actual mixed preview native checks
+2d85dc3a629b890bbda0d969c03152ee93e511c9 2026-10-11T21:38:13-04:00 2026-10-11T21:38:13-04:00 docs(reviews): prove the mixed manual session
+584dcb9b25b5827898d80847ca5a03e4a028a3b2 2026-10-11T21:48:37-04:00 2026-10-11T21:48:37-04:00 fix(ios): improve expected review answer contrast
+f8bb9409e5463164cce2e71eb37172c6c3d5bba1 2026-10-11T21:48:38-04:00 2026-10-11T21:48:38-04:00 fix(ios): add explicit Last Answers dismissal
+86e8873dd3b7c17a068a40b7480486133cee285b 2026-10-11T22:08:08-04:00 2026-10-11T22:08:08-04:00 docs(reviews): verify wrap-up and answer-save recovery
+a93e7895e51059c3c5bc58ec99c2d98552aa3071 2026-10-11T22:13:31-04:00 2026-10-11T22:13:31-04:00 docs(reviews): exercise interrupted submission recovery

@@ -241,7 +241,7 @@ struct ReviewSessionView: View {
                             .font(.headline.weight(.semibold))
                         Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                         retryButton(
                             title: viewModel.loadUnavailableReason == nil ? "Retry" : "Retry unavailable",
                             accessibilityIdentifier: "review-load-retry-button"
@@ -727,7 +727,9 @@ struct ReviewSessionView: View {
                 } else {
                     TextField(
                         viewModel.prompt?.placeholder ?? "Enter meaning",
-                        text: $viewModel.userAnswer
+                        text: $viewModel.userAnswer,
+                        prompt: Text(viewModel.prompt?.placeholder ?? "Enter meaning")
+                            .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                     )
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -847,7 +849,7 @@ struct ReviewSessionView: View {
                 }()
                 Text("Correct: \(expected)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
 
             if let hint = viewModel.answerFeedbackHint {
