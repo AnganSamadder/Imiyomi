@@ -40,3 +40,37 @@ No exclusion, live mutation or route-wide parity assertion.
 Technical Analysis: retained references provide provenance and a limited semantic
 comparison, while the fresh blank page grants no new official-content evidence.
 Native test and partial manual evidence are independently recorded.
+
+## Later genuine rendered continuation, October12 00:21–00:24 UTC
+
+Background navigation eventually rendered. Earlier blank attempts remain valid
+failures, not permanent inability. Actual Helium API screenshot showed Slate's
+left navigation, Rate Limit heading,60requests/minute table,429 response contract
+and Limit/Remaining/Reset header rows beside the dark code column. Publisher
+labels429Forbidden; this is not native403 evidence. URL:
+https://docs.api.wanikani.com/20170710/#rate-limit . Public documentation only,
+not a live authenticated response or transient Review screen.
+
+Selected the retained First Reviews tab again: blue Knowledge navigation/hero/
+search and article now genuinely rendered. One actual downward browser scroll
+followed by a settled capture revealed Start Reviews illustration and blank quiz:
+blue radical glyph, gray Radical Name band, Your Response/submitarrow, lower
+clock/check/eye/kana/audio icon controls. URL unchanged. This is a historical
+publisher guide illustration newly observed, not a live quiz or screenshot of
+an owner queue. No link/button in those embedded images was submitted.
+
+Sequential comparison with actualf7 native05–16: native preserves subject,
+question kind, answer, explicit submission and dashboard entry. Type-specific
+magenta Kanji panel, labeled full-width Submit above system keyboard, remaining
+question count and top session actions are native adaptations. Subject/account
+types differ, so no same-subject/pixel-equivalence claim. Lower publisher tool
+families, real submission and completion are not audited by this bounded blank
+journey. Native explicit countdown/Retry follows the documented429/backoff
+semantics; no live website error layout/wording equivalence is established.
+
+Fresh screenshots displayed through Computer Use; no documented browser
+filesystem export API, so dated detailed observations preserve the technical
+omission. Native originals are durable. Source-visible adaptive-caption repair
+is next after measured Light contrast failure; this continuation is before that
+repair. Recheck official reference after its final native comparison. No owner
+credentials, live mutation, pressure testing or fresh whole-ID promotion.
