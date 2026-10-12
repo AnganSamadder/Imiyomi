@@ -1,5 +1,6 @@
 import XCTest
 import Testing
+import SwiftData
 @testable import WaniKaniCore
 
 @MainActor
@@ -122,4 +123,88 @@ final class ReviewSessionRepositoryTests: XCTestCase {
         )
     }
 
+}
+
+@MainActor
+struct ReviewQueueReadPreservationTests {
+    @Test("A failed production assignment read preserves Review recovery and can be retried")
+    func assignmentReadFailurePropagatesWithoutChangingRecovery() async throws {
+        var failAssignmentRead = false
+        let persistence = PersistenceManager(
+            inMemory: true,
+            recentMistakeReviewFetcher: { try $0.fetch(FetchDescriptor<PersistentReview>()) },
+            assignmentFetcher: { context, descriptor in
+                if failAssignmentRead { throw AssignmentReadFailure.unavailable }
+                return try context.fetch(descriptor)
+            }
+        )
+        let remote = MockReviewRepository()
+        let repository = ReviewSessionRepository(
+            assignmentRepository: AssignmentRepository(persistenceManager: persistence),
+            reviewRepository: remote,
+            persistenceManager: persistence
+        )
+        let completedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let assignment = Assignment(
+            id: 42,
+            object: "assignment",
+            url: "https://api.wanikani.com/v2/assignments/42",
+            dataUpdatedAt: nil,
+            data: AssignmentData(
+                createdAt: completedAt,
+                subjectID: 420,
+                subjectType: .kanji,
+                srsStage: 1,
+                unlockedAt: completedAt,
+                startedAt: completedAt,
+                availableAt: completedAt
+            )
+        )
+        try persistence.saveAssignmentsOrThrow([assignment])
+        let pending = PendingReviewSnapshot(
+            assignmentID: 42,
+            subjectID: 420,
+            subjectType: "kanji",
+            hasReadings: true,
+            meaningCompleted: true,
+            readingCompleted: false,
+            incorrectMeaningAnswers: 1,
+            incorrectReadingAnswers: 0,
+            updatedAt: completedAt
+        )
+        let active = ActiveQueueItemSnapshot(
+            assignmentID: 42,
+            subjectID: 420,
+            subjectType: "kanji",
+            questionType: "Reading"
+        )
+        let session = ReviewSessionSnapshot.empty()
+        try await repository.persistReviewAnswer(
+            pendingReview: pending,
+            activeQueueUpserts: [active],
+            activeQueueDeletes: [],
+            sessionSnapshot: session
+        )
+
+        failAssignmentRead = true
+        await #expect(throws: AssignmentReadFailure.unavailable) {
+            _ = try await repository.startReviewSession()
+        }
+        #expect(try await repository.fetchPendingReviews() == [pending])
+        #expect(try await repository.fetchActiveQueueItems() == [active])
+        #expect(try await repository.fetchReviewSession() == session)
+        #expect(remote.submitReviewCallCount == 0)
+
+        failAssignmentRead = false
+        let retryQueue = try await repository.startReviewSession()
+        #expect(retryQueue.map(\.id) == [assignment.id])
+        #expect(try await repository.fetchPendingReviews() == [pending])
+        #expect(try await repository.fetchActiveQueueItems() == [active])
+        #expect(try await repository.fetchReviewSession() == session)
+        #expect(remote.submitReviewCallCount == 0)
+    }
+
+    private enum AssignmentReadFailure: Error, Equatable {
+        case unavailable
+    }
 }
