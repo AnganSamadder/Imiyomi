@@ -4225,6 +4225,313 @@
           "role": "durable exact scoped independent source/GREEN/manual artifact review; no repeated QA"
         }
       ]
+    },
+    {
+      "id": "extra-settings-empty-manual-2026-10-12",
+      "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/README.md",
+      "blob": "181af1ae36b19c91d74150114ca1636d133409fb",
+      "evidenceCommit": "eb8f51d67a541599258e818e8dca96d3e6b3722e",
+      "role": "current bounded manual packet with durable review link",
+      "sha256": "45544cdcf5695d428f841661af457c88debb4ea29d80d86f88f6d9c367863e96",
+      "productSources": [
+        "1a3ce7711c54f84c56207ef313a037d419f6b779"
+      ],
+      "limits": "Bounded guarded ordinary newUser fixture manual only, no source fix/build/native automated result asserted by this packet. Installed/retained compiled WaniKani.debug.dylib SHA256cf734b283de2f37f162e717f6d38b226ce866ccdf7c11f236909321cb1765b17 per record, development67109 iPhone17/iOS26.0.1/23A8464 portrait, namedUI1/deny-all1/exactrun-ID and actualargv checked. Namespace extra-settings-empty-manual-20261012-1a3, initial55853/cold61089; no script/legacyroot/initial-route/handoffflag.18originals are captures, not18tests. Four-mode zero-disabled selector/note and confirmation are sampled; AX reach makes enlarged fullcards visible but wheel/drag do not move, so no ordinary touch-scroll diagnosis/pass. NativeBack/disabledcard taps and actual exposed secondaryCancel are recorded. Confirmation has no visibleCancelbutton; actualCancel onlyDarkDefault/post-coldLightDefault, no enlargedCancel action credit. Continue exactlyonce exercises fixturehandled OpenURL with no visibleOSbrowser, not real browser/credential/privacy/privateSettings or runtimeauditcardinality. Warm RecentMistakes becomesunavailable/Refresh after at least412seconds between captures versus source300secondTTL; cause/exactdeadline/load timestamp/manualRefresh/immediatefresh warm reentry unverified. Cold reconstructed zeros are distinct, not unchanged warmzero nor savedbytes/previousroute-dialog restoration. No live account/auth/token/Keychain/storeinspection/write, study/answer/completion/resurrection/signout, source/product/test/reset/install/permission/owner4347/Subjectnamespace action. Fresh publicguide pre/post supplies semantics with illustrations, not liveempty dashboard/fullsite/nativehandoff/TTL parity; no durablewebsitePNG/privateAppSettingsvisit. SpokenVoiceOver/focus traversal/keyboard/landscape/otherdevices/numericcontrast/targets/activequiz/offline/errorretry remainunverified. WholeEXTRA005/011/SETTINGS011/AUTH012 staypartial, verdictEffectnone/no exclusion or375inventory change. Independent accepted_slice_delivery review is durably pinned at eb8f51d6 artifact-review.md, exact supplied SHA matches. Scoped CLEAR retains only this partial packet, with no corrective source change, repeated test campaign or whole acceptance.",
+      "evidenceBoundaries": [
+        {
+          "type": "manual",
+          "scope": "Four direct requirement slices: empty-state005, route011, nativeconfirmation011, declaredemptyfixturestartup012. No per-image tests or automated check."
+        },
+        {
+          "type": "website",
+          "scope": "One read-only fresh publicguide concept comparison, no liveempty/account/privateSettings or nativeOSbrowser parity."
+        }
+      ],
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/manifest.json",
+          "blob": "af2ed53d0b3e84561308c5b3148753c571447f74",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "bounded current manual/website/hash record",
+          "sha256": "3cd0ef0b2e669135031cdaa83ff4775ad40934e1cab58c3d5de4abc3a1a31b3d"
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/manual-log.md",
+          "blob": "006768916896bdc9f383eb5097e13524364b87e4",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "bounded current manual/website/hash record",
+          "sha256": "f27c91d342b8e15aab7473e6de58065ae971852f71a1e7f239fe2518ee30449a"
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/00-today-light-large.png",
+          "blob": "6005fc4910f8d239598f2e3767e61ee64de48a45",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "8c7ca13a760a2c3b344176e733051552c4b89747355bea8dd013a07af0809658",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 664349,
+          "capturedAtUTC": "2026-10-12T05:15:47Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 0
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/01-extra-light-large.png",
+          "blob": "af7390d85f4480af87491c669b65e45cb38c47f5",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "a056e499011ec190257e840439cafe0ee856ba51ebe2b7b1ba72ef9c8c5d51ae",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 612234,
+          "capturedAtUTC": "2026-10-12T05:16:24Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 1
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/02-extra-dark-large.png",
+          "blob": "49403eaecb514962289b4779a3794a1a55ab4b40",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "9cffe81a3fcfc7b99e080cc8df1ab6bcb50a3985ef85f6b1c2f7dd818fb9f028",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 598358,
+          "capturedAtUTC": "2026-10-12T05:17:11Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 2
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/03-extra-dark-accessibility-medium-top.png",
+          "blob": "063c74797eafc6698e5dc97347d8dc730953080f",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "2bcf3057959cef44dda93ee0fc8689ded6380234ae52faafbfc55741c78ff433",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 808313,
+          "capturedAtUTC": "2026-10-12T05:17:28Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 3
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/04-extra-dark-accessibility-medium-lower-ax-reach.png",
+          "blob": "89c6cfe206cb3ec4953793c916c2381de349e951",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "0957476fc729af9d4cd35edd2d632ea42ae2a6f3529e4db028c8b8d4a9452da2",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 293763,
+          "capturedAtUTC": "2026-10-12T05:18:18Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 4
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/05-extra-light-accessibility-medium-lower-ax-reach.png",
+          "blob": "b985a520d7115518cbb9b84f10a563a6499b2009",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "cbe8ad501a897924e3b91f1b130a9e3d540fb1618fd68487db63d341376c3a9b",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 307052,
+          "capturedAtUTC": "2026-10-12T05:18:32Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 5
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/06-extra-light-accessibility-medium-all-ax-reach.png",
+          "blob": "c491f0c113ecf6d2cdc26833dbf23bd899aeebd6",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "432106b17136fbc5a640c6ae8065d6a1c2497c5f93ce3522f7556518204ab72c",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 381096,
+          "capturedAtUTC": "2026-10-12T05:18:47Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 6
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/07-extra-dark-accessibility-medium-all-ax-reach.png",
+          "blob": "767ebd1f012e86ccf92810f217cc031e56eeda5e",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "512178e08e3ab594840f5ab1c9ae40a964e5e7a80a7c7965a3545e3e23a04b2a",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 348013,
+          "capturedAtUTC": "2026-10-12T05:19:01Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 7
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/08-handoff-dark-accessibility-medium.png",
+          "blob": "33d9cd87804b5e45fb5a2130159c23be9f02bd1d",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "9ce13d1d533f4456402cd59497ea252c5ae3fcbeae957e5fde8da4a048d71094",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 812833,
+          "capturedAtUTC": "2026-10-12T05:19:32Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 8
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/09-handoff-light-accessibility-medium.png",
+          "blob": "ec2fc8f4b0db767242bc7a6140d04102936e92be",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "06ed8eb7301330876cd96e9bd3d27e8199922825512d10c5cbd399818907d9a7",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 867488,
+          "capturedAtUTC": "2026-10-12T05:19:48Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 9
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/10-handoff-light-large.png",
+          "blob": "cace52537d148de08e28621c13cd0a6ab5a35bf9",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "5221d2269e3edb2db6355c75e5868c78c9300b84dae1520636999a2fefbd40ee",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 515092,
+          "capturedAtUTC": "2026-10-12T05:20:02Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 10
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/11-handoff-dark-large.png",
+          "blob": "0a19944804dd33e69e2cfdd4d3a176fd78ca245e",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "0430048ebead251fccf859e23d356970d39cf8e04545122ae72a954e96f073e9",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 503480,
+          "capturedAtUTC": "2026-10-12T05:20:17Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 11
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/12-settings-after-fixture-continue.png",
+          "blob": "617bb18640eed0f8aeac55dd8470c214435bbc00",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "ce3ace1b958bf08fa1677805e9a813d99bb83539714f9d3bef288defbcff01aa",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 294592,
+          "capturedAtUTC": "2026-10-12T05:21:30Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 12
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/13-extra-reentry-mistake-count-unavailable.png",
+          "blob": "ada5f734c12a7b8e1b864f6e63c01eb43979456e",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "31175ae07d4cea2db0944483ebb9d762535d14f177bf4ad3371d80616bdf1d09",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 628333,
+          "capturedAtUTC": "2026-10-12T05:23:16Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 13
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/14-cold-today-light-large.png",
+          "blob": "69fda3ac994e106dd1b8353e16eb73016162b77c",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "7d372beb663e31762babcb4e6260475a2bf12b0e4c16e8028eba7093d3244059",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 665545,
+          "capturedAtUTC": "2026-10-12T05:23:50Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 14
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/15-cold-extra-zero.png",
+          "blob": "fda0457c43a010688f4e59e89ccb30d4334b7e2a",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "e0e1fc94502aca93a812fdfe312a25e4b5e3832ad9183c8a2a5e8aa518945650",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 612964,
+          "capturedAtUTC": "2026-10-12T05:25:29Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 15
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/16-cold-handoff-confirmation.png",
+          "blob": "f0933d56ca0cdf9828d2f7aed86f219bde7fe664",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "d518ea55ce801fff67685e670317b3a672494c5ccfafe4fc130c48f9a9843f1c",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 617816,
+          "capturedAtUTC": "2026-10-12T05:26:14Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 16
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/simulator/17-final-settings-after-cold-cancel.png",
+          "blob": "fbc3cd37e7f0204d6246ee8595218d23b9f536d2",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "original manual portrait PNG",
+          "sha256": "00690ec9ba55e6abf5cd65436b22c59e4a3e69b5fdd68dded0a75994f6834836",
+          "width": 1206,
+          "height": 2622,
+          "bytes": 394298,
+          "capturedAtUTC": "2026-10-12T05:26:46Z",
+          "captureTimeMeaning": "UTC file creation/capture completion, not tap or repository success timestamp",
+          "sequence": 17
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/website-comparison.md",
+          "blob": "e038abc956df81e80485b2501bcecf999ecae720",
+          "evidenceCommit": "fd69d06b29b9674624c0e0c95c8c86ded77f014d",
+          "role": "bounded current manual/website/hash record",
+          "sha256": "aa79bd3501d159a5a882a45b646e8cef88961d7e3d2cf04cdc49b37a2b06de24"
+        },
+        {
+          "path": "apps/ios/WaniKani/FeaturesApp/ExtraStudy/ViewModels/ExtraStudyViewModel.swift",
+          "blob": "bf9ae00cec2272e6cf8d4565a34acec566b68fab",
+          "evidenceCommit": "1a3ce7711c54f84c56207ef313a037d419f6b779",
+          "role": "exact freshness/warm-load/fixture-opener source boundary, not a new test or full source review",
+          "sha256": "bf2d45a4d73903ce30a603e68af6ad825e23ac70ce80ea7ef45962061100a17f"
+        },
+        {
+          "path": "apps/ios/WaniKani/FeaturesApp/ExtraStudy/Views/ExtraStudyView.swift",
+          "blob": "6d4329a284caa9037f2e3478db5ec19124f7c6da",
+          "evidenceCommit": "1a3ce7711c54f84c56207ef313a037d419f6b779",
+          "role": "exact freshness/warm-load/fixture-opener source boundary, not a new test or full source review",
+          "sha256": "73a663c1f806f22281ac69bb1b8220fa8f71bd4f4830cdae3aeb03ed2390aaa9"
+        },
+        {
+          "path": "apps/ios/WaniKani/App/NativeRootView.swift",
+          "blob": "4938f2f14b7ff5bace5a72dab6e69bf5015a6159",
+          "evidenceCommit": "1a3ce7711c54f84c56207ef313a037d419f6b779",
+          "role": "exact freshness/warm-load/fixture-opener source boundary, not a new test or full source review",
+          "sha256": "bcbe7a154ca67ecd8b1435098f77bc72a033b1cd3de8cd34aa5cd6ca63d20480"
+        },
+        {
+          "path": "docs/acceptance/extra-settings-empty-manual-2026-10-12/artifact-review.md",
+          "blob": "f9c2286af5920b2e7a57a3bf9707ba0f3f2fae9d",
+          "evidenceCommit": "eb8f51d67a541599258e818e8dca96d3e6b3722e",
+          "sha256": "debd00e1738ce654c058a5d4a8310f23914bec3eb6318c727cd6034a5ee77336",
+          "role": "exact durable independent accepted-slice source/original-artifact review; no repeated QA"
+        }
+      ]
     }
   ],
   "requirements": {
@@ -4424,6 +4731,11 @@
         {
           "packet": "first-lessons-integration-2026-10-10",
           "scope": "October10 main-base bounded witness: Additive newUserFirstLessons native startup15recommended/25Advanced/0Reviews, then same namespace14/24/0 after exactly one local lesson; Default and Dark/AXMedium relaunch preserve counts. Matching133 installed hash/PIDs/guards retained. Recommendation AX still calls15 available. Not authentication/onboarding or official initial-account acceptance."
+        },
+        {
+          "packet": "extra-settings-empty-manual-2026-10-12",
+          "evidenceType": "manual",
+          "scope": "manual-log.md steps1/17–21, originals00/14/15: guarded ordinary newUser/fixture-authenticated startup shows Today0Lessons/0Reviews/no upcomingReviews. Exact same namespace extra-settings-empty-manual-20261012-1a3/arguments/selector-free launch and compiled WaniKani.debug.dylib cf734b283de2f37f162e717f6d38b226ce866ccdf7c11f236909321cb1765b17 reconstruct with actual PID55853→61089, Today0/0 and subsequently fresh threezero Extra queues. This supplies only visible declared-empty fixture startup/reconstruction, not real new-user authentication/token/Keychain/production-root behavior, storage-byte preservation, zero-only warm restoration or previous route/dialog stack."
         }
       ]
     },
@@ -4755,6 +5067,16 @@
         {
           "packet": "extra-study-account-clock-integration-2026-10-06",
           "scope": "Focused actual-root eligibility and saved three-item practice contracts passed for active/high accounts, including wrong feedback, retry, reconstruction and completion without account mutation. Read the exact packet scope; no final manual, appearance, spoken accessibility or whole-item promotion."
+        },
+        {
+          "packet": "extra-settings-empty-manual-2026-10-12",
+          "evidenceType": "manual",
+          "scope": "manual-log.md steps3–9/16/19 and originals01–07/13/15: ordinary newUser fixture has three zero disabled cards and full read-only note in Light/Dark default large and AccessibilityMedium. Actual visible default-size taps on each card open no study. Enlarged cards/note become visibly reachable via actual AX clicks; wheel and drag did not move, so no gesture-scroll or spokenVoiceOver pass. Warm reentry13 shows RecentMistakes unavailable/Refresh, not unchangedzero: capture01→13 spans412seconds, consistent with pinned source300secondTTL but exact success/deadline not measured. Refresh was not pressed. Cold15 loads fresh zeros, not proof of warm expiry cause. No live empty dashboard, numeric contrast, activequiz/error/offline/orientation/other-device acceptance."
+        },
+        {
+          "packet": "extra-settings-empty-manual-2026-10-12",
+          "evidenceType": "website",
+          "scope": "website-comparison.md records fresh incognito public ExtraStudy guide before input and reload/actual scroll after coldjourney through release05:28:45UTC. Rendered mode order/count formats/read-only concepts agree: RecentLessons belowGuru, RecentMistakes last24hours and removal after correctReview, BurnedItems finishedSRS; practice errors do not affect regularReviews. This is publisher documentation/sample images, not live empty account/disabledzero control/rolling300secondTTL/authentication/persistence/nativeopener parity. No account-specific AppSettings visit, audio/study/site write or durable websitePNG."
         }
       ]
     },
@@ -6631,6 +6953,11 @@
         {
           "packet": "extra-study-account-clock-red-2026-10-06",
           "scope": "Shared-account membership contract failed before practice; later practice/retention/isolation assertions were not executed. Pre-implementation official guide only."
+        },
+        {
+          "packet": "extra-settings-empty-manual-2026-10-12",
+          "evidenceType": "manual",
+          "scope": "manual-log.md steps2–3/10/16/19–20: actual Settings→ExtraStudy and nativeBack return to Settings; warm reentry preserves selector/navigation while RecentMistakes becomes unavailable and other cards remainzero. After guarded same-namespace cold launch55853→61089, manually reentering Settings→Extra shows threezero/noRefresh/no saved-session UI; nativeBack returns Settings. This is declared-empty route delivery, not automatic restoration of previous navigation/dialog stack, saved bytes, active-session interruption, immediate fresh warm reentry or completed manualRefresh."
         }
       ]
     },
@@ -8384,6 +8711,16 @@
           "packet": "subject-adjacent-manual-2026-10-12",
           "evidenceType": "website",
           "scope": "website-comparison.md records fresh signed-out public Helium Room before the journey about04:36UTC and after about04:45UTC. Actual next発売 changes URL/pixels/tree to primarySale, alternativeSelling, Level9; actual previous部屋 returnsRoom. PublicRoom Level9 Residents/Sale ordering differs from syntheticLevel1Kitchen. Earlier acceptance pre-observation called the neighbor OnSale; current rendered labelSale is retained without historical rewrite. Structural read-only link comparison only, not equal-data/full lower-content/live503/loading/Retry/transient parity. No login/audio/account/note/synonym/lesson/review write or durable websitePNG."
+        }
+      ]
+    },
+    "SETTINGS-011": {
+      "verdictEffect": "none",
+      "observations": [
+        {
+          "packet": "extra-settings-empty-manual-2026-10-12",
+          "evidenceType": "manual",
+          "scope": "manual-log.md steps10–15/20, originals08–12/16–17: AppSettings actual native popover title/privacy message/Continue fits four appearance/text modes. There is no visibleCancel button; actual exposed dismiss-region Cancel secondary action returns Settings in DarkDefault and post-coldLightDefault only, not independently in both enlarged modes. Reopening still requires confirmation. Continue is activated exactly once after guards; Settings remains and no OS browser appears. Exact source NativeRootView fixture OpenURL returns handled and records denied handoff locally, but no runtime event count is inferred. No real OS handoff, credential privacy on live account, private officialSettings destination or acceptedSignOut claim."
         }
       ]
     }
