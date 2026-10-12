@@ -36,11 +36,13 @@ Native-green01 exited0; actual summary interval04:23:25.803–04:33:42.830UTC Oc
 
 Used WaniKani-StrictFixtureAudit/WaniKaniIntegrationTests, owned67109 iPhone17/iOS26.0.1/23A8464, jobs1, parallel testing disabled, compatible root DerivedData, unique result `native-green01.xcresult` and host namespace `subject-adjacent-native-green01-20261012`. This is unit/integration execution, not manual Simulator evidence or an XCUITest.
 
-Manual independent error/Retry and four-mode evidence is next. Held adjacent-read loading has no manual release control in the current root's adopted surfaces; it remains unverified, not silently covered by this immediate script. Whole SUBJECT-043/031 remain partial.
+Independent [manual evidence](../subject-adjacent-manual-2026-10-12/README.md) now records actual section Retry, recovered Kitchen Next, Next/native Back, Context jump, and same-namespace cold restoration with unchanged catalog/Today counts. Sixteen original PNGs include four error and four recovered appearance/text combinations. Fresh signed-out Helium pre/post comparison exercised Room→Sale→Room; official Level9/Residents/Sale remains distinct from synthetic Level1/Kitchen.
+
+The [independent review](../subject-adjacent-manual-2026-10-12/artifact-review.md) is scoped clear for this fixture-only journey. Held adjacent-read loading has no manual release control in the current root's adopted surfaces. It, broader errors, ordinary gesture scrolling, landscape, spoken VoiceOver, measured targets, keyboard/focus, arbitrary scroll-offset restoration and live503 remain unverified. Neither whole SUBJECT-043 nor031 is promoted.
 
 ## Technical Analysis
 
-Native-red02 executed the intended contract atd951f0d0: one method/one execution failed with four assertions, zero passes/skips/expected failures. Actual interval03:58:22.361–04:08:45.154UTC. Adjacent error was nil rather than503, Kitchen was loaded prematurely, and consumed script attempts remained0 instead of1/2. All other primary-content/catalog/count/isolation assertions passed. Full output, summary and test tree were read and retained separately from native-red01's zero-test compiler failure. This is fixture-wiring RED, not a claimed production or manual defect. The narrow adapter is now GREEN; manual evidence remains pending.
+Native-red02 executed the intended contract atd951f0d0: one method/one execution failed with four assertions, zero passes/skips/expected failures. Actual interval03:58:22.361–04:08:45.154UTC. Adjacent error was nil rather than503, Kitchen was loaded prematurely, and consumed script attempts remained0 instead of1/2. All other primary-content/catalog/count/isolation assertions passed. Full output, summary and test tree were read and retained separately from native-red01's zero-test compiler failure. This is fixture-wiring RED, not a claimed production or manual defect. The narrow adapter now has GREEN and scoped manual evidence.
 
 Problem: a selectable adjacent-detail failure state is ignored by the root dependency factory.
 
