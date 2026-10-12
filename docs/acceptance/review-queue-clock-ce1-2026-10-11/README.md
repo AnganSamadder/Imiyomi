@@ -76,6 +76,15 @@ one reload, granting no fresh official Review-content credit. Five original
 Simulator PNGs map to named states. Remaining gates are not accepted, and all
 inventory/index counts remain unchanged.
 
+Latest continuation: manual-f7-continuation.md records obtained four-mode blank
+input/card return/same-binary relaunch and the retained Light caption failure.
+final-caption-manual.md records0bc's compiled installed identity, four corrected
+recovery layouts, actual Retry/blankguard and independent8.35/8.95contrast. Fresh
+official guide/API genuinely rendered after initial blank attempts and were
+rechecked after the fix; comparison.md preserves both failure and later evidence.
+The bounded clock/restoration/copy/contrast change is accepted, not wholeReview
+parity. VoiceOver, orientation and wider question/mutation families remain open.
+
 ## Technical Analysis
 
 The old Review branch predates current Community shared-runtime changes. This

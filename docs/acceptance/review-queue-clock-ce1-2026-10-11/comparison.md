@@ -74,3 +74,16 @@ omission. Native originals are durable. Source-visible adaptive-caption repair
 is next after measured Light contrast failure; this continuation is before that
 repair. Recheck official reference after its final native comparison. No owner
 credentials, live mutation, pressure testing or fresh whole-ID promotion.
+
+## Final post-correction comparison, 00:33–00:34 UTC
+
+After actual0bc corrected recovery layouts and final Retry/blankSubmit, observed
+the same public rendered blank quiz illustration in Helium again, then selected
+the API tab and rechecked its rendered Rate Limit contract. No reload/mutation
+or browser-setting change. Native final21 retains glyph/question/answer/Submit
+priority; final17–20 retain legible status/Retry and all information from the
+before captures. The caption adaptation improves accessibility rather than
+dropping content/actions. Default original pixels pass8.35Light/8.95Dark.
+Official reference remains a guide/API contract, not a live transient state;
+no same-subject pixel or lower-toolbar/full-route acceptance. The technical
+browser export omission above still applies. All broader known gates remain.
