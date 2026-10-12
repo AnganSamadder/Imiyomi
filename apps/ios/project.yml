@@ -100,6 +100,7 @@ targets:
     sources:
       - WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
       - WaniKaniTests/FixtureIsolation/SubjectAdjacentHeldRootTests.swift
+      - WaniKaniTests/ViewModelTests/SubjectAdjacentLoadingTests.swift
       - WaniKaniTests/FixtureIsolation/CommunitySpoilerFixtureAdmissionTests.swift
       - WaniKaniTests/RepositoryTests/CommunitySpoilerContentTests.swift
       - WaniKaniTests/RepositoryTests/CommunitySpoilerInsertionTests.swift
@@ -210,6 +211,7 @@ schemes:
             - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
             - RootFactoryScenarioIsolationTests/test_subjectDetailAdjacent_selected503Failure_retriesOnlyAdjacentContentHermetically()
             - SubjectAdjacentHeldRootTests
+            - SubjectAdjacentLoadingTests
             - RootFactoryScenarioIsolationTests/communityWritableTopicFiltersRemainHermetic()
             - RootFactoryScenarioIsolationTests/communityEditReadbackFactoryPreservesScopeReceiptAndRelaunch()
             - RootFactoryScenarioIsolationTests/communityEditReadbackStrictRootGraphRemainsHermetic()
