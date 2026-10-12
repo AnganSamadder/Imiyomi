@@ -22,11 +22,25 @@ No website PNG file is claimed. Computer Use exposes rendered pixels without fil
 
 ## Initial native attempt
 
-Sourcef930621e native-red01 exited65 before tests: a chained script lookup inside Swift Testing `#require` exceeded compiler type-checking time. Result total0, not intended RED. Exact output, test summary and build result are retained. One targeted macro-input split preserves all predicates/assertions atd951f0d0; same-contract native-red02 is pending. AppContainer is unchanged until actual assertions demonstrate the missing wiring.
+Sourcef930621e native-red01 exited65 before tests: a chained script lookup inside Swift Testing `#require` exceeded compiler type-checking time. Result total0, not intended RED. Exact output, test summary and build result are retained. One targeted macro-input split preserves all predicates/assertions atd951f0d0. The subsequent native-red02 demonstrated the missing wiring, as recorded below.
+
+## Current GREEN
+
+Product1a3ce7711c54f84c56207ef313a037d419f6b779 connects only the selected adjacent-detail catalog dependency to the existing adapter. The adapter's default remains ordinary subjectCatalog. Primary subject, other detail sections, production composition, script schema and persistence are unchanged.
+
+Native-green01 exited0; actual summary interval04:23:25.803–04:33:42.830UTC October12. Three methods/three executions passed, zero failures/skips/expected failures. The full61-line output, summary and test tree were read through EOF and preserved as `native-green01-*`. Existing FirstLessons macro warnings remain unchanged. Exact methods:
+
+- `RootFactoryScenarioIsolationTests/test_subjectDetailAdjacent_selected503Failure_retriesOnlyAdjacentContentHermetically()`
+- `RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()`
+- `RootFactoryScenarioIsolationTests/communityEditReadbackStrictRootGraphRemainsHermetic()`
+
+Used WaniKani-StrictFixtureAudit/WaniKaniIntegrationTests, owned67109 iPhone17/iOS26.0.1/23A8464, jobs1, parallel testing disabled, compatible root DerivedData, unique result `native-green01.xcresult` and host namespace `subject-adjacent-native-green01-20261012`. This is unit/integration execution, not manual Simulator evidence or an XCUITest.
+
+Manual independent error/Retry and four-mode evidence is next. Held adjacent-read loading has no manual release control in the current root's adopted surfaces; it remains unverified, not silently covered by this immediate script. Whole SUBJECT-043/031 remain partial.
 
 ## Technical Analysis
 
-Native-red02 now executed the intended contract atd951f0d0: one method/one execution failed with four assertions, zero passes/skips/expected failures. Actual interval03:58:22.361–04:08:45.154UTC. Adjacent error was nil rather than503, Kitchen was loaded prematurely, and consumed script attempts remained0 instead of1/2. All other primary-content/catalog/count/isolation assertions passed. Full output, summary and test tree were read and retained separately from native-red01's zero-test compiler failure. This is fixture-wiring RED, not a claimed production or manual defect. Narrow adapter wiring proceeds; GREEN/manual are pending.
+Native-red02 executed the intended contract atd951f0d0: one method/one execution failed with four assertions, zero passes/skips/expected failures. Actual interval03:58:22.361–04:08:45.154UTC. Adjacent error was nil rather than503, Kitchen was loaded prematurely, and consumed script attempts remained0 instead of1/2. All other primary-content/catalog/count/isolation assertions passed. Full output, summary and test tree were read and retained separately from native-red01's zero-test compiler failure. This is fixture-wiring RED, not a claimed production or manual defect. The narrow adapter is now GREEN; manual evidence remains pending.
 
 Problem: a selectable adjacent-detail failure state is ignored by the root dependency factory.
 
