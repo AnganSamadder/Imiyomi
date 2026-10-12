@@ -1,0 +1,64 @@
+{
+  "inventoryID": "COMMUNITY-017",
+  "productSource": "214a8f735004eb5be93a137cf505bb5a97a4a62f",
+  "appCodeSHA256": "cc8766434215856c8c5cd0359efd6095d76cb5cd1e0ef6f9beaddbb803a6a080",
+  "simulator": "67109B9F-D2FE-42FD-83E0-92AAE86306DD",
+  "model": "iPhone17",
+  "os": "26.0.1/23A8464",
+  "namespace": "community017-after-preview-manual-20261012-01",
+  "pid": 9877,
+  "orientation": "portrait",
+  "evidenceType": "manual Computer Use followed by original simctl capture",
+  "screenshots": [
+    {
+      "path": "simulator/COMMUNITY-017-27-software-keyboard-light-default.png",
+      "sha256": "a6343942f35196027081e083f1cba7864b89baf65ec668b1ac2bf2f90876dae7",
+      "bytes": 320575,
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T03:18:37.995Z",
+      "appearance": "light",
+      "textCategory": "large"
+    },
+    {
+      "path": "simulator/COMMUNITY-017-28-software-delete-restored.png",
+      "sha256": "fa099d881118e018ab3293d64dd8606b4e9326efd1030094c2717acde622ce34",
+      "bytes": 321585,
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T03:19:49.116Z",
+      "appearance": "light",
+      "textCategory": "large"
+    },
+    {
+      "path": "simulator/COMMUNITY-017-29-software-keyboard-dark-default.png",
+      "sha256": "9ec05e35c41ed68e553dc09340b504f9c82b03827cfe97214601199513dbf00f",
+      "bytes": 282717,
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T03:20:15.290Z",
+      "appearance": "dark",
+      "textCategory": "large"
+    },
+    {
+      "path": "simulator/COMMUNITY-017-30-software-keyboard-dark-accessibility-medium.png",
+      "sha256": "4ed673947f533ee603264ed6208c700651db653c2e57fed0424c123d44486926",
+      "bytes": 339505,
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T03:20:42.675Z",
+      "appearance": "dark",
+      "textCategory": "accessibility-medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-017-31-software-keyboard-light-accessibility-medium.png",
+      "sha256": "d7e63914da13cdec0a746d3cba3eaa2adf1feff305cf81ee8c5669798b54a8b5",
+      "bytes": 389981,
+      "width": 1206,
+      "height": 2622,
+      "exportedAtUTC": "2026-10-12T03:21:10.602Z",
+      "appearance": "light",
+      "textCategory": "accessibility-medium"
+    }
+  ]
+}

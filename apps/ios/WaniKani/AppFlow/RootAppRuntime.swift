@@ -1792,6 +1792,10 @@ struct RootAppRuntime {
             environment: environment
         )
         precondition(
+            !arguments.contains("-FixtureCommunityEditReadback") || fixtureModeRequested,
+            "Community edit readback requires hermetic fixture admission."
+        )
+        precondition(
             !ProductionDependencyConstructionAudit.dedicatedStrictAuditBuildEnabled || fixtureModeRequested,
             "A strict fixture build requires explicit hermetic launch selection."
         )
@@ -1888,8 +1892,11 @@ struct RootAppRuntime {
         )
         do {
             _ = try CommunitySpoilerFixtureSelection.resolve(arguments: arguments, scenario: scenario)
+            _ = try CommunityEditingReadbackAdmission.resolve(
+                arguments: arguments, scenarioRawValue: scenario.rawValue
+            )
         } catch {
-            preconditionFailure("Invalid hermetic Community spoiler fixture selection.")
+            preconditionFailure("Invalid hermetic Community content fixture selection.")
         }
         let runID = sanitizedRunID(environment["WANIKANI_UI_TEST_RUN_ID"])
         if arguments.contains("-FixtureResetPersistentState") {

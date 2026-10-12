@@ -1739,6 +1739,7 @@ final class CommunityHubViewModel: ObservableObject {
     private let mutationIDProvider: @MainActor () -> String
     let topicCreation: CommunityTopicCreationViewModel
     let editing: CommunityEditingViewModel
+    private let editingReadbackAdmission: CommunityEditingReadbackAdmission?
     private var visibleTopicCount: Int
     private var visiblePostCount: Int
     private var topicContinuation: CommunityPageContinuation?
@@ -2083,15 +2084,36 @@ final class CommunityHubViewModel: ObservableObject {
     }
 
     func postEditingCapability(for post: CommunityPost) -> CommunityActionCapability {
+        guard editingReadbackScopeAllows(post) else { return .unavailable }
         guard post.rawBody != nil else { return .unavailable }
         return editingCapability(serverAllows: post.canEdit)
     }
 
+    func hasAcceptedEditingReceipt(for post: CommunityPost) -> Bool {
+        guard case .succeeded(_, let result) = editing.state,
+              result.target == .post(id: post.id) else { return false }
+        return editingReadbackScopeAllows(post)
+    }
+
+    private func editingReadbackScopeAllows(_ post: CommunityPost) -> Bool {
+        guard let admission = editingReadbackAdmission else { return true }
+        guard let detail = topicDetail,
+              case .topic(let destination)? = navigationPath.last,
+              destination.topic.id == detail.topic.id,
+              admission.canEditPost(topicID: detail.topic.id, postID: post.id),
+              detail.posts.contains(post) else { return false }
+        return true
+    }
+
     func topicEditingCapability(for detail: CommunityTopicDetail) -> CommunityActionCapability {
-        editingCapability(serverAllows: detail.canEditMetadata)
+        if let admission = editingReadbackAdmission,
+           !admission.canEditTopic(topicID: detail.topic.id) { return .unavailable }
+        return editingCapability(serverAllows: detail.canEditMetadata)
     }
 
     func presentPostEditor(for post: CommunityPost) async {
+        if editingReadbackAdmission != nil,
+           postEditingCapability(for: post) != .available { return }
         guard let rawBody = post.rawBody else { return }
         await editing.present(
             subject: .post(
@@ -2104,6 +2126,7 @@ final class CommunityHubViewModel: ObservableObject {
     }
 
     func presentTopicEditor(for detail: CommunityTopicDetail) async {
+        if editingReadbackAdmission != nil { return }
         await editing.present(
             subject: .topic(
                 id: detail.topic.id,
@@ -2113,6 +2136,25 @@ final class CommunityHubViewModel: ObservableObject {
             ),
             availableCategories: categories
         )
+    }
+
+    func refreshAcceptedEditingReadback(
+        presentationPath: [CommunityNavigationDestination]
+    ) async {
+        guard let admission = editingReadbackAdmission,
+              !editing.isPresented,
+              presentationPath == navigationPath,
+              case .topic(let destination)? = presentationPath.last,
+              case .succeeded(let attempt, let result) = editing.state,
+              case .post(let postID) = result.target,
+              attempt.target == result.target,
+              admission.canEditPost(topicID: destination.topic.id, postID: postID) else { return }
+        // Never join a pre-acceptance read. Its cancelled/late response cannot
+        // overwrite the accepted readback or publish into a different leaf.
+        _ = beginTopicRequest()
+        await loadNavigationDestination(destination)
+        // Loading owns its existing error presentation; keep the accepted receipt
+        // and never dispatch another edit because a read failed.
     }
 
     private func editingCapability(serverAllows: Bool?) -> CommunityActionCapability {
@@ -3034,6 +3076,7 @@ final class CommunityHubViewModel: ObservableObject {
         editingTransactionStore: CommunityEditingTransactionStoreProtocol? = nil,
         editingReconciler: CommunityEditingReconcilerProtocol? = nil,
         editingMutationIDProvider: @escaping @MainActor () -> String = { UUID().uuidString },
+        editingReadbackAdmission: CommunityEditingReadbackAdmission? = nil,
         linkActions: CommunityLinkActionAdapter? = nil,
         navigationStore: (any CommunityNavigationStateStoreProtocol)? = nil,
         navigationScope: String? = nil
@@ -3059,6 +3102,7 @@ final class CommunityHubViewModel: ObservableObject {
             ?? mutationAccess.reconciler
             ?? UnavailableCommunityMutationReconciler()
         self.mutationIDProvider = mutationIDProvider
+        self.editingReadbackAdmission = editingReadbackAdmission
         self.topicCreation = CommunityTopicCreationViewModel(
             clock: resolvedClock,
             access: topicCreationAccess,
@@ -5955,6 +5999,7 @@ struct CommunityHubView: View {
     @State private var googleSearchError: String?
     @State private var isTopPeriodDisclosureExpanded = false
     @State private var hubScrollTarget: String?
+    @State private var editingPresentationPath: [CommunityNavigationDestination]?
 
     init(
         viewModel: CommunityHubViewModel,
@@ -6049,7 +6094,16 @@ struct CommunityHubView: View {
             CommunityGoogleSearchConfirmationSheet(query: confirmation.query)
                 .presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: editingPresentationBinding) {
+        .onChange(of: editingViewModel.isPresented) { _, isPresented in
+            if isPresented { editingPresentationPath = viewModel.navigationPath }
+        }
+        .sheet(isPresented: editingPresentationBinding, onDismiss: {
+            let path = editingPresentationPath
+            editingPresentationPath = nil
+            if let path {
+                Task { await viewModel.refreshAcceptedEditingReadback(presentationPath: path) }
+            }
+        }) {
             CommunityEditingView(viewModel: editingViewModel)
         }
     }
@@ -8936,8 +8990,7 @@ private struct CommunityTopicDetailView: View {
             post: post,
             family: .bookmark
         )
-        if case .succeeded(_, let result) = editingViewModel.state,
-           result.target == .post(id: post.id) {
+        if viewModel.hasAcceptedEditingReceipt(for: post) {
             Label("Fixture edit saved locally", systemImage: "checkmark.circle.fill")
                 .font(.caption)
                 .accessibilityIdentifier("community-post-edit-result-\(post.id)")

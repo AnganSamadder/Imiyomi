@@ -1,0 +1,10 @@
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite CommunityEditingReadbackTests started.
+◇ Test "An accepted fixture edit changes reader content and the next edit original" started.
+✘ Test "An accepted fixture edit changes reader content and the next edit original" recorded an issue at CommunityEditingReadbackTests.swift:16:9: Expectation failed: (accepted.posts[0].rawBody → "Deterministic fixture post.") == "Readback verified."
+✘ Test "An accepted fixture edit changes reader content and the next edit original" recorded an issue at CommunityEditingReadbackTests.swift:17:9: Expectation failed: (accepted.posts[0].cookedHTML → "<p>Deterministic fixture post.</p>") == "<p>Readback verified.</p>"
+✘ Test "An accepted fixture edit changes reader content and the next edit original" failed after 0.005 seconds with 2 issues.
+✘ Suite CommunityEditingReadbackTests failed after 0.005 seconds with 2 issues.
+✘ Test run with 1 test in 1 suite failed after 0.005 seconds with 2 issues.

@@ -1,0 +1,20 @@
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite CommunityEditingReadbackTests started.
+◇ Test "Read decorator preserves filtered and paged reads while replacing only the allocated body" started.
+◇ Test "Same-storage restoration retains accepted chain and literal plain-text rendering" started.
+◇ Test "An accepted fixture edit changes reader content and the next edit original" started.
+◇ Test "Corrupt or mismatched stored acceptance cannot become an empty successful read" started.
+◇ Test "Unaccepted ambiguity keeps original content until exact-identity retry accepts" started.
+◇ Test "A held pending write cannot appear in the reader before acceptance" started.
+◇ Test "Readback scopes topic and post identity and rejects stale or foreign accepted chains" started.
+✔ Test "An accepted fixture edit changes reader content and the next edit original" passed after 0.002 seconds.
+✔ Test "A held pending write cannot appear in the reader before acceptance" passed after 0.002 seconds.
+✔ Test "Readback scopes topic and post identity and rejects stale or foreign accepted chains" passed after 0.002 seconds.
+✔ Test "Unaccepted ambiguity keeps original content until exact-identity retry accepts" passed after 0.002 seconds.
+✔ Test "Read decorator preserves filtered and paged reads while replacing only the allocated body" passed after 0.003 seconds.
+✔ Test "Same-storage restoration retains accepted chain and literal plain-text rendering" passed after 0.008 seconds.
+✔ Test "Corrupt or mismatched stored acceptance cannot become an empty successful read" passed after 0.009 seconds.
+✔ Suite CommunityEditingReadbackTests passed after 0.009 seconds.
+✔ Test run with 7 tests in 1 suite passed after 0.009 seconds.

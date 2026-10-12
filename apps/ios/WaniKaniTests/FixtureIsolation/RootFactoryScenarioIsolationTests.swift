@@ -3582,6 +3582,109 @@ struct RootFactoryScenarioIsolationTests {
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    @Test("Scoped edit readback preserves accepted receipt, foreign-topic denial and relaunch")
+    func communityEditReadbackFactoryPreservesScopeReceiptAndRelaunch() async throws {
+        let runID = "community-edit-readback-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        let arguments = [CommunityEditingReadbackAdmission.argument]
+        let container = makeFixtureContainer(
+            scenario: .communityLoaded, runID: runID, extraArguments: arguments
+        )
+        let hub = container.makeCommunityViewModel()
+        let seed = try await container.makeCommunityRepository().fetchTopic(id: 1003)
+        let destination = CommunityTopicNavigationDestination(topic: seed.topic)
+        let path: [CommunityNavigationDestination] = [.topic(destination)]
+        hub.navigationPath = path
+        await hub.loadNavigationDestination(destination)
+        let post = try #require(hub.topicDetail?.posts.first { $0.id == 1 })
+        let otherPost = try #require(hub.topicDetail?.posts.first { $0.id == 2 })
+        #expect(hub.postEditingCapability(for: post) == .available)
+        #expect(hub.postEditingCapability(for: otherPost) == .unavailable)
+        #expect(hub.topicEditingCapability(for: seed) == .unavailable)
+        await hub.presentPostEditor(for: otherPost)
+        await hub.presentTopicEditor(for: seed)
+        #expect(!hub.editing.isPresented)
+        #expect(await container.communityEditingRecorder.editingRequestCount() == 0)
+
+        await hub.presentPostEditor(for: post)
+        hub.editing.updatePostBody("Readback verified.")
+        await hub.editing.submit()
+        guard case .succeeded(let attempt, let result) = hub.editing.state else {
+            Issue.record("Local accepted edit must produce its receipt before readback.")
+            return
+        }
+        #expect(hub.topicDetail?.posts.first?.rawBody == "Deterministic fixture post.")
+        await hub.refreshAcceptedEditingReadback(presentationPath: path)
+        #expect(hub.topicDetail?.posts.first?.rawBody == "Deterministic fixture post.",
+                "The still-present editor must not refresh its covered reader.")
+        await hub.editing.dismiss()
+        await hub.refreshAcceptedEditingReadback(presentationPath: path)
+        let edited = try #require(hub.topicDetail?.posts.first { $0.id == 1 })
+        #expect(edited.rawBody == "Readback verified.")
+        #expect(edited.cookedHTML == "<p>Readback verified.</p>")
+        #expect(hub.editing.state == .succeeded(attempt, result))
+        #expect(hub.hasAcceptedEditingReceipt(for: edited))
+        #expect(await container.communityEditingRecorder.editingRequestCount() == 1)
+
+        // Equal post IDs in another topic do not grant editing or redirect refresh.
+        let foreign = try await container.makeCommunityRepository().fetchTopic(id: 1004)
+        let foreignDestination = CommunityTopicNavigationDestination(topic: foreign.topic)
+        hub.navigationPath.append(.topic(foreignDestination))
+        await hub.loadNavigationDestination(foreignDestination)
+        let foreignPost = try #require(hub.topicDetail?.posts.first { $0.id == 1 })
+        #expect(hub.postEditingCapability(for: foreignPost) == .unavailable)
+        #expect(!hub.hasAcceptedEditingReceipt(for: foreignPost))
+        await hub.presentPostEditor(for: foreignPost)
+        await hub.refreshAcceptedEditingReadback(presentationPath: path)
+        #expect(hub.topicDetail?.topic.id == 1004)
+        #expect(hub.topicDetail?.posts.first?.rawBody == "Deterministic fixture post.")
+        #expect(hub.editing.state == .succeeded(attempt, result))
+        #expect(!hub.editing.isPresented)
+
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let restored = makeFixtureContainer(
+            scenario: .communityLoaded, runID: runID, extraArguments: arguments
+        )
+        let restoredHub = restored.makeCommunityViewModel()
+        restoredHub.navigationPath = path
+        await restoredHub.loadNavigationDestination(destination)
+        let restoredPost = try #require(restoredHub.topicDetail?.posts.first { $0.id == 1 })
+        #expect(restoredPost.rawBody == "Readback verified.")
+        await restoredHub.presentPostEditor(for: restoredPost)
+        #expect(restoredHub.editing.draft?.subject.original == .postBody(raw: "Readback verified."))
+        await restoredHub.editing.dismiss()
+        #expect(await restored.communityEditingRecorder.editingRequestCount() == 0)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        #expect(restored.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    #if STRICT_FIXTURE_AUDIT
+    @Test("Readback opt-in constructs and exercises only the actual fixture root graph")
+    func communityEditReadbackStrictRootGraphRemainsHermetic() async throws {
+        let runID = "community-edit-readback-root-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .communityLoaded)
+                + [CommunityEditingReadbackAdmission.argument],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                preconditionFailure("Community readback must never build production.")
+            }
+        )
+        let evidence = try await runtime.performHermeticFixtureRootAdmission()
+        let required = Set(HermeticFixtureRootFactoryID.allCases)
+        #expect(evidence.constructedFactories == required)
+        #expect(evidence.exercisedFactories == required)
+        #expect(evidence.fixtureCredentialReadCount > 0)
+        #expect(evidence.realCredentialReadCount == 0)
+        #expect(evidence.productionDependencies.isEmpty)
+        #expect(evidence.unexpectedExternalRequests.isEmpty)
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+        let markerURL = try #require(NetworkPolicyViolationRecorder.currentMarkerURL)
+        #expect(!FileManager.default.fileExists(atPath: markerURL.path))
+    }
+    #endif
+
     @Test("Writable Community fixture supports independent topic filters")
     func communityWritableTopicFiltersRemainHermetic() async throws {
         let runID = "community-writable-topic-filters-\(UUID().uuidString)"

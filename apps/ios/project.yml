@@ -102,6 +102,9 @@ targets:
       - WaniKaniTests/FixtureIsolation/CommunitySpoilerFixtureAdmissionTests.swift
       - WaniKaniTests/RepositoryTests/CommunitySpoilerContentTests.swift
       - WaniKaniTests/RepositoryTests/CommunitySpoilerInsertionTests.swift
+      - WaniKaniTests/RepositoryTests/CommunityEditingReadbackTests.swift
+      - WaniKaniTests/RepositoryTests/CommunityEditingReadbackAdmissionTests.swift
+      - WaniKaniTests/ViewModelTests/CommunityEditingReadbackRefreshTests.swift
       - WaniKaniTests/RepositoryTests/CommunityRichContentTests.swift
       - WaniKaniTests/ViewModelTests/CommunityTopicCategoryRestorationTests.swift
       - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
@@ -205,6 +208,11 @@ schemes:
             - HermeticFixtureRootAdmissionTests
             - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
             - RootFactoryScenarioIsolationTests/communityWritableTopicFiltersRemainHermetic()
+            - RootFactoryScenarioIsolationTests/communityEditReadbackFactoryPreservesScopeReceiptAndRelaunch()
+            - RootFactoryScenarioIsolationTests/communityEditReadbackStrictRootGraphRemainsHermetic()
+            - CommunityEditingReadbackTests
+            - CommunityEditingReadbackAdmissionTests
+            - CommunityEditingReadbackRefreshTests
             - RootFactoryScenarioIsolationTests/communityTopicNegativeAndAmbiguousContractsRemainHermetic()
             - RootFactoryScenarioIsolationTests/communityEditingNegativeAndAmbiguousContractsRemainHermetic()
             - RootFactoryScenarioIsolationTests/communityReplyDraftQuarantineIsRootLaunchableAndHermetic()

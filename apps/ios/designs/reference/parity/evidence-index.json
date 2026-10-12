@@ -3825,6 +3825,80 @@
         }
       ]
     }
+  ,
+    {
+      "id": "community-readback-manual-after-preview-2026-10-12",
+      "path": "docs/acceptance/community-readback-manual-after-preview-2026-10-12/README.md",
+      "evidenceCommit": "fd7eee547a279de8ca02adbe2c3cea6991cb7e07",
+      "blob": "64fb6879271faf2dda09b03e11ab62ef2fc5b109",
+      "sha256": "26f1da1f7d3d86275a905e8e94feafe16ff849b15c1720cc0ca0128bbaa4ac52",
+      "productSources": [
+        "214a8f735004eb5be93a137cf505bb5a97a4a62f"
+      ],
+      "limits": "Fixture-only Topic1003/Post1 plain-text edit. Actual Save/Done/readback/new Original/Cancel/reentry/cold restoration/foreign Topic1004 denial and separate not-accepted response-loss recovery. Four-mode editor/success/reader families; subsequent software Return/newline, delete/restoration, Done/cancel and keyboard four-mode samples are a separate root supplement. 31 original captures are not31tests. Independent review covers earlier26 and unchanged source, not subsequent keyboard actions. Current native01 six actual methods/six passes, prior18 separate. Signed-out public Helium reader hierarchy differs from synthetic data, accepted live editor intentionally not observed. Literal escaped fixture projection is not Discourse cooking or production verification. Receipt clears after reopening/cancelling while body persists. Gesture scroll ineffective without proven cause; long-body, spoken VoiceOver, landscape, geometry, manual accepted-refresh-failure/held-request recovery and full017/041 remain partial. No verdict changes/exclusions/owner device/account writes.",
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/community-readback-manual-after-preview-2026-10-12/manifest.json",
+          "evidenceCommit": "fd7eee547a279de8ca02adbe2c3cea6991cb7e07",
+          "blob": "b4c8c4ee96b6ebab8718958e90376f4c218fd6cd",
+          "sha256": "40c60118419bdb2b9f1a9be6307ca776cfe54310c778721c9d8256c252278404"
+        },
+        {
+          "path": "docs/acceptance/community-readback-manual-after-preview-2026-10-12/manual-log.md",
+          "evidenceCommit": "fd7eee547a279de8ca02adbe2c3cea6991cb7e07",
+          "blob": "b800c7558830a5bb70841cc2751c0c992a267e4f",
+          "sha256": "b3896ea252976de3e4429b634dcb574a9f5aee3723b4858ee7d20d6b43605dde"
+        },
+        {
+          "path": "docs/acceptance/community-readback-manual-after-preview-2026-10-12/website-comparison.md",
+          "evidenceCommit": "fd7eee547a279de8ca02adbe2c3cea6991cb7e07",
+          "blob": "1597472c9dc64fcf1482226dc0d20d745eac2087",
+          "sha256": "e01227fd788b19d326cef43186df31fd982601e14f33cf7c6f7da643ff34d4c1"
+        },
+        {
+          "path": "docs/acceptance/community-readback-manual-after-preview-2026-10-12/keyboard-manifest.json",
+          "evidenceCommit": "fd7eee547a279de8ca02adbe2c3cea6991cb7e07",
+          "blob": "fd6cb902b930330be99884c01b064da602f440c2",
+          "sha256": "ab762fbcc644fc25d0c566b70e6df6f6676c59880f0ac62d3d6f646823b23f6c"
+        },
+        {
+          "path": "docs/acceptance/community-readback-manual-after-preview-2026-10-12/keyboard-supplement.md",
+          "evidenceCommit": "fd7eee547a279de8ca02adbe2c3cea6991cb7e07",
+          "blob": "ae1284fd16afc6e91e1c9abea2d908830678a0c5",
+          "sha256": "ef14ebf2211c3bba469e368c4db7553596fbb2fd0ff6170c50995dea1e8f980f"
+        },
+        {
+          "path": "docs/acceptance/community-readback-manual-after-preview-2026-10-12/independent-review.md",
+          "evidenceCommit": "fd7eee547a279de8ca02adbe2c3cea6991cb7e07",
+          "blob": "e4fddae971e16fb9fdb002619c5731eee7bccb43",
+          "sha256": "ed8d9efaaae9b3aeb2ad8305d4ce01fea2e7b50fb9bcb3af83edd6dc5f3f922c"
+        },
+        {
+          "path": "docs/acceptance/community-edit-readback-2026-10-11/after-preview-native01-result.md",
+          "evidenceCommit": "fd7eee547a279de8ca02adbe2c3cea6991cb7e07",
+          "blob": "75fa23e0d6b2cdc4ff01b4e4242d10b336d601b4",
+          "sha256": "3827eccca40ccf4291f30f3b7b2019e3ea7f3ef16c8556b74a66569e7475eb38"
+        },
+        {
+          "path": "docs/acceptance/community-edit-readback-2026-10-11/after-preview-native01-complete.log",
+          "evidenceCommit": "fd7eee547a279de8ca02adbe2c3cea6991cb7e07",
+          "blob": "7e910a618645858b335fc2385cea0f0106fac72b",
+          "sha256": "f704383258b9b0e844893a836febef9937ca56661dbfbf2d88bfade80e4b99f2"
+        },
+        {
+          "path": "docs/acceptance/community-edit-readback-2026-10-11/after-preview-native01-summary.json",
+          "evidenceCommit": "fd7eee547a279de8ca02adbe2c3cea6991cb7e07",
+          "blob": "ae1528cd59fca377b04526a0e31826b7cea7e075",
+          "sha256": "1e5da87161b456bdc1b772e3d74ab3afcea4a42c8f066d6cff5115eab0dcd5d6"
+        },
+        {
+          "path": "docs/acceptance/community-edit-readback-2026-10-11/after-preview-native01-tests.json",
+          "evidenceCommit": "fd7eee547a279de8ca02adbe2c3cea6991cb7e07",
+          "blob": "931c32c7fa79d8668b05b265b356012e81c72c10",
+          "sha256": "01dcf3f453c3dc841780dbadab7b79039fe930bacc8b3118fee1bdd9e57ce9b3"
+        }
+      ]
+    }
   ],
   "requirements": {
     "PROGRESS-023": {
@@ -3849,6 +3923,22 @@
         {
           "packet": "progress-midnight-manual-2026-10-07",
           "scope": "Exact-midnight current 1/50 and previous 1/100 survive Refresh/tab return/reconstruction in Light/Default, Dark/Default and Dark/AXM. Final W1/W2 blank; no fresh website comparison or previous-24-hour equivalence."
+        }
+      ,
+        {
+          "packet": "community-readback-manual-after-preview-2026-10-12",
+          "evidenceType": "manual",
+          "scope": "Actual guarded product214a8f73, Topic1003/Post1 exact plain-body Save→Done→reader/receipt→next Original, unchanged Cancel/reentry/same-store cold restoration; reused Post1/Topic1004 stays seed/edit-denied. Separate declared response-loss NotAccepted→frozen Retry→Done/readback; four Light/Dark Default/AccessibilityMedium families. Root software-grid Return inserts draft newline without submit, delete restores exact text, Done/Cancel preserves accepted reader; separate five-capture supplement. 31 originals total, not tests. Receipt clears after re-edit Cancel; long-body/ordinary scroll/VoiceOver/landscape/manual refresh-failure/full017/041 stay open."
+        },
+        {
+          "packet": "community-readback-manual-after-preview-2026-10-12",
+          "evidenceType": "automated",
+          "scope": "Current committed214 native01 six methods/six passed executions, zero failures/skips/expected: actual root readback/scope/reconstruction and strict all-factory isolation, late-old-response guard, changed-leaf rejection, accepted read failure preserves receipt without redispatch, mixed Reviews neighbor. Exact full output/summary/tree pinned. Earlier18 separate, no sum or new run. These contracts do not replace manual accepted-refresh error, live writes or whole-ID verification."
+        },
+        {
+          "packet": "community-readback-manual-after-preview-2026-10-12",
+          "evidenceType": "website",
+          "scope": "Actual signed-out read-only Helium public76043 approximately03:01/03:07UTC: sticky title/categories/login, author/body/actions/reactions/replies/timeline; actual scroll changes URL76043/4 and timeline4/17. Comparison reader structure/context only, not same synthetic content or authenticated accepted editor. Prohibited live editing intentionally not performed; plain accepted edit implemented and fixture-verified only. No durable browser export API, dated URL/structure retained in website-comparison."
         }
       ]
     },

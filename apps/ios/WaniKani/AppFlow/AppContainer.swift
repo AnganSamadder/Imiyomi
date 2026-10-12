@@ -2807,6 +2807,7 @@ struct UITestDashboardAppContainer:
 
     @MainActor
     func makeCommunityRepository() -> CommunityRepositoryProtocol {
+        let editingReadbackAdmission = makeCommunityEditingReadbackAdmission()
         let target: FixtureCommunityReadTarget?
         let content: FixtureCommunityReadContent
         do {
@@ -2833,6 +2834,16 @@ struct UITestDashboardAppContainer:
                 target == nil,
                 "Fixture Community read targets require a hermetic read script."
             )
+            if editingReadbackAdmission != nil {
+                return CommunityEditingFixtureReadbackRepository(
+                    base: base,
+                    readback: CommunityEditingFixtureReadback(
+                        topicID: 1_003, postID: 1,
+                        originalBody: "Deterministic fixture post.",
+                        recorder: communityEditingRecorder
+                    )
+                )
+            }
             return base
         }
         guard let selectedScript = selection.selector,
@@ -2882,6 +2893,16 @@ struct UITestDashboardAppContainer:
             isolation: isolation,
             arguments: fixtureArguments
         )
+    }
+
+    private func makeCommunityEditingReadbackAdmission() -> CommunityEditingReadbackAdmission? {
+        do {
+            return try CommunityEditingReadbackAdmission.resolve(
+                arguments: fixtureArguments, scenarioRawValue: fixtureScenario.rawValue
+            )
+        } catch {
+            preconditionFailure("Invalid fixture Community edit readback admission.")
+        }
     }
 
     @MainActor
@@ -2965,6 +2986,7 @@ struct UITestDashboardAppContainer:
                 key: AppContainer.fixtureCommunityEditingTransactionKey
             ),
             editingReconciler: editingAccess.reconciler,
+            editingReadbackAdmission: makeCommunityEditingReadbackAdmission(),
             linkActions: .isolatedFixture(plan: linkPlan),
             navigationStore: communityNavigationStorage.store(scope: subjectNavigationAccountScope()),
             navigationScope: subjectNavigationAccountScope()
