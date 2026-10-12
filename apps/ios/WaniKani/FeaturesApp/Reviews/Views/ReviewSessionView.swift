@@ -241,7 +241,7 @@ struct ReviewSessionView: View {
                             .font(.headline.weight(.semibold))
                         Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                         retryButton(
                             title: viewModel.loadUnavailableReason == nil ? "Retry" : "Retry unavailable",
                             accessibilityIdentifier: "review-load-retry-button"
