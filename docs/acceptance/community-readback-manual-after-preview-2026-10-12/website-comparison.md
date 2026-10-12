@@ -1,0 +1,13 @@
+# Signed-out official reader comparison
+
+Actual CUA selected the already-open native Helium incognito window at approximately03:01UTC October12 2026. It was the existing WaniKani Community topic, not an owner session. The final observation followed the restored primary app at approximately03:07UTC. No live editor or account action was opened.
+
+Official topic [名探偵コナン IMC Week1](https://community.wanikani.com/t/%E5%90%8D%E6%8E%A2%E5%81%B5%E3%82%B3%E3%83%8A%E3%83%B3-imc-week-1/76043) initially had the sticky title, Japanese Language and Book Clubs labels, blue Log In, search/menu, first-post totals of 111 views, 143 likes, 9 users and avatars, and a 1/17 timeline. The visible posts showed author/avatar, badge, relative date, body, reaction counts, heart and link actions, blurred spoilers, and reply disclosures. The accessibility text described like actions as requiring sign-up or login.
+
+Sent one actual CUA scroll on the exposed scroll area, index 17, down one page. Pixels and URL changed to `/76043/4`, and the timeline changed to 4/17. The new viewport showed quoted body blocks, hidden spoiler text, author/date/body hierarchy, 11 reactions and 2 Replies on one post, then another post with 8 reactions and 1 Reply. The title/category/Log In header and timeline stayed visible. No link, spoiler, reply disclosure, reaction, like, bookmark, poll option, Results, login, account, or editor control was activated.
+
+The native synthetic reader has a title/category/status/statistics summary, author/Post number/like count/body cards, post actions, and edit-denied permission text. This manual packet adds actual native plain-body acceptance, dismissed-sheet readback, new Original, and stored restoration for the explicitly allocated fixture post. The public topic and synthetic Topic1003 do not contain the same data. The comparison supports structural reader context only, not identical content, exact desktop styling, or authenticated parity.
+
+An official accepted edit and its subsequent Original cannot be safely observed here without prohibited live mutation. Those states remain fixture-verified only. Production editing, server-cooked formatted readback under COMMUNITY-041, and authenticated website permissions are not certified.
+
+The documented native browser capture API supplies rendered screenshots in tool results but has no filesystem-export operation. No durable browser PNG is claimed. This dated URL, actual scroll result, hierarchy, and action boundary are the retained comparison evidence. The 26 durable PNGs in this packet are original assigned-simulator captures only.
