@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "screenshot-semantic-alias-manifest",
+  "date": "2026-10-12",
+  "originalEvidenceCommit": "e7c41d794c7f649f4b860c7d1c336ce43fdb2c05",
+  "productSourceCommit": "f8bb9409e5463164cce2e71eb37172c6c3d5bba1",
+  "uniqueOriginalScreenshots": 42,
+  "newScreenshots": 0,
+  "newInteractions": 0,
+  "policy": "Original filenames, manifests, bytes and recorded millisecond export dates are retained. Corrected paths identify canonical requirement semantics only. No inventory verdict or subgate is promoted.",
+  "aliases": [
+    {
+      "inventoryID": "REVIEW-017",
+      "correctedPath": "simulator/REVIEW-017-wp-01-reenabled-draft-count3-light-default.png",
+      "originalPath": "simulator/REVIEW-042-wp-01-reenabled-draft-count3-light-default.png",
+      "sha256": "29c351c1d88c7b1a492c50dc20bd8c54ada3816e011ef4320423b64f06615484",
+      "originalExportedAtUTC": "2026-10-12T01:58:43.077Z",
+      "relationship": "byte-identical metadata alias; not a new capture or interaction"
+    },
+    {
+      "inventoryID": "REVIEW-017",
+      "correctedPath": "simulator/REVIEW-017-wp-03-vocabulary-boundary1-light-default.png",
+      "originalPath": "simulator/REVIEW-042-wp-03-vocabulary-boundary1-light-default.png",
+      "sha256": "7a4b89f962eafafd672061ad3e30764c6add4b36c89821c741fb33311f6e8645",
+      "originalExportedAtUTC": "2026-10-12T02:00:16.490Z",
+      "relationship": "byte-identical metadata alias; not a new capture or interaction"
+    },
+    {
+      "inventoryID": "REVIEW-017",
+      "correctedPath": "simulator/REVIEW-017-wp-04-completion-five-correct-light-default.png",
+      "originalPath": "simulator/REVIEW-042-wp-04-completion-five-correct-light-default.png",
+      "sha256": "dfba971571462b35312fd6c1e8e90ef1f7ef785592d6ce7104c68fd05ab7cf85",
+      "originalExportedAtUTC": "2026-10-12T02:01:28.853Z",
+      "relationship": "byte-identical metadata alias; not a new capture or interaction"
+    },
+    {
+      "inventoryID": "REVIEW-039",
+      "correctedPath": "simulator/REVIEW-039-pf-00-answer-save-failure-light-default.png",
+      "originalPath": "simulator/REVIEW-030-pf-00-answer-save-failure-light-default.png",
+      "sha256": "399e97aed0d557cd22b491db607180bb4db115def85d77b2ef3711dfd8cf46fe",
+      "originalExportedAtUTC": "2026-10-12T02:02:16.524Z",
+      "relationship": "byte-identical metadata alias; not a new capture or interaction"
+    },
+    {
+      "inventoryID": "REVIEW-040",
+      "correctedPath": "simulator/REVIEW-040-rl-00-accepted-response-lost-light-default.png",
+      "originalPath": "simulator/REVIEW-029-rl-00-accepted-response-lost-light-default.png",
+      "sha256": "f30ac477d322115363545a63d6b5b980f3bffb355a76bcdbe7dfa853982277fc",
+      "originalExportedAtUTC": "2026-10-12T02:11:17.159Z",
+      "relationship": "byte-identical metadata alias; not a new capture or interaction"
+    },
+    {
+      "inventoryID": "REVIEW-040",
+      "correctedPath": "simulator/REVIEW-040-rl-01-resolved-finish-ondevice-light-default.png",
+      "originalPath": "simulator/REVIEW-029-rl-01-resolved-finish-ondevice-light-default.png",
+      "sha256": "3d38730126432726f9e51698fe69f3e76c2ccd489622af04660443f2a596fd4c",
+      "originalExportedAtUTC": "2026-10-12T02:11:44.444Z",
+      "relationship": "byte-identical metadata alias; not a new capture or interaction"
+    },
+    {
+      "inventoryID": "REVIEW-040",
+      "correctedPath": "simulator/REVIEW-040-rl-02-local-finalized-summary-light-default.png",
+      "originalPath": "simulator/REVIEW-029-rl-02-local-finalized-summary-light-default.png",
+      "sha256": "b0cdfdb451b8fddc5b2290a929cb5b39f44666b9717c7b5d9677665e3de0b3ef",
+      "originalExportedAtUTC": "2026-10-12T02:12:07.521Z",
+      "relationship": "byte-identical metadata alias; not a new capture or interaction"
+    },
+    {
+      "inventoryID": "REVIEW-040",
+      "correctedPath": "simulator/REVIEW-040-sf-00-uncertain-no-repost-light-default.png",
+      "originalPath": "simulator/REVIEW-029-sf-00-uncertain-no-repost-light-default.png",
+      "sha256": "acaf2628e0dbcedf86d63a96e63b58099f62a211dc1945f1a900031637cd0068",
+      "originalExportedAtUTC": "2026-10-12T02:09:33.424Z",
+      "relationship": "byte-identical metadata alias; not a new capture or interaction"
+    },
+    {
+      "inventoryID": "REVIEW-040",
+      "correctedPath": "simulator/REVIEW-040-sf-01-uncertain-restored-light-default.png",
+      "originalPath": "simulator/REVIEW-029-sf-01-uncertain-restored-light-default.png",
+      "sha256": "bad93e2489699e3f48543c04e987c8ad13f178d43109315c52a136a260c17c02",
+      "originalExportedAtUTC": "2026-10-12T02:09:51.737Z",
+      "relationship": "byte-identical metadata alias; not a new capture or interaction"
+    },
+    {
+      "inventoryID": "REVIEW-040",
+      "correctedPath": "simulator/REVIEW-040-sf-02-confirmed-notaccepted-retry-light-default.png",
+      "originalPath": "simulator/REVIEW-029-sf-02-confirmed-notaccepted-retry-light-default.png",
+      "sha256": "a70f92028a8aef088c44d4cbbca5541e5c14536a82eb6db44890ff67ee8d2a39",
+      "originalExportedAtUTC": "2026-10-12T02:10:04.923Z",
+      "relationship": "byte-identical metadata alias; not a new capture or interaction"
+    },
+    {
+      "inventoryID": "REVIEW-040",
+      "correctedPath": "simulator/REVIEW-040-sf-03-retry-accepted-next-roof-light-default.png",
+      "originalPath": "simulator/REVIEW-029-sf-03-retry-accepted-next-roof-light-default.png",
+      "sha256": "6b61210d1eea35fe401c290dcfa75af8637fb8a53e41ed8905f95757d02f8572",
+      "originalExportedAtUTC": "2026-10-12T02:10:36.046Z",
+      "relationship": "byte-identical metadata alias; not a new capture or interaction"
+    }
+  ]
+}
