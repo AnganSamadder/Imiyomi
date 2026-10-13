@@ -88,6 +88,42 @@ struct AccountLessonBootstrapTests {
         #expect(storage.defaults.data(forKey: "lessonSession.quarantine.v1") == Data([7]))
     }
 
+    @Test
+    func registeredEmptyCommunityJournalDoesNotBlockRetainedAccount() async throws {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        let registry = "WaniKani.Account.Community.PendingMutationKeys.v1"
+        let journalKey = "WaniKani.Account.Community.PendingMutations.v1.synthetic-account"
+        let data = try manifest(user: "user", token: "token")
+        storage.defaults.set(data, forKey: "cachedAccountManifest.v1")
+        storage.defaults.set([journalKey], forKey: registry)
+
+        try await verify(storage.defaults, users: ["user"], counts: counts(users: 1)) {
+            Issue.record("An unchanged retained account must not fetch identity")
+            return "unexpected"
+        }
+
+        #expect(storage.defaults.object(forKey: journalKey) == nil)
+        #expect(storage.defaults.stringArray(forKey: registry) == [journalKey])
+        #expect(storage.defaults.data(forKey: "cachedAccountManifest.v1") == data)
+    }
+
+    @Test
+    func malformedRegisteredCommunityJournalRemainsRejected() async throws {
+        let storage = OwnerTestDefaults()
+        defer { storage.dispose() }
+        let registry = "WaniKani.Account.Community.PendingMutationKeys.v1"
+        let journalKey = "WaniKani.Account.Community.PendingMutations.v1.synthetic-account"
+        storage.defaults.set(try manifest(user: "user", token: "token"), forKey: "cachedAccountManifest.v1")
+        storage.defaults.set([journalKey], forKey: registry)
+        storage.defaults.set("invalid journal", forKey: journalKey)
+
+        await #expect(throws: AccountRuntime.OwnershipError.unreadableMetadata) {
+            try await verify(storage.defaults, users: ["user"], counts: counts(users: 1)) { "unexpected" }
+        }
+        #expect(storage.defaults.string(forKey: journalKey) == "invalid journal")
+    }
+
     @Test(arguments: ["missing", "rotated", "corrupt", "old-version"])
     func retainedUserNeedsReadOnlyIdentityRepair(reason: String) async throws {
         let storage = OwnerTestDefaults()
