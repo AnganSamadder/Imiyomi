@@ -1,0 +1,14 @@
+{
+  "device": "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+  "pid": 51401,
+  "persona": "active",
+  "scenario": "activeMidLevel",
+  "namespace": "delivery-common-active-current-20261013-01",
+  "checks": {
+    "fixture_marker": true,
+    "deny_all_marker": true,
+    "exact_namespace": true,
+    "owned_path_and_selected_arguments": true,
+    "installed_debug_hash": true
+  }
+}

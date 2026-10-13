@@ -499,7 +499,16 @@ struct SubjectDetailView: View {
 
     @ViewBuilder
     private var adjacentNavigationSection: some View {
-        if previousOrNextSubjectExists, let makeDetailViewModel {
+        if viewModel.isAdjacentContentLoading {
+            AppCard {
+                ProgressView {
+                    Text("Loading adjacent subjects...")
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityIdentifier("subject-detail-adjacent-loading")
+            }
+        } else if previousOrNextSubjectExists, let makeDetailViewModel {
             AppCard {
                 HStack(spacing: 12) {
                     if let previous = viewModel.previousSubject {
@@ -532,6 +541,22 @@ struct SubjectDetailView: View {
                         .accessibilityIdentifier("subject-detail-next")
                     }
                 }
+            }
+        } else if viewModel.isAdjacentContentInterrupted {
+            AppCard {
+                Text("Adjacent subject loading interrupted")
+                    .font(.headline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("subject-detail-adjacent-interrupted")
+                Text("Retry to load previous and next subjects.")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Retry") {
+                    Task { await viewModel.retryAdjacentContent() }
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("subject-detail-adjacent-retry")
             }
         } else if let message = viewModel.adjacentContentError {
             AppCard {

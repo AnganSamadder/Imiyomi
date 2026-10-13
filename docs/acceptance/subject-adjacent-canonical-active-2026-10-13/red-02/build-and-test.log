@@ -1,0 +1,9 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/full-product-development-20261012/.local/results/subject-adjacent-scripted-active-red-20261013-02.xcresult
+
+2026-10-13 07:47:52.700 xcodebuild[49842:7205293] [MT] IDETestOperationsObserverDebug: 187.909 elapsed -- Testing started completed.
+2026-10-13 07:47:52.700 xcodebuild[49842:7205293] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-13 07:47:52.700 xcodebuild[49842:7205293] [MT] IDETestOperationsObserverDebug: 187.909 sec, +187.909 sec -- end
+** TEST FAILED **
+
+Testing started

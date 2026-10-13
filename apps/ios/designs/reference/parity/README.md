@@ -1,6 +1,22 @@
 # Development requirement inventory
 
-[inventory.json](inventory.json) restores the full requirement registry for resumed canonical development. It contains 366 stable IDs: 357 inherited requirements, four Extra Study discoveries and five Community discoveries. This reconciliation changes no inherited verdict or subgate value and certifies no requirement on the integrated app.
+[inventory.json](inventory.json) contains 375 stable IDs: 357 inherited requirements and 18 discoveries. The October13 delivery audit confirmed this count against the unchanged accepted registry. The earlier 366-ID introductory count was stale. No registry bytes, inherited verdicts or subgate values changed, and this count certifies no requirement on the integrated app.
+
+The October13 [Subject/common delivery gate](../../../../../docs/acceptance/subject-common-delivery-2026-10-13/acceptance.md)
+imports only three accepted packets, preserving their original source dates and
+verification limits: scripted Subject adjacent reads, cautious Critical empty copy,
+and ordinary active/empty/high-workload readers. The local index moves from
+103packets/178linkedIDs/828observations to106/182/859. All31 imported ID-specific
+observations have verdictEffect:none. The registry's375IDs and every verdict/
+subgate/exclusion remain unchanged. The fresh extracted-branch packet now adds
+27 scoped observations across 18 IDs, bringing the index to
+107packets/184linkedIDs/886observations. SUBJECT-014 and SUBJECT-020 gain their
+first current index links. All added observations have verdictEffect:none.
+The delivery gate records 13methods/21expanded native passes, 45 manually
+captured Simulator states, four current Helium references and an independent
+review of all 49 originals. Only held Retry-loading has fresh four-mode evidence;
+VoiceOver, exact live-state/content comparison and broader route gates remain open.
+Prior evidence is not relabeled as a new delivery runtime result.
 
 ## Historical results and current evidence
 

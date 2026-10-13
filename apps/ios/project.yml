@@ -122,6 +122,7 @@ targets:
       - WaniKaniTests/FixtureIsolation/FixturePassedCreditRevisionAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureNewUserAccountCoherenceTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift
+      - WaniKaniTests/FixtureIsolation/CommonNamedAccountReaderContractTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureActiveLessonAllowanceRestorationTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureCanonicalReviewQueueRateLimitTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureCanonicalReviewQueueRateLimitAdmissionTests.swift
@@ -150,6 +151,8 @@ targets:
       - WaniKaniTests/FixtureSupport/HermeticActiveAccountFutureSubjectCatalogTests.swift
       - WaniKaniTests/FixtureSupport/HermeticFixtureAccountProjectionTests.swift
       - WaniKaniTests/ViewModelTests/SubjectReadingPitchPresentationTests.swift
+      - WaniKaniTests/ViewModelTests/SubjectAdjacentLoadingTests.swift
+      - WaniKaniTests/FixtureIsolation/SubjectAdjacentHeldRootTests.swift
       - WaniKaniTests/NetworkingTests/CommunitySessionCoordinatorTests.swift
       - WaniKaniTests/ViewModelTests/CommunityAuthorizationSessionViewModelTests.swift
       - WaniKaniTests/ViewModelTests/ReviewRemainingQuestionCountTests.swift
@@ -265,6 +268,8 @@ schemes:
             - AuthenticationFixtureRootStateTests/suspendedAuthenticationStatesRemainLocalAndCancellable()
             - FixtureProgressRetainedActivityTests
             - ProgressRetainedActivityPresentationTests
+            - ProgressCriticalItemsEmptyMessagePolicyTests
+            - CommonNamedAccountReaderContractTests
             - DashboardHomeViewModelTests/test_moveWidgetAcrossGroupsAndMoveGroup_whenReconstructed_preservesPlacement
             - DashboardHomeViewModelTests/test_moveWidget_whenMovingEarlierAndLater_updatesPersistedOrderAndHonorsBoundaries
             - FixtureCriticalAccountCoherenceTests
@@ -280,6 +285,8 @@ schemes:
             - LessonMaterialRouteEntryTests
             - ProgressRouteEntryTests
             - SubjectReadingPitchPresentationTests
+            - SubjectAdjacentLoadingTests
+            - SubjectAdjacentHeldRootTests
             - CommunitySessionCoordinatorTests
             - CommunityAuthorizationSessionViewModelTests
             - ReviewRemainingQuestionCountTests

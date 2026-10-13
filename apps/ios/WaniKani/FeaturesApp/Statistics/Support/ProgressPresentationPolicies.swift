@@ -2,6 +2,29 @@ import Foundation
 import SwiftUI
 import WaniKaniCore
 
+enum ProgressItemListEmptyMessagePolicy {
+    /// Returns no empty copy for populated rows. Statistic presence does not prove
+    /// complete account coverage, and absent statistics do not prove a fetch failure.
+    static func message(
+        for itemList: ProgressOverviewViewModel.ItemList,
+        snapshot: ProgressSnapshot?
+    ) -> String? {
+        switch itemList {
+        case .critical:
+            guard snapshot?.criticalItems.isEmpty ?? true else { return nil }
+            return snapshot?.hasReviewStatisticHistory == true
+                ? "No Critical Items are available to display from retained statistics."
+                : "No retained review statistics are available to identify Critical Items."
+        case .recentlyUnlocked:
+            guard snapshot?.recentlyUnlocked.isEmpty ?? true else { return nil }
+            return "No items were unlocked in the last 30 days."
+        case .recentlyBurned:
+            guard snapshot?.recentlyBurned.isEmpty ?? true else { return nil }
+            return "No items were burned in the last 30 days."
+        }
+    }
+}
+
 enum ProgressEmptyStatePresentation: Equatable {
     case notStarted(level: Int)
     case noHistory

@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 1,
+  "captureTimestampBasis": "Filesystem mtime in UTC, not claimed exact action time",
+  "captures": [
+    {
+      "path": "simulator/SUBJECT-031-back-room-recovered-light-default-24.png",
+      "capturedAt": "2026-10-13T12:43:48Z",
+      "bytes": 265784,
+      "sha256": "5e3e71f9c47a0cb8a3e976c29ad8ec01af8fb798dd778223b517ec0ac999d6c6",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-031-next-kitchen-held-light-default-23.png",
+      "capturedAt": "2026-10-13T12:42:49Z",
+      "bytes": 236978,
+      "sha256": "6d234813666b776bb54ed5ae6369e7616912277f33111f69b41493fa47a6ad99",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-catalog-badges-light-default-02.png",
+      "capturedAt": "2026-10-13T12:25:04Z",
+      "bytes": 608681,
+      "sha256": "53c96bc9c6e3f2f2bde4e5ba5b06418de82fc6f58a6f053b813e4cdaa86698e4",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-cold-room-held-light-default-25.png",
+      "capturedAt": "2026-10-13T12:45:00Z",
+      "bytes": 233396,
+      "sha256": "c9d636221f83c69b7ccaa55696061e734f3428521c3c91fba04d56643ce7e8f7",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-cold-room-recovered-light-default-26.png",
+      "capturedAt": "2026-10-13T12:45:47Z",
+      "bytes": 232579,
+      "sha256": "61973d8ada0bf90c424f9a1a5fcaba95630a0da708180f947f104cdc8792c820",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-cold-today-refresh-light-default-27.png",
+      "capturedAt": "2026-10-13T12:47:36Z",
+      "bytes": 672388,
+      "sha256": "75cbf55ccd13b99c6e4f98160a8d882e4fde877d19dc18da2d7a5f7f86eeda27",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-extra-burned-completion-light-default-35.png",
+      "capturedAt": "2026-10-13T12:59:07Z",
+      "bytes": 546307,
+      "sha256": "bf682c8a4e37d151f343dcab0845a03567fc4dbe572dcecbfdafb0cf5737e313",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-extra-burned-meaning-correct-light-default-33.png",
+      "capturedAt": "2026-10-13T12:57:27Z",
+      "bytes": 197863,
+      "sha256": "e5c3a4612d57f1a497ff5f313ab74db5c8d6de1d6a69f68c8ac5086641bb9b64",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-extra-burned-meaning-edit-light-default-32.png",
+      "capturedAt": "2026-10-13T12:56:43Z",
+      "bytes": 211913,
+      "sha256": "5faeea1b21446bbef9c0dc9041d982716bc0ca51406e23d4464682f054f663b6",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-extra-burned-reading-correct-light-default-34.png",
+      "capturedAt": "2026-10-13T12:58:29Z",
+      "bytes": 205979,
+      "sha256": "f8a4d44628b9ea8d42a6f7c884179068978d50ae2fa0da0516f92f78f7dd9137",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-interrupted-dark-axmedium-13.png",
+      "capturedAt": "2026-10-13T12:36:27Z",
+      "bytes": 270543,
+      "sha256": "f342440fb026346d2944bfe375efaa2cce4ca858397234bfd69d30c8f3656005",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-interrupted-dark-default-12.png",
+      "capturedAt": "2026-10-13T12:35:54Z",
+      "bytes": 267282,
+      "sha256": "b634f4c1cabcf4f05e6362b3b64e12378022f3f5bef532032769ab9339b199e2",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-interrupted-light-axmedium-14.png",
+      "capturedAt": "2026-10-13T12:37:02Z",
+      "bytes": 276979,
+      "sha256": "578c20fecef013bae2649387e7341a7f998b556c9c7b9b6670bac422d97efae9",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-interrupted-light-default-11.png",
+      "capturedAt": "2026-10-13T12:35:26Z",
+      "bytes": 272831,
+      "sha256": "86a6ef263974ef142dba48e1de2bee1259c81713948a1eb13f2d1fe414864d0f",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-loading-dark-axmedium-05.png",
+      "capturedAt": "2026-10-13T12:27:10Z",
+      "bytes": 221288,
+      "sha256": "29f31fa7fb3e6bc3303901bfd07fa20cbbf2ce148b39630e0a7848a670b90815",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-loading-dark-default-04.png",
+      "capturedAt": "2026-10-13T12:26:37Z",
+      "bytes": 228183,
+      "sha256": "c5173e0f276ec5f586ee9d9163e9e172b3457eda4a44808e6cf53e7d3f0f3c76",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-loading-light-axmedium-06.png",
+      "capturedAt": "2026-10-13T12:27:52Z",
+      "bytes": 227813,
+      "sha256": "f9d15ca76f55dcb0645d7760d34824f273d6e293720e00b63e71fedac2c06572",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-loading-light-default-03.png",
+      "capturedAt": "2026-10-13T12:25:58Z",
+      "bytes": 234128,
+      "sha256": "e67ffdd348dced3c4cabc4024cd8a95c8d27207ac5e79b2b61daf703b5e25e57",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-part-burned-dark-axmedium-09.png",
+      "capturedAt": "2026-10-13T12:31:47Z",
+      "bytes": 311556,
+      "sha256": "69c29cfad91830a9d104db15ee4e2a3a8b87f73459413050e86f758ee2ff94ed",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-part-burned-dark-default-08.png",
+      "capturedAt": "2026-10-13T12:29:38Z",
+      "bytes": 274566,
+      "sha256": "5ce5eae3b9cdc7973af8820d0cdf1b2f55deb9cc9adc76273b8299c7c926c066",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-part-burned-light-axmedium-10.png",
+      "capturedAt": "2026-10-13T12:32:43Z",
+      "bytes": 322434,
+      "sha256": "b5d70edd8ee34b6b2232f2590171326d3c331b45cf8473779defd0a6f5303cfa",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-part-burned-light-default-07.png",
+      "capturedAt": "2026-10-13T12:29:12Z",
+      "bytes": 281822,
+      "sha256": "c148214494fcb833fd3832f993416cfb1b0209651cfc92c3282110d504398792",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-post-practice-burned-list-light-default-36.png",
+      "capturedAt": "2026-10-13T13:00:53Z",
+      "bytes": 255149,
+      "sha256": "f1aa5a436d86c1ede17c5df161d0228185f346ca5abecdd3569ea2260ab89c1a",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-post-practice-part-burned-light-default-37.png",
+      "capturedAt": "2026-10-13T13:03:12Z",
+      "bytes": 311655,
+      "sha256": "5157ef2232b477fc79c745d375b7cca8519be672cc0e0571c1a61c3ff4ed0782",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-progress-burned-dark-axmedium-30.png",
+      "capturedAt": "2026-10-13T12:53:55Z",
+      "bytes": 302901,
+      "sha256": "c027efe6370ca4e624da246c62a08b9ebc847eefa2bff94436bae018208ab5fc",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-progress-burned-light-axmedium-31.png",
+      "capturedAt": "2026-10-13T12:54:30Z",
+      "bytes": 355224,
+      "sha256": "ea55a655ee237693b76f4d5588a70c4c7092e614745518bb14ea107fcad0e218",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-progress-spread-dark-default-29.png",
+      "capturedAt": "2026-10-13T12:52:16Z",
+      "bytes": 396663,
+      "sha256": "bd038817b57c1923719f1e477204419ea8a91cb30ed50ca20009bd5ebe40cd8b",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-progress-spread-light-default-28.png",
+      "capturedAt": "2026-10-13T12:51:36Z",
+      "bytes": 430842,
+      "sha256": "9ced3821fe5d339f6292eefbffc4770a530ee0b112cf9d99fea33e728fe67bdf",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-recovery-dark-axmedium-21.png",
+      "capturedAt": "2026-10-13T12:41:43Z",
+      "bytes": 254540,
+      "sha256": "b7dee5ffc60742132d86e95df470fa3b0bcc746417883253eaf58c6ca6829f59",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-recovery-dark-default-20.png",
+      "capturedAt": "2026-10-13T12:41:14Z",
+      "bytes": 259005,
+      "sha256": "f5671790815b74d33c73689b5fc44498066f78be2023658c526ed14b8e193bb7",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-recovery-light-axmedium-22.png",
+      "capturedAt": "2026-10-13T12:42:09Z",
+      "bytes": 262313,
+      "sha256": "5198214c00ffa1013a579d8b91e5221c46c427b4eabd9c531a4b53c913eaaf7a",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-recovery-light-default-19.png",
+      "capturedAt": "2026-10-13T12:40:44Z",
+      "bytes": 265603,
+      "sha256": "e2e6423e4af9af42993e7fb453ab6adf9d34b8d72708850adfb2f27372fb3ab1",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-released-error-dark-axmedium-16.png",
+      "capturedAt": "2026-10-13T12:38:42Z",
+      "bytes": 268181,
+      "sha256": "5286ea169338e037ad348384b6654f33a723fd8deac248907ed5d54c2c5244f0",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-released-error-dark-default-17.png",
+      "capturedAt": "2026-10-13T12:39:10Z",
+      "bytes": 263132,
+      "sha256": "c66a8388e08c12391092c8a9a0393958ee89f96228ac3c43f5746d6b7d4d3de7",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-released-error-light-axmedium-15.png",
+      "capturedAt": "2026-10-13T12:38:14Z",
+      "bytes": 275628,
+      "sha256": "77f73d619e08e5d353f93dbd1228e36b976caa8f8e4bdc8ff02d766636774603",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-released-error-light-default-18.png",
+      "capturedAt": "2026-10-13T12:39:37Z",
+      "bytes": 268616,
+      "sha256": "db28f0a2f23382fdc7452b9acea3f389e93791035e53e970833cc9192b521f08",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "simulator/SUBJECT-043-shared-today-counts-light-default-01.png",
+      "capturedAt": "2026-10-13T12:23:56Z",
+      "bytes": 673078,
+      "sha256": "3671d0b4a1a0ac38fc62e22b09526d1c284fc0156712aa8801d4a2f0292cd8cc",
+      "width": 1206,
+      "height": 2622,
+      "source": "Manual Simulator after Computer Use interaction",
+      "appCommit": "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+    },
+    {
+      "path": "website/SUBJECT-014-part-helium-light-desktop-02.jpeg",
+      "capturedAt": "2026-10-13T13:06:03Z",
+      "bytes": 331772,
+      "sha256": "473996b98ef19298cbfd3f613df3a21c09ea8f26b9a2b4f1b3d4ece716ecbe71",
+      "width": 2632,
+      "height": 1532,
+      "format": "JPEG supplied by Computer Use; original bytes, no conversion",
+      "source": "Official public Helium Computer Use",
+      "appCommit": null
+    },
+    {
+      "path": "website/SUBJECT-020-room-components-helium-light-desktop-01.jpeg",
+      "capturedAt": "2026-10-13T13:04:40Z",
+      "bytes": 664910,
+      "sha256": "a78b94333f6ff1a8994ef873644032ce189da54573409e0098e17364f2cdca7e",
+      "width": 2632,
+      "height": 1532,
+      "format": "JPEG supplied by Computer Use; original bytes, no conversion",
+      "source": "Official public Helium Computer Use",
+      "appCommit": null
+    }
+  ]
+}
