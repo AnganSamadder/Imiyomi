@@ -20,9 +20,29 @@ After execution, retain the actual source/build/hash, install the committed app 
 
 Whole registry gates and remaining differences stay partial or specifically blocked; no exclusion is inferred. Delivery index imports only the three accepted packet entries and their ID-specific observations, not canonical unfinished Community discoveries or its complete registry.
 
+The read-only final packet audit confirmed375unique registry IDs (357inherited,
+18discoveries), byte-identical to accepted a94. Earlier operational366counts were
+stale reporting, not an intentional exclusion or inventory edit.
+
+The [independent packet/index audit](independent-index-review.md) confirms
+107packets/184linkedIDs/886observations and exact mappings. Its P2 stale-count
+finding is resolved in the parity README:375IDs,357inherited plus18discoveries.
+Registry blob remains `1d72665ee1e2e0ed20994444d94053017ddfa350`; no requirement,
+verdict, subgate or exclusion changed. The original review is preserved unedited.
+
 ## Status
 
-Fresh test/build/manual gate pending. No PR, push or merge for this delivery yet. Source commits are packaging checkpoints, not a completion claim.
+Fresh focused gate passed13methods/21expanded,0failure/skip; build succeeded with
+2existingwarnings and0errors/analyzerwarnings. Full outputs are in native-tests/.
+The committed app was manually exercised with45newcaptures in four fresh persona
+namespaces, including held error/retry/cancellation and cold restoration. All eight
+initial/cold admission receipts pass. Four current responsive Helium references
+and the comparison preserve exact-content/live-state/appearance limitations.
+The [independent visual/evidence review](independent-visual-review.md) inspected
+all49originals and checked their hashes, dimensions, timestamps, fixture mappings
+and retained binary hash. It found no new actionable visual/privacy defect and
+preserves the overlay, content, appearance and accessibility limits. No PR, push
+or merge for this delivery yet. No whole inventory completion is claimed.
 
 ## Technical Analysis
 

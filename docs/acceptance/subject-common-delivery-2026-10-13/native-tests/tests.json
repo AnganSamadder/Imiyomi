@@ -1,0 +1,270 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+      "deviceName" : "WaniKani Parity Clean QA 20261012",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2,
+                  "name" : "reviewPreviewMixedCompletesSharedAccountAndRestoresWithoutProduction()",
+                  "nodeIdentifier" : "CanonicalActiveAccountAdmissionTests/reviewPreviewMixedCompletesSharedAccountAndRestoresWithoutProduction()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CanonicalActiveAccountAdmissionTests/reviewPreviewMixedCompletesSharedAccountAndRestoresWithoutProduction()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "CanonicalActiveAccountAdmissionTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CanonicalActiveAccountAdmissionTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".activeMidLevel",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".emptyQueues",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : ".highWorkload",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Ordinary named roots agree on absent lifetime history and declared subject ownership",
+                  "nodeIdentifier" : "CommonNamedAccountReaderContractTests/test_namedAccount_rootReaders_preserveHistoryAndReferenceCoherence(_:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommonNamedAccountReaderContractTests/test_namedAccount_rootReaders_preserveHistoryAndReferenceCoherence(_:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".activeMidLevel",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".emptyQueues",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : ".highWorkload",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Named roots restore identical accounts and refuse prior admission revisions without writes",
+                  "nodeIdentifier" : "CommonNamedAccountReaderContractTests/test_namedAccount_reconstruction_preservesBytesAndRefusesPriorRevision(_:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommonNamedAccountReaderContractTests/test_namedAccount_reconstruction_preservesBytesAndRefusesPriorRevision(_:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "CommonNamedAccountReaderContractTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommonNamedAccountReaderContractTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".criticalStatistic",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".criticalStatisticWithoutSubject",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".highPercentageStatistics",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".newUser",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0s",
+                      "durationInSeconds" : 0,
+                      "name" : ".noStatisticsWithRetainedActivity",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "name" : "Critical empty copy describes retained data without inventing measurement coverage",
+                  "nodeIdentifier" : "ProgressCriticalItemsEmptyMessagePolicyTests/test_emptyMessage_modelStatistics_distinguishesRetainedDataAndVisibleRows(scenario:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/ProgressCriticalItemsEmptyMessagePolicyTests/test_emptyMessage_modelStatistics_distinguishesRetainedDataAndVisibleRows(scenario:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ProgressCriticalItemsEmptyMessagePolicyTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/ProgressCriticalItemsEmptyMessagePolicyTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Strict host constructs and exercises every typed fixture root surface",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "High-workload lessons have distinct identities and preserve accepted availability",
+                  "nodeIdentifier" : "RootFactoryScenarioIsolationTests/highWorkloadLessonsPreserveDistinctQueueAndRestoration()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/highWorkloadLessonsPreserveDistinctQueueAndRestoration()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "RootFactoryScenarioIsolationTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Held adjacent failure uses the root release control and survives reconstruction",
+                  "nodeIdentifier" : "SubjectAdjacentHeldRootTests/test_adjacentHeld503_rootRelease_retriesAndReconstructsWithoutRearmingFailure()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/SubjectAdjacentHeldRootTests/test_adjacentHeld503_rootRelease_retriesAndReconstructsWithoutRearmingFailure()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Adjacent manual release does not release an unrelated Settings load",
+                  "nodeIdentifier" : "SubjectAdjacentHeldRootTests/test_adjacentHeldRead_rootRelease_leavesSettingsGateHeld()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/SubjectAdjacentHeldRootTests/test_adjacentHeldRead_rootRelease_leavesSettingsGateHeld()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Scripted active Subject readers share explicit Burned Part and canonical queues",
+                  "nodeIdentifier" : "SubjectAdjacentHeldRootTests/test_adjacentScript_activeAccount_coheresPartReadersAndHeldRecovery()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/SubjectAdjacentHeldRootTests/test_adjacentScript_activeAccount_coheresPartReadersAndHeldRecovery()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "Scripted active account reconstructs without history or failure rearming and refuses revision 1",
+                  "nodeIdentifier" : "SubjectAdjacentHeldRootTests/test_adjacentScript_activeAccount_reconstructsAndRefusesOrdinaryRevision()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/SubjectAdjacentHeldRootTests/test_adjacentScript_activeAccount_reconstructsAndRefusesOrdinaryRevision()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SubjectAdjacentHeldRootTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/SubjectAdjacentHeldRootTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "name" : "test_adjacentLoading_heldFailureAndRetry_preservesPrimaryAndIndependentContent()",
+                  "nodeIdentifier" : "SubjectAdjacentLoadingTests/test_adjacentLoading_heldFailureAndRetry_preservesPrimaryAndIndependentContent()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/SubjectAdjacentLoadingTests/test_adjacentLoading_heldFailureAndRetry_preservesPrimaryAndIndependentContent()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "test_adjacentLoading_cancelledRead_exposesInterruptedRecoveryAfterReappearance()",
+                  "nodeIdentifier" : "SubjectAdjacentLoadingTests/test_adjacentLoading_cancelledRead_exposesInterruptedRecoveryAfterReappearance()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/SubjectAdjacentLoadingTests/test_adjacentLoading_cancelledRead_exposesInterruptedRecoveryAfterReappearance()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "name" : "test_adjacentLoading_fullRetry_ignoresOlderCompletionWhileNewReadIsHeld()",
+                  "nodeIdentifier" : "SubjectAdjacentLoadingTests/test_adjacentLoading_fullRetry_ignoresOlderCompletionWhileNewReadIsHeld()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/SubjectAdjacentLoadingTests/test_adjacentLoading_fullRetry_ignoresOlderCompletionWhileNewReadIsHeld()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SubjectAdjacentLoadingTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/SubjectAdjacentLoadingTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

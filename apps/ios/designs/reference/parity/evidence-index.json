@@ -11,6 +11,110 @@
   },
   "packets": [
     {
+      "id": "subject-common-delivery-2026-10-13",
+      "path": "docs/acceptance/subject-common-delivery-2026-10-13/comparison.md",
+      "productSources": [
+        "b8e839e2a0952713a6daa0e2e97ed0b2565235cf"
+      ],
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/subject-common-delivery-2026-10-13/independent-visual-review.md",
+          "role": "independent inspection of all49new originals and metadata/artifact mapping; remaining visual/accessibility limits retained"
+        },
+        {
+          "path": "docs/acceptance/subject-common-delivery-2026-10-13/simulator/manual-log.md",
+          "role": "45new manual captures/actions, four fresh namespaces and eight process-admission receipts"
+        },
+        {
+          "path": "docs/acceptance/subject-common-delivery-2026-10-13/capture-metadata.json",
+          "role": "45nativePNG/fourHeliumJPEG originals, actual timestamps/hashes/source/device/fixture/PID and limits"
+        },
+        {
+          "path": "docs/acceptance/subject-common-delivery-2026-10-13/native-tests/README.md",
+          "role": "actual13methods/21expanded native pass and complete raw61-line log/summary/tree/build results"
+        },
+        {
+          "path": "docs/acceptance/subject-common-delivery-2026-10-13/website/observation.md",
+          "role": "post-build public Room/composition/Part/officialTableguide Computer Use at400x800"
+        }
+      ],
+      "limits": "Scoped fresh extraction composition; not full parity.42LightDefault+1eachDarkDefault/DarkAXM/LightAXM, held-loading-only newfourmodefamily. Original159prior-source files remain exact. Synthetic content/level/neighbor/priority and unavailable same-account/transient differences retained; no spokenVoiceOver/keyboard/scroll/fullorientation/livewidget/whole-ID/exclusion credit. Independent new-image QA is separate."
+    },
+    {
+      "id": "mock-common-named-accounts-2026-10-13",
+      "path": "docs/acceptance/mock-common-named-accounts-2026-10-13/comparison.md",
+      "productSources": [
+        "65e6cc81f6de51ae8da55c713a79458c8f5431c7"
+      ],
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/mock-common-named-accounts-2026-10-13/simulator/manual-log.md",
+          "role": "56 manual current-app captures/actions, separate personas, appearance, refresh and cold reconstruction"
+        },
+        {
+          "path": "docs/acceptance/mock-common-named-accounts-2026-10-13/capture-metadata.json",
+          "role": "56 native originals/three read-only Helium originals, exact hashes/times/source"
+        },
+        {
+          "path": "docs/acceptance/mock-common-named-accounts-2026-10-13/green-01/README.md",
+          "role": "actual ten methods/fourteen expanded native passes, not manual evidence"
+        },
+        {
+          "path": "docs/acceptance/mock-common-named-accounts-2026-10-13/native-compile/README.md",
+          "role": "committed app build/artifact boundary"
+        }
+      ],
+      "limits": "Bounded explicit ordinary active/empty/high workload reader coherence. Whole IDs/platform remain partial; public Part/Tableguide are not same-account/live-state/content proof. Spoken VoiceOver, onscreen keyboard, graph/compact navigation and other scenario/fault families unverified. Initial offscreen AX action unexplained; cold detail scroll not restored. No live mutation this continuation."
+    },
+    {
+      "id": "progress-critical-retained-empty-2026-10-13",
+      "path": "docs/acceptance/progress-critical-retained-empty-2026-10-13/acceptance.md",
+      "productSources": [
+        "cb49bb45c95e11786d6af3839603df9ddb1cd048"
+      ],
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/progress-critical-retained-empty-2026-10-13/simulator/manual-log.md",
+          "role": "six manually exercised current-source states, four copy appearance/text combinations, Refresh and neighboring Show All"
+        },
+        {
+          "path": "docs/acceptance/progress-critical-retained-empty-2026-10-13/comparison.md",
+          "role": "fresh read-only Helium guide before/after native, unavailable-statistics state not observed"
+        },
+        {
+          "path": "docs/acceptance/progress-critical-retained-empty-2026-10-13/native-tests/README.md",
+          "role": "actual six methods/eleven expanded executions passed, not manual evidence"
+        },
+        {
+          "path": "docs/acceptance/progress-critical-retained-empty-2026-10-13/capture-metadata.json",
+          "role": "six native PNG and three public guide JPEG hashes/times/states"
+        }
+      ],
+      "limits": "Verified bounded missing-statistics copy defect only. No fabricated healthy-account measurement; same sentence visible/AX, populated rows unchanged. Whole006 remains partial; exact official unavailable-statistics state, spoken VoiceOver, measured contrast/targets and full Progress journey remain unverified. Prior failing image36 retained. App build actual succeeded while capture pipelineEXIT1 is disclosed; no capture-only rerun. No live mutation this continuation."
+    },
+    {
+      "id": "subject-adjacent-canonical-active-2026-10-13",
+      "path": "docs/acceptance/subject-adjacent-canonical-active-2026-10-13/comparison.md",
+      "productSources": [
+        "5d7cd218f95ac290d3c34d9cf9278bd31d103cb3"
+      ],
+      "relatedArtifacts": [
+        {
+          "path": "docs/acceptance/subject-adjacent-canonical-active-2026-10-13/simulator/manual-log.md",
+          "role": "37 current committed-app states and exact interactions, appearance and mutation limits"
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-canonical-active-2026-10-13/capture-metadata.json",
+          "role": "37 native PNGs/two fresh read-only Helium public subject JPEGs"
+        },
+        {
+          "path": "docs/acceptance/subject-adjacent-canonical-active-2026-10-13/green/",
+          "role": "actual eleven methods passed after preserved compile failure and behavioral RED"
+        }
+      ],
+      "limits": "Scoped scripted active revision2 reader repair and held/cancel/retry/relaunch manual evidence. Part is declared Burned kanji with no next review or invented lifetime statistic; queues3/12, spread10/14/3/1/1 and paired Burned practice retain account identity. Six screen families checked Light/Dark Default/AXMedium, others LightDefault only. No exact-content equality, spoken VoiceOver, full orientation/targets/Tab Bar or whole inventory acceptance. New Critical empty-copy failure retained and repaired in separate current packet. Ordinary named account/platform gaps remain."
+    },
+    {
       "id": "progress-retained-history-integration-2026-10-07",
       "path": "docs/acceptance/progress-retained-history-integration-2026-10-07/README.md",
       "productSources": [
@@ -4535,6 +4639,12 @@
     }
   ],
   "requirements": {
+    "SUBJECT-014": {"verdictEffect":"none","observations":[{"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 1 actual ID-specific captures/actions (11). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."}]},
+    "SUBJECT-020": {"verdictEffect":"none","observations":[{"packet":"subject-common-delivery-2026-10-13","evidenceType":"website","scope":"Read-only Helium Incognito Computer Use18:35–18:38UTC, fresh rendered post-build reference; original2632x1532JPEG includes400x800CSStoolbar. website/SUBJECT-020-delivery-room-components-helium-responsive400-post-02.jpeg: actual mobile Kanji Composition jump and Part link; three context pairs precede Part/Roof. Official Roofや differs from fixtureおく; no exact-content/whole020approval. No authenticated account/live mutation or exclusion."}]},
+    "SUBJECT-007": {"verdictEffect":"none","observations":[{"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Part query/three distinct local results; reference302/radical306/assigned10. Selection/Back retain query/results. No onscreen keyboard or website Search acceptance."}]},
+    "SUBJECT-011": {"verdictEffect":"none","observations":[{"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Fresh empty namespace opens blank Search with disabled submission. Active Part query not inherited; not full authentication clearing or empty-result flow."}]},
+    "PROGRESS-026": {"verdictEffect":"none","observations":[{"packet":"subject-adjacent-canonical-active-2026-10-13","evidenceType":"manual","scope":"Post-practice Part remains sole declared Burned kanji; state36 also retains the distinct Critical empty-copy failure, not a healthy-account pass."},{"packet":"progress-critical-retained-empty-2026-10-13","evidenceType":"manual","scope":"Current cb49: retained Part date/type and one-item Show All sheet inspected after copy fix, refresh and dismiss. LightDefault only; no full multi-item ordering/appearance acceptance."}]},
+    "PROGRESS-027": {"verdictEffect":"none","observations":[{"packet":"subject-adjacent-canonical-active-2026-10-13","evidenceType":"manual","scope":"State37 manually opens Part from Burned list, observes corrected progression/no-statistics and returns with native Back. Not all item-list destinations."},{"packet":"progress-critical-retained-empty-2026-10-13","evidenceType":"manual","scope":"Current Show All opens one-item sheet and Done returns Progress; subject row exposes opens-details AX help. This follow-up does not credit another detail navigation."}]},
     "PROGRESS-023": {
       "verdictEffect": "none",
       "observations": [
@@ -4579,6 +4689,8 @@
     "PROGRESS-036": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 3 actual ID-specific captures/actions (17,28,39). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"All common personas preserveAccountStartDateUnavailable through refresh, retaining history without400day inferred origin. No authenticated same-state website."},
         {
           "packet": "progress-local-activity-repair-2026-10-07",
           "scope": "Source labels account creation separately from retained coverage and preserves missing-origin distinction; manual rendering separate."
@@ -4741,7 +4853,8 @@
     },
     "TODAY-013": {
       "verdictEffect": "none",
-      "observations": [{
+      "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 1 actual ID-specific captures/actions (26). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},{
         "packet": "fixture-new-user-account-coherence-2026-10-07",
         "scope": "Manual zero queues, forecasts, SRS/activity and 0-of-0 level targets; native empty Lesson/Review navigation, refresh and guarded reconstruction in sampled Light/Dark/AXM. Large SRS labels hyphenate; W2 post blank. No real initial Lesson queue or full appearance/accessibility acceptance."
       },
@@ -4869,6 +4982,7 @@
     "LESSON-024": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Native empty Lessons0/0/ReturnToToday manually checked four modes and return exercised. No live start/completion."},
         {
           "packet": "fixture-new-user-account-coherence-2026-10-07",
           "scope": "Declared no-work native empty Lesson route reached through Today/card and tab, Light Return works, sampled Light/Dark/AXM captures. No real initial25radicals or exact live empty state; historical blocked verdict not promoted."
@@ -5019,6 +5133,7 @@
     "REVIEW-019": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Native empty Reviews/ReturnToToday four modes, disabledWrapUp and return exercised. LastAnswersAXselected not spoken-audited, no submission."},
         {
           "packet": "fixture-new-user-account-coherence-2026-10-07",
           "scope": "Declared no-work native empty Review route, Light Return works, Dark/AXM tab navigation and empty rendering. Misplaced AXM Return tap receives no navigation credit. No question/submission/completion or exact live empty comparison."
@@ -5117,6 +5232,9 @@
     "TODAY-001": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 8 actual ID-specific captures/actions (1,14,16,25,26,35,36,45). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"automated","scope":"native-tests/README.md, summary.json/tests.json/build-and-test.log: actual committed b8 run13methods/21expanded PASS,0failed/skipped/expected; build succeeded0errors/2existingwarnings/0analyzer. Common named-account reader contracts and high-workload Lesson restoration protect shared Lesson availability; frozen mixed Review/root isolation are neighboring contracts, not manual lesson acceptance. No summed unique-test or final clean/full-suite claim."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Active3/12, empty0/0, workload15 recommended/80 Advanced/200Reviews. Refresh/cold retain counts. Empty/workload count cards four modes; no fresh live Dashboard/full route acceptance."},
         {
           "packet": "empty-returning-account-manual-2026-10-06",
           "scope": "Ordinary returning empty account manually shows0/0 with nextin1hour; enabled Today cards reach genuine empty study routes. Light/DarkDefault and DarkAXM sampled; positive future work retained. No exact live composite or whole-item acceptance."
@@ -5560,6 +5678,10 @@
     "PROGRESS-005": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 3 actual ID-specific captures/actions (19,27,37). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"automated","scope":"native-tests/README.md, summary.json/tests.json/build-and-test.log: actual committed b8 run13methods/21expanded PASS,0failed/skipped/expected; build succeeded0errors/2existingwarnings/0analyzer. Two common named-account methods cover three personas, checking shared population/history/reference coherence and reconstruction without reseeding. No summed unique-test or final clean/full-suite claim."},
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"website","scope":"Read-only Helium Incognito Computer Use18:35–18:38UTC, fresh rendered post-build reference; original2632x1532JPEG includes400x800CSStoolbar. website/PROGRESS-005-delivery-item-spread-helium-responsive400-post-04.jpeg: rendered official guide/table illustration at400x800, not live responsive Dashboard. Five SRS/type/total semantics retained; colors/icons differ and graph/compact disclosure unverified. No authenticated account/live mutation or exclusion."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Active/empty spread10/12/3/1/0; workload240/0/0/0/0. Workload table/stacked cards four modes. Fresh Helium Tableguide supports categories/type/totals, not Graph or compact row navigation."},
         {
           "packet": "fixture-passed-credit-manual-2026-10-06",
           "scope": "SRS10/12/3/1/0 retained in photographed current summaries; permanent passed credit does not redefine current SRS. Full table/graph/appearance/VO gates remain open."
@@ -5633,6 +5755,8 @@
     "PROGRESS-007": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 3 actual ID-specific captures/actions (18,29,38). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Retained activity active/empty18/14 at91/95, workload18/14 at86/93, stable refresh. Active activity four modes; others DefaultLight. No fresh website period/lifetime equivalence."},
         {
           "packet": "fixture-passed-credit-manual-2026-10-06",
           "scope": "Final literal activity18/14,correct91/95,Days2 visually read inline; no new saved history screenshot or complete-period/productionhistory/coverage acceptance. Refresh/reconstruction neighboring projections retained within exact log."
@@ -5690,6 +5814,7 @@
     "PROGRESS-012": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Current shared fixed sync metadata/coverage labels read manually. January2025 fixture clock is not real current sync freshness."},
         {
           "packet": "empty-queue-shared-account-integration-2026-10-06",
           "scope": "Admitted returning empty snapshot retains fixed full-sync freshness through plain reads/refresh/reconstruction. No claim of live sync/error freshness parity."
@@ -5739,6 +5864,9 @@
     "PROGRESS-013": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 2 actual ID-specific captures/actions (15,17). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Progress Refresh active/empty/workload preserves retained history and nil origin. No loading/error/offline/timing/full-ID credit."},
+        {"packet":"progress-critical-retained-empty-2026-10-13","evidenceType":"manual","scope":"Current cb49 retained revision2 account: actual Refresh Progress preserves cautious empty copy, Part Jan13 and one-item Show All. No transient loading timing or whole refresh/error contract."},
         {
           "packet": "fixture-passed-credit-manual-2026-10-06",
           "scope": "Final literal activity18/14,correct91/95,Days2 visually read inline; no new saved history screenshot or complete-period/productionhistory/coverage acceptance. Refresh/reconstruction neighboring projections retained within exact log."
@@ -6171,6 +6299,8 @@
     "SUBJECT-005": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 3 actual ID-specific captures/actions (21,31,41). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Active9of23/empty6of23 with Locked unassigned references, workload320of320 unlocked. Visible entry opens catalog; first active offscreen AX action unexplained, not a correct-entry pass."},
         {
           "packet": "empty-returning-account-manual-2026-10-06",
           "scope": "LightDefault Search confirmed Ground100locked/noassignment, Part10Apprentice2next1PM, Future22Apprentice3nextnoon; Progress jump/Back exercised. SubjectDark/AXM unverified, literalNone reading remains; synthetic content and W2 locked-state limitation explicit."
@@ -6217,6 +6347,9 @@
     "SUBJECT-034": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 10 actual ID-specific captures/actions (11,21,22,24,31,32,34,41,42,44). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"website","scope":"Read-only Helium Incognito Computer Use18:35–18:38UTC, fresh rendered post-build reference; original2632x1532JPEG includes400x800CSStoolbar. website/SUBJECT-034-delivery-part-helium-responsive400-post-03.jpeg: public Part/pink identity, Radical Combination before Meaning, alternatives Department/Club. No public account progression/Locked/Burned state; native synthetic state only. No authenticated account/live mutation or exclusion."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Active/empty Part302 unassigned; workload radical1000 Apprentice2 with fixture dates. Active unassigned/workload progression four modes, cold identity preserved. Public Part is not same-account/content equality."},
         {
           "packet": "fixture-passed-credit-manual-2026-10-06",
           "scope": "AssignedThink14 synthetic passedJan15 10AM remains separate from Guru1/next1PM across actual Back/Refresh/reconstruction and sampled Light/Dark/AXM. PublicW2 supports permanent-credit semantics, not a live subject date/composite; other detail gates stayopen."
@@ -7523,6 +7656,9 @@
     "TODAY-003": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 8 actual ID-specific captures/actions (1,14,16,25,26,35,36,45). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"automated","scope":"native-tests/README.md, summary.json/tests.json/build-and-test.log: actual committed b8 run13methods/21expanded PASS,0failed/skipped/expected; build succeeded0errors/2existingwarnings/0analyzer. Common named-account reader contracts and frozen mixed Review restoration protect shared queue/account behavior; no live submission or whole Today proof. No summed unique-test or final clean/full-suite claim."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Three-persona count/availability checks; empty future forecast retained and workload200 due. No manual Review questions/submission."},
         {
           "packet": "empty-returning-account-manual-2026-10-06",
           "scope": "Ordinary returning empty account manually shows0/0 with nextin1hour; enabled Today cards reach genuine empty study routes. Light/DarkDefault and DarkAXM sampled; positive future work retained. No exact live composite or whole-item acceptance."
@@ -7623,6 +7759,8 @@
     "TODAY-016": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 4 actual ID-specific captures/actions (14,16,26,36). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Manual Today Refresh preserves all three ordinary personas under fixed fixture clock; no loading/error/offline/live refresh proof."},
         {
           "packet": "fixture-passed-credit-manual-2026-10-06",
           "scope": "Read-only Today/ProgressRefresh retained0/0,+1h and hourlynew3/12/2/3,total3/15/17/20,priority2/4/0/1; P7 captures24hforecast. No all-appearance/loading/error/live-composite pass."
@@ -7815,6 +7953,9 @@
     "SUBJECT-042": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 10 actual ID-specific captures/actions (10,23,24,25,33,34,35,43,44,45). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"automated","scope":"native-tests/README.md, summary.json/tests.json/build-and-test.log: actual committed b8 run13methods/21expanded PASS,0failed/skipped/expected; build succeeded0errors/2existingwarnings/0analyzer. Named-account reconstruction and held-root reconstruction pass; this is persisted model/reader evidence, not arbitrary native navigation/scroll restoration. No summed unique-test or final clean/full-suite claim."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Part Search Back retains query/results. Workload cold restores detail1000 at top, Back/Done return Todaycounts. No scroll restoration, spoken focus or full navigation pass."},
         {
           "packet": "confirmed-account-projection-manual-2026-10-06",
           "scope": "Exact c98 committed-build manual log and15 fixture captures: one Lesson/Review accepted,14/79/199 and241 restored, sampled large-text table/zero-kanji wording pass. Both full details wrongGuruI, active4due vs3total, graph visible type details and defaultAXduplication fail/open. PublicHeliumItemSpread before/after; no spokenVoiceOver/fullappearance/live mutation pass. Read ID-specific rows and limits."
@@ -7911,6 +8052,8 @@
     "PROGRESS-016": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 3 actual ID-specific captures/actions (17,27,37). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"All common personas show2RecordedDaysStudied. No complete lifetime comparison or inferred registration date."},
         {
           "packet": "empty-queue-shared-account-integration-2026-10-06",
           "scope": "Days Studied matches admitted UTC activity-day keys, unchanged across refresh/reconstruction. Focused source/contract evidence only; widget manual gate pending."
@@ -8025,6 +8168,7 @@
     "EXTRA-001": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Active cold Today10RecentLessons availability only; workloadAX240. No practice flow/full mode or live equivalent."},
         {
           "packet": "fixture-passed-credit-manual-2026-10-06",
           "scope": "Final Extra hub10RecentLessons/3Mistakes/0Burned visually read inline, Burneddisabled. No mode started, no practice/queue/time-window/completion/appearance parity inferred."
@@ -8054,6 +8198,7 @@
     "EXTRA-002": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Active cold Today3RecentMistakes availability only. No flow or website queue-window equivalence."},
         {
           "packet": "fixture-passed-credit-manual-2026-10-06",
           "scope": "Final Extra hub10RecentLessons/3Mistakes/0Burned visually read inline, Burneddisabled. No mode started, no practice/queue/time-window/completion/appearance parity inferred."
@@ -8083,6 +8228,7 @@
     "EXTRA-003": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Active cold Today0Burned disabled; manual tap does nothing. Not genuine practice/list/appearance-all-state acceptance."},
         {
           "packet": "fixture-passed-credit-manual-2026-10-06",
           "scope": "Final Extra hub10RecentLessons/3Mistakes/0Burned visually read inline, Burneddisabled. No mode started, no practice/queue/time-window/completion/appearance parity inferred."
@@ -8191,6 +8337,12 @@
     "PROGRESS-006": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 4 actual ID-specific captures/actions (15,20,30,40). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"automated","scope":"native-tests/README.md, summary.json/tests.json/build-and-test.log: actual committed b8 run13methods/21expanded PASS,0failed/skipped/expected; build succeeded0errors/2existingwarnings/0analyzer. One Critical copy policy method passes five declared statistic/absence cases; no measured-health inference or visual/VoiceOver proof follows. No summed unique-test or final clean/full-suite claim."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"All common personas show cautious no-retained-statistics copy. No fabricated health, exact unavailable-statistics official state or full Critical feature pass."},
+        {"packet":"progress-critical-retained-empty-2026-10-13","evidenceType":"manual","scope":"Corrected no-statistics sentence observed and AX-read in Light/Dark Default and AccessibilityMedium. Four manual margin swipes reveal reflowed larger-text card; full sentence wraps without truncation. Missing stats no longer assert all items >=75%. Diagnostic overlay, spoken VoiceOver and whole006 gaps remain."},
+        {"packet":"progress-critical-retained-empty-2026-10-13","evidenceType":"website","scope":"Fresh read-only Helium public Item Lists guide before/after native; actual lower Critical Condition example, ascending14–57% rows and RecentlyBurned empty illustration captured. This is a public guide illustration, not official unavailable-statistics or authenticated account state."},
+        {"packet":"progress-critical-retained-empty-2026-10-13","evidenceType":"automated","scope":"Five policy cases all pass within six methods/eleven expanded native executions: absent statistics with32retained events, new user, high percentage, populated critical row and missing subject. Retained neighbors and actual scripted root pass. Exact result/complete warnings retained; no manual/full-suite inference."},
         {
           "packet": "fixture-critical-account-red-2026-10-08",
           "scope": "One actual-root method fails 42 assertions: generated Progress assignment 20000/stage 5 disagrees with required Room 2301/stage 2 and other readers; refresh changes freshness. No manual critical-list acceptance."
@@ -8216,6 +8368,8 @@
     "SUBJECT-037": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 7 actual ID-specific captures/actions (11,22,24,32,34,42,44). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"mock-common-named-accounts-2026-10-13","evidenceType":"manual","scope":"Common Detail omits fabricated lifetime accuracy/streak. Active/empty reference unassigned and workload radical lacks retained statistics. Public Part does not expose owner accuracy."},
         {
           "packet": "fixture-critical-account-red-2026-10-08",
           "scope": "Actual-root Room Detail has nil statistics/per-question accuracy against explicit synthetic 42% lifetime counters/streaks. One-method 42-message RED, not four executions or manual subject-statistics proof."
@@ -8687,6 +8841,11 @@
     "SUBJECT-043": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 13 actual ID-specific captures/actions (1,2,3,4,5,6,7,10,11,12,13,14,15). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"automated","scope":"native-tests/README.md, summary.json/tests.json/build-and-test.log: actual committed b8 run13methods/21expanded PASS,0failed/skipped/expected; build succeeded0errors/2existingwarnings/0analyzer. Three adjacent-loading methods and four held-root methods pass, including cancellation/retry/stale completion and fail-once reconstruction. No summed unique-test or final clean/full-suite claim."},
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"website","scope":"Read-only Helium Incognito Computer Use18:35–18:38UTC, fresh rendered post-build reference; original2632x1532JPEG includes400x800CSStoolbar. website/SUBJECT-043-delivery-room-helium-responsive400-post-01.jpeg: current post-build public Room identity/meaning/wrapped jumps, not held/503/interrupted account states. Official Level9/Residents/Sale differs from fixtureLevel1/Kitchen; whole043partial. No authenticated account/live mutation or exclusion."},
+        {"packet":"subject-adjacent-canonical-active-2026-10-13","evidenceType":"manual","scope":"Fresh committed5d account revision2: held loading, child navigation/cancel, parent interruption, first released503, Retry/recovery, Kitchen Next/Back, same-namespace cold hold/direct recovery and shared Today/Progress/Burned practice.37 exact states; appearance counts19LightDefault/6DarkDefault/6LightAXM/6DarkAXM. No diagnostic tab-tap credit or fullID pass."},
+        {"packet":"subject-adjacent-canonical-active-2026-10-13","evidenceType":"automated","scope":"Preserved RED01compile failure, RED02two failed methods/three assertions; actual GREEN11methods11passed. Script-specific revision2 admission/readers agree with explicit PartBurned/nohistory and3/12queues through restoration; previous namespaces refused. Pipeline captureerror retained, actual xcresult governs. No ordinary named platform completeness."},
         {
           "packet": "subject-adjacent-manual-2026-10-12",
           "evidenceType": "manual",
@@ -8702,6 +8861,7 @@
     "SUBJECT-031": {
       "verdictEffect": "none",
       "observations": [
+        {"packet":"subject-common-delivery-2026-10-13","evidenceType":"manual","scope":"Fresh b8e839e2 extraction: simulator/manual-log.md and capture-metadata.json map 4 actual ID-specific captures/actions (7,8,9,13). Four fresh namespaces/eight admission receipts; original prior-source appearance packets remain separate. Held Retry loading alone adds four modes here; other extraction checks Light/default. Failed/inert input and pre-release retained. No whole-ID, scroll, spoken VoiceOver, keyboard or live-account acceptance."},
         {
           "packet": "subject-adjacent-manual-2026-10-12",
           "evidenceType": "manual",
