@@ -2135,6 +2135,16 @@ struct UITestDashboardAppContainer:
         return { studyProfile.studyDate }
     }
 
+    private var usesCanonicalSubjectAdjacentAccount: Bool {
+        guard fixtureScenario == .activeMidLevel,
+              studyProfile?.accountKind == FixtureAccountScenario.activeMidLevel.rawValue,
+              accountProjection != nil,
+              case .read(surface: .subjectDetailAdjacent, _) = fixtureScriptSelection?.selector else {
+            return false
+        }
+        return true
+    }
+
     var runtimeDependencyMode: RuntimeDependencyMode {
         .fixture(runID: fixtureRunID)
     }
@@ -2246,10 +2256,11 @@ struct UITestDashboardAppContainer:
                 accountProjection: accountProjection,
                 studyCalendar: studyProfile?.calendar ?? .current,
                 assignmentSummaryStudyDate: accountProjection != nil
-                    && [FixtureAccountScenario.emptyQueues.rawValue,
+                    && (usesCanonicalSubjectAdjacentAccount
+                        || [FixtureAccountScenario.emptyQueues.rawValue,
                         FixtureAccountScenario.criticalItems.rawValue,
                         FixtureAccountScenario.reviewPreviewMixed.rawValue,
-                        FixtureAccountScenario.newUserFirstLessons.rawValue].contains(studyProfile?.accountKind ?? "")
+                        FixtureAccountScenario.newUserFirstLessons.rawValue].contains(studyProfile?.accountKind ?? ""))
                     ? clock.date : nil
             ),
             lessonRepository: makeFixtureLessonSessionRepository(),
@@ -2385,6 +2396,7 @@ struct UITestDashboardAppContainer:
                     "-FixtureProgressItemListsMixedEmpty"
                 ),
                 accountProjection: accountProjection,
+                usesCanonicalSubjectAdjacentAccount: usesCanonicalSubjectAdjacentAccount,
                 calendar: retainedActivityProbe?.calendar ?? studyProfile?.calendar ?? .current,
                 retainedActivityProbe: retainedActivityProbe
             )
@@ -2790,7 +2802,8 @@ struct UITestDashboardAppContainer:
                 accountProjection: accountProjection
             ),
             statisticsRepository: UITestSubjectStatisticsRepository(
-                accountProjection: fixtureScenario == .criticalItems ? accountProjection : nil
+                accountProjection: fixtureScenario == .criticalItems || usesCanonicalSubjectAdjacentAccount
+                    ? accountProjection : nil
             ),
             resurrectionRepository: resurrectionRepository,
             clock: subjectStudyMaterialMutationRuntime.clock,
@@ -3910,6 +3923,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
     let usesItemListOverflow: Bool
     let usesMixedEmptyItemListProfile: Bool
     let accountProjection: UITestFixtureAccountProjectionStore?
+    let usesCanonicalSubjectAdjacentAccount: Bool
     let calendar: Calendar
     let retainedActivityProbe: HermeticProgressRetainedActivityProbe?
     private var fetchCount = 0
@@ -3925,6 +3939,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         usesItemListOverflow: Bool = false,
         usesMixedEmptyItemListProfile: Bool = false,
         accountProjection: UITestFixtureAccountProjectionStore? = nil,
+        usesCanonicalSubjectAdjacentAccount: Bool = false,
         calendar: Calendar = .current,
         retainedActivityProbe: HermeticProgressRetainedActivityProbe? = nil
     ) {
@@ -3938,6 +3953,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         self.usesItemListOverflow = usesItemListOverflow
         self.usesMixedEmptyItemListProfile = usesMixedEmptyItemListProfile
         self.accountProjection = accountProjection
+        self.usesCanonicalSubjectAdjacentAccount = usesCanonicalSubjectAdjacentAccount
         self.calendar = calendar
         self.retainedActivityProbe = retainedActivityProbe
     }
@@ -3947,7 +3963,8 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         if let retainedActivityProbe {
             return try retainedActivityProbe.snapshot(now: now, fetchCount: fetchCount)
         }
-        if fixtureScenario == .criticalItems, let accountProjection {
+        if fixtureScenario == .criticalItems || usesCanonicalSubjectAdjacentAccount,
+           let accountProjection {
             let value = try await accountProjection.accountAndReviewStatistics()
             return ProgressSnapshot(
                 currentLevel: value.account.currentLevel,
@@ -8364,6 +8381,9 @@ enum UITestDashboardFixture {
     // First versioned ordinary active seed. Legacy nil-revision accounts are
     // preserved and refused, never assigned new passed dates on restoration.
     private static let activeAccountSeedRevision = 1
+    // A selected adjacent read gains its own checked account, never a migration
+    // of ordinary revision-1 or historical diagnostic namespaces.
+    private static let subjectAdjacentActiveAccountSeedRevision = 2
     private static let reviewQueueRateLimitAccountSeedRevision = 1
     // The declared no-work persona is not a newly registered user's first-Lesson
     // queue. Its first shared schema refuses legacy namespaces before any write.
@@ -8441,16 +8461,31 @@ enum UITestDashboardFixture {
         let lessonRelationshipDirective = UITestLessonRelationshipDirective.resolve(
             arguments: arguments
         )
-        let permitsSharedAccountQueue = fixtureScriptSelection == nil
+        let ordinaryAccountFlags: Set<String> = [
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario"
+        ]
+        let subjectAdjacentAccountFlags = ordinaryAccountFlags.union([
+            FixtureScriptLaunchSelection.argument, "-FixtureManualLoadingControl", "-FixtureSettingsLoadHold"
+        ])
+        let usesCanonicalSubjectAdjacentAccount: Bool = {
+            guard scenario == .activeMidLevel, fixtureScenario == .activeMidLevel,
+                  arguments.contains("-FixtureAccountScenario"),
+                  rootReviewFixtureLifecycleRuntime == nil,
+                  case .read(surface: .subjectDetailAdjacent, _) = fixtureScriptSelection?.selector else {
+                return false
+            }
+            return arguments.filter { $0.hasPrefix("-UITest") }.allSatisfy { $0 == "-UITesting" }
+                && arguments.filter { $0.hasPrefix("-Fixture") }.allSatisfy {
+                    subjectAdjacentAccountFlags.contains($0)
+                }
+        }()
+        let permitsSharedAccountQueue = (fixtureScriptSelection == nil || usesCanonicalSubjectAdjacentAccount)
             && !arguments.contains("-FixtureReviewSingleRadical")
         let usesSharedFaultAccount = permitsSharedAccountQueue
             && !arguments.contains("-UITestScenario")
             && (fixtureScenario == .offline || fixtureScenario == .submissionFailsOnce)
         // Ordinary accounts adopt one declared seed. Dedicated probes retain
         // their own identities until explicitly admitted by a compatibility check.
-        let ordinaryAccountFlags: Set<String> = [
-            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario"
-        ]
         let usesOrdinaryAccountSelectors = fixtureScriptSelection == nil
             && rootReviewFixtureLifecycleRuntime == nil
             && arguments.filter { $0.hasPrefix("-UITest") }.allSatisfy {
@@ -8477,7 +8512,7 @@ enum UITestDashboardFixture {
         let usesCanonicalReviewQueueRateLimitAccount = scenario == .reviewRateLimited
             && fixtureScenario == .rateLimited && usesOrdinaryAccountSelectors
         let usesCanonicalActiveSeedAccount = usesCanonicalActiveAccount
-            || usesCanonicalReviewQueueRateLimitAccount
+            || usesCanonicalReviewQueueRateLimitAccount || usesCanonicalSubjectAdjacentAccount
         // Account-level faults alter operations, not the underlying persona.
         // Explicit legacy probes/scripts retain their original isolated seeds.
         let accountContentScenario: UITestScenario =
@@ -8821,15 +8856,58 @@ enum UITestDashboardFixture {
                 resolvedDashboardAssignments = admitted.account.assignments
                 resolvedBrowserSubjects = admitted.account.subjects
             } else if usesCanonicalActiveSeedAccount, let studyProfile {
+                var initialAssignments = resolvedDashboardAssignments
+                var initialSubjects = resolvedBrowserSubjects
+                if usesCanonicalSubjectAdjacentAccount {
+                    // Author explicit assignment data after constructing the historical
+                    // cohort. A Burned badge cannot generate a stage, date or history.
+                    initialAssignments += [
+                        AssignmentSnapshot(
+                            id: 2301, subjectID: 301, subjectType: .vocabulary, srsStage: 5,
+                            availableAt: now.addingTimeInterval(4 * 3_600),
+                            unlockedAt: now.addingTimeInterval(-14 * 86_400),
+                            startedAt: now.addingTimeInterval(-12 * 86_400),
+                            passedAt: now.addingTimeInterval(-10 * 86_400),
+                            burnedAt: nil, hidden: false
+                        ),
+                        AssignmentSnapshot(
+                            id: 2307, subjectID: 307, subjectType: .vocabulary, srsStage: 5,
+                            availableAt: now.addingTimeInterval(8 * 3_600),
+                            unlockedAt: now.addingTimeInterval(-14 * 86_400),
+                            startedAt: now.addingTimeInterval(-12 * 86_400),
+                            passedAt: now.addingTimeInterval(-10 * 86_400),
+                            burnedAt: nil, hidden: false
+                        ),
+                        AssignmentSnapshot(
+                            id: 2302, subjectID: 302, subjectType: .kanji, srsStage: 9,
+                            availableAt: nil,
+                            unlockedAt: now.addingTimeInterval(-14 * 86_400),
+                            startedAt: now.addingTimeInterval(-12 * 86_400),
+                            passedAt: now.addingTimeInterval(-10 * 86_400),
+                            burnedAt: now.addingTimeInterval(-2 * 86_400), hidden: false
+                        )
+                    ]
+                    // Only fresh input is normalized. The checked projection validates
+                    // identity/type coverage and derives every assigned catalog badge.
+                    initialSubjects = initialSubjects.map { subject in
+                        var value = subject
+                        value.catalogState = .locked
+                        return value
+                    }
+                }
                 let seed = try HermeticFixtureAccountProjection(
-                    currentLevel: 4, subjects: resolvedBrowserSubjects,
-                    assignments: resolvedDashboardAssignments, reviews: historicalReviews,
+                    currentLevel: 4, subjects: initialSubjects,
+                    assignments: initialAssignments, reviews: historicalReviews,
                     lastFullSyncDate: now.addingTimeInterval(-300)
                 )
                 let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
                     runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
-                    seedRevision: usesCanonicalReviewQueueRateLimitAccount
-                        ? reviewQueueRateLimitAccountSeedRevision : activeAccountSeedRevision,
+                    seedRevision: usesCanonicalSubjectAdjacentAccount
+                        ? subjectAdjacentActiveAccountSeedRevision
+                        : (usesCanonicalReviewQueueRateLimitAccount
+                            ? reviewQueueRateLimitAccountSeedRevision : activeAccountSeedRevision),
+                    reviewStatistics: usesCanonicalSubjectAdjacentAccount
+                        ? UITestFixtureReviewStatistics(formatVersion: 1, records: []) : nil,
                     requiresQueueStartRateLimitState: usesCanonicalReviewQueueRateLimitAccount
                 )
                 accountProjection = admitted.store

@@ -1,0 +1,26 @@
+tee: /Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/full-product-development-20261012/docs/acceptance/subject-adjacent-canonical-active-2026-10-13/green/build-and-test.log: No such file or directory
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/full-product-development-20261012/.local/results/subject-adjacent-scripted-active-green-20261013-01.xcresult
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/full-product-development-20261012/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/full-product-development-20261012/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/full-product-development-20261012/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/full-product-development-20261012/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/full-product-development-20261012/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/full-product-development-20261012/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-10-13 08:09:37.976 xcodebuild[55377:7244844] [MT] IDETestOperationsObserverDebug: 66.934 elapsed -- Testing started completed.
+2026-10-13 08:09:37.976 xcodebuild[55377:7244844] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-13 08:09:37.976 xcodebuild[55377:7244844] [MT] IDETestOperationsObserverDebug: 66.934 sec, +66.934 sec -- end
+Testing started

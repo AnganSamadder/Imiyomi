@@ -1,0 +1,27 @@
+{
+  "actionTitle" : "Build \"WaniKani-StrictFixtureAudit\"",
+  "analyzerWarningCount" : 0,
+  "analyzerWarnings" : [
+
+  ],
+  "destination" : {
+    "architecture" : "arm64",
+    "deviceId" : "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+    "deviceName" : "WaniKani Parity Clean QA 20261012",
+    "modelName" : "iPhone 17",
+    "osBuildNumber" : "23A8464",
+    "osVersion" : "26.0.1",
+    "platform" : "iOS Simulator"
+  },
+  "endTime" : 1791894073.286,
+  "errorCount" : 0,
+  "errors" : [
+
+  ],
+  "startTime" : 1791894042.451,
+  "status" : "succeeded",
+  "warningCount" : 0,
+  "warnings" : [
+
+  ]
+}

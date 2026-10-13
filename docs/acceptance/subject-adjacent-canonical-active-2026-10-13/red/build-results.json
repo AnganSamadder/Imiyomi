@@ -1,0 +1,36 @@
+{
+  "actionTitle" : "Testing project WaniKani with scheme WaniKani-StrictFixtureAudit",
+  "analyzerWarningCount" : 0,
+  "analyzerWarnings" : [
+
+  ],
+  "destination" : {
+    "architecture" : "arm64",
+    "deviceId" : "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+    "deviceName" : "WaniKani Parity Clean QA 20261012",
+    "modelName" : "iPhone 17",
+    "osBuildNumber" : "23A8464",
+    "osVersion" : "26.0.1",
+    "platform" : "iOS Simulator"
+  },
+  "endTime" : 1791891630.858,
+  "errorCount" : 2,
+  "errors" : [
+    {
+      "issueType" : "Uncategorized",
+      "message" : "Testing cancelled because the build failed."
+    },
+    {
+      "className" : "DVTTextDocumentLocation",
+      "issueType" : "Swift Compiler Error",
+      "message" : "Call can throw, but it is not marked with 'try' and the error is not handled",
+      "sourceURL" : "file:///var/folders/yj/qg16_sg13pjgm4f31_nmgk1w0000gn/T/swift-generated-sources/@__swiftmacro_24WaniKaniIntegrationTests0039SubjectAdjacentHeldRootTestsswift_jrGEmfMX389_28_7requirefMf7_.swift#EndingColumnNumber=2&EndingLineNumber=1&StartingColumnNumber=2&StartingLineNumber=1&Timestamp=813584396.869597"
+    }
+  ],
+  "startTime" : 1791891592.767,
+  "status" : "failed",
+  "warningCount" : 0,
+  "warnings" : [
+
+  ]
+}

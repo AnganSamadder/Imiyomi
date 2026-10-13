@@ -2697,6 +2697,7 @@ struct RootAppRuntime {
         .progress,
         .subjectCatalog,
         .subjectSearch,
+        .subjectDetailAdjacent,
         .communityFeedRefresh,
         .communityTopicPagination,
         .communitySearch

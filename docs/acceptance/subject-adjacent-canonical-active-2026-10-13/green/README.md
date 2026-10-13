@@ -1,0 +1,11 @@
+# Focused native GREEN
+
+Actual xcresult: Passed, 11 passed, zero failed/skipped/expected failures. Interval 2026-10-13T12:03:39.964Z–2026-10-13T12:09:38.283Z. Root read the complete summary and test tree; every selected method executed. Owned FF33, iPhone17/iOS26.0.1, StrictFixtureAudit; compatible incremental DerivedData, one native execution lane.
+
+Source is the reviewed 104-line AppContainer repair and two new methods in the existing SubjectAdjacentHeldRootTests file, on documentation baseline a5291e6a. See the retained RED01 compiler failure and RED02 behavioral failures separately. No assertions were weakened. Neighbor checks cover the unchanged two held-root methods, three adjacent-loading ViewModel methods, selected503/root isolation, mixed-preview reconstruction and critical-account reconstruction. They use fresh synthetic UUID namespaces, not the owner's preview/store/device.
+
+The shell pipeline exited 1 because tee's intended destination directory did not exist when the process began. Root recovered all returned output chunks into build-and-test.log after creating the correct directory; tests were not restarted to repair capture. The underlying xcodebuild exit code was not separately observed. The actual xcresult reports Passed and contains all 11 methods, which is the test-result authority; the pipeline failure remains disclosed.
+
+Command: xcodebuild -quiet test -project WaniKani.xcodeproj -scheme WaniKani-StrictFixtureAudit -configuration StrictFixtureAudit -destination 'platform=iOS Simulator,id=FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF' -derivedDataPath .local/derived-data/integrated-recovery-98886478-20261012-01 -resultBundlePath .local/results/subject-adjacent-scripted-active-green-20261013-01.xcresult -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES, with the exact 11 method/suite selectors recorded in tests.json. Paths above are repository-relative; execution was from apps/ios with absolute artifact paths.
+
+Existing FirstLessons redundant-require warnings are retained in the raw output. No manual acceptance, full suite, ordinary-profile coherence, excluded diagnostic caller variants, spoken VoiceOver or whole inventory verdict follows from this result.

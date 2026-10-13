@@ -150,6 +150,8 @@ targets:
       - WaniKaniTests/FixtureSupport/HermeticActiveAccountFutureSubjectCatalogTests.swift
       - WaniKaniTests/FixtureSupport/HermeticFixtureAccountProjectionTests.swift
       - WaniKaniTests/ViewModelTests/SubjectReadingPitchPresentationTests.swift
+      - WaniKaniTests/ViewModelTests/SubjectAdjacentLoadingTests.swift
+      - WaniKaniTests/FixtureIsolation/SubjectAdjacentHeldRootTests.swift
       - WaniKaniTests/NetworkingTests/CommunitySessionCoordinatorTests.swift
       - WaniKaniTests/ViewModelTests/CommunityAuthorizationSessionViewModelTests.swift
       - WaniKaniTests/ViewModelTests/ReviewRemainingQuestionCountTests.swift
@@ -280,6 +282,8 @@ schemes:
             - LessonMaterialRouteEntryTests
             - ProgressRouteEntryTests
             - SubjectReadingPitchPresentationTests
+            - SubjectAdjacentLoadingTests
+            - SubjectAdjacentHeldRootTests
             - CommunitySessionCoordinatorTests
             - CommunityAuthorizationSessionViewModelTests
             - ReviewRemainingQuestionCountTests
