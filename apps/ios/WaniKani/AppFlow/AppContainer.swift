@@ -2121,6 +2121,7 @@ struct UITestDashboardAppContainer:
     let accountProjection: UITestFixtureAccountProjectionStore?
     var declaredAccountLevel: Int? = nil
     var studyProfile: UITestFixtureStudyProfile? = nil
+    var usesCanonicalCommonNamedAccount = false
     var retainedActivityProbe: HermeticProgressRetainedActivityProbe? = nil
 
     // Retry deadlines use elapsed operational time, not the fixed study date.
@@ -2256,7 +2257,7 @@ struct UITestDashboardAppContainer:
                 accountProjection: accountProjection,
                 studyCalendar: studyProfile?.calendar ?? .current,
                 assignmentSummaryStudyDate: accountProjection != nil
-                    && (usesCanonicalSubjectAdjacentAccount
+                    && (usesCanonicalSubjectAdjacentAccount || usesCanonicalCommonNamedAccount
                         || [FixtureAccountScenario.emptyQueues.rawValue,
                         FixtureAccountScenario.criticalItems.rawValue,
                         FixtureAccountScenario.reviewPreviewMixed.rawValue,
@@ -2397,6 +2398,7 @@ struct UITestDashboardAppContainer:
                 ),
                 accountProjection: accountProjection,
                 usesCanonicalSubjectAdjacentAccount: usesCanonicalSubjectAdjacentAccount,
+                usesCanonicalCommonNamedAccount: usesCanonicalCommonNamedAccount,
                 calendar: retainedActivityProbe?.calendar ?? studyProfile?.calendar ?? .current,
                 retainedActivityProbe: retainedActivityProbe
             )
@@ -2803,6 +2805,7 @@ struct UITestDashboardAppContainer:
             ),
             statisticsRepository: UITestSubjectStatisticsRepository(
                 accountProjection: fixtureScenario == .criticalItems || usesCanonicalSubjectAdjacentAccount
+                    || usesCanonicalCommonNamedAccount
                     ? accountProjection : nil
             ),
             resurrectionRepository: resurrectionRepository,
@@ -3924,6 +3927,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
     let usesMixedEmptyItemListProfile: Bool
     let accountProjection: UITestFixtureAccountProjectionStore?
     let usesCanonicalSubjectAdjacentAccount: Bool
+    let usesCanonicalCommonNamedAccount: Bool
     let calendar: Calendar
     let retainedActivityProbe: HermeticProgressRetainedActivityProbe?
     private var fetchCount = 0
@@ -3940,6 +3944,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         usesMixedEmptyItemListProfile: Bool = false,
         accountProjection: UITestFixtureAccountProjectionStore? = nil,
         usesCanonicalSubjectAdjacentAccount: Bool = false,
+        usesCanonicalCommonNamedAccount: Bool = false,
         calendar: Calendar = .current,
         retainedActivityProbe: HermeticProgressRetainedActivityProbe? = nil
     ) {
@@ -3954,6 +3959,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         self.usesMixedEmptyItemListProfile = usesMixedEmptyItemListProfile
         self.accountProjection = accountProjection
         self.usesCanonicalSubjectAdjacentAccount = usesCanonicalSubjectAdjacentAccount
+        self.usesCanonicalCommonNamedAccount = usesCanonicalCommonNamedAccount
         self.calendar = calendar
         self.retainedActivityProbe = retainedActivityProbe
     }
@@ -3963,7 +3969,8 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
         if let retainedActivityProbe {
             return try retainedActivityProbe.snapshot(now: now, fetchCount: fetchCount)
         }
-        if fixtureScenario == .criticalItems || usesCanonicalSubjectAdjacentAccount,
+        if fixtureScenario == .criticalItems || usesCanonicalSubjectAdjacentAccount
+            || usesCanonicalCommonNamedAccount,
            let accountProjection {
             let value = try await accountProjection.accountAndReviewStatistics()
             return ProgressSnapshot(
@@ -8381,6 +8388,11 @@ enum UITestDashboardFixture {
     // First versioned ordinary active seed. Legacy nil-revision accounts are
     // preserved and refused, never assigned new passed dates on restoration.
     private static let activeAccountSeedRevision = 1
+    // Ordinary named roots declare unavailable lifetime history and reference
+    // ownership separately from legacy/script policies. Never migrate old domains.
+    private static let commonActiveAccountSeedRevision = 3
+    private static let commonEmptyAccountSeedRevision = 3
+    private static let commonHighWorkloadAccountSeedRevision = 1
     // A selected adjacent read gains its own checked account, never a migration
     // of ordinary revision-1 or historical diagnostic namespaces.
     private static let subjectAdjacentActiveAccountSeedRevision = 2
@@ -8496,6 +8508,11 @@ enum UITestDashboardFixture {
             }
         let usesCanonicalActiveAccount = scenario == .activeMidLevel
             && fixtureScenario == .activeMidLevel && usesOrdinaryAccountSelectors
+        let usesCanonicalCommonNamedAccount = scenario == .activeMidLevel
+            && [.activeMidLevel, .emptyQueues, .highWorkload].contains(fixtureScenario)
+            && usesOrdinaryAccountSelectors
+            && arguments.contains("-FixtureAccount")
+            && arguments.contains("-FixtureAccountScenario")
         // Only this named profile may use the small mixed queue. Allow the existing
         // submission-rate-limit probe, but never reinterpret legacy/script seeds.
         let previewAccountFlags = ordinaryAccountFlags.union(["-FixtureReviewSubmissionRateLimitedOnce"])
@@ -8839,6 +8856,15 @@ enum UITestDashboardFixture {
                     incorrectReadingAnswers: 0
                 )
             }
+            if usesCanonicalCommonNamedAccount {
+                // Normalize only freshly declared input. Assignment-backed badges
+                // are derived by the projection; unassigned references stay Locked.
+                resolvedBrowserSubjects = resolvedBrowserSubjects.map { subject in
+                    var value = subject
+                    value.catalogState = .locked
+                    return value
+                }
+            }
             if usesCanonicalEmptyAccount, let studyProfile {
                 let initial = try HermeticEmptyQueueAccountSeed.InitialActiveSeed(
                     declaredInitialCurrentLevel: 4,
@@ -8850,7 +8876,10 @@ enum UITestDashboardFixture {
                 // Restored values never enter the initial-only transform above.
                 let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
                     runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
-                    seedRevision: HermeticEmptyQueueAccountSeed.revision
+                    seedRevision: usesCanonicalCommonNamedAccount
+                        ? commonEmptyAccountSeedRevision : HermeticEmptyQueueAccountSeed.revision,
+                    reviewStatistics: usesCanonicalCommonNamedAccount
+                        ? UITestFixtureReviewStatistics(formatVersion: 1, records: []) : nil
                 )
                 accountProjection = admitted.store
                 resolvedDashboardAssignments = admitted.account.assignments
@@ -8905,10 +8934,28 @@ enum UITestDashboardFixture {
                     seedRevision: usesCanonicalSubjectAdjacentAccount
                         ? subjectAdjacentActiveAccountSeedRevision
                         : (usesCanonicalReviewQueueRateLimitAccount
-                            ? reviewQueueRateLimitAccountSeedRevision : activeAccountSeedRevision),
-                    reviewStatistics: usesCanonicalSubjectAdjacentAccount
+                            ? reviewQueueRateLimitAccountSeedRevision
+                            : (usesCanonicalCommonNamedAccount
+                                ? commonActiveAccountSeedRevision : activeAccountSeedRevision)),
+                    reviewStatistics: usesCanonicalSubjectAdjacentAccount || usesCanonicalCommonNamedAccount
                         ? UITestFixtureReviewStatistics(formatVersion: 1, records: []) : nil,
                     requiresQueueStartRateLimitState: usesCanonicalReviewQueueRateLimitAccount
+                )
+                accountProjection = admitted.store
+                resolvedDashboardAssignments = admitted.account.assignments
+                resolvedBrowserSubjects = admitted.account.subjects
+            } else if usesCanonicalCommonNamedAccount, let studyProfile {
+                // High workload previously seeded lazily with no revision. Checked
+                // admission now precedes every constructor metadata writer.
+                let seed = try HermeticFixtureAccountProjection(
+                    currentLevel: resolvedBrowserSubjects.map(\.level).max() ?? 1,
+                    subjects: resolvedBrowserSubjects, assignments: resolvedDashboardAssignments,
+                    reviews: historicalReviews, lastFullSyncDate: now.addingTimeInterval(-300)
+                )
+                let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
+                    runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
+                    seedRevision: commonHighWorkloadAccountSeedRevision,
+                    reviewStatistics: UITestFixtureReviewStatistics(formatVersion: 1, records: [])
                 )
                 accountProjection = admitted.store
                 resolvedDashboardAssignments = admitted.account.assignments
@@ -9154,6 +9201,7 @@ enum UITestDashboardFixture {
             declaredAccountLevel: (usesCanonicalActiveSeedAccount || usesCanonicalEmptyAccount
                 || usesCanonicalCriticalAccount) ? 4 : (usesCanonicalReviewPreview ? 1 : nil),
             studyProfile: studyProfile,
+            usesCanonicalCommonNamedAccount: usesCanonicalCommonNamedAccount,
             retainedActivityProbe: retainedActivityProbe
         )
     }

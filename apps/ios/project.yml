@@ -122,6 +122,7 @@ targets:
       - WaniKaniTests/FixtureIsolation/FixturePassedCreditRevisionAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureNewUserAccountCoherenceTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift
+      - WaniKaniTests/FixtureIsolation/CommonNamedAccountReaderContractTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureActiveLessonAllowanceRestorationTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureCanonicalReviewQueueRateLimitTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureCanonicalReviewQueueRateLimitAdmissionTests.swift
@@ -268,6 +269,7 @@ schemes:
             - FixtureProgressRetainedActivityTests
             - ProgressRetainedActivityPresentationTests
             - ProgressCriticalItemsEmptyMessagePolicyTests
+            - CommonNamedAccountReaderContractTests
             - DashboardHomeViewModelTests/test_moveWidgetAcrossGroupsAndMoveGroup_whenReconstructed_preservesPlacement
             - DashboardHomeViewModelTests/test_moveWidget_whenMovingEarlierAndLater_updatesPersistedOrderAndHonorsBoundaries
             - FixtureCriticalAccountCoherenceTests

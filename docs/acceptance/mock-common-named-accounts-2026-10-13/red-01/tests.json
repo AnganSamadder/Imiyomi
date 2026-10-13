@@ -1,0 +1,588 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+      "deviceName" : "WaniKani Parity Clean QA 20261012",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "children" : [
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inLessons) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:234: Expectation failed: (detail.reviewStatistic → ReviewStatisticData(createdAt: 1970-01-01 00:00:01 +0000, subjectID: 302, subjectType: WaniKaniCore.SubjectType.kanji, meaningCorrect: 12, meaningIncorrect: 2, meaningMaxStreak: 5, meaningCurrentStreak: 5, readingCorrect: 6, readingIncorrect: 0, readingMaxStreak: 6, readingCurrentStreak: 6, percentageCorrect: 90, hidden: false)) == nil: Detail must not inherit diagnostic Part accuracy or invented lifetime records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:240: Expectation failed: (sample.catalogState → .burned) == .locked",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:242: Expectation failed: (account.subjects.first { $0.id == 303 }?.catalogState → .inLessons) == .locked",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "2s",
+                      "durationInSeconds" : 2.740999937057495,
+                      "name" : ".activeMidLevel",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    },
+                    {
+                      "children" : [
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:234: Expectation failed: (detail.reviewStatistic → ReviewStatisticData(createdAt: 1970-01-01 00:00:01 +0000, subjectID: 302, subjectType: WaniKaniCore.SubjectType.kanji, meaningCorrect: 12, meaningIncorrect: 2, meaningMaxStreak: 5, meaningCurrentStreak: 5, readingCorrect: 6, readingIncorrect: 0, readingMaxStreak: 6, readingCurrentStreak: 6, percentageCorrect: 90, hidden: false)) == nil: Detail must not inherit diagnostic Part accuracy or invented lifetime records.",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : ".emptyQueues",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    },
+                    {
+                      "children" : [
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "1s",
+                      "durationInSeconds" : 1,
+                      "name" : ".highWorkload",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1,
+                  "name" : "Ordinary named roots agree on absent lifetime history and declared subject ownership",
+                  "nodeIdentifier" : "CommonNamedAccountReaderContractTests/test_namedAccount_rootReaders_preserveHistoryAndReferenceCoherence(_:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommonNamedAccountReaderContractTests/test_namedAccount_rootReaders_preserveHistoryAndReferenceCoherence(_:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "children" : [
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inLessons) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:234: Expectation failed: (detail.reviewStatistic → ReviewStatisticData(createdAt: 1970-01-01 00:00:01 +0000, subjectID: 302, subjectType: WaniKaniCore.SubjectType.kanji, meaningCorrect: 12, meaningIncorrect: 2, meaningMaxStreak: 5, meaningCurrentStreak: 5, readingCorrect: 6, readingIncorrect: 0, readingMaxStreak: 6, readingCurrentStreak: 6, percentageCorrect: 90, hidden: false)) == nil: Detail must not inherit diagnostic Part accuracy or invented lifetime records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:240: Expectation failed: (sample.catalogState → .burned) == .locked",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:242: Expectation failed: (account.subjects.first { $0.id == 303 }?.catalogState → .inLessons) == .locked",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inLessons) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:216: Expectation failed: (subject.catalogState → nil) == ((assignmentsBySubject[subject.id]\n                .map { SubjectCatalogState(assignment: $0) } ?? .locked) → .locked)",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:234: Expectation failed: (detail.reviewStatistic → ReviewStatisticData(createdAt: 1970-01-01 00:00:01 +0000, subjectID: 302, subjectType: WaniKaniCore.SubjectType.kanji, meaningCorrect: 12, meaningIncorrect: 2, meaningMaxStreak: 5, meaningCurrentStreak: 5, readingCorrect: 6, readingIncorrect: 0, readingMaxStreak: 6, readingCurrentStreak: 6, percentageCorrect: 90, hidden: false)) == nil: Detail must not inherit diagnostic Part accuracy or invented lifetime records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:240: Expectation failed: (sample.catalogState → .burned) == .locked",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:242: Expectation failed: (account.subjects.first { $0.id == 303 }?.catalogState → .inLessons) == .locked",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:93: Issue recorded: A revised named root must refuse the prior revision before metadata writes.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:100: Expectation failed: (NSDictionary(dictionary: afterRefusal) → {\n    \"FixtureAccount.confirmedProjection.v1\" = {length = 38475, bytes = 0x7b227365 65645265 76697369 6f6e223a ... 76656c22 3a347d7d };\n    \"WaniKani.Fixture.Subject.StudyMaterialMutation.v1.clockWallTimeAnchor\" = \"2026-10-13 13:58:54 +0000\";\n}).isEqual(NSDictionary(dictionary: preserved) → {\n    \"FixtureAccount.confirmedProjection.v1\" = {length = 38475, bytes = 0x7b227365 65645265 76697369 6f6e223a ... 76656c22 3a347d7d };\n})",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "2s",
+                      "durationInSeconds" : 2,
+                      "name" : ".activeMidLevel",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    },
+                    {
+                      "children" : [
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:234: Expectation failed: (detail.reviewStatistic → ReviewStatisticData(createdAt: 1970-01-01 00:00:01 +0000, subjectID: 302, subjectType: WaniKaniCore.SubjectType.kanji, meaningCorrect: 12, meaningIncorrect: 2, meaningMaxStreak: 5, meaningCurrentStreak: 5, readingCorrect: 6, readingIncorrect: 0, readingMaxStreak: 6, readingCurrentStreak: 6, percentageCorrect: 90, hidden: false)) == nil: Detail must not inherit diagnostic Part accuracy or invented lifetime records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:234: Expectation failed: (detail.reviewStatistic → ReviewStatisticData(createdAt: 1970-01-01 00:00:01 +0000, subjectID: 302, subjectType: WaniKaniCore.SubjectType.kanji, meaningCorrect: 12, meaningIncorrect: 2, meaningMaxStreak: 5, meaningCurrentStreak: 5, readingCorrect: 6, readingIncorrect: 0, readingMaxStreak: 6, readingCurrentStreak: 6, percentageCorrect: 90, hidden: false)) == nil: Detail must not inherit diagnostic Part accuracy or invented lifetime records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:93: Issue recorded: A revised named root must refuse the prior revision before metadata writes.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:100: Expectation failed: (NSDictionary(dictionary: afterRefusal) → {\n    \"FixtureAccount.confirmedProjection.v1\" = {length = 38228, bytes = 0x7b227365 65645265 76697369 6f6e223a ... 75657d5d 7d5d7d7d };\n    \"WaniKani.Fixture.Subject.StudyMaterialMutation.v1.clockWallTimeAnchor\" = \"2026-10-13 13:58:56 +0000\";\n}).isEqual(NSDictionary(dictionary: preserved) → {\n    \"FixtureAccount.confirmedProjection.v1\" = {length = 38228, bytes = 0x7b227365 65645265 76697369 6f6e223a ... 75657d5d 7d5d7d7d };\n})",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "2s",
+                      "durationInSeconds" : 2,
+                      "name" : ".emptyQueues",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    },
+                    {
+                      "children" : [
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:172: Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:174: Expectation failed: (snapshot.accountStartedAt → 2023-12-12 16:00:00 +0000) == nil: A fixed study clock does not declare a registration date.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:93: Issue recorded: A revised named root must refuse the prior revision before metadata writes.",
+                          "nodeType" : "Failure Message"
+                        },
+                        {
+                          "name" : "CommonNamedAccountReaderContractTests.swift:100: Expectation failed: (NSDictionary(dictionary: afterRefusal) → {\n    \"FixtureAccount.confirmedProjection.v1\" = {length = 211393, bytes = 0x7b226163 636f756e 74223a7b 22737562 ... 6f726961 6e227d7d };\n    \"WaniKani.Fixture.Subject.StudyMaterialMutation.v1.clockWallTimeAnchor\" = \"2026-10-13 13:59:04 +0000\";\n}).isEqual(NSDictionary(dictionary: preserved) → {\n    \"FixtureAccount.confirmedProjection.v1\" = {length = 211393, bytes = 0x7b226163 636f756e 74223a7b 22737562 ... 6f726961 6e227d7d };\n})",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "8s",
+                      "durationInSeconds" : 8,
+                      "name" : ".highWorkload",
+                      "nodeType" : "Arguments",
+                      "result" : "Failed"
+                    }
+                  ],
+                  "duration" : "4s",
+                  "durationInSeconds" : 4,
+                  "name" : "Named roots restore identical accounts and refuse prior admission revisions without writes",
+                  "nodeIdentifier" : "CommonNamedAccountReaderContractTests/test_namedAccount_reconstruction_preservesBytesAndRefusesPriorRevision(_:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommonNamedAccountReaderContractTests/test_namedAccount_reconstruction_preservesBytesAndRefusesPriorRevision(_:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "CommonNamedAccountReaderContractTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommonNamedAccountReaderContractTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "WaniKaniIntegrationTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "WaniKani-StrictFixtureAudit",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

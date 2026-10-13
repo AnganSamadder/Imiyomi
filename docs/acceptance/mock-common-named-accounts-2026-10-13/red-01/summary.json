@@ -1,0 +1,74 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+        "deviceName" : "WaniKani Parity Clean QA 20261012",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23A8464",
+        "osVersion" : "26.0.1",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 6,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "WaniKani-StrictFixtureAudit · Built with macOS 26.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 2,
+  "finishTime" : 1791900076.957,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1791899793.595,
+  "statistics" : [
+    {
+      "subtitle" : "6 test runs",
+      "title" : "2 tests ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 2,
+      "testIdentifierString" : "CommonNamedAccountReaderContractTests/test_namedAccount_reconstruction_preservesBytesAndRefusesPriorRevision(_:)",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommonNamedAccountReaderContractTests/test_namedAccount_reconstruction_preservesBytesAndRefusesPriorRevision(_:)",
+      "testName" : "Named roots restore identical accounts and refuse prior admission revisions without writes"
+    },
+    {
+      "failureText" : "Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols.\nRetained Review events do not declare lifetime accuracy or streak records.",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "CommonNamedAccountReaderContractTests/test_namedAccount_rootReaders_preserveHistoryAndReferenceCoherence(_:)",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/CommonNamedAccountReaderContractTests/test_namedAccount_rootReaders_preserveHistoryAndReferenceCoherence(_:)",
+      "testName" : "Ordinary named roots agree on absent lifetime history and declared subject ownership"
+    }
+  ],
+  "title" : "Test - WaniKani-StrictFixtureAudit",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "24 runs of 2 tests failed with Expectation failed: (subject.catalogState → .inReviews) == ((assignmentsBySubject[subject.id]"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "24 runs of 2 tests failed with Expectation failed: (subject.catalogState → .burned) == ((assignmentsBySubject[subject.id]"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "18 runs of 2 tests failed with Expectation failed: (snapshot.hasReviewStatisticHistory → true) == false: // These are behavioral baseline failures, not missing future symbols."
+    }
+  ],
+  "totalTestCount" : 2
+}
