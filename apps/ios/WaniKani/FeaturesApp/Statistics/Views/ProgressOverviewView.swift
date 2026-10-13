@@ -1388,7 +1388,12 @@ struct ProgressOverviewView: View {
             }
 
             if items.isEmpty {
-                itemListEmptyState(configuration)
+                if let message = ProgressItemListEmptyMessagePolicy.message(
+                    for: configuration.category,
+                    snapshot: viewModel.snapshot
+                ) {
+                    itemListEmptyState(configuration, message: message)
+                }
             } else {
                 ForEach(summaryItems) { item in
                     subjectListDestination(item)
@@ -1477,7 +1482,8 @@ struct ProgressOverviewView: View {
     }
 
     private func itemListEmptyState(
-        _ configuration: ProgressItemListConfiguration
+        _ configuration: ProgressItemListConfiguration,
+        message: String
     ) -> some View {
         let tint = itemListThemeTint(configuration.theme)
         return VStack(alignment: .leading, spacing: 8) {
@@ -1489,7 +1495,7 @@ struct ProgressOverviewView: View {
                     .accessibilityHidden(true)
             }
             .font(.subheadline.weight(.semibold))
-            Text(emptyItemListMessage(for: configuration.category))
+            Text(message)
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         }
@@ -1499,18 +1505,10 @@ struct ProgressOverviewView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             "\(configuration.category.officialDisplayName), empty. "
-                + "\(emptyItemListMessage(for: configuration.category)) "
+                + "\(message) "
                 + "Empty theme \(configuration.theme.displayName)."
         )
         .accessibilityIdentifier("progress-item-list-empty-\(configuration.id)")
-    }
-
-    private func emptyItemListMessage(for itemList: ProgressOverviewViewModel.ItemList) -> String {
-        switch itemList {
-        case .critical: "No items are below 75% correct."
-        case .recentlyUnlocked: "No items were unlocked in the last 30 days."
-        case .recentlyBurned: "No items were burned in the last 30 days."
-        }
     }
 
     private func itemListThemeTint(_ theme: ProgressItemListTheme) -> Color {

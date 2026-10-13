@@ -267,6 +267,7 @@ schemes:
             - AuthenticationFixtureRootStateTests/suspendedAuthenticationStatesRemainLocalAndCancellable()
             - FixtureProgressRetainedActivityTests
             - ProgressRetainedActivityPresentationTests
+            - ProgressCriticalItemsEmptyMessagePolicyTests
             - DashboardHomeViewModelTests/test_moveWidgetAcrossGroupsAndMoveGroup_whenReconstructed_preservesPlacement
             - DashboardHomeViewModelTests/test_moveWidget_whenMovingEarlierAndLater_updatesPersistedOrderAndHonorsBoundaries
             - FixtureCriticalAccountCoherenceTests

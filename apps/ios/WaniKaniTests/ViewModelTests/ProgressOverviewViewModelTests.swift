@@ -4,6 +4,88 @@ import SwiftUI
 @testable import WaniKani
 @testable import WaniKaniCore
 
+struct ProgressCriticalItemsEmptyMessagePolicyTests {
+    enum Scenario: String, CaseIterable, Sendable {
+        case noStatisticsWithRetainedActivity
+        case newUser
+        case highPercentageStatistics
+        case criticalStatistic
+        case criticalStatisticWithoutSubject
+    }
+
+    @Test("Critical empty copy describes retained data without inventing measurement coverage",
+          arguments: Scenario.allCases)
+    func test_emptyMessage_modelStatistics_distinguishesRetainedDataAndVisibleRows(
+        scenario: Scenario
+    ) {
+        let now = Date(timeIntervalSince1970: 1_736_956_800)
+        let subject = SubjectSnapshot(
+            id: 42, object: "kanji", characters: "字", slug: "synthetic-item",
+            level: 1, meanings: [], readings: []
+        )
+        let activity: [RetainedReviewActivity] = scenario == .noStatisticsWithRetainedActivity
+            ? (0..<32).map { index in
+                RetainedReviewActivity(
+                    assignmentID: 10, subjectID: subject.id,
+                    completedAt: now.addingTimeInterval(TimeInterval(-1 - index * 60)),
+                    incorrectMeaningAnswers: index.isMultiple(of: 8) ? 1 : 0,
+                    incorrectReadingAnswers: 0
+                )
+            } : []
+        let statistics: [ReviewStatisticData]
+        switch scenario {
+        case .noStatisticsWithRetainedActivity, .newUser:
+            statistics = []
+        case .highPercentageStatistics, .criticalStatistic, .criticalStatisticWithoutSubject:
+            let percentage = scenario == .highPercentageStatistics ? 90 : 60
+            statistics = [ReviewStatisticData(
+                createdAt: now.addingTimeInterval(-86_400),
+                subjectID: scenario == .criticalStatisticWithoutSubject ? 999 : subject.id,
+                subjectType: .kanji,
+                meaningCorrect: percentage, meaningIncorrect: 100 - percentage,
+                meaningMaxStreak: 1, meaningCurrentStreak: 1,
+                readingCorrect: 0, readingIncorrect: 0,
+                readingMaxStreak: 0, readingCurrentStreak: 0,
+                percentageCorrect: percentage, hidden: false
+            )]
+        }
+        let snapshot = ProgressSnapshot(
+            currentLevel: scenario == .newUser ? 1 : 4,
+            accountStartedAt: now.addingTimeInterval(-30 * 86_400),
+            subjects: scenario == .newUser ? [] : [subject], assignments: [],
+            retainedReviewActivity: activity, reviewStatistics: statistics,
+            lastSyncDate: now, now: now
+        )
+
+        let message = ProgressItemListEmptyMessagePolicy.message(for: .critical, snapshot: snapshot)
+
+        #expect(snapshot.summary(for: .allTime).completed == activity.count)
+        switch scenario {
+        case .noStatisticsWithRetainedActivity:
+            #expect(snapshot.hasReviewStatisticHistory == false)
+            #expect(snapshot.summary(for: .allTime).completed == 32)
+            #expect(snapshot.summary(for: .allTime).correctPercentage == 94)
+            #expect(ProgressEmptyStatePresentation.showsRetainedActivity(for: snapshot))
+            #expect(message == "No retained review statistics are available to identify Critical Items.")
+        case .newUser:
+            #expect(snapshot.hasReviewStatisticHistory == false)
+            #expect(snapshot.criticalItems.isEmpty)
+            #expect(ProgressEmptyStatePresentation.resolve(for: snapshot, hasCompleteStudyHistory: true)
+                == .notStarted(level: 1))
+            #expect(message == "No retained review statistics are available to identify Critical Items.")
+        case .highPercentageStatistics, .criticalStatisticWithoutSubject:
+            #expect(snapshot.hasReviewStatisticHistory)
+            #expect(snapshot.criticalItems.isEmpty)
+            #expect(message == "No Critical Items are available to display from retained statistics.")
+        case .criticalStatistic:
+            #expect(snapshot.hasReviewStatisticHistory)
+            #expect(snapshot.criticalItems.map(\.id) == [subject.id])
+            #expect(snapshot.criticalItems.map(\.percentageCorrect) == [60])
+            #expect(message == nil, "A visible Critical Item must not acquire empty-state copy.")
+        }
+    }
+}
+
 @MainActor
 private final class FailingProgressWidgetConfigurationStore:
     ProgressWidgetConfigurationStoring {
