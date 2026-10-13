@@ -160,6 +160,7 @@ targets:
       - WaniKaniTests/Helpers/MockReviewEngineDependencies.swift
       - WaniKaniTests/Helpers/MockStudyMaterialRepository.swift
       - WaniKaniTests/FixtureIsolation/AccountLessonBootstrapTests.swift
+      - WaniKaniTests/ViewModelTests/CommunityNavigationStorageBoundaryTests.swift
       - WaniKaniTests/ViewModelTests/AccountSessionCleanupTests.swift
       - WaniKaniTests/ViewModelTests/LessonSessionRetirementTests.swift
       - WaniKaniTests/ViewModelTests/RootReviewAccountEffectScopeTests.swift
