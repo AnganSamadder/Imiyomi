@@ -2072,6 +2072,8 @@ struct RootFactoryScenarioIsolationTests {
             )
             #expect(allPosts.posts.map(\.postNumber) == [1, 2, 3, 4, 5, 6])
             #expect(topReplies.posts.map(\.postNumber) == [1, 5, 3])
+            #expect(allPosts.relatedTopics.map(\.viewCount) == [382, 0, nil, -3, 12_700, 1_500, 1_300])
+            #expect(topReplies.relatedTopics == allPosts.relatedTopics)
             #expect(isolation.snapshot().externalRequests.isEmpty)
         }
 
@@ -3802,6 +3804,41 @@ struct RootFactoryScenarioIsolationTests {
         #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
         let markerURL = try #require(NetworkPolicyViolationRecorder.currentMarkerURL)
         #expect(!FileManager.default.fileExists(atPath: markerURL.path))
+    }
+    #endif
+
+    #if STRICT_FIXTURE_AUDIT
+    @Test("Related Views are reachable after every actual fixture root factory is exercised")
+    func communityRelatedViewsStrictRootGraphRemainsHermetic() async throws {
+        let runID = "community-related-views-root-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .communityLoaded),
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                preconditionFailure("Related Views fixture must never build production.")
+            }
+        )
+        let evidence = try await runtime.performHermeticFixtureRootAdmission()
+        let required = Set(HermeticFixtureRootFactoryID.allCases)
+        #expect(evidence.constructedFactories == required)
+        #expect(evidence.exercisedFactories == required)
+        #expect(evidence.realCredentialReadCount == 0)
+        #expect(evidence.productionDependencies.isEmpty)
+        #expect(evidence.unexpectedExternalRequests.isEmpty)
+        let isolation = try #require(runtime.fixtureIsolation)
+        let records = isolation.snapshot().records
+        let repository = runtime.container.makeCommunityRepository()
+        let detail = try await repository.fetchTopic(id: CommunityParityFixturePayloads.topicID)
+        #expect(detail.relatedTopics.map(\.id) == CommunityParityFixturePayloads.relatedTopicIDs)
+        #expect(detail.relatedTopics.map(\.viewCount) == [382, 0, nil, -3, 12_700, 1_500, 1_300])
+        #expect(detail.relatedTopics.map { CommunityTopicRowStatus.statuses(for: $0) } == [
+            [.pinned, .closed, .solved], [.closed], [.solved], [], [.pinned], [], [.closed, .solved]
+        ])
+        #expect(isolation.snapshot().records == records)
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+        let markerURL = try #require(NetworkPolicyViolationRecorder.currentMarkerURL)
+        #expect(FileManager.default.fileExists(atPath: markerURL.path) == false)
     }
     #endif
 

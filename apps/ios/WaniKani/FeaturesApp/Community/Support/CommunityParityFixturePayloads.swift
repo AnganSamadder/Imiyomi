@@ -7,8 +7,59 @@ import WaniKaniCore
 /// twelve valid anchor candidates, rejected links, and one URL that Foundation
 /// cannot construct. It never instantiates production authentication or transport.
 enum CommunityParityFixturePayloads {
+    enum RelatedParticipantProfile: Sendable {
+        case baseline
+        case synthetic
+    }
+
     static let topicID = 9_001
     static let relatedTopicIDs = Array(9_101...9_107)
+    private static let syntheticRelatedParticipants: [[CommunityTopicParticipant]] = [
+        [
+            .init(userID: 941_101, username: "SYNTHETIC-first"),
+            .init(userID: 941_102, username: "SYNTHETIC-latest", isLatestPoster: true),
+            .init(userID: 941_103, username: "SYNTHETIC-third")
+        ],
+        [
+            .init(userID: 941_201, username: "SYNTHETIC-unknown-first"),
+            .init(userID: 941_202, username: "SYNTHETIC-unknown-second")
+        ],
+        [],
+        (1...7).map { offset in
+            .init(
+                userID: 941_400 + offset,
+                username: "SYNTHETIC-overflow-\(offset)",
+                isLatestPoster: offset == 7 ? true : nil
+            )
+        },
+        [
+            .init(
+                userID: 941_501,
+                username: "SYNTHETIC-long-identity",
+                displayName: "SYNTHETIC Long Display Identity\nSecond Line With Additional Words"
+            )
+        ],
+        [], []
+    ]
+
+    private static func relatedParticipants(
+        at index: Int,
+        profile: RelatedParticipantProfile
+    ) -> [CommunityTopicParticipant] {
+        switch profile {
+        case .baseline: []
+        case .synthetic: syntheticRelatedParticipants[index]
+        }
+    }
+
+    // Synthetic values, not reconstructed abbreviated website counts.
+    static let relatedViewCounts: [Int?] = [382, 0, nil, -3, 12_700, 1_500, 1_300]
+    // Synthetic status combinations exercise responsive metadata, not live rows.
+    static let relatedStatusFlags: [(pinned: Bool, closed: Bool, solved: Bool)] = [
+        (true, true, true), (false, true, false), (false, false, true),
+        (false, false, false), (true, false, false), (false, false, false),
+        (false, true, true)
+    ]
     static let allPostIDs = Array(8_001...8_006)
     static let topReplyPostIDs = [8_001, 8_005, 8_003]
     static let fixtureNow = Date(timeIntervalSince1970: 1_777_128_000)
@@ -52,7 +103,8 @@ enum CommunityParityFixturePayloads {
     """
 
     static func topicDetail(
-        filter: CommunityTopicPostFilter = .all
+        filter: CommunityTopicPostFilter = .all,
+        relatedParticipantProfile: RelatedParticipantProfile = .baseline
     ) -> CommunityTopicDetail {
         let relatedTopics = relatedTopicIDs.enumerated().map { index, id in
             CommunityTopic(
@@ -61,7 +113,12 @@ enum CommunityParityFixturePayloads {
                 postsCount: index + 2,
                 slug: "fixture-related-\(index + 1)",
                 categoryID: 1,
-                lastPostedAt: fixtureNow.addingTimeInterval(TimeInterval(-index * 3_600))
+                isPinned: relatedStatusFlags[index].pinned,
+                isClosed: relatedStatusFlags[index].closed,
+                isSolved: relatedStatusFlags[index].solved,
+                lastPostedAt: fixtureNow.addingTimeInterval(TimeInterval(-index * 3_600)),
+                viewCount: relatedViewCounts[index],
+                participants: relatedParticipants(at: index, profile: relatedParticipantProfile)
             )
         }
         let topic = CommunityTopic(
@@ -103,19 +160,40 @@ enum CommunityParityFixturePayloads {
     }
 
     static func topicDetailJSON(
-        filter: CommunityTopicPostFilter = .all
+        filter: CommunityTopicPostFilter = .all,
+        relatedParticipantProfile: RelatedParticipantProfile = .baseline
     ) throws -> Data {
-        let suggestedTopics: [[String: Any]] = relatedTopicIDs.enumerated().map { index, id in
-            [
+        let relatedTopics: [[String: Any]] = relatedTopicIDs.enumerated().map { index, id in
+            var row: [String: Any] = [
                 "id": id,
                 "slug": "fixture-related-\(index + 1)",
                 "title": "Fixture related topic \(index + 1)",
                 "posts_count": index + 2,
                 "category_id": 1,
+                "pinned": relatedStatusFlags[index].pinned,
+                "closed": relatedStatusFlags[index].closed,
+                "has_accepted_answer": relatedStatusFlags[index].solved,
                 "last_posted_at": ISO8601DateFormatter().string(
                     from: fixtureNow.addingTimeInterval(TimeInterval(-index * 3_600))
                 )
             ]
+            if let views = relatedViewCounts[index] { row["views"] = views }
+            if case .synthetic = relatedParticipantProfile {
+                row["posters"] = relatedParticipants(at: index, profile: relatedParticipantProfile).map { participant in
+                    var user: [String: Any] = [
+                        "id": participant.userID,
+                        "username": participant.username
+                    ]
+                    if let name = participant.displayName { user["name"] = name }
+                    var poster: [String: Any] = [
+                        "user": user,
+                        "extras": NSNull()
+                    ]
+                    if participant.isLatestPoster == true { poster["extras"] = "latest single" }
+                    return poster
+                }
+            }
+            return row
         }
         let selectedIDs = filter == .topReplies ? topReplyPostIDs : allPostIDs
         let posts = selectedIDs.compactMap { id -> [String: Any]? in
@@ -138,7 +216,8 @@ enum CommunityParityFixturePayloads {
                 "stream": selectedIDs,
                 "posts": posts
             ],
-            "suggested_topics": suggestedTopics
+            "suggested_topics": [],
+            "related_topics": relatedTopics
         ]
         return try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
     }

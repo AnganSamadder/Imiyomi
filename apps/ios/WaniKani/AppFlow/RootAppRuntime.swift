@@ -2778,15 +2778,18 @@ struct FixtureCommunityRepository:
     private let arguments: Set<String>
     private let readState: FixtureCommunityReadState
     private let spoilerSelection: CommunitySpoilerFixtureSelection?
+    private let relatedParticipantProfile: CommunityParityFixturePayloads.RelatedParticipantProfile
 
     init(
         scenario: FixtureAccountScenario,
         isolation: FixtureIsolationBoundary,
-        arguments: [String]
+        arguments: [String],
+        relatedParticipantProfile: CommunityParityFixturePayloads.RelatedParticipantProfile = .baseline
     ) {
         self.scenario = scenario
         self.isolation = isolation
         self.arguments = Set(arguments)
+        self.relatedParticipantProfile = relatedParticipantProfile
         readState = FixtureCommunityReadState()
         do {
             spoilerSelection = try CommunitySpoilerFixtureSelection.resolve(
@@ -2941,10 +2944,14 @@ struct FixtureCommunityRepository:
             throw DiscourseError.transport
         }
         if scenario == .communityLoaded, id == CommunityParityFixturePayloads.topicID {
-            return CommunityParityFixturePayloads.topicDetail()
+            return CommunityParityFixturePayloads.topicDetail(
+                relatedParticipantProfile: relatedParticipantProfile
+            )
         }
         if scenario == .communityLoaded,
-           let topic = CommunityParityFixturePayloads.topicDetail().relatedTopics.first(
+           let topic = CommunityParityFixturePayloads.topicDetail(
+                relatedParticipantProfile: relatedParticipantProfile
+           ).relatedTopics.first(
                where: { $0.id == id }
            ) {
             return Self.relatedTopicDetail(topic)
@@ -3029,7 +3036,9 @@ struct FixtureCommunityRepository:
                   id == CommunityParityFixturePayloads.topicID else {
                 throw DiscourseError.invalidResponse
             }
-            return CommunityParityFixturePayloads.topicDetail(filter: .topReplies)
+            return CommunityParityFixturePayloads.topicDetail(
+                filter: .topReplies, relatedParticipantProfile: relatedParticipantProfile
+            )
         }
     }
 
@@ -3041,7 +3050,9 @@ struct FixtureCommunityRepository:
                await readState.consumePostFailure(topicID: topicID) {
                 throw DiscourseError.transport
             }
-            let topic = CommunityParityFixturePayloads.topicDetail().relatedTopics.first {
+            let topic = CommunityParityFixturePayloads.topicDetail(
+                relatedParticipantProfile: relatedParticipantProfile
+            ).relatedTopics.first {
                 $0.id == topicID
             }
             guard let topic else { throw DiscourseError.invalidResponse }

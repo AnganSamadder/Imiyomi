@@ -1,0 +1,220 @@
+{
+  "schema": 1,
+  "inventory_ids": [
+    "COMMUNITY-033",
+    "COMMUNITY-044"
+  ],
+  "source_commit": "092be2d56d0181521cf1c511841dd628bfb78ed9",
+  "debug_sha256": "9d7333eb3f88b19182729564a34a13690a50960175cfb0d404aaa46a50f5a503",
+  "device": {
+    "udid": "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+    "name": "WaniKani Parity Clean QA 20261012",
+    "model": "iPhone17",
+    "os": "iOS26.0.1 (23A8464)"
+  },
+  "capture_method": "Computer Use actual manual interactions; original whole-window JPEG; not XCUITest",
+  "admission": "Five guards passed before input. After baseline29, named activeMidLevel argument was added to the ordinary-arguments guard. No scripted screen/reset/production credential/client.",
+  "mutation_performed": false,
+  "simulator": [
+    {
+      "sequence": 29,
+      "path": "simulator/COMMUNITY-044-disclosure-repaired-light-default-29.jpeg",
+      "captured_at": "2026-10-14T19:39:40.157Z",
+      "bytes": 162004,
+      "sha256": "5d6ce6c48554ec4dd8e8e4f62b14c59f0e6c32840a4c640a46a5d35b40677090",
+      "width": 746,
+      "height": 1660,
+      "orientation": "portrait",
+      "context": {
+        "pid": 5849,
+        "namespace": "community-related-extracted-manual-light-default-20261014-02",
+        "appearance": "light",
+        "text_size": "default"
+      },
+      "fixture_profile": "baseline; omitted -FixtureAccount activeMidLevel; NOT synthetic acceptance",
+      "state": "Disclosure only; no participant acceptance"
+    },
+    {
+      "sequence": 30,
+      "path": "simulator/COMMUNITY-044-disclosure-repaired-synthetic-light-default-30.jpeg",
+      "captured_at": "2026-10-14T19:41:32.187Z",
+      "bytes": 155533,
+      "sha256": "77c89fbdfc660cf828214d588c3990e8904abf2e1ab904c8103e74a55bffb6a6",
+      "width": 746,
+      "height": 1660,
+      "orientation": "portrait",
+      "context": {
+        "pid": 6354,
+        "namespace": "community-related-extracted-manual-light-default-20261014-03",
+        "appearance": "light",
+        "text_size": "default"
+      },
+      "fixture_profile": "ordinary activeMidLevel/communityLoaded synthetic; exact named argument admitted",
+      "state": "Actual parent9001 All→Top3→expanded7→collapsed5; complete long5 and disclosure; surrounding rows partial"
+    },
+    {
+      "sequence": 31,
+      "path": "simulator/COMMUNITY-044-disclosure-repaired-synthetic-dark-default-31.jpeg",
+      "captured_at": "2026-10-14T19:42:52.521Z",
+      "bytes": 150429,
+      "sha256": "ec8188d0066ef91da93f3e164b1628369ca1b78a23b831c0e1aaf740c6bd54d9",
+      "width": 746,
+      "height": 1660,
+      "orientation": "portrait",
+      "context": {
+        "pid": 6868,
+        "namespace": "community-related-extracted-manual-dark-default-20261014-03",
+        "appearance": "dark",
+        "text_size": "default"
+      },
+      "fixture_profile": "ordinary activeMidLevel/communityLoaded synthetic; exact named argument admitted",
+      "state": "Actual parent9001 All→Top3→expanded7→collapsed5; complete long5 and disclosure; surrounding rows partial"
+    },
+    {
+      "sequence": 32,
+      "path": "simulator/COMMUNITY-044-disclosure-repaired-synthetic-light-axmedium-32.jpeg",
+      "captured_at": "2026-10-14T19:44:10.353Z",
+      "bytes": 173290,
+      "sha256": "17683eb7350421b21d3ec6c175436552948c65cca13ac0a91ae5ce39a41d6622",
+      "width": 746,
+      "height": 1660,
+      "orientation": "portrait",
+      "context": {
+        "pid": 7291,
+        "namespace": "community-related-extracted-manual-light-axmedium-20261014-03",
+        "appearance": "light",
+        "text_size": "accessibility-medium"
+      },
+      "fixture_profile": "ordinary activeMidLevel/communityLoaded synthetic; exact named argument admitted",
+      "state": "Actual parent9001 All→Top3→expanded7→collapsed5; complete long5 and disclosure; surrounding rows partial"
+    },
+    {
+      "sequence": 33,
+      "path": "simulator/COMMUNITY-044-disclosure-repaired-synthetic-dark-axmedium-33.jpeg",
+      "captured_at": "2026-10-14T19:45:34.392Z",
+      "bytes": 167755,
+      "sha256": "20f88b6d8f24f1d00795f0f8487a01c506b31efb2fde3b4edf5e123ea166577d",
+      "width": 746,
+      "height": 1660,
+      "orientation": "portrait",
+      "context": {
+        "pid": 7766,
+        "namespace": "community-related-extracted-manual-dark-axmedium-20261014-03",
+        "appearance": "dark",
+        "text_size": "accessibility-medium"
+      },
+      "fixture_profile": "ordinary activeMidLevel/communityLoaded synthetic; exact named argument admitted",
+      "state": "Actual parent9001 All→Top3→expanded7→collapsed5; complete long5 and disclosure; surrounding rows partial"
+    },
+    {
+      "sequence": 34,
+      "path": "simulator/COMMUNITY-044-disclosure-expanded-repaired-dark-axmedium-34.jpeg",
+      "captured_at": "2026-10-14T19:51:23.675Z",
+      "bytes": 171863,
+      "sha256": "9fb87459fee026c743a84366d58159efb1f354e70e21c062c8eb224b1af0a2d3",
+      "width": 746,
+      "height": 1660,
+      "orientation": "portrait",
+      "context": {
+        "pid": 7766,
+        "namespace": "community-related-extracted-manual-dark-axmedium-20261014-03",
+        "appearance": "dark",
+        "text_size": "accessibility-medium"
+      },
+      "fixture_profile": "ordinary activeMidLevel/communityLoaded synthetic; namespace is a stable storage key, not current appearance",
+      "state": "Expand5→7 then activate noninteractive End-of-discussion AX text: complete7/expanded label; preceding6 partial."
+    },
+    {
+      "sequence": 35,
+      "path": "simulator/COMMUNITY-044-disclosure-expanded-repaired-light-axmedium-35.jpeg",
+      "captured_at": "2026-10-14T19:52:04.492Z",
+      "bytes": 177717,
+      "sha256": "49f2e727a21651d45cf1170fbeae4a879284a7df4e98159fefc1187ca2e83431",
+      "width": 746,
+      "height": 1660,
+      "orientation": "portrait",
+      "context": {
+        "pid": 7766,
+        "namespace": "community-related-extracted-manual-dark-axmedium-20261014-03",
+        "appearance": "light",
+        "text_size": "accessibility-medium"
+      },
+      "fixture_profile": "ordinary activeMidLevel/communityLoaded synthetic; namespace is a stable storage key, not current appearance",
+      "state": "Live Light appearance switch preserves expanded7/footer: complete7/label; preceding6 partial."
+    },
+    {
+      "sequence": 36,
+      "path": "simulator/COMMUNITY-044-disclosure-expanded-repaired-light-default-36.jpeg",
+      "captured_at": "2026-10-14T19:52:23.877Z",
+      "bytes": 188397,
+      "sha256": "494ce3150f9941fd930ab25f7239d5cb3f24f897d9af979c8115b6088f89d768",
+      "width": 746,
+      "height": 1660,
+      "orientation": "portrait",
+      "context": {
+        "pid": 7766,
+        "namespace": "community-related-extracted-manual-dark-axmedium-20261014-03",
+        "appearance": "light",
+        "text_size": "default"
+      },
+      "fixture_profile": "ordinary activeMidLevel/communityLoaded synthetic; namespace is a stable storage key, not current appearance",
+      "state": "Live text-size reduction resets viewport to parentTop3; filename does not prove expanded footer. Expanded mode remains in AX; no scroll-offset pass."
+    },
+    {
+      "sequence": 37,
+      "path": "simulator/COMMUNITY-044-disclosure-expanded-repaired-light-default-37.jpeg",
+      "captured_at": "2026-10-14T19:52:56.354Z",
+      "bytes": 158837,
+      "sha256": "98efb3391a6de241b385f06c3836e99a5440c9ecbc37d00aca8fd7b3e7c7b8bd",
+      "width": 746,
+      "height": 1660,
+      "orientation": "portrait",
+      "context": {
+        "pid": 7766,
+        "namespace": "community-related-extracted-manual-dark-axmedium-20261014-03",
+        "appearance": "light",
+        "text_size": "default"
+      },
+      "fixture_profile": "ordinary activeMidLevel/communityLoaded synthetic; namespace is a stable storage key, not current appearance",
+      "state": "AX End-of-discussion text reveals actual expanded7 footer: complete6/7 and ShowFewer label."
+    },
+    {
+      "sequence": 38,
+      "path": "simulator/COMMUNITY-044-disclosure-expanded-repaired-dark-default-38.jpeg",
+      "captured_at": "2026-10-14T19:53:18.337Z",
+      "bytes": 153948,
+      "sha256": "2d3251dff8ab7287306e945391decb5f49aadfd939b027351f594eabcda05d1e",
+      "width": 746,
+      "height": 1660,
+      "orientation": "portrait",
+      "context": {
+        "pid": 7766,
+        "namespace": "community-related-extracted-manual-dark-axmedium-20261014-03",
+        "appearance": "dark",
+        "text_size": "default"
+      },
+      "fixture_profile": "ordinary activeMidLevel/communityLoaded synthetic; namespace is a stable storage key, not current appearance",
+      "state": "Live Dark appearance switch preserves expanded7 footer: complete6/7 and ShowFewer label."
+    }
+  ],
+  "website": [
+    {
+      "path": "website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+      "captured_at": "2026-10-14T19:46:12.302Z",
+      "bytes": 277899,
+      "sha256": "39e17a47075e723a3ab395e7536327230767577f5916e10b574b62414a912399",
+      "width": 2632,
+      "height": 1532,
+      "url": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+      "browser": "Helium Incognito; public guest",
+      "responsive": "400×800; Fit to window; no throttling",
+      "state": "Settled footer observed again after repaired native captures; five portraits/rows, replies3/164/22/6/23, activity dates; Related Views absent; latest-poster labels separately observed in AX",
+      "mutation_performed": false
+    }
+  ],
+  "limits": [
+    "Approximate JPEG contrast, not WCAG certification.",
+    "No spoken VoiceOver, touch-scroll, whole requirement or iPad/orientation-grid acceptance.",
+    "Baseline29 cannot count as the named participant profile."
+  ]
+}

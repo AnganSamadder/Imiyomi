@@ -1,0 +1,1314 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "bounded feature/state audit; supplemental to canonical requirement inventory",
+  "authority": "No whole COMMUNITY-033/044 verdict promotion; child verified states are narrow visual criteria only",
+  "sourceCommit": "092be2d56d0181521cf1c511841dd628bfb78ed9",
+  "counts": {
+    "partial": 18,
+    "verified": 3,
+    "missing": 2,
+    "blocked-verification": 2
+  },
+  "items": [
+    {
+      "id": "COMMUNITY-044.grouping",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Related metadata hierarchy",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Current full first card only Dark/default25; mobile/native density is a documented adaptation."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.statuses",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Pinned/Closed/Solved",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Native flags visible; whole status/control-family appearance/accessibility audit incomplete."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.views-known",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Supplied positive Views",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "382 and12,700 visible; broad grid and regular width incomplete."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.views-zero",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Supplied zero Views",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Contract/root pass; current all-appearance manual row grid incomplete."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.views-unknown",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Unknown/negative Views omitted",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Contract/root pass; current complete unknown-card grid incomplete."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.participant-first",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "First participant and +N",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "First Dark/default25 complete; Light/AX Medium first activity not fully framed."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.participant-overflow",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Participant overflow count",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Overflow4 complete in default30/31; AX Medium surrounding4 partial."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.participant-long",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Long supplied identity",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Long5 row visible in all four; role/name available in AX/contracts, spoken semantics blocked."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.participant-empty",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Absent participant data",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Contract support and unchanged historical component evidence; current complete grid incomplete."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.latest-poster",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "True-only latest-poster role",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Official mobile AX explicitly names latest poster; fixture/contract role/order pass, spoken semantics unverified."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.disclosure-expand",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Five→seven disclosure",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Manually exercised all four; full expanded labels34/35/37/38 fit, spoken semantics unverified."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.disclosure-collapse",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Seven→five disclosure",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Manually exercised all four30–33; full labels fit, spoken semantics unverified."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.disclosure-contrast-light",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Light disclosure contrast",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "pass",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "pass (scoped rendered criterion)",
+        "darkMode": "pass (scoped rendered criterion)",
+        "dynamicType": "pass (scoped rendered criterion)",
+        "accessibility": "rendered contrast/fit pass only; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "pass (scoped rendered criterion)",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Narrow rendered-contrast criterion only: sampled≈15.97–15.98:1; not whole control or screen acceptance."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "verified",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.disclosure-contrast-dark",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Dark disclosure contrast",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "pass",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "pass (scoped rendered criterion)",
+        "darkMode": "pass (scoped rendered criterion)",
+        "dynamicType": "pass (scoped rendered criterion)",
+        "accessibility": "rendered contrast/fit pass only; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "pass (scoped rendered criterion)",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Narrow rendered-contrast criterion only: sampled≈12.24–12.31:1; not whole control or screen acceptance."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "verified",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.disclosure-text-large",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Accessibility Medium label fit/contrast",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "pass",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "pass (scoped rendered criterion)",
+        "darkMode": "pass (scoped rendered criterion)",
+        "dynamicType": "pass (scoped rendered criterion)",
+        "accessibility": "rendered contrast/fit pass only; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "pass (scoped rendered criterion)",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Both labels fit in Light/Dark; narrow visual criterion only, not spoken accessibility."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "verified",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.count-emphasis",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Official differentiated count colors",
+        "status": "missing"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "missing native equivalent",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Mobile05 colors observed; native plain counts lack documented semantic equivalent; meaning/thresholds unverified."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.sorting",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Related column sorting",
+        "status": "missing"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "not-run",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "missing native equivalent",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Native control/state absent; official sortable AX labels observed but direction/reorder not exercised."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "missing",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.regular-width",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Regular-width/iPad presentation",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Info.plist supports iPad; no owned regular-width manual run in this packet."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-044.orientation",
+      "parentInventoryID": "COMMUNITY-044",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Declared orientation grid",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Portrait and one named RotateLeft/Right cycle observed; full declared grid incomplete."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-033.parent-modes",
+      "parentInventoryID": "COMMUNITY-033",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "historical official Top observation; current Related footer observed",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Parent All/Top",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Actual All5/6→Top3 in four modes; historical official Top observation retained, whole topic/control family not accepted."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-033.related-child",
+      "parentInventoryID": "COMMUNITY-033",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Related child detail",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Actual first child9101 in four modes; complete metadata04/11/16/21, other destination paths open."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-033.related-back",
+      "parentInventoryID": "COMMUNITY-033",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Back retains parent mode",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Actual Back→parent9001Top3 in four modes; no same-offset pass and visible chrome omitted by CUA AX."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-033.cold-restoration",
+      "parentInventoryID": "COMMUNITY-033",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Cold parent/mode restoration",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Same-namespace08 restores actual parentTop3 without reset; four-mode persistence grid incomplete."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "partial",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-033.touch-scroll",
+      "parentInventoryID": "COMMUNITY-033",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "observed surface; exact synthetic/transition states not live-verified",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Touch scrolling/offset",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "blocked-verification",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Bounded CUA drag/wheel attempts inert; AX reveal is not touch scrolling. Dynamic Type36 resets viewport."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "blocked-verification",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    },
+    {
+      "id": "COMMUNITY-033.spoken-voiceover",
+      "parentInventoryID": "COMMUNITY-033",
+      "website": {
+        "route": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+        "officialSource": "https://community.wanikani.com/",
+        "requiredState": "Public guest Welcome Related footer; native edge states use deterministic synthetic fixtures.",
+        "status": "documentation-supported",
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "screenshotPath": "docs/acceptance/community-related-extracted-2026-10-14/website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg",
+        "limitation": "No writes or authenticated owner data; sorting/destination actions not activated. Native disclosure is a documented adaptation."
+      },
+      "native": {
+        "route": "settings/community/topic/9001/related",
+        "view": "CommunityHubView / CommunityRelatedTopicsSection",
+        "behavior": "Spoken VoiceOver",
+        "status": "implemented"
+      },
+      "requiredDataAccountState": "Hermetic ordinary activeMidLevel/communityLoaded authenticated synthetic account, named argument and deny-all transport; no real token.",
+      "verification": {
+        "manualSimulator": {
+          "status": "blocked-verification",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
+        },
+        "lightMode": "unverified for complete state",
+        "darkMode": "unverified for complete state",
+        "dynamicType": "unverified for complete state",
+        "accessibility": "unverified; spoken audit separately blocked",
+        "automated": {
+          "status": "supporting only; native10methods/12cases and host6contracts unchanged; no paint-label tests",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
+        },
+        "visualComparison": {
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
+        }
+      },
+      "knownGaps": [
+        "Spoken iOS VoiceOver unavailable in Simulator; no separately admitted physical fixture device. Owner phone/preview reserved."
+      ],
+      "mutationLimitation": {
+        "applies": false,
+        "details": "No live mutation required or performed for this read-only Related slice."
+      },
+      "verdict": "blocked-verification",
+      "exclusion": {
+        "reason": null,
+        "approvedByUser": false,
+        "approvedAt": null
+      }
+    }
+  ]
+}

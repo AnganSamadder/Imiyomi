@@ -19901,17 +19901,19 @@
             "apps/ios/WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift",
             "apps/ios/designs/reference/parity/workstreams/community/wave35/COMMUNITY-033/implementation-and-verification.md",
             "apps/ios/designs/reference/parity/automated/extra-020-community-033__root-integration__2026-08-27.json",
-            "apps/ios/designs/reference/parity/automated/wave131-navigation-kana/10da2101.summary.json"
+            "apps/ios/designs/reference/parity/automated/wave131-navigation-kana/10da2101.summary.json",
+            "docs/acceptance/community-related-extracted-2026-10-14/native-results.md"
           ]
         },
         "visualComparison": {
-          "status": "unverified",
-          "evidencePath": "apps/ios/designs/reference/parity/workstreams/community/wave131/recovery-20260910.md"
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
         }
       },
       "knownGaps": [
         "844c44c3: rendered Retry label contrast passes Light17.3199:1/Dark10.2693:1. Warning auto-reveal and explicit Retry return to exact Post2 pass Default/Accessibility Medium in both appearances.87dc914f also proves same-build saved-child relaunch and Back to parent Top Replies; caf59f18 supplies offline/missing-post Retry, swipe dismissal/reopen, profile-prefix/Top Replies relaunch and cleared-root restoration. The pre-fix hidden warning and2.9033:1 contrast failures remain preserved. Known product failure remains: Done upper-edge350,82 hit failure, so manual/accessibility status remains fail and full verdict partial. Light/visual status is unverified for the complete feature, not a blanket pass from the repaired label.52 raw frames with exact steps: apps/ios/designs/reference/parity/workstreams/community/wave131/recovery-20260910.md",
-        "Prior Done/root-title sampling and public Helium references remain scoped: apps/ios/designs/reference/parity/workstreams/community/wave131/dismissal-contrast-20260910.md. No fresh website observation in the recovery run. Retained07:23–07:24UTC signed-out Helium topic71904 Top Replies/related72082/Back supports sequential semantics, not final candidate visual proof. Native retained filter is a documented adaptation. GUI-02 prevents fresh rendered comparison; AX-01/spoken VoiceOver and remaining orientation/appearance variants remain unverified. Repeated-failure and immediate navigation-away while save is pending were not exercised. No live mutation; no exclusions approved."
+        "Prior Done/root-title sampling and public Helium references remain scoped: apps/ios/designs/reference/parity/workstreams/community/wave131/dismissal-contrast-20260910.md. No fresh website observation in the recovery run. Retained07:23–07:24UTC signed-out Helium topic71904 Top Replies/related72082/Back supports sequential semantics, not final candidate visual proof. Native retained filter is a documented adaptation. GUI-02 prevents fresh rendered comparison; AX-01/spoken VoiceOver and remaining orientation/appearance variants remain unverified. Repeated-failure and immediate navigation-away while save is pending were not exercised. No live mutation; no exclusions approved.",
+        "Current092be2d5 slice manually exercises All/Top, first Related child/Back in four appearances and same-namespace cold parentTop3 restoration08. Fresh public Helium desktop/responsive comparisons are now available; the historical GUI02 limit is not current. Full navigation remains partial: historical Done upper-edge failure is not repaired/accepted here, same-offset restoration/touch-scroll/spoken VoiceOver and parked distinct destinations remain open. Current evidence: docs/acceptance/community-related-extracted-2026-10-14/acceptance-audit.md"
       ],
       "mutationLimitation": {
         "applies": false,
@@ -19923,7 +19925,13 @@
         "approvedByUser": false,
         "approvedAt": null
       },
-      "recordScope": "historical-source-checkpoint"
+      "recordScope": "historical-source-checkpoint",
+      "currentSlice": {
+        "sourceCommit": "092be2d56d0181521cf1c511841dd628bfb78ed9",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/acceptance-audit.md",
+        "wholeRequirementVerdict": "partial",
+        "exclusionsApproved": false
+      }
     },
     {
       "id": "COMMUNITY-034",
@@ -21276,9 +21284,9 @@
         "officialSource": "https://community.wanikani.com/",
         "requiredState": "Public topic AX identifies sortable Topic/Replies/Views/Activity columns in Related Topics. Sort direction and reordered results remain unobserved.",
         "status": "observed",
-        "observedAt": "2026-10-11",
-        "evidencePath": "docs/acceptance/community-discard-confirmation-2026-10-11/comparison.md",
-        "limitation": "Read-only signed-out Helium at approximately09:32–09:33UTC on October11. Top hierarchy/media/body visually observed; feature guidance and controls below discovered through AX. No spoiler reveal, editor formatting, history viewer or related-table sorting activated. No authenticated composer or live mutation. Later public link expansion is separately observed in the contrast comparison, not a native pass."
+        "observedAt": "2026-10-14T19:46:12.302Z",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md",
+        "limitation": "Read-only public Helium desktop and Responsive400×800 footer before/after native work. Desktop Topic/Replies/Views/Activity; mobile single latest-poster portraits, replies/category/activity; no Related Views. Sorting and distinct profile/category/reply/activity destinations not activated. No live mutation."
       },
       "native": {
         "route": "settings/community",
@@ -21288,25 +21296,29 @@
       },
       "verification": {
         "manualSimulator": {
-          "status": "not-run",
-          "evidencePath": null
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/manual-test-log.md"
         },
         "lightMode": "unverified",
         "darkMode": "unverified",
         "dynamicType": "unverified",
         "accessibility": "unverified",
         "automated": {
-          "status": "not-run",
-          "evidence": []
+          "status": "partial",
+          "evidence": [
+            "docs/acceptance/community-related-extracted-2026-10-14/native-results.md",
+            "docs/acceptance/community-related-api-extraction-2026-10-14/result-extracted-01.md"
+          ]
         },
         "visualComparison": {
-          "status": "not-run",
-          "evidencePath": null
+          "status": "partial",
+          "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/comparison.md"
         }
       },
       "knownGaps": [
-        "CommunityRelatedTopicsSection renders navigable cards, a five-row expansion control and reply/category/activity metadata. CommunityRelatedTopicList.presentations preserves incoming order via prefix/map; no related-table sort state/control or related-row Views presentation was found. Existing related navigation under COMMUNITY-033 is partial supporting infrastructure, not column/sorting parity.",
-        "COMMUNITY-021 sorting is scoped to Latest topic-list metadata and COMMUNITY-024 to Search, not this related table. Official sortable labels were AX-discovered but not activated. Sort direction, tie/order rules, responsive columns, return/restoration, loading/retry, appearance/accessibility and exact comparison remain unverified."
+        "092be2d5 implements valid supplied Views (zero retained; unknown/negative omitted), Pinned/Closed/Solved, supplied participant identity/order/latest-poster semantics, adaptive initials/+N and five/seven-card disclosure. Native10methods/12cases and separate host6contracts pass. All/Top, child/Back, cold parent restoration and disclosure were manually exercised. Four-mode disclosure repair is independently measured12.24–15.98:1. Bounded feature evidence, not sorting or whole requirement acceptance.",
+        "Related sorting/direction/tie/order rules remain missing/unobserved. Unknown/no-participant cards in every current appearance, complete Light/AX Medium first card, touch scrolling, scroll-offset restoration, full orientation/iPad grid and spoken VoiceOver remain unverified or specifically blocked. Profile/category/reply/activity destinations and Suggested054 remain parked, not excluded.",
+        "Official mobile05 shows differentiated reply-count colors (3/6 dark;164 brown;22 orange;23 ochre), absent from native plain count labels. Meaning/thresholds and accessible semantic equivalent remain unverified: open visual/semantic substate, not an approved adaptation. Website03 is unintended public20198 loading, not Welcome evidence."
       ],
       "mutationLimitation": {
         "applies": false,
@@ -21318,7 +21330,7 @@
         "approvedByUser": false,
         "approvedAt": null
       },
-      "recordScope": "scoped-discovery-not-acceptance",
+      "recordScope": "scoped-partial-implementation-and-manual-evidence",
       "discovery": {
         "sourceCommit": "2f6b3c7de1f3ecddceb2d318bdb7169a026f7772",
         "websiteEvidenceCommit": "fedfb034b213c526eab8b00190ea9d453ec6d84a",
@@ -21374,6 +21386,12 @@
             "sha256": "c5355541b73eb8909c7e988260edd2299e65a53e7cdd8f04397da8c6f7395de0"
           }
         ]
+      },
+      "currentSlice": {
+        "sourceCommit": "092be2d56d0181521cf1c511841dd628bfb78ed9",
+        "evidencePath": "docs/acceptance/community-related-extracted-2026-10-14/acceptance-audit.md",
+        "wholeRequirementVerdict": "partial",
+        "exclusionsApproved": false
       }
     },
     {

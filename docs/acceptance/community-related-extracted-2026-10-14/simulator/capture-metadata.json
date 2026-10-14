@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "status": "partial",
+  "inventory_ids": ["COMMUNITY-033", "COMMUNITY-044"],
+  "source_commit": "1e82d34ac051dcb19fb7604926ce1eb74e6081d2",
+  "integration_commit": "410ee422",
+  "accepted_main": "d726bf53",
+  "debug_sha256": "a3bbd13fa51338ff556f0e9ad17ee1eb47fcf552705bdc430bdc8a00d227c5d9",
+  "device": {
+    "udid": "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+    "name": "WaniKani Parity Clean QA 20261012",
+    "model": "iPhone 17",
+    "os": "iOS 26.0.1 (23A8464)",
+    "orientation": "portrait",
+    "width_points": 402,
+    "height_points": 874
+  },
+  "native_capture": {
+    "method": "Computer Use following manual Simulator interaction; not XCUITest",
+    "width": 746,
+    "height": 1660,
+    "format": "whole Simulator-window JPEG",
+    "appearance": "light",
+    "text_size": "default"
+  },
+  "fixture": {
+    "scenario": "communityLoaded",
+    "base_account": "authenticated synthetic ordinary root",
+    "namespace": "community-related-extracted-manual-light-default-20261014-01",
+    "pid": 72268,
+    "transport": "deny-all external",
+    "scripted_screen": false,
+    "admission_checks_passed": [
+      "fixture_marker",
+      "deny_all_marker",
+      "exact_namespace",
+      "owned_path_and_ordinary_arguments",
+      "installed_debug_hash"
+    ]
+  },
+  "limitations": [
+    "Both requirements remain partial; no verdict or exclusion changed.",
+    "03 shows only the upper first Related card. Lower metadata is outside the viewport.",
+    "04 includes visible Back/Topic/Done. A separate transient tool frame lacked chrome; it is not retained04.",
+    "05 proves parent Top mode retention, not scroll-offset restoration.",
+    "CUA AX omits visible Back/Done; no spoken VoiceOver acceptance follows.",
+    "Drag/wheel and hardware Next did not scroll. Human scroll handoff is pending.",
+    "Dark, larger text, disclosure, full-card and cold-restoration checks remain pending.",
+    "The current desktop guest website does not display participant portraits/roles; earlier responsive evidence remains separate."
+  ],
+  "simulator": [
+    {
+      "path": "simulator/COMMUNITY-033-parent-all-light-default-01.jpeg",
+      "captured_at": "2026-10-14T09:33:08Z",
+      "bytes": 192031,
+      "sha256": "3c8d77a3dab0e55cd45dfdedd3944a7708e94f5b3e70d704139620dd4116f575",
+      "state": "parent All,5 shown of6 posts",
+      "manual_log_row": "COMMUNITY-033 parent All"
+    },
+    {
+      "path": "simulator/COMMUNITY-033-parent-top-light-default-02.jpeg",
+      "captured_at": "2026-10-14T09:33:18Z",
+      "bytes": 187523,
+      "sha256": "40e8553583203fd9ee1ac62a320b3447413abcbb330680fae5e5548e5f626820",
+      "state": "parent Top,3 server-ranked posts",
+      "manual_log_row": "COMMUNITY-033 parent Top"
+    },
+    {
+      "path": "simulator/COMMUNITY-044-heading-partial-light-default-03.jpeg",
+      "captured_at": "2026-10-14T09:34:03Z",
+      "bytes": 161520,
+      "sha256": "3809f16ab99173a5ded8c0c1a371eaa0a21fd673f92d65df4b21aa14b7d98d52",
+      "state": "Related heading and partial first card",
+      "manual_log_row": "COMMUNITY-044 partial Related row"
+    },
+    {
+      "path": "simulator/COMMUNITY-033-related-first-child-light-default-04.jpeg",
+      "captured_at": "2026-10-14T09:35:53Z",
+      "bytes": 176867,
+      "sha256": "523eb9fcc4e5eb7f30f36604bac2f626695532f00da39d624a99112615cd19c8",
+      "state": "first child9101, complete summary and visible navigation chrome",
+      "manual_log_row": "COMMUNITY-033 first Related child"
+    },
+    {
+      "path": "simulator/COMMUNITY-033-parent-back-top-light-default-05.jpeg",
+      "captured_at": "2026-10-14T09:43:02Z",
+      "bytes": 186827,
+      "sha256": "1c465ab119c7e776cfd337d38315bc20856401c94e0b338ce5ec5bf6a90061d4",
+      "state": "parent Top retained after visible Back tap",
+      "manual_log_row": "COMMUNITY-033 parent after Back"
+    }
+  ],
+  "website": [
+    {
+      "path": "website/COMMUNITY-044-related-helium-desktop-current-01.jpeg",
+      "captured_at": "2026-10-14T09:02:30Z",
+      "bytes": 305497,
+      "sha256": "c802bad65a5568f7aeab5d0b143c7ed1b7eb2b96c09afc5d43ba84e31ea82b7f",
+      "url": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+      "method": "read-only Computer Use in owned Helium Incognito tab",
+      "account": "public guest",
+      "width": 2632,
+      "height": 1532,
+      "format": "whole browser-window JPEG",
+      "state": "Related Topic/Replies/Views/Activity desktop table; no participant portraits/roles",
+      "mutation": "none"
+    }
+  ]
+}

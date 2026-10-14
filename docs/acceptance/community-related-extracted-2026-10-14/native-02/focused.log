@@ -1,0 +1,7 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-related-ui-20261014/docs/acceptance/community-related-extracted-2026-10-14/native-02/focused.xcresult
+
+2026-10-14 05:28:22.761 xcodebuild[71646:671557] [MT] IDETestOperationsObserverDebug: 15.109 elapsed -- Testing started completed.
+2026-10-14 05:28:22.762 xcodebuild[71646:671557] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-14 05:28:22.762 xcodebuild[71646:671557] [MT] IDETestOperationsObserverDebug: 15.109 sec, +15.109 sec -- end
+Testing started

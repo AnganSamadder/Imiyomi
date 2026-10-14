@@ -1,0 +1,21 @@
+OS sandbox probe confirmed network permission denial: errno=1
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite CommunityRelatedTopicViewsAPIContractTests started.
+◇ Suite CommunityRelatedTopicStatusAPIContractTests started.
+◇ Test "Topic GET preserves supplied related Views and server row identity/order" started.
+◇ Test "Actual Related collection preserves public status/order and explicit legacy fallback" started.
+✔ Test "Topic GET preserves supplied related Views and server row identity/order" passed after 0.041 seconds.
+◇ Test "Malformed related Views rejects the topic payload instead of fabricating a count" started.
+✔ Test "Malformed related Views rejects the topic payload instead of fabricating a count" passed after 0.001 seconds.
+✔ Suite CommunityRelatedTopicViewsAPIContractTests passed after 0.044 seconds.
+✔ Test "Actual Related collection preserves public status/order and explicit legacy fallback" passed after 0.048 seconds.
+◇ Test "Malformed collection or status rejects the whole topic, including an unselected collection" started.
+✔ Test "Malformed collection or status rejects the whole topic, including an unselected collection" passed after 0.011 seconds.
+◇ Test "Nested footer posters preserve chosen collection, first identity and supplied exact latest tokens" started.
+✔ Test "Nested footer posters preserve chosen collection, first identity and supplied exact latest tokens" passed after 0.006 seconds.
+◇ Test "Representative malformed nested poster fields reject the whole payload, including unselected Suggested" started.
+✔ Test "Representative malformed nested poster fields reject the whole payload, including unselected Suggested" passed after 0.009 seconds.
+✔ Suite CommunityRelatedTopicStatusAPIContractTests passed after 0.077 seconds.
+✔ Test run with 6 tests in 2 suites passed after 0.078 seconds.
