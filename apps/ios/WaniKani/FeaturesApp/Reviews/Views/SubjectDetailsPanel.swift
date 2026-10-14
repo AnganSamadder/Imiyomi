@@ -212,6 +212,16 @@ struct SubjectDetailsPanel: View {
 
     @ViewBuilder
     private var focusedReviewSections: some View {
+        if focusedQuestionType == .reading {
+            readingDetailsGroup
+            meaningDetailsGroup
+        } else {
+            meaningDetailsGroup
+            readingDetailsGroup
+        }
+    }
+
+    private var meaningDetailsGroup: some View {
         DisclosureGroup(isExpanded: $isMeaningDetailsExpanded) {
             VStack(alignment: .leading, spacing: 12) {
                 meaningsSection
@@ -234,7 +244,9 @@ struct SubjectDetailsPanel: View {
                 .contentShape(Rectangle())
                 .accessibilityIdentifier("review-meaning-details")
         }
+    }
 
+    private var readingDetailsGroup: some View {
         DisclosureGroup(isExpanded: $isReadingDetailsExpanded) {
             VStack(alignment: .leading, spacing: 12) {
                 readingsSection
