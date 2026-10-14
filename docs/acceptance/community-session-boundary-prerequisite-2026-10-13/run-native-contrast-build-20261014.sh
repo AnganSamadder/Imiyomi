@@ -1,0 +1,19 @@
+#!/bin/sh
+set -euC
+root=/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013
+[ "$(pwd -P)" = "$root" ] || exit 64
+packet=docs/acceptance/community-session-boundary-prerequisite-2026-10-13/native-resumed-20261014-04
+derived=.local/derived-data/community-session-prerequisite-20261014-01
+[ ! -e "$packet" ] && [ -d "$derived" ] || exit 64
+mkdir -p "$packet"
+git rev-parse HEAD > "$packet/source-commit.txt"
+git status --short > "$packet/working-tree.txt"
+printf '%s\n' 'Incremental owned build after only two local foreground styles changed. Native03 behavioral evidence is retained, not rerun for static paint. This is build evidence, not a clean-build or manual-validation result.' > "$packet/cache-provenance.txt"
+trap 'status=$?; printf "phase=native-contrast-build\nexit_code=%s\n" "$status" > "$packet/exit-status.txt"; printf "native_exit_code=%s\n" "$status"' 0
+WANIKANI_UI_TEST_RUN_ID=community-session-prerequisite-build-20261014-04 \
+WANIKANI_UI_TESTING=1 WANIKANI_NETWORK_DENY_ALL=1 \
+xcodebuild -quiet -project apps/ios/WaniKani.xcodeproj \
+  -scheme WaniKani-StrictFixtureAudit \
+  -destination 'platform=iOS Simulator,id=FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF' \
+  -derivedDataPath "$derived" -resultBundlePath "$root/$packet/build.xcresult" \
+  build > "$packet/build.log" 2>&1

@@ -1,0 +1,217 @@
+Writing result bundle at path:
+	/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/docs/acceptance/community-session-boundary-prerequisite-2026-10-13/native-resumed-20261014-05/focused.xcresult
+
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:154:49: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "FixtureAccount.confirmedProjection.v1")' never equals 'nil' (from macro 'require')
+                acceptedEnvelope = try #require(defaults.data(forKey: "FixtureAccount.confirmedProjection.v1"))
+                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift:155:47: warning: '#require(_:_:)' is redundant because 'defaults.data(forKey: "LessonSession.acceptedStarts.v1")' never equals 'nil' (from macro 'require')
+                acceptedStarts = try #require(defaults.data(forKey: "LessonSession.acceptedStarts.v1"))
+                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3426:26: warning: result of call to 'saveDraft' is unused
+        await draftStore.saveDraft(
+                         ^        ~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3429:28: warning: result of call to 'savePendingAttempt' is unused
+        await pendingStore.savePendingAttempt(attempt)
+                           ^                 ~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4235:82: warning: converting non-Sendable function value to '@Sendable () -> Date' may introduce data races
+        let repository = container.makeFixtureReviewSessionRepository(now: clock.now)
+                                                                                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4974:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:5004:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3426:26: warning: result of call to 'saveDraft' is unused
+        await draftStore.saveDraft(
+                         ^        ~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3429:28: warning: result of call to 'savePendingAttempt' is unused
+        await pendingStore.savePendingAttempt(attempt)
+                           ^                 ~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4235:82: warning: converting non-Sendable function value to '@Sendable () -> Date' may introduce data races
+        let repository = container.makeFixtureReviewSessionRepository(now: clock.now)
+                                                                                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4974:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:5004:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3426:26: warning: result of call to 'saveDraft' is unused
+        await draftStore.saveDraft(
+                         ^        ~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3429:28: warning: result of call to 'savePendingAttempt' is unused
+        await pendingStore.savePendingAttempt(attempt)
+                           ^                 ~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4235:82: warning: converting non-Sendable function value to '@Sendable () -> Date' may introduce data races
+        let repository = container.makeFixtureReviewSessionRepository(now: clock.now)
+                                                                                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4974:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:5004:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3426:26: warning: result of call to 'saveDraft' is unused
+        await draftStore.saveDraft(
+                         ^        ~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3429:28: warning: result of call to 'savePendingAttempt' is unused
+        await pendingStore.savePendingAttempt(attempt)
+                           ^                 ~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4235:82: warning: converting non-Sendable function value to '@Sendable () -> Date' may introduce data races
+        let repository = container.makeFixtureReviewSessionRepository(now: clock.now)
+                                                                                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4974:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:5004:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3426:26: warning: result of call to 'saveDraft' is unused
+        await draftStore.saveDraft(
+                         ^        ~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3429:28: warning: result of call to 'savePendingAttempt' is unused
+        await pendingStore.savePendingAttempt(attempt)
+                           ^                 ~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4235:82: warning: converting non-Sendable function value to '@Sendable () -> Date' may introduce data races
+        let repository = container.makeFixtureReviewSessionRepository(now: clock.now)
+                                                                                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4974:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:5004:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3426:26: warning: result of call to 'saveDraft' is unused
+        await draftStore.saveDraft(
+                         ^        ~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3429:28: warning: result of call to 'savePendingAttempt' is unused
+        await pendingStore.savePendingAttempt(attempt)
+                           ^                 ~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4235:82: warning: converting non-Sendable function value to '@Sendable () -> Date' may introduce data races
+        let repository = container.makeFixtureReviewSessionRepository(now: clock.now)
+                                                                                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4974:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:5004:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3426:26: warning: result of call to 'saveDraft' is unused
+        await draftStore.saveDraft(
+                         ^        ~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3429:28: warning: result of call to 'savePendingAttempt' is unused
+        await pendingStore.savePendingAttempt(attempt)
+                           ^                 ~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4235:82: warning: converting non-Sendable function value to '@Sendable () -> Date' may introduce data races
+        let repository = container.makeFixtureReviewSessionRepository(now: clock.now)
+                                                                                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4974:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:5004:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3426:26: warning: result of call to 'saveDraft' is unused
+        await draftStore.saveDraft(
+                         ^        ~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3429:28: warning: result of call to 'savePendingAttempt' is unused
+        await pendingStore.savePendingAttempt(attempt)
+                           ^                 ~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4235:82: warning: converting non-Sendable function value to '@Sendable () -> Date' may introduce data races
+        let repository = container.makeFixtureReviewSessionRepository(now: clock.now)
+                                                                                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4974:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:5004:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3426:26: warning: result of call to 'saveDraft' is unused
+        await draftStore.saveDraft(
+                         ^        ~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3429:28: warning: result of call to 'savePendingAttempt' is unused
+        await pendingStore.savePendingAttempt(attempt)
+                           ^                 ~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4235:82: warning: converting non-Sendable function value to '@Sendable () -> Date' may introduce data races
+        let repository = container.makeFixtureReviewSessionRepository(now: clock.now)
+                                                                                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4974:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:5004:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3426:26: warning: result of call to 'saveDraft' is unused
+        await draftStore.saveDraft(
+                         ^        ~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:3429:28: warning: result of call to 'savePendingAttempt' is unused
+        await pendingStore.savePendingAttempt(attempt)
+                           ^                 ~~~~~~~~~
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4235:82: warning: converting non-Sendable function value to '@Sendable () -> Date' may introduce data races
+        let repository = container.makeFixtureReviewSessionRepository(now: clock.now)
+                                                                                 ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:4974:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+/Users/angansamadder/Code/wanikani-mobile-publishing/.worktrees/publish-community-session-boundary-20261013/apps/ios/WaniKaniTests/ViewModelTests/AppContainerTests.swift:5004:37: warning: converting non-Sendable function value to '@MainActor @Sendable () -> String?' may introduce data races
+            apiTokenProvider: token.read,
+                                    ^
+2026-10-14 05:02:02.908 xcodebuild[65013:626061] [MT] IDETestOperationsObserverDebug: 34.775 elapsed -- Testing started completed.
+2026-10-14 05:02:02.908 xcodebuild[65013:626061] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-10-14 05:02:02.908 xcodebuild[65013:626061] [MT] IDETestOperationsObserverDebug: 34.775 sec, +34.775 sec -- end
+Testing started

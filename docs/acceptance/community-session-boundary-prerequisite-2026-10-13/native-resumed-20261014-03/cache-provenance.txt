@@ -1,0 +1,1 @@
+Reuse owned DerivedData after changing only the selected legacy test to use the existing account drain boundary. App/Core source unchanged; failed01 and02 remain intact.

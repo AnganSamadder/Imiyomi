@@ -1262,9 +1262,15 @@ final class AppContainerTests: XCTestCase {
         )
         await communityViewModel.load()
         await communitySessionViewModel.load()
-        XCTAssertEqual(communitySessionViewModel.state, .authorized)
-        container.handleCommunityAuthorizationBoundary(.minimumNativeParity)
-        container.handleCommunityRevocationBoundary(.revokeEverywhere)
+        XCTAssertEqual(communitySessionViewModel.state, .credentialStored)
+        let authorizationIntent = try XCTUnwrap(communitySessionViewModel.prepareAuthorizationBoundary())
+        XCTAssertEqual(authorizationIntent, .minimumNativeParity)
+        container.handleCommunityAuthorizationBoundary(authorizationIntent)
+        communitySessionViewModel.cancelAuthorizationBoundary()
+        XCTAssertEqual(communitySessionViewModel.state, .credentialStored)
+        let revocationIntent = try XCTUnwrap(communitySessionViewModel.prepareRevocationBoundary())
+        XCTAssertEqual(revocationIntent, .revokeEverywhere)
+        container.handleCommunityRevocationBoundary(revocationIntent)
         XCTAssertEqual(communityViewModel.state, .loaded(categoryCount: 3, topicCount: 10))
         await communityViewModel.loadTopic(id: 1_001)
         let communityPosts = communityViewModel.visiblePosts
@@ -1384,14 +1390,21 @@ final class AppContainerTests: XCTestCase {
         await settings.setLessonBatchSize(7)
 
         runtime.themeController.themeMode = .dark
-        runtime.authentication.logout()
+        let logoutResult = await runtime.authentication.performAccountTransition {
+            runtime.authentication.logout()
+        }
+        XCTAssertEqual(logoutResult, .signedOut)
+        XCTAssertNil(runtime.reviewEffectCoordinator.activeScope)
         XCTAssertFalse(runtime.authentication.isAuthenticated)
         XCTAssertTrue(
             accountDefaults.persistentDomain(forName: accountSuiteName)?.isEmpty ?? true,
             "Logout must clear the fixture account's persistent domain without depending on inherited defaults."
         )
         XCTAssertEqual(themeDefaults.integer(forKey: "fixtureThemeMode"), ThemeMode.dark.rawValue)
-        runtime.authentication.login(apiKey: "replacement-fixture-token")
+        let loginResult = await runtime.authentication.performAccountTransition {
+            runtime.authentication.login(apiKey: "replacement-fixture-token")
+        }
+        XCTAssertEqual(loginResult, .authenticated(accountChanged: false))
         XCTAssertTrue(runtime.authentication.isAuthenticated)
 
         let mutationSnapshot = isolation.snapshot()

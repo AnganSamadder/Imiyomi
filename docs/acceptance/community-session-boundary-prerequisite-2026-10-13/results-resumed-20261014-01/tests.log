@@ -1,0 +1,11 @@
+OS sandbox probe confirmed network permission denial: errno=1
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite CommunitySessionBoundaryAvailabilityTests started.
+◇ Test "Review cancellation preserves credential presence and cannot hide failed cleanup" started.
+◇ Test "Production review returns no intent and preserves unknown state on cancel" started.
+✔ Test "Production review returns no intent and preserves unknown state on cancel" passed after 0.010 seconds.
+✔ Test "Review cancellation preserves credential presence and cannot hide failed cleanup" passed after 0.012 seconds.
+✔ Suite CommunitySessionBoundaryAvailabilityTests passed after 0.012 seconds.
+✔ Test run with 2 tests in 1 suite passed after 0.014 seconds.

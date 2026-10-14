@@ -1,0 +1,1 @@
+Reuse the same owned DerivedData after adding only existing User+Mock.swift to the test target. No app/Core source changed. First failed result remains intact.

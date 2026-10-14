@@ -44,6 +44,12 @@ enum CommunitySessionInvalidationReason: Equatable, Sendable {
     case permissionDenied
 }
 
+/// Controls local review presentation only; never establishes server authority.
+enum CommunitySessionBoundaryAvailability: Equatable, Sendable {
+    case unavailable
+    case fixtureReviewOnly
+}
+
 @MainActor
 final class CommunitySessionViewModel: ObservableObject {
     enum ClearOperation: Equatable {
@@ -56,7 +62,9 @@ final class CommunitySessionViewModel: ObservableObject {
         case checking
         case signedOut
         case authorizationPending
-        case authorized
+        case authorizationUnavailable
+        case revocationUnavailable
+        case credentialStored
         case expired
         case revoked
         case permissionDenied
@@ -69,11 +77,17 @@ final class CommunitySessionViewModel: ObservableObject {
     private(set) var clearOperation: ClearOperation?
     private var activeLoadIdentity: UUID?
     private var activeClearIdentity: UUID?
+    private var stateBeforeBoundary: State?
 
     private let sessionStore: any CommunityAuthSessionStore
+    let boundaryAvailability: CommunitySessionBoundaryAvailability
 
-    init(sessionStore: any CommunityAuthSessionStore) {
+    init(
+        sessionStore: any CommunityAuthSessionStore,
+        boundaryAvailability: CommunitySessionBoundaryAvailability = .unavailable
+    ) {
         self.sessionStore = sessionStore
+        self.boundaryAvailability = boundaryAvailability
     }
 
     func load() async {
@@ -82,6 +96,7 @@ final class CommunitySessionViewModel: ObservableObject {
               state != .checking,
               state != .clearing else { return }
         let loadIdentity = UUID()
+        stateBeforeBoundary = nil
         activeLoadIdentity = loadIdentity
         state = .checking
         do {
@@ -91,7 +106,7 @@ final class CommunitySessionViewModel: ObservableObject {
             let hasUsableCredential = token?
                 .trimmingCharacters(in: .whitespacesAndNewlines)
                 .isEmpty == false
-            state = hasUsableCredential ? .authorized : .signedOut
+            state = hasUsableCredential ? .credentialStored : .signedOut
         } catch {
             guard activeLoadIdentity == loadIdentity else { return }
             activeLoadIdentity = nil
@@ -101,18 +116,61 @@ final class CommunitySessionViewModel: ObservableObject {
 
     @discardableResult
     func prepareAuthorizationBoundary() -> CommunityAuthorizationBoundaryIntent? {
-        guard activeLoadIdentity == nil, activeClearIdentity == nil else { return nil }
-        state = .authorizationPending
-        return .minimumNativeParity
+        guard canPrepareBoundary else { return nil }
+        if state == .authorizationPending {
+            return boundaryAvailability == .fixtureReviewOnly ? .minimumNativeParity : nil
+        }
+        guard isStableBoundaryState else { return nil }
+        stateBeforeBoundary = state
+        if boundaryAvailability == .fixtureReviewOnly {
+            state = .authorizationPending
+            return .minimumNativeParity
+        }
+        state = .authorizationUnavailable
+        return nil
+    }
+
+    @discardableResult
+    func prepareRevocationBoundary() -> CommunityRevocationBoundaryIntent? {
+        guard canPrepareBoundary, isStableBoundaryState else { return nil }
+        if boundaryAvailability == .fixtureReviewOnly {
+            return state == .credentialStored ? .revokeEverywhere : nil
+        }
+        stateBeforeBoundary = state
+        state = .revocationUnavailable
+        return nil
     }
 
     func cancelAuthorizationBoundary() {
-        guard state == .authorizationPending else { return }
-        state = .signedOut
+        guard state == .authorizationPending || state == .authorizationUnavailable else { return }
+        restoreBoundaryState()
+    }
+
+    func dismissUnavailableBoundary() {
+        guard state == .authorizationUnavailable || state == .revocationUnavailable else { return }
+        restoreBoundaryState()
+    }
+
+    private var canPrepareBoundary: Bool {
+        activeLoadIdentity == nil && activeClearIdentity == nil && clearOperation == nil
+    }
+
+    private var isStableBoundaryState: Bool {
+        switch state {
+        case .idle, .signedOut, .credentialStored, .expired, .revoked, .permissionDenied: true
+        default: false
+        }
+    }
+
+    private func restoreBoundaryState() {
+        guard let previous = stateBeforeBoundary else { return }
+        stateBeforeBoundary = nil
+        state = previous
     }
 
     func markSessionInvalid(_ reason: CommunitySessionInvalidationReason) {
         guard activeLoadIdentity == nil, activeClearIdentity == nil else { return }
+        stateBeforeBoundary = nil
         switch reason {
         case .expired:
             state = .expired
@@ -142,6 +200,7 @@ final class CommunitySessionViewModel: ObservableObject {
               state != .checking,
               state != .clearing else { return }
         let clearIdentity = UUID()
+        stateBeforeBoundary = nil
         activeClearIdentity = clearIdentity
         clearOperation = operation
         state = .clearing

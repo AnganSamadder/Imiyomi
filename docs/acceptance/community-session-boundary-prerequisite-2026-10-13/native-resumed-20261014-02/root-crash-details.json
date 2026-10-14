@@ -1,0 +1,56 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+      "deviceName" : "WaniKani Parity Clean QA 20261012",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23A8464",
+      "osVersion" : "26.0.1",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "duration" : "",
+  "durationInSeconds" : 0,
+  "hasMediaAttachments" : false,
+  "hasPerformanceMetrics" : false,
+  "testDescription" : "Test case with 1 run",
+  "testIdentifier" : "AppContainerTests/test_fixtureRuntime_whenEveryRootFactoryIsExercised_neverBuildsProductionDependenciesOrAllowsExternalTraffic()",
+  "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/AppContainerTests/test_fixtureRuntime_whenEveryRootFactoryIsExercised_neverBuildsProductionDependenciesOrAllowsExternalTraffic",
+  "testName" : "test_fixtureRuntime_whenEveryRootFactoryIsExercised_neverBuildsProductionDependenciesOrAllowsExternalTraffic()",
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ],
+  "testResult" : "Failed",
+  "testRuns" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "name" : "Test crashed with signal trap.",
+              "nodeType" : "Test Case Run",
+              "result" : "Failed"
+            }
+          ],
+          "duration" : "0s",
+          "durationInSeconds" : 0,
+          "name" : "Test Scheme Action",
+          "nodeIdentifier" : "1",
+          "nodeType" : "Test Plan Configuration",
+          "result" : "Failed"
+        }
+      ],
+      "details" : "iOS Simulator 26.0.1",
+      "duration" : "0s",
+      "durationInSeconds" : 0,
+      "name" : "iPhone 17",
+      "nodeIdentifier" : "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+      "nodeType" : "Device",
+      "result" : "Failed"
+    }
+  ]
+}

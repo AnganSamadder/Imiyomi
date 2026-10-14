@@ -1,0 +1,2 @@
+?? docs/acceptance/community-session-boundary-prerequisite-2026-10-13/native-resumed-20261014-05/
+?? docs/acceptance/community-session-boundary-prerequisite-2026-10-13/run-native-integration-20261014.sh

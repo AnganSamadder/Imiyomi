@@ -1,0 +1,43 @@
+Test Suite 'Selected tests' started at 2026-10-14 03:29:35.344.
+Test Suite 'WaniKaniIntegrationTests.xctest' started at 2026-10-14 03:29:35.345.
+Test Suite 'AppContainerTests' started at 2026-10-14 03:29:35.346.
+Test Case '-[WaniKaniIntegrationTests.AppContainerTests test_fixtureRuntime_whenEveryRootFactoryIsExercised_neverBuildsProductionDependenciesOrAllowsExternalTraffic]' started.
+2026-10-14 03:29:35.759862-0400 WaniKani[42063:465602] [Invalid Configuration] Cannot use Scene methods for URL, NSUserActivity, and other External Events without using SwiftUI Lifecycle. Without SwiftUI Lifecycle, advertising and handling External Events wastes resources, and will have unpredictable results.
+2026-10-14 03:29:35.763321-0400 WaniKani[42063:465602] [Invalid Configuration] Cannot use Scene methods for URL, NSUserActivity, and other External Events without using SwiftUI Lifecycle. Without SwiftUI Lifecycle, advertising and handling External Events wastes resources, and will have unpredictable results.
+2026-10-14 03:29:35.764882-0400 WaniKani[42063:465602] [Invalid Configuration] Cannot use Scene methods for URL, NSUserActivity, and other External Events without using SwiftUI Lifecycle. Without SwiftUI Lifecycle, advertising and handling External Events wastes resources, and will have unpredictable results.
+2026-10-14 03:29:35.931560-0400 WaniKani[42063:465602] [Invalid Configuration] Cannot use Scene methods for URL, NSUserActivity, and other External Events without using SwiftUI Lifecycle. Without SwiftUI Lifecycle, advertising and handling External Events wastes resources, and will have unpredictable results.
+2026-10-14 03:29:35.932767-0400 WaniKani[42063:465602] [Invalid Configuration] Cannot use Scene methods for URL, NSUserActivity, and other External Events without using SwiftUI Lifecycle. Without SwiftUI Lifecycle, advertising and handling External Events wastes resources, and will have unpredictable results.
+2026-10-14 03:29:35.933812-0400 WaniKani[42063:465602] [Invalid Configuration] Cannot use Scene methods for URL, NSUserActivity, and other External Events without using SwiftUI Lifecycle. Without SwiftUI Lifecycle, advertising and handling External Events wastes resources, and will have unpredictable results.
+2026-10-14 03:29:37.997846-0400 WaniKani[42063:465602] [Invalid Configuration] Cannot use Scene methods for URL, NSUserActivity, and other External Events without using SwiftUI Lifecycle. Without SwiftUI Lifecycle, advertising and handling External Events wastes resources, and will have unpredictable results.
+2026-10-14 03:29:37.998990-0400 WaniKani[42063:465602] [Invalid Configuration] Cannot use Scene methods for URL, NSUserActivity, and other External Events without using SwiftUI Lifecycle. Without SwiftUI Lifecycle, advertising and handling External Events wastes resources, and will have unpredictable results.
+2026-10-14 03:29:37.999988-0400 WaniKani[42063:465602] [Invalid Configuration] Cannot use Scene methods for URL, NSUserActivity, and other External Events without using SwiftUI Lifecycle. Without SwiftUI Lifecycle, advertising and handling External Events wastes resources, and will have unpredictable results.
+WaniKani/RootReviewAccountEffectScope.swift:235: Precondition failed: A Review scope must be drained before another account is activated.
+2026-10-14 03:29:38.180709-0400 WaniKani[42063:465602] WaniKani/RootReviewAccountEffectScope.swift:235: Precondition failed: A Review scope must be drained before another account is activated.
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-10-14 03:30:18.432.
+Test Suite 'WaniKaniIntegrationTests.xctest' started at 2026-10-14 03:30:18.433.
+Test Suite 'CommunitySessionViewModelTests' started at 2026-10-14 03:30:18.433.
+Test Case '-[WaniKaniIntegrationTests.CommunitySessionViewModelTests test_clearAccountData_whileHeld_cannotBeRelabeledByInvalidationAuthorizationOrSignOut]' started.
+Test Case '-[WaniKaniIntegrationTests.CommunitySessionViewModelTests test_clearAccountData_whileHeld_cannotBeRelabeledByInvalidationAuthorizationOrSignOut]' passed (0.012 seconds).
+Test Case '-[WaniKaniIntegrationTests.CommunitySessionViewModelTests test_load_whenCredentialExists_presentsStoredWithoutReturningCredential]' started.
+Test Case '-[WaniKaniIntegrationTests.CommunitySessionViewModelTests test_load_whenCredentialExists_presentsStoredWithoutReturningCredential]' passed (0.020 seconds).
+Test Case '-[WaniKaniIntegrationTests.CommunitySessionViewModelTests test_load_whileHeld_cannotBeReplacedByInvalidationAuthorizationOrClear]' started.
+Test Case '-[WaniKaniIntegrationTests.CommunitySessionViewModelTests test_load_whileHeld_cannotBeReplacedByInvalidationAuthorizationOrClear]' passed (0.002 seconds).
+Test Suite 'CommunitySessionViewModelTests' passed at 2026-10-14 03:30:18.471.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.034 (0.038) seconds
+Test Suite 'WaniKaniIntegrationTests.xctest' passed at 2026-10-14 03:30:18.471.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.034 (0.039) seconds
+Test Suite 'Selected tests' passed at 2026-10-14 03:30:18.472.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.034 (0.040) seconds
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: arm64-apple-ios13.0-simulator
+◇ Suite CommunitySessionBoundaryAvailabilityTests started.
+◇ Test "Production review returns no intent and preserves unknown state on cancel" started.
+✔ Test "Production review returns no intent and preserves unknown state on cancel" passed after 0.001 seconds.
+◇ Test "Review cancellation preserves credential presence and cannot hide failed cleanup" started.
+✔ Test "Review cancellation preserves credential presence and cannot hide failed cleanup" passed after 0.001 seconds.
+✔ Suite CommunitySessionBoundaryAvailabilityTests passed after 0.007 seconds.
+✔ Test run with 2 tests in 1 suite passed after 0.009 seconds.
