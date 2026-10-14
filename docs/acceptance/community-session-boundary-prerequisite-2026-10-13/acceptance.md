@@ -5,6 +5,12 @@ misleading credential/intent status; it does not deliver Community authenticatio
 No whole inventory verdict changes: COMMUNITY-009/010 remain partial, approved
 exclusions remain zero. Requirement totals are unchanged by this accepted slice.
 
+Main-integrated source7fa4bfba/native05 subsequently passes the same6 methods;
+manual44–47 spot-check exact debugcf8ac393. Community/root source has no diff from
+0e5a31ca. Caption/Dialog appearance evidence is reused on that basis, not relabeled
+as new current-binary captures. Final log mapping40–43 was independently flagged
+and corrected without changing original pixels or pins.
+
 | Bounded criterion | Evidence | Result |
 | --- | --- | --- |
 | Stored presence never claims verified authority | Native03 stored/factory tests; manual01/15/21/42/43 | Pass |

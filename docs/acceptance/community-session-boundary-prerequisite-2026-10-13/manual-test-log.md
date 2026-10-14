@@ -8,13 +8,14 @@ is not. COMMUNITY-009/010 remain **partial**, with no approved exclusion.
 Every row uses owned FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF, iPhone17,
 iOS26.0.1/23A8464, portrait402×874pt, ordinary communityLoaded synthetic account.
 Community credentials are in-memory fixture data; external transport denies all.
-Each of eight process admissions passed five guards in
+Each of nine process admissions passed five guards in
 [capture-metadata.json](simulator/capture-metadata.json). No real credential,
 Keychain, owner store, browser authorization or live mutation was used.
 
 01–14: committed fbe996a5/debug7bba5080.15–43: committed0e5a31ca/debug903900e6.
+44–47: committed7fa4bfba/debugcf8ac393 after accepted main6706eb9e integration.
 Metadata records each exact UTC capture time, commit, PID/namespace, fixture,
-appearance, text size, path, bytes and SHA256. All43 native originals are746×1660
+appearance, text size, path, bytes and SHA256. All47 native originals are746×1660
 whole Simulator-window JPEGs from Computer Use, not automated XCTest images.
 Build/install/launch/appearance CLI setup does not count as manual interaction.
 
@@ -79,10 +80,19 @@ path; “Expected / observed” states both the expectation and actual result.
 | [37](simulator/COMMUNITY-010-revocation-alert-dark-axmedium-postfix-37.jpeg) 2026-10-14T08:42:56Z | COMMUNITY-010.revocation-confirmation | Tap revocation review; Cancel after capture | Dark large local-only warning complete | Pass |
 | [38](simulator/COMMUNITY-010-signout-alert-dark-axmedium-postfix-38.jpeg) 2026-10-14T08:43:01Z | COMMUNITY-010.signout-confirmation | Tap local sign-out | Dark large local-removal warning complete | Pass |
 | [39](simulator/COMMUNITY-010-signedout-dark-axmedium-postfix-39.jpeg) 2026-10-14T08:43:04Z | COMMUNITY-010.signedout-partial | Confirm local sign-out | Signed-out body; URL below viewport | Partial viewport; not full-card pass |
-| [42](simulator/COMMUNITY-009-stored-complete-dark-axmedium-postfix-42.jpeg) 2026-10-14T08:47:23Z | COMMUNITY-010.signedout | Click actual noninteractive destination AX text | Full signed-out card/URL revealed | Pass by AX reveal; not touch scroll |
-| [43](simulator/COMMUNITY-009-stored-complete-light-axmedium-postfix-43.jpeg) 2026-10-14T08:48:22Z | COMMUNITY-010.cold-reseed | Terminate signed-out app; same-namespace cold launch → Session | Scenario re-seeds stored credential | Observed limitation; no cold-persistence pass |
-| [41](simulator/COMMUNITY-010-cold-reseed-dark-axmedium-postfix-41.jpeg) 2026-10-14T08:47:20Z | COMMUNITY-009.stored | From41 click actual stored explanation AX text | Full Dark large stored/unverified card/URL | Pass by AX reveal |
-| [40](simulator/COMMUNITY-010-signedout-destination-dark-axmedium-postfix-40.jpeg) 2026-10-14T08:46:27Z | COMMUNITY-009.stored | Cold Light/AXM → Session; click stored explanation | Full Light large stored card/URL | Pass by AX reveal |
+| [40](simulator/COMMUNITY-010-signedout-destination-dark-axmedium-postfix-40.jpeg) 2026-10-14T08:46:27Z | COMMUNITY-010.signedout | Click actual noninteractive destination AX text | Full signed-out card/URL revealed | Pass by AX reveal; not touch scroll |
+| [41](simulator/COMMUNITY-010-cold-reseed-dark-axmedium-postfix-41.jpeg) 2026-10-14T08:47:20Z | COMMUNITY-010.cold-reseed | Terminate signed-out app; same-namespace cold launch → Session | Scenario re-seeds stored credential | Observed limitation; no cold-persistence pass |
+| [42](simulator/COMMUNITY-009-stored-complete-dark-axmedium-postfix-42.jpeg) 2026-10-14T08:47:23Z | COMMUNITY-009.stored | From41 click actual stored explanation AX text | Full Dark large stored/unverified card/URL | Pass by AX reveal |
+| [43](simulator/COMMUNITY-009-stored-complete-light-axmedium-postfix-43.jpeg) 2026-10-14T08:48:22Z | COMMUNITY-009.stored | Cold Light/AXM → Session; click stored explanation | Full Light large stored card/URL | Pass by AX reveal |
+
+### Main-integrated spot check
+
+| Original / UTC | Inventory state | Exact navigation / controls | Expected / observed | Result / follow-up |
+| --- | --- | --- | --- | --- |
+| [44](simulator/COMMUNITY-009-integrated-stored-light-default-44.jpeg) 2026-10-14T09:05:46Z | COMMUNITY-009.stored | Install native05 main-integrated build; fresh Light/default → Session | Stored/unverified card and repaired captions | Pass |
+| [45](simulator/COMMUNITY-009-integrated-authorization-light-default-45.jpeg) 2026-10-14T09:05:48Z | COMMUNITY-009.auth-confirmation | Tap authorization review; Cancel after capture | Local-only alert; cancel restores stored | Pass |
+| [46](simulator/COMMUNITY-010-integrated-cancel-light-default-46.jpeg) 2026-10-14T09:05:57Z | COMMUNITY-010.cancel-stored | Revocation review → Cancel; local sign-out → Cancel | Both restore stored without removal | Pass |
+| [47](simulator/COMMUNITY-010-integrated-dismiss-light-default-47.jpeg) 2026-10-14T09:06:47Z | COMMUNITY-010.dismiss | Tap Community Back; then Done; inspect settled root | Public list then Today; presented sheet removed | Pass; no root account sign-out |
 
 ## Website comparison and remaining gaps
 
@@ -120,6 +130,17 @@ internal card/dialog clipping or misleading wording was found. These samples
 are not lossless or whole-screen WCAG certification. Root inspected40/42/43
 complete target-revealed cards; originals28/39 remain partial and unchanged.
 Source/root review and automated checks are distinct from rendered manual proof.
+
+Native05 main-integration result reports the same6 selected methods PASS, zero
+failures/skips/expected failures, exit0. Complete217-line log, summary and tree
+were read; inherited redundant-require/unused-result/Sendable warnings remain,
+with no unrelated cleanup. The Community view, ViewModel and AppContainer source
+have no diff from0e5a31ca, so appearance evidence is reused rather than repeated.
+44–47 manually spot-check this exact integrated binary. A fresh independent
+correctness/evidence review found no new source defect, but caught swapped log
+rows40–43 caused by alphabetic instead of numeric ordering. Their mappings and
+metadata order were corrected; original pixels, UTC timestamps and pins remain
+unchanged. This is a recorded evidence correction, not a new product fix.
 
 ## Technical Analysis
 

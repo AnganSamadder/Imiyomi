@@ -43,6 +43,18 @@ visual review confirms the local contrast repair and complete large-text dialogs
 Live authorization, server revocation and full COMMUNITY-009/010 parity remain
 incomplete. AX target reveal is not touch-scroll or spoken VoiceOver proof.
 
+## Main integration
+
+After integrating accepted main6706eb9e, native05 built committed7fa4bfba and
+passed the same6 methods, zero failures/skips/expected failures, exit0. Root read
+the complete217-line log and both result exports. Existing warning groups remain;
+no warning cleanup or full-suite rerun was added. Community/VM/root source is
+unchanged from0e5a31ca. The integrated Debug SHA256
+`cf8ac393a87c50aeb954e85dd236f6f3672db9f8b69d74bf244a83b5156dc66f`
+was installed and admitted as PID66898; manual44–47 exercised stored status,
+authorization/revocation/sign-out cancellation, native Back and Done to Today.
+This adds four integration captures,47 total, not four new whole requirements.
+
 ## Technical Analysis
 
 - Problem: extraction exposed a missing legacy helper, then a test's obsolete
