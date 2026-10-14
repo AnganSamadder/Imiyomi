@@ -1,0 +1,2 @@
+phase=native-root-lifecycle
+exit_code=0

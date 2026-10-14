@@ -326,7 +326,19 @@ struct ReviewSessionView: View {
             }
             updateAnswerAccessibilityFocus()
         }
-        .onChange(of: viewModel.userAnswer) { _, _ in
+        .task(id: viewModel.userAnswer) {
+            // Draft edits need recovery, not a full queue save for each key.
+            // SwiftUI cancels the previous delay when the answer changes.
+            do {
+                try await Task.sleep(for: .milliseconds(200))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            await viewModel.persistVisibleSessionFromView()
+        }
+        .onDisappear {
+            // Flush a draft if navigation cancels its typing-pause save.
             Task { await viewModel.persistVisibleSessionFromView() }
         }
         .onChange(of: scenePhase) { _, phase in

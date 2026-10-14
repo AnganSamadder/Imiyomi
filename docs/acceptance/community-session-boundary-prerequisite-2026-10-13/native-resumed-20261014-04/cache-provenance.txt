@@ -1,0 +1,1 @@
+Incremental owned build after only two local foreground styles changed. Native03 behavioral evidence is retained, not rerun for static paint. This is build evidence, not a clean-build or manual-validation result.

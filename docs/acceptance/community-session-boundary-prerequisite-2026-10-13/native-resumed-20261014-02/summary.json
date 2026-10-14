@@ -1,0 +1,49 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+        "deviceName" : "WaniKani Parity Clean QA 20261012",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23A8464",
+        "osVersion" : "26.0.1",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 5,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "WaniKani-StrictFixtureAudit · Built with macOS 26.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1791963184.422,
+  "passedTests" : 5,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1791962570.938,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Test crashed with signal trap.",
+      "targetName" : "WaniKaniIntegrationTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "AppContainerTests/test_fixtureRuntime_whenEveryRootFactoryIsExercised_neverBuildsProductionDependenciesOrAllowsExternalTraffic()",
+      "testIdentifierURL" : "test://com.apple.xcode/WaniKani/WaniKaniIntegrationTests/AppContainerTests/test_fixtureRuntime_whenEveryRootFactoryIsExercised_neverBuildsProductionDependenciesOrAllowsExternalTraffic",
+      "testName" : "test_fixtureRuntime_whenEveryRootFactoryIsExercised_neverBuildsProductionDependenciesOrAllowsExternalTraffic()"
+    }
+  ],
+  "title" : "Test - WaniKani-StrictFixtureAudit",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 6
+}

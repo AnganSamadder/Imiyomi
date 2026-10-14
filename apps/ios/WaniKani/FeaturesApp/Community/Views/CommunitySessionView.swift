@@ -20,7 +20,7 @@ struct CommunitySessionView: View {
                     .font(.body)
                 Text("This screen never displays, copies, or logs a Community credential.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
             }
 
             stateContent
@@ -268,7 +268,7 @@ struct CommunitySessionView: View {
                 .font(.body)
             Text("Official destination: community.wanikani.com")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
         }
         .accessibilityIdentifier("community-session-status")
     }

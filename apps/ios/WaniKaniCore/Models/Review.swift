@@ -124,6 +124,30 @@ public struct ReviewMutationPayload: Codable, Equatable, Hashable, Sendable {
     }
 }
 
+/// The canonical timestamp representation used by the frozen Review POST.
+/// Keep this shared with response validation: formatting drops Date precision.
+enum ReviewRequestTimestamp {
+    static func string(from date: Date) -> String {
+        formatter().string(from: date)
+    }
+
+    static func matches(_ returnedDate: Date, frozenDate: Date) -> Bool {
+        // Existing journals and fixtures may retain the original Date directly.
+        if returnedDate == frozenDate { return true }
+        // Accept only the exact decoded wire value, not other dates that round
+        // into the same millisecond or fall within a general time tolerance.
+        guard let wireDate = formatter().date(from: string(from: frozenDate)) else { return false }
+        return returnedDate == wireDate
+    }
+
+    private static func formatter() -> ISO8601DateFormatter {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        return formatter
+    }
+}
+
 /// A mutation phase determines whether another POST is ever safe.
 public enum ReviewMutationPhase: String, Codable, Equatable, Sendable {
     /// Frozen locally and not yet passed to transport.
@@ -155,7 +179,7 @@ public struct ReviewMutationAcceptedResult: Codable, Equatable, @unchecked Senda
         let reviewData = review.data
         guard reviewData.assignmentID == payload.assignmentID,
               reviewData.subjectID == payload.subjectID,
-              reviewData.createdAt == payload.createdAt,
+              ReviewRequestTimestamp.matches(reviewData.createdAt, frozenDate: payload.createdAt),
               reviewData.incorrectMeaningAnswers == payload.incorrectMeaningAnswers,
               reviewData.incorrectReadingAnswers == payload.incorrectReadingAnswers else {
             return false

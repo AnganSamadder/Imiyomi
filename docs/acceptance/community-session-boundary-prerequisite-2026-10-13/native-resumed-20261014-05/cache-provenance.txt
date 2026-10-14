@@ -1,0 +1,1 @@
+Integration after accepted main6706eb9e Review commits. Community source and root factory are unchanged from manually accepted0e5a31ca. Reuse compatible owned DerivedData, compile changed neighbors and rerun selected six session/root methods; do not add overlapping runs as unique tests.
