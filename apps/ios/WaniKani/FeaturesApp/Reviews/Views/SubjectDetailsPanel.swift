@@ -2,6 +2,20 @@ import Foundation
 import SwiftUI
 import WaniKaniCore
 
+/// The API supplies a whole-word reading, not per-character ruby alignment.
+enum SubjectRelatedCardPresentation {
+    static func vocabularyReading(for subject: SubjectSnapshot) -> String? {
+        guard subject.object == "vocabulary",
+              let characters = subject.characters,
+              !characters.isEmpty,
+              let reading = subject.readings.first(where: { $0.primary && $0.acceptedAnswer })
+                ?? subject.readings.first(where: \.acceptedAnswer) else { return nil }
+        let annotation = reading.reading.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !annotation.isEmpty, annotation != characters else { return nil }
+        return annotation
+    }
+}
+
 /// Enrichment currently describes the subject's primary reading only. Missing
 /// or incompatible data must not become a guessed pronunciation claim.
 @MainActor
@@ -642,6 +656,12 @@ struct SubjectDetailsPanel: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], spacing: 8) {
                 ForEach(subjects) { related in
                     VStack(spacing: 2) {
+                        if let reading = SubjectRelatedCardPresentation.vocabularyReading(for: related) {
+                            Text(verbatim: reading)
+                                .font(.caption2)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("review-related-reading-\(related.id)")
+                        }
                         Text(related.characters ?? related.slug)
                             .font(.headline)
                             .frame(maxWidth: .infinity)
@@ -652,6 +672,7 @@ struct SubjectDetailsPanel: View {
                     .padding(8)
                     .background(WKColor.backgroundForSubjectType(related.object))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
