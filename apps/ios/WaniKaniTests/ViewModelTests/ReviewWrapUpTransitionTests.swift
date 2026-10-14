@@ -106,10 +106,13 @@ struct ReviewWrapUpTransitionTests {
         #expect(sut.isWrapUpEnabled)
         #expect(sut.wrapUpRemainingCount == min(10, count))
         #expect(repository.submitReviewCalls.isEmpty)
+        #expect(repository.reviewMutations.isEmpty)
         let restored = makeSUT()
         await restored.load()
+        try #require(restored.state == .ready)
         try #require(restored.phase == .feedback)
         #expect(restored.wrapUpRemainingCount == min(10, count))
+        #expect(restored.canUndo)
 
         await restored.undo()
 
@@ -179,6 +182,90 @@ struct ReviewWrapUpTransitionTests {
         #expect(resumed.currentSubject?.id == 111)
         #expect(resumed.remainingQuestionCount == 2)
         #expect(repository.submitReviewCalls.count == 10)
+    }
+
+    @Test(arguments: ["undo-disabled", "wrong-phase", "transport-state", "meaning-errors",
+                      "reading-errors", "timestamp", "subject"])
+    func unsubmittedFinalFeedbackRejectsConflictingRecoveryWithoutSending(field: String) async throws {
+        configureSubjects(count: 1)
+        let sut = makeSUT()
+        await sut.load()
+        sut.userAnswer = "Sun"
+        await sut.submitCurrentAnswer()
+        let pending = try #require(repository.pendingReviews[1])
+        let saved = try #require(repository.reviewSessionSnapshot)
+        try #require(repository.reviewMutations.isEmpty)
+        if ["undo-disabled", "wrong-phase", "transport-state"].contains(field) {
+            let data = try JSONEncoder().encode(saved)
+            var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            switch field {
+            case "undo-disabled": json["canUndo"] = false
+            case "wrong-phase": json["phase"] = "answering"
+            default: json["state"] = "pendingSubmission"
+            }
+            repository.reviewSessionSnapshot = try JSONDecoder().decode(
+                ReviewSessionSnapshot.self, from: JSONSerialization.data(withJSONObject: json)
+            )
+        } else {
+            repository.pendingReviews[1] = PendingReviewSnapshot(
+                assignmentID: pending.assignmentID,
+                subjectID: field == "subject" ? pending.subjectID + 1 : pending.subjectID,
+                subjectType: pending.subjectType, hasReadings: pending.hasReadings,
+                meaningCompleted: pending.meaningCompleted, readingCompleted: pending.readingCompleted,
+                incorrectMeaningAnswers: pending.incorrectMeaningAnswers + (field == "meaning-errors" ? 1 : 0),
+                incorrectReadingAnswers: pending.incorrectReadingAnswers + (field == "reading-errors" ? 1 : 0),
+                updatedAt: field == "timestamp" ? pending.updatedAt.addingTimeInterval(1) : pending.updatedAt
+            )
+        }
+        let preservedPending = repository.pendingReviews[1]
+        let preservedSession = repository.reviewSessionSnapshot
+        let restored = makeSUT()
+
+        await restored.load()
+        await restored.next()
+
+        if case .failed = restored.state {} else {
+            Issue.record("Conflicting or missing transport recovery must remain blocked")
+        }
+        #expect(restored.canUndo == false)
+        #expect(repository.submitReviewCalls.isEmpty)
+        #expect(repository.reviewMutations.isEmpty)
+        #expect(repository.pendingReviews[1] == preservedPending)
+        #expect(repository.reviewSessionSnapshot == preservedSession)
+    }
+
+    @Test
+    func restoredFinalFeedbackRetainsPendingReviewUntilExplicitNext() async throws {
+        configureSubjects(count: 2)
+        let sut = makeSUT()
+        await sut.load()
+        sut.userAnswer = "Sun"
+        await sut.submitCurrentAnswer()
+        await sut.setWrapUpEnabled(true)
+        let restored = makeSUT()
+        await restored.load()
+        try #require(restored.state == .ready)
+        try #require(restored.phase == .feedback)
+        #expect(restored.canUndo)
+        #expect(restored.wrapUpRemainingCount == 2)
+        #expect(repository.submitReviewCalls.isEmpty)
+        #expect(repository.reviewMutations.isEmpty)
+        repository.mockReview = Review(
+            id: 1, object: "review", url: "", dataUpdatedAt: nil,
+            data: ReviewData(
+                createdAt: now, assignmentID: 1, subjectID: 101,
+                spacedRepetitionSystemID: 1, startingSRSStage: 1, endingSRSStage: 2,
+                incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0
+            )
+        )
+
+        await restored.next()
+
+        #expect(repository.submitReviewCalls.count == 1)
+        #expect(restored.wrapUpRemainingCount == 1)
+        #expect(restored.phase == .answering)
+        #expect(restored.currentSubject?.id == 102)
+        #expect(repository.pendingReviews[1] == nil)
     }
 
     private func answerAndAccept(_ sut: ReviewSessionViewModel, assignmentID: Int) async throws {
