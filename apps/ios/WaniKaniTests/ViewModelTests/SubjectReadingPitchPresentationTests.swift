@@ -4,6 +4,37 @@ import WaniKaniCore
 
 @MainActor
 struct SubjectReadingPitchPresentationTests {
+    @Test func relatedVocabulary_usesAcceptedReadingAboveTheWord() {
+        let subject = SubjectSnapshot(
+            id: 1, object: "vocabulary", characters: "身振り", slug: "body-language", level: 1,
+            meanings: [], readings: [
+                ReadingSnapshot(reading: "rejected", primary: true, acceptedAnswer: false),
+                ReadingSnapshot(reading: "みぶり", primary: false, acceptedAnswer: true)
+            ]
+        )
+        #expect(SubjectRelatedCardPresentation.vocabularyReading(for: subject) == "みぶり")
+    }
+
+    @Test(arguments: ["radical", "kanji", "kana_vocabulary"])
+    func relatedNonVocabulary_doesNotAddAReadingAnnotation(object: String) {
+        let subject = SubjectSnapshot(
+            id: 1, object: object, characters: "身", slug: "body", level: 1,
+            meanings: [], readings: [ReadingSnapshot(reading: "み", primary: true, acceptedAnswer: true)]
+        )
+        #expect(SubjectRelatedCardPresentation.vocabularyReading(for: subject) == nil)
+    }
+
+    @Test func relatedVocabulary_missingOrDuplicateReadingIsNotInvented() {
+        for readings in [[], [ReadingSnapshot(reading: "", primary: true, acceptedAnswer: true)],
+                         [ReadingSnapshot(reading: "かな", primary: true, acceptedAnswer: true)]] {
+            let subject = SubjectSnapshot(
+                id: 1, object: "vocabulary", characters: "かな", slug: "kana", level: 1,
+                meanings: [], readings: readings
+            )
+            #expect(SubjectRelatedCardPresentation.vocabularyReading(for: subject) == nil)
+        }
+    }
+
     @Test func accents_missingEnrichment_doesNotInventPitch() {
         for reading in ["ぶ", "おく", "None"] {
             #expect(
