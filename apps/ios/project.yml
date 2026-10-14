@@ -166,6 +166,7 @@ targets:
       - WaniKaniTests/ViewModelTests/CommunitySessionViewModelTests.swift
       - WaniKaniTests/ViewModelTests/AppContainerTests.swift
       - WaniKaniTests/Helpers/MockNetworkClient.swift
+      - WaniKaniTests/Helpers/User+Mock.swift
       - WaniKaniTests/ViewModelTests/ReviewRemainingQuestionCountTests.swift
       - WaniKaniTests/ViewModelTests/ReviewWrapUpTransitionTests.swift
       - WaniKaniTests/Helpers/MockReviewEngineDependencies.swift
