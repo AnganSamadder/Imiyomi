@@ -340,6 +340,7 @@ public final class PreferencesManager {
         static let lastSyncDate = "lastSyncDate"
         static let cachedAccountManifest = "cachedAccountManifest.v1"
         static let undoButtonEnabled = "undoButtonEnabled"
+        static let reviewCorrectAnswerVisible = "reviewCorrectAnswerVisible"
         static let lessonSession = "lessonSession"
         static let lessonSessionQuarantine = "lessonSession.quarantine.v1"
         static let lessonSessionCorruptionMarker = "lessonSession.corrupted.v1"
@@ -480,6 +481,11 @@ public final class PreferencesManager {
     public var cachedAccountManifestData: Data? {
         get { userDefaults.data(forKey: Keys.cachedAccountManifest) }
         set { userDefaults.set(newValue, forKey: Keys.cachedAccountManifest) }
+    }
+
+    public var reviewCorrectAnswerVisible: Bool {
+        get { userDefaults.bool(forKey: Keys.reviewCorrectAnswerVisible) }
+        set { userDefaults.set(newValue, forKey: Keys.reviewCorrectAnswerVisible) }
     }
 
     public var undoButtonEnabled: Bool {
@@ -656,6 +662,7 @@ public final class PreferencesManager {
                 reviewPresentationOrder: current.reviewPresentationOrder,
                 notificationsEnabled: isEnabled,
                 undoButtonEnabled: current.undoButtonEnabled,
+                reviewCorrectAnswerVisible: current.reviewCorrectAnswerVisible,
                 lastSyncDate: current.lastSyncDate
             )
             saved = updated
@@ -681,6 +688,7 @@ public final class PreferencesManager {
             reviewPresentationOrder: reviewPresentationOrder,
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,
+            reviewCorrectAnswerVisible: reviewCorrectAnswerVisible,
             lastSyncDate: lastSyncDate
         )
     }
@@ -714,6 +722,7 @@ public final class PreferencesManager {
         reviewPresentationOrder = settings.reviewPresentationOrder
         notificationsEnabled = settings.notificationsEnabled
         undoButtonEnabled = settings.undoButtonEnabled
+        reviewCorrectAnswerVisible = settings.reviewCorrectAnswerVisible
     }
 
     public func reset() {
@@ -736,6 +745,7 @@ public final class PreferencesManager {
             Keys.lastSyncDate,
             Keys.cachedAccountManifest,
             Keys.undoButtonEnabled,
+            Keys.reviewCorrectAnswerVisible,
             Keys.lessonSession,
             Keys.lessonSessionQuarantine,
             Keys.lessonSessionCorruptionMarker
@@ -762,6 +772,8 @@ private struct PersistedStudySettings: Codable {
     let reviewPresentationOrder: String
     let notificationsEnabled: Bool
     let undoButtonEnabled: Bool
+    // Absent in existing v1 settings; absence keeps inline answers hidden.
+    let reviewCorrectAnswerVisible: Bool?
 
     init(settings: StudySettingsSnapshot) {
         version = 1
@@ -776,6 +788,7 @@ private struct PersistedStudySettings: Codable {
         reviewPresentationOrder = settings.reviewPresentationOrder.rawValue
         notificationsEnabled = settings.notificationsEnabled
         undoButtonEnabled = settings.undoButtonEnabled
+        reviewCorrectAnswerVisible = settings.reviewCorrectAnswerVisible
     }
 
     func snapshot(lastSyncDate: Date?) throws -> StudySettingsSnapshot {
@@ -799,6 +812,7 @@ private struct PersistedStudySettings: Codable {
             reviewPresentationOrder: ordering,
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,
+            reviewCorrectAnswerVisible: reviewCorrectAnswerVisible ?? false,
             lastSyncDate: lastSyncDate
         )
     }

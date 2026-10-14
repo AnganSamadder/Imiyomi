@@ -3357,6 +3357,7 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
                     .flatMap(ReviewPresentationOrder.init(rawValue:)) ?? .shuffled,
                 notificationsEnabled: defaults.bool(forKey: "\(storagePrefix).notificationsEnabled"),
                 undoButtonEnabled: defaults.bool(forKey: "\(storagePrefix).undoEnabled"),
+                reviewCorrectAnswerVisible: defaults.bool(forKey: "\(storagePrefix).reviewCorrectAnswerVisible"),
                 lastSyncDate: defaults.object(forKey: "\(storagePrefix).lastSync") as? Date
             )
         } else {
@@ -3399,6 +3400,7 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
         defaults.set(settings.reviewPresentationOrder.rawValue, forKey: "\(storagePrefix).reviewPresentationOrder")
         defaults.set(settings.notificationsEnabled, forKey: "\(storagePrefix).notificationsEnabled")
         defaults.set(settings.undoButtonEnabled, forKey: "\(storagePrefix).undoEnabled")
+        defaults.set(settings.reviewCorrectAnswerVisible, forKey: "\(storagePrefix).reviewCorrectAnswerVisible")
         defaults.set(settings.lastSyncDate, forKey: "\(storagePrefix).lastSync")
     }
 }

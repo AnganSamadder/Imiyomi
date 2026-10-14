@@ -293,6 +293,8 @@ struct ReviewSessionView: View {
         .task {
             if viewModel.state == .idle {
                 await viewModel.load()
+            } else {
+                await viewModel.refreshFeedbackPreferences()
             }
             // Establish initial focus before enrichment can suspend an interactive session.
             restoreAnswerInputFocus()
@@ -847,7 +849,7 @@ struct ReviewSessionView: View {
                 .font(.title3.weight(.medium))
                 .accessibilityHidden(true)
 
-            if viewModel.lastAnswerCorrect == false {
+            if viewModel.lastAnswerCorrect == false && viewModel.shouldShowCorrectAnswer {
                 let expected: String = {
                     switch viewModel.prompt?.questionType {
                     case .meaning: return viewModel.currentSubject?.primaryMeaning ?? "—"

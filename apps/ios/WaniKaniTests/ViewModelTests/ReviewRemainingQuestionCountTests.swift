@@ -12,6 +12,33 @@ struct ReviewRemainingQuestionCountTests {
     private let now = Date(timeIntervalSince1970: 1_790_000_000)
 
     @Test
+    func feedbackVisibilityRefreshPreservesTheGradedQuestionAndQueue() async throws {
+        configureSubject(hasReadings: false)
+        let settings = MockStudySettingsRepository(settings: StudySettingsSnapshot(
+            autoplayAudio: false, lessonBatchSize: 5, undoButtonEnabled: true, lastSyncDate: nil
+        ))
+        let sut = makeSUT(settings: settings)
+        await sut.load()
+        #expect(!sut.shouldShowCorrectAnswer)
+        sut.userAnswer = "banana"
+        await sut.submitCurrentAnswer()
+        let before = repository.reviewSessionSnapshot
+        await settings.saveStudySettings(StudySettingsSnapshot(
+            autoplayAudio: false, lessonBatchSize: 5, undoButtonEnabled: true,
+            reviewCorrectAnswerVisible: true, lastSyncDate: nil
+        ))
+        await sut.refreshFeedbackPreferences()
+        #expect(sut.shouldShowCorrectAnswer)
+        #expect(sut.phase == .feedback)
+        #expect(sut.lastAnswerCorrect == false)
+        #expect(repository.reviewSessionSnapshot == before)
+        #expect(repository.submitReviewCalls.isEmpty)
+        let restored = makeSUT(settings: settings)
+        await restored.load()
+        #expect(restored.shouldShowCorrectAnswer)
+    }
+
+    @Test
     func radicalWrongFeedbackCountsOnlyTheRetryAndRestoresIt() async throws {
         configureSubject(hasReadings: false)
         let sut = makeSUT()
@@ -245,12 +272,13 @@ struct ReviewRemainingQuestionCountTests {
         questionType == .meaning ? "Sun" : "にち"
     }
 
-    private func makeSUT() -> ReviewSessionViewModel {
+    private func makeSUT(settings: MockStudySettingsRepository? = nil) -> ReviewSessionViewModel {
         ReviewSessionViewModel(
             reviewSessionRepository: repository,
             subjectDetailRepository: subjects,
             subjectRelationsRepository: relations,
             studyMaterialRepository: materials,
+            settingsRepository: settings,
             reviewTTL: 0,
             shufflesInitialQueue: false,
             now: { now }
