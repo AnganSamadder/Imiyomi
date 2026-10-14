@@ -27,6 +27,27 @@ final class PreferencesManagerTests: XCTestCase {
         XCTAssertFalse(sut.darkModeEnabled)
     }
 
+    func test_reviewCorrectAnswerVisible_defaultsOffAndPersistsAcrossSettingsUpdates() throws {
+        XCTAssertFalse(sut.reviewCorrectAnswerVisible)
+        XCTAssertFalse(try sut.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
+        sut.reviewCorrectAnswerVisible = true
+        try sut.saveStudySettingsSnapshot(sut.loadStudySettingsSnapshot())
+        try sut.updateStudyNotificationsEnabled(true)
+        let reloaded = PreferencesManager(userDefaults: mockUserDefaults)
+        XCTAssertTrue(try reloaded.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
+        reloaded.reset()
+        XCTAssertFalse(try reloaded.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
+    }
+
+    func test_reviewCorrectAnswerVisible_missingFieldInExistingAtomicSettingsDefaultsOff() throws {
+        try sut.saveStudySettingsSnapshot(sut.loadStudySettingsSnapshot())
+        let data = try XCTUnwrap(mockUserDefaults.data(forKey: "studySettingsSnapshot.v1"))
+        var payload = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        payload.removeValue(forKey: "reviewCorrectAnswerVisible")
+        mockUserDefaults.set(try JSONSerialization.data(withJSONObject: payload), forKey: "studySettingsSnapshot.v1")
+        XCTAssertFalse(try sut.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
+    }
+
     func test_darkModeEnabled_getSet() {
         sut.darkModeEnabled = true
 

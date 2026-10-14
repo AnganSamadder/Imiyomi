@@ -467,6 +467,22 @@ struct SettingsHubView: View {
                     Divider()
 
                     VStack(alignment: .leading, spacing: 2) {
+                        Toggle("Show correct answers after mistakes", isOn: binding(
+                            get: { viewModel.reviewCorrectAnswerVisible },
+                            set: viewModel.setReviewCorrectAnswerVisible
+                        ))
+                        .accessibilityIdentifier("settings-review-correct-answer")
+                        .accessibilityHint("Off hides the correct answer below a mistaken answer. Answers remain available in Details.")
+                        .disabled(viewModel.preferenceControlsDisabled)
+                        Text("Off by default. You can still look up the answer in Details.")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    }
+                    settingsSaveStatus(for: [.reviewCorrectAnswerVisibility])
+
+                    Divider()
+
+                    VStack(alignment: .leading, spacing: 2) {
                         Toggle("Undo answers", isOn: binding(
                             get: { viewModel.undoButtonEnabled },
                             set: viewModel.setUndoButtonEnabled

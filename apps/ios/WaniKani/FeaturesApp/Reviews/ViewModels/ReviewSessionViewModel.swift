@@ -366,6 +366,7 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var pronunciationVoicePreference: PronunciationVoicePreference = .preferMasculine
     @Published private(set) var shouldDisplaySRSIndicator = true
     @Published private(set) var isUndoEnabled = true
+    @Published private(set) var shouldShowCorrectAnswer = false
     @Published private(set) var reviewPresentationOrder: ReviewPresentationOrder = .shuffled
     @Published var userAnswer = ""
     @Published var timerModeEnabled: Bool = false
@@ -707,6 +708,16 @@ final class ReviewSessionViewModel: ObservableObject {
         await load()
     }
 
+    /// Refresh local feedback preferences without rebuilding the active queue.
+    func refreshFeedbackPreferences() async {
+        guard let settingsRepository,
+              let effectLease = effectLifecycle.acquire(.settings) else { return }
+        defer { effectLifecycle.release(effectLease) }
+        let settings = await settingsRepository.loadStudySettings()
+        guard !Task.isCancelled else { return }
+        shouldShowCorrectAnswer = settings.reviewCorrectAnswerVisible
+    }
+
     private func performLoad(
         policy: QueuePolicy,
         restoreSavedSession: Bool
@@ -761,6 +772,7 @@ final class ReviewSessionViewModel: ObservableObject {
             shouldAutoplayAudio = settings.reviewAudioAutoplay
             shouldDisplaySRSIndicator = settings.reviewSRSUpdateIndicator
             isUndoEnabled = settings.undoButtonEnabled
+            shouldShowCorrectAnswer = settings.reviewCorrectAnswerVisible
             reviewPresentationOrder = settings.reviewPresentationOrder
         }
 
