@@ -16,19 +16,20 @@ final class CommunitySessionViewModelTests: XCTestCase {
         XCTAssertEqual(operations, [.load])
     }
 
-    func test_load_whenCredentialExists_presentsAuthorizedWithoutReturningCredential() async {
+    func test_load_whenCredentialExists_presentsStoredWithoutReturningCredential() async {
         let store = CommunityFixtureAuthSessionRecorder(token: "fixture-secret")
         let viewModel = CommunitySessionViewModel(sessionStore: store)
 
         await viewModel.load()
 
-        XCTAssertEqual(viewModel.state, .authorized)
+        XCTAssertEqual(viewModel.state, .credentialStored)
         XCTAssertFalse(String(describing: viewModel.state).contains("fixture-secret"))
     }
 
     func test_authorizationBoundary_whenPrepared_usesOfficialHostAndMinimumScopes() {
         let viewModel = CommunitySessionViewModel(
-            sessionStore: CommunityFixtureAuthSessionRecorder()
+            sessionStore: CommunityFixtureAuthSessionRecorder(),
+            boundaryAvailability: .fixtureReviewOnly
         )
 
         let intent = viewModel.prepareAuthorizationBoundary()
@@ -38,7 +39,7 @@ final class CommunitySessionViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.state, .authorizationPending)
 
         viewModel.cancelAuthorizationBoundary()
-        XCTAssertEqual(viewModel.state, .signedOut)
+        XCTAssertEqual(viewModel.state, .idle)
     }
 
     func test_load_whenSecureReadFails_exposesRetryableFailureAndRetryRecovers() async {
@@ -52,7 +53,7 @@ final class CommunitySessionViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.state, .secureLoadFailed)
 
         await viewModel.load()
-        XCTAssertEqual(viewModel.state, .authorized)
+        XCTAssertEqual(viewModel.state, .credentialStored)
     }
 
     func test_load_whileHeld_cannotBeReplacedByInvalidationAuthorizationOrClear() async {
@@ -78,7 +79,7 @@ final class CommunitySessionViewModelTests: XCTestCase {
         await load.value
 
         let operations = await store.recordedOperations()
-        XCTAssertEqual(viewModel.state, .authorized)
+        XCTAssertEqual(viewModel.state, .credentialStored)
         XCTAssertNil(viewModel.clearOperation)
         XCTAssertEqual(operations, [.load])
     }
@@ -105,7 +106,8 @@ final class CommunitySessionViewModelTests: XCTestCase {
 
     func test_sessionInvalidationReasons_remainDistinctAndRecoverAtAuthorizationBoundary() {
         let viewModel = CommunitySessionViewModel(
-            sessionStore: CommunityFixtureAuthSessionRecorder(token: "fixture-secret")
+            sessionStore: CommunityFixtureAuthSessionRecorder(token: "fixture-secret"),
+            boundaryAvailability: .fixtureReviewOnly
         )
 
         viewModel.markSessionInvalid(.expired)

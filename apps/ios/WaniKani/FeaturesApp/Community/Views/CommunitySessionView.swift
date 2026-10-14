@@ -11,9 +11,9 @@ struct CommunitySessionView: View {
     @State private var showsRevocationConfirmation = false
 
     var body: some View {
-        AppScreen(title: "Community Session", subtitle: "Separate, least-privilege authorization") {
+        AppScreen(title: "Community Session", subtitle: "Stored credential and setup status") {
             AppCard {
-                Label("Community authorization is separate", systemImage: "person.badge.shield.checkmark")
+                Label("Community authorization is separate", systemImage: "person.crop.circle")
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Text("Your WaniKani API token is never sent to the Community. Public discussions remain available while signed out.")
@@ -31,8 +31,8 @@ struct CommunitySessionView: View {
                 await viewModel.load()
             }
         }
-        .alert("Continue to Official Community Authorization?", isPresented: $showsAuthorizationConfirmation) {
-            Button("Continue to Authorization Review") {
+        .alert("Review Local Authorization Fixture?", isPresented: $showsAuthorizationConfirmation) {
+            Button("Record Fixture Review") {
                 if let intent = viewModel.prepareAuthorizationBoundary() {
                     onAuthorizationBoundary(intent)
                 }
@@ -41,7 +41,7 @@ struct CommunitySessionView: View {
                 viewModel.cancelAuthorizationBoundary()
             }
         } message: {
-            Text("You will review the exact read and write scopes before any authorization is granted. The app will return unchanged if you cancel.")
+            Text("This records a local fixture review only. No official authorization screen opens and no permission is granted.")
         }
         .alert("Sign Out on This Device?", isPresented: $showsLocalSignOutConfirmation) {
             Button("Sign Out on This Device", role: .destructive) {
@@ -51,13 +51,15 @@ struct CommunitySessionView: View {
         } message: {
             Text("This removes the local Community credential. It does not revoke authorization on other devices.")
         }
-        .alert("Review Full Community Revocation?", isPresented: $showsRevocationConfirmation) {
-            Button("Continue to Revocation Review", role: .destructive) {
-                onRevocationBoundary(.revokeEverywhere)
+        .alert("Review Local Revocation Fixture?", isPresented: $showsRevocationConfirmation) {
+            Button("Record Fixture Review") {
+                if let intent = viewModel.prepareRevocationBoundary() {
+                    onRevocationBoundary(intent)
+                }
             }
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("Full revocation is a separate server action. You will review it again before the app sends anything.")
+            Text("This records a local fixture review only. No credential is removed and no server revocation is sent.")
         }
     }
 
@@ -79,27 +81,37 @@ struct CommunitySessionView: View {
             authorizationCard
         case .authorizationPending:
             sessionStatusCard(
-                title: "Authorization Not Completed",
-                message: "No Community credential has been accepted yet. Continue only when you are ready to review the official authorization screen.",
+                title: "Local Authorization Review Only",
+                message: "This fixture review has not granted authorization or changed the stored credential. Live authorization remains unavailable.",
                 icon: "hourglass"
             )
             AppCard {
-                Button("Resume Authorization Review") {
+                Button("Review Fixture Again") {
                     showsAuthorizationConfirmation = true
                 }
                 .buttonStyle(.borderedProminent)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                Button("Cancel Authorization") {
+                Button("Cancel Fixture Review") {
                     viewModel.cancelAuthorizationBoundary()
                 }
                 .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity, minHeight: 44)
             }
-        case .authorized:
+        case .authorizationUnavailable:
+            unavailableBoundaryContent(
+                title: "Community Authorization Setup Unavailable",
+                message: "Native Community authorization is not implemented yet. No official handoff has started and no permission has been granted. You can still browse public discussions."
+            )
+        case .revocationUnavailable:
+            unavailableBoundaryContent(
+                title: "Server Revocation Unavailable",
+                message: "In-app Community revocation is not implemented yet. No server request has been sent. Removing a stored credential on this device does not revoke it elsewhere."
+            )
+        case .credentialStored:
             sessionStatusCard(
-                title: "Community Authorization Active",
-                message: "Authenticated Community actions are available only when the current screen and server permissions allow them.",
-                icon: "checkmark.shield.fill"
+                title: "Community Credential Stored",
+                message: "Authorization has not been verified. A stored credential does not enable Community account actions.",
+                icon: "lock.fill"
             )
             AppCard {
                 Button("Sign Out on This Device", role: .destructive) {
@@ -107,21 +119,27 @@ struct CommunitySessionView: View {
                 }
                 .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                Button("Review Full Revocation…", role: .destructive) {
-                    showsRevocationConfirmation = true
+                Button(viewModel.boundaryAvailability == .fixtureReviewOnly
+                    ? "Review Local Revocation Fixture…" : "About Server Revocation") {
+                    if viewModel.boundaryAvailability == .fixtureReviewOnly {
+                        showsRevocationConfirmation = true
+                    } else {
+                        _ = viewModel.prepareRevocationBoundary()
+                    }
                 }
                 .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity, minHeight: 44)
             }
+            authorizationCard
         case .expired:
             invalidSessionContent(
                 title: "Community Authorization Expired",
-                message: "The stored authorization is no longer valid. Reauthorize to use account actions."
+                message: "The stored authorization was reported as expired. Account actions remain unavailable."
             )
         case .revoked:
             invalidSessionContent(
                 title: "Community Authorization Revoked",
-                message: "The Community no longer accepts this authorization. Reauthorize only if you want account actions again."
+                message: "The stored authorization was reported as revoked. Public browsing remains available."
             )
         case .permissionDenied:
             invalidSessionContent(
@@ -137,7 +155,7 @@ struct CommunitySessionView: View {
         case .secureLoadFailed:
             recoveryCard(
                 title: "Couldn’t Read Community Session",
-                message: "The secure session store could not be read. No account action is available until this check succeeds.",
+                message: "The secure session store could not be read. Reading a stored credential does not verify Community authorization.",
                 retryTitle: "Retry Session Check",
                 retry: { await viewModel.load() }
             )
@@ -177,21 +195,54 @@ struct CommunitySessionView: View {
 
     private var authorizationCard: some View {
         AppCard {
-            Text("Requested access")
+            Text("Native authorization still required")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(CommunityAuthorizationScope.allCases, id: \.self) { scope in
-                Label(scope.explanation, systemImage: scope == .read ? "eye" : "square.and.pencil")
-                    .font(.subheadline)
+            if viewModel.boundaryAvailability == .fixtureReviewOnly {
+                Text("Local fixture review only. These scopes are not granted.")
+                    .font(.body)
+                ForEach(CommunityAuthorizationScope.allCases, id: \.self) { scope in
+                    Label(scope.explanation, systemImage: scope == .read ? "eye" : "square.and.pencil")
+                        .font(.subheadline)
+                }
+            } else {
+                Text("Community authorization setup is not implemented yet. No account permissions can be granted from this screen.")
+                    .font(.body)
             }
-            Button("Review Community Authorization") {
-                showsAuthorizationConfirmation = true
+            Button(viewModel.boundaryAvailability == .fixtureReviewOnly
+                ? "Review Local Authorization Fixture" : "About Authorization Setup") {
+                if viewModel.boundaryAvailability == .fixtureReviewOnly {
+                    showsAuthorizationConfirmation = true
+                } else {
+                    _ = viewModel.prepareAuthorizationBoundary()
+                }
             }
             .buttonStyle(.borderedProminent)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .accessibilityHint("Opens a confirmation before the official Community authorization boundary")
+            .accessibilityHint(viewModel.boundaryAvailability == .fixtureReviewOnly
+                ? "Reviews a local fixture without granting permission."
+                : "Explains the unavailable setup without opening a browser.")
             .accessibilityIdentifier("community-session-authorize")
         }
+    }
+
+    private func unavailableBoundaryContent(title: String, message: String) -> some View {
+        AppCard {
+            Label(title, systemImage: "info.circle")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Text(message)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                viewModel.dismissUnavailableBoundary()
+            } label: {
+                Text("Back to Session Status")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+        }
+        .accessibilityIdentifier("community-session-unavailable")
     }
 
     private func invalidSessionContent(title: String, message: String) -> some View {

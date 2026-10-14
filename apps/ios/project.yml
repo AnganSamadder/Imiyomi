@@ -155,6 +155,10 @@ targets:
       - WaniKaniTests/FixtureIsolation/SubjectAdjacentHeldRootTests.swift
       - WaniKaniTests/NetworkingTests/CommunitySessionCoordinatorTests.swift
       - WaniKaniTests/ViewModelTests/CommunityAuthorizationSessionViewModelTests.swift
+      - WaniKaniTests/ViewModelTests/CommunitySessionBoundaryAvailabilityTests.swift
+      - WaniKaniTests/ViewModelTests/CommunitySessionViewModelTests.swift
+      - WaniKaniTests/ViewModelTests/AppContainerTests.swift
+      - WaniKaniTests/Helpers/MockNetworkClient.swift
       - WaniKaniTests/ViewModelTests/ReviewRemainingQuestionCountTests.swift
       - WaniKaniTests/ViewModelTests/ReviewWrapUpTransitionTests.swift
       - WaniKaniTests/Helpers/MockReviewEngineDependencies.swift
@@ -289,6 +293,11 @@ schemes:
             - SubjectAdjacentHeldRootTests
             - CommunitySessionCoordinatorTests
             - CommunityAuthorizationSessionViewModelTests
+            - CommunitySessionBoundaryAvailabilityTests
+            - CommunitySessionViewModelTests/test_load_whenCredentialExists_presentsStoredWithoutReturningCredential
+            - CommunitySessionViewModelTests/test_load_whileHeld_cannotBeReplacedByInvalidationAuthorizationOrClear
+            - CommunitySessionViewModelTests/test_clearAccountData_whileHeld_cannotBeRelabeledByInvalidationAuthorizationOrSignOut
+            - AppContainerTests/test_fixtureRuntime_whenEveryRootFactoryIsExercised_neverBuildsProductionDependenciesOrAllowsExternalTraffic
             - ReviewRemainingQuestionCountTests
             - ReviewWrapUpTransitionTests
             - AccountLessonBootstrapTests

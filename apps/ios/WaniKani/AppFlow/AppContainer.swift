@@ -3023,7 +3023,10 @@ struct UITestDashboardAppContainer:
 
     @MainActor
     func makeCommunitySessionViewModel() -> CommunitySessionViewModel {
-        CommunitySessionViewModel(sessionStore: communityAuthSessionRecorder)
+        CommunitySessionViewModel(
+            sessionStore: communityAuthSessionRecorder,
+            boundaryAvailability: .fixtureReviewOnly
+        )
     }
 
     @MainActor
