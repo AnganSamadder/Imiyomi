@@ -1390,14 +1390,21 @@ final class AppContainerTests: XCTestCase {
         await settings.setLessonBatchSize(7)
 
         runtime.themeController.themeMode = .dark
-        runtime.authentication.logout()
+        let logoutResult = await runtime.authentication.performAccountTransition {
+            runtime.authentication.logout()
+        }
+        XCTAssertEqual(logoutResult, .signedOut)
+        XCTAssertNil(runtime.reviewEffectCoordinator.activeScope)
         XCTAssertFalse(runtime.authentication.isAuthenticated)
         XCTAssertTrue(
             accountDefaults.persistentDomain(forName: accountSuiteName)?.isEmpty ?? true,
             "Logout must clear the fixture account's persistent domain without depending on inherited defaults."
         )
         XCTAssertEqual(themeDefaults.integer(forKey: "fixtureThemeMode"), ThemeMode.dark.rawValue)
-        runtime.authentication.login(apiKey: "replacement-fixture-token")
+        let loginResult = await runtime.authentication.performAccountTransition {
+            runtime.authentication.login(apiKey: "replacement-fixture-token")
+        }
+        XCTAssertEqual(loginResult, .authenticated(accountChanged: false))
         XCTAssertTrue(runtime.authentication.isAuthenticated)
 
         let mutationSnapshot = isolation.snapshot()
