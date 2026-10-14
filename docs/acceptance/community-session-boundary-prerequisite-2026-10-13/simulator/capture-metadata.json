@@ -1,0 +1,505 @@
+{
+  "schema": 1,
+  "device": {
+    "udid": "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+    "name": "WaniKani Parity Clean QA 20261012",
+    "model": "iPhone 17",
+    "os": "iOS 26.0.1 (23A8464)",
+    "orientation": "portrait",
+    "width_points": 402,
+    "height_points": 874
+  },
+  "native_capture": {
+    "method": "Computer Use on manually exercised Simulator; not XCUITest",
+    "width": 746,
+    "height": 1660,
+    "format": "whole Simulator-window JPEG"
+  },
+  "builds": {
+    "baseline": {
+      "commit": "fbe996a5a4541c02beca2911ff5621fae9bfbeaf",
+      "debug_sha256": "7bba5080ec83e985f0119072859a4cbae3bb7c369258055930751033193d2cbc",
+      "range": "01–14"
+    },
+    "contrast_fix": {
+      "commit": "0e5a31cac6ec05467a09e5672b9b4725ffdaf20b",
+      "debug_sha256": "903900e6fce1ec8243db6d81576d6c6cca993b33b9219ad2611628279ea160fc",
+      "range": "15–43"
+    }
+  },
+  "fixture": {
+    "scenario": "communityLoaded",
+    "base_account": "authenticated synthetic ordinary root",
+    "credential_store": "in-memory fixture session recorder",
+    "transport": "deny-all external",
+    "admission_checks": [
+      "fixture_marker",
+      "deny_all_marker",
+      "exact_namespace",
+      "owned_path_and_ordinary_arguments",
+      "installed_debug_hash"
+    ],
+    "processes": [
+      {
+        "pid": 46986,
+        "namespace": "community-session-manual-light-default-20261014-01",
+        "range": "01–11"
+      },
+      {
+        "pid": 59257,
+        "namespace": "community-session-manual-dark-default-20261014-01",
+        "range": "12–14"
+      },
+      {
+        "pid": 60191,
+        "namespace": "community-session-manual-light-default-20261014-02",
+        "range": "15–20"
+      },
+      {
+        "pid": 60741,
+        "namespace": "community-session-manual-dark-default-20261014-02",
+        "range": "21–26"
+      },
+      {
+        "pid": 61071,
+        "namespace": "community-session-manual-light-axmedium-20261014-01",
+        "range": "27–33"
+      },
+      {
+        "pid": 61720,
+        "namespace": "community-session-manual-dark-axmedium-20261014-01",
+        "range": "34–40"
+      },
+      {
+        "pid": 62900,
+        "namespace": "community-session-manual-dark-axmedium-20261014-01",
+        "range": "41–42",
+        "cold_relaunch": true
+      },
+      {
+        "pid": 63120,
+        "namespace": "community-session-manual-light-axmedium-20261014-01",
+        "range": "43",
+        "cold_relaunch": true
+      }
+    ]
+  },
+  "limitations": [
+    "COMMUNITY-009/010 remain partial; native authentication and server revocation are not implemented.",
+    "27/34 show top framing;28 shows partial stored-card framing;39 has destination below viewport. Do not call them complete cards.40 reveals the complete Dark signed-out card;42/43 reveal complete Dark/Light stored cards using noninteractive AX text targeting. Earlier partial captures remain unchanged.",
+    "CUA AX-container scroll did not move the viewport; AX target clicks reveal controls. Touch scrolling and VoiceOver are not verified.",
+    "One CUA event helper retained Light context for Dark21–26. Correct metadata is based on explicit dark launch, PID60741 admission and actual dark pixels; original tool trace remains available.",
+    "Fixture local session state is in memory and re-seeded on cold launch; no production or fixture cold-persistence claim."
+  ],
+  "simulator": [
+    {
+      "path": "simulator/COMMUNITY-009-stored-light-default-01.jpeg",
+      "captured_at": "2026-10-14T08:29:15Z",
+      "bytes": 209615,
+      "sha256": "74db2ca3dc2b57f0647f6f694abfb9ce5fe0fa41cc925b718f5968b2e90fba94",
+      "build": "baseline",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-authorization-alert-light-default-02.jpeg",
+      "captured_at": "2026-10-14T08:29:41Z",
+      "bytes": 178853,
+      "sha256": "9fee0281fb3f4a65b6449eded7afd88eb153a84d06c08e2c5109784bf6c7bc6f",
+      "build": "baseline",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-pending-light-default-03.jpeg",
+      "captured_at": "2026-10-14T08:30:13Z",
+      "bytes": 188075,
+      "sha256": "619e21cf35543c96fb3fe549d734717261b383662b679c761df814db04726133",
+      "build": "baseline",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-repeat-cancel-stored-light-default-04.jpeg",
+      "captured_at": "2026-10-14T08:30:25Z",
+      "bytes": 214850,
+      "sha256": "3108743a692c69ab442f9fd0f5984521e9d62a2e23ec14487e618dc660287d0e",
+      "build": "baseline",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-revocation-alert-light-default-05.jpeg",
+      "captured_at": "2026-10-14T08:30:32Z",
+      "bytes": 194590,
+      "sha256": "44c725ab7aea0102619f483a491c1d7e171b5a7a58aebca9fe1a5ca4fb504b56",
+      "build": "baseline",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-revocation-recorded-stored-light-default-06.jpeg",
+      "captured_at": "2026-10-14T08:30:49Z",
+      "bytes": 214678,
+      "sha256": "a3e5f68311d7418b295557734f673f3135247340f0fb05642dc6d0e77c0c1e20",
+      "build": "baseline",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-signout-alert-light-default-07.jpeg",
+      "captured_at": "2026-10-14T08:30:52Z",
+      "bytes": 197956,
+      "sha256": "0c94832baec163f39467fd8fc2b2ec187ee958d768b1be880fc6d189f5267f5b",
+      "build": "baseline",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-signedout-light-default-08.jpeg",
+      "captured_at": "2026-10-14T08:31:01Z",
+      "bytes": 220447,
+      "sha256": "5fd54361b6cec49ee3f52343b74a8f2c2daeea40a249543c49d8e44799200167",
+      "build": "baseline",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-cancel-restores-signedout-light-default-09.jpeg",
+      "captured_at": "2026-10-14T08:31:35Z",
+      "bytes": 216391,
+      "sha256": "d5f029fd56f809b212bc0a239b741a2a1acf12dc8fdaa501f0ac06d07a8ac708",
+      "build": "baseline",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-public-browse-after-signout-light-default-10.jpeg",
+      "captured_at": "2026-10-14T08:32:04Z",
+      "bytes": 173328,
+      "sha256": "21f9adfd17cfeede8abcad7f0ed1dff648750232c4ae500ca844031c5295ff8f",
+      "build": "baseline",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-reenter-signedout-light-default-11.jpeg",
+      "captured_at": "2026-10-14T08:32:07Z",
+      "bytes": 219962,
+      "sha256": "620f4c3e0d04146df2c607d335ec8beeaf70dfe68c6b4e3e13f977654057c7a5",
+      "build": "baseline",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-stored-dark-default-12.jpeg",
+      "captured_at": "2026-10-14T08:33:17Z",
+      "bytes": 202732,
+      "sha256": "60f5b14ba956b59ce03cede1fc8f0c26c855d66368dcfafca6c097994606e970",
+      "build": "baseline",
+      "appearance": "dark",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-authorization-alert-dark-default-13.jpeg",
+      "captured_at": "2026-10-14T08:33:19Z",
+      "bytes": 159728,
+      "sha256": "6a6fccfda93c3d91900f5c0c4322b301c14b42daa05b56d1a122440b87e4e969",
+      "build": "baseline",
+      "appearance": "dark",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-pending-dark-default-14.jpeg",
+      "captured_at": "2026-10-14T08:33:23Z",
+      "bytes": 179922,
+      "sha256": "c1a68f263a5fed087b3aec08d3669c99d51b6766a75267a42198b9cee24781e9",
+      "build": "baseline",
+      "appearance": "dark",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-stored-light-default-postfix-15.jpeg",
+      "captured_at": "2026-10-14T08:37:19Z",
+      "bytes": 214115,
+      "sha256": "875a5a6885d1b0a59ea878623d4864e11d35151f69c4fa3bd9f81d1b347eb1fb",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-authorization-alert-light-default-postfix-16.jpeg",
+      "captured_at": "2026-10-14T08:37:32Z",
+      "bytes": 180211,
+      "sha256": "b0551986564a71d5dc9e5985733e395f482781a0b159a08647a8d9f2712c3aa6",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-pending-light-default-postfix-17.jpeg",
+      "captured_at": "2026-10-14T08:37:34Z",
+      "bytes": 192625,
+      "sha256": "d2c908e95c287ef91ced791563929800e7d32120b290e15860920253c1bb9f28",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-revocation-alert-light-default-postfix-18.jpeg",
+      "captured_at": "2026-10-14T08:37:39Z",
+      "bytes": 195282,
+      "sha256": "afe3c306714f97759a833d28da7bebc7890e176d5d26ee8180d00a025e13713f",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-signout-alert-light-default-postfix-19.jpeg",
+      "captured_at": "2026-10-14T08:37:44Z",
+      "bytes": 198675,
+      "sha256": "40f1840b1444090d5ad3ea3124f3803bbde91b69728f04c0a99be7655e96e0d6",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-signedout-light-default-postfix-20.jpeg",
+      "captured_at": "2026-10-14T08:37:47Z",
+      "bytes": 224836,
+      "sha256": "0e5ec550cab0b75563336580989bb0429de20dd170390fb5c23feec64b5f1fd2",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-stored-dark-default-postfix-21.jpeg",
+      "captured_at": "2026-10-14T08:38:30Z",
+      "bytes": 206541,
+      "sha256": "ab8476c1a477827c6bd488945aee621f955d3b9dbcaa8a689c66559d64465833",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-authorization-alert-dark-default-postfix-22.jpeg",
+      "captured_at": "2026-10-14T08:38:34Z",
+      "bytes": 160746,
+      "sha256": "4fcda3529ae25dc49d1b5a13a2b7d91053b4e9078952c25ff1f8e0641216d0cf",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-pending-dark-default-postfix-23.jpeg",
+      "captured_at": "2026-10-14T08:38:38Z",
+      "bytes": 183752,
+      "sha256": "ef7566fd5ff2d203a3cf06e953a29433b5ebec6463d0ec8e3df0fd3c5182d0d6",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-revocation-alert-dark-default-postfix-24.jpeg",
+      "captured_at": "2026-10-14T08:38:45Z",
+      "bytes": 169675,
+      "sha256": "78af6cabd159b939762b7fadc8bcb5afa83c926c1d198a10bcf4b11919150ada",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-signout-alert-dark-default-postfix-25.jpeg",
+      "captured_at": "2026-10-14T08:38:51Z",
+      "bytes": 172494,
+      "sha256": "7b1ef849c754f0bf92796cef2729800c129f15561496b194f739c6f6bc1083a9",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-signedout-dark-default-postfix-26.jpeg",
+      "captured_at": "2026-10-14T08:38:55Z",
+      "bytes": 216458,
+      "sha256": "7a66193635f4af3fb374c853da3d593daefba314547d90ff99194eba70ab2e29",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "default"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-top-light-axmedium-postfix-27.jpeg",
+      "captured_at": "2026-10-14T08:40:08Z",
+      "bytes": 200652,
+      "sha256": "93c21a963b0dadeb04aa7b0cfaa65429e0c723600d91b7916d226124c9124a2f",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-stored-light-axmedium-postfix-28.jpeg",
+      "captured_at": "2026-10-14T08:41:05Z",
+      "bytes": 208793,
+      "sha256": "3a07dcae3f4672181cafb9b1d223dc4b7a4077e8772f41e8e91d627f2589fdcb",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-authorization-alert-light-axmedium-postfix-29.jpeg",
+      "captured_at": "2026-10-14T08:41:31Z",
+      "bytes": 163367,
+      "sha256": "c27ed81c64f1bc34987ac543b6af3cd21dcda00656cda282f616d23936c1062c",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-pending-light-axmedium-postfix-30.jpeg",
+      "captured_at": "2026-10-14T08:41:49Z",
+      "bytes": 181804,
+      "sha256": "8503bcec744a0dd0c7d13ad4bb5b8617f439840fc259fede76ad992f91ac0af0",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-revocation-alert-light-axmedium-postfix-31.jpeg",
+      "captured_at": "2026-10-14T08:41:52Z",
+      "bytes": 175627,
+      "sha256": "2d97b7412db28e115c68e43ee57d45429ca88d688badaa760c0c61d608aa15fb",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-signout-alert-light-axmedium-postfix-32.jpeg",
+      "captured_at": "2026-10-14T08:41:56Z",
+      "bytes": 171814,
+      "sha256": "489ed5690fa2e077935c7a380c418eeb5c70e0982ce20af31fc7b72fb41b3eed",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-signedout-light-axmedium-postfix-33.jpeg",
+      "captured_at": "2026-10-14T08:41:58Z",
+      "bytes": 197464,
+      "sha256": "d758817ea7b942546282e2694efeceb49659185bceb32c748cf9357e8f19437d",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-top-dark-axmedium-postfix-34.jpeg",
+      "captured_at": "2026-10-14T08:42:48Z",
+      "bytes": 192049,
+      "sha256": "debf863289b110f8242c320992160361d77e26f6ed7908d805c8ce3a6205b74a",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-authorization-alert-dark-axmedium-postfix-35.jpeg",
+      "captured_at": "2026-10-14T08:42:50Z",
+      "bytes": 152313,
+      "sha256": "a280a8e71fa43b2e64f65ce82ab279032e933d9533435a4f5a2a70db869931e8",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-pending-dark-axmedium-postfix-36.jpeg",
+      "captured_at": "2026-10-14T08:42:52Z",
+      "bytes": 174705,
+      "sha256": "d2744be49a4aa0733132864f8a01749f19f6a93aa7caf5aff6f7d286f7de69c1",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-revocation-alert-dark-axmedium-postfix-37.jpeg",
+      "captured_at": "2026-10-14T08:42:56Z",
+      "bytes": 162339,
+      "sha256": "54b90fcd807c74a1a3955cee77e1f8604b0f775559510a66bcbd75c17f6232d5",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-signout-alert-dark-axmedium-postfix-38.jpeg",
+      "captured_at": "2026-10-14T08:43:01Z",
+      "bytes": 157178,
+      "sha256": "2b7f684e3063632c8a65c298e4778649094bd3b5aa6ca1c728d923d90faf73e5",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-signedout-dark-axmedium-postfix-39.jpeg",
+      "captured_at": "2026-10-14T08:43:04Z",
+      "bytes": 201464,
+      "sha256": "13d5ab80f942ad8b34487f4c90832779a131e55f207fcb1ef0fd319a4586ca04",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-stored-complete-dark-axmedium-postfix-42.jpeg",
+      "captured_at": "2026-10-14T08:47:23Z",
+      "bytes": 205569,
+      "sha256": "8c0d01cebee8262a5f3fea17dfc2be9472a1e52946e4567ca59c4e404b1fb8f2",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-009-stored-complete-light-axmedium-postfix-43.jpeg",
+      "captured_at": "2026-10-14T08:48:22Z",
+      "bytes": 214199,
+      "sha256": "9420a5d7fe9e425a33f82edd969db7765cdbfa561288ad5098a9226d0d879321",
+      "build": "contrast_fix",
+      "appearance": "light",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-cold-reseed-dark-axmedium-postfix-41.jpeg",
+      "captured_at": "2026-10-14T08:47:20Z",
+      "bytes": 191991,
+      "sha256": "26fa9086a27191fb17f017362ea292ee27866776146160f21e5e0f6b9b379beb",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "accessibility_medium"
+    },
+    {
+      "path": "simulator/COMMUNITY-010-signedout-destination-dark-axmedium-postfix-40.jpeg",
+      "captured_at": "2026-10-14T08:46:27Z",
+      "bytes": 198794,
+      "sha256": "1a005e225845aeb44a84ff7f36246896f00f44d880f687927538e3c96334d4de",
+      "build": "contrast_fix",
+      "appearance": "dark",
+      "text": "accessibility_medium"
+    }
+  ],
+  "website": [
+    {
+      "path": "website/COMMUNITY-009-010-login-required-helium-desktop-01.jpeg",
+      "captured_at": "2026-10-14T07:12:10Z",
+      "bytes": 263741,
+      "sha256": "a1ff7aa112ad63ebf84f1ebbdf9381659da7a4e5a83c105f8516d37ca6fb7b9a",
+      "width": 2632,
+      "height": 1532,
+      "url": "https://www.wanikani.com/login",
+      "account_state": "signed_out_public_incognito"
+    },
+    {
+      "path": "website/COMMUNITY-009-010-login-required-helium-postfix-02.jpeg",
+      "captured_at": "2026-10-14T08:44:18Z",
+      "bytes": 264165,
+      "sha256": "2cdb17883d7213be640ec161650739b7b25b08b92579260e25f3d7a3591075fd",
+      "width": 2632,
+      "height": 1532,
+      "url": "https://www.wanikani.com/login",
+      "account_state": "signed_out_public_incognito"
+    }
+  ]
+}

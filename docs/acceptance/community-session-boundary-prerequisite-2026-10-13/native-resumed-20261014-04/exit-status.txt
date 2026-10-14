@@ -1,0 +1,2 @@
+phase=native-contrast-build
+exit_code=0
