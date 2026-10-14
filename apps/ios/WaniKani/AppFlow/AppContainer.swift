@@ -3359,7 +3359,7 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
                     .flatMap(ReviewPresentationOrder.init(rawValue:)) ?? .shuffled,
                 notificationsEnabled: defaults.bool(forKey: "\(storagePrefix).notificationsEnabled"),
                 undoButtonEnabled: defaults.bool(forKey: "\(storagePrefix).undoEnabled"),
-                reviewCorrectAnswerVisible: defaults.bool(forKey: "\(storagePrefix).reviewCorrectAnswerVisible"),
+                reviewCorrectAnswerVisible: defaults.object(forKey: "\(storagePrefix).reviewCorrectAnswerVisible") as? Bool ?? true,
                 lastSyncDate: defaults.object(forKey: "\(storagePrefix).lastSync") as? Date
             )
         } else {
@@ -3380,7 +3380,28 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
         }
     }
 
-    func loadStudySettings() async -> StudySettingsSnapshot { settings }
+    func loadStudySettings() async -> StudySettingsSnapshot {
+        // Settings and retained Reviews own separate fixture repositories.
+        // Refresh this preference from their shared storage after a toggle.
+        let visible = storagePrefix.flatMap {
+            defaults.object(forKey: "\($0).reviewCorrectAnswerVisible") as? Bool
+        } ?? settings.reviewCorrectAnswerVisible
+        return StudySettingsSnapshot(
+            pronunciationVoicePreference: settings.pronunciationVoicePreference,
+            lessonAudioAutoplay: settings.lessonAudioAutoplay,
+            reviewAudioAutoplay: settings.reviewAudioAutoplay,
+            extraStudyAudioAutoplay: settings.extraStudyAudioAutoplay,
+            lessonBatchSize: settings.lessonBatchSize,
+            maximumDailyLessons: settings.maximumDailyLessons,
+            interleaveAdvancedLessons: settings.interleaveAdvancedLessons,
+            reviewSRSUpdateIndicator: settings.reviewSRSUpdateIndicator,
+            reviewPresentationOrder: settings.reviewPresentationOrder,
+            notificationsEnabled: settings.notificationsEnabled,
+            undoButtonEnabled: settings.undoButtonEnabled,
+            reviewCorrectAnswerVisible: visible,
+            lastSyncDate: settings.lastSyncDate
+        )
+    }
 
     func saveStudySettings(_ settings: StudySettingsSnapshot) async {
         self.settings = settings

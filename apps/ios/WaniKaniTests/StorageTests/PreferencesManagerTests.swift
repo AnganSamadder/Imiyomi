@@ -27,24 +27,36 @@ final class PreferencesManagerTests: XCTestCase {
         XCTAssertFalse(sut.darkModeEnabled)
     }
 
-    func test_reviewCorrectAnswerVisible_defaultsOffAndPersistsAcrossSettingsUpdates() throws {
-        XCTAssertFalse(sut.reviewCorrectAnswerVisible)
-        XCTAssertFalse(try sut.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
-        sut.reviewCorrectAnswerVisible = true
+    func test_reviewCorrectAnswerVisible_defaultsOnAndPreservesExplicitOffAcrossSettingsUpdates() throws {
+        XCTAssertTrue(sut.reviewCorrectAnswerVisible)
+        XCTAssertTrue(try sut.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
+        sut.reviewCorrectAnswerVisible = false
         try sut.saveStudySettingsSnapshot(sut.loadStudySettingsSnapshot())
         try sut.updateStudyNotificationsEnabled(true)
         let reloaded = PreferencesManager(userDefaults: mockUserDefaults)
-        XCTAssertTrue(try reloaded.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
-        reloaded.reset()
         XCTAssertFalse(try reloaded.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
+        try sut.saveStudySettingsSnapshot(StudySettingsSnapshot(
+            autoplayAudio: false, lessonBatchSize: 5, undoButtonEnabled: true,
+            reviewCorrectAnswerVisible: true, lastSyncDate: nil
+        ))
+        XCTAssertTrue(try reloaded.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
+        sut.reviewCorrectAnswerVisible = false
+        XCTAssertTrue(try reloaded.loadStudySettingsSnapshot().reviewCorrectAnswerVisible,
+                      "An explicit atomic value remains authoritative over the legacy mirror.")
+        reloaded.reset()
+        XCTAssertTrue(try reloaded.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
     }
 
-    func test_reviewCorrectAnswerVisible_missingFieldInExistingAtomicSettingsDefaultsOff() throws {
+    func test_reviewCorrectAnswerVisible_missingFieldInExistingAtomicSettingsDefaultsOn() throws {
         try sut.saveStudySettingsSnapshot(sut.loadStudySettingsSnapshot())
         let data = try XCTUnwrap(mockUserDefaults.data(forKey: "studySettingsSnapshot.v1"))
         var payload = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         payload.removeValue(forKey: "reviewCorrectAnswerVisible")
         mockUserDefaults.set(try JSONSerialization.data(withJSONObject: payload), forKey: "studySettingsSnapshot.v1")
+        XCTAssertTrue(try sut.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
+        sut.reviewCorrectAnswerVisible = false
+        XCTAssertFalse(try sut.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
+        try sut.updateStudyNotificationsEnabled(true)
         XCTAssertFalse(try sut.loadStudySettingsSnapshot().reviewCorrectAnswerVisible)
     }
 

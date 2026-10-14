@@ -368,7 +368,7 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var pronunciationVoicePreference: PronunciationVoicePreference = .preferMasculine
     @Published private(set) var shouldDisplaySRSIndicator = true
     @Published private(set) var isUndoEnabled = true
-    @Published private(set) var shouldShowCorrectAnswer = false
+    @Published private(set) var shouldShowCorrectAnswer = true
     @Published private(set) var reviewPresentationOrder: ReviewPresentationOrder = .shuffled
     @Published var userAnswer = ""
     @Published var timerModeEnabled: Bool = false

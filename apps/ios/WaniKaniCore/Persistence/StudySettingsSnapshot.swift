@@ -30,7 +30,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
         reviewPresentationOrder: ReviewPresentationOrder = .shuffled,
         notificationsEnabled: Bool = false,
         undoButtonEnabled: Bool,
-        reviewCorrectAnswerVisible: Bool = false,
+        reviewCorrectAnswerVisible: Bool = true,
         lastSyncDate: Date?
     ) {
         self.pronunciationVoicePreference = pronunciationVoicePreference
@@ -57,7 +57,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
         reviewPresentationOrder: ReviewPresentationOrder = .shuffled,
         notificationsEnabled: Bool = false,
         undoButtonEnabled: Bool,
-        reviewCorrectAnswerVisible: Bool = false,
+        reviewCorrectAnswerVisible: Bool = true,
         lastSyncDate: Date?
     ) {
         self.init(

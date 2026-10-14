@@ -68,23 +68,23 @@ struct ReviewRemainingQuestionCountTests {
         ))
         let sut = makeSUT(settings: settings)
         await sut.load()
-        #expect(!sut.shouldShowCorrectAnswer)
+        #expect(sut.shouldShowCorrectAnswer)
         sut.userAnswer = "banana"
         await sut.submitCurrentAnswer()
         let before = repository.reviewSessionSnapshot
         await settings.saveStudySettings(StudySettingsSnapshot(
             autoplayAudio: false, lessonBatchSize: 5, undoButtonEnabled: true,
-            reviewCorrectAnswerVisible: true, lastSyncDate: nil
+            reviewCorrectAnswerVisible: false, lastSyncDate: nil
         ))
         await sut.refreshFeedbackPreferences()
-        #expect(sut.shouldShowCorrectAnswer)
+        #expect(sut.shouldShowCorrectAnswer == false)
         #expect(sut.phase == .feedback)
         #expect(sut.lastAnswerCorrect == false)
         #expect(repository.reviewSessionSnapshot == before)
         #expect(repository.submitReviewCalls.isEmpty)
         let restored = makeSUT(settings: settings)
         await restored.load()
-        #expect(restored.shouldShowCorrectAnswer)
+        #expect(restored.shouldShowCorrectAnswer == false)
     }
 
     @Test

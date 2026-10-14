@@ -36,6 +36,33 @@ private struct RejectedRootCommunityClipboard: CommunityClipboardWriting {
 
 @MainActor
 struct RootFactoryScenarioIsolationTests {
+    @Test
+    func correctAnswerPreferenceRefreshesAcrossSeparateRootRepositories() async throws {
+        let runID = "review-answer-choice-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = makeFixtureContainer(scenario: .reviews, runID: runID)
+        let reviews = container.makeReviewsViewModel()
+        await reviews.load()
+        try #require(reviews.state == .ready)
+        #expect(reviews.shouldShowCorrectAnswer)
+        let remaining = reviews.remainingQuestionCount
+        let prompt = reviews.prompt
+        let settings = container.makeSettingsHubViewModel()
+        await settings.load()
+        try #require(settings.isLoaded)
+        await settings.setReviewCorrectAnswerVisible(false)
+        await reviews.refreshFeedbackPreferences()
+        #expect(reviews.shouldShowCorrectAnswer == false)
+        #expect(reviews.prompt == prompt)
+        #expect(reviews.remainingQuestionCount == remaining)
+        RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
+        let restored = makeFixtureContainer(scenario: .reviews, runID: runID).makeReviewsViewModel()
+        await restored.load()
+        #expect(restored.shouldShowCorrectAnswer == false)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        #expect(container.isolation.snapshot().records.filter { $0.kind == .reviewSubmission }.isEmpty)
+    }
+
     private struct CredentialFailureCase {
         let flag: String
         let value: String
