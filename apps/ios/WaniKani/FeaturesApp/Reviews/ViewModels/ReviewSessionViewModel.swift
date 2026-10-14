@@ -1566,6 +1566,26 @@ final class ReviewSessionViewModel: ObservableObject {
             pendingCommit = pendingReview
             pendingMutation = nil
             sessionItems.removeValue(forKey: sessionItem.assignmentID)
+
+            // Paired retries may retain an already-correct companion. Completion
+            // consumes it in the same atomic answer write; Undo restores it.
+            let companionKey = PromptKey(
+                assignmentID: activeItem.assignment.id,
+                questionType: activeItem.questionType.opposite
+            )
+            if let companion = activeMap.removeValue(forKey: companionKey) {
+                activeMutations.append(ActiveMutation(
+                    key: companionKey, previousItem: companion, hadPersistedEntry: true
+                ))
+                removeFromWakeBucket(companionKey, readyAtStep: companion.readyAtStep)
+                readyPool.removeAll { $0 == companionKey }
+                activeQueueDeletes.append(ActiveQueueItemSnapshot(
+                    assignmentID: companion.assignment.id,
+                    subjectID: companion.assignment.subjectID,
+                    subjectType: companion.assignment.subjectType.rawValue,
+                    questionType: companion.questionType.rawValue
+                ))
+            }
         }
 
         if !queuedItems.isEmpty {

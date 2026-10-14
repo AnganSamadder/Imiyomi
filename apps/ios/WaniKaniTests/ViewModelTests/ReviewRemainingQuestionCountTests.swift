@@ -94,6 +94,157 @@ struct ReviewRemainingQuestionCountTests {
         #expect(repository.submitReviewCalls.isEmpty)
     }
 
+    @Test(arguments: [ReviewSessionViewModel.QuestionType.meaning, .reading])
+    func completedPairedRetryDropsCompanionBeforeAcceptanceAndRelaunch(
+        previouslyCorrect: ReviewSessionViewModel.QuestionType
+    ) async throws {
+        let sut = try await loadPairedRetry(previouslyCorrect: previouslyCorrect)
+        sut.userAnswer = answer(for: previouslyCorrect.opposite)
+        await sut.submitCurrentAnswer()
+
+        try #require(sut.phase == .feedback)
+        #expect(sut.remainingQuestionCount == 0)
+        #expect(repository.activeQueueItems.isEmpty)
+        #expect(repository.reviewSessionSnapshot?.activeQueue.isEmpty == true)
+        #expect(repository.reviewSessionSnapshot?.readyOrder.isEmpty == true)
+        #expect(repository.reviewSessionSnapshot?.delayedOrder?.isEmpty == true)
+        #expect(repository.submitReviewCalls.isEmpty)
+        let restored = makeSUT()
+        await restored.load()
+        try #require(restored.phase == .feedback)
+        #expect(restored.remainingQuestionCount == 0)
+
+        await restored.next()
+
+        #expect(restored.state == .complete)
+        #expect(restored.prompt == nil)
+        #expect(restored.remainingQuestionCount == 0)
+        #expect(repository.submitReviewCalls.count == 1)
+        #expect(repository.submitReviewCalls.first?.incorrectMeaningAnswers
+            == (previouslyCorrect == .reading ? 1 : 0))
+        #expect(repository.submitReviewCalls.first?.incorrectReadingAnswers
+            == (previouslyCorrect == .meaning ? 1 : 0))
+        let completed = makeSUT()
+        await completed.load()
+        #expect(completed.state == .complete)
+        #expect(completed.prompt == nil)
+        #expect(repository.submitReviewCalls.count == 1)
+    }
+
+    @Test(arguments: [ReviewSessionViewModel.QuestionType.meaning, .reading])
+    func undoOfCompletedPairedRetryRestoresExactCompanionAcrossRelaunch(
+        previouslyCorrect: ReviewSessionViewModel.QuestionType
+    ) async throws {
+        let sut = try await loadPairedRetry(previouslyCorrect: previouslyCorrect)
+        let before = try #require(repository.reviewSessionSnapshot)
+        let beforeActive = repository.activeQueueItems
+        let beforePending = repository.pendingReviews[51]
+        sut.userAnswer = answer(for: previouslyCorrect.opposite)
+        await sut.submitCurrentAnswer()
+        try #require(sut.phase == .feedback)
+        #expect(repository.activeQueueItems.isEmpty)
+        let restored = makeSUT()
+        await restored.load()
+
+        await restored.undo()
+
+        try #require(restored.phase == .answering)
+        #expect(restored.prompt?.questionType == previouslyCorrect.opposite)
+        #expect(repository.activeQueueItems == beforeActive)
+        #expect(repository.pendingReviews[51] == beforePending)
+        let undone = try #require(repository.reviewSessionSnapshot)
+        #expect(undone.activeQueue == before.activeQueue)
+        #expect(undone.readyOrder == before.readyOrder)
+        #expect(undone.delayedOrder == before.delayedOrder)
+        #expect(undone.pendingCommitAssignmentID == nil)
+        #expect(repository.submitReviewCalls.isEmpty)
+        let resumed = makeSUT()
+        await resumed.load()
+        try #require(resumed.phase == .answering)
+        #expect(resumed.prompt?.questionType == previouslyCorrect.opposite)
+        #expect(resumed.remainingQuestionCount == 2)
+        resumed.userAnswer = answer(for: previouslyCorrect.opposite)
+        await resumed.submitCurrentAnswer()
+        #expect(repository.activeQueueItems.isEmpty)
+        await resumed.next()
+        #expect(resumed.state == .complete)
+        #expect(repository.submitReviewCalls.count == 1)
+    }
+
+    @Test(arguments: [ReviewSessionViewModel.QuestionType.meaning, .reading])
+    func failedPairedCompletionWritePreservesCompanionAndProgressAcrossRelaunch(
+        previouslyCorrect: ReviewSessionViewModel.QuestionType
+    ) async throws {
+        let sut = try await loadPairedRetry(previouslyCorrect: previouslyCorrect)
+        let before = try #require(repository.reviewSessionSnapshot)
+        let beforeActive = repository.activeQueueItems
+        let beforePending = repository.pendingReviews[51]
+        repository.persistReviewAnswerError = NSError(domain: "SyntheticAnswerWriteFailure", code: 1)
+        sut.userAnswer = answer(for: previouslyCorrect.opposite)
+
+        await sut.submitCurrentAnswer()
+
+        #expect(sut.phase == .answering)
+        #expect(sut.lastAnswerCorrect == nil)
+        #expect(sut.remainingQuestionCount == 2)
+        #expect(repository.activeQueueItems == beforeActive)
+        #expect(repository.pendingReviews[51] == beforePending)
+        let failed = try #require(repository.reviewSessionSnapshot)
+        #expect(failed.activeQueue == before.activeQueue)
+        #expect(failed.readyOrder == before.readyOrder)
+        #expect(failed.delayedOrder == before.delayedOrder)
+        #expect(failed.pendingCommitAssignmentID == nil)
+        #expect(repository.submitReviewCalls.isEmpty)
+        let restored = makeSUT()
+        await restored.load()
+        try #require(restored.phase == .answering)
+        #expect(restored.prompt?.questionType == previouslyCorrect.opposite)
+        #expect(restored.remainingQuestionCount == 2)
+        repository.persistReviewAnswerError = nil
+
+        await restored.submitCurrentAnswer()
+        #expect(repository.activeQueueItems.isEmpty)
+        await restored.next()
+        #expect(restored.state == .complete)
+        #expect(repository.submitReviewCalls.count == 1)
+    }
+
+    private func loadPairedRetry(
+        previouslyCorrect: ReviewSessionViewModel.QuestionType
+    ) async throws -> ReviewSessionViewModel {
+        configureSubject(hasReadings: true)
+        repository.pendingReviews[51] = PendingReviewSnapshot(
+            assignmentID: 51, subjectID: 151, subjectType: "kanji", hasReadings: true,
+            meaningCompleted: previouslyCorrect == .meaning,
+            readingCompleted: previouslyCorrect == .reading,
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: now
+        )
+        repository.mockReview = Review(
+            id: 1, object: "review", url: "", dataUpdatedAt: nil,
+            data: ReviewData(
+                createdAt: now, assignmentID: 51, subjectID: 151,
+                spacedRepetitionSystemID: 1, startingSRSStage: 1, endingSRSStage: 2,
+                incorrectMeaningAnswers: previouslyCorrect == .reading ? 1 : 0,
+                incorrectReadingAnswers: previouslyCorrect == .meaning ? 1 : 0
+            )
+        )
+        let sut = makeSUT()
+        await sut.load()
+        try #require(sut.prompt?.questionType == previouslyCorrect.opposite)
+        sut.userAnswer = "banana"
+        await sut.submitCurrentAnswer()
+        try #require(sut.lastAnswerCorrect == false)
+        try #require(repository.activeQueueItems.count == 2)
+        await sut.next()
+        try #require(sut.phase == .answering)
+        try #require(sut.prompt?.questionType == previouslyCorrect.opposite)
+        return sut
+    }
+
+    private func answer(for questionType: ReviewSessionViewModel.QuestionType) -> String {
+        questionType == .meaning ? "Sun" : "にち"
+    }
+
     private func makeSUT() -> ReviewSessionViewModel {
         ReviewSessionViewModel(
             reviewSessionRepository: repository,
