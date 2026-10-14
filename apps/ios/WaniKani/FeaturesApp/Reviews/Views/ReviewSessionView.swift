@@ -816,6 +816,8 @@ struct ReviewSessionView: View {
         switch kind {
         case .questionKind:
             return "\(promptKind) correction. \(correction)"
+        case .retryGuidance:
+            return "\(promptKind) correction. \(correction) Your answer remains editable. No mistake was recorded."
         case .blacklistedMeaning:
             let answer = viewModel.userAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
             return "\(promptKind) warning. \(correction) Your answer, \(answer), remains editable."

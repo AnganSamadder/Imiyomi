@@ -36,6 +36,7 @@ final class ReviewSessionViewModel: ObservableObject {
     enum AnswerCorrection: Equatable {
         case questionKind
         case blacklistedMeaning
+        case retryGuidance
     }
 
     struct Prompt: Equatable {
@@ -235,6 +236,7 @@ final class ReviewSessionViewModel: ObservableObject {
                     || hint == ReviewSessionViewModel.verbPrefixMissingHint
             case .reading:
                 return hint == ReviewSessionViewModel.smallKanaMismatchHint
+                    || hint == ReviewSessionViewModel.legacySmallKanaMismatchHint
             }
         }
 
@@ -506,6 +508,11 @@ final class ReviewSessionViewModel: ObservableObject {
         if answerFeedbackHint == Self.meaningEnteredForReadingHint
             || answerFeedbackHint == Self.readingEnteredForMeaningHint {
             return .questionKind
+        }
+        if answerFeedbackHint == Self.smallKanaMismatchHint
+            || answerFeedbackHint == Self.verbPrefixMissingHint
+            || answerFeedbackHint.hasPrefix(Self.alternateKanjiReadingHint) {
+            return .retryGuidance
         }
         return nil
     }
@@ -1433,7 +1440,7 @@ final class ReviewSessionViewModel: ObservableObject {
                 evaluation = readingEvaluation
             }
         }
-        let feedbackHint = Self.feedbackHint(for: evaluation)
+        let feedbackHint = Self.feedbackHint(for: evaluation, subject: activeItem.subject)
         if evaluation.requiresNonGradedRetry {
             answerFeedbackHint = feedbackHint
             lastAnswerCorrect = nil
@@ -3134,7 +3141,7 @@ final class ReviewSessionViewModel: ObservableObject {
         }
     }
 
-    private static func feedbackHint(for evaluation: AnswerChecker.Evaluation) -> String? {
+    private static func feedbackHint(for evaluation: AnswerChecker.Evaluation, subject: SubjectSnapshot) -> String? {
         switch evaluation {
         case .correct, .whitelistedMeaning, .userSynonym, .incorrect:
             return nil
@@ -3142,6 +3149,12 @@ final class ReviewSessionViewModel: ObservableObject {
             return blacklistedMeaningHint
         case .smallKanaMismatch:
             return smallKanaMismatchHint
+        case .alternateKanjiReading:
+            let acceptedTypes = Set(subject.readings.filter(\.acceptedAnswer).compactMap(\.type))
+            let requestedType = acceptedTypes == ["onyomi"] ? "on'yomi"
+                : acceptedTypes == ["kunyomi"] ? "kun'yomi"
+                : acceptedTypes == ["nanori"] ? "nanori" : "accepted"
+            return "\(alternateKanjiReadingHint) Try the \(requestedType) reading."
         case .verbPrefixMissing:
             return verbPrefixMissingHint
         case .meaningEnteredForReading:
@@ -3154,7 +3167,12 @@ final class ReviewSessionViewModel: ObservableObject {
     nonisolated private static let blacklistedMeaningHint =
         "That meaning is not accepted. Try another meaning."
     nonisolated private static let smallKanaMismatchHint =
+        "Check the small and full-size kana in this reading, then try again."
+    // Existing graded feedback may still carry the previous hint on restoration.
+    nonisolated private static let legacySmallKanaMismatchHint =
         "Use the small kana (ゃ, ゅ, or ょ) in this reading."
+    nonisolated private static let alternateKanjiReadingHint =
+        "That is another reading of this kanji."
     nonisolated private static let verbPrefixMissingHint =
         "This is a verb. Begin the meaning with “to.”"
     private static let answerLookupErrorPrefix =

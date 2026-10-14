@@ -36,17 +36,36 @@ struct AnswerCheckerContractTests {
     }
 
     @Test(arguments: [
-        (AnswerChecker.Evaluation.correct, true, false),
-        (.whitelistedMeaning, true, false), (.userSynonym, true, false),
-        (.blacklistedMeaning, false, false), (.incorrect, false, false),
-        (.smallKanaMismatch, false, false), (.verbPrefixMissing, false, false),
-        (.meaningEnteredForReading, false, true), (.readingEnteredForMeaning, false, true)
+        (AnswerChecker.Evaluation.correct, true, false, false),
+        (.whitelistedMeaning, true, false, false), (.userSynonym, true, false, false),
+        (.blacklistedMeaning, false, false, false), (.incorrect, false, false, false),
+        (.smallKanaMismatch, false, false, true), (.verbPrefixMissing, false, false, true),
+        (.alternateKanjiReading, false, false, true),
+        (.meaningEnteredForReading, false, true, true), (.readingEnteredForMeaning, false, true, true)
     ])
     func outcomeFlagsPreserveGradingAndCorrectionRules(
-        evaluation: AnswerChecker.Evaluation, correct: Bool, correction: Bool
+        evaluation: AnswerChecker.Evaluation, correct: Bool, correction: Bool, nonGraded: Bool
     ) {
         #expect(evaluation.isCorrect == correct)
         #expect(evaluation.requiresQuestionKindCorrection == correction)
-        #expect(evaluation.requiresNonGradedRetry == correction)
+        #expect(evaluation.requiresNonGradedRetry == nonGraded)
+    }
+
+    @Test(arguments: ["ところ", "トコロ", "tokoro"])
+    func knownAlternateKanjiReadingRequiresRetryWithoutBeingAccepted(answer: String) {
+        let subject = SubjectSnapshot(
+            id: 151, object: "kanji", characters: "所", slug: "place", level: 3,
+            meanings: [MeaningSnapshot(meaning: "Place", primary: true, acceptedAnswer: true)],
+            readings: [
+                ReadingSnapshot(reading: "しょ", primary: true, acceptedAnswer: true, type: "onyomi"),
+                ReadingSnapshot(reading: "ところ", primary: false, acceptedAnswer: false, type: "kunyomi")
+            ]
+        )
+        let result = AnswerChecker.evaluate(answer, for: subject, questionKind: .reading)
+        #expect(result == .alternateKanjiReading)
+        #expect(result.requiresNonGradedRetry)
+        #expect(!result.isCorrect)
+        #expect(AnswerChecker.evaluateReading("しょ", for: subject) == .correct)
+        #expect(AnswerChecker.evaluateReading("とこる", for: subject) == .incorrect)
     }
 }
