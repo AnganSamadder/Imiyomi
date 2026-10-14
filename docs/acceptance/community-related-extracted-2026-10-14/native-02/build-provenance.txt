@@ -1,0 +1,1 @@
+Native01 passed8methods/10expandedcases but its result tree omitted both intended strict root methods. Use exact Swift Testing function identifiers including parentheses. Reuse unchanged owned build inputs; run only the two omitted methods and preserve native01.

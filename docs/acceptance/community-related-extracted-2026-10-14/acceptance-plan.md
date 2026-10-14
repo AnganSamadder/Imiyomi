@@ -1,7 +1,8 @@
 # Extracted Related participants: finite acceptance plan
 
-Current integrated source410ee422 includes accepted session prerequisitePR167,
-main d726bf53, and the isolated Related API/UI/root workstreams. Scope is the
+Integration commit410ee422 includes accepted session prerequisitePR167,
+main d726bf53, and the isolated Related API/UI/root workstreams. Tested and captured
+source1e82d34a adds this acceptance packet without changing app or test source. Scope is the
 existing participant/Views/status presentation and navigation slice under
 COMMUNITY-044/033. Sorting and whole requirements are not accepted by this plan.
 Destinations056/057/058 and Suggested054 remain parked, not excluded.
@@ -21,7 +22,7 @@ Original `website/COMMUNITY-044-related-helium-desktop-current-01.jpeg` is a
 2632×1532 whole-browser JPEG,305497bytes,
 SHA256c802bad65a5568f7aeab5d0b143c7ed1b7eb2b96c09afc5d43ba84e31ea82b7f.
 URL: https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8
-Exact file UTC timing will be pinned with final comparison metadata. The current
+The retained original was captured at2026-10-14T09:02:30Z. The current
 desktop guest table does not show participant portraits/roles. Earlier responsive
 source references remain separate and must not be relabeled as this observation.
 Final native comparison will repeat the applicable rendered reference.

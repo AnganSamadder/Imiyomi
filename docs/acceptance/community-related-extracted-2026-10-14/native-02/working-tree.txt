@@ -1,0 +1,3 @@
+?? docs/acceptance/community-related-extracted-2026-10-14/native-01/
+?? docs/acceptance/community-related-extracted-2026-10-14/native-02/
+?? docs/acceptance/community-related-extracted-2026-10-14/run-native-root-selection-repair.sh

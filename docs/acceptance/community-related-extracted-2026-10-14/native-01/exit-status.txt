@@ -1,0 +1,2 @@
+phase=extracted-related-native
+exit_code=0
