@@ -2062,8 +2062,10 @@ final class ReviewSessionViewModelTests: XCTestCase {
         sut.userAnswer = "じゆう"
         await sut.submitCurrentAnswer()
 
-        XCTAssertEqual(sut.lastAnswerCorrect, false)
-        XCTAssertEqual(sut.answerFeedbackHint, "Use the small kana (ゃ, ゅ, or ょ) in this reading.")
+        XCTAssertNil(sut.lastAnswerCorrect)
+        XCTAssertEqual(sut.phase, .answering)
+        XCTAssertEqual(sut.answerCorrection, .retryGuidance)
+        XCTAssertEqual(sut.answerFeedbackHint, "Check the small and full-size kana in this reading, then try again.")
     }
 
     func test_appendKana_whenReadingAnswering_appendsSelectedKanaAndEnablesAudioOnlyAfterCorrectReading() async {
@@ -2263,7 +2265,9 @@ final class ReviewSessionViewModelTests: XCTestCase {
         sut.userAnswer = "enter"
         await sut.submitCurrentAnswer()
 
-        XCTAssertEqual(sut.lastAnswerCorrect, false)
+        XCTAssertNil(sut.lastAnswerCorrect)
+        XCTAssertEqual(sut.phase, .answering)
+        XCTAssertEqual(sut.answerCorrection, .retryGuidance)
         XCTAssertEqual(sut.answerFeedbackHint, "This is a verb. Begin the meaning with “to.”")
     }
 

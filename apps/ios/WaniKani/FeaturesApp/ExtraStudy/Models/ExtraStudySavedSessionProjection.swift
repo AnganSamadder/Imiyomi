@@ -97,6 +97,7 @@ struct ExtraStudySessionSubject: Codable, Equatable, Sendable {
 
 enum ExtraStudyRetryGuidance: String, Codable, Equatable, Sendable {
     case useSmallKana
+    case useAcceptedKanjiReading
     case includeVerbPrefix
     case useReadingNotMeaning
     case useMeaningNotReading
@@ -105,6 +106,8 @@ enum ExtraStudyRetryGuidance: String, Codable, Equatable, Sendable {
         switch self {
         case .useSmallKana:
             "That reading needs a small kana. Check the reading and try again."
+        case .useAcceptedKanjiReading:
+            "That is another reading of this kanji. Try the reading WaniKani asks for."
         case .includeVerbPrefix:
             "This is a verb meaning. Include “to” and try again."
         case .useReadingNotMeaning:

@@ -11,6 +11,55 @@ struct ReviewRemainingQuestionCountTests {
     private let materials = MockStudyMaterialRepository()
     private let now = Date(timeIntervalSince1970: 1_790_000_000)
 
+    @Test(arguments: ["ところ", "トコロ", "tokoro", "しよ"])
+    func readingCorrectionPreservesQueueMistakesWrapUpAndRelaunch(answer: String) async throws {
+        configureSubject(hasReadings: true)
+        let subject = SubjectSnapshot(
+            id: 151, object: "kanji", characters: "所", slug: "place", level: 3,
+            meanings: [MeaningSnapshot(meaning: "Place", primary: true, acceptedAnswer: true)],
+            readings: [
+                ReadingSnapshot(reading: "しょ", primary: true, acceptedAnswer: true, type: "onyomi"),
+                ReadingSnapshot(reading: "ところ", primary: false, acceptedAnswer: false, type: "kunyomi")
+            ]
+        )
+        subjects.subjectsByID[151] = subject
+        relations.subjectsByID[151] = subject
+        repository.pendingReviews[51] = PendingReviewSnapshot(
+            assignmentID: 51, subjectID: 151, subjectType: "kanji", hasReadings: true,
+            meaningCompleted: true, readingCompleted: false,
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: now
+        )
+        let sut = makeSUT()
+        await sut.load()
+        try #require(sut.prompt?.questionType == .reading)
+        await sut.setWrapUpEnabled(true)
+        let beforeQueue = repository.activeQueueItems
+        let beforePending = repository.pendingReviews[51]
+        sut.userAnswer = answer
+        await sut.submitCurrentAnswer()
+        #expect(sut.phase == .answering)
+        #expect(sut.lastAnswerCorrect == nil)
+        #expect(sut.answerCorrection == .retryGuidance)
+        #expect(!sut.canUndo)
+        #expect(sut.remainingQuestionCount == 1)
+        #expect(sut.wrapUpRemainingCount == 1)
+        #expect(sut.completionSummary.answers == 0)
+        #expect(repository.activeQueueItems == beforeQueue)
+        #expect(repository.pendingReviews[51] == beforePending)
+        #expect(repository.reviewMutations.isEmpty)
+        #expect(repository.submitReviewCalls.isEmpty)
+        let restored = makeSUT()
+        await restored.load()
+        #expect(restored.phase == .answering)
+        #expect(restored.answerCorrection == .retryGuidance)
+        #expect(restored.userAnswer == answer)
+        #expect(restored.wrapUpRemainingCount == 1)
+        restored.userAnswer = "しょ"
+        await restored.submitCurrentAnswer()
+        #expect(restored.lastAnswerCorrect == true)
+        #expect(restored.completionSummary.incorrect == 0)
+    }
+
     @Test
     func feedbackVisibilityRefreshPreservesTheGradedQuestionAndQueue() async throws {
         configureSubject(hasReadings: false)

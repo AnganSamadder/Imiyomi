@@ -20,6 +20,8 @@ public struct AnswerChecker: Sendable {
         case blacklistedMeaning
         case incorrect
         case smallKanaMismatch
+        /// A known kanji reading matched, but the API does not accept it here.
+        case alternateKanjiReading
         case verbPrefixMissing
         case meaningEnteredForReading
         case readingEnteredForMeaning
@@ -28,7 +30,7 @@ public struct AnswerChecker: Sendable {
             switch self {
             case .correct, .whitelistedMeaning, .userSynonym:
                 return true
-            case .blacklistedMeaning, .incorrect, .smallKanaMismatch,
+            case .blacklistedMeaning, .incorrect, .smallKanaMismatch, .alternateKanjiReading,
                  .verbPrefixMissing, .meaningEnteredForReading, .readingEnteredForMeaning:
                 return false
             }
@@ -41,17 +43,23 @@ public struct AnswerChecker: Sendable {
             case .meaningEnteredForReading, .readingEnteredForMeaning:
                 return true
             case .correct, .whitelistedMeaning, .userSynonym, .blacklistedMeaning,
-                 .incorrect, .smallKanaMismatch, .verbPrefixMissing:
+                 .incorrect, .smallKanaMismatch, .alternateKanjiReading, .verbPrefixMissing:
                 return false
             }
         }
 
-        /// Whether the prompt must remain editable because the answer belongs
-        /// to the complementary question domain rather than a graded attempt.
+        /// Whether a documented correction should leave the prompt editable
+        /// without recording a graded attempt.
         /// Blacklisted meanings are typed for source-aware feedback but are
         /// graded incorrect like any other rejected meaning.
         public var requiresNonGradedRetry: Bool {
-            requiresQuestionKindCorrection
+            switch self {
+            case .meaningEnteredForReading, .readingEnteredForMeaning,
+                 .smallKanaMismatch, .alternateKanjiReading, .verbPrefixMissing:
+                return true
+            case .correct, .whitelistedMeaning, .userSynonym, .blacklistedMeaning, .incorrect:
+                return false
+            }
         }
     }
 
@@ -226,6 +234,15 @@ public struct AnswerChecker: Sendable {
 
         if candidates.contains(where: { checkReadingAnswer($0, against: subject.acceptedReadings) }) {
             return .correct
+        }
+
+        // Known alternate kanji readings need guidance, not an SRS penalty.
+        // Keep accepted_answer authoritative, including non-primary answers.
+        if subject.object == "kanji",
+           candidates.contains(where: {
+               checkReadingAnswer($0, against: subject.readings.filter { !$0.acceptedAnswer }.map(\.reading))
+           }) {
+            return .alternateKanjiReading
         }
 
         let acceptedCollapsed = Set(subject.acceptedReadings.map { collapseSmallKana(normalizeReading($0)) })
