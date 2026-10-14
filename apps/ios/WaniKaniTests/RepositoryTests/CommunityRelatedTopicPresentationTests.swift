@@ -32,5 +32,10 @@ struct CommunityRelatedTopicPresentationTests {
         #expect(expanded.map(\.categoryName) == Array(repeating: "SYNTHETIC category", count: 7))
         #expect(CommunityRelatedTopicList.remainingCount(topics: topics, isExpanded: false) == 2)
         #expect(CommunityRelatedTopicList.remainingCount(topics: topics, isExpanded: true) == 0)
+
+        let ordinaryRows = topics.map { CommunityTopicRowPresentation(topic: $0, categories: categories) }
+        #expect(topics[3].viewCount == -3)
+        #expect(ordinaryRows[3].viewCount == nil)
+        #expect(ordinaryRows[1].viewCount == 0)
     }
 }

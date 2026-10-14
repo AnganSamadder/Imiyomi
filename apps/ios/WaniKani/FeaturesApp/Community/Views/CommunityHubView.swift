@@ -7942,7 +7942,7 @@ struct CommunityTopicRowPresentation: Equatable {
         }
         statuses = CommunityTopicRowStatus.statuses(for: topic)
         replyCount = max(topic.postsCount - 1, 0)
-        viewCount = topic.viewCount
+        viewCount = CommunityRelatedTopicPresentation(topic: topic, categoryName: nil).viewCount
         lastPostedAt = topic.lastPostedAt
         participants = topic.participants
         let plainExcerpt = topic.excerptHTML.map {
@@ -9531,7 +9531,7 @@ private struct CommunityTopicDetailView: View {
 
     @ViewBuilder
     private func topicActivityMetadata(_ topic: CommunityTopic) -> some View {
-        if let viewCount = topic.viewCount {
+        if let viewCount = CommunityRelatedTopicPresentation(topic: topic, categoryName: nil).viewCount {
             Label("\(viewCount) views", systemImage: "eye.fill")
         }
         if let likeCount = topic.likeCount {
