@@ -35,6 +35,7 @@ let package = Package(
                 "RepositoryTests/CommunityRichContentTests.swift",
                 "SecurityTests/SecureExternalHandoffPolicyTests.swift",
                 "ViewModelTests/AppContainerTests.swift",
+                "ViewModelTests/CommunityNavigationStorageBoundaryTests.swift",
                 "ViewModelTests/AuthenticationRecoveryViewModelTests.swift",
                 "ViewModelTests/CommunitySessionViewModelTests.swift",
                 "ViewModelTests/DashboardForecastConfigurationTests.swift",

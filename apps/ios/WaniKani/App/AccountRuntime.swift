@@ -293,7 +293,12 @@ final class AccountRuntime: ObservableObject {
             hasResidualDefaults = hasResidualDefaults || !keys.isEmpty
             if registry == communityPendingMutationRegistryKey {
                 for key in keys {
-                    guard defaults.object(forKey: key) is Data else { throw OwnershipError.unreadableMetadata }
+                    // The store is registered before its first mutation, so an
+                    // absent payload is a valid empty journal. Existing values
+                    // still require the expected persisted representation.
+                    if let value = defaults.object(forKey: key), !(value is Data) {
+                        throw OwnershipError.unreadableMetadata
+                    }
                 }
             }
         }

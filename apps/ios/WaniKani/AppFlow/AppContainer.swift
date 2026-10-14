@@ -373,6 +373,7 @@ final class UserDefaultsLessonContentReplayPositionStore {
 final class CommunityNavigationStorageOwner {
     enum StorageFailure: Error { case unavailable }
     nonisolated let directoryURL: URL?
+    nonisolated private let trustedRootURL: URL?
     nonisolated private let failFirstSave: Bool
     private var issuedStores: [LeasedStore] = []
     private var permitsNewStores = true
@@ -381,9 +382,24 @@ final class CommunityNavigationStorageOwner {
     private var invalidAncestorDiagnostic: String?
 #endif
 
-    nonisolated init(directoryURL: URL?, failFirstSave: Bool = false) {
+    nonisolated init(directoryURL: URL?, trustedRootURL: URL? = nil, failFirstSave: Bool = false) {
         self.directoryURL = directoryURL
+        // The platform supplies this anchor, not a persisted account value.
+        // Temporary/injected directories outside it retain the strict root walk.
+        let support = FileManager().urls(for: .applicationSupportDirectory, in: .userDomainMask)
+            .first?.resolvingSymlinksInPath()
+        self.trustedRootURL = trustedRootURL ?? support.flatMap { root in
+            guard let directoryURL, Self.isDescendant(directoryURL, of: root) else { return nil }
+            return root
+        }
         self.failFirstSave = failFirstSave
+    }
+
+    nonisolated private static func isDescendant(_ url: URL, of root: URL) -> Bool {
+        guard url.isFileURL, root.isFileURL else { return false }
+        let components = url.standardizedFileURL.pathComponents
+        let rootComponents = root.standardizedFileURL.pathComponents
+        return components.count > rootComponents.count && components.starts(with: rootComponents)
     }
 
     nonisolated static func directory(fixtureRunID: String? = nil, testScope: String? = nil) -> URL? {
@@ -482,6 +498,9 @@ final class CommunityNavigationStorageOwner {
 
     private func verifyExistingAncestors(_ url: URL) throws {
         guard url.isFileURL else { throw StorageFailure.unavailable }
+        if let trustedRootURL, !Self.isDescendant(url, of: trustedRootURL) {
+            throw StorageFailure.unavailable
+        }
         let manager = FileManager()
         var candidate = url.standardizedFileURL
 #if DEBUG
@@ -500,6 +519,10 @@ final class CommunityNavigationStorageOwner {
             } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
                 // A missing parent may be created; a symlink or other object may not be followed.
             }
+            // Validate our namespace and its trusted Application Support anchor,
+            // not platform-owned aliases outside the app sandbox.
+            if let trustedRootURL,
+               candidate == trustedRootURL.standardizedFileURL { break }
             // Foundation can produce /.. when deleting the last component of /.
             // Verify the filesystem root, then stop rather than walking above it.
             if candidate.path == "/" { break }
