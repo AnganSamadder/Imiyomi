@@ -2877,7 +2877,9 @@ struct UITestDashboardAppContainer:
         let base = FixtureCommunityRepository(
             scenario: fixtureScenario,
             isolation: isolation,
-            arguments: repositoryArguments
+            arguments: repositoryArguments,
+            relatedParticipantProfile: usesCanonicalCommonNamedAccount
+                && fixtureScenario == .communityLoaded ? .synthetic : .baseline
         )
 
         guard let selection = fixtureScriptSelection else {
@@ -8534,11 +8536,20 @@ enum UITestDashboardFixture {
             }
         let usesCanonicalActiveAccount = scenario == .activeMidLevel
             && fixtureScenario == .activeMidLevel && usesOrdinaryAccountSelectors
-        let usesCanonicalCommonNamedAccount = scenario == .activeMidLevel
-            && [.activeMidLevel, .emptyQueues, .highWorkload].contains(fixtureScenario)
+        // Community sign-in controls Community authority, not the underlying
+        // WaniKani persona. Admit only these two explicit ordinary fixture modes.
+        let usesCanonicalOrdinaryCommunityBase = scenario == .activeMidLevel
+            && [.communityLoaded, .communitySignedOut].contains(fixtureScenario)
             && usesOrdinaryAccountSelectors
             && arguments.contains("-FixtureAccount")
             && arguments.contains("-FixtureAccountScenario")
+            && arguments.contains("-FixtureAccountAuthenticated")
+        let usesCanonicalCommonNamedAccount = usesCanonicalOrdinaryCommunityBase
+            || (scenario == .activeMidLevel
+                && [.activeMidLevel, .emptyQueues, .highWorkload].contains(fixtureScenario)
+                && usesOrdinaryAccountSelectors
+                && arguments.contains("-FixtureAccount")
+                && arguments.contains("-FixtureAccountScenario"))
         // Only this named profile may use the small mixed queue. Allow the existing
         // submission-rate-limit probe, but never reinterpret legacy/script seeds.
         let previewAccountFlags = ordinaryAccountFlags.union(["-FixtureReviewSubmissionRateLimitedOnce"])
@@ -8556,6 +8567,7 @@ enum UITestDashboardFixture {
             && fixtureScenario == .rateLimited && usesOrdinaryAccountSelectors
         let usesCanonicalActiveSeedAccount = usesCanonicalActiveAccount
             || usesCanonicalReviewQueueRateLimitAccount || usesCanonicalSubjectAdjacentAccount
+            || usesCanonicalOrdinaryCommunityBase
         // Account-level faults alter operations, not the underlying persona.
         // Explicit legacy probes/scripts retain their original isolated seeds.
         let accountContentScenario: UITestScenario =
@@ -8723,6 +8735,7 @@ enum UITestDashboardFixture {
         if permitsSharedAccountQueue,
            (usesSharedFaultAccount || fixtureScenario == .highWorkload
             || usesCanonicalReviewQueueRateLimitAccount
+            || usesCanonicalOrdinaryCommunityBase
             || (scenario == .activeMidLevel && fixtureScenario == .activeMidLevel)) {
             let entries = try fixtureScenario == .highWorkload
                 ? highWorkloadReviewEntries(assignments: resolvedDashboardAssignments)

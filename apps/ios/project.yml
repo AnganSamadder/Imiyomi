@@ -155,6 +155,13 @@ targets:
       - WaniKaniTests/FixtureIsolation/SubjectAdjacentHeldRootTests.swift
       - WaniKaniTests/NetworkingTests/CommunitySessionCoordinatorTests.swift
       - WaniKaniTests/ViewModelTests/CommunityAuthorizationSessionViewModelTests.swift
+      - WaniKaniTests/RepositoryTests/CommunityRelatedTopicPresentationTests.swift
+      - WaniKaniTests/RepositoryTests/CommunityRelatedTopicStatusPresentationTests.swift
+      - WaniKaniTests/RepositoryTests/CommunityRelatedTopicParticipantPresentationTests.swift
+      - WaniKaniTests/RepositoryTests/CommunityParticipantAccessibilityPresentationTests.swift
+      - WaniKaniTests/RepositoryTests/CommunityRelatedParticipantFixtureProfileTests.swift
+      - WaniKaniTests/FixtureIsolation/CommunityRelatedParticipantRootProfileTests.swift
+      - WaniKaniTests/FixtureIsolation/CommunityOrdinaryBaseAccountAdmissionTests.swift
       - WaniKaniTests/ViewModelTests/CommunitySessionBoundaryAvailabilityTests.swift
       - WaniKaniTests/ViewModelTests/CommunitySessionViewModelTests.swift
       - WaniKaniTests/ViewModelTests/AppContainerTests.swift
@@ -217,6 +224,14 @@ schemes:
             - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
             - RootFactoryScenarioIsolationTests/test_subjectDetailAdjacent_selected503Failure_retriesOnlyAdjacentContentHermetically()
             - RootFactoryScenarioIsolationTests/communityWritableTopicFiltersRemainHermetic()
+            - RootFactoryScenarioIsolationTests/communityRelatedViewsStrictRootGraphRemainsHermetic()
+            - CommunityRelatedTopicPresentationTests
+            - CommunityRelatedTopicStatusPresentationTests
+            - CommunityRelatedTopicParticipantPresentationTests
+            - CommunityParticipantAccessibilityPresentationTests
+            - CommunityRelatedParticipantFixtureProfileTests
+            - CommunityRelatedParticipantRootProfileTests
+            - CommunityOrdinaryBaseAccountAdmissionTests
             - RootFactoryScenarioIsolationTests/communityEditReadbackFactoryPreservesScopeReceiptAndRelaunch()
             - RootFactoryScenarioIsolationTests/communityEditReadbackStrictRootGraphRemainsHermetic()
             - CommunityEditingReadbackTests
