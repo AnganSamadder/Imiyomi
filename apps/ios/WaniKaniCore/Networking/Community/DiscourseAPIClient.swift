@@ -169,7 +169,7 @@ public struct DiscourseReadAPIClient:
             orderedPostIDs: filter == .topReplies ? posts.map(\.id) : decoded.postStream.stream,
             canReply: decoded.details?.canCreatePost,
             canEditMetadata: decoded.details?.canEdit,
-            relatedTopics: decoded.suggestedTopics.map(\.communityTopic)
+            relatedTopics: decoded.nativeRelatedTopics.map(\.communityTopic)
         )
     }
 
@@ -542,7 +542,7 @@ public struct DiscourseAPIClient:
             orderedPostIDs: filter == .topReplies ? posts.map(\.id) : decoded.postStream.stream,
             canReply: decoded.details?.canCreatePost,
             canEditMetadata: decoded.details?.canEdit,
-            relatedTopics: decoded.suggestedTopics.map(\.communityTopic)
+            relatedTopics: decoded.nativeRelatedTopics.map(\.communityTopic)
         )
     }
 
@@ -1398,6 +1398,13 @@ private struct TopicDetailResponse: Decodable {
     let postStream: PostStream
     let details: Details?
     let suggestedTopics: [SuggestedTopic]
+    let relatedTopics: [SuggestedTopic]?
+
+    /// Actual Related and Suggested are distinct; fallback preserves older payloads.
+    /// Explicit empty Related is authoritative, rather than an invitation to merge.
+    var nativeRelatedTopics: [SuggestedTopic] {
+        relatedTopics ?? suggestedTopics
+    }
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -1415,6 +1422,7 @@ private struct TopicDetailResponse: Decodable {
         case postStream = "post_stream"
         case details
         case suggestedTopics = "suggested_topics"
+        case relatedTopics = "related_topics"
     }
 
     init(from decoder: Decoder) throws {
@@ -1434,6 +1442,7 @@ private struct TopicDetailResponse: Decodable {
         postStream = try container.decode(PostStream.self, forKey: .postStream)
         details = try container.decodeIfPresent(Details.self, forKey: .details)
         suggestedTopics = try container.decodeIfPresent([SuggestedTopic].self, forKey: .suggestedTopics) ?? []
+        relatedTopics = try container.decodeIfPresent([SuggestedTopic].self, forKey: .relatedTopics)
     }
 
     struct SuggestedTopic: Decodable {
@@ -1442,7 +1451,12 @@ private struct TopicDetailResponse: Decodable {
         let title: String
         let postsCount: Int
         let categoryID: Int?
+        let isPinned: Bool?
+        let isClosed: Bool?
+        let isSolved: Bool?
         let lastPostedAt: String?
+        let viewCount: Int?
+        let posters: [Poster]?
 
         enum CodingKeys: String, CodingKey {
             case id
@@ -1450,7 +1464,68 @@ private struct TopicDetailResponse: Decodable {
             case title
             case postsCount = "posts_count"
             case categoryID = "category_id"
+            case isPinned = "pinned"
+            case isClosed = "closed"
+            case isSolved = "has_accepted_answer"
             case lastPostedAt = "last_posted_at"
+            case viewCount = "views"
+            case posters
+        }
+
+        struct Poster: Decodable {
+            let user: User
+            let description: String?
+            let extras: String?
+
+            struct User: Decodable {
+                let id: Int
+                let username: String
+                let name: String?
+                let avatarTemplate: String?
+
+                enum CodingKeys: String, CodingKey {
+                    case id, username, name
+                    case avatarTemplate = "avatar_template"
+                }
+            }
+
+            var isLatestPoster: Bool? {
+                guard let extras,
+                      extras.split(whereSeparator: { $0.isWhitespace }).contains("latest") else {
+                    return nil
+                }
+                return true
+            }
+        }
+
+        var participants: [CommunityTopicParticipant] {
+            var result: [CommunityTopicParticipant] = []
+            var indexesByUserID: [Int: Int] = [:]
+            for poster in posters ?? [] {
+                if let index = indexesByUserID[poster.user.id] {
+                    // Preserve the first identity, but retain a supplied latest role.
+                    if poster.isLatestPoster == true, result[index].isLatestPoster != true {
+                        let first = result[index]
+                        result[index] = CommunityTopicParticipant(
+                            userID: first.userID,
+                            username: first.username,
+                            displayName: first.displayName,
+                            avatarTemplate: first.avatarTemplate,
+                            isLatestPoster: true
+                        )
+                    }
+                } else {
+                    indexesByUserID[poster.user.id] = result.count
+                    result.append(CommunityTopicParticipant(
+                        userID: poster.user.id,
+                        username: poster.user.username,
+                        displayName: poster.user.name,
+                        avatarTemplate: poster.user.avatarTemplate,
+                        isLatestPoster: poster.isLatestPoster
+                    ))
+                }
+            }
+            return result
         }
 
         var communityTopic: CommunityTopic {
@@ -1460,7 +1535,12 @@ private struct TopicDetailResponse: Decodable {
                 postsCount: postsCount,
                 slug: slug,
                 categoryID: categoryID,
-                lastPostedAt: DiscourseDateParser.parse(lastPostedAt)
+                isPinned: isPinned ?? false,
+                isClosed: isClosed ?? false,
+                isSolved: isSolved ?? false,
+                lastPostedAt: DiscourseDateParser.parse(lastPostedAt),
+                viewCount: viewCount,
+                participants: participants
             )
         }
     }
