@@ -938,11 +938,15 @@ final class ReviewSessionViewModel: ObservableObject {
 
             if let savedSession {
                 do {
-                    if savedSession.pendingCommitAssignmentID != nil {
-                        _ = try validatedPendingRecoveryPair(
-                            from: savedSession,
-                            journals: validatedJournals
-                        )
+                    if let assignmentID = savedSession.pendingCommitAssignmentID {
+                        if validatedJournals.mutationByAssignment[assignmentID] == nil {
+                            try validateLocalFeedbackRecovery(from: savedSession, journals: validatedJournals)
+                        } else {
+                            _ = try validatedPendingRecoveryPair(
+                                from: savedSession,
+                                journals: validatedJournals
+                            )
+                        }
                     }
                     try restoreSession(
                         savedSession,
@@ -1168,6 +1172,43 @@ final class ReviewSessionViewModel: ObservableObject {
         submissionError = message
         loadFailurePreservesDurableSession = true
         return true
+    }
+
+    /// Final feedback is durable before Next prepares a transport journal.
+    /// Only its exact current-version answer/Undo checkpoint proves that local
+    /// pretransport state; every other missing-journal shape remains blocked.
+    private func validateLocalFeedbackRecovery(
+        from savedSession: ReviewSessionSnapshot,
+        journals: ValidatedRecoveryJournals
+    ) throws {
+        guard savedSession.version == ReviewSessionSnapshot.currentVersion,
+              savedSession.state == "ready", savedSession.phase == "feedback",
+              savedSession.canUndo, savedSession.lastAnswerCorrect == true,
+              journals.mutationByAssignment.isEmpty,
+              let assignmentID = savedSession.pendingCommitAssignmentID,
+              let pending = journals.pendingByAssignment[assignmentID], pending.isComplete,
+              let current = savedSession.currentItem, current.assignmentID == assignmentID,
+              let questionType = QuestionType(rawValue: current.questionType),
+              let undo = savedSession.undo, undo.wasComplete,
+              undo.previousSessionItem.assignmentID == assignmentID,
+              undo.previousPrompt.key == current.key, undo.restoredQueueItem.key == current.key,
+              let attempt = savedSession.attemptHistory.last, attempt.wasCorrect,
+              attempt.assignmentID == assignmentID, attempt.questionType == current.questionType,
+              attempt.startingSRSStage == nil, attempt.endingSRSStage == nil,
+              attempt.timestamp == pending.updatedAt,
+              undo.previousAttemptCount == savedSession.attemptHistory.count - 1,
+              pending.hasReadings == undo.previousSessionItem.hasReadings,
+              pending.incorrectMeaningAnswers == undo.previousSessionItem.incorrectMeaningAnswers,
+              pending.incorrectReadingAnswers == undo.previousSessionItem.incorrectReadingAnswers,
+              pending.meaningCompleted == (undo.previousSessionItem.meaningCorrect || questionType == .meaning),
+              pending.readingCompleted == (undo.previousSessionItem.readingCorrect || questionType == .reading) else {
+            throw ReviewMutationError.journalMismatch
+        }
+        try savedSession.validatePendingRecoveryIdentity(
+            assignmentID: pending.assignmentID,
+            subjectID: pending.subjectID,
+            subjectType: pending.subjectType
+        )
     }
 
     private func validatedPendingRecoveryPair(
@@ -1704,7 +1745,14 @@ final class ReviewSessionViewModel: ObservableObject {
         // Accepted finalization atomically decrements this boundary. Keeping
         // `enabled + zero` in its recovery snapshot gives a relaunched process
         // an explicit local-only exit marker without retaining a POSTable row.
-        if recountSucceeded && isWrapUpEnabled && wrapUpRemainingCount == 0 {
+        if isWrapUpEnabled && wrapUpRemainingCount == 0 {
+            // Acceptance already committed the zero boundary. A failed local
+            // recount must retain that feedback for Next to retry, not admit
+            // another unanswered review beyond the requested limit.
+            guard recountSucceeded else {
+                await persistVisibleSession()
+                return
+            }
             finishWrapUpBoundary()
             await persistVisibleSession()
             navigateToTab = .dashboard
@@ -2351,7 +2399,12 @@ final class ReviewSessionViewModel: ObservableObject {
         let previousEnabled = isWrapUpEnabled
         let previousRemainingCount = wrapUpRemainingCount
         if enabled {
-            let remainingReviews = min(10, sessionItems.count)
+            // A final answer leaves sessionItems before its review is accepted.
+            // Include that pending subject once when enabled from feedback.
+            let pendingReviewCount = pendingCommit.map {
+                sessionItems[$0.assignmentID] == nil ? 1 : 0
+            } ?? 0
+            let remainingReviews = min(10, sessionItems.count + pendingReviewCount)
             guard remainingReviews > 0 else { return }
             isWrapUpEnabled = true
             wrapUpRemainingCount = remainingReviews
@@ -2910,8 +2963,10 @@ final class ReviewSessionViewModel: ObservableObject {
                     return (mutation, pending)
                 }
                 .first
-            pendingMutation = recoveredPair?.0
-            pendingCommit = recoveredPair?.1
+            if let recoveredPair {
+                pendingMutation = recoveredPair.0
+                pendingCommit = recoveredPair.1
+            }
         }
         if let pendingMutation, let pendingCommit {
             guard pendingMatchesMutation(pendingCommit, pendingMutation) else {
