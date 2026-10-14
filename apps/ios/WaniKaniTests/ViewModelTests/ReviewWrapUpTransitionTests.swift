@@ -91,6 +91,96 @@ struct ReviewWrapUpTransitionTests {
         #expect(repository.reviewSessionSnapshot?.currentItem == nil)
     }
 
+    @Test(arguments: [1, 2, 11, 12])
+    func finalFeedbackActivationCountsPendingReviewOnceAcrossRelaunchAndUndo(count: Int) async throws {
+        configureSubjects(count: count)
+        let sut = makeSUT()
+        await sut.load()
+        sut.userAnswer = "Sun"
+        await sut.submitCurrentAnswer()
+        try #require(sut.phase == .feedback)
+        try #require(repository.reviewSessionSnapshot?.pendingCommitAssignmentID == 1)
+
+        await sut.setWrapUpEnabled(true)
+
+        #expect(sut.isWrapUpEnabled)
+        #expect(sut.wrapUpRemainingCount == min(10, count))
+        #expect(repository.submitReviewCalls.isEmpty)
+        let restored = makeSUT()
+        await restored.load()
+        try #require(restored.phase == .feedback)
+        #expect(restored.wrapUpRemainingCount == min(10, count))
+
+        await restored.undo()
+
+        #expect(restored.phase == .answering)
+        #expect(restored.wrapUpRemainingCount == min(10, count))
+        #expect(repository.reviewSessionSnapshot?.pendingCommitAssignmentID == nil)
+        #expect(repository.submitReviewCalls.isEmpty)
+        try await answerAndAccept(restored, assignmentID: 1)
+        #expect(restored.wrapUpRemainingCount == min(10, count) - 1)
+        #expect(repository.submitReviewCalls.count == 1)
+        #expect(restored.navigateToTab == (count == 1 ? .dashboard : nil))
+    }
+
+    @Test
+    func tenthAcceptedReviewWithFailedRecountRetainsLocalExitAcrossRelaunch() async throws {
+        configureSubjects(count: 12)
+        let sut = makeSUT()
+        await sut.load()
+        await sut.setWrapUpEnabled(true)
+        for assignmentID in 1...9 {
+            try await answerAndAccept(sut, assignmentID: assignmentID)
+        }
+        repository.countHalfCompletionsError = NSError(domain: "SyntheticRecountFailure", code: 1)
+
+        try await answerAndAccept(sut, assignmentID: 10)
+
+        try #require(sut.isWrapUpEnabled)
+        try #require(sut.wrapUpRemainingCount == 0)
+        #expect(sut.phase == .feedback)
+        #expect(sut.currentSubject?.id == 110)
+        #expect(sut.navigateToTab == nil)
+        #expect(sut.canUndo == false)
+        #expect(sut.sessionPersistenceNotice?.contains("could not be recounted") == true)
+        #expect(repository.reviewMutations.isEmpty)
+        let saved = try #require(repository.reviewSessionSnapshot)
+        #expect(saved.pendingCommitAssignmentID == nil)
+        #expect(saved.currentItem?.assignmentID == 10)
+        #expect(saved.unseenQueue.map(\.assignmentID) == [11, 12])
+
+        await sut.next()
+        #expect(sut.currentSubject?.id == 110)
+        #expect(repository.submitReviewCalls.count == 10)
+        let restored = makeSUT()
+        await restored.load()
+        try #require(restored.phase == .feedback)
+        #expect(restored.isWrapUpEnabled)
+        #expect(restored.wrapUpRemainingCount == 0)
+        #expect(restored.currentSubject?.id == 110)
+        restored.userAnswer = "Sun"
+        await restored.submitCurrentAnswer()
+        await restored.next()
+        #expect(restored.currentSubject?.id == 110)
+        #expect(repository.submitReviewCalls.count == 10)
+
+        repository.countHalfCompletionsError = nil
+        await restored.next()
+
+        #expect(restored.navigateToTab == .dashboard)
+        #expect(restored.isWrapUpEnabled == false)
+        #expect(restored.phase == .answering)
+        #expect(restored.currentSubject?.id == 111)
+        #expect(restored.remainingQuestionCount == 2)
+        #expect(restored.completionSummary.subjectsReviewed == 10)
+        #expect(repository.submitReviewCalls.count == 10)
+        let resumed = makeSUT()
+        await resumed.load()
+        #expect(resumed.currentSubject?.id == 111)
+        #expect(resumed.remainingQuestionCount == 2)
+        #expect(repository.submitReviewCalls.count == 10)
+    }
+
     private func answerAndAccept(_ sut: ReviewSessionViewModel, assignmentID: Int) async throws {
         try #require(sut.state == .ready)
         try #require(sut.phase == .answering)

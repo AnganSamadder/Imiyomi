@@ -1704,7 +1704,14 @@ final class ReviewSessionViewModel: ObservableObject {
         // Accepted finalization atomically decrements this boundary. Keeping
         // `enabled + zero` in its recovery snapshot gives a relaunched process
         // an explicit local-only exit marker without retaining a POSTable row.
-        if recountSucceeded && isWrapUpEnabled && wrapUpRemainingCount == 0 {
+        if isWrapUpEnabled && wrapUpRemainingCount == 0 {
+            // Acceptance already committed the zero boundary. A failed local
+            // recount must retain that feedback for Next to retry, not admit
+            // another unanswered review beyond the requested limit.
+            guard recountSucceeded else {
+                await persistVisibleSession()
+                return
+            }
             finishWrapUpBoundary()
             await persistVisibleSession()
             navigateToTab = .dashboard
@@ -2351,7 +2358,12 @@ final class ReviewSessionViewModel: ObservableObject {
         let previousEnabled = isWrapUpEnabled
         let previousRemainingCount = wrapUpRemainingCount
         if enabled {
-            let remainingReviews = min(10, sessionItems.count)
+            // A final answer leaves sessionItems before its review is accepted.
+            // Include that pending subject once when enabled from feedback.
+            let pendingReviewCount = pendingCommit.map {
+                sessionItems[$0.assignmentID] == nil ? 1 : 0
+            } ?? 0
+            let remainingReviews = min(10, sessionItems.count + pendingReviewCount)
             guard remainingReviews > 0 else { return }
             isWrapUpEnabled = true
             wrapUpRemainingCount = remainingReviews
