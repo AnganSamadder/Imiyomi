@@ -1307,7 +1307,7 @@ final class SettingsHubViewModel: ObservableObject {
     @Published private(set) var notificationPermissionState: NotificationPermissionState = .notRequested
     @Published private(set) var notificationErrorMessage: String?
     @Published private(set) var undoButtonEnabled = true
-    @Published private(set) var reviewCorrectAnswerVisible = false
+    @Published private(set) var reviewCorrectAnswerVisible = true
     @Published private(set) var lastSyncDate: Date?
     @Published private(set) var isLoaded = false
     @Published private(set) var loadState: SettingsLoadState = .idle

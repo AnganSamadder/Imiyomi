@@ -484,7 +484,7 @@ public final class PreferencesManager {
     }
 
     public var reviewCorrectAnswerVisible: Bool {
-        get { userDefaults.bool(forKey: Keys.reviewCorrectAnswerVisible) }
+        get { userDefaults.object(forKey: Keys.reviewCorrectAnswerVisible) as? Bool ?? true }
         set { userDefaults.set(newValue, forKey: Keys.reviewCorrectAnswerVisible) }
     }
 
@@ -622,7 +622,10 @@ public final class PreferencesManager {
             return legacyStudySettingsSnapshot()
         }
         let persisted = try JSONDecoder().decode(PersistedStudySettings.self, from: data)
-        return try persisted.snapshot(lastSyncDate: lastSyncDate)
+        return try persisted.snapshot(
+            lastSyncDate: lastSyncDate,
+            legacyReviewCorrectAnswerVisible: reviewCorrectAnswerVisible
+        )
     }
 
     /// Atomically replaces the complete study-preference snapshot as one versioned value.
@@ -646,7 +649,10 @@ public final class PreferencesManager {
             let current: StudySettingsSnapshot
             if let data {
                 let persisted = try JSONDecoder().decode(PersistedStudySettings.self, from: data)
-                current = try persisted.snapshot(lastSyncDate: self.lastSyncDate)
+                current = try persisted.snapshot(
+                    lastSyncDate: self.lastSyncDate,
+                    legacyReviewCorrectAnswerVisible: self.reviewCorrectAnswerVisible
+                )
             } else {
                 current = legacyFallback
             }
@@ -772,7 +778,7 @@ private struct PersistedStudySettings: Codable {
     let reviewPresentationOrder: String
     let notificationsEnabled: Bool
     let undoButtonEnabled: Bool
-    // Absent in existing v1 settings; absence keeps inline answers hidden.
+    // A stored false remains off; absent values use the current default.
     let reviewCorrectAnswerVisible: Bool?
 
     init(settings: StudySettingsSnapshot) {
@@ -791,7 +797,7 @@ private struct PersistedStudySettings: Codable {
         reviewCorrectAnswerVisible = settings.reviewCorrectAnswerVisible
     }
 
-    func snapshot(lastSyncDate: Date?) throws -> StudySettingsSnapshot {
+    func snapshot(lastSyncDate: Date?, legacyReviewCorrectAnswerVisible: Bool) throws -> StudySettingsSnapshot {
         guard version == 1 else {
             throw StudySettingsSnapshotStorageError.unsupportedVersion
         }
@@ -812,7 +818,7 @@ private struct PersistedStudySettings: Codable {
             reviewPresentationOrder: ordering,
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,
-            reviewCorrectAnswerVisible: reviewCorrectAnswerVisible ?? false,
+            reviewCorrectAnswerVisible: reviewCorrectAnswerVisible ?? legacyReviewCorrectAnswerVisible,
             lastSyncDate: lastSyncDate
         )
     }

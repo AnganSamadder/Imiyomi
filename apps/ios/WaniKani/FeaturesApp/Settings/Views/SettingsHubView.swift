@@ -474,7 +474,7 @@ struct SettingsHubView: View {
                         .accessibilityIdentifier("settings-review-correct-answer")
                         .accessibilityHint("Off hides the correct answer below a mistaken answer. Answers remain available in Details.")
                         .disabled(viewModel.preferenceControlsDisabled)
-                        Text("Off by default. You can still look up the answer in Details.")
+                        Text("On by default. Turn off to hide the inline answer; Details still shows it.")
                             .font(.caption)
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
