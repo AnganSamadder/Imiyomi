@@ -1,56 +1,67 @@
-# Related comparison, partial
+# Related comparison and current gaps
 
-The current public desktop Helium reference and five manually exercised native
-originals support the comparisons below. This is not the final post-acceptance
-comparison. COMMUNITY-033/044 remain partial, with no exclusions approved.
+The supplied Related participant/Views/status presentation is implemented.
+Manual interaction and fresh Helium references support the narrower results
+below. The disclosure contrast defect is repaired. Whole COMMUNITY-033/044
+remain **partial**; no exclusion is approved.
 
-| Feature | Official rendered evidence | Native evidence | Verdict for this comparison |
+Current paint source is `092be2d56d0181521cf1c511841dd628bfb78ed9`.
+Native01–28 retain their original unchanged-build attribution;30–38 use the
+repaired binary.29 is baseline-only;36 shows a viewport reset, not a footer.
+The [manual log](manual-test-log.md) records exact controls, timestamps and results.
+Three metadata files pin the originals; none were redrawn or altered.
+
+## Sequential rendered comparison
+
+Public guest Welcome8 in Helium was observed before and after native work.
+[Desktop02](website/COMMUNITY-044-related-helium-desktop-postmanual-02.jpeg)
+shows Topic/Replies/Views/Activity columns without portraits.
+[Mobile05 after repair](website/COMMUNITY-044-related-helium-responsive400-postrepair-05.jpeg)
+shows five compact rows at400×800, one portrait per row, replies/category/activity,
+and no Related Views. The latest-poster role was separately exposed by official AX.
+No sorting, profile, category, reply-post, activity-post or write action was activated.
+
+| Feature | Official observation | Native result and deliberate adaptation | Remaining difference |
 |---|---|---|---|
-| Related grouping and hierarchy | Public Welcome8 table has Topic, Replies, Views and Activity columns, title/status/category grouping. | Native03 shows Related heading and the upper first card. Native04 shows the child summary with replies, category, status,382Views and activity. | Vertical cards are a native adaptation. Complete Related-row information density remains visually unverified. |
-| Status emphasis | Closed and solved icons are visible in the desktop original. | Native03 shows Pinned and Closed; native04 explicitly shows Pinned/Closed/Solved. | Visible label/icon semantics match this bounded comparison. Full contrast and appearance acceptance remains pending. |
-| Participant identity/roles | Current desktop guest rendering does not display portraits or roles. Earlier responsive evidence is separately preserved. | Native03 shows SL/+2. AX separately announces SYNTHETIC-latest, latest poster and2more. Contract tests cover supplied roles/order. | Initials/count are a documented compact adaptation, not portrait equality. The pixels alone do not prove complete identity/role preservation. |
-| Related navigation | AX identifies distinct title, reply-post and activity-post destinations. No official destination was activated in this observation. | Native04 follows first Related topic9101; native05 returns to parent with Top3 retained. | Native child/Back behavior was manually exercised. Official destination behavior and scroll-offset restoration are not claimed. |
-| Unknown/zero/overflow/long content | Not all synthetic edge states are visible in the public guest account. | Native contracts/root reads cover zero/unknown counts and supplied participant profiles. Complete native edge-row captures remain pending. | Automated support only. Not a manual visual pass. |
-| Disclosure and touch scrolling | Desktop reference lists five rows. Sorting behavior was not exercised. | Show2More is in native AX but not manually exercised; drag/wheel attempts were inert. | Partial. Human scroll assistance is pending before remaining disclosure/row checks. |
+| Priority and grouping | Related below topic content; title/status/category and numerical activity metadata grouped. | Vertical routed cards retain supplied information; first full Dark/default25 and child summaries04/11/16/21. | Mobile rows are much denser. Complete first Light/AX Medium card is not framed; no whole density/device pass. |
+| Status | Closed icon and solved icon are visible. | Explicit Pinned/Closed/Solved labels plus symbols; child summary and first25 match supplied flags. | Fixture states are not a live-account equality claim. |
+| Identity and roles | Mobile05 has one portrait per row; AX names each latest poster. Desktop omits portraits. | Adaptive initials/+N retain supplied ordering/name/roles through combined accessibility labels. Overflow4 and long5 are visible30–33. | Initials/count replace portraits; all current empty/unknown/first appearances and spoken semantics are not certified. Profile destinations remain parked. |
+| Views | Desktop shows supplied counts; mobile omits Related Views. | Native includes valid supplied Views, retains0 and omits unknown/negative by contract; first382 and long12,700 visible. | Zero/unknown manual grid incomplete. No invented counts or live-data equality. |
+| Navigation/context | Official title/reply/activity/category destinations differ in AX. | Actual parentAll→Top, first child9101 and Back retain parentTop3; same-namespace cold08 restores parent/mode. | No same-offset restoration, distinct destination parity or whole topic-navigation acceptance. Historical Done upper-edge failure remains open. |
+| Five/seven disclosure | Official footer currently contains five Related rows. | Native five-card limit and explicit two-more/fewer control provide a documented local expansion adaptation. Actual5→7→5 in all four appearances30–33; full expanded labels34/35/37/38. | Does not implement or accept official sorting. |
+| Contrast and wrapping | Official semantics/priority, not exact browser pixels, are the reference. | Foreground-only repair uses adaptive primary text. Independent sampled ratios12.24–15.98:1; both disclosure labels fit at default/AX Medium in Light/Dark. | JPEG sampling is approximate, not WCAG or full-screen certification. |
+| Count-color emphasis | Mobile05 differentiates reply-count colors:3/6 dark,164 brown,22 orange,23 ochre. | Native count text is currently plain. | Open visual/semantic substate; thresholds/meaning/accessibility equivalent are unverified. Not an approved native adaptation. |
 
-References are [official desktop01](website/COMMUNITY-044-related-helium-desktop-current-01.jpeg),
-[native03](simulator/COMMUNITY-044-heading-partial-light-default-03.jpeg),
-[native04](simulator/COMMUNITY-033-related-first-child-light-default-04.jpeg) and
-[native05](simulator/COMMUNITY-033-parent-back-top-light-default-05.jpeg).
-[Capture metadata](simulator/capture-metadata.json) pins source, timestamps,
-fixture, dimensions, size and SHA256. The [manual log](manual-test-log.md)
-records actual controls and results.
+[Independent review](resumed-visual-review.md) inspected the originals and repaired
+labels, with explicit pixel coordinates, ICC conversion and source/hash pins.
+It found no further defect in the complete retained cards, not in unseen states.
+[Acceptance audit](acceptance-audit.md) separates implemented/verified subfeatures
+from missing or blocked checks.
 
-## Independent review
+## Exact verification limits
 
-The scoped independent reviewer inspected all five native originals, the current
-official desktop original, acceptance plan and actual native result summaries.
-No new visible layout defect was found. The reviewer identified two evidence
-errors: screenshot04 contains navigation chrome, and410ee422 must be labeled as
-integration history rather than the current tested source1e82d34a. Root corrected
-the descriptions without altering originals, timestamps, tests or product code.
-The review did not operate GUI, devices, builds or network.
-
-The reviewer explicitly did not accept full requirements, spoken VoiceOver,
-touch scrolling, production-account behavior or complete appearances. Native
-cards/initials/counts/explicit statuses were reasonable documented adaptations,
-but the partial card viewport could not prove all metadata was preserved.
-
-## Remaining acceptance checks
-
-- Human scroll handoff, then complete first/unknown/overflow/long cards and
-  disclosure controls on the current admitted build.
-- Cold relaunch and actual restoration behavior, without confusing fixture
-  reseeding with persistence.
-- Dark/default, Accessibility Medium and representative spoken VoiceOver where
-  safely available. CUA AX omission of visible Back/Done remains a specific limit.
-- Fresh read-only responsive/post-native Helium comparison and final scoped review
-  of the completed packet. Whole sorting/destination/participant requirements
-  remain separately incomplete where this bounded slice does not implement them.
+- Touch-scroll input remained inert through the bounded attempts. Successful AX
+  controls/reveals and rotation are recorded as such, not swipes.
+- Live text-size reduction36 preserved parentTop3/expanded mode but returned the
+  viewport to the top. End-text AX reveal37 recovered the footer; no offset pass.
+- Back/Done are visible but omitted by CUA AX. This does not diagnose spoken
+  VoiceOver. Apple's [accessibility-testing guide](https://developer.apple.com/documentation/accessibility/performing-accessibility-testing-for-your-app)
+  states spoken VoiceOver requires a physical device, unavailable in Simulator.
+  Official indexed text was checked October14; direct page was a JavaScript shell
+  and Markdown fetch failed. This is documentation support, not runtime evidence.
+  No independently admitted physical fixture device exists; owner phone/preview
+  remain reserved. Spoken VoiceOver is blocked-verification, not excluded.
+- Installed Info.plist declares iPhone/iPad and four orientations. This packet
+  exercises owned iPhone17 portrait and a named RotateLeft/RotateRight cycle only.
+  Regular-width/iPad and full orientation grid remain unverified.
+- Sorting and parked Suggested054/profile/category/reply/activity056–058 are not
+  accepted. Website03 is unintended public20198 loading, not Welcome evidence.
+- No authenticated website use, live-account mutation or credential exposure.
+  Native fixtures deny external effects. No whole-parity completion follows.
 
 ## Technical Analysis
 
-- Problem: contracts and partial screenshots cannot establish full native
-  interaction, information preservation or accessibility acceptance.
-- Solution: separate their evidence, retain the missing checks explicitly, and
-  finish the current manual sequence before publishing the Related feature.
+- Problem: broad route status and partial screenshots could hide missing behavior;
+  the inherited disclosure color also failed sampled contrast.
+- Solution: expose current feature/state gaps, preserve exact manual provenance,
+  repair only that foreground and verify both labels in four rendered appearances.

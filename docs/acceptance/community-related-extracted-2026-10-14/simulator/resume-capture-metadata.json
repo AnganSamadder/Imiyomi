@@ -1,0 +1,428 @@
+{
+  "schema": 1,
+  "status": "partial; final review pending",
+  "inventory_ids": [
+    "COMMUNITY-033",
+    "COMMUNITY-044"
+  ],
+  "source_commit": "2d3ab632ecb012c015f388d170dcc5dac0b7fae2",
+  "build_commit": "1e82d34ac051dcb19fb7604926ce1eb74e6081d2",
+  "app_and_test_source_unchanged": true,
+  "debug_sha256": "a3bbd13fa51338ff556f0e9ad17ee1eb47fcf552705bdc430bdc8a00d227c5d9",
+  "device": {
+    "udid": "FF33FE88-60B0-40DE-AAC0-3DF48DC89FDF",
+    "name": "WaniKani Parity Clean QA 20261012",
+    "model": "iPhone 17",
+    "os": "iOS26.0.1 (23A8464)"
+  },
+  "capture_method": "Computer Use after actual manual Simulator interactions; whole-window JPEG; not XCUITest",
+  "fixture": {
+    "scenario": "communityLoaded",
+    "base_account": "ordinary authenticated synthetic root",
+    "transport": "deny-all external",
+    "scripted_screen": false,
+    "admission_checks_passed": [
+      "fixture_marker",
+      "deny_all_marker",
+      "exact_namespace",
+      "owned_path_and_ordinary_arguments",
+      "installed_debug_hash"
+    ]
+  },
+  "contexts": {
+    "light0a": {
+      "pid": 72268,
+      "namespace": "community-related-extracted-manual-light-default-20261014-01",
+      "appearance": "light",
+      "text": "default"
+    },
+    "light0b": {
+      "pid": 82826,
+      "namespace": "community-related-extracted-manual-light-default-20261014-01",
+      "appearance": "light",
+      "text": "default"
+    },
+    "dark0a": {
+      "pid": 83455,
+      "namespace": "community-related-extracted-manual-dark-default-20261014-01",
+      "appearance": "dark",
+      "text": "default"
+    },
+    "lightAxA": {
+      "pid": 84254,
+      "namespace": "community-related-extracted-manual-light-axmedium-20261014-01",
+      "appearance": "light",
+      "text": "accessibility-medium"
+    },
+    "darkAxA": {
+      "pid": 85132,
+      "namespace": "community-related-extracted-manual-dark-axmedium-20261014-01",
+      "appearance": "dark",
+      "text": "accessibility-medium"
+    },
+    "dark0b": {
+      "pid": 89041,
+      "namespace": "community-related-extracted-manual-dark-default-20261014-01",
+      "appearance": "dark",
+      "text": "default"
+    },
+    "light0c": {
+      "pid": 90681,
+      "namespace": "community-related-extracted-manual-light-default-20261014-01",
+      "appearance": "light",
+      "text": "default"
+    },
+    "lightAxB": {
+      "pid": 91612,
+      "namespace": "community-related-extracted-manual-light-axmedium-20261014-01",
+      "appearance": "light",
+      "text": "accessibility-medium"
+    },
+    "darkAxB": {
+      "pid": 95236,
+      "namespace": "community-related-extracted-manual-dark-axmedium-20261014-01",
+      "appearance": "dark",
+      "text": "accessibility-medium"
+    }
+  },
+  "limitations": [
+    "Every claimed row matches retained pixels, not anticipated framing.",
+    "No smooth-touch-scroll or scroll-offset restoration acceptance.",
+    "Back/Done are visible but omitted by CUA AX; spoken iOS VoiceOver requires an independently admitted physical device.",
+    "26/27/28 first-card activity is below the viewport. Complete Light/Accessibility Medium first card remains unverified.",
+    "Installed Info.plist declares iPhone/iPad and portrait/upside-down/both-landscape support. This packet exercises iPhone portrait and a RotateLeft/RotateRight cycle; iPad and full orientation grid are not accepted.",
+    "Whole COMMUNITY-033/044 remain partial; no exclusion approved."
+  ],
+  "simulator": [
+    {
+      "sequence": 6,
+      "path": "simulator/COMMUNITY-044-expanded-overflow-long-light-default-06.jpeg",
+      "captured_at": "2026-10-14T18:04:30.990Z",
+      "bytes": 167215,
+      "sha256": "d1ded321d9c51e1f6f1d85aba981c2b4494dc5c49583702d883bb2e4ca63ffee",
+      "context": "light0a",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Expand5to7; complete overflow4/long5/row6"
+    },
+    {
+      "sequence": 7,
+      "path": "simulator/COMMUNITY-044-collapsed-long-light-default-07.jpeg",
+      "captured_at": "2026-10-14T18:05:22.007Z",
+      "bytes": 152641,
+      "sha256": "9f5d5d8b6c4022ae4bf4a9db8454c097044383ecb2820812edc2bf6263b4a3b2",
+      "context": "light0a",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Collapse7to5; complete overflow4/long5/disclosure"
+    },
+    {
+      "sequence": 8,
+      "path": "simulator/COMMUNITY-033-cold-parent-top-light-default-08.jpeg",
+      "captured_at": "2026-10-14T18:08:39.242Z",
+      "bytes": 182061,
+      "sha256": "ac17ab684b6350fb91a33f52cc34354b753106cfc218e12424e5d458b6776d27",
+      "context": "light0b",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Same-namespace cold launch restores actual parent9001/Top3; viewport top; disclosure collapsed"
+    },
+    {
+      "sequence": 9,
+      "path": "simulator/COMMUNITY-044-expanded-overflow-long-dark-default-09.jpeg",
+      "captured_at": "2026-10-14T18:11:23.857Z",
+      "bytes": 161303,
+      "sha256": "458b2cdf1ac62db26eee6bf9bdf2a38da605228ef82eebaffe1c7d93205b4257",
+      "context": "dark0a",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "All5/6→Top3→expanded7; complete overflow4/long5/row6"
+    },
+    {
+      "sequence": 10,
+      "path": "simulator/COMMUNITY-044-collapsed-long-dark-default-10.jpeg",
+      "captured_at": "2026-10-14T18:12:38.920Z",
+      "bytes": 145509,
+      "sha256": "f37459b979a72418756f34871d18e53b12ce88858bbca0a0fd7d5f46be8da9b1",
+      "context": "dark0a",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Collapse7to5; complete overflow4/long5/disclosure"
+    },
+    {
+      "sequence": 11,
+      "path": "simulator/COMMUNITY-033-first-child-dark-default-11.jpeg",
+      "captured_at": "2026-10-14T18:12:47.948Z",
+      "bytes": 165327,
+      "sha256": "1486c2f8a5007343b28090554701375ccf07e4923ce44168d334a10e20783d0f",
+      "context": "dark0a",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Intentional firstchild9101, complete1/2 summary/statuses/382Views/category/activity"
+    },
+    {
+      "sequence": 12,
+      "path": "simulator/COMMUNITY-033-parent-back-top-dark-default-12.jpeg",
+      "captured_at": "2026-10-14T18:13:14.321Z",
+      "bytes": 174760,
+      "sha256": "7210635500f3b50de6621c7c7d0ec8d53bfed5599795d1cefef8783884af5231",
+      "context": "dark0a",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Visible Back104,365 returns9001Top3; viewport top"
+    },
+    {
+      "sequence": 13,
+      "path": "simulator/COMMUNITY-044-expanded-long-light-axmedium-13.jpeg",
+      "captured_at": "2026-10-14T18:14:42.401Z",
+      "bytes": 184672,
+      "sha256": "9261c31b2a4348a7eada08683d685bd8085d4bc2019845a4d557834545bd5c50",
+      "context": "lightAxA",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "All→Top→expanded7; complete long5, surrounding rows partial"
+    },
+    {
+      "sequence": 14,
+      "path": "simulator/COMMUNITY-044-collapsed-long-light-axmedium-14.jpeg",
+      "captured_at": "2026-10-14T18:15:15.194Z",
+      "bytes": 169145,
+      "sha256": "1f76ffcc3f3920c22c8dd4eb94fe845c24ba04ad4c7a9388a58d604728bf711d",
+      "context": "lightAxA",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Collapse7to5; complete long5/disclosure; overflow4 title above viewport"
+    },
+    {
+      "sequence": 15,
+      "path": "simulator/COMMUNITY-033-first-child-light-axmedium-15.jpeg",
+      "captured_at": "2026-10-14T18:15:47.693Z",
+      "bytes": 175927,
+      "sha256": "2d2aeaf931b5b925588834313814adaedbfc114ed46e08f45d2141b2852a58e9",
+      "context": "lightAxA",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Intentional firstchild9101; upper summary; activity cut at bottom"
+    },
+    {
+      "sequence": 16,
+      "path": "simulator/COMMUNITY-033-first-child-metadata-light-axmedium-16.jpeg",
+      "captured_at": "2026-10-14T18:16:07.075Z",
+      "bytes": 171582,
+      "sha256": "5ee7698ccd9b19d870fee059e3055c6a5d7aca0b492018414c3c5c4f3ed4c4e4",
+      "context": "lightAxA",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "AX noninteractive activity text reveals complete child metadata; permission text below viewport"
+    },
+    {
+      "sequence": 17,
+      "path": "simulator/COMMUNITY-033-parent-back-top-light-axmedium-17.jpeg",
+      "captured_at": "2026-10-14T18:16:32.575Z",
+      "bytes": 173411,
+      "sha256": "5514699170ee5d9374ab7f8ffff900a8965e338660b8e33c9f367386b7f85a6c",
+      "context": "lightAxA",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Intentional child Back104,365 restores parent9001Top3; viewport top"
+    },
+    {
+      "sequence": 18,
+      "path": "simulator/COMMUNITY-044-expanded-long-dark-axmedium-18.jpeg",
+      "captured_at": "2026-10-14T18:17:55.889Z",
+      "bytes": 179088,
+      "sha256": "083df771395e182ec92be61652c7bea797916f762be83c9f32288e43351b7c60",
+      "context": "darkAxA",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "All→Top→expanded7; complete long5, surrounding rows partial"
+    },
+    {
+      "sequence": 19,
+      "path": "simulator/COMMUNITY-044-collapsed-long-dark-axmedium-19.jpeg",
+      "captured_at": "2026-10-14T18:18:57.983Z",
+      "bytes": 163149,
+      "sha256": "23fa8333a4e34a058f799f861ea4bd1b8b48a7c372ee08c16c844733bc5f577c",
+      "context": "darkAxA",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Collapse7to5; complete long5/disclosure; overflow4 title above viewport"
+    },
+    {
+      "sequence": 20,
+      "path": "simulator/COMMUNITY-033-first-child-dark-axmedium-20.jpeg",
+      "captured_at": "2026-10-14T18:19:07.125Z",
+      "bytes": 167857,
+      "sha256": "87aa3a59b126e3bc1ed0a5e1615842f4013000e4d4dbc91ee48b4ef6826a58a1",
+      "context": "darkAxA",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Intentional firstchild9101; upper summary; activity cut at bottom"
+    },
+    {
+      "sequence": 21,
+      "path": "simulator/COMMUNITY-033-first-child-metadata-dark-axmedium-21.jpeg",
+      "captured_at": "2026-10-14T18:19:24.519Z",
+      "bytes": 163770,
+      "sha256": "55fa8cfe6ca8663813e8a24cd01c48f52cb8f8a2bacf200c3c6cef31178400f2",
+      "context": "darkAxA",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "AX activity text reveals complete child metadata; permissions partial below viewport"
+    },
+    {
+      "sequence": 22,
+      "path": "simulator/COMMUNITY-033-parent-back-top-dark-axmedium-22.jpeg",
+      "captured_at": "2026-10-14T18:19:39.479Z",
+      "bytes": 165819,
+      "sha256": "964294c1f834dad07045254cd32f6159e89bef00ff9d9103ad95e0e3cdbacb16",
+      "context": "darkAxA",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Intentional child Back104,365 restores parent9001Top3; viewport top"
+    },
+    {
+      "sequence": 23,
+      "path": "simulator/COMMUNITY-044-expanded-landscape-dark-default-23.jpeg",
+      "captured_at": "2026-10-14T18:34:41.000Z",
+      "bytes": 129588,
+      "sha256": "5053aac3f4172fa62afc92c1e0a3cf14a49f3e222301079dac6f17d994b1fdf8",
+      "context": "dark0b",
+      "orientation": "landscape, Simulator Rotate Left from portrait",
+      "width": 1488,
+      "height": 870,
+      "state": "RotateLeft retains parent9001Top3; expand7; complete row6 horizontal metadata, partial5/7"
+    },
+    {
+      "sequence": 24,
+      "path": "simulator/COMMUNITY-044-collapsed-landscape-dark-default-24.jpeg",
+      "captured_at": "2026-10-14T18:34:59.699Z",
+      "bytes": 105314,
+      "sha256": "7cab0daea28e61e487000c1c12442f00d1ddaec881c1eaa8a9523b31c68a02f4",
+      "context": "dark0b",
+      "orientation": "landscape, Simulator Rotate Left from portrait",
+      "width": 1488,
+      "height": 870,
+      "state": "Landscape collapse7to5; partial long5 lower metadata plus complete disclosure/end"
+    },
+    {
+      "sequence": 25,
+      "path": "simulator/COMMUNITY-044-inverse-portrait-dark-default-25.jpeg",
+      "captured_at": "2026-10-14T18:38:09.825Z",
+      "bytes": 153984,
+      "sha256": "609aab9af644cdb2f273c2f4607d2ed2cad5edf8acedf8d6a6e1ab5aee5f971f",
+      "context": "dark0b",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Inverse RotateRight reveals complete first card SL/+2/all statuses/1reply/382Views/category/activity; second partial"
+    },
+    {
+      "sequence": 26,
+      "path": "simulator/COMMUNITY-044-inverse-portrait-light-default-26.jpeg",
+      "captured_at": "2026-10-14T18:43:06.688Z",
+      "bytes": 163284,
+      "sha256": "f9d5e19f0183095aa07aeff622fbf6aa42eefae650af8ed1b3fe6570d4ad31ad",
+      "context": "light0c",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Expand/collapse/RotateLeft/RotateRight shows first card through category; activity below viewport"
+    },
+    {
+      "sequence": 27,
+      "path": "simulator/COMMUNITY-044-inverse-portrait-light-axmedium-27.jpeg",
+      "captured_at": "2026-10-14T18:47:29.063Z",
+      "bytes": 190655,
+      "sha256": "4c648cd12e80ba80f8680c87a4b62884c2e965083c02c3a2305555be671454ec",
+      "context": "lightAxB",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Expand/collapse/rotation cycle shows first card through category; activity below viewport"
+    },
+    {
+      "sequence": 28,
+      "path": "simulator/COMMUNITY-044-inverse-portrait-dark-axmedium-28.jpeg",
+      "captured_at": "2026-10-14T18:59:46.740Z",
+      "bytes": 184360,
+      "sha256": "fe15cd83366d9d3672b72b742902b0a8095a1a8e9ed887bad62166f1c43a7aba",
+      "context": "darkAxB",
+      "orientation": "portrait",
+      "width": 746,
+      "height": 1660,
+      "state": "Expand/collapse/rotation cycle shows first card through category; activity below viewport"
+    }
+  ],
+  "website": [
+    {
+      "path": "website/COMMUNITY-044-related-helium-desktop-postmanual-02.jpeg",
+      "captured_at": "2026-10-14T18:21:41.084Z",
+      "bytes": 306541,
+      "sha256": "3fd39b8e4a04f15e7616c21a3cec527fb0be0d6b1250d0f3e66cbca1fbf76e3a",
+      "url": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+      "state": "Post-native desktop Related table; five AX rows, four rows in screenshot; no participant portraits/roles",
+      "account": "public guest",
+      "method": "Computer Use in owned Helium Incognito",
+      "width": 2632,
+      "height": 1532,
+      "mutation": "none"
+    },
+    {
+      "path": "website/COMMUNITY-044-related-helium-responsive400-postmanual-03.jpeg",
+      "captured_at": "2026-10-14T18:25:11.326Z",
+      "bytes": 166064,
+      "sha256": "f7f9bdd0a3a809e7850d4cb360fbc71b4c9dd9218704a83506c3f8b58df2e8ae",
+      "requested_url": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+      "url": "https://community.wanikani.com/t/nsfw-mode/20198",
+      "state": "Failed intended footer capture: actual retained pixels show unintended read-only linked topic20198 loading spinner. AX still reflected Welcome during asynchronous navigation; no footer acceptance.",
+      "account": "public guest",
+      "method": "Computer Use in owned Helium Incognito",
+      "width": 2632,
+      "height": 1532,
+      "responsive_css": {
+        "width": 400,
+        "height": 800,
+        "zoom": "Fit to window",
+        "throttling": "No throttling"
+      },
+      "mutation": "none"
+    },
+    {
+      "path": "website/COMMUNITY-044-related-helium-responsive400-settled-postmanual-04.jpeg",
+      "captured_at": "2026-10-14T18:29:49.222Z",
+      "bytes": 277650,
+      "sha256": "5feba047fda2044bdc7a66bdc2fff0218f536bafc26ce71debc27853dca58bca",
+      "url": "https://community.wanikani.com/t/welcome-to-the-wanikani-community-please-read-this-first-%E2%9C%A8/8",
+      "state": "Correct settled footer after public browser Back and page-end command. Five portraits/status/category/reply/activity rows; Related Views absent; fresh AX exposes five latest-poster labels.",
+      "account": "public guest",
+      "method": "Computer Use in owned Helium Incognito",
+      "width": 2632,
+      "height": 1532,
+      "responsive_css": {
+        "width": 400,
+        "height": 800,
+        "zoom": "Fit to window",
+        "throttling": "No throttling"
+      },
+      "mutation": "none"
+    }
+  ]
+}

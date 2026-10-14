@@ -56,6 +56,35 @@ only shows the upper part of the first Related card. Its lower metadata, complet
 participant identity and role must not be claimed from those pixels. AX and
 contract evidence remain separate from visual and spoken-accessibility evidence.
 
+## Resumed manual and paint evidence
+
+The handoff was released by human-authorized resumption. Native06–28 now record
+actual expansion/collapse, child/Back, cold parentTop3 restoration and four-mode
+interaction/viewport checks; the initial paragraphs above remain chronology,
+not the current handoff status. Exact steps are in [manual-test-log.md](manual-test-log.md).
+Current metadata retains every original and partial viewport honestly.
+
+New paint-only source092be2d5 has one foreground modifier. Incremental build03
+reused the owned Related DerivedData; it compiled2d3ab632 plus exactly the patch
+committed as092be2d5. Actual xcresult build summary reports succeeded, zero errors,
+warnings and analyzer warnings, owned FF33/iPhone17/iOS26.0.1/23A8464, arm64.
+Start1792006536.442/end1792006592.184; shell exit0. Full output is [build-03.log](build-03.log),
+SHA256 `53b68134d47b42a8b9b48b4310f35231f008bac8478145364cbb31dc2b785e83`.
+The ignored original result remains at
+`.local/project-ops/related-disclosure-paint-20261014/build.xcresult`.
+
+Installed candidate debug hash is
+`9d7333eb3f88b19182729564a34a13690a50960175cfb0d404aaa46a50f5a503`.
+Manual29 was baseline-only because the named-account argument was omitted;
+30–33 use the intended ordinary synthetic account with the strengthened guard.
+Independent repaired-pixel review reports12.24–15.98:1 disclosure contrast across
+Light/Dark default/Accessibility Medium, with no clipped label.
+
+Native automated totals remain10distinct methods/12expanded cases; API host6
+contracts remain separate. No new test/full suite or whole-requirement pass is
+invented from the paint build. Contract/root/behavior code is unchanged. Appearance
+proof comes from actual repaired originals30–33, not reused pre-repair screenshots.
+
 ## Technical Analysis
 
 - Problem: the first native result did not include intended strict root methods,
