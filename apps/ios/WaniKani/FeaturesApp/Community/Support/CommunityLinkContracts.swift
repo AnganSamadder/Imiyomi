@@ -292,45 +292,6 @@ enum CommunityTopicNavigationAnchor {
     }
 }
 
-struct CommunityRelatedTopicPresentation: Equatable, Sendable {
-    let topic: CommunityTopic
-    let categoryName: String?
-
-    var replyCount: Int { max(topic.postsCount - 1, 0) }
-
-    var replyLabel: String {
-        replyCount == 1 ? "1 reply" : "\(replyCount) replies"
-    }
-}
-
-enum CommunityRelatedTopicList {
-    static let collapsedCount = 5
-
-    static func presentations(
-        topics: [CommunityTopic],
-        categories: [CommunityCategory],
-        isExpanded: Bool
-    ) -> [CommunityRelatedTopicPresentation] {
-        let namesByID = categories.reduce(into: [Int: String]()) { result, category in
-            // A malformed duplicate category must not crash a read-only topic.
-            if result[category.id] == nil {
-                result[category.id] = category.name
-            }
-        }
-        let visibleTopics = isExpanded ? topics : Array(topics.prefix(collapsedCount))
-        return visibleTopics.map { topic in
-            CommunityRelatedTopicPresentation(
-                topic: topic,
-                categoryName: topic.categoryID.flatMap { namesByID[$0] }
-            )
-        }
-    }
-
-    static func remainingCount(topics: [CommunityTopic], isExpanded: Bool) -> Int {
-        isExpanded ? 0 : max(topics.count - collapsedCount, 0)
-    }
-}
-
 enum CommunityPromotedCategory: String, Equatable, Sendable {
     case studyJournals
     case bookClubs

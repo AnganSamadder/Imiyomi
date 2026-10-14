@@ -7751,7 +7751,7 @@ private struct CommunitySearchAvatar: View {
             Circle().fill(WKColor.kanji.opacity(0.18))
             Text(initials)
                 .font(.caption.weight(.bold))
-                .foregroundStyle(WKColor.kanji)
+                .foregroundStyle(WKColor.textPrimary)
         }
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
@@ -7867,28 +7867,6 @@ private extension Array where Element == String {
     }
 }
 
-enum CommunityTopicRowStatus: Hashable {
-    case pinned
-    case closed
-    case solved
-
-    var label: String {
-        switch self {
-        case .pinned: "Pinned"
-        case .closed: "Closed"
-        case .solved: "Solved"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .pinned: "pin.fill"
-        case .closed: "lock.fill"
-        case .solved: "checkmark.seal.fill"
-        }
-    }
-}
-
 private struct CommunityCategoryCatalogTopicRow: View {
     let topic: CommunityTopic
     @Environment(\.colorScheme) private var colorScheme
@@ -7962,11 +7940,7 @@ struct CommunityTopicRowPresentation: Equatable {
         } else {
             categoryName = selectedCategoryName
         }
-        statuses = [
-            topic.isPinned ? .pinned : nil,
-            topic.isClosed ? .closed : nil,
-            topic.isSolved ? .solved : nil
-        ].compactMap { $0 }
+        statuses = CommunityTopicRowStatus.statuses(for: topic)
         replyCount = max(topic.postsCount - 1, 0)
         viewCount = topic.viewCount
         lastPostedAt = topic.lastPostedAt
@@ -8168,16 +8142,23 @@ private struct CommunityTopicRow: View {
         }
     }
 
-    @ViewBuilder
     private var statusMetadata: some View {
-        ForEach(presentation.statuses, id: \.self) { status in
-            Label(status.label, systemImage: status.systemImage)
-        }
+        CommunityTopicStatusMetadata(statuses: presentation.statuses)
     }
 
     private var replyLabel: String {
         let noun = presentation.replyCount == 1 ? "reply" : "replies"
         return "\(presentation.replyCount.formatted()) \(noun)"
+    }
+}
+
+private struct CommunityTopicStatusMetadata: View {
+    let statuses: [CommunityTopicRowStatus]
+
+    var body: some View {
+        ForEach(statuses, id: \.self) { status in
+            Label(status.label, systemImage: status.systemImage)
+        }
     }
 }
 
@@ -8248,11 +8229,9 @@ private struct CommunityTopicParticipantsView: View {
     }
 
     private var accessibilityLabel: String {
-        let names = visibleParticipants.map { participant in
-            participant.displayName ?? participant.username
-        }
-        let suffix = remainingCount > 0 ? ", and \(remainingCount) more" : ""
-        return "Participants: \(names.joined(separator: ", "))\(suffix)"
+        CommunityParticipantAccessibilityPresentation.label(
+            visibleParticipants: visibleParticipants, totalCount: participants.count
+        )
     }
 }
 
@@ -8315,6 +8294,8 @@ private struct CommunityRelatedTopicsSection: View {
 private struct CommunityRelatedTopicRow: View {
     let presentation: CommunityRelatedTopicPresentation
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -8323,6 +8304,16 @@ private struct CommunityRelatedTopicRow: View {
                 .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if !presentation.participants.isEmpty {
+                CommunityTopicParticipantsView(
+                    participants: presentation.participants,
+                    visibleCount: CommunityTopicRowParticipantDensityPolicy.visibleCount(
+                        availableCount: presentation.participants.count,
+                        horizontalSizeClass: horizontalSizeClass,
+                        dynamicTypeSize: dynamicTypeSize
+                    )
+                )
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { metadata }
                 VStack(alignment: .leading, spacing: 4) { metadata }
@@ -8336,7 +8327,11 @@ private struct CommunityRelatedTopicRow: View {
 
     @ViewBuilder
     private var metadata: some View {
+        CommunityTopicStatusMetadata(statuses: presentation.statuses)
         Label(presentation.replyLabel, systemImage: "bubble.left.and.bubble.right")
+        if let viewCount = presentation.viewCount {
+            Label("\(viewCount.formatted()) views", systemImage: "eye.fill")
+        }
         if let categoryName = presentation.categoryName {
             Label(categoryName, systemImage: "folder.fill")
         }
