@@ -483,14 +483,11 @@ public final class WaniKaniAPI {
     /// `subjectID` and `subjectType` are local recovery metadata and are not
     /// included in WaniKani's request body.
     public static func reviewRequestBody(for payload: ReviewMutationPayload) throws -> Data {
-        let createdAtFormatter = ISO8601DateFormatter()
-        createdAtFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        createdAtFormatter.timeZone = TimeZone(secondsFromGMT: 0)
         let reviewRequest = ReviewRequest(
             assignmentID: payload.assignmentID,
             incorrectMeaningAnswers: payload.incorrectMeaningAnswers,
             incorrectReadingAnswers: payload.incorrectReadingAnswers,
-            createdAt: createdAtFormatter.string(from: payload.createdAt)
+            createdAt: ReviewRequestTimestamp.string(from: payload.createdAt)
         )
 
         let encoder = JSONEncoder()
