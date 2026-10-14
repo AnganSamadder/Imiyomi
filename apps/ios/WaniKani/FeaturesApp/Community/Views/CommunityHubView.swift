@@ -8279,6 +8279,7 @@ private struct CommunityRelatedTopicsSection: View {
                     isExpanded.toggle()
                 }
                 .buttonStyle(.bordered)
+                .foregroundStyle(WKColor.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .accessibilityHint(
                     isExpanded
