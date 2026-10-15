@@ -181,7 +181,13 @@ struct SubjectReadingPitchPresentationTests {
     @Test func kanjium_tabSeparatedSourceParsesNormalizedReading() {
         var compact: [String: Set<Int>] = [:]
         PitchAccentProvider.extractKanjiumPitchEntries(from: "Ａ\tエー\t1", into: &compact)
-        #expect(compact["Ａ:えー"] == [1])
+        let cache = PitchAccentProvider.buildPatterns(from: compact.mapValues(Array.init))
+        // Foundation also expands long-vowel marks during this transform. Test
+        // the lookup contract, not the normalizer's private dictionary key.
+        for reading in ["エー", "ええ"] {
+            #expect(PitchAccentProvider.cachedPatterns(for: "Ａ", reading: reading, in: cache)
+                == [PitchPattern(pattern: "1", moraCount: 2)])
+        }
     }
 
     @Test func malformedSourcesCannotProduceAUsableCache() {
