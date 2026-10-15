@@ -229,7 +229,9 @@ final class ReviewSessionViewModel: ObservableObject {
             questionType: QuestionType
         ) -> Bool {
             guard let hint else { return true }
-            guard !wasCorrect else { return false }
+            if wasCorrect {
+                return questionType == .meaning && hint == ReviewSessionViewModel.meaningTypoHint
+            }
             switch questionType {
             case .meaning:
                 return hint == ReviewSessionViewModel.blacklistedMeaningHint
@@ -1401,8 +1403,8 @@ final class ReviewSessionViewModel: ObservableObject {
                 for: activeItem.subject,
                 questionKind: .meaning
             )
-            // Primary and whitelisted meanings outrank local synonyms. Every
-            // other result may still be overridden by the current synonym set.
+            // Exact accepted server meanings need no synonym lookup. The core
+            // checker keeps blocked meanings authoritative on either path.
             if serverEvaluation == .correct || serverEvaluation == .whitelistedMeaning {
                 evaluation = serverEvaluation
             } else {
@@ -3145,6 +3147,8 @@ final class ReviewSessionViewModel: ObservableObject {
         switch evaluation {
         case .correct, .whitelistedMeaning, .userSynonym, .incorrect:
             return nil
+        case .meaningWithTypo:
+            return meaningTypoHint
         case .blacklistedMeaning:
             return blacklistedMeaningHint
         case .smallKanaMismatch:
@@ -3164,6 +3168,8 @@ final class ReviewSessionViewModel: ObservableObject {
         }
     }
 
+    nonisolated private static let meaningTypoHint =
+        "Your spelling was a bit off. Check the meaning to make sure you are correct."
     nonisolated private static let blacklistedMeaningHint =
         "That meaning is not accepted. Try another meaning."
     nonisolated private static let smallKanaMismatchHint =

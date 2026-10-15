@@ -222,7 +222,7 @@ struct AnswerCheckerAuxiliaryMeaningTests {
         #expect(AnswerChecker.checkMeaning("Area", for: subject) == false)
     }
 
-    @Test("Meaning source precedence is server, whitelist, synonym, then blacklist")
+    @Test("Blocked meanings outrank server meanings, whitelists, and user synonyms")
     func duplicateMeaningsUseDeterministicPrecedence() {
         let collisions = SubjectSnapshot(
             id: 4_039,
@@ -246,21 +246,21 @@ struct AnswerCheckerAuxiliaryMeaningTests {
                 "Room",
                 for: collisions,
                 userSynonyms: ["Room"]
-            ) == .correct
+            ) == .blacklistedMeaning
         )
         #expect(
             AnswerChecker.evaluateMeaning(
                 "Chamber",
                 for: collisions,
                 userSynonyms: ["Chamber"]
-            ) == .whitelistedMeaning
+            ) == .blacklistedMeaning
         )
         #expect(
             AnswerChecker.evaluateMeaning(
                 "Den",
                 for: collisions,
                 userSynonyms: ["Den"]
-            ) == .userSynonym
+            ) == .blacklistedMeaning
         )
     }
 

@@ -1161,7 +1161,7 @@ final class ExtraStudyViewModel: ObservableObject {
 
         applySessionTransition {
             switch evaluation {
-            case .correct, .whitelistedMeaning, .userSynonym:
+            case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo:
                 feedback = .correct
                 completedQuestionCount += 1
             case .blacklistedMeaning, .incorrect:
