@@ -668,7 +668,7 @@ struct ReviewSessionView: View {
                 prefetchedEnrichment: enrichmentBySubjectID[subject.id],
                 initiallyExpanded: false,
                 focusedQuestionType: viewModel.prompt?.questionType,
-                showsPronunciationAudio: viewModel.isPronunciationAudioAvailable,
+                showsPronunciationAudio: viewModel.isDetailsPronunciationAudioAvailable,
                 presentationEffects: presentationEffects
             )
         }

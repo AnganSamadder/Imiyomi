@@ -4876,6 +4876,117 @@ final class ReviewSessionComplementaryQuestionKindTests: XCTestCase {
 }
 
 @MainActor
+struct ReviewDetailsPronunciationTests {
+    @Test(arguments: [false, true], [false, true])
+    func test_detailsAudio_meaningAndReadingFeedback_allowsManualAudioWithoutChangingAutoplay(
+        readingQuestion: Bool,
+        correctAnswer: Bool
+    ) async throws {
+        let questionType: ReviewSessionViewModel.QuestionType = readingQuestion ? .reading : .meaning
+        let context = Context(questionType: questionType)
+        let viewModel = context.makeViewModel()
+        await viewModel.load()
+        try #require(viewModel.prompt?.questionType == questionType)
+        #expect(viewModel.isDetailsPronunciationAudioAvailable == false)
+
+        viewModel.userAnswer = correctAnswer
+            ? (readingQuestion ? "へや" : "Room")
+            : (readingQuestion ? "ほか" : "unrelated")
+        await viewModel.submitCurrentAnswer()
+
+        try #require(viewModel.phase == .feedback)
+        #expect(viewModel.lastAnswerCorrect == correctAnswer)
+        #expect(viewModel.isDetailsPronunciationAudioAvailable)
+        #expect(viewModel.shouldAutoplayAudio)
+        #expect(viewModel.isPronunciationAudioAvailable == (readingQuestion && correctAnswer))
+        #expect((viewModel.pronunciationAudioURL != nil) == (readingQuestion && correctAnswer))
+    }
+
+    @Test(arguments: [false, true])
+    func test_detailsAudio_missingOrUnsupportedRecordings_keepsAudioHidden(unsupportedOnly: Bool) async throws {
+        let audios = unsupportedOnly
+            ? [PronunciationAudio(url: "file:///tmp/review-room.ogg", contentType: "audio/ogg")]
+            : []
+        let context = Context(audios: audios)
+        let viewModel = context.makeViewModel()
+        await viewModel.load()
+        viewModel.userAnswer = "Room"
+        await viewModel.submitCurrentAnswer()
+
+        try #require(viewModel.phase == .feedback)
+        #expect(viewModel.isDetailsPronunciationAudioAvailable == false)
+    }
+
+    @Test
+    func test_detailsAudio_rateLimitedSession_keepsPresentationEffectsBlocked() async throws {
+        let context = Context()
+        let viewModel = context.makeViewModel()
+        await viewModel.load()
+        viewModel.userAnswer = "Room"
+        await viewModel.submitCurrentAnswer()
+        try #require(viewModel.isDetailsPronunciationAudioAvailable)
+        context.repository.error = NetworkError.rateLimited(retryAfter: 3)
+
+        await viewModel.load()
+
+        #expect(viewModel.retrySecondsRemaining(at: context.now) == 3)
+        #expect(viewModel.presentationEffectsAllowed == false)
+        #expect(viewModel.isDetailsPronunciationAudioAvailable == false)
+    }
+
+    @MainActor
+    private struct Context {
+        let now = Date(timeIntervalSince1970: 4_500)
+        let repository = MockReviewSessionRepository()
+        let subjects = MockSubjectDetailRepository()
+        let relations = MockSubjectRelationsRepository()
+        let materials = MockStudyMaterialRepository()
+
+        init(
+            questionType: ReviewSessionViewModel.QuestionType = .meaning,
+            audios: [PronunciationAudio] = [
+                PronunciationAudio(url: "file:///tmp/review-room.wav", contentType: "audio/wav")
+            ]
+        ) {
+            let assignment = AssignmentSnapshot(
+                id: 4_501, subjectID: 4_502, subjectType: .vocabulary, srsStage: 1,
+                availableAt: now, unlockedAt: now, startedAt: now,
+                passedAt: nil, burnedAt: nil, hidden: false
+            )
+            let subject = SubjectSnapshot(
+                id: assignment.subjectID, object: "vocabulary", characters: "部屋",
+                slug: "room", level: 1,
+                meanings: [MeaningSnapshot(meaning: "Room", primary: true, acceptedAnswer: true)],
+                readings: [ReadingSnapshot(reading: "へや", primary: true, acceptedAnswer: true)],
+                pronunciationAudios: audios
+            )
+            repository.mockAssignments = [assignment]
+            repository.pendingReviews[assignment.id] = PendingReviewSnapshot(
+                assignmentID: assignment.id, subjectID: subject.id, subjectType: "vocabulary",
+                hasReadings: true, meaningCompleted: questionType == .reading,
+                readingCompleted: questionType == .meaning,
+                incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: now
+            )
+            subjects.subjectsByID[subject.id] = subject
+            relations.subjectsByID[subject.id] = subject
+        }
+
+        func makeViewModel() -> ReviewSessionViewModel {
+            let settings = MockStudySettingsRepository(settings: StudySettingsSnapshot(
+                pronunciationVoicePreference: .random, lessonAudioAutoplay: false,
+                reviewAudioAutoplay: true, extraStudyAudioAutoplay: false,
+                lessonBatchSize: 5, undoButtonEnabled: true, lastSyncDate: nil
+            ))
+            return ReviewSessionViewModel(
+                reviewSessionRepository: repository, subjectDetailRepository: subjects,
+                subjectRelationsRepository: relations, studyMaterialRepository: materials,
+                settingsRepository: settings, reviewTTL: 5, now: { self.now }
+            )
+        }
+    }
+}
+
+@MainActor
 struct ReviewKanaChartTests {
     @Test("Backspace removes one grapheme and restores the edited draft without grading")
     func backspacePersistsUnicodeDraftWithoutGrading() async throws {
