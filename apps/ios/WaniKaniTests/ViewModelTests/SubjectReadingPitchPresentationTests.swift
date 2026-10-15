@@ -244,10 +244,18 @@ private actor HeldPitchSource {
 
     func load() async -> [String: [PitchPattern]] {
         callCount += 1
-        await withCheckedContinuation { continuation in
-            releaseContinuation = continuation
-            startContinuation?.resume()
-            startContinuation = nil
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                if Task.isCancelled {
+                    continuation.resume()
+                } else {
+                    releaseContinuation = continuation
+                }
+                startContinuation?.resume()
+                startContinuation = nil
+            }
+        } onCancel: {
+            Task { await self.release() }
         }
         return [
             "橋:はし": [PitchPattern(pattern: "2", moraCount: 2)],
