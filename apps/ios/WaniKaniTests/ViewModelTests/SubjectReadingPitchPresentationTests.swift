@@ -201,4 +201,74 @@ struct SubjectReadingPitchPresentationTests {
         #expect(PitchAccentProvider.buildPatterns(from: [:]).isEmpty)
         #expect(PitchAccentProvider.buildPatterns(from: ["word:": [0], "bad-key": [0], "かな:かな": [-1, 3]]).isEmpty)
     }
+
+    @Test func warmup_cancelledReaderDoesNotCancelSharedLoadForCurrentReader() async {
+        let source = HeldPitchSource()
+        let provider = PitchAccentProvider(sourceLoader: { await source.load() })
+        let previousReader = Task { await provider.patterns(for: "橋", reading: "はし") }
+        await source.waitUntilStarted()
+        previousReader.cancel()
+        #expect(await previousReader.value == [])
+
+        let currentReader = Task { await provider.patterns(for: "箸", reading: "はし") }
+        await source.release()
+        #expect(await currentReader.value == [PitchPattern(pattern: "1", moraCount: 2)])
+        #expect(await provider.patterns(for: "橋", reading: "はし")
+            == [PitchPattern(pattern: "2", moraCount: 2)])
+        #expect(await source.callCount == 1)
+    }
+
+    @Test func warmup_deadlineCancelsSourceAndRejectsItsLateResult() async {
+        let probe = PitchCancellationProbe()
+        let provider = PitchAccentProvider(sourceLoader: {
+            await probe.didStart()
+            do {
+                try await Task.sleep(for: .seconds(60))
+            } catch {
+                await probe.didCancel()
+            }
+            // Simulate a dependency that returns data even after cancellation.
+            return ["橋:はし": [PitchPattern(pattern: "2", moraCount: 2)]]
+        }, warmupTimeout: .milliseconds(10))
+        #expect(await provider.patterns(for: "橋", reading: "はし").isEmpty)
+        #expect(await probe.cancellationCount == 1)
+        #expect(await provider.patterns(for: "橋", reading: "はし").isEmpty)
+        #expect(await probe.callCount == 2, "A late result must not become a loaded cache.")
+    }
+}
+
+private actor HeldPitchSource {
+    private(set) var callCount = 0
+    private var releaseContinuation: CheckedContinuation<Void, Never>?
+    private var startContinuation: CheckedContinuation<Void, Never>?
+
+    func load() async -> [String: [PitchPattern]] {
+        callCount += 1
+        await withCheckedContinuation { continuation in
+            releaseContinuation = continuation
+            startContinuation?.resume()
+            startContinuation = nil
+        }
+        return [
+            "橋:はし": [PitchPattern(pattern: "2", moraCount: 2)],
+            "箸:はし": [PitchPattern(pattern: "1", moraCount: 2)]
+        ]
+    }
+
+    func waitUntilStarted() async {
+        if callCount > 0 { return }
+        await withCheckedContinuation { startContinuation = $0 }
+    }
+
+    func release() {
+        releaseContinuation?.resume()
+        releaseContinuation = nil
+    }
+}
+
+private actor PitchCancellationProbe {
+    private(set) var callCount = 0
+    private(set) var cancellationCount = 0
+    func didStart() { callCount += 1 }
+    func didCancel() { cancellationCount += 1 }
 }

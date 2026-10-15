@@ -38,20 +38,9 @@ public final class LinguisticEnrichmentManager: ObservableObject {
         let characters = subject.characters ?? subject.slug
         let reading = subject.primaryReading ?? ""
 
-        async let pitchTask: [PitchPattern] = {
-            await withTaskGroup(of: [PitchPattern].self) { group in
-                group.addTask {
-                    await self.pitchAccentProvider.patterns(for: characters, reading: reading)
-                }
-                group.addTask {
-                    try? await Task.sleep(nanoseconds: 3_000_000_000)
-                    return []
-                }
-                let result = await group.next() ?? []
-                group.cancelAll()
-                return result
-            }
-        }()
+        // The provider shares one bounded cold-dictionary load between readers.
+        // A three-second UI race used to cancel that load before it could cache.
+        async let pitchTask = pitchAccentProvider.patterns(for: characters, reading: reading)
 
         async let strokeTask: String? = {
             guard let firstChar = characters.first else { return nil as String? }
@@ -72,6 +61,7 @@ public final class LinguisticEnrichmentManager: ObservableObject {
         }()
 
         let (pitch, stroke) = await (pitchTask, strokeTask)
+        guard !Task.isCancelled else { return .empty }
         return EnrichedDetail(pitchPatterns: pitch, strokeOrderSVG: stroke)
     }
 }
