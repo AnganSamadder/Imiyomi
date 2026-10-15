@@ -61,6 +61,20 @@ struct RomajiTextField: UIViewRepresentable {
 
         func makeKeyboardToolbar() -> UIToolbar {
             let toolbar = UIToolbar()
+            let backgroundColor = UIColor { traits in
+                let gray = traits.userInterfaceStyle == .dark ? UIColor.systemGray5 : UIColor.systemGray4
+                return gray.resolvedColor(with: traits)
+            }
+            // Fill the whole accessory strip, including behind floating toolbar items.
+            toolbar.backgroundColor = backgroundColor
+            toolbar.isTranslucent = false
+            let appearance = UIToolbarAppearance()
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = backgroundColor
+            toolbar.standardAppearance = appearance
+            toolbar.compactAppearance = appearance
+            toolbar.scrollEdgeAppearance = appearance
+            toolbar.compactScrollEdgeAppearance = appearance
             toolbar.sizeToFit()
             let done = UIBarButtonItem(
                 title: "Done",
