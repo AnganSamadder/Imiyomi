@@ -566,7 +566,9 @@ final class ReviewSessionViewModel: ObservableObject {
             lastAnswerCorrect == true &&
             prompt?.questionType == .reading &&
             currentSubject?.object == "vocabulary" &&
-            currentSubject?.pronunciationAudios.isEmpty == false
+            PronunciationAudioSelector.playableRecordings(
+                from: currentSubject?.pronunciationAudios ?? []
+            ).isEmpty == false
     }
 
     var pronunciationAudioURL: URL? {
