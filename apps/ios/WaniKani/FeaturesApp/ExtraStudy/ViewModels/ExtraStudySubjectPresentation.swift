@@ -79,7 +79,7 @@ struct ExtraStudySubjectPresentation: Equatable {
             || subject.readingHint?.nonEmptyValue != nil
             || !subject.contextSentences.isEmpty
             || !subject.partsOfSpeech.isEmpty
-            || !subject.pronunciationAudios.isEmpty
+            || !PronunciationAudioSelector.playableRecordings(from: subject.pronunciationAudios).isEmpty
             || !acceptedAlternativeMeanings.isEmpty
             || !notAcceptedMeanings.isEmpty
             || !acceptedAlternativeReadings.isEmpty
@@ -134,72 +134,9 @@ struct ExtraStudyPronunciationPresentation: Equatable, Identifiable {
     let url: URL
 
     static func playable(from audios: [PronunciationAudio]) -> [Self] {
-        let allowedAudios = audios.filter { allowedURL(from: $0.url) != nil }
-        return oneEncodingPerLogicalVoice(allowedAudios).compactMap { audio in
-            guard let url = allowedURL(from: audio.url) else { return nil }
-            return Self(id: logicalVoiceKey(for: audio), audio: audio, url: url)
-        }
-    }
-
-    private static func allowedURL(from rawValue: String) -> URL? {
-        guard let url = URL(string: rawValue) else { return nil }
-        if url.isFileURL {
-            return url
-        }
-
-        guard url.scheme?.lowercased() == "https",
-              url.host?.isEmpty == false,
-              url.user == nil,
-              url.password == nil else {
-            return nil
-        }
-        return url
-    }
-
-    private static func oneEncodingPerLogicalVoice(
-        _ audios: [PronunciationAudio]
-    ) -> [PronunciationAudio] {
-        var preferredByVoice: [String: PronunciationAudio] = [:]
-        var voiceOrder: [String] = []
-
-        for audio in audios {
-            let key = logicalVoiceKey(for: audio)
-            if let existing = preferredByVoice[key] {
-                if encodingRank(audio.contentType) < encodingRank(existing.contentType) {
-                    preferredByVoice[key] = audio
-                }
-            } else {
-                voiceOrder.append(key)
-                preferredByVoice[key] = audio
-            }
-        }
-
-        return voiceOrder.compactMap { preferredByVoice[$0] }
-    }
-
-    private static func logicalVoiceKey(for audio: PronunciationAudio) -> String {
-        guard let metadata = audio.metadata else { return "url:\(audio.url)" }
-        if metadata.voiceActorID > 0 {
-            return "actor-id:\(metadata.voiceActorID)"
-        }
-        let actorName = metadata.voiceActorName
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-        if !actorName.isEmpty {
-            return "actor-name:\(actorName)"
-        }
-        if metadata.sourceID > 0 {
-            return "source-id:\(metadata.sourceID)"
-        }
-        return "url:\(audio.url)"
-    }
-
-    private static func encodingRank(_ contentType: String) -> Int {
-        switch contentType.lowercased() {
-        case "audio/mpeg", "audio/mp3": 0
-        case "audio/wav", "audio/x-wav": 1
-        case "audio/ogg": 2
-        default: 3
+        PronunciationAudioSelector.playableRecordings(from: audios).compactMap { audio in
+            guard let url = URL(string: audio.url) else { return nil }
+            return Self(id: audio.url, audio: audio, url: url)
         }
     }
 }

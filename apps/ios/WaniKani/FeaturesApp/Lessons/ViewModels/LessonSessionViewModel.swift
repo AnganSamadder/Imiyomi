@@ -213,45 +213,9 @@ private enum LessonPronunciationCatalog {
         from audios: [PronunciationAudio],
         assetPolicy: LessonPronunciationAssetPolicy
     ) -> PronunciationAudio? {
-        audios
-            .compactMap { audio -> (audio: PronunciationAudio, rank: Int)? in
-                guard let rank = supportedContentTypeRank(audio.contentType),
-                      assetPolicy.permits(audio.url) else {
-                    return nil
-                }
-                return (audio, rank)
-            }
-            .sorted { lhs, rhs in
-                if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
-                if lhs.audio.contentType != rhs.audio.contentType {
-                    return lhs.audio.contentType < rhs.audio.contentType
-                }
-                return lhs.audio.url < rhs.audio.url
-            }
-            .first?.audio
-    }
-
-    private static func supportedContentTypeRank(_ contentType: String) -> Int? {
-        let mimeType = contentType
-            .split(separator: ";", maxSplits: 1)
-            .first?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-
-        switch mimeType {
-        case "audio/mpeg", "audio/mp3":
-            return 0
-        case "audio/mp4", "audio/x-m4a":
-            return 1
-        case "audio/wav", "audio/x-wav", "audio/vnd.wave":
-            return 2
-        case "audio/aiff", "audio/x-aiff":
-            return 3
-        case "audio/x-caf":
-            return 4
-        default:
-            return nil
-        }
+        PronunciationAudioSelector.preferredSupportedAudio(
+            from: audios.filter { assetPolicy.permits($0.url) }
+        )
     }
 }
 

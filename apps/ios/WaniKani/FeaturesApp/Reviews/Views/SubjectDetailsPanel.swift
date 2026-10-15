@@ -137,6 +137,10 @@ struct SubjectDetailsPanel: View {
         detailsViewModel.subject
     }
 
+    private var pronunciationRecordings: [PronunciationAudio] {
+        PronunciationAudioSelector.playableRecordings(from: displaySubject.pronunciationAudios)
+    }
+
     private var subjectTint: Color {
         WKColor.forSubjectType(displaySubject.object)
     }
@@ -266,7 +270,7 @@ struct SubjectDetailsPanel: View {
                 readingsSection
                 if effectPolicy.isAllowed,
                    showsPronunciationAudio,
-                   !displaySubject.pronunciationAudios.isEmpty {
+                   !pronunciationRecordings.isEmpty {
                     audioSection
                 }
                 if let mnemonic = displaySubject.readingMnemonic {
@@ -314,7 +318,7 @@ struct SubjectDetailsPanel: View {
             readingsSection
             if effectPolicy.isAllowed,
                showsPronunciationAudio,
-               !displaySubject.pronunciationAudios.isEmpty {
+               !pronunciationRecordings.isEmpty {
                 audioSection
             }
             if displaySubject.object == "kanji" {
@@ -624,7 +628,7 @@ struct SubjectDetailsPanel: View {
             Text("Pronunciation")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            ForEach(displaySubject.pronunciationAudios, id: \.url) { audio in
+            ForEach(pronunciationRecordings, id: \.url) { audio in
                 if let url = URL(string: audio.url) {
                     Button {
                         effectPolicy.toggleAudio(url: url)

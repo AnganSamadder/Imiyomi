@@ -335,10 +335,11 @@ struct SubjectDetailView: View {
 
         usagePatternsSection
 
-        if !subject.pronunciationAudios.isEmpty {
+        let pronunciationRecordings = PronunciationAudioSelector.playableRecordings(from: subject.pronunciationAudios)
+        if !pronunciationRecordings.isEmpty {
             AppSectionTitle(icon: "speaker.wave.2.fill", text: "Pronunciation")
             AppCard {
-                ForEach(subject.pronunciationAudios, id: \.url) { audio in
+                ForEach(pronunciationRecordings, id: \.url) { audio in
                     if let url = URL(string: audio.url) {
                         Button {
                             audioService.toggle(url: url)
@@ -484,7 +485,7 @@ struct SubjectDetailView: View {
     private func hasContextContent(_ subject: SubjectSnapshot) -> Bool {
         !subject.partsOfSpeech.isEmpty
             || !subject.contextSentences.isEmpty
-            || !subject.pronunciationAudios.isEmpty
+            || !PronunciationAudioSelector.playableRecordings(from: subject.pronunciationAudios).isEmpty
             || viewModel.isUsagePatternsLoading
             || viewModel.usagePatternsError != nil
             || !viewModel.usagePatterns.isEmpty
