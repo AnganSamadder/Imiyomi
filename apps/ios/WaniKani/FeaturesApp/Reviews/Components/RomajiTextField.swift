@@ -27,7 +27,6 @@ struct RomajiTextField: UIViewRepresentable {
         textField.autocorrectionType = .no
         textField.keyboardType = .asciiCapable
         textField.returnKeyType = .go
-        textField.inputAccessoryView = context.coordinator.makeKeyboardToolbar()
         textField.adjustsFontForContentSizeCategory = true
         textField.font = .preferredFont(forTextStyle: .title3)
         // Long drafts scroll inside the editor instead of widening its SwiftUI container.
@@ -59,40 +58,8 @@ struct RomajiTextField: UIViewRepresentable {
             self.parent = parent
         }
 
-        func makeKeyboardToolbar() -> UIToolbar {
-            let toolbar = UIToolbar()
-            let backgroundColor = UIColor { traits in
-                let gray = traits.userInterfaceStyle == .dark ? UIColor.systemGray5 : UIColor.systemGray4
-                return gray.resolvedColor(with: traits)
-            }
-            // Fill the whole accessory strip, including behind floating toolbar items.
-            toolbar.backgroundColor = backgroundColor
-            toolbar.isTranslucent = false
-            let appearance = UIToolbarAppearance()
-            appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = backgroundColor
-            toolbar.standardAppearance = appearance
-            toolbar.compactAppearance = appearance
-            toolbar.scrollEdgeAppearance = appearance
-            toolbar.compactScrollEdgeAppearance = appearance
-            toolbar.sizeToFit()
-            let done = UIBarButtonItem(
-                title: "Done",
-                style: .done,
-                target: self,
-                action: #selector(dismissKeyboard)
-            )
-            done.accessibilityIdentifier = "reading-keyboard-dismiss"
-            toolbar.items = [
-                UIBarButtonItem(systemItem: .flexibleSpace),
-                done
-            ]
-            return toolbar
-        }
-
-        @objc private func dismissKeyboard() {
-            // A user dismissal must clear the caller's SwiftUI focus intent.
-            // Resigning UIKit alone leaves that intent active and can refocus it.
+        func textFieldDidEndEditing(_ textField: UITextField) {
+            // Swiping the keyboard away must also clear the caller's focus intent.
             parent.onDismiss()
         }
 
@@ -129,5 +96,26 @@ struct RomajiTextField: UIViewRepresentable {
             parent.onSubmit()
             return false
         }
+    }
+}
+
+enum ReviewKeyboardAppearance {
+    // Sampled from the native keyboard's empty upper edge, not systemGray5.
+    // UIKit does not expose the keyboard material as a public color token.
+    static let backgroundColor = UIColor { traits in
+        let components: (CGFloat, CGFloat, CGFloat)
+        if traits.userInterfaceStyle == .dark {
+            if #available(iOS 27.0, *) {
+                components = (33, 33, 35)
+            } else {
+                components = (28, 28, 30)
+            }
+        } else {
+            components = (214, 217, 224)
+        }
+        return UIColor(
+            red: components.0 / 255, green: components.1 / 255,
+            blue: components.2 / 255, alpha: 1
+        )
     }
 }
