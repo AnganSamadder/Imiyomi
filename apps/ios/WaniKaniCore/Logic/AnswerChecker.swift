@@ -275,9 +275,10 @@ public struct AnswerChecker: Sendable {
         for subject: SubjectSnapshot,
         userSynonyms: [String]
     ) -> [String] {
-        subject.acceptedMeanings
+        let blocked = Set(auxiliaryMeanings(ofType: "blacklist", for: subject).map(normalizeMeaning))
+        return (subject.acceptedMeanings
             + auxiliaryMeanings(ofType: "whitelist", for: subject)
-            + userSynonyms
+            + userSynonyms).filter { !blocked.contains(normalizeMeaning($0)) }
     }
 
     /// Checks if a reading answer is correct
