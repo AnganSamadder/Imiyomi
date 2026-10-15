@@ -96,6 +96,7 @@ struct ExtraStudySessionSubject: Codable, Equatable, Sendable {
 }
 
 enum ExtraStudyRetryGuidance: String, Codable, Equatable, Sendable {
+    case useKanaOnly
     case useSmallKana
     case useAcceptedKanjiReading
     case includeVerbPrefix
@@ -104,6 +105,8 @@ enum ExtraStudyRetryGuidance: String, Codable, Equatable, Sendable {
 
     var message: String {
         switch self {
+        case .useKanaOnly:
+            "Use kana for the reading. Remove any remaining letters, numbers, or punctuation and try again."
         case .useSmallKana:
             "That reading needs a small kana. Check the reading and try again."
         case .useAcceptedKanjiReading:

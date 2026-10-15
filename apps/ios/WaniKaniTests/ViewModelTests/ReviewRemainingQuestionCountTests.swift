@@ -38,7 +38,7 @@ struct ReviewRemainingQuestionCountTests {
         #expect(repository.submitReviewCalls.isEmpty)
     }
 
-    @Test(arguments: ["ところ", "トコロ", "tokoro", "しよ"])
+    @Test(arguments: ["ところ", "トコロ", "tokoro", "しよ", "cおvえr", "しょr"])
     func readingCorrectionPreservesQueueMistakesWrapUpAndRelaunch(answer: String) async throws {
         configureSubject(hasReadings: true)
         let subject = SubjectSnapshot(

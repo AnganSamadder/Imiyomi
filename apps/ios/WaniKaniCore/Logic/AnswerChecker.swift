@@ -24,6 +24,8 @@ public struct AnswerChecker: Sendable {
         case smallKanaMismatch
         /// A known kanji reading matched, but the API does not accept it here.
         case alternateKanjiReading
+        /// Reading input still contains non-kana after romaji conversion.
+        case invalidReadingCharacters
         case verbPrefixMissing
         case meaningEnteredForReading
         case readingEnteredForMeaning
@@ -32,7 +34,7 @@ public struct AnswerChecker: Sendable {
             switch self {
             case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo:
                 return true
-            case .blacklistedMeaning, .incorrect, .smallKanaMismatch, .alternateKanjiReading,
+            case .blacklistedMeaning, .incorrect, .smallKanaMismatch, .alternateKanjiReading, .invalidReadingCharacters,
                  .verbPrefixMissing, .meaningEnteredForReading, .readingEnteredForMeaning:
                 return false
             }
@@ -45,7 +47,7 @@ public struct AnswerChecker: Sendable {
             case .meaningEnteredForReading, .readingEnteredForMeaning:
                 return true
             case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo, .blacklistedMeaning,
-                 .incorrect, .smallKanaMismatch, .alternateKanjiReading, .verbPrefixMissing:
+                 .incorrect, .smallKanaMismatch, .alternateKanjiReading, .invalidReadingCharacters, .verbPrefixMissing:
                 return false
             }
         }
@@ -57,7 +59,7 @@ public struct AnswerChecker: Sendable {
         public var requiresNonGradedRetry: Bool {
             switch self {
             case .meaningEnteredForReading, .readingEnteredForMeaning,
-                 .smallKanaMismatch, .alternateKanjiReading, .verbPrefixMissing:
+                 .smallKanaMismatch, .alternateKanjiReading, .invalidReadingCharacters, .verbPrefixMissing:
                 return true
             case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo, .blacklistedMeaning, .incorrect:
                 return false
@@ -115,7 +117,7 @@ public struct AnswerChecker: Sendable {
 
         case .reading:
             let currentEvaluation = evaluateReading(userAnswer, for: subject)
-            guard currentEvaluation == .incorrect else { return currentEvaluation }
+            guard currentEvaluation == .incorrect || currentEvaluation == .invalidReadingCharacters else { return currentEvaluation }
             let acceptedMeanings = acceptedMeaningAnswers(
                 for: subject,
                 userSynonyms: userSynonyms
@@ -129,7 +131,7 @@ public struct AnswerChecker: Sendable {
                     against: acceptedMeanings
                 )
                 ? .meaningEnteredForReading
-                : .incorrect
+                : currentEvaluation
         }
     }
 
@@ -297,10 +299,22 @@ public struct AnswerChecker: Sendable {
 
     /// Evaluates a reading and distinguishes a large-kana typo from a generic miss.
     public static func evaluateReading(_ userAnswer: String, for subject: SubjectSnapshot) -> Evaluation {
+        // Like the website's quiz input, validate the submitted kana BEFORE
+        // grading. Finalize a terminal n, but never forgive leftover Latin text,
+        // digits, kanji, or punctuation as an incorrect SRS attempt.
+        let submittedReading = RomajiKanaConverter.convert(userAnswer, targetScript: .hiragana)
+            .filter { !$0.isWhitespace }
+            .precomposedStringWithCanonicalMapping
+        guard !submittedReading.isEmpty, submittedReading.unicodeScalars.allSatisfy({ scalar in
+            switch scalar.value {
+            case 0x3041...0x3098, 0x309D...0x309F, 0x30A1...0x30FA, 0x30FC...0x30FF:
+                return true
+            default:
+                return false
+            }
+        }) else { return .invalidReadingCharacters }
         let candidates = [
-            userAnswer,
-            RomajiKanaConverter.convert(userAnswer, targetScript: .hiragana),
-            RomajiKanaConverter.convert(userAnswer, targetScript: .katakana)
+            submittedReading
         ]
 
         if candidates.contains(where: { checkReadingAnswer($0, against: subject.acceptedReadings) }) {
