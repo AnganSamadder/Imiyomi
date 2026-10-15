@@ -1,4 +1,5 @@
 import XCTest
+import Testing
 import SwiftUI
 import UIKit
 @testable import WaniKani
@@ -109,5 +110,64 @@ final class RomajiTextFieldCompositionTests: XCTestCase {
             field, shouldChangeCharactersIn: NSRange(location: 1, length: 0), replacementString: "ame"
         ))
         XCTAssertEqual(draft, "Name")
+    }
+}
+
+@MainActor
+struct RomajiTextFieldKeyboardToolbarTests {
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func test_keyboardToolbar_lightAndDark_useOpaqueGrayInEveryBarState(style: UIUserInterfaceStyle) throws {
+        let bridge = RomajiTextField(
+            text: .constant(""), placeholder: "Reading", targetScript: .hiragana, onDismiss: {}
+        )
+        let coordinator = bridge.makeCoordinator()
+        let toolbar = coordinator.makeKeyboardToolbar()
+        let traits = UITraitCollection(userInterfaceStyle: style)
+        let expectedColor = (style == .dark ? UIColor.systemGray5 : .systemGray4).resolvedColor(with: traits)
+
+        #expect(toolbar.isTranslucent == false)
+        let backgroundColor = try #require(toolbar.backgroundColor).resolvedColor(with: traits)
+        #expect(backgroundColor == expectedColor)
+        #expect(backgroundColor.cgColor.alpha == 1)
+
+        let appearances: [(String, UIToolbarAppearance?)] = [
+            ("standard", toolbar.standardAppearance),
+            ("compact", toolbar.compactAppearance),
+            ("scroll edge", toolbar.scrollEdgeAppearance),
+            ("compact scroll edge", toolbar.compactScrollEdgeAppearance)
+        ]
+        for (name, configuredAppearance) in appearances {
+            let appearance = try #require(configuredAppearance, "Missing \(name) toolbar appearance")
+            let color = try #require(appearance.backgroundColor).resolvedColor(with: traits)
+            #expect(color == expectedColor, "The \(name) background must match the accessory view")
+            #expect(color.cgColor.alpha == 1)
+            #expect(appearance.backgroundEffect == nil)
+        }
+    }
+
+    @Test
+    func test_keyboardToolbar_done_dismissesWithoutSubmittingOrEditing() throws {
+        var draft = "げn"
+        var dismissals = 0
+        var submissions = 0
+        let bridge = RomajiTextField(
+            text: Binding(get: { draft }, set: { draft = $0 }),
+            placeholder: "Reading", targetScript: .hiragana,
+            onSubmit: { submissions += 1 }, onDismiss: { dismissals += 1 }
+        )
+        let coordinator = bridge.makeCoordinator()
+        let toolbar = coordinator.makeKeyboardToolbar()
+        let items = try #require(toolbar.items)
+        #expect(items.count == 2)
+        let done = try #require(items.last)
+        #expect(done.title == "Done")
+        #expect(done.accessibilityIdentifier == "reading-keyboard-dismiss")
+        let action = try #require(done.action)
+        let target = try #require(done.target)
+
+        #expect(UIApplication.shared.sendAction(action, to: target, from: done, for: nil))
+        #expect(dismissals == 1)
+        #expect(submissions == 0)
+        #expect(draft == "げn")
     }
 }
