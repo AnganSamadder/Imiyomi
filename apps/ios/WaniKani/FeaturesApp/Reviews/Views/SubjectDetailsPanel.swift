@@ -80,7 +80,10 @@ final class ReviewSubjectDetailsEffectPolicy {
     }
 
     func enrich(subject: SubjectSnapshot) async -> EnrichedDetail {
-        await presentationEffects.enrich(subject: subject)
+        guard isAllowed, !Task.isCancelled else { return .empty }
+        let result = await presentationEffects.enrich(subject: subject)
+        guard isAllowed, !Task.isCancelled else { return .empty }
+        return result
     }
 
     func toggleAudio(url: URL) {
@@ -224,7 +227,12 @@ struct SubjectDetailsPanel: View {
             guard didLoad else { return }
             meaningNoteInput = detailsViewModel.studyMaterial?.meaningNote ?? ""
             readingNoteInput = detailsViewModel.studyMaterial?.readingNote ?? ""
-            fetchedEnrichment = await effectPolicy.enrich(subject: displaySubject)
+            let subject = displaySubject
+            let enrichment = await effectPolicy.enrich(subject: subject)
+            guard !Task.isCancelled, effectPolicy.isAllowed,
+                  displaySubject.id == subject.id,
+                  displaySubject.primaryReading == subject.primaryReading else { return }
+            fetchedEnrichment = enrichment
         }
     }
 
