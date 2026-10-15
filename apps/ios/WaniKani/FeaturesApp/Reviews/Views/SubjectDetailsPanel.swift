@@ -33,7 +33,7 @@ enum SubjectReadingPitchPresentation {
                   (0x3041...0x3096).contains($0.value) || $0.value == 0x30FC
               }) else { return [] }
 
-        let moraCount = PitchAccentContourView.moras(from: normalized).count
+        let moraCount = PitchAccentContourLayout.moras(from: normalized).count
         var ordered: [Int] = []
         for pattern in patterns where pattern.moraCount == moraCount {
             let values = pattern.pattern
@@ -779,44 +779,61 @@ struct SubjectDetailsPanel: View {
     }
 }
 
+/// Uses the same cell centers for the contour and its mora labels.
+struct PitchAccentContourLayout {
+    let moras: [String]
+    let cellWidth: CGFloat
+
+    var width: CGFloat { CGFloat(moras.count) * cellWidth }
+
+    func centerX(at index: Int) -> CGFloat {
+        (CGFloat(index) + 0.5) * cellWidth
+    }
+
+    func isHigh(at index: Int, accent: Int) -> Bool {
+        if accent == 1 { return index == 0 }
+        return index > 0 && (accent == 0 || index < accent)
+    }
+
+    static func moras(from reading: String) -> [String] {
+        let smallKana = Set("ゃゅょぁぃぅぇぉャュョァィゥェォゎヮ")
+        var result: [String] = []
+        for scalar in reading {
+            let char = String(scalar)
+            if smallKana.contains(scalar), let last = result.last {
+                result[result.count - 1] = last + char
+            } else {
+                result.append(char)
+            }
+        }
+        return result
+    }
+}
+
 private struct PitchAccentContourView: View {
     let reading: String
     let accent: Int
     let tint: Color
 
-    private let step: CGFloat = 17
-    private let leadingInset: CGFloat = 4
-    private let highY: CGFloat = 4
-    private let lowY: CGFloat = 13
-    private let dotRadius: CGFloat = 2.7
+    @ScaledMetric(relativeTo: .caption2) private var step: CGFloat = 24
+    @ScaledMetric(relativeTo: .caption2) private var highY: CGFloat = 4
+    @ScaledMetric(relativeTo: .caption2) private var lowY: CGFloat = 13
+    @ScaledMetric(relativeTo: .caption2) private var dotRadius: CGFloat = 2.7
+    @ScaledMetric(relativeTo: .caption2) private var labelSpacing: CGFloat = 5
 
-    private var moras: [String] {
-        PitchAccentContourView.moras(from: reading)
-    }
-
-    private var graphWidth: CGFloat {
-        max(CGFloat(max(moras.count - 1, 0)) * step + 12, 20)
+    private var layout: PitchAccentContourLayout {
+        PitchAccentContourLayout(moras: PitchAccentContourLayout.moras(from: reading), cellWidth: step)
     }
 
     private var points: [CGPoint] {
-        moras.enumerated().map { index, _ in
-            let isHigh = pitchLevel(for: index)
-            return CGPoint(x: CGFloat(index) * step + leadingInset, y: isHigh ? highY : lowY)
+        layout.moras.enumerated().map { index, _ in
+            let isHigh = layout.isHigh(at: index, accent: accent)
+            return CGPoint(x: layout.centerX(at: index), y: isHigh ? highY : lowY)
         }
     }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            HStack(spacing: 0) {
-                ForEach(Array(moras.enumerated()), id: \.offset) { _, mora in
-                    Text(mora)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .frame(width: step, alignment: .center)
-                }
-            }
-            .padding(.top, 11)
-
+        VStack(alignment: .leading, spacing: labelSpacing) {
             Canvas { context, _ in
                 guard !points.isEmpty else { return }
 
@@ -837,9 +854,22 @@ private struct PitchAccentContourView: View {
                     context.fill(Path(ellipseIn: dotRect), with: .color(tint.opacity(0.98)))
                 }
             }
-            .frame(width: graphWidth, height: 24)
+            .frame(width: layout.width, height: lowY + dotRadius)
+
+            HStack(spacing: 0) {
+                ForEach(Array(layout.moras.enumerated()), id: \.offset) { _, mora in
+                    Text(verbatim: mora)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                        .frame(width: step, alignment: .center)
+                }
+            }
         }
-        .frame(width: graphWidth, height: 24, alignment: .topLeading)
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Pitch accent for \(reading): \(accent)")
+        .accessibilityIdentifier("review-pitch-contour-\(reading)-\(accent)")
     }
 
     private func contourPath(for points: [CGPoint]) -> Path {
@@ -876,26 +906,6 @@ private struct PitchAccentContourView: View {
         return path
     }
 
-    private func pitchLevel(for index: Int) -> Bool {
-        if accent == 0 {
-            return index > 0
-        }
-        return index < min(accent, moras.count)
-    }
-
-    static func moras(from reading: String) -> [String] {
-        let smallKana = Set("ゃゅょぁぃぅぇぉャュョァィゥェォゎヮ")
-        var result: [String] = []
-        for scalar in reading {
-            let char = String(scalar)
-            if smallKana.contains(scalar), let last = result.last {
-                result[result.count - 1] = last + char
-            } else {
-                result.append(char)
-            }
-        }
-        return result.isEmpty ? [reading] : result
-    }
 }
 
 // MARK: - Native Stroke Animation
