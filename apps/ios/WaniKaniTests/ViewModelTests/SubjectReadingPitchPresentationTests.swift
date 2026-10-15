@@ -4,6 +4,27 @@ import WaniKaniCore
 
 @MainActor
 struct SubjectReadingPitchPresentationTests {
+    @Test func contour_twoMoraReading_centersDotsOverBothLabels() {
+        let layout = PitchAccentContourLayout(moras: ["か", "じ"], cellWidth: 24)
+        #expect(layout.width == 48)
+        #expect(layout.centerX(at: 0) == 12)
+        #expect(layout.centerX(at: 1) == 36)
+    }
+
+    @Test func contour_smallKanaSharesOneCellAndLongSoundsKeepTheirOwnCell() {
+        #expect(PitchAccentContourLayout.moras(from: "きゃっと") == ["きゃ", "っ", "と"])
+        #expect(PitchAccentContourLayout.moras(from: "コーヒー") == ["コ", "ー", "ヒ", "ー"])
+    }
+
+    @Test func contour_dictionaryAccentPositionPreservesInitialRiseAndDownstep() {
+        // CJKI's isolated-word patterns: https://cjki.org/reference/japphonj.htm
+        let layout = PitchAccentContourLayout(moras: ["か", "た", "ち"], cellWidth: 24)
+        #expect((0..<3).map { layout.isHigh(at: $0, accent: 0) } == [false, true, true])
+        #expect((0..<3).map { layout.isHigh(at: $0, accent: 1) } == [true, false, false])
+        #expect((0..<3).map { layout.isHigh(at: $0, accent: 2) } == [false, true, false])
+        #expect((0..<3).map { layout.isHigh(at: $0, accent: 3) } == [false, true, true])
+    }
+
     @Test func relatedVocabulary_usesAcceptedReadingAboveTheWord() {
         let subject = SubjectSnapshot(
             id: 1, object: "vocabulary", characters: "身振り", slug: "body-language", level: 1,
