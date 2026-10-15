@@ -27,9 +27,12 @@ public actor PitchAccentProvider {
     private let remoteJPDictURL = URL(
         string: "https://raw.githubusercontent.com/birchill/%31%30%74%65%6E-ja-reader/main/data/words.ljson"
     )
-    private let remoteKanjiumURL = URL(string: "https://raw.githubusercontent.com/mifunetoshiro/kanjium/master/accents.txt")
-    private let jpdictCacheFileName = "jpdict_pitch_cache.plist"
-    private let kanjiumCacheFileName = "kanjium_pitch_cache.plist"
+    private let remoteKanjiumURL = URL(
+        string: "https://raw.githubusercontent.com/mifunetoshiro/kanjium/master/data/source_files/raw/accents.txt"
+    )
+    // Rebuild caches produced before the JPDict zero-metadata decoding fix.
+    private let jpdictCacheFileName = "jpdict_pitch_cache_v2.plist"
+    private let kanjiumCacheFileName = "kanjium_pitch_cache_v2.plist"
     private let remoteLoadRetryInterval: TimeInterval = 30 * 60
     private let loader: PolicyEnforcedURLLoader
 
@@ -92,7 +95,9 @@ public actor PitchAccentProvider {
             return false
         }
 
-        cache = buildPatterns(from: compact)
+        let patterns = Self.buildPatterns(from: compact)
+        guard !patterns.isEmpty else { return false }
+        cache = patterns
         return true
     }
 
@@ -111,14 +116,16 @@ public actor PitchAccentProvider {
         do {
             // Stream line-by-line to avoid loading the full dataset into memory.
             for try await line in bytes.lines {
-                extractJPDictPitchEntries(from: line, into: &compact)
+                Self.extractJPDictPitchEntries(from: line, into: &compact)
             }
         } catch {
             return false
         }
 
         let finalCompact: [String: [Int]] = compact.mapValues { Array($0).sorted() }
-        cache = buildPatterns(from: finalCompact)
+        let patterns = Self.buildPatterns(from: finalCompact)
+        guard !patterns.isEmpty else { return false }
+        cache = patterns
 
         if let cacheURL = localCacheURL(fileName: jpdictCacheFileName),
            let plistData = try? PropertyListSerialization.data(fromPropertyList: finalCompact, format: .binary, options: 0) {
@@ -142,14 +149,16 @@ public actor PitchAccentProvider {
         var compact: [String: Set<Int>] = [:]
         do {
             for try await line in bytes.lines {
-                extractKanjiumPitchEntries(from: line, into: &compact)
+                Self.extractKanjiumPitchEntries(from: line, into: &compact)
             }
         } catch {
             return false
         }
 
         let finalCompact: [String: [Int]] = compact.mapValues { Array($0).sorted() }
-        cache = buildPatterns(from: finalCompact)
+        let patterns = Self.buildPatterns(from: finalCompact)
+        guard !patterns.isEmpty else { return false }
+        cache = patterns
 
         if let cacheURL = localCacheURL(fileName: kanjiumCacheFileName),
            let plistData = try? PropertyListSerialization.data(fromPropertyList: finalCompact, format: .binary, options: 0) {
@@ -159,28 +168,35 @@ public actor PitchAccentProvider {
         return true
     }
 
-    private func extractJPDictPitchEntries(from line: String, into compact: inout [String: Set<Int>]) {
+    nonisolated static func extractJPDictPitchEntries(from line: String, into compact: inout [String: Set<Int>]) {
         guard let record = decodeJPDictRecord(from: line) else { return }
         guard !record.r.isEmpty else { return }
 
-        let surfaceForms = (record.k?.isEmpty == false) ? record.k! : []
+        let surfaceForms = record.k ?? []
         for (index, readingRaw) in record.r.enumerated() {
             let reading = normalizeReading(readingRaw)
             guard !reading.isEmpty else { continue }
             let accents = accentsForJPDictReading(at: index, in: record)
             guard !accents.isEmpty else { continue }
 
-            let wildcardKey = "*:\(reading)"
-            compact[wildcardKey, default: []].formUnion(accents)
-
-            for surface in surfaceForms {
+            let applicability = record.rm?[index]?.app
+            // A kana-only entry is explicit evidence for that written form.
+            // Never borrow a different word's accents merely because it sounds alike.
+            if surfaceForms.isEmpty || applicability == 0 {
+                compact["\(reading):\(reading)", default: []].formUnion(accents)
+            }
+            for (surfaceIndex, surface) in surfaceForms.enumerated() {
+                if let applicability {
+                    guard surfaceIndex < Int.bitWidth - 1,
+                          applicability & (1 << surfaceIndex) != 0 else { continue }
+                }
                 let key = "\(surface):\(reading)"
                 compact[key, default: []].formUnion(accents)
             }
         }
     }
 
-    private func extractKanjiumPitchEntries(from line: String, into compact: inout [String: Set<Int>]) {
+    nonisolated static func extractKanjiumPitchEntries(from line: String, into compact: inout [String: Set<Int>]) {
         let parts = line.split(separator: "\t", omittingEmptySubsequences: false)
         guard parts.count >= 3 else { return }
 
@@ -190,21 +206,21 @@ public actor PitchAccentProvider {
 
         guard !reading.isEmpty, !accents.isEmpty else { return }
 
-        let wildcardKey = "*:\(reading)"
-        compact[wildcardKey, default: []].formUnion(accents)
-
         if !surface.isEmpty {
             let key = "\(surface):\(reading)"
             compact[key, default: []].formUnion(accents)
+            if normalizeReading(surface) == reading {
+                compact["\(reading):\(reading)", default: []].formUnion(accents)
+            }
         }
     }
 
-    private func decodeJPDictRecord(from line: String) -> JPDictWordRecord? {
+    nonisolated private static func decodeJPDictRecord(from line: String) -> JPDictWordRecord? {
         guard let data = line.data(using: .utf8) else { return nil }
-        return try? jpdictLineDecoder.decode(JPDictWordRecord.self, from: data)
+        return try? JSONDecoder().decode(JPDictWordRecord.self, from: data)
     }
 
-    private func accentsForJPDictReading(at index: Int, in record: JPDictWordRecord) -> [Int] {
+    nonisolated private static func accentsForJPDictReading(at index: Int, in record: JPDictWordRecord) -> [Int] {
         guard let rm = record.rm,
               rm.indices.contains(index),
               let meta = rm[index],
@@ -219,24 +235,27 @@ public actor PitchAccentProvider {
         }
     }
 
-    private func parseAccents(_ value: String) -> [Int] {
+    nonisolated private static func parseAccents(_ value: String) -> [Int] {
         value
             .split(separator: ",")
             .compactMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }
 
-    private func buildPatterns(from compact: [String: [Int]]) -> [String: [PitchPattern]] {
+    nonisolated static func buildPatterns(from compact: [String: [Int]]) -> [String: [PitchPattern]] {
         var rebuilt: [String: [PitchPattern]] = [:]
         rebuilt.reserveCapacity(compact.count)
 
         for (key, accents) in compact {
-            guard let reading = key.split(separator: ":", maxSplits: 1).last else { continue }
-            let uniqueSorted = Array(Set(accents)).sorted()
+            let components = key.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+            guard components.count == 2, !components[0].isEmpty, !components[1].isEmpty else { continue }
+            let reading = String(components[1])
+            let count = moraCount(for: reading)
+            let uniqueSorted = Array(Set(accents.filter { (0...count).contains($0) })).sorted()
             guard !uniqueSorted.isEmpty else { continue }
             rebuilt[key] = [
                 PitchPattern(
                     pattern: uniqueSorted.map(String.init).joined(separator: ","),
-                    moraCount: moraCount(for: String(reading))
+                    moraCount: count
                 )
             ]
         }
@@ -244,12 +263,13 @@ public actor PitchAccentProvider {
         return rebuilt
     }
 
-    private func normalizeReading(_ reading: String) -> String {
+    nonisolated private static func normalizeReading(_ reading: String) -> String {
         let converted = reading.applyingTransform(.hiraganaToKatakana, reverse: true) ?? reading
         return converted.trimmingCharacters(in: .whitespacesAndNewlines)
+            .precomposedStringWithCanonicalMapping
     }
 
-    private func moraCount(for reading: String) -> Int {
+    nonisolated private static func moraCount(for reading: String) -> Int {
         let smallKana = Set("ゃゅょぁぃぅぇぉャュョァィゥェォゎヮ")
         var count = 0
         for scalar in reading {
@@ -280,14 +300,21 @@ public actor PitchAccentProvider {
 
     public func patterns(for characters: String, reading: String) async -> [PitchPattern] {
         await loadIfNeeded()
-        let normalizedReading = normalizeReading(reading)
+        return Self.cachedPatterns(for: characters, reading: reading, in: cache)
+    }
+
+    nonisolated static func cachedPatterns(
+        for characters: String,
+        reading: String,
+        in cache: [String: [PitchPattern]]
+    ) -> [PitchPattern] {
+        let normalizedReading = Self.normalizeReading(reading)
         let exactKey = "\(characters):\(normalizedReading)"
-        let wildcardKey = "*:\(normalizedReading)"
-        return cache[exactKey] ?? cache[wildcardKey] ?? []
+        if let exact = cache[exactKey] { return exact }
+        guard Self.normalizeReading(characters) == normalizedReading else { return [] }
+        return cache["\(normalizedReading):\(normalizedReading)"] ?? []
     }
 }
-
-private let jpdictLineDecoder = JSONDecoder()
 
 private struct JPDictWordRecord: Decodable {
     let k: [String]?
@@ -297,6 +324,28 @@ private struct JPDictWordRecord: Decodable {
 
 private struct JPDictReadingMeta: Decodable {
     let a: JPDictAccentField?
+    let app: Int?
+
+    private enum CodingKeys: String, CodingKey { case a, app }
+
+    init(from decoder: Decoder) throws {
+        // JPDict compresses an empty reading-metadata object to the integer 0.
+        // It means no metadata, not an accent of zero (heiban).
+        let value = try decoder.singleValueContainer()
+        if let marker = try? value.decode(Int.self), marker == 0 {
+            a = nil
+            app = nil
+            return
+        }
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        a = try fields.decodeIfPresent(JPDictAccentField.self, forKey: .a)
+        app = try fields.decodeIfPresent(Int.self, forKey: .app)
+        if let app, app < 0 {
+            throw DecodingError.dataCorruptedError(
+                forKey: .app, in: fields, debugDescription: "Reading applicability must be nonnegative."
+            )
+        }
+    }
 }
 
 private struct JPDictAccentObject: Decodable {
