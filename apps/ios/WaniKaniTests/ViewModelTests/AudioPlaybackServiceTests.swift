@@ -1,4 +1,5 @@
 import AVFoundation
+import Testing
 import XCTest
 @testable import WaniKani
 @testable import WaniKaniCore
@@ -219,5 +220,188 @@ final class AudioPlaybackServiceTests: XCTestCase {
         XCTAssertTrue(service.isPlaying)
         XCTAssertEqual(service.currentURL, sharedURL)
         XCTAssertEqual(service.currentOwner, .lessons)
+    }
+}
+
+@MainActor
+private final class MockPronunciationAudioSession: PronunciationAudioSessionHandling {
+    enum Failure: Error, Equatable, Sendable {
+        case configuration
+        case activation
+        case deactivation
+    }
+
+    private(set) var categories: [AVAudioSession.Category] = []
+    private(set) var modes: [AVAudioSession.Mode] = []
+    private(set) var categoryOptions: [AVAudioSession.CategoryOptions] = []
+    private(set) var activations: [Bool] = []
+    private(set) var activationOptions: [AVAudioSession.SetActiveOptions] = []
+    var failure: Failure?
+
+    func setCategory(
+        _ category: AVAudioSession.Category,
+        mode: AVAudioSession.Mode,
+        options: AVAudioSession.CategoryOptions
+    ) throws {
+        categories.append(category)
+        modes.append(mode)
+        categoryOptions.append(options)
+        if failure == .configuration { throw Failure.configuration }
+    }
+
+    func setActive(_ active: Bool, options: AVAudioSession.SetActiveOptions) throws {
+        activations.append(active)
+        activationOptions.append(options)
+        if active && failure == .activation { throw Failure.activation }
+        if active == false && failure == .deactivation { throw Failure.deactivation }
+    }
+}
+
+@MainActor
+struct PronunciationAudioSessionTests {
+    @Test func test_activate_whenFirstClipStarts_playsInSilentModeWithoutInterruptingOtherAudio() throws {
+        let session = MockPronunciationAudioSession()
+        let sut = PronunciationAudioSession(session: session)
+
+        try sut.activate()
+
+        #expect(session.categories == [.playback])
+        #expect(session.modes == [.default])
+        #expect(session.categoryOptions == [[.mixWithOthers]])
+        #expect(session.activations == [true])
+        #expect(session.activationOptions == [[]])
+        sut.deactivate()
+    }
+
+    @Test func test_deactivate_whenAnotherClipStillOwnsSession_keepsSessionActiveUntilLastClipStops() throws {
+        let session = MockPronunciationAudioSession()
+        let sut = PronunciationAudioSession(session: session)
+
+        try sut.activate()
+        try sut.activate()
+        sut.deactivate()
+
+        #expect(session.categories == [.playback])
+        #expect(session.activations == [true])
+
+        sut.deactivate()
+        sut.deactivate()
+
+        #expect(session.activations == [true, false])
+        #expect(session.activationOptions == [[], [.notifyOthersOnDeactivation]])
+    }
+
+    @Test(arguments: [
+        MockPronunciationAudioSession.Failure.configuration,
+        MockPronunciationAudioSession.Failure.activation
+    ])
+    func test_activate_whenSetupFails_doesNotRetainOwnershipAndCanRetry(
+        failure: MockPronunciationAudioSession.Failure
+    ) throws {
+        let session = MockPronunciationAudioSession()
+        session.failure = failure
+        let sut = PronunciationAudioSession(session: session)
+
+        #expect(throws: failure) { try sut.activate() }
+        sut.deactivate()
+
+        #expect(session.activations == (failure == .configuration ? [] : [true]))
+
+        session.failure = nil
+        try sut.activate()
+        sut.deactivate()
+
+        #expect(session.categories == [.playback, .playback])
+        #expect(session.activations == (failure == .configuration ? [true, false] : [true, true, false]))
+    }
+
+    @Test func test_deactivate_whenSystemTeardownFails_releasesOwnershipForNextClip() throws {
+        let session = MockPronunciationAudioSession()
+        let sut = PronunciationAudioSession(session: session)
+        try sut.activate()
+        session.failure = .deactivation
+
+        sut.deactivate()
+        session.failure = nil
+        try sut.activate()
+        sut.deactivate()
+
+        #expect(session.categories == [.playback, .playback])
+        #expect(session.activations == [true, false, true, false])
+    }
+}
+
+@MainActor
+struct AudioPlaybackServiceSetupTests {
+    @Test func test_play_whenSessionSetupFails_exposesOwnerScopedRetryAndStartsOnNextAttempt() throws {
+        let player = MockAudioPlayer()
+        var attempts = 0
+        let sut = AudioPlaybackService(
+            requestPolicy: .denyAll,
+            playerFactory: { _, _ in
+                attempts += 1
+                if attempts == 1 { throw MockPronunciationAudioSession.Failure.activation }
+                return player
+            }
+        )
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pronunciation.wav")
+
+        sut.play(url: url, owner: .lessons)
+
+        #expect(sut.isPlaying == false)
+        #expect(sut.currentURL == nil)
+        #expect(sut.currentOwner == nil)
+        #expect(sut.playbackErrorMessage == "Pronunciation audio couldn’t be played. Try again.")
+        #expect(sut.playbackErrorURL == url)
+        #expect(sut.playbackErrorOwner == .lessons)
+        #expect(player.playCallCount == 0)
+        sut.stop(owner: .reviews)
+        #expect(sut.playbackErrorOwner == .lessons)
+
+        sut.toggle(url: url, owner: .lessons)
+
+        #expect(attempts == 2)
+        #expect(player.playCallCount == 1)
+        #expect(sut.isPlaying == true)
+        #expect(sut.currentURL == url)
+        #expect(sut.currentOwner == .lessons)
+        #expect(sut.playbackErrorMessage == nil)
+        #expect(sut.playbackErrorURL == nil)
+        #expect(sut.playbackErrorOwner == nil)
+        sut.stop()
+    }
+
+    @Test func test_play_whenReplacementSetupFails_stopsPreviousClipAndIgnoresItsQueuedCompletion() async throws {
+        let player = MockAudioPlayer()
+        var attempts = 0
+        let sut = AudioPlaybackService(
+            requestPolicy: .denyAll,
+            playerFactory: { _, _ in
+                attempts += 1
+                if attempts == 2 { throw MockPronunciationAudioSession.Failure.configuration }
+                return player
+            }
+        )
+        let firstURL = FileManager.default.temporaryDirectory.appendingPathComponent("first.wav")
+        let secondURL = FileManager.default.temporaryDirectory.appendingPathComponent("second.wav")
+        sut.play(url: firstURL, owner: .reviews)
+        NotificationCenter.default.post(name: AVPlayerItem.didPlayToEndTimeNotification, object: player)
+
+        sut.play(url: secondURL, owner: .lessons)
+        for _ in 0..<3 { await Task.yield() }
+
+        #expect(player.pauseCallCount == 1)
+        #expect(sut.isPlaying == false)
+        #expect(sut.currentURL == nil)
+        #expect(sut.currentOwner == nil)
+        #expect(sut.playbackErrorURL == secondURL)
+        #expect(sut.playbackErrorOwner == .lessons)
+        #expect(sut.playbackErrorMessage == "Pronunciation audio couldn’t be played. Try again.")
+
+        sut.stop(owner: .lessons)
+
+        #expect(sut.playbackErrorMessage == nil)
+        #expect(sut.playbackErrorURL == nil)
+        #expect(sut.playbackErrorOwner == nil)
     }
 }
