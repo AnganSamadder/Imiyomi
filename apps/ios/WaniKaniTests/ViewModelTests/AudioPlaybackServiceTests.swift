@@ -95,7 +95,7 @@ final class AudioPlaybackServiceTests: XCTestCase {
                 return player
             }
         )
-        let audioURL = URL(string: "https://example.invalid/audio.mp3")!
+        let audioURL = FileManager.default.temporaryDirectory.appendingPathComponent("audio.mp3")
 
         service.play(url: audioURL)
 
@@ -116,7 +116,7 @@ final class AudioPlaybackServiceTests: XCTestCase {
             requestPolicy: .allowAll,
             playerFactory: { _, _ in player }
         )
-        let audioURL = URL(string: "https://example.invalid/audio.mp3")!
+        let audioURL = FileManager.default.temporaryDirectory.appendingPathComponent("audio.mp3")
 
         service.play(url: audioURL)
         NotificationCenter.default.post(
@@ -151,8 +151,8 @@ final class AudioPlaybackServiceTests: XCTestCase {
             requestPolicy: .allowAll,
             playerFactory: { _, _ in players.removeFirst() }
         )
-        let firstURL = URL(string: "https://example.invalid/first.mp3")!
-        let secondURL = URL(string: "https://example.invalid/second.mp3")!
+        let firstURL = FileManager.default.temporaryDirectory.appendingPathComponent("first.mp3")
+        let secondURL = FileManager.default.temporaryDirectory.appendingPathComponent("second.mp3")
 
         service.play(url: firstURL)
         NotificationCenter.default.post(
@@ -184,7 +184,7 @@ final class AudioPlaybackServiceTests: XCTestCase {
             requestPolicy: .allowAll,
             playerFactory: { _, _ in player }
         )
-        let audioURL = URL(string: "https://example.invalid/shared.mp3")!
+        let audioURL = FileManager.default.temporaryDirectory.appendingPathComponent("shared.mp3")
 
         service.play(url: audioURL, owner: .reviews)
         service.stop(owner: .lessons)
@@ -210,7 +210,7 @@ final class AudioPlaybackServiceTests: XCTestCase {
             requestPolicy: .allowAll,
             playerFactory: { _, _ in players.removeFirst() }
         )
-        let sharedURL = URL(string: "https://example.invalid/shared.mp3")!
+        let sharedURL = FileManager.default.temporaryDirectory.appendingPathComponent("shared.mp3")
 
         service.play(url: sharedURL, owner: .reviews)
         service.toggle(url: sharedURL, owner: .lessons)
