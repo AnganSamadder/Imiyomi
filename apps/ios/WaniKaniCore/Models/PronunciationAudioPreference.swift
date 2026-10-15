@@ -115,7 +115,7 @@ public enum PronunciationAudioSelector {
             .first?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
-        switch mimeType {
+        return switch mimeType {
         case "audio/mpeg", "audio/mp3": 0
         case "audio/mp4", "audio/x-m4a": 1
         case "audio/wav", "audio/x-wav", "audio/vnd.wave": 2
