@@ -137,6 +137,7 @@ targets:
       - WaniKaniTests/FixtureIsolation/FixtureCriticalStatisticsAdmissionTests.swift
       - WaniKaniTests/FixtureIsolation/FixtureCriticalStudyRefusalTests.swift
       - WaniKaniTests/ViewModelTests/ReviewSessionLoadRefusalTests.swift
+      - WaniKaniTests/ViewModelTests/ReviewDetailsPronunciationTests.swift
       - WaniKaniTests/FixtureSupport/HermeticEmptyQueueAccountSeedTests.swift
       - WaniKaniTests/FixtureSupport/HermeticFirstLessonsInitialAccountSeedTests.swift
       - WaniKaniTests/FixtureSupport/HermeticFirstLessonsGroundContentSupplementTests.swift
@@ -297,6 +298,7 @@ schemes:
             - FixtureCriticalStatisticsAdmissionTests
             - FixtureCriticalStudyRefusalTests
             - ReviewSessionLoadRefusalTests
+            - ReviewDetailsPronunciationTests
             - HermeticEmptyQueueAccountSeedTests
             - HermeticFirstLessonsInitialAccountSeedTests
             - HermeticFirstLessonsGroundContentSupplementTests
