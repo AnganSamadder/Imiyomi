@@ -295,7 +295,7 @@ struct PronunciationAudioSessionTests {
         MockPronunciationAudioSession.Failure.configuration,
         MockPronunciationAudioSession.Failure.activation
     ])
-    func test_activate_whenSetupFails_doesNotRetainOwnershipAndCanRetry(
+    fileprivate func test_activate_whenSetupFails_doesNotRetainOwnershipAndCanRetry(
         failure: MockPronunciationAudioSession.Failure
     ) throws {
         let session = MockPronunciationAudioSession()
