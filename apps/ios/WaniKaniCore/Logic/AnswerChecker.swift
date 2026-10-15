@@ -16,6 +16,8 @@ public struct AnswerChecker: Sendable {
         case whitelistedMeaning
         /// A locally stored user meaning synonym matched.
         case userSynonym
+        /// An accepted meaning matched within the website's spelling tolerance.
+        case meaningWithTypo
         /// A server auxiliary meaning explicitly typed `blacklist` matched.
         case blacklistedMeaning
         case incorrect
@@ -28,7 +30,7 @@ public struct AnswerChecker: Sendable {
 
         public var isCorrect: Bool {
             switch self {
-            case .correct, .whitelistedMeaning, .userSynonym:
+            case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo:
                 return true
             case .blacklistedMeaning, .incorrect, .smallKanaMismatch, .alternateKanjiReading,
                  .verbPrefixMissing, .meaningEnteredForReading, .readingEnteredForMeaning:
@@ -42,7 +44,7 @@ public struct AnswerChecker: Sendable {
             switch self {
             case .meaningEnteredForReading, .readingEnteredForMeaning:
                 return true
-            case .correct, .whitelistedMeaning, .userSynonym, .blacklistedMeaning,
+            case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo, .blacklistedMeaning,
                  .incorrect, .smallKanaMismatch, .alternateKanjiReading, .verbPrefixMissing:
                 return false
             }
@@ -57,7 +59,7 @@ public struct AnswerChecker: Sendable {
             case .meaningEnteredForReading, .readingEnteredForMeaning,
                  .smallKanaMismatch, .alternateKanjiReading, .verbPrefixMissing:
                 return true
-            case .correct, .whitelistedMeaning, .userSynonym, .blacklistedMeaning, .incorrect:
+            case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo, .blacklistedMeaning, .incorrect:
                 return false
             }
         }
@@ -118,11 +120,9 @@ public struct AnswerChecker: Sendable {
                 for: subject,
                 userSynonyms: userSynonyms
             )
-            let matchesUnconvertedMeaning = evaluateMeaning(
-                userAnswer,
-                for: subject,
-                userSynonyms: userSynonyms
-            ).isCorrect
+            // Typo tolerance belongs to meaning grading, not cross-kind hints.
+            let matchesUnconvertedMeaning = matchesMeaningExactly(userAnswer, against: acceptedMeanings)
+                && !matchesMeaningExactly(userAnswer, against: auxiliaryMeanings(ofType: "blacklist", for: subject))
             return matchesUnconvertedMeaning
                 || checkMeaningAfterReadingInputConversion(
                     userAnswer,
@@ -153,32 +153,38 @@ public struct AnswerChecker: Sendable {
         for subject: SubjectSnapshot,
         userSynonyms: [String] = []
     ) -> Evaluation {
-        if checkAnswer(userAnswer, against: subject.acceptedMeanings) {
+        let normalizedUser = normalizeMeaning(userAnswer)
+        guard !normalizedUser.isEmpty else { return .incorrect }
+        // WaniKani blocks these even when a user added the same synonym.
+        let blacklistedMeanings = auxiliaryMeanings(ofType: "blacklist", for: subject)
+        if matchesMeaningExactly(userAnswer, against: blacklistedMeanings) {
+            return .blacklistedMeaning
+        }
+
+        if matchesMeaningExactly(userAnswer, against: subject.acceptedMeanings) {
             return .correct
         }
 
         let whitelistedMeanings = auxiliaryMeanings(ofType: "whitelist", for: subject)
-        if checkAnswer(userAnswer, against: whitelistedMeanings) {
+        if matchesMeaningExactly(userAnswer, against: whitelistedMeanings) {
             return .whitelistedMeaning
         }
 
-        if checkAnswer(userAnswer, against: userSynonyms) {
+        if matchesMeaningExactly(userAnswer, against: userSynonyms) {
             return .userSynonym
         }
 
-        let blacklistedMeanings = auxiliaryMeanings(ofType: "blacklist", for: subject)
-        if checkAnswer(userAnswer, against: blacklistedMeanings) {
-            return .blacklistedMeaning
+        let acceptedAnswers = subject.acceptedMeanings + whitelistedMeanings + userSynonyms
+        if meaningIsWithinSpellingTolerance(normalizedUser, acceptedAnswers: acceptedAnswers) {
+            return .meaningWithTypo
         }
 
         let isVerb = subject.partsOfSpeech.contains {
             $0.localizedCaseInsensitiveContains("verb")
         }
-        let normalizedUser = normalize(userAnswer)
-        let acceptedAnswers = subject.acceptedMeanings + whitelistedMeanings + userSynonyms
         if isVerb,
            acceptedAnswers.contains(where: { accepted in
-               let normalizedAccepted = normalize(accepted)
+               let normalizedAccepted = normalizeMeaning(accepted)
                return normalizedAccepted.hasPrefix("to ")
                    && String(normalizedAccepted.dropFirst(3)) == normalizedUser
            }) {
@@ -186,6 +192,71 @@ public struct AnswerChecker: Sendable {
         }
 
         return .incorrect
+    }
+
+    private static func normalizeMeaning(_ input: String) -> String {
+        input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            .replacingOccurrences(of: "-", with: " ")
+            .filter { !".,'’/:".contains($0) }
+    }
+
+    private static func matchesMeaningExactly(_ input: String, against answers: [String]) -> Bool {
+        let response = normalizeMeaning(input)
+        return !response.isEmpty && answers.contains { normalizeMeaning($0) == response }
+    }
+
+    /// Matches the public website checker inspected 2026-10-15:
+    /// `levenshtein_helpers-f82fa8fe.js` and `answer_checker-99ad8dfb.js`.
+    /// Tolerance depends on the RESPONSE's UTF-16 length, not the expected answer.
+    /// Readings and blocked meanings must never enter this path.
+    private static func meaningIsWithinSpellingTolerance(_ response: String, acceptedAnswers: [String]) -> Bool {
+        var answers = acceptedAnswers.map(normalizeMeaning).filter { !$0.isEmpty }
+        let responseDigits = digitGroups(response)
+        if !responseDigits.isEmpty {
+            let numberedAnswers = answers.filter { !digitGroups($0).isEmpty }
+            if !numberedAnswers.isEmpty {
+                answers = numberedAnswers
+                guard answers.contains(where: { digitGroups($0) == responseDigits }) else { return false }
+            }
+        }
+        let length = response.utf16.count
+        let tolerance: Int
+        switch length {
+        case 0...3: tolerance = 0
+        case 4...5: tolerance = 1
+        case 6...7: tolerance = 2
+        default: tolerance = 2 + length / 7
+        }
+        return answers.contains { isWithinEditDistance(response, $0, tolerance: tolerance) }
+    }
+
+    private static func digitGroups(_ input: String) -> [String] {
+        input.split { !$0.isASCII || !$0.isNumber }.map(String.init).sorted()
+    }
+
+    /// Optimal-string-alignment distance, including adjacent transpositions.
+    /// Three rows avoid the website implementation's quadratic allocation.
+    private static func isWithinEditDistance(_ input: String, _ answer: String, tolerance: Int) -> Bool {
+        let source = Array(input.utf16)
+        let target = Array(answer.utf16)
+        guard abs(source.count - target.count) <= tolerance else { return false }
+        guard !source.isEmpty, !target.isEmpty else { return source.count + target.count <= tolerance }
+        var previous = Array(0...target.count)
+        var previousPrevious = previous
+        for i in 1...source.count {
+            var current = Array(repeating: 0, count: target.count + 1)
+            current[0] = i
+            for j in 1...target.count {
+                let cost = source[i - 1] == target[j - 1] ? 0 : 1
+                current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+                if i > 1, j > 1, source[i - 1] == target[j - 2], source[i - 2] == target[j - 1] {
+                    current[j] = min(current[j], previousPrevious[j - 2] + cost)
+                }
+            }
+            previousPrevious = previous
+            previous = current
+        }
+        return previous[target.count] <= tolerance
     }
 
     /// Only the two documented server types participate in grading. An unknown

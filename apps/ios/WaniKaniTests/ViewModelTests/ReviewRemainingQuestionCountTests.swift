@@ -11,6 +11,33 @@ struct ReviewRemainingQuestionCountTests {
     private let materials = MockStudyMaterialRepository()
     private let now = Date(timeIntervalSince1970: 1_790_000_000)
 
+    @Test func forgivenMeaningTypoPreservesCorrectFeedbackAcrossRelaunchAndUndo() async throws {
+        configureSubject(hasReadings: false)
+        let sut = makeSUT()
+        await sut.load()
+        sut.userAnswer = "suun"
+        await sut.submitCurrentAnswer()
+        try #require(sut.phase == .feedback)
+        #expect(sut.lastAnswerCorrect == true)
+        #expect(sut.answerFeedbackHint == "Your spelling was a bit off. Check the meaning to make sure you are correct.")
+        #expect(sut.answerCorrection == nil)
+        #expect(sut.remainingQuestionCount == 0)
+        #expect(sut.completionSummary.correct == 1)
+        #expect(sut.completionSummary.incorrect == 0)
+        #expect(repository.submitReviewCalls.isEmpty)
+        let restored = makeSUT()
+        await restored.load()
+        try #require(restored.phase == .feedback)
+        #expect(restored.lastAnswerCorrect == true)
+        #expect(restored.answerFeedbackHint == sut.answerFeedbackHint)
+        #expect(restored.completionSummary.incorrect == 0)
+        await restored.undo()
+        #expect(restored.phase == .answering)
+        #expect(restored.completionSummary.answers == 0)
+        #expect(restored.remainingQuestionCount == 1)
+        #expect(repository.submitReviewCalls.isEmpty)
+    }
+
     @Test(arguments: ["ところ", "トコロ", "tokoro", "しよ"])
     func readingCorrectionPreservesQueueMistakesWrapUpAndRelaunch(answer: String) async throws {
         configureSubject(hasReadings: true)

@@ -2,6 +2,45 @@ import Testing
 import WaniKaniCore
 
 struct AnswerCheckerContractTests {
+    @Test(arguments: ["north west", "north-west", "northwset", "northwes", "nortwest"])
+    func meaningTyposAndSpacingAreAccepted(answer: String) {
+        #expect(AnswerChecker.checkMeaning(answer, for: northwest))
+    }
+
+    @Test(arguments: [
+        ("cat", "bat", false), ("room", "rom", false), ("room", "roam", true),
+        ("famous", "famuos", true), ("northwest", "south east", false),
+        ("100 days", "10 days", false), ("100 days", "100 day", true),
+        ("one's mother", "ones mother", true), ("northwest", "northwestzzzz", false)
+    ])
+    func meaningToleranceMatchesWebsiteBoundaries(accepted: String, input: String, correct: Bool) {
+        let subject = SubjectSnapshot(
+            id: 1, object: "vocabulary", characters: nil, slug: "fixture", level: 1,
+            meanings: [MeaningSnapshot(meaning: accepted, primary: true, acceptedAnswer: true)], readings: []
+        )
+        #expect(AnswerChecker.checkMeaning(input, for: subject) == correct)
+    }
+
+    @Test func blockedMeaningCannotBeForgivenOrOverriddenByASynonym() {
+        let subject = SubjectSnapshot(
+            id: 1, object: "vocabulary", characters: "建築家", slug: "architect", level: 1,
+            meanings: [MeaningSnapshot(meaning: "Architect", primary: true, acceptedAnswer: true)], readings: [],
+            auxiliaryMeanings: [AuxiliaryMeaning(meaning: "Architecture", type: "blacklist")]
+        )
+        #expect(AnswerChecker.evaluateMeaning("architecture", for: subject, userSynonyms: ["Architecture"]) == .blacklistedMeaning)
+        #expect(AnswerChecker.checkMeaning("architcet", for: subject))
+        #expect(AnswerChecker.checkMeaning("north wes", for: northwest, userSynonyms: ["North West"]))
+    }
+
+    private var northwest: SubjectSnapshot {
+        SubjectSnapshot(
+            id: 1, object: "vocabulary", characters: "北西", slug: "northwest", level: 1,
+            meanings: [MeaningSnapshot(meaning: "Northwest", primary: true, acceptedAnswer: true)],
+            readings: [ReadingSnapshot(reading: "ほくせい", primary: true, acceptedAnswer: true)],
+            auxiliaryMeanings: [AuxiliaryMeaning(meaning: "NW", type: "whitelist")]
+        )
+    }
+
     @Test func rejectedPrimaryAnswersDoNotOverrideAcceptedAlternatives() {
         let subject = SubjectSnapshot(
             id: 1, object: "vocabulary", characters: "部屋", slug: "room", level: 9,
@@ -38,6 +77,7 @@ struct AnswerCheckerContractTests {
     @Test(arguments: [
         (AnswerChecker.Evaluation.correct, true, false, false),
         (.whitelistedMeaning, true, false, false), (.userSynonym, true, false, false),
+        (.meaningWithTypo, true, false, false),
         (.blacklistedMeaning, false, false, false), (.incorrect, false, false, false),
         (.smallKanaMismatch, false, false, true), (.verbPrefixMissing, false, false, true),
         (.alternateKanjiReading, false, false, true),
