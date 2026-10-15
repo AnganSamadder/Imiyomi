@@ -1168,6 +1168,8 @@ final class ExtraStudyViewModel: ObservableObject {
                 feedback = .incorrect(expected: expected)
             case .smallKanaMismatch:
                 feedback = .guidance(.useSmallKana)
+            case .invalidReadingCharacters:
+                feedback = .guidance(.useKanaOnly)
             case .alternateKanjiReading:
                 feedback = .guidance(.useAcceptedKanjiReading)
             case .verbPrefixMissing:

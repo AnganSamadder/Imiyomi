@@ -2,6 +2,26 @@ import Testing
 import WaniKaniCore
 
 struct AnswerCheckerContractTests {
+    @Test(arguments: ["cおvえr", "へやr", "へやｒ", "へや1", "床", "へや。"])
+    func nonKanaReadingRequiresRetryInsteadOfAnIncorrectAttempt(answer: String) {
+        let result = AnswerChecker.evaluate(answer, for: northwest, questionKind: .reading)
+        #expect(result.requiresNonGradedRetry)
+        #expect(result.isCorrect == false)
+    }
+
+    @Test func readingValidationKeepsRomajiTerminalNAndKanaErrorsDistinct() {
+        #expect(AnswerChecker.evaluateReading("hokusei", for: northwest) == .correct)
+        #expect(AnswerChecker.evaluateReading("ホクセイ", for: northwest) == .correct)
+        #expect(AnswerChecker.evaluateReading("ほくせい", for: northwest) == .correct)
+        #expect(AnswerChecker.evaluateReading("ほこせい", for: northwest) == .incorrect)
+        #expect(AnswerChecker.evaluateReading("ほく せい", for: northwest) == .correct)
+        let book = SubjectSnapshot(
+            id: 2, object: "vocabulary", characters: "本", slug: "book", level: 1,
+            meanings: [], readings: [ReadingSnapshot(reading: "ほん", primary: true, acceptedAnswer: true)]
+        )
+        #expect(AnswerChecker.evaluateReading("hon", for: book) == .correct)
+    }
+
     @Test(arguments: ["north west", "north-west", "northwset", "northwes", "nortwest"])
     func meaningTyposAndSpacingAreAccepted(answer: String) {
         #expect(AnswerChecker.checkMeaning(answer, for: northwest))
@@ -9,7 +29,7 @@ struct AnswerCheckerContractTests {
 
     @Test(arguments: [
         ("cat", "bat", false), ("room", "rom", false), ("room", "roam", true),
-        ("famous", "famuos", true), ("northwest", "south east", false),
+        ("famous", "famuos", true), ("forest", "forrest", true), ("northwest", "south east", false),
         ("100 days", "10 days", false), ("100 days", "100 day", true),
         ("one's mother", "ones mother", true), ("northwest", "northwestzzzz", false)
     ])
@@ -56,7 +76,7 @@ struct AnswerCheckerContractTests {
         #expect(AnswerChecker.evaluateMeaning("Room", for: subject) == .correct)
         #expect(AnswerChecker.evaluateReading("ま", for: subject) == .incorrect)
         #expect(AnswerChecker.evaluateReading("へや", for: subject) == .correct)
-        #expect(AnswerChecker.evaluate("Space", for: subject, questionKind: .reading) == .incorrect)
+        #expect(AnswerChecker.evaluate("Space", for: subject, questionKind: .reading) == .invalidReadingCharacters)
         #expect(AnswerChecker.evaluate("ま", for: subject, questionKind: .meaning) == .incorrect)
     }
 
@@ -78,6 +98,7 @@ struct AnswerCheckerContractTests {
         (AnswerChecker.Evaluation.correct, true, false, false),
         (.whitelistedMeaning, true, false, false), (.userSynonym, true, false, false),
         (.meaningWithTypo, true, false, false),
+        (.invalidReadingCharacters, false, false, true),
         (.blacklistedMeaning, false, false, false), (.incorrect, false, false, false),
         (.smallKanaMismatch, false, false, true), (.verbPrefixMissing, false, false, true),
         (.alternateKanjiReading, false, false, true),

@@ -512,6 +512,7 @@ final class ReviewSessionViewModel: ObservableObject {
             return .questionKind
         }
         if answerFeedbackHint == Self.smallKanaMismatchHint
+            || answerFeedbackHint == Self.invalidReadingCharactersHint
             || answerFeedbackHint == Self.verbPrefixMissingHint
             || answerFeedbackHint.hasPrefix(Self.alternateKanjiReadingHint) {
             return .retryGuidance
@@ -1424,7 +1425,7 @@ final class ReviewSessionViewModel: ObservableObject {
             }
         case .reading:
             let readingEvaluation = AnswerChecker.evaluateReading(answer, for: activeItem.subject)
-            if readingEvaluation == .incorrect {
+            if readingEvaluation == .incorrect || readingEvaluation == .invalidReadingCharacters {
                 let synonyms: [String]
                 do {
                     synonyms = try await fetchMeaningSynonyms(for: activeItem.subject.id)
@@ -3153,6 +3154,8 @@ final class ReviewSessionViewModel: ObservableObject {
             return blacklistedMeaningHint
         case .smallKanaMismatch:
             return smallKanaMismatchHint
+        case .invalidReadingCharacters:
+            return invalidReadingCharactersHint
         case .alternateKanjiReading:
             let acceptedTypes = Set(subject.readings.filter(\.acceptedAnswer).compactMap(\.type))
             let requestedType = acceptedTypes == ["onyomi"] ? "on'yomi"
@@ -3174,6 +3177,8 @@ final class ReviewSessionViewModel: ObservableObject {
         "That meaning is not accepted. Try another meaning."
     nonisolated private static let smallKanaMismatchHint =
         "Check the small and full-size kana in this reading, then try again."
+    nonisolated private static let invalidReadingCharactersHint =
+        "Use kana for the reading. Remove any remaining letters, numbers, or punctuation and try again."
     // Existing graded feedback may still carry the previous hint on restoration.
     nonisolated private static let legacySmallKanaMismatchHint =
         "Use the small kana (ゃ, ゅ, or ょ) in this reading."
