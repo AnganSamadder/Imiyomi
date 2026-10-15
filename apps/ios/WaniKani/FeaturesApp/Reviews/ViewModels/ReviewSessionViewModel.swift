@@ -561,6 +561,16 @@ final class ReviewSessionViewModel: ObservableObject {
         )
     }
 
+    /// Expanded details already reveal readings on feedback, regardless of the prompt or result.
+    /// Keep manual playback separate from the correct-reading autoplay policy below.
+    var isDetailsPronunciationAudioAvailable: Bool {
+        presentationEffectsAllowed &&
+            phase == .feedback &&
+            PronunciationAudioSelector.playableRecordings(
+                from: currentSubject?.pronunciationAudios ?? []
+            ).isEmpty == false
+    }
+
     var isPronunciationAudioAvailable: Bool {
         presentationEffectsAllowed &&
             phase == .feedback &&
