@@ -19,14 +19,68 @@ enum AudioPlaybackOwner: Equatable, Sendable {
 }
 
 @MainActor
+protocol PronunciationAudioSessionHandling: AnyObject {
+    func setCategory(
+        _ category: AVAudioSession.Category,
+        mode: AVAudioSession.Mode,
+        options: AVAudioSession.CategoryOptions
+    ) throws
+    func setActive(_ active: Bool, options: AVAudioSession.SetActiveOptions) throws
+}
+
+extension AVAudioSession: PronunciationAudioSessionHandling {}
+
+@MainActor
+final class PronunciationAudioSession {
+    private let session: PronunciationAudioSessionHandling
+    private var activePlayerCount = 0
+
+    init(session: PronunciationAudioSessionHandling) {
+        self.session = session
+    }
+
+    func activate() throws {
+        if activePlayerCount == 0 {
+            // Playback ignores the silent switch; mixing preserves video/PiP audio.
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true, options: [])
+        }
+        activePlayerCount += 1
+    }
+
+    func deactivate() {
+        guard activePlayerCount > 0 else { return }
+        activePlayerCount -= 1
+        guard activePlayerCount == 0 else { return }
+        // A failed teardown must not retain a stopped clip's session ownership.
+        try? session.setActive(false, options: [.notifyOthersOnDeactivation])
+    }
+}
+
+@MainActor
 private final class SystemAudioPlayer: AudioPlayerHandling {
+    // Accessed only after the production-construction guard, never by fixture players.
+    private static let sharedAudioSession = PronunciationAudioSession(session: AVAudioSession.sharedInstance())
     private let item: AVPlayerItem
     private let player: AVPlayer
+    private let audioSession: PronunciationAudioSession
+    private var ownsAudioSession = true
 
-    init(url: URL) {
+    init(url: URL) throws {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.systemAudioPlayer)
+        let audioSession = Self.sharedAudioSession
+        try audioSession.activate()
+        self.audioSession = audioSession
         item = AVPlayerItem(url: url)
         player = AVPlayer(playerItem: item)
+    }
+
+    deinit {
+        guard ownsAudioSession else { return }
+        Task { @MainActor [player, audioSession] in
+            player.pause()
+            audioSession.deactivate()
+        }
     }
 
     var finishNotificationObject: AnyObject? {
@@ -39,6 +93,9 @@ private final class SystemAudioPlayer: AudioPlayerHandling {
 
     func pause() {
         player.pause()
+        guard ownsAudioSession else { return }
+        ownsAudioSession = false
+        audioSession.deactivate()
     }
 }
 
@@ -55,14 +112,14 @@ final class AudioPlaybackService: ObservableObject {
     private var failureObserver: Any?
     private var playbackGeneration: UInt = 0
     private let requestPolicy: NetworkRequestPolicy
-    private let playerFactory: @MainActor (URL, AudioPlaybackOwner) -> AudioPlayerHandling
+    private let playerFactory: @MainActor (URL, AudioPlaybackOwner) throws -> AudioPlayerHandling
     private let deniedRequestHandler: @MainActor (URL) -> Void
 
     init(
         requestPolicy: NetworkRequestPolicy = .currentProcess,
         deniedRequestHandler: @escaping @MainActor (URL) -> Void = { _ in },
-        playerFactory: @escaping @MainActor (URL, AudioPlaybackOwner) -> AudioPlayerHandling = {
-            url, _ in SystemAudioPlayer(url: url)
+        playerFactory: @escaping @MainActor (URL, AudioPlaybackOwner) throws -> AudioPlayerHandling = {
+            url, _ in try SystemAudioPlayer(url: url)
         }
     ) {
         self.requestPolicy = requestPolicy
@@ -79,7 +136,17 @@ final class AudioPlaybackService: ObservableObject {
         }
 
         stop()
-        let player = playerFactory(url, owner)
+        let player: AudioPlayerHandling
+        do {
+            player = try playerFactory(url, owner)
+        } catch {
+            resetPlayback(
+                errorMessage: "Pronunciation audio couldn’t be played. Try again.",
+                failedURL: url,
+                errorOwner: owner
+            )
+            return
+        }
         playbackGeneration &+= 1
         let generation = playbackGeneration
         self.player = player
