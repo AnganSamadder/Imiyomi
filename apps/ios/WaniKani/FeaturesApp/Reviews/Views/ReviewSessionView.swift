@@ -258,11 +258,18 @@ struct ReviewSessionView: View {
             if viewModel.state == .ready,
                viewModel.phase == .answering,
                !isAnswerRecoveryPresented {
-                // Keep Submit outside the scrolling content covered by the keyboard accessory.
+                // Keep Submit visible and continue its fill behind the keyboard's rounded corners.
                 actionButtons
                     .padding(.horizontal, AppTheme.screenPadding)
                     .padding(.vertical, 10)
-                    .background(.ultraThinMaterial)
+                    .background {
+                        if isInputFocused {
+                            Color(uiColor: ReviewKeyboardAppearance.backgroundColor)
+                                .ignoresSafeArea(.all, edges: [.bottom, .horizontal])
+                        } else {
+                            Rectangle().fill(.ultraThinMaterial)
+                        }
+                    }
                     .overlay(alignment: .top) {
                         Divider()
                     }
