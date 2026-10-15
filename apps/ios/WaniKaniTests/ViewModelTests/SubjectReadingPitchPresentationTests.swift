@@ -1,5 +1,5 @@
 import Testing
-import WaniKaniCore
+@testable import WaniKaniCore
 @testable import WaniKani
 
 @MainActor
@@ -125,5 +125,74 @@ struct SubjectReadingPitchPresentationTests {
                 patterns: [PitchPattern(pattern: "-1, 2, invalid, 0, 3, 2", moraCount: 2)]
             ) == [2, 0]
         )
+    }
+    @Test func jpdict_zeroMetadataPlaceholderPreservesOtherReadings() {
+        // Upstream words.ljson uses 0 for empty reading metadata, alongside objects.
+        let line = #"{"k":["馬酔木"],"r":["あせび","あしび","あせぼ","あせぶ","アセビ"],"rm":[{"a":0},{"a":0},{"a":0},0,{"app":0,"a":0}]}"#
+        var compact: [String: Set<Int>] = [:]
+        PitchAccentProvider.extractJPDictPitchEntries(from: line, into: &compact)
+        #expect(compact["馬酔木:あせび"] == [0])
+        #expect(compact["馬酔木:あしび"] == [0])
+        #expect(compact["馬酔木:あせぶ"] == nil)
+    }
+
+    @Test func jpdict_arrayAccentValuesRetainOnlySuppliedPositions() {
+        let line = #"{"k":["明白"],"r":["あからさま"],"rm":[{"a":[{"i":0},{"i":3}]}]}"#
+        var compact: [String: Set<Int>] = [:]
+        PitchAccentProvider.extractJPDictPitchEntries(from: line, into: &compact)
+        #expect(compact["明白:あからさま"] == [0, 3])
+    }
+
+    @Test func jpdict_readingApplicabilityDoesNotCrossWordForms() {
+        let line = #"{"k":["表記一","表記二"],"r":["かな","かに","かぬ"],"rm":[{"app":1,"a":0},{"app":2,"a":1},{"app":0,"a":2}]}"#
+        var compact: [String: Set<Int>] = [:]
+        PitchAccentProvider.extractJPDictPitchEntries(from: line, into: &compact)
+        #expect(compact["表記一:かな"] == [0])
+        #expect(compact["表記二:かな"] == nil)
+        #expect(compact["表記二:かに"] == [1])
+        #expect(compact["表記一:かに"] == nil)
+        #expect(compact["かぬ:かぬ"] == [2])
+        #expect(compact["表記一:かぬ"] == nil)
+        #expect(compact["表記二:かぬ"] == nil)
+    }
+
+    @Test func jpdict_kanaOnlyEntryKeepsExplicitWrittenForm() {
+        var compact: [String: Set<Int>] = [:]
+        PitchAccentProvider.extractJPDictPitchEntries(
+            from: #"{"r":["かな"],"rm":[{"a":0}]}"#, into: &compact
+        )
+        let cache = PitchAccentProvider.buildPatterns(from: compact.mapValues(Array.init))
+        #expect(PitchAccentProvider.cachedPatterns(for: "かな", reading: "カナ", in: cache)
+            == [PitchPattern(pattern: "0", moraCount: 2)])
+        #expect(PitchAccentProvider.cachedPatterns(for: "カナ", reading: "かな", in: cache)
+            == [PitchPattern(pattern: "0", moraCount: 2)])
+    }
+
+    @Test func lookup_missingWrittenFormNeverBorrowsHomophonePitch() {
+        let cache = [
+            "橋:はし": [PitchPattern(pattern: "2", moraCount: 2)],
+            "*:はし": [PitchPattern(pattern: "0,1,2", moraCount: 2)]
+        ]
+        #expect(PitchAccentProvider.cachedPatterns(for: "箸", reading: "はし", in: cache).isEmpty)
+        #expect(PitchAccentProvider.cachedPatterns(for: "橋", reading: "ハシ", in: cache)
+            == [PitchPattern(pattern: "2", moraCount: 2)])
+    }
+
+    @Test func kanjium_tabSeparatedSourceParsesNormalizedReading() {
+        var compact: [String: Set<Int>] = [:]
+        PitchAccentProvider.extractKanjiumPitchEntries(from: "Ａ\tエー\t1", into: &compact)
+        #expect(compact["Ａ:えー"] == [1])
+    }
+
+    @Test func malformedSourcesCannotProduceAUsableCache() {
+        var compact: [String: Set<Int>] = [:]
+        for line in ["", "not json", #"{"r":["かな"],"rm":[{"a":"new-format"}]}"#,
+                     #"{"r":["かな"],"rm":[1]}"#] {
+            PitchAccentProvider.extractJPDictPitchEntries(from: line, into: &compact)
+        }
+        PitchAccentProvider.extractKanjiumPitchEntries(from: "404: Not Found", into: &compact)
+        #expect(compact.isEmpty)
+        #expect(PitchAccentProvider.buildPatterns(from: [:]).isEmpty)
+        #expect(PitchAccentProvider.buildPatterns(from: ["word:": [0], "bad-key": [0], "かな:かな": [-1, 3]]).isEmpty)
     }
 }
