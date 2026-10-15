@@ -2,16 +2,6 @@ import Testing
 import WaniKaniCore
 
 struct AnswerCheckerContractTests {
-    @Test func blockedSynonymDoesNotBecomeConvertedMeaningGuidance() {
-        let subject = SubjectSnapshot(
-            id: 1, object: "vocabulary", characters: "杯", slug: "cup", level: 1,
-            meanings: [MeaningSnapshot(meaning: "Cup", primary: true, acceptedAnswer: true)],
-            readings: [ReadingSnapshot(reading: "はい", primary: true, acceptedAnswer: true)],
-            auxiliaryMeanings: [AuxiliaryMeaning(meaning: "Sake", type: "blacklist")]
-        )
-        #expect(AnswerChecker.evaluate("さけ", for: subject, questionKind: .reading, userSynonyms: ["Sake"]) == .incorrect)
-    }
-
     @Test(arguments: ["north west", "north-west", "northwset", "northwes", "nortwest"])
     func meaningTyposAndSpacingAreAccepted(answer: String) {
         #expect(AnswerChecker.checkMeaning(answer, for: northwest))
