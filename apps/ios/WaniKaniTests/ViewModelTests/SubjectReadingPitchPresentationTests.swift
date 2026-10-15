@@ -231,9 +231,56 @@ struct SubjectReadingPitchPresentationTests {
             return ["橋:はし": [PitchPattern(pattern: "2", moraCount: 2)]]
         }, warmupTimeout: .milliseconds(10))
         #expect(await provider.patterns(for: "橋", reading: "はし").isEmpty)
+        await provider.waitForCurrentWarmup()
         #expect(await probe.cancellationCount == 1)
         #expect(await provider.patterns(for: "橋", reading: "はし").isEmpty)
+        await provider.waitForCurrentWarmup()
         #expect(await probe.callCount == 2, "A late result must not become a loaded cache.")
+    }
+
+    @Test func warmup_deadlineReleasesReadersEvenWhenSourceIgnoresCancellation() async {
+        let source = NonCooperativePitchSource()
+        let provider = PitchAccentProvider(
+            sourceLoader: { await source.load() }, warmupTimeout: .milliseconds(10)
+        )
+        let reader = Task { await provider.patterns(for: "橋", reading: "はし") }
+        await source.waitUntilStarted()
+        #expect(await reader.value.isEmpty)
+        // The held source has not been released. Another lookup must neither
+        // wait on it nor create another orphaned source task.
+        #expect(await provider.patterns(for: "橋", reading: "はし").isEmpty)
+        #expect(await source.callCount == 1)
+        await source.release()
+        await provider.waitForCurrentWarmup()
+        #expect(await provider.patterns(for: "橋", reading: "はし").isEmpty)
+        #expect(await source.callCount == 2, "Late expired data must not be cached.")
+    }
+}
+
+private actor NonCooperativePitchSource {
+    private(set) var callCount = 0
+    private var continuation: CheckedContinuation<Void, Never>?
+    private var startContinuation: CheckedContinuation<Void, Never>?
+
+    func load() async -> [String: [PitchPattern]] {
+        callCount += 1
+        guard callCount == 1 else { return [:] }
+        await withCheckedContinuation {
+            continuation = $0
+            startContinuation?.resume()
+            startContinuation = nil
+        }
+        return ["橋:はし": [PitchPattern(pattern: "2", moraCount: 2)]]
+    }
+
+    func release() {
+        continuation?.resume()
+        continuation = nil
+    }
+
+    func waitUntilStarted() async {
+        if callCount > 0 { return }
+        await withCheckedContinuation { startContinuation = $0 }
     }
 }
 

@@ -38,6 +38,8 @@ public actor PitchAccentProvider {
     private let sourceLoader: (@Sendable () async throws -> [String: [PitchPattern]])?
     private let warmupTimeout: Duration
     private var loadTask: Task<Void, Never>?
+    private var deadlineTask: Task<Void, Never>?
+    private var loadAttemptID: UUID?
     private var loadDeadline: ContinuousClock.Instant?
     private var waitingLookups: [UUID: CheckedContinuation<Void, Never>] = [:]
 
@@ -64,6 +66,9 @@ public actor PitchAccentProvider {
 
     private func loadIfNeeded() async {
         guard !isLoaded, !Task.isCancelled else { return }
+        // Keep a timed-out source owned until it really exits. New lookups do
+        // not spawn more tasks behind a dependency that ignores cancellation.
+        if loadTask != nil, let loadDeadline, ContinuousClock.now >= loadDeadline { return }
         let lookupID = UUID()
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -75,7 +80,7 @@ public actor PitchAccentProvider {
                 guard loadTask == nil else { return }
                 // Dictionary data is public and account-independent. One cancelled
                 // view must not cancel the bounded warmup needed by another view.
-                loadTask = Task { await performBoundedWarmup() }
+                startBoundedWarmup()
             }
         } onCancel: {
             Task { await self.cancelLookup(lookupID) }
@@ -86,60 +91,89 @@ public actor PitchAccentProvider {
         waitingLookups.removeValue(forKey: id)?.resume()
     }
 
-    private func performBoundedWarmup() async {
+    private func startBoundedWarmup() {
+        let attemptID = UUID()
+        loadAttemptID = attemptID
         loadDeadline = ContinuousClock.now.advanced(by: warmupTimeout)
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { await self.loadSources() }
-            group.addTask { [warmupTimeout] in
-                try? await Task.sleep(for: warmupTimeout)
-            }
-            await group.next()
-            group.cancelAll()
+        loadTask = Task {
+            await loadSources(attemptID: attemptID)
+            finishSource(attemptID: attemptID)
         }
+        deadlineTask = Task { [warmupTimeout] in
+            try? await Task.sleep(for: warmupTimeout)
+            guard !Task.isCancelled else { return }
+            expireWarmup(attemptID: attemptID)
+        }
+    }
+
+    /// Waits for source cleanup, including a cancelled source still being drained.
+    /// Lookup callers use `patterns` so a noncooperative source cannot hold them.
+    func waitForCurrentWarmup() async {
+        await loadTask?.value
+    }
+
+    private func expireWarmup(attemptID: UUID) {
+        guard loadAttemptID == attemptID else { return }
+        loadTask?.cancel()
+        deadlineTask = nil
+        finishWaitingLookups()
+    }
+
+    private func finishSource(attemptID: UUID) {
+        guard loadAttemptID == attemptID else { return }
+        deadlineTask?.cancel()
+        deadlineTask = nil
         loadTask = nil
+        loadAttemptID = nil
         loadDeadline = nil
+        finishWaitingLookups()
+    }
+
+    private func finishWaitingLookups() {
         let completedLookups = Array(waitingLookups.values)
         waitingLookups.removeAll()
         for continuation in completedLookups { continuation.resume() }
     }
 
-    private var mayPublishLoad: Bool {
-        guard !Task.isCancelled, let loadDeadline else { return false }
+    private func mayPublishLoad(attemptID: UUID) -> Bool {
+        guard loadAttemptID == attemptID, !Task.isCancelled,
+              let loadDeadline else { return false }
         return ContinuousClock.now < loadDeadline
     }
 
-    private func loadSources() async {
+    private func loadSources(attemptID: UUID) async {
         if let sourceLoader {
             guard let patterns = try? await sourceLoader(),
-                  mayPublishLoad, !patterns.isEmpty else { return }
+                  mayPublishLoad(attemptID: attemptID), !patterns.isEmpty else { return }
             cache = patterns
             isLoaded = true
             return
         }
-        guard mayPublishLoad else { return }
-        if loadFromCompactCache(fileName: jpdictCacheFileName) ||
-            loadFromCompactCache(fileName: kanjiumCacheFileName) {
+        guard mayPublishLoad(attemptID: attemptID) else { return }
+        if loadFromCompactCache(fileName: jpdictCacheFileName, attemptID: attemptID) ||
+            loadFromCompactCache(fileName: kanjiumCacheFileName, attemptID: attemptID) {
             isLoaded = true
             return
         }
 
-        if mayPublishLoad, !shouldBackOffJPDictLoad() {
+        if mayPublishLoad(attemptID: attemptID), !shouldBackOffJPDictLoad() {
             lastJPDictLoadAttempt = Date()
-            if await buildFromJPDictSource() {
+            if await buildFromJPDictSource(attemptID: attemptID) {
                 isLoaded = true
                 return
             }
         }
 
-        if mayPublishLoad, !shouldBackOffKanjiumLoad() {
+        if mayPublishLoad(attemptID: attemptID), !shouldBackOffKanjiumLoad() {
             lastKanjiumLoadAttempt = Date()
-            if await buildFromKanjiumSource() {
+            if await buildFromKanjiumSource(attemptID: attemptID) {
                 isLoaded = true
                 return
             }
         }
 
-        if mayPublishLoad, loadFromCompactCache(fileName: kanjiumCacheFileName) {
+        if mayPublishLoad(attemptID: attemptID),
+           loadFromCompactCache(fileName: kanjiumCacheFileName, attemptID: attemptID) {
             isLoaded = true
         }
     }
@@ -158,7 +192,7 @@ public actor PitchAccentProvider {
         return now.timeIntervalSince(lastKanjiumLoadAttempt) < remoteLoadRetryInterval
     }
 
-    private func loadFromCompactCache(fileName: String) -> Bool {
+    private func loadFromCompactCache(fileName: String, attemptID: UUID) -> Bool {
         guard let cacheURL = localCacheURL(fileName: fileName),
               let data = try? Data(contentsOf: cacheURL),
               let propertyList = try? PropertyListSerialization.propertyList(from: data, format: nil),
@@ -167,12 +201,12 @@ public actor PitchAccentProvider {
         }
 
         let patterns = Self.buildPatterns(from: compact)
-        guard mayPublishLoad, !patterns.isEmpty else { return false }
+        guard mayPublishLoad(attemptID: attemptID), !patterns.isEmpty else { return false }
         cache = patterns
         return true
     }
 
-    private func buildFromJPDictSource() async -> Bool {
+    private func buildFromJPDictSource(attemptID: UUID) async -> Bool {
         guard let remoteJPDictURL, let loader else { return false }
         var request = URLRequest(url: remoteJPDictURL)
         request.timeoutInterval = 30
@@ -187,7 +221,7 @@ public actor PitchAccentProvider {
         do {
             // Stream line-by-line to avoid loading the full dataset into memory.
             for try await line in bytes.lines {
-                guard mayPublishLoad else { return false }
+                guard mayPublishLoad(attemptID: attemptID) else { return false }
                 Self.extractJPDictPitchEntries(from: line, into: &compact)
             }
         } catch {
@@ -196,21 +230,21 @@ public actor PitchAccentProvider {
 
         let finalCompact: [String: [Int]] = compact.mapValues { Array($0).sorted() }
         let patterns = Self.buildPatterns(from: finalCompact)
-        guard mayPublishLoad, !patterns.isEmpty else { return false }
+        guard mayPublishLoad(attemptID: attemptID), !patterns.isEmpty else { return false }
 
         if let cacheURL = localCacheURL(fileName: jpdictCacheFileName),
            let plistData = try? PropertyListSerialization.data(fromPropertyList: finalCompact, format: .binary, options: 0) {
-            guard mayPublishLoad else { return false }
+            guard mayPublishLoad(attemptID: attemptID) else { return false }
             try? ensureCacheDirectoryExists()
-            guard mayPublishLoad else { return false }
+            guard mayPublishLoad(attemptID: attemptID) else { return false }
             try? plistData.write(to: cacheURL, options: .atomic)
         }
-        guard mayPublishLoad else { return false }
+        guard mayPublishLoad(attemptID: attemptID) else { return false }
         cache = patterns
         return true
     }
 
-    private func buildFromKanjiumSource() async -> Bool {
+    private func buildFromKanjiumSource(attemptID: UUID) async -> Bool {
         guard let remoteKanjiumURL, let loader else { return false }
         var request = URLRequest(url: remoteKanjiumURL)
         request.timeoutInterval = 30
@@ -224,7 +258,7 @@ public actor PitchAccentProvider {
         var compact: [String: Set<Int>] = [:]
         do {
             for try await line in bytes.lines {
-                guard mayPublishLoad else { return false }
+                guard mayPublishLoad(attemptID: attemptID) else { return false }
                 Self.extractKanjiumPitchEntries(from: line, into: &compact)
             }
         } catch {
@@ -233,16 +267,16 @@ public actor PitchAccentProvider {
 
         let finalCompact: [String: [Int]] = compact.mapValues { Array($0).sorted() }
         let patterns = Self.buildPatterns(from: finalCompact)
-        guard mayPublishLoad, !patterns.isEmpty else { return false }
+        guard mayPublishLoad(attemptID: attemptID), !patterns.isEmpty else { return false }
 
         if let cacheURL = localCacheURL(fileName: kanjiumCacheFileName),
            let plistData = try? PropertyListSerialization.data(fromPropertyList: finalCompact, format: .binary, options: 0) {
-            guard mayPublishLoad else { return false }
+            guard mayPublishLoad(attemptID: attemptID) else { return false }
             try? ensureCacheDirectoryExists()
-            guard mayPublishLoad else { return false }
+            guard mayPublishLoad(attemptID: attemptID) else { return false }
             try? plistData.write(to: cacheURL, options: .atomic)
         }
-        guard mayPublishLoad else { return false }
+        guard mayPublishLoad(attemptID: attemptID) else { return false }
         cache = patterns
         return true
     }
