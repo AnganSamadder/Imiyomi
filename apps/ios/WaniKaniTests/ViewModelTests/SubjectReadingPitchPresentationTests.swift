@@ -16,6 +16,42 @@ struct SubjectReadingPitchPresentationTests {
         #expect(PitchAccentContourLayout.moras(from: "コーヒー") == ["コ", "ー", "ヒ", "ー"])
     }
 
+    @Test func contour_combinedMoraReservesItsWholeMeasuredLabel() {
+        let moras = PitchAccentContourLayout.moras(from: "ちちゅうかい")
+        let layout = PitchAccentContourLayout.fitting(
+            moras: moras, minimumCellWidth: 24, labelWidths: [12, 31, 12, 12, 12], labelPadding: 6
+        )
+        #expect(moras == ["ち", "ちゅ", "う", "か", "い"])
+        #expect(layout.cellWidth == 37)
+        #expect(layout.width == 185)
+        #expect(layout.centerX(at: 1) == 55.5)
+        #expect(layout.centerX(at: 1) - 15.5 > layout.centerX(at: 0) + 6)
+        #expect(layout.centerX(at: 1) + 15.5 < layout.centerX(at: 2) - 6)
+    }
+
+    @Test(arguments: [1.0, 2.0, 3.0])
+    func contour_scaledLabelsKeepTheirNaturalWidthAndCenteredDots(scale: Double) {
+        let layout = PitchAccentContourLayout.fitting(
+            moras: ["きゃ", "く"], minimumCellWidth: 24 * scale,
+            labelWidths: [32 * scale, 16 * scale], labelPadding: 6 * scale
+        )
+        #expect(layout.cellWidth == 38 * scale)
+        #expect(layout.width == 76 * scale)
+        #expect(layout.centerX(at: 0) == 19 * scale)
+        #expect(layout.centerX(at: 1) == 57 * scale)
+    }
+
+    @Test func contour_longReadingRetainsIntrinsicWidthForScrollableFallback() {
+        let moras = PitchAccentContourLayout.moras(from: "きゃきゅきょしゃしゅしょちゃちゅちょ")
+        let layout = PitchAccentContourLayout.fitting(
+            moras: moras, minimumCellWidth: 24,
+            labelWidths: Array(repeating: 32, count: moras.count), labelPadding: 6
+        )
+        #expect(layout.width == 342)
+        #expect(layout.cellWidth == 38, "Long readings must not compress the measured label width.")
+        #expect(layout.centerX(at: moras.count - 1) + layout.cellWidth / 2 == layout.width)
+    }
+
     @Test func contour_dictionaryAccentPositionPreservesInitialRiseAndDownstep() {
         // CJKI's isolated-word patterns: https://cjki.org/reference/japphonj.htm
         let layout = PitchAccentContourLayout(moras: ["か", "た", "ち"], cellWidth: 24)
