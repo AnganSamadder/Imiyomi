@@ -34,7 +34,7 @@ final class StudyHeaderUITests: XCTestCase {
         }
     }
 
-    func test_todayLargestTextKeepsCustomizationAndContentReachable() {
+    func test_largestTextKeepsHeadersAndStudyControlsReachable() {
         let app = launch(appearance: .dark, arguments: [
             "-UIPreferredContentSizeCategoryName",
             UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue
@@ -51,6 +51,22 @@ final class StudyHeaderUITests: XCTestCase {
         app.buttons["Done"].tap()
         XCTAssertTrue(customize.waitForExistence(timeout: 5))
         XCTAssertTrue(customize.isHittable)
+        app.tabBars.buttons["Progress"].tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.isHittable)
+        let level = app.descendants(matching: .any)["progress-level-card"]
+        XCTAssertTrue(level.waitForExistence(timeout: 5))
+        for _ in 0..<8 where !level.isHittable { app.swipeUp() }
+        XCTAssertTrue(level.isHittable)
+        let addPeriod = app.buttons["progress-add-review-period"]
+        for _ in 0..<12 where !addPeriod.isHittable { app.swipeUp() }
+        XCTAssertTrue(addPeriod.isHittable, "Progress controls must remain reachable at largest text")
+        app.tabBars.buttons["Lessons"].tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.isHittable)
+        let startQuiz = app.buttons["lesson-start-quiz-button"]
+        for _ in 0..<12 where !startQuiz.isHittable { app.swipeUp() }
+        XCTAssertTrue(startQuiz.isHittable, "Lesson navigation must remain reachable at largest text")
     }
 
     func test_progressPullAndForegroundRefreshWithoutToolbarButton() {
@@ -149,10 +165,9 @@ final class StudyHeaderUITests: XCTestCase {
         let app = UITestApplicationFactory.make(appearance: appearance)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
-            "-FixtureAccountScenario", scenario
+            "-FixtureAccountScenario", scenario, "-FixtureResetPersistentState"
         ] + arguments
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "study-header-\(UUID().uuidString)"
         application = app
         app.launch()
         return app

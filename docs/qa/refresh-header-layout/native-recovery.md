@@ -89,3 +89,23 @@ apps/ios/Scripts/test.sh \
 Candidate rendering, gesture behavior, accessibility audit, orientation, and
 manual recovery remain unverified until the parent runs them. No phone install
 or hardware claim is part of this change.
+
+## Correctness follow-up
+
+Foreground events now stay pending while a request is held. Both screens observe
+`isFetching` through the whole request, including Today's extra-study work, and
+consume one coalesced foreground intent after completion. Opening a hidden
+screen can satisfy its pending intent with the ordinary entry read.
+
+`AppForegroundRefreshIntentTests` checks inactive, hidden, busy, and one-time
+consumption decisions. Today and Progress tests hold both initial and refresh
+reads, simulate repeated background/foreground intent, and require exactly one
+follow-up read. The duplicate-load test now waits for a registered joiner instead
+of expecting it to finish before release. Cancellation tests observe registered
+waiters with bounded deadlines and verify one repository read while held.
+
+StudyHeaderUITests keeps the runner's fixture run ID and explicitly resets
+fixture state on each launch. The largest-text scenario also checks reachable
+Progress controls and the Lessons quiz entry. Native results remain owned by
+the parent lane; add `-only-testing:WaniKaniTests/AppForegroundRefreshIntentTests`
+to its focused unit command.

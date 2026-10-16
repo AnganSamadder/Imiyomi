@@ -5,7 +5,7 @@ struct DashboardHomeView: View {
     @StateObject private var viewModel: DashboardHomeViewModel
     @State private var isShowingDashboardCustomization = false
     @State private var recentMistakesFlashcardState = DashboardRecentMistakesFlashcardState()
-    @State private var needsForegroundRefresh = false
+    @State private var foregroundRefreshIntent = AppForegroundRefreshIntent()
     @State private var foregroundRefreshGeneration = 0
     @State private var isScreenVisible = false
     @Environment(\.scenePhase) private var scenePhase
@@ -61,17 +61,19 @@ struct DashboardHomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .task(id: foregroundRefreshGeneration) {
+            guard !Task.isCancelled else { return }
+            // Opening the screen can satisfy a foreground intent left while it was hidden.
+            _ = foregroundRefreshIntent.consumeIfReady(
+                isActive: scenePhase == .active, isVisible: true, isFetching: viewModel.isFetching
+            )
             await refreshDashboard()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background {
-                needsForegroundRefresh = true
-            } else if phase == .active, needsForegroundRefresh {
-                needsForegroundRefresh = false
-                if isScreenVisible, viewModel.state != .loading, !viewModel.isRefreshing {
-                    foregroundRefreshGeneration += 1
-                }
-            }
+            if phase == .background { foregroundRefreshIntent.didEnterBackground() }
+            requestPendingForegroundRefresh()
+        }
+        .onChange(of: viewModel.isFetching) { _, _ in
+            requestPendingForegroundRefresh()
         }
         .onAppear {
             isScreenVisible = true
@@ -89,6 +91,16 @@ struct DashboardHomeView: View {
         }
         .sheet(isPresented: $isShowingDashboardCustomization) {
             DashboardCustomizationView(viewModel: viewModel)
+        }
+    }
+
+    private func requestPendingForegroundRefresh() {
+        if foregroundRefreshIntent.consumeIfReady(
+            isActive: scenePhase == .active,
+            isVisible: isScreenVisible,
+            isFetching: viewModel.isFetching
+        ) {
+            foregroundRefreshGeneration += 1
         }
     }
 

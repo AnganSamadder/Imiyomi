@@ -113,6 +113,46 @@ struct ProgressRouteEntryTests {
         #expect(await repository.readCount == 2)
     }
 
+    @Test(arguments: [false, true])
+    func foregroundWhileReadIsHeldCoalescesOneFollowup(isRefresh: Bool) async throws {
+        let repository = RouteEntryProgressRepository(snapshot: makeSnapshot(hasAcceptedStudy: false))
+        let model = makeModel(repository: repository)
+        if isRefresh { await model.loadForRouteEntry() }
+        await repository.holdNextRead()
+        let owner = Task { await model.loadForRouteEntry() }
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(2))
+        while await !repository.isHoldingRead, clock.now < deadline {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        let isHeld = await repository.isHoldingRead
+        #expect(isHeld, "The request must reach its hold before foreground events")
+        if !isHeld {
+            owner.cancel()
+            await repository.releaseHeldRead(with: makeSnapshot(hasAcceptedStudy: false))
+            await owner.value
+            return
+        }
+        var intent = AppForegroundRefreshIntent()
+        intent.didEnterBackground()
+        #expect(!intent.consumeIfReady(isActive: true, isVisible: true, isFetching: model.isFetching))
+        #expect(intent.isPending)
+        intent.didEnterBackground()
+        #expect(!intent.consumeIfReady(isActive: true, isVisible: true, isFetching: model.isFetching))
+        #expect(await repository.readCount == (isRefresh ? 2 : 1))
+        let after = makeSnapshot(hasAcceptedStudy: true)
+        await repository.replaceSnapshot(after)
+        await repository.releaseHeldRead(with: makeSnapshot(hasAcceptedStudy: false))
+        await owner.value
+
+        #expect(intent.consumeIfReady(isActive: true, isVisible: true, isFetching: model.isFetching))
+        await model.loadForRouteEntry()
+        #expect(!intent.consumeIfReady(isActive: true, isVisible: true, isFetching: model.isFetching))
+        #expect(await repository.readCount == (isRefresh ? 3 : 2))
+        #expect(await repository.maximumConcurrentReads == 1)
+        #expect(model.snapshot == after)
+    }
+
     private func enterRoute(_ model: ProgressOverviewViewModel) async {
         await model.loadForRouteEntry()
     }

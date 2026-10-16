@@ -49,7 +49,7 @@ struct ProgressOverviewView: View {
     @State private var recoveryViewport: ProgressRecoveryViewport?
     @State private var recoveryObservationID = UUID()
     @State private var isScreenVisible = false
-    @State private var needsForegroundRefresh = false
+    @State private var foregroundRefreshIntent = AppForegroundRefreshIntent()
     @State private var foregroundRefreshGeneration = 0
     @Environment(\.scenePhase) private var scenePhase
     @State private var presentedItemList: ProgressItemListConfiguration?
@@ -99,20 +99,20 @@ struct ProgressOverviewView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .task(id: isRouteActive ? foregroundRefreshGeneration : nil) {
-            guard isRouteActive else { return }
+            guard isRouteActive, !Task.isCancelled else { return }
+            _ = foregroundRefreshIntent.consumeIfReady(
+                isActive: scenePhase == .active, isVisible: true, isFetching: viewModel.isFetching
+            )
             await viewModel.loadForRouteEntry()
             guard !Task.isCancelled else { return }
             focusRequestedDestinationIfReady()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background {
-                needsForegroundRefresh = true
-            } else if phase == .active, needsForegroundRefresh {
-                needsForegroundRefresh = false
-                if isRouteActive, isScreenVisible, viewModel.state != .loading, !viewModel.isRefreshing {
-                    foregroundRefreshGeneration += 1
-                }
-            }
+            if phase == .background { foregroundRefreshIntent.didEnterBackground() }
+            requestPendingForegroundRefresh()
+        }
+        .onChange(of: viewModel.isFetching) { _, _ in
+            requestPendingForegroundRefresh()
         }
         .onAppear {
             isScreenVisible = true
@@ -246,6 +246,16 @@ struct ProgressOverviewView: View {
                     loadedContent(snapshot)
                 }
             }
+        }
+    }
+
+    private func requestPendingForegroundRefresh() {
+        if foregroundRefreshIntent.consumeIfReady(
+            isActive: scenePhase == .active,
+            isVisible: isRouteActive && isScreenVisible,
+            isFetching: viewModel.isFetching
+        ) {
+            foregroundRefreshGeneration += 1
         }
     }
 

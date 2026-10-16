@@ -1363,6 +1363,7 @@ final class ProgressOverviewViewModel: ObservableObject {
     @Published private(set) var showsBestStudyStreak: Bool
     @Published private(set) var studyStreakPreferenceErrorMessage: String?
     @Published private(set) var isRefreshing = false
+    @Published private(set) var isFetching = false
     @Published private(set) var reviewComparisons: [ProgressReviewComparison]
     @Published private(set) var itemListConfigurations: [ProgressItemListConfiguration]
     @Published private(set) var itemListConfigurationErrorMessage: String?
@@ -1708,7 +1709,10 @@ final class ProgressOverviewViewModel: ObservableObject {
         let (generation, completion) = beginFetch()
         state = .loading
         let wasCancelled = await fetch(retainingSnapshotOnFailure: false, generation: generation)
-        if generation == fetchGeneration { activeFetchCompletion = nil }
+        if generation == fetchGeneration {
+            activeFetchCompletion = nil
+            isFetching = false
+        }
         await completion.finish(wasCancelled: wasCancelled)
     }
 
@@ -1723,6 +1727,7 @@ final class ProgressOverviewViewModel: ObservableObject {
         if generation == fetchGeneration {
             isRefreshing = false
             activeFetchCompletion = nil
+            isFetching = false
         }
         await completion.finish(wasCancelled: wasCancelled)
     }
@@ -1799,6 +1804,7 @@ final class ProgressOverviewViewModel: ObservableObject {
         fetchGeneration += 1
         let completion = ProgressFetchCompletion()
         activeFetchCompletion = completion
+        isFetching = true
         return (fetchGeneration, completion)
     }
 

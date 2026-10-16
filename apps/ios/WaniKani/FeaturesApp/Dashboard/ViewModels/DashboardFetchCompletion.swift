@@ -5,6 +5,8 @@ actor DashboardFetchCompletion {
     private var wasCancelled: Bool?
     private var waiters: [UUID: CheckedContinuation<Bool?, Never>] = [:]
 
+    var waiterCount: Int { waiters.count }
+
     func wait() async -> Bool? {
         let id = UUID()
         return await withTaskCancellationHandler {

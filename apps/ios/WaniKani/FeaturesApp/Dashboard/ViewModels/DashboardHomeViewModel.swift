@@ -266,6 +266,7 @@ final class DashboardHomeViewModel: ObservableObject {
     @Published private(set) var widgetGroups: [DashboardWidgetGroup]
     @Published private(set) var dashboardConfigurationErrorMessage: String?
     @Published private(set) var isRefreshing = false
+    @Published private(set) var isFetching = false
     @Published private(set) var refreshErrorMessage: String?
     @Published private(set) var recentMistakesCountIsCurrent = false
 
@@ -325,6 +326,11 @@ final class DashboardHomeViewModel: ObservableObject {
         )
     }
 
+    /// A read-only diagnostic for observing clients waiting on the current owner.
+    var pendingFetchWaiterCount: Int {
+        get async { await activeFetchCompletion?.waiterCount ?? 0 }
+    }
+
     func load() async {
         guard !Task.isCancelled else { return }
         while let completion = activeFetchCompletion {
@@ -332,6 +338,7 @@ final class DashboardHomeViewModel: ObservableObject {
         }
         let completion = DashboardFetchCompletion()
         activeFetchCompletion = completion
+        isFetching = true
         refreshSavedExtraStudySession()
         state = .loading
         availablePriorityReviewsCount = nil
@@ -343,6 +350,7 @@ final class DashboardHomeViewModel: ObservableObject {
         )
         _ = await (dashboardLoad, extraStudyLoad)
         activeFetchCompletion = nil
+        isFetching = false
         await completion.finish(wasCancelled: Task.isCancelled)
     }
 
@@ -354,6 +362,7 @@ final class DashboardHomeViewModel: ObservableObject {
         guard state == .loaded, !isRefreshing else { return }
         let completion = DashboardFetchCompletion()
         activeFetchCompletion = completion
+        isFetching = true
         refreshSavedExtraStudySession()
         isRefreshing = true
         availablePriorityReviewsCount = nil
@@ -366,6 +375,7 @@ final class DashboardHomeViewModel: ObservableObject {
         _ = await (dashboardRefresh, extraStudyRefresh)
         isRefreshing = false
         activeFetchCompletion = nil
+        isFetching = false
         await completion.finish(wasCancelled: Task.isCancelled)
     }
 
