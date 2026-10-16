@@ -319,11 +319,15 @@ struct SubjectDetailsPanel: View {
             meaningsSection
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            HStack(alignment: .top, spacing: 16) {
-                leftColumnSection
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                rightColumnSection
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 16) {
+                    leftColumnSection.fixedSize(horizontal: true, vertical: true)
+                    rightColumnSection.fixedSize(horizontal: true, vertical: true)
+                }
+                VStack(alignment: .leading, spacing: 16) {
+                    leftColumnSection
+                    rightColumnSection
+                }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
