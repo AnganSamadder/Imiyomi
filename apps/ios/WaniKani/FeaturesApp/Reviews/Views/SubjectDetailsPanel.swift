@@ -101,7 +101,6 @@ struct SubjectDetailsPanel: View {
     @State private var isReadingDetailsExpanded = true
     @State private var fetchedEnrichment: EnrichedDetail = .empty
     @State private var studyMaterialEditor: SubjectDetailViewModel?
-    @State private var isStudyMaterialPresented = false
     @EnvironmentObject private var audioService: AudioPlaybackService
     private let effectPolicy: ReviewSubjectDetailsEffectPolicy
     private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
@@ -231,22 +230,20 @@ struct SubjectDetailsPanel: View {
                   displaySubject.primaryReading == subject.primaryReading else { return }
             fetchedEnrichment = enrichment
         }
-        .sheet(isPresented: $isStudyMaterialPresented, onDismiss: {
-            guard effectPolicy.isAllowed,
-                  let editor = studyMaterialEditor,
-                  editor.state == .loaded,
-                  editor.subject?.id == displaySubject.id else { return }
-            detailsViewModel.acceptConfirmedStudyMaterial(editor.studyMaterial)
-        }) {
-            if let studyMaterialEditor {
-                ReviewStudyMaterialEditorSheet(
-                    viewModel: studyMaterialEditor,
-                    isAllowed: { effectPolicy.isAllowed }
-                )
+        .sheet(item: $studyMaterialEditor) { editor in
+            ReviewStudyMaterialEditorSheet(
+                viewModel: editor,
+                isAllowed: { effectPolicy.isAllowed }
+            )
+            .onDisappear {
+                guard effectPolicy.isAllowed,
+                      editor.state == .loaded,
+                      editor.subject?.id == displaySubject.id else { return }
+                detailsViewModel.acceptConfirmedStudyMaterial(editor.studyMaterial)
             }
         }
         .onChange(of: reviewViewModel.presentationEffectsAllowed) { _, allowed in
-            if !allowed { isStudyMaterialPresented = false }
+            if !allowed { studyMaterialEditor = nil }
         }
     }
 
@@ -400,7 +397,6 @@ struct SubjectDetailsPanel: View {
                 Button {
                     guard effectPolicy.isAllowed else { return }
                     studyMaterialEditor = makeSubjectDetailViewModel(displaySubject.id)
-                    isStudyMaterialPresented = true
                 } label: {
                     Label(userSynonyms.isEmpty ? "Add Synonym" : "Edit Synonyms", systemImage: "plus")
                         .font(.caption.weight(.semibold))

@@ -60,7 +60,7 @@ private struct RelatedSubjectRequestOwnership {
 }
 
 @MainActor
-final class SubjectDetailViewModel: ObservableObject {
+final class SubjectDetailViewModel: ObservableObject, Identifiable {
     enum State: Equatable {
         case idle
         case loading
