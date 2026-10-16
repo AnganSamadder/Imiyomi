@@ -10,4 +10,7 @@ public protocol SubjectRepositoryProtocol: Sendable {
     /// - Parameter ids: Unique identifiers of subjects.
     /// - Returns: Matching subject snapshots.
     func fetchSubjects(ids: [Int]) async throws -> [SubjectSnapshot]
+
+    /// Reads only locally stored subjects, without hydration or network fallback.
+    func fetchCachedSubjects(ids: [Int]) async throws -> [SubjectSnapshot]
 }

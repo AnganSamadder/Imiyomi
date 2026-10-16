@@ -557,6 +557,15 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             .map { SubjectSnapshot(from: $0) }
     }
 
+    /// Fetches only requested cached rows, preserving storage errors for the caller.
+    public func fetchCachedSubjectSnapshots(ids: [Int]) throws -> [SubjectSnapshot] {
+        guard !ids.isEmpty else { return [] }
+        let descriptor = FetchDescriptor<PersistentSubject>(
+            predicate: #Predicate<PersistentSubject> { ids.contains($0.id) }
+        )
+        return try context.fetch(descriptor).map { SubjectSnapshot(from: $0) }
+    }
+
     public func fetchSubjectSnapshots(level: Int? = nil) -> [SubjectSnapshot] {
         let persistents = (try? context.fetch(FetchDescriptor<PersistentSubject>())) ?? []
         return persistents

@@ -22,7 +22,7 @@ public struct AnswerChecker: Sendable {
         case blacklistedMeaning
         case incorrect
         case smallKanaMismatch
-        /// A known kanji reading matched, but the API does not accept it here.
+        /// A known kanji reading matched, but is not accepted for this prompt.
         case alternateKanjiReading
         /// Reading input still contains non-kana after romaji conversion.
         case invalidReadingCharacters
@@ -323,8 +323,22 @@ public struct AnswerChecker: Sendable {
         evaluateReading(userAnswer, for: subject).isCorrect
     }
 
-    /// Evaluates a reading and distinguishes a large-kana typo from a generic miss.
-    public static func evaluateReading(_ userAnswer: String, for subject: SubjectSnapshot) -> Evaluation {
+    /// Identifies the only possible kanji context for an identical, single-kanji vocabulary word.
+    public static func vocabularyReadingComponentID(for subject: SubjectSnapshot) -> Int? {
+        guard subject.object == "vocabulary", subject.characters?.count == 1,
+              subject.acceptedReadings.contains(where: isKanaReading),
+              subject.componentSubjectIDs.count == 1,
+              let componentID = subject.componentSubjectIDs.first, componentID > 0 else { return nil }
+        return componentID
+    }
+
+    /// Evaluates readings with optional cached kanji context for single-kanji vocabulary warnings.
+    /// Context can only produce guidance, never make a rejected vocabulary reading correct.
+    public static func evaluateReading(
+        _ userAnswer: String,
+        for subject: SubjectSnapshot,
+        relatedKanji: [SubjectSnapshot] = []
+    ) -> Evaluation {
         // Like the website's quiz input, validate the submitted kana BEFORE
         // grading. Finalize a terminal n, but never forgive leftover Latin text,
         // digits, kanji, or punctuation as an incorrect SRS attempt.
@@ -356,6 +370,18 @@ public struct AnswerChecker: Sendable {
             return .alternateKanjiReading
         }
 
+        // The website warns only for vocabulary identical to one whole kanji.
+        // Never mistake a component reading for a compound or okurigana word.
+        if let componentID = vocabularyReadingComponentID(for: subject),
+           let kanji = relatedKanji.first(where: { $0.id == componentID }),
+           kanji.object == "kanji", kanji.characters == subject.characters,
+           kanji.readings.contains(where: { reading in
+               isKanaReading(reading.reading)
+                   && checkReadingAnswer(submittedReading, against: [reading.reading])
+           }) {
+            return .alternateKanjiReading
+        }
+
         let acceptedCollapsed = Set(subject.acceptedReadings.map { collapseSmallKana(normalizeReading($0)) })
         if candidates.contains(where: { candidate in
             let normalized = normalizeReading(candidate)
@@ -366,6 +392,15 @@ public struct AnswerChecker: Sendable {
         }
 
         return .incorrect
+    }
+
+    private static func isKanaReading(_ reading: String) -> Bool {
+        !reading.isEmpty && reading.unicodeScalars.allSatisfy { scalar in
+            switch scalar.value {
+            case 0x3041...0x3098, 0x309D...0x309F, 0x30A1...0x30FA, 0x30FC...0x30FF: true
+            default: false
+            }
+        }
     }
 
     /// Reading comparisons should be script-insensitive (hiragana/katakana).

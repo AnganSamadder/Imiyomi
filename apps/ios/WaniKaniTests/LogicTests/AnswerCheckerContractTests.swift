@@ -194,3 +194,61 @@ struct AnswerCheckerContractTests {
         #expect(AnswerChecker.evaluateReading("とこる", for: subject) == .incorrect)
     }
 }
+
+struct VocabularyKanjiReadingContractTests {
+    @Test(arguments: ["こく", "コク", "koku"])
+    func knownReadingOfIdenticalKanjiWarnsWithoutAcceptingIt(answer: String) {
+        let result = AnswerChecker.evaluateReading(answer, for: vocabulary(), relatedKanji: [kanji()])
+        #expect(result == .alternateKanjiReading)
+        #expect(result.requiresNonGradedRetry)
+        #expect(result.isCorrect == false)
+        #expect(AnswerChecker.evaluateReading("くに", for: vocabulary(), relatedKanji: [kanji()]) == .correct)
+    }
+
+    @Test(arguments: ["こ", "こっく", "がいこく", "くん"])
+    func unknownKanaIsStillIncorrect(answer: String) {
+        #expect(AnswerChecker.evaluateReading(answer, for: vocabulary(), relatedKanji: [kanji()]) == .incorrect)
+    }
+
+    @Test(arguments: ["中国", "国々", "お国", "国る"])
+    func compoundAndAffixedWordsDoNotUseAnIsolatedComponentReading(characters: String) {
+        #expect(AnswerChecker.vocabularyReadingComponentID(for: vocabulary(characters: characters)) == nil)
+        #expect(AnswerChecker.evaluateReading(
+            "こく", for: vocabulary(characters: characters), relatedKanji: [kanji()]
+        ) == .incorrect)
+    }
+
+    @Test
+    func missingOrMismatchedMetadataCannotInventAKnownReading() {
+        for context in [[], [kanji(id: 502)], [kanji(characters: "日")], [kanji(object: "vocabulary")],
+                        [kanji(reading: "koku")], [kanji(reading: "こく.")], [kanji(reading: "")]] {
+            #expect(AnswerChecker.evaluateReading("こく", for: vocabulary(), relatedKanji: context) == .incorrect)
+        }
+        #expect(AnswerChecker.evaluateReading("こく", for: vocabulary()) == .incorrect)
+        #expect(AnswerChecker.evaluateReading(
+            "こく", for: vocabulary(components: []), relatedKanji: [kanji()]
+        ) == .incorrect)
+        #expect(AnswerChecker.evaluateReading(
+            "こく", for: vocabulary(acceptsReading: false), relatedKanji: [kanji()]
+        ) == .incorrect)
+    }
+
+    private func vocabulary(
+        characters: String = "国", components: [Int] = [501], acceptsReading: Bool = true
+    ) -> SubjectSnapshot {
+        SubjectSnapshot(
+            id: 151, object: "vocabulary", characters: characters, slug: "country", level: 6,
+            meanings: [], readings: [ReadingSnapshot(reading: "くに", primary: true, acceptedAnswer: acceptsReading)],
+            componentSubjectIDs: components
+        )
+    }
+
+    private func kanji(
+        id: Int = 501, characters: String = "国", object: String = "kanji", reading: String = "こく"
+    ) -> SubjectSnapshot {
+        SubjectSnapshot(
+            id: id, object: object, characters: characters, slug: "country-kanji", level: 6,
+            meanings: [], readings: [ReadingSnapshot(reading: reading, primary: true, acceptedAnswer: true, type: "onyomi")]
+        )
+    }
+}

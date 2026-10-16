@@ -77,6 +77,16 @@ public final class SubjectRepository: SubjectRepositoryProtocol {
         return orderedIDs.compactMap { byID[$0] }
     }
 
+    /// Returns cached subjects under the same owner and cancellation checks as hydrated reads.
+    public func fetchCachedSubjects(ids: [Int]) async throws -> [SubjectSnapshot] {
+        try requireCurrentAccount()
+        let orderedIDs = uniqueInOrder(ids)
+        let byID = Dictionary(uniqueKeysWithValues: try persistenceManager.fetchCachedSubjectSnapshots(ids: orderedIDs)
+            .map { ($0.id, $0) })
+        try requireCurrentAccount()
+        return orderedIDs.compactMap { byID[$0] }
+    }
+
     private func uniqueInOrder(_ ids: [Int]) -> [Int] {
         var seen: Set<Int> = []
         var ordered: [Int] = []

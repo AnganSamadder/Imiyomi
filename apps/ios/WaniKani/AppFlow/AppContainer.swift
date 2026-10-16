@@ -4778,6 +4778,11 @@ private actor UITestSubjectBrowserRepository: SubjectCatalogRepositoryProtocol,
         let requestedIDs = Set(ids)
         return try await projectedSubjects().filter { requestedIDs.contains($0.id) }
     }
+
+    func fetchCachedSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
+        let requestedIDs = Set(ids)
+        return try await projectedSubjects().filter { requestedIDs.contains($0.id) }
+    }
 }
 
 private enum UITestInitialLessonStudyMaterials {
@@ -7467,6 +7472,10 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
             .sorted { $0.id < $1.id }
     }
 
+    func fetchCachedSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
+        try await fetchSubjectDetails(ids: ids)
+    }
+
     private func acceptedFinalizationRecoverySubjects() throws -> [Int: SubjectSnapshot] {
         guard let reviewLifecycleRuntime,
               reviewLifecycleRuntime.script == .acceptedFinalizationWriteFailsOnce else {
@@ -8384,6 +8393,7 @@ private struct UITestEmptyTabRepository: ReviewSessionRepositoryProtocol,
     }
     func fetchSubjectDetail(id _: Int) async throws -> SubjectSnapshot? { nil }
     func fetchSubjectDetails(ids _: [Int]) async throws -> [SubjectSnapshot] { [] }
+    func fetchCachedSubjectDetails(ids _: [Int]) async throws -> [SubjectSnapshot] { [] }
     func syncStudyMaterials(subjectIDs _: [Int]?) async throws {}
     func fetchStudyMaterial(subjectID _: Int) async throws -> StudyMaterialSnapshot? { nil }
 

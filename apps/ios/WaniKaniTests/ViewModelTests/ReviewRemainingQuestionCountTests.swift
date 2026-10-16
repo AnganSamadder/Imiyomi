@@ -312,6 +312,107 @@ struct ReviewRemainingQuestionCountTests {
         #expect(repository.submitReviewCalls.count == 1)
     }
 
+    @Test(arguments: ["こく", "コク", "koku"])
+    func vocabularyKanjiReadingWarningPreservesGradingQueueAndRelaunch(answer: String) async throws {
+        configureCountryVocabulary()
+        let sut = makeSUT()
+        await sut.load()
+        try #require(sut.prompt?.questionType == .reading)
+        await sut.setWrapUpEnabled(true)
+        let beforeQueue = repository.activeQueueItems
+        let beforePending = repository.pendingReviews[51]
+        let beforeReads = relations.fetchSubjectDetailsCalls
+        #expect(relations.fetchCachedSubjectDetailsCalls == [[501]])
+        sut.userAnswer = answer
+
+        await sut.submitCurrentAnswer()
+
+        #expect(sut.phase == .answering)
+        #expect(sut.lastAnswerCorrect == nil)
+        #expect(sut.answerCorrection == .retryGuidance)
+        #expect(sut.answerFeedbackHint == "That is a kanji reading. This question asks for the vocabulary reading. Try again.")
+        #expect(sut.userAnswer == answer)
+        #expect(sut.remainingQuestionCount == 1)
+        #expect(sut.wrapUpRemainingCount == 1)
+        #expect(sut.completionSummary.answers == 0)
+        #expect(repository.activeQueueItems == beforeQueue)
+        #expect(repository.pendingReviews[51] == beforePending)
+        #expect(repository.persistReviewAnswerAttemptCount == 0)
+        #expect(repository.submitReviewCalls.isEmpty)
+        #expect(relations.fetchSubjectDetailsCalls == beforeReads)
+        #expect(relations.fetchCachedSubjectDetailsCalls == [[501]])
+
+        let restored = makeSUT()
+        await restored.load()
+        #expect(restored.phase == .answering)
+        #expect(restored.answerCorrection == .retryGuidance)
+        #expect(restored.userAnswer == answer)
+        restored.userAnswer = "くに"
+        await restored.submitCurrentAnswer()
+        #expect(restored.lastAnswerCorrect == true)
+        #expect(restored.completionSummary.incorrect == 0)
+    }
+
+    @Test(arguments: [false, true])
+    func unavailableKanjiContextPreservesOrdinaryIncorrectGrading(cacheFailure: Bool) async throws {
+        configureCountryVocabulary()
+        if cacheFailure {
+            relations.cachedReadError = NetworkError.noConnection
+        } else {
+            relations.subjectsByID[501] = nil
+        }
+        let sut = makeSUT()
+        await sut.load()
+        try #require(sut.state == .ready)
+        sut.userAnswer = "こく"
+        await sut.submitCurrentAnswer()
+        #expect(sut.phase == .feedback)
+        #expect(sut.lastAnswerCorrect == false)
+        #expect(sut.completionSummary.incorrect == 1)
+        #expect(repository.pendingReviews[51]?.incorrectReadingAnswers == 1)
+        #expect(relations.fetchCachedSubjectDetailsCalls == [[501]])
+        #expect(relations.fetchSubjectDetailsCalls == [[151]])
+    }
+
+    @Test
+    func compoundPartialReadingDoesNotPrefetchContextOrReceiveAWarning() async throws {
+        configureCountryVocabulary(characters: "中国", reading: "ちゅうごく")
+        let sut = makeSUT()
+        await sut.load()
+        sut.userAnswer = "こく"
+        await sut.submitCurrentAnswer()
+        #expect(sut.phase == .feedback)
+        #expect(sut.lastAnswerCorrect == false)
+        #expect(sut.answerCorrection == nil)
+        #expect(relations.fetchCachedSubjectDetailsCalls.isEmpty)
+    }
+
+    private func configureCountryVocabulary(characters: String = "国", reading: String = "くに") {
+        configureSubject(hasReadings: true)
+        repository.mockAssignments = [AssignmentSnapshot(
+            id: 51, subjectID: 151, subjectType: .vocabulary, srsStage: 1,
+            availableAt: now, unlockedAt: now, startedAt: now,
+            passedAt: nil, burnedAt: nil, hidden: false
+        )]
+        let subject = SubjectSnapshot(
+            id: 151, object: "vocabulary", characters: characters, slug: "country", level: 6,
+            meanings: [MeaningSnapshot(meaning: "Country", primary: true, acceptedAnswer: true)],
+            readings: [ReadingSnapshot(reading: reading, primary: true, acceptedAnswer: true)],
+            componentSubjectIDs: [501]
+        )
+        subjects.subjectsByID[151] = subject
+        relations.subjectsByID[151] = subject
+        relations.subjectsByID[501] = SubjectSnapshot(
+            id: 501, object: "kanji", characters: "国", slug: "country-kanji", level: 6,
+            meanings: [], readings: [ReadingSnapshot(reading: "こく", primary: true, acceptedAnswer: true, type: "onyomi")]
+        )
+        repository.pendingReviews[51] = PendingReviewSnapshot(
+            assignmentID: 51, subjectID: 151, subjectType: "vocabulary", hasReadings: true,
+            meaningCompleted: true, readingCompleted: false,
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: now
+        )
+    }
+
     private func loadPairedRetry(
         previouslyCorrect: ReviewSessionViewModel.QuestionType
     ) async throws -> ReviewSessionViewModel {

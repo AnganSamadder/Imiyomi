@@ -505,12 +505,20 @@ public final class MockSubjectRelationsRepository: SubjectRelationsRepositoryPro
     public var subjectsByID: [Int: SubjectSnapshot] = [:]
     public var error: Error?
     public var fetchSubjectDetailsCalls: [[Int]] = []
+    public var fetchCachedSubjectDetailsCalls: [[Int]] = []
+    public var cachedReadError: Error?
 
     public init() {}
 
     public func fetchSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
         if let error = error { throw error }
         fetchSubjectDetailsCalls.append(ids)
+        return ids.compactMap { subjectsByID[$0] }
+    }
+
+    public func fetchCachedSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
+        fetchCachedSubjectDetailsCalls.append(ids)
+        if let error = cachedReadError ?? error { throw error }
         return ids.compactMap { subjectsByID[$0] }
     }
 }
