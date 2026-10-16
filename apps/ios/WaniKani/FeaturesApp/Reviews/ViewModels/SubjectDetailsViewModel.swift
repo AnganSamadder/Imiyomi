@@ -46,11 +46,9 @@ final class SubjectDetailsViewModel: ObservableObject {
         studyMaterial = loadedStudyMaterial
     }
 
-    func refreshStudyMaterial(isAllowed: @MainActor () -> Bool) async {
-        guard isAllowed(), !Task.isCancelled else { return }
-        let loaded = await reviewViewModel.fetchStudyMaterial(subjectID: subject.id)
-        guard isAllowed(), !Task.isCancelled else { return }
-        studyMaterial = loaded
+    func acceptConfirmedStudyMaterial(_ material: StudyMaterialSnapshot?) {
+        guard material == nil || material?.subjectID == subject.id else { return }
+        studyMaterial = material
     }
 
     func saveStudyMaterial(

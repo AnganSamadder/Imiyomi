@@ -232,9 +232,11 @@ struct SubjectDetailsPanel: View {
             fetchedEnrichment = enrichment
         }
         .sheet(isPresented: $isStudyMaterialPresented, onDismiss: {
-            Task {
-                await detailsViewModel.refreshStudyMaterial(isAllowed: { effectPolicy.isAllowed })
-            }
+            guard effectPolicy.isAllowed,
+                  let editor = studyMaterialEditor,
+                  editor.state == .loaded,
+                  editor.subject?.id == displaySubject.id else { return }
+            detailsViewModel.acceptConfirmedStudyMaterial(editor.studyMaterial)
         }) {
             if let studyMaterialEditor {
                 ReviewStudyMaterialEditorSheet(
