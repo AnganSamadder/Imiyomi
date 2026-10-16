@@ -333,6 +333,7 @@ schemes:
             - AuthenticationTransactionBoundaryTests
             - AuthenticationSignInCoordinatorTests
             - AnswerCheckerContractTests
+            - VocabularyKanjiReadingContractTests
             - RomajiTextFieldCompositionTests
             - ExtraStudyKanaChartTests
   WaniKani:
