@@ -1,0 +1,173 @@
+import UIKit
+import XCTest
+
+@MainActor
+final class StudyHeaderUITests: XCTestCase {
+    private var application: XCUIApplication?
+
+    override func setUpWithError() throws { continueAfterFailure = false }
+    override func tearDownWithError() throws { application?.terminate() }
+
+    func test_primaryHeadersEmbedCustomizationWithoutEmptyNavigationRows() {
+        for appearance in [UITestAppearance.light, .dark] {
+            let app = launch(appearance: appearance)
+            let title = app.staticTexts["app-screen-title"]
+            XCTAssertTrue(title.waitForExistence(timeout: 5))
+            let todayY = title.frame.minY
+            XCTAssertFalse(app.navigationBars.firstMatch.exists)
+            let customize = app.buttons["dashboard-open-widget-customization"]
+            XCTAssertTrue(customize.isHittable)
+            XCTAssertEqual(customize.frame.minY, todayY, accuracy: 2)
+            XCTAssertGreaterThanOrEqual(customize.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(customize.frame.height, 44)
+            customize.tap()
+            XCTAssertTrue(app.navigationBars["Customize Today"].waitForExistence(timeout: 5))
+            app.buttons["Done"].tap()
+            for tab in ["Progress", "Lessons"] {
+                app.tabBars.buttons[tab].tap()
+                XCTAssertTrue(title.waitForExistence(timeout: 5))
+                XCTAssertFalse(app.navigationBars.firstMatch.exists)
+                XCTAssertEqual(title.frame.minY, todayY, accuracy: 2)
+            }
+            XCTAssertFalse(app.buttons["progress-refresh"].exists)
+            app.terminate()
+        }
+    }
+
+    func test_todayLargestTextKeepsCustomizationAndContentReachable() {
+        let app = launch(appearance: .dark, arguments: [
+            "-UIPreferredContentSizeCategoryName",
+            UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue
+        ])
+        let customize = app.buttons["dashboard-open-widget-customization"]
+        let title = app.staticTexts["app-screen-title"]
+        XCTAssertTrue(customize.waitForExistence(timeout: 5))
+        XCTAssertTrue(customize.isHittable)
+        XCTAssertTrue(title.isHittable)
+        XCTAssertFalse(title.frame.intersects(customize.frame))
+        XCTAssertTrue(app.frame.contains(customize.frame))
+        customize.tap()
+        XCTAssertTrue(app.navigationBars["Customize Today"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(customize.waitForExistence(timeout: 5))
+        XCTAssertTrue(customize.isHittable)
+    }
+
+    func test_progressPullAndForegroundRefreshWithoutToolbarButton() {
+        for usesForeground in [false, true] {
+            let app = launch(arguments: ["-FixtureProgressCorrectPercentage"])
+            app.tabBars.buttons["Progress"].tap()
+            let freshness = app.descendants(matching: .any)
+                .matching(identifier: "progress-freshness")
+                .matching(NSPredicate(format: "label BEGINSWITH %@", "Core data synced")).firstMatch
+            XCTAssertTrue(freshness.waitForExistence(timeout: 5))
+            let before = freshness.label
+            if usesForeground {
+                XCUIDevice.shared.press(.home)
+                app.activate()
+            } else {
+                pullToRefresh(app)
+            }
+            wait(for: [XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "label != %@", before), object: freshness
+            )], timeout: 5)
+            XCTAssertFalse(app.buttons["progress-refresh"].exists)
+            app.terminate()
+        }
+    }
+
+    func test_todayRefreshFailureRetainsCountsAndExposesRetry() {
+        let app = launch(arguments: [
+            "-FixtureDashboardFailure", "offline", "-FixtureDashboardFailurePhase", "refresh"
+        ])
+        let lessons = app.scrollViews.buttons["Today’s Lessons"]
+        waitForLessons(lessons)
+        pullToRefresh(app)
+        let retry = app.buttons["dashboard-refresh-retry"]
+        for _ in 0..<5 where !retry.isHittable { app.swipeUp() }
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["dashboard-refresh-error"].exists)
+        XCTAssertEqual(lessons.value as? String, "3 available")
+        retry.tap()
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["dashboard-refresh-error"].exists)
+        XCTAssertEqual(lessons.value as? String, "3 available")
+    }
+
+    func test_todayForegroundRefreshRetainsContent() {
+        let app = launch(arguments: ["-FixtureDashboardLoading"])
+        let lessons = app.scrollViews.buttons["Today’s Lessons"]
+        waitForLessons(lessons, timeout: 12)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        let refreshing = app.descendants(matching: .any)["dashboard-refreshing"]
+        XCTAssertTrue(refreshing.waitForExistence(timeout: 5))
+        XCTAssertEqual(lessons.value as? String, "3 available")
+        XCTAssertTrue(refreshing.waitForNonExistence(timeout: 12))
+        XCTAssertFalse(app.buttons["dashboard-refresh"].exists)
+    }
+
+    func test_lessonQuizKeepsNavigationStableAndKanaChartReachable() {
+        let app = launch(scenario: "lessonReadingHierarchy", arguments: ["-UITestingInitialLessons"])
+        let startQuiz = app.buttons["lesson-start-quiz-button"]
+        XCTAssertTrue(startQuiz.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.navigationBars.firstMatch.exists)
+        startQuiz.tap()
+        let answer = app.textFields["lesson-answer-field"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        let navigationBar = app.navigationBars.firstMatch
+        XCTAssertTrue(navigationBar.waitForExistence(timeout: 5))
+        let meaningFrame = navigationBar.frame
+        answer.tap()
+        answer.typeText("part")
+        app.toolbars.buttons["Done"].tap()
+        let submit = app.buttons["lesson-submit-button"]
+        submit.tap()
+        wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Continue"), object: submit
+        )], timeout: 5)
+        submit.tap()
+        let chart = app.buttons["lesson-kana-chart-button"]
+        XCTAssertTrue(chart.waitForExistence(timeout: 5))
+        XCTAssertTrue(chart.isHittable)
+        XCTAssertEqual(navigationBar.frame.minY, meaningFrame.minY, accuracy: 2)
+        XCTAssertEqual(navigationBar.frame.height, meaningFrame.height, accuracy: 2)
+        chart.tap()
+        let chartBar = app.navigationBars["Kana Chart"]
+        XCTAssertTrue(chartBar.waitForExistence(timeout: 5))
+        chartBar.buttons["Done"].tap()
+        XCTAssertTrue(chartBar.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(chart.isHittable)
+        XCTAssertEqual(app.staticTexts["lesson-question-label"].label, "Reading")
+    }
+
+    private func launch(
+        appearance: UITestAppearance = .light, scenario: String = "activeMidLevel",
+        arguments: [String] = []
+    ) -> XCUIApplication {
+        application?.terminate()
+        let app = UITestApplicationFactory.make(appearance: appearance)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", scenario
+        ] + arguments
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "study-header-\(UUID().uuidString)"
+        application = app
+        app.launch()
+        return app
+    }
+
+    private func waitForLessons(_ lessons: XCUIElement, timeout: TimeInterval = 5) {
+        wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND value == %@", "3 available"),
+            object: lessons
+        )], timeout: timeout)
+    }
+
+    private func pullToRefresh(_ app: XCUIApplication) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.16))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        start.press(forDuration: 0.1, thenDragTo: end)
+    }
+}

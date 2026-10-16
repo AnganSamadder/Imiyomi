@@ -630,12 +630,17 @@ final class WaniKaniUITests: XCTestCase {
         retry.tap()
         XCTAssertTrue(loading.waitForExistence(timeout: 5))
 
-        let refresh = app.buttons["dashboard-refresh"]
-        XCTAssertTrue(refresh.waitForExistence(timeout: 12))
-        XCTAssertEqual(app.scrollViews.buttons["Today’s Lessons"].value as? String, "3 available")
+        let lessons = app.scrollViews.buttons["Today’s Lessons"]
+        wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND value == %@", "3 available"),
+            object: lessons
+        )], timeout: 12)
         XCTAssertEqual(app.scrollViews.buttons["Reviews"].value as? String, "12 available")
+        XCTAssertFalse(app.buttons["dashboard-refresh"].exists)
 
-        refresh.tap()
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.16))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        start.press(forDuration: 0.1, thenDragTo: end)
         let refreshing = app.descendants(matching: .any)["dashboard-refreshing"]
         XCTAssertTrue(refreshing.waitForExistence(timeout: 5))
         XCTAssertEqual(app.scrollViews.buttons["Today’s Lessons"].value as? String, "3 available")

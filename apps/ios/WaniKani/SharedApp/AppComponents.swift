@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct AppScreenScrollRequest: Equatable {
     let target: String
@@ -14,18 +15,22 @@ struct AppScreenScrollRequest: Equatable {
 
 enum AppScreenScrollAnchor {
     static let header = "app-screen-header"
+    static let contentTop = "app-screen-content-top"
 }
 
+@MainActor
 struct AppScreen<Content: View>: View {
     let title: String
     let subtitle: String?
     let headerTint: Color?
     let headerTrailingText: String?
+    let headerAction: AppHeroHeader.Action?
     let showsHeader: Bool
     private let protectsBottomSafeArea: Bool
     private let scrollTarget: Binding<String?>?
     private let scrollRequest: AppScreenScrollRequest?
-    @ViewBuilder let content: () -> Content
+    private let onRefresh: (@MainActor @Sendable () async -> Void)?
+    private let content: Content
     @Environment(\.colorScheme) private var colorScheme
 
     init(
@@ -33,21 +38,26 @@ struct AppScreen<Content: View>: View {
         subtitle: String? = nil,
         headerTint: Color? = nil,
         headerTrailingText: String? = nil,
+        headerAction: AppHeroHeader.Action? = nil,
         showsHeader: Bool = true,
         protectsBottomSafeArea: Bool = false,
         scrollTarget: Binding<String?>? = nil,
         scrollRequest: AppScreenScrollRequest? = nil,
-        @ViewBuilder content: @escaping () -> Content
+        onRefresh: (@MainActor @Sendable () async -> Void)? = nil,
+        @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.subtitle = subtitle
         self.headerTint = headerTint
         self.headerTrailingText = headerTrailingText
+        self.headerAction = headerAction
         self.showsHeader = showsHeader
         self.protectsBottomSafeArea = protectsBottomSafeArea
         self.scrollTarget = scrollTarget
         self.scrollRequest = scrollRequest
-        self.content = content
+        self.onRefresh = onRefresh
+        // Materialize values while the observing parent updates, rather than retaining its closure.
+        self.content = content()
     }
 
     var body: some View {
@@ -59,19 +69,26 @@ struct AppScreen<Content: View>: View {
                             title: title,
                             subtitle: subtitle,
                             tint: headerTint,
-                            trailingText: headerTrailingText
+                            trailingText: headerTrailingText,
+                            action: headerAction
                         )
-                        .id(AppScreenScrollAnchor.header)
                     }
-                    content()
+                    content
                 }
                 .padding(AppTheme.screenPadding)
                 .padding(.bottom, 80)
+                .id(AppScreenScrollAnchor.contentTop)
+                .background {
+                    if let onRefresh {
+                        AppRefreshControl(action: onRefresh)
+                    }
+                }
             }
+            .scrollBounceBehavior(onRefresh == nil ? .automatic : .always, axes: .vertical)
             .onChange(of: scrollTarget?.wrappedValue) { _, target in
                 guard let target else { return }
                 withAnimation(.easeInOut(duration: 0.25)) {
-                    proxy.scrollTo(target, anchor: .top)
+                    proxy.scrollTo(scrollDestination(target), anchor: .top)
                 }
                 scrollTarget?.wrappedValue = nil
             }
@@ -80,7 +97,7 @@ struct AppScreen<Content: View>: View {
                 // Repeated destinations are separate commands, including after keyboard layout.
                 // Keep this value one-way: clearing a binding can race the caller's next request.
                 withAnimation(.easeInOut(duration: 0.25)) {
-                    proxy.scrollTo(request.target, anchor: request.anchor)
+                    proxy.scrollTo(scrollDestination(request.target), anchor: request.anchor)
                 }
             }
             .appTopScrollEdgeProtection()
@@ -103,6 +120,10 @@ struct AppScreen<Content: View>: View {
             .accessibilityHidden(true)
         }
     }
+
+    private func scrollDestination(_ target: String) -> String {
+        showsHeader && target == AppScreenScrollAnchor.header ? AppScreenScrollAnchor.contentTop : target
+    }
 }
 
 private extension View {
@@ -120,11 +141,113 @@ private extension View {
     }
 }
 
+// Attach to the containing SwiftUI scroll view so nested screen wrappers do not
+// swallow pull-to-refresh. The coordinator owns and cancels only its own request.
+@MainActor
+private struct AppRefreshControl: UIViewRepresentable {
+    let action: @MainActor @Sendable () async -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(action: action) }
+
+    func makeUIView(context: Context) -> AttachmentView {
+        let view = AttachmentView()
+        view.isUserInteractionEnabled = false
+        view.onAttachment = { [weak coordinator = context.coordinator] view in
+            if view.window == nil {
+                coordinator?.detach()
+            } else {
+                coordinator?.attach(toAncestorOf: view)
+            }
+        }
+        return view
+    }
+
+    func updateUIView(_ view: AttachmentView, context: Context) {
+        context.coordinator.action = action
+        context.coordinator.attach(toAncestorOf: view)
+    }
+
+    static func dismantleUIView(_ view: AttachmentView, coordinator: Coordinator) {
+        view.onAttachment = nil
+        coordinator.detach()
+    }
+
+    final class AttachmentView: UIView {
+        var onAttachment: ((UIView) -> Void)?
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            onAttachment?(self)
+        }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var action: @MainActor @Sendable () async -> Void
+        private let control = UIRefreshControl()
+        private weak var scrollView: UIScrollView?
+        private var task: Task<Void, Never>?
+        private var generation = 0
+
+        init(action: @escaping @MainActor @Sendable () async -> Void) {
+            self.action = action
+            super.init()
+            control.addTarget(self, action: #selector(refresh), for: .valueChanged)
+        }
+
+        func attach(toAncestorOf view: UIView) {
+            var ancestor = view.superview
+            while let current = ancestor {
+                if let scrollView = current as? UIScrollView {
+                    if self.scrollView !== scrollView {
+                        detach()
+                        self.scrollView = scrollView
+                    }
+                    if scrollView.refreshControl !== control {
+                        scrollView.refreshControl = control
+                    }
+                    return
+                }
+                ancestor = current.superview
+            }
+        }
+
+        func detach() {
+            generation += 1
+            task?.cancel()
+            task = nil
+            control.endRefreshing()
+            if scrollView?.refreshControl === control { scrollView?.refreshControl = nil }
+            scrollView = nil
+        }
+
+        @objc private func refresh() {
+            guard task == nil else { return }
+            let action = action
+            let owner = generation
+            task = Task { [weak self] in
+                await action()
+                guard let self, self.generation == owner else { return }
+                self.control.endRefreshing()
+                self.task = nil
+            }
+        }
+    }
+}
+
 struct AppHeroHeader: View {
+    struct Action {
+        let title: String
+        let systemImage: String
+        let accessibilityIdentifier: String
+        let accessibilityHint: String
+        let perform: () -> Void
+    }
+
     let title: String
     let subtitle: String?
     let tint: Color?
     let trailingText: String?
+    var action: Action?
 
     private var backgroundGradient: LinearGradient {
         if let tint {
@@ -143,6 +266,8 @@ struct AppHeroHeader: View {
                 Text(title)
                     .font(.largeTitle.bold())
                     .foregroundStyle(.white)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("app-screen-title")
                 Spacer(minLength: 0)
                 if let trailingText, !trailingText.isEmpty {
                     Text(trailingText)
@@ -152,6 +277,23 @@ struct AppHeroHeader: View {
                         .padding(.vertical, 5)
                         .background(Color.black.opacity(0.24))
                         .clipShape(Capsule())
+                }
+                if let action {
+                    Button(action: action.perform) {
+                        Label(action.title, systemImage: action.systemImage)
+                            .labelStyle(.iconOnly)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .background(.white.opacity(0.14), in: .rect(cornerRadius: 14))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 14)
+                                    .strokeBorder(.white.opacity(0.22), lineWidth: 1)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(action.accessibilityHint)
+                    .accessibilityIdentifier(action.accessibilityIdentifier)
                 }
             }
             if let subtitle, !subtitle.isEmpty {

@@ -174,6 +174,7 @@ final class DashboardNotificationScheduler: DashboardNotificationScheduling {
     }
 
     func reconcile(_ reconciliation: DashboardNotificationReconciliation) async {
+        guard !Task.isCancelled else { return }
         let settings: StudySettingsSnapshot
         do {
             settings = try preferencesManager.loadStudySettingsSnapshot()
@@ -191,6 +192,7 @@ final class DashboardNotificationScheduler: DashboardNotificationScheduling {
         }
 
         let authorizationStatus = await notificationManager.getAuthorizationStatus()
+        guard !Task.isCancelled else { return }
         guard authorizationStatus == .authorized ||
                 authorizationStatus == .provisional ||
                 authorizationStatus == .ephemeral else {
@@ -222,6 +224,7 @@ final class DashboardNotificationScheduler: DashboardNotificationScheduling {
         }
 
         if reconciliation.availableLessonsCount > 0 {
+            guard !Task.isCancelled else { return }
             do {
                 try await notificationManager.scheduleLessonReminder(
                     lessonCount: reconciliation.availableLessonsCount
@@ -281,6 +284,7 @@ final class DashboardHomeViewModel: ObservableObject {
     private var pendingConfigurationRetry: DashboardForecastConfiguration?
     private var recentMistakesExpiryTask: Task<Void, Never>?
     private var extraStudyLoadGeneration = 0
+    private var activeFetchCompletion: DashboardFetchCompletion?
 
     init(
         repository: DashboardRepositoryProtocol,
@@ -322,7 +326,12 @@ final class DashboardHomeViewModel: ObservableObject {
     }
 
     func load() async {
-        guard state != .loading else { return }
+        guard !Task.isCancelled else { return }
+        while let completion = activeFetchCompletion {
+            guard await completion.wait() == true, !Task.isCancelled else { return }
+        }
+        let completion = DashboardFetchCompletion()
+        activeFetchCompletion = completion
         refreshSavedExtraStudySession()
         state = .loading
         availablePriorityReviewsCount = nil
@@ -333,21 +342,31 @@ final class DashboardHomeViewModel: ObservableObject {
             generation: extraStudyGeneration
         )
         _ = await (dashboardLoad, extraStudyLoad)
+        activeFetchCompletion = nil
+        await completion.finish(wasCancelled: Task.isCancelled)
     }
 
     func refresh() async {
+        guard !Task.isCancelled else { return }
+        while let completion = activeFetchCompletion {
+            guard await completion.wait() == true, !Task.isCancelled else { return }
+        }
         guard state == .loaded, !isRefreshing else { return }
+        let completion = DashboardFetchCompletion()
+        activeFetchCompletion = completion
         refreshSavedExtraStudySession()
         isRefreshing = true
         availablePriorityReviewsCount = nil
         refreshErrorMessage = nil
-        defer { isRefreshing = false }
         let extraStudyGeneration = beginExtraStudyLoading()
         async let dashboardRefresh: Void = fetch(retainingLoadedDashboardOnFailure: true)
         async let extraStudyRefresh: Void = fetchExtraStudyAvailability(
             generation: extraStudyGeneration
         )
         _ = await (dashboardRefresh, extraStudyRefresh)
+        isRefreshing = false
+        activeFetchCompletion = nil
+        await completion.finish(wasCancelled: Task.isCancelled)
     }
 
     func retryExtraStudy() async {
@@ -426,7 +445,7 @@ final class DashboardHomeViewModel: ObservableObject {
     }
 
     var shouldShowStandaloneLifecycleControls: Bool {
-        isWidgetVisible(.upcoming) == false
+        !isWidgetVisible(.upcoming) && (state != .loaded || isRefreshing || refreshErrorMessage != nil)
     }
 
     func isWidgetVisible(_ family: DashboardWidgetFamily) -> Bool {
@@ -749,6 +768,8 @@ final class DashboardHomeViewModel: ObservableObject {
                 progressRequest,
                 allowanceRequest
             )
+            // A cancelled screen/account task must not publish late values or reconcile reminders.
+            try Task.checkCancellation()
             let loadedForecast = DashboardForecast(summary: summary.data, now: now)
             let loadedAssignmentForecast = AssignmentReviewForecast(
                 assignments: assignments,
@@ -793,7 +814,10 @@ final class DashboardHomeViewModel: ObservableObject {
                 )
             }
         } catch {
-            if retainingLoadedDashboardOnFailure {
+            if Task.isCancelled || error is CancellationError {
+                refreshErrorMessage = nil
+                state = forecast == nil ? .idle : .loaded
+            } else if retainingLoadedDashboardOnFailure {
                 refreshErrorMessage = error.localizedDescription
                 state = .loaded
             } else {
@@ -1074,12 +1098,17 @@ final class DashboardHomeViewModel: ObservableObject {
         guard let extraStudyRepository else { return }
         do {
             let snapshot = try await extraStudyRepository.fetchExtraStudy(now: clock.currentDate())
+            try Task.checkCancellation()
             guard generation == extraStudyLoadGeneration else { return }
             markRecentMistakesObserved(snapshot)
             extraStudyState = .loaded(snapshot)
         } catch {
             guard generation == extraStudyLoadGeneration else { return }
-            extraStudyState = .failed(error.localizedDescription)
+            if Task.isCancelled || error is CancellationError {
+                extraStudyState = .unavailable
+            } else {
+                extraStudyState = .failed(error.localizedDescription)
+            }
         }
     }
 

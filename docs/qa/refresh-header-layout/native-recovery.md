@@ -1,0 +1,91 @@
+# Compact study headers and refresh
+
+This change starts from accepted wanikani-mobile main `4db1f0f482366b512f1136b74d69663947d920ee`.
+It adapts the header and refresh behavior from wanikani-app PR #6, feature commit
+`1f12bc4793493baec24771add702a8a6393d82a5`, and inspects the preserved
+`f4b0ef68:docs/qa/refresh-header-layout` evidence as historical reference.
+The old validation results do not certify this candidate. No baseline, Android,
+or CI changes were imported.
+
+## Behavior and acceptance
+
+- Progress has no refresh button or empty navigation row. Opening the tab,
+  returning from the background, or pulling down reads Progress again.
+- Lessons hides its empty navigation bar during study. The bar remains visible
+  throughout the quiz so the meaning-to-reading transition keeps its geometry
+  and the Kana Chart stays available.
+- Today puts its 44-point customization control inside the pink header.
+  Loading, failure, retry, retained content, and customization save errors remain
+  available. A failed refresh has a retry control; a successful load needs no
+  permanent refresh button or standalone status card.
+- AppScreen constructs its content when the observing parent updates, so a
+  refreshed snapshot can change visible values. Its native refresh control
+  attaches to the containing scroll view and cancels only its own task.
+- Cancelled Today reads cannot publish late results or reconcile notifications.
+  Reentry joins the previous read, then retries if that owner was cancelled.
+  Cancelling a waiter leaves the request owner alone.
+
+## Reference comparison
+
+On 2026-10-16, the T3 browser rendered the public
+[customization guide](https://knowledge.wanikani.com/widgets/how-to-customize-dashboard/)
+and [first lessons guide](https://knowledge.wanikani.com/getting-started/first-lessons/).
+The customization guide describes widget groups, visibility, arrangement, and
+restoring defaults. Its embedded website images place customization in the
+account menu. This client keeps its native customization sheet and puts the
+entry control beside Today's title. The lessons guide shows separate study and
+quiz phases; this change preserves the client's quiz tools.
+
+The public [dashboard](https://www.wanikani.com/dashboard) redirected to login.
+No credentials were entered and no live account writes were made. Comparison
+with a signed-in website dashboard remains unavailable. Current native screen
+comparison belongs to the coordinated parent Simulator lane.
+
+## Regression checks
+
+Tests were supplied to the parent before production changes for a run on the
+accepted base. Runtime failure-before and pass-after results must come from that
+lane; this worktree has not run native builds or Simulator tests.
+
+- `AppScreenRefreshTests/test_publishedContentChangeUpdatesRetainedScreen` hosts
+  a screen, changes its observed value, and checks that the native label updates.
+- `DashboardRefreshOwnershipTests` covers late initial and refresh responses,
+  notification ownership, reentry after cancellation, independent waiter
+  cancellation, and recovery when Upcoming is hidden.
+- `ProgressRouteEntryTests/reentryAfterInitialFailureRetriesWithoutToolbarButton`
+  catches the failed-state idle guard that otherwise prevents another read.
+- `StudyHeaderUITests` covers light/dark headers, largest text, customization
+  sheet access, native pull and foreground refresh, retained Today values after
+  failure, retry, and stable quiz navigation with Kana Chart access.
+- The existing Today recovery UI scenario now pulls down instead of tapping
+  the removed refresh button.
+
+Local `swiftc -frontend -parse` checks and `git diff --check` passed. SwiftLint
+reported existing file-size and legacy violations; the committed changed-line
+lint check is recorded with the implementation handoff.
+
+## Commands for the parent lane
+
+Use the lane's existing destination, DerivedData, fixture store, and result
+bundle settings. Regenerate with `make -C apps/ios generate` so the new tests and
+DashboardFetchCompletion source enter the generated project.
+
+```sh
+apps/ios/Scripts/test-unit.sh \
+  -only-testing:WaniKaniTests/AppScreenRefreshTests \
+  -only-testing:WaniKaniTests/DashboardRefreshOwnershipTests \
+  -only-testing:WaniKaniTests/ProgressRouteEntryTests \
+  -only-testing:WaniKaniTests/DashboardHomeViewModelTests \
+  -only-testing:WaniKaniTests/ProgressOverviewViewModelTests
+
+apps/ios/Scripts/test.sh \
+  -only-testing:WaniKaniUITests/StudyHeaderUITests \
+  -only-testing:WaniKaniUITests/WaniKaniUITests/test_todayRecovery_retriesInitialFailureAndRetainsContentWhileRefreshing \
+  -only-testing:WaniKaniUITests/WaniKaniUITests/test_lessonInitialStudy_keepsHeroHeaderVisible \
+  -only-testing:WaniKaniUITests/WaniKaniUITests/test_lessonsFixture_completionRefreshesTodayWithoutManualRefresh \
+  -only-testing:WaniKaniUITests/WaniKaniUITests/test_todayProgressSummaries_openNativeProgressDetails
+```
+
+Candidate rendering, gesture behavior, accessibility audit, orientation, and
+manual recovery remain unverified until the parent runs them. No phone install
+or hardware claim is part of this change.

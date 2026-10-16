@@ -5,6 +5,10 @@ struct DashboardHomeView: View {
     @StateObject private var viewModel: DashboardHomeViewModel
     @State private var isShowingDashboardCustomization = false
     @State private var recentMistakesFlashcardState = DashboardRecentMistakesFlashcardState()
+    @State private var needsForegroundRefresh = false
+    @State private var foregroundRefreshGeneration = 0
+    @State private var isScreenVisible = false
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let onNavigateToTab: (AppRoute) -> Void
@@ -36,7 +40,15 @@ struct DashboardHomeView: View {
         AppScreen(
             title: "Today",
             subtitle: "Lessons and reviews at a glance",
-            protectsBottomSafeArea: true
+            headerAction: AppHeroHeader.Action(
+                title: "Customize Today",
+                systemImage: "slider.horizontal.3",
+                accessibilityIdentifier: "dashboard-open-widget-customization",
+                accessibilityHint: "Opens visibility, ordering, and restore-default controls",
+                perform: { isShowingDashboardCustomization = true }
+            ),
+            protectsBottomSafeArea: true,
+            onRefresh: { await refreshDashboard() }
         ) {
             if let errorMessage = viewModel.dashboardConfigurationErrorMessage {
                 dashboardConfigurationErrorCard(errorMessage)
@@ -47,33 +59,25 @@ struct DashboardHomeView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    isShowingDashboardCustomization = true
-                } label: {
-                    Label("Customize Today", systemImage: "slider.horizontal.3")
-                        .labelStyle(.iconOnly)
+        .toolbar(.hidden, for: .navigationBar)
+        .task(id: foregroundRefreshGeneration) {
+            await refreshDashboard()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                needsForegroundRefresh = true
+            } else if phase == .active, needsForegroundRefresh {
+                needsForegroundRefresh = false
+                if isScreenVisible, viewModel.state != .loading, !viewModel.isRefreshing {
+                    foregroundRefreshGeneration += 1
                 }
-                .accessibilityHint("Opens visibility, ordering, and restore-default controls")
-                .accessibilityIdentifier("dashboard-open-widget-customization")
-            }
-        }
-        .refreshable {
-            await viewModel.refresh()
-        }
-        .task {
-            if viewModel.state == .idle {
-                await viewModel.load()
-            } else {
-                // This view is retained across tabs. Lessons and Reviews may
-                // have changed assignments since Today was last visible.
-                await viewModel.refresh()
             }
         }
         .onAppear {
+            isScreenVisible = true
             viewModel.refreshSavedExtraStudySession()
         }
+        .onDisappear { isScreenVisible = false }
         .sheet(item: forecastDayDetailBinding) { detail in
             ForecastDayDetailView(
                 detail: detail,
@@ -85,6 +89,15 @@ struct DashboardHomeView: View {
         }
         .sheet(isPresented: $isShowingDashboardCustomization) {
             DashboardCustomizationView(viewModel: viewModel)
+        }
+    }
+
+    private func refreshDashboard() async {
+        switch viewModel.state {
+        case .idle, .loading, .failed:
+            await viewModel.load()
+        case .loaded:
+            await viewModel.refresh()
         }
     }
 
@@ -292,16 +305,15 @@ struct DashboardHomeView: View {
                     .font(.subheadline)
                     .accessibilityIdentifier("dashboard-refreshing")
             }
-            AppPrimaryButton(title: viewModel.isRefreshing ? "Refreshing..." : "Refresh") {
-                Task { await viewModel.refresh() }
-            }
-            .disabled(viewModel.isRefreshing)
-            .accessibilityIdentifier("dashboard-refresh")
             if let refreshErrorMessage = viewModel.refreshErrorMessage {
                 Text(refreshErrorMessage)
                     .font(.footnote)
                     .foregroundStyle(.red)
                     .accessibilityIdentifier("dashboard-refresh-error")
+                Button("Try Again") { Task { await refreshDashboard() } }
+                    .buttonStyle(.bordered)
+                    .disabled(viewModel.isRefreshing)
+                    .accessibilityIdentifier("dashboard-refresh-retry")
             }
         case .failed(let message):
             Text(message)

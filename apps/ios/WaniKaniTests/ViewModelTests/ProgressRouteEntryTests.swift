@@ -95,6 +95,24 @@ struct ProgressRouteEntryTests {
         #expect(await repository.maximumConcurrentReads == 1)
     }
 
+    @Test
+    func reentryAfterInitialFailureRetriesWithoutToolbarButton() async throws {
+        let snapshot = makeSnapshot(hasAcceptedStudy: false)
+        let repository = RouteEntryProgressRepository(snapshot: snapshot)
+        let model = makeModel(repository: repository)
+        await repository.failReads()
+        await enterRoute(model)
+        #expect(model.snapshot == nil)
+        await repository.resumeReads()
+
+        await enterRoute(model)
+
+        #expect(model.state == .loaded)
+        #expect(model.snapshot == snapshot)
+        #expect(model.errorMessage == nil)
+        #expect(await repository.readCount == 2)
+    }
+
     private func enterRoute(_ model: ProgressOverviewViewModel) async {
         await model.loadForRouteEntry()
     }
@@ -165,6 +183,7 @@ private actor RouteEntryProgressRepository: ProgressRepositoryProtocol {
 
     func replaceSnapshot(_ snapshot: ProgressSnapshot) { self.snapshot = snapshot }
     func failReads() { shouldFail = true }
+    func resumeReads() { shouldFail = false }
     func holdNextRead() { shouldHoldNextRead = true }
 
     func fetchProgress(now: Date) async throws -> ProgressSnapshot {

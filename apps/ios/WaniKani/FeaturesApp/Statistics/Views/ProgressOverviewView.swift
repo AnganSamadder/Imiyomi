@@ -49,6 +49,9 @@ struct ProgressOverviewView: View {
     @State private var recoveryViewport: ProgressRecoveryViewport?
     @State private var recoveryObservationID = UUID()
     @State private var isScreenVisible = false
+    @State private var needsForegroundRefresh = false
+    @State private var foregroundRefreshGeneration = 0
+    @Environment(\.scenePhase) private var scenePhase
     @State private var presentedItemList: ProgressItemListConfiguration?
     @State private var presentedItemSpreadStage: ProgressItemSpreadStagePresentation?
     @State private var itemListPendingRemoval: ProgressItemListConfiguration?
@@ -71,7 +74,8 @@ struct ProgressOverviewView: View {
             title: "Progress",
             subtitle: "Read-only account trends from WaniKani",
             headerTint: WKColor.kanji,
-            scrollRequest: scrollRequest
+            scrollRequest: scrollRequest,
+            onRefresh: { await viewModel.loadForRouteEntry() }
         ) {
             content
         }
@@ -93,53 +97,22 @@ struct ProgressOverviewView: View {
         }
         .onPreferenceChange(ProgressRecoveryViewportKey.self, perform: preserveVisibleRecovery)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(colorScheme, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if viewModel.isRefreshing {
-                    Button(action: {}) {
-                        ZStack {
-                            Circle().fill(WKColor.kanji)
-                            ProgressView()
-                                .tint(.black)
-                        }
-                        .frame(width: 32, height: 32)
-                        .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .tint(.black)
-                    .disabled(true)
-                    .accessibilityLabel("Refreshing Progress")
-                    .accessibilityIdentifier("progress-refreshing")
-                } else {
-                    Button {
-                        Task { await viewModel.refresh() }
-                    } label: {
-                        ZStack {
-                            Circle().fill(WKColor.kanji)
-                            Image(systemName: "arrow.clockwise")
-                                .renderingMode(.original)
-                                .font(.system(size: 20, weight: .semibold))
-                                .foregroundStyle(.black)
-                        }
-                        .frame(width: 32, height: 32)
-                        .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .tint(.black)
-                    .disabled(viewModel.state == .loading)
-                    .accessibilityLabel("Refresh Progress")
-                    .accessibilityIdentifier("progress-refresh")
-                }
-            }
-        }
-        .task(id: isRouteActive) {
+        .toolbar(.hidden, for: .navigationBar)
+        .task(id: isRouteActive ? foregroundRefreshGeneration : nil) {
             guard isRouteActive else { return }
             await viewModel.loadForRouteEntry()
             guard !Task.isCancelled else { return }
             focusRequestedDestinationIfReady()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                needsForegroundRefresh = true
+            } else if phase == .active, needsForegroundRefresh {
+                needsForegroundRefresh = false
+                if isRouteActive, isScreenVisible, viewModel.state != .loading, !viewModel.isRefreshing {
+                    foregroundRefreshGeneration += 1
+                }
+            }
         }
         .onAppear {
             isScreenVisible = true
@@ -189,7 +162,6 @@ struct ProgressOverviewView: View {
             guard let error else { return }
             UIAccessibility.post(notification: .announcement, argument: error)
         }
-        .refreshable { await viewModel.refresh() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if ProgressViewportReachabilityPolicy.shouldReserveTabBarClearance(
                 dynamicTypeSize: dynamicTypeSize,

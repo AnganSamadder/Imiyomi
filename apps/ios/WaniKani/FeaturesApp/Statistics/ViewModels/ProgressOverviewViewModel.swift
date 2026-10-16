@@ -1696,7 +1696,7 @@ final class ProgressOverviewViewModel: ObservableObject {
             // A concurrent entry uses the current result, unless its owner was cancelled.
             guard await completion.wait() == true, !Task.isCancelled else { return }
         }
-        if snapshot == nil {
+        if snapshot == nil, state == .idle {
             await load()
         } else {
             await refresh()
