@@ -13,6 +13,9 @@ public struct PendingReviewSnapshot: Sendable, Hashable, Identifiable {
     public let incorrectMeaningAnswers: Int
     public let incorrectReadingAnswers: Int
     public let updatedAt: Date
+    /// Optional for legacy rows. Together these freeze the interval being answered.
+    public let originalAvailableAt: Date?
+    public let originalSRSStage: Int?
 
     public var id: Int { assignmentID }
 
@@ -25,7 +28,9 @@ public struct PendingReviewSnapshot: Sendable, Hashable, Identifiable {
         readingCompleted: Bool,
         incorrectMeaningAnswers: Int,
         incorrectReadingAnswers: Int,
-        updatedAt: Date
+        updatedAt: Date,
+        originalAvailableAt: Date? = nil,
+        originalSRSStage: Int? = nil
     ) {
         self.assignmentID = assignmentID
         self.subjectID = subjectID
@@ -36,6 +41,8 @@ public struct PendingReviewSnapshot: Sendable, Hashable, Identifiable {
         self.incorrectMeaningAnswers = incorrectMeaningAnswers
         self.incorrectReadingAnswers = incorrectReadingAnswers
         self.updatedAt = updatedAt
+        self.originalAvailableAt = originalAvailableAt
+        self.originalSRSStage = originalSRSStage
     }
 
     public var isHalfComplete: Bool {
@@ -1001,6 +1008,8 @@ extension PendingReviewSnapshot {
         self.incorrectMeaningAnswers = persistent.incorrectMeaningAnswers
         self.incorrectReadingAnswers = persistent.incorrectReadingAnswers
         self.updatedAt = persistent.updatedAt
+        self.originalAvailableAt = persistent.originalAvailableAt
+        self.originalSRSStage = persistent.originalSRSStage
     }
 }
 

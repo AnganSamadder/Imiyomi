@@ -301,6 +301,8 @@ public final class PersistentPendingReview {
     public var incorrectMeaningAnswers: Int
     public var incorrectReadingAnswers: Int
     public var updatedAt: Date
+    public var originalAvailableAt: Date?
+    public var originalSRSStage: Int?
 
     public init(
         assignmentID: Int,
@@ -311,7 +313,9 @@ public final class PersistentPendingReview {
         readingCompleted: Bool,
         incorrectMeaningAnswers: Int,
         incorrectReadingAnswers: Int,
-        updatedAt: Date = Date()
+        updatedAt: Date = Date(),
+        originalAvailableAt: Date? = nil,
+        originalSRSStage: Int? = nil
     ) {
         self.assignmentID = assignmentID
         self.subjectID = subjectID
@@ -322,6 +326,8 @@ public final class PersistentPendingReview {
         self.incorrectMeaningAnswers = incorrectMeaningAnswers
         self.incorrectReadingAnswers = incorrectReadingAnswers
         self.updatedAt = updatedAt
+        self.originalAvailableAt = originalAvailableAt
+        self.originalSRSStage = originalSRSStage
     }
 }
 

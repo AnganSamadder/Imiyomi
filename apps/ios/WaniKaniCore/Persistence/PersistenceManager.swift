@@ -764,6 +764,8 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             existing.incorrectMeaningAnswers = snapshot.incorrectMeaningAnswers
             existing.incorrectReadingAnswers = snapshot.incorrectReadingAnswers
             existing.updatedAt = snapshot.updatedAt
+            existing.originalAvailableAt = snapshot.originalAvailableAt
+            existing.originalSRSStage = snapshot.originalSRSStage
         } else {
             context.insert(PersistentPendingReview(
                 assignmentID: snapshot.assignmentID,
@@ -774,7 +776,9 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
                 readingCompleted: snapshot.readingCompleted,
                 incorrectMeaningAnswers: snapshot.incorrectMeaningAnswers,
                 incorrectReadingAnswers: snapshot.incorrectReadingAnswers,
-                updatedAt: snapshot.updatedAt
+                updatedAt: snapshot.updatedAt,
+                originalAvailableAt: snapshot.originalAvailableAt,
+                originalSRSStage: snapshot.originalSRSStage
             ))
         }
     }

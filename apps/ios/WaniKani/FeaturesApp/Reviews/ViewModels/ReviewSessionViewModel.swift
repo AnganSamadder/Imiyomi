@@ -882,7 +882,6 @@ final class ReviewSessionViewModel: ObservableObject {
             try Task.checkCancellation()
             let assignments = try await reviewSessionRepository.startReviewSession()
             let assignmentIDs = Set(assignments.map(\.id))
-            try await reviewSessionRepository.pruneActiveQueue(validAssignmentIDs: assignmentIDs)
 
             // A mode change builds a replacement session while leaving the
             // current recovery snapshot durable. The first successful snapshot
@@ -898,18 +897,18 @@ final class ReviewSessionViewModel: ObservableObject {
                 let belongsToCurrentSession = savedSession?.version == ReviewSessionSnapshot.currentVersion &&
                     savedSession?.pendingCommitAssignmentID == pending.assignmentID
                 if mutationByAssignment[pending.assignmentID] == nil, !belongsToCurrentSession {
-                    let prepared = try await reviewSessionRepository.prepareReviewMutation(
-                        ReviewMutationPayload(
+                    // Historical transport is unknown from the first durable write.
+                    // A crash or save failure must never leave a POSTable prepared row.
+                    let legacyUnknown = ReviewMutationSnapshot(
+                        payload: ReviewMutationPayload(
                             assignmentID: pending.assignmentID,
                             subjectID: pending.subjectID,
                             subjectType: pending.subjectType,
                             incorrectMeaningAnswers: pending.incorrectMeaningAnswers,
                             incorrectReadingAnswers: pending.incorrectReadingAnswers,
                             createdAt: pending.updatedAt
-                        )
-                    )
-                    let legacyUnknown = prepared.transitioning(
-                        to: .reconciliationRequired,
+                        ),
+                        phase: .reconciliationRequired,
                         statusMessage: "This completed review predates safe submission tracking. Its server status must remain uncertain, so it will not be sent automatically.",
                         updatedAt: now()
                     )
@@ -917,6 +916,14 @@ final class ReviewSessionViewModel: ObservableObject {
                     mutationByAssignment[pending.assignmentID] = legacyUnknown
                 }
             }
+
+            try validateRecoveryIntervals(
+                assignments: assignments,
+                savedSession: savedSession,
+                pendingByAssignment: pendingByAssignment,
+                mutationByAssignment: mutationByAssignment
+            )
+            try await reviewSessionRepository.pruneActiveQueue(validAssignmentIDs: assignmentIDs)
 
             let recoveredMutationPairs = mutationByAssignment.values
                 .sorted(by: { $0.payload.createdAt < $1.payload.createdAt })
@@ -1571,7 +1578,9 @@ final class ReviewSessionViewModel: ObservableObject {
             readingCompleted: sessionItem.readingCorrect,
             incorrectMeaningAnswers: sessionItem.incorrectMeaningAnswers,
             incorrectReadingAnswers: sessionItem.incorrectReadingAnswers,
-            updatedAt: gradedAt
+            updatedAt: gradedAt,
+            originalAvailableAt: activeItem.assignment.availableAt,
+            originalSRSStage: activeItem.assignment.srsStage
         )
         sessionItem.pendingUpdatedAt = gradedAt
         // Wrong answer in normal mode: enqueue both sides with TTL.
@@ -2276,7 +2285,9 @@ final class ReviewSessionViewModel: ObservableObject {
                 readingCompleted: sessionItem.readingCorrect,
                 incorrectMeaningAnswers: sessionItem.incorrectMeaningAnswers,
                 incorrectReadingAnswers: sessionItem.incorrectReadingAnswers,
-                updatedAt: sessionItem.pendingUpdatedAt ?? savedAt
+                updatedAt: sessionItem.pendingUpdatedAt ?? savedAt,
+                originalAvailableAt: checkpoint.restoredQueueItem.assignment.availableAt,
+                originalSRSStage: checkpoint.restoredQueueItem.assignment.srsStage
             )
         } else {
             previousPendingReview = nil
@@ -2863,6 +2874,77 @@ final class ReviewSessionViewModel: ObservableObject {
         )
     }
 
+    /// Assignment IDs outlive individual review intervals. Recovery may only
+    /// reuse answers when the original interval still matches the refreshed cache.
+    private func validateRecoveryIntervals(
+        assignments: [AssignmentSnapshot],
+        savedSession: ReviewSessionSnapshot?,
+        pendingByAssignment: [Int: PendingReviewSnapshot],
+        mutationByAssignment: [Int: ReviewMutationSnapshot]
+    ) throws {
+        let assignmentsByID = Dictionary(uniqueKeysWithValues: assignments.map { ($0.id, $0) })
+        func hasNonPostableCompletion(_ assignmentID: Int) -> Bool {
+            guard pendingByAssignment[assignmentID]?.isComplete == true,
+                  let mutation = mutationByAssignment[assignmentID] else { return false }
+            return mutation.phase == .reconciliationRequired || mutation.phase == .accepted
+        }
+        func matches(_ stored: ReviewSessionQueueEntrySnapshot, _ current: AssignmentSnapshot) -> Bool {
+            stored.assignmentID == current.id && stored.subjectID == current.subjectID &&
+                stored.subjectType == current.subjectType.rawValue &&
+                stored.availableAt == current.availableAt && stored.srsStage == current.srsStage
+        }
+
+        var frozenEntries: [ReviewSessionQueueEntrySnapshot] = []
+        if let savedSession {
+            frozenEntries = savedSession.unseenQueue + savedSession.activeQueue
+            if let current = savedSession.currentItem { frozenEntries.append(current) }
+            if let undo = savedSession.undo {
+                frozenEntries += [undo.previousPrompt, undo.restoredQueueItem]
+                frozenEntries += undo.removedUnseenItems
+                frozenEntries += undo.removedUnseenPositions?.map(\.item) ?? []
+                frozenEntries += undo.activeMutations.compactMap(\.previousItem)
+            }
+        }
+        for stored in frozenEntries {
+            // Movement cannot prove that a particular uncertain POST was accepted.
+            // Keep its original prompt solely for the non-POSTable recovery card.
+            guard !hasNonPostableCompletion(stored.assignmentID),
+                  let current = assignmentsByID[stored.assignmentID] else { continue }
+            guard matches(stored, current) else {
+                throw ReviewSessionRestorationError.changedAssignmentInterval(stored.assignmentID)
+            }
+        }
+
+        let frozenByAssignment = Dictionary(grouping: frozenEntries, by: \.assignmentID)
+        for pending in pendingByAssignment.values {
+            if hasNonPostableCompletion(pending.assignmentID) { continue }
+            guard let current = assignmentsByID[pending.assignmentID],
+                  pending.subjectID == current.subjectID,
+                  pending.subjectType == current.subjectType.rawValue else {
+                throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+            }
+            if let originalStage = pending.originalSRSStage {
+                guard originalStage == current.srsStage,
+                      pending.originalAvailableAt == current.availableAt else {
+                    throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+                }
+            } else if pending.originalAvailableAt != nil {
+                // A partial explicit identity is damaged data, not a legacy row.
+                throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+            } else if let frozen = frozenByAssignment[pending.assignmentID], !frozen.isEmpty {
+                guard frozen.allSatisfy({ matches($0, current) }) else {
+                    throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+                }
+            } else {
+                // Legacy rows have no interval fields. The current interval must
+                // already have existed when the saved answer was graded.
+                guard let availableAt = current.availableAt, availableAt <= pending.updatedAt else {
+                    throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+                }
+            }
+        }
+    }
+
     private func restoreSession(
         _ snapshot: ReviewSessionSnapshot,
         assignmentsByID: [Int: AssignmentSnapshot],
@@ -2895,7 +2977,9 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         func queueItem(_ stored: ReviewSessionQueueEntrySnapshot) throws -> QueueItem {
-            let assignment = assignmentsByID[stored.assignmentID] ?? AssignmentSnapshot(
+            // Keep the original interval with its frozen answers and Undo state.
+            // Refreshed assignment identity was checked before restoration.
+            let assignment = AssignmentSnapshot(
                 id: stored.assignmentID,
                 subjectID: stored.subjectID,
                 subjectType: SubjectType(rawValue: stored.subjectType) ?? .radical,
@@ -3278,6 +3362,7 @@ final class ReviewSessionViewModel: ObservableObject {
         case invalidQuestionType(String)
         case invalidPendingMutation(Int)
         case invalidWrapUpBoundary
+        case changedAssignmentInterval(Int)
 
         var errorDescription: String? {
             switch self {
@@ -3289,6 +3374,8 @@ final class ReviewSessionViewModel: ObservableObject {
                 "The saved Review question type “\(value)” is unsupported."
             case .invalidWrapUpBoundary:
                 "The saved Wrap Up batch could not be validated. Your review progress was preserved."
+            case .changedAssignmentInterval(let assignmentID):
+                "The review interval for assignment \(assignmentID) changed or could not be verified. Saved answers and submission records were preserved; they will not be applied to another interval."
             case .invalidPendingMutation(let assignmentID):
                 "Review recovery for assignment \(assignmentID) could not be validated. No new review was sent; the existing journal was preserved."
             }

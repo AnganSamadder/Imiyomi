@@ -508,6 +508,8 @@ struct HermeticFixtureReviewPendingJournalRow: Codable, Equatable, Sendable {
     let incorrectMeaningAnswers: Int
     let incorrectReadingAnswers: Int
     let updatedAt: Date
+    let originalAvailableAt: Date?
+    let originalSRSStage: Int?
 
     init(key: Int, snapshot: PendingReviewSnapshot) {
         self.key = key
@@ -520,6 +522,8 @@ struct HermeticFixtureReviewPendingJournalRow: Codable, Equatable, Sendable {
         incorrectMeaningAnswers = snapshot.incorrectMeaningAnswers
         incorrectReadingAnswers = snapshot.incorrectReadingAnswers
         updatedAt = snapshot.updatedAt
+        originalAvailableAt = snapshot.originalAvailableAt
+        originalSRSStage = snapshot.originalSRSStage
     }
 
     var snapshot: PendingReviewSnapshot {
@@ -532,7 +536,9 @@ struct HermeticFixtureReviewPendingJournalRow: Codable, Equatable, Sendable {
             readingCompleted: readingCompleted,
             incorrectMeaningAnswers: incorrectMeaningAnswers,
             incorrectReadingAnswers: incorrectReadingAnswers,
-            updatedAt: updatedAt
+            updatedAt: updatedAt,
+            originalAvailableAt: originalAvailableAt,
+            originalSRSStage: originalSRSStage
         )
     }
 }

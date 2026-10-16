@@ -71,6 +71,113 @@ final class ReviewSessionIntervalRecoveryTests: XCTestCase {
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
 
+    func test_sameIntervalRelaunchAndUndo_preserveOriginalIdentityAndErrorCounts() async throws {
+        let repository = MockReviewSessionRepository()
+        let original = assignment(availableAt: answeredAt.addingTimeInterval(-3600))
+        repository.mockAssignments = [original]
+        let first = makeViewModel(repository: repository)
+        await first.load()
+        first.userAnswer = "Study"
+        await first.submitCurrentAnswer()
+        await first.next()
+        let halfComplete = try XCTUnwrap(repository.pendingReviews[original.id])
+        XCTAssertEqual(halfComplete.originalAvailableAt, original.availableAt)
+        XCTAssertEqual(halfComplete.originalSRSStage, original.srsStage)
+        first.userAnswer = "ちがう"
+        await first.submitCurrentAnswer()
+        let withMistake = try XCTUnwrap(repository.pendingReviews[original.id])
+        let relaunched = makeViewModel(repository: repository)
+
+        await relaunched.load()
+
+        XCTAssertEqual(relaunched.state, .ready)
+        XCTAssertEqual(relaunched.phase, .feedback)
+        XCTAssertEqual(repository.pendingReviews[original.id], withMistake)
+        await relaunched.undo()
+        XCTAssertEqual(repository.pendingReviews[original.id], halfComplete)
+        XCTAssertEqual(relaunched.prompt?.questionType, .reading)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_explicitIntervalRejectsChangedAvailableAtEvenBeforeLastAnswerTime() async throws {
+        let repository = MockReviewSessionRepository()
+        let original = assignment(availableAt: answeredAt.addingTimeInterval(-3600))
+        repository.mockAssignments = [original]
+        let first = makeViewModel(repository: repository)
+        await first.load()
+        first.userAnswer = "Study"
+        await first.submitCurrentAnswer()
+        let pending = try XCTUnwrap(repository.pendingReviews[original.id])
+        repository.reviewSessionSnapshot = nil
+        repository.mockAssignments = [assignment(availableAt: answeredAt.addingTimeInterval(-1800))]
+        let relaunched = makeViewModel(repository: repository)
+
+        await relaunched.load()
+
+        assertIntervalFailure(relaunched)
+        XCTAssertEqual(repository.pendingReviews[original.id], pending)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_legacyHalfCompletionCurrentIntervalPredatesAnswer_restoresCompatibleProgress() async {
+        let repository = MockReviewSessionRepository()
+        let original = assignment(availableAt: answeredAt.addingTimeInterval(-3600))
+        repository.mockAssignments = [original]
+        let pending = pendingReview(for: original, complete: false)
+        repository.pendingReviews[original.id] = pending
+        let viewModel = makeViewModel(repository: repository)
+
+        await viewModel.load()
+
+        XCTAssertEqual(viewModel.state, .ready)
+        XCTAssertEqual(viewModel.prompt?.questionType, .reading)
+        XCTAssertEqual(repository.pendingReviews[original.id], pending)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_pendingPersistenceRoundTrip_preservesIntervalOnInsertAndUpdate_andReadsLegacyNil() async throws {
+        let persistence = PersistenceManager(inMemory: true)
+        let original = assignment(availableAt: answeredAt.addingTimeInterval(-3600))
+        let legacy = pendingReview(for: original, complete: false)
+        try persistence.upsertPendingReview(legacy)
+        XCTAssertEqual(persistence.fetchPendingReview(assignmentID: original.id), legacy)
+        let pending = PendingReviewSnapshot(
+            assignmentID: original.id, subjectID: original.subjectID,
+            subjectType: original.subjectType.rawValue, hasReadings: true,
+            meaningCompleted: true, readingCompleted: false,
+            incorrectMeaningAnswers: 2, incorrectReadingAnswers: 1, updatedAt: answeredAt,
+            originalAvailableAt: original.availableAt, originalSRSStage: original.srsStage
+        )
+        try persistence.upsertPendingReview(pending)
+        XCTAssertEqual(persistence.fetchPendingReview(assignmentID: original.id), pending)
+        try persistence.deletePendingReview(assignmentID: original.id)
+        try persistence.upsertPendingReview(pending)
+        XCTAssertEqual(persistence.fetchPendingReview(assignmentID: original.id), pending)
+    }
+
+    func test_pendingFixtureCodableRoundTrip_preservesExplicitInterval_andDecodesLegacy() throws {
+        let original = assignment(availableAt: answeredAt.addingTimeInterval(-3600))
+        let pending = PendingReviewSnapshot(
+            assignmentID: original.id, subjectID: original.subjectID,
+            subjectType: original.subjectType.rawValue, hasReadings: true,
+            meaningCompleted: true, readingCompleted: false,
+            incorrectMeaningAnswers: 2, incorrectReadingAnswers: 1, updatedAt: answeredAt,
+            originalAvailableAt: original.availableAt, originalSRSStage: original.srsStage
+        )
+        let row = HermeticFixtureReviewPendingJournalRow(key: original.id, snapshot: pending)
+        let encoded = try JSONEncoder().encode(row)
+        let decoded = try JSONDecoder().decode(HermeticFixtureReviewPendingJournalRow.self, from: encoded)
+        XCTAssertEqual(decoded.snapshot, pending)
+        var legacyJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        legacyJSON.removeValue(forKey: "originalAvailableAt")
+        legacyJSON.removeValue(forKey: "originalSRSStage")
+        let legacyData = try JSONSerialization.data(withJSONObject: legacyJSON)
+        let legacy = try JSONDecoder().decode(HermeticFixtureReviewPendingJournalRow.self, from: legacyData)
+        XCTAssertNil(legacy.snapshot.originalAvailableAt)
+        XCTAssertNil(legacy.snapshot.originalSRSStage)
+        XCTAssertEqual(legacy.snapshot, pendingReview(for: original, complete: false))
+    }
+
     private func assertMovedIntervalIsBlocked(refreshedStage: Int, keepsSession: Bool) async throws {
         let repository = MockReviewSessionRepository()
         let original = assignment(availableAt: answeredAt.addingTimeInterval(-3600))
