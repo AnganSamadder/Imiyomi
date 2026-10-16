@@ -5913,15 +5913,16 @@ struct ReviewSessionCrashSafetyTests {
         #expect(repository.submitReviewCalls.isEmpty)
     }
 
-    @Test("Equal-step delayed peers keep their wake order through Undo and relaunch")
+    @Test("Delayed peers preserve queue order and seeded random selection through Undo and relaunch")
     func delayedPeersPreserveWakeSequenceAcrossUndoAndRelaunch() async throws {
         let uninterrupted = try await delayedWakeSequence(relaunchAfterUndo: false)
         let relaunched = try await delayedWakeSequence(relaunchAfterUndo: true)
 
         #expect(uninterrupted.delayedOrder == uninterrupted.expectedDelayedOrder)
         #expect(relaunched.delayedOrder == relaunched.expectedDelayedOrder)
-        #expect(uninterrupted.subjectSequence == uninterrupted.expectedSubjectSequence)
-        #expect(relaunched.subjectSequence == uninterrupted.subjectSequence)
+        #expect(uninterrupted.promptSequence.count == uninterrupted.expectedPromptKeys.count)
+        #expect(Set(uninterrupted.promptSequence) == Set(uninterrupted.expectedPromptKeys))
+        #expect(relaunched.promptSequence == uninterrupted.promptSequence)
         #expect(uninterrupted.submitReviewCallCount == 0)
         #expect(relaunched.submitReviewCallCount == 0)
     }
@@ -6219,11 +6220,12 @@ struct ReviewSessionCrashSafetyTests {
     ) async throws -> (
         delayedOrder: [ReviewSessionPromptKeySnapshot],
         expectedDelayedOrder: [ReviewSessionPromptKeySnapshot],
-        subjectSequence: [Int],
-        expectedSubjectSequence: [Int],
+        promptSequence: [ReviewSessionPromptKeySnapshot],
+        expectedPromptKeys: [ReviewSessionPromptKeySnapshot],
         submitReviewCallCount: Int
     ) {
         let savedAt = Date(timeIntervalSince1970: 1_800_000_200)
+        let queueRandomSeed: UInt64 = 0x72_21_22
         let driver = makeQueueAssignment(id: 720, subjectType: .kanji, at: savedAt)
         // IDs deliberately oppose the intended insertion order. Sorting by ID
         // would incorrectly wake peerA before peerB.
@@ -6340,6 +6342,7 @@ struct ReviewSessionCrashSafetyTests {
             timerModeEnabled: false,
             pendingHalfCompletionCount: 0,
             pronunciationRandomOffset: 0,
+            queueRandomState: queueRandomSeed,
             savedAt: savedAt
         )
 
@@ -6377,18 +6380,19 @@ struct ReviewSessionCrashSafetyTests {
         subjectDetail.subjectsByID = subjects
         subjectRelations.subjectsByID = subjects
 
-        func makeViewModel() -> ReviewSessionViewModel {
+        func makeViewModel(seed: UInt64) -> ReviewSessionViewModel {
             ReviewSessionViewModel(
                 reviewSessionRepository: repository,
                 subjectDetailRepository: subjectDetail,
                 subjectRelationsRepository: subjectRelations,
                 studyMaterialRepository: studyMaterials,
                 reviewTTL: 5,
+                queueRandomSeed: seed,
                 now: { savedAt }
             )
         }
 
-        var viewModel = makeViewModel()
+        var viewModel = makeViewModel(seed: queueRandomSeed)
         await viewModel.load()
         await viewModel.undo()
         let persistedDelayedOrder = try #require(repository.reviewSessionSnapshot?.delayedOrder)
@@ -6398,31 +6402,42 @@ struct ReviewSessionCrashSafetyTests {
                 ReviewSessionSnapshot.self,
                 from: JSONEncoder().encode(try #require(repository.reviewSessionSnapshot))
             )
-            viewModel = makeViewModel()
+            viewModel = makeViewModel(seed: queueRandomSeed ^ UInt64.max)
             await viewModel.load()
         }
 
-        var subjectSequence: [Int] = []
+        var promptSequence: [ReviewSessionPromptKeySnapshot] = []
         viewModel.userAnswer = "Item \(driver.id)"
         await viewModel.submitCurrentAnswer()
         await viewModel.next()
-        subjectSequence.append(try #require(viewModel.currentSubject?.id))
 
-        viewModel.userAnswer = "Item \(peerB.id)"
-        await viewModel.submitCurrentAnswer()
-        await viewModel.next()
-        subjectSequence.append(try #require(viewModel.currentSubject?.id))
+        // Relaunch once after a random choice too, so continuation must restore
+        // the advanced persisted state rather than restart the injected seed.
+        if relaunchAfterUndo {
+            repository.reviewSessionSnapshot = try JSONDecoder().decode(
+                ReviewSessionSnapshot.self,
+                from: JSONEncoder().encode(try #require(repository.reviewSessionSnapshot))
+            )
+            viewModel = makeViewModel(seed: queueRandomSeed ^ UInt64.max)
+            await viewModel.load()
+        }
 
-        viewModel.userAnswer = "Item \(peerA.id)"
-        await viewModel.submitCurrentAnswer()
-        await viewModel.next()
-        subjectSequence.append(try #require(viewModel.currentSubject?.id))
+        for index in 0..<3 {
+            let current = try #require(repository.reviewSessionSnapshot?.currentItem)
+            promptSequence.append(current.key)
+            guard index < 2 else { break }
+            // Wrong answers delay selected peers without completing/submitting
+            // a review or assuming which eligible prompt was chosen next.
+            viewModel.userAnswer = "wrong"
+            await viewModel.submitCurrentAnswer()
+            await viewModel.next()
+        }
 
         return (
             delayedOrder: persistedDelayedOrder,
             expectedDelayedOrder: expectedDelayedOrder,
-            subjectSequence: subjectSequence,
-            expectedSubjectSequence: [peerB.subjectID, peerA.subjectID, driver.subjectID],
+            promptSequence: promptSequence,
+            expectedPromptKeys: [peerBMeaning.key, peerAMeaning.key, driverReadingAtFive.key],
             submitReviewCallCount: repository.submitReviewCalls.count
         )
     }
