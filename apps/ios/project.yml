@@ -172,6 +172,7 @@ targets:
       - WaniKaniTests/Helpers/User+Mock.swift
       - WaniKaniTests/ViewModelTests/ReviewRemainingQuestionCountTests.swift
       - WaniKaniTests/ViewModelTests/ReviewWrapUpTransitionTests.swift
+      - WaniKaniTests/ViewModelTests/ReviewServingPolicyTests.swift
       - WaniKaniTests/Helpers/MockReviewEngineDependencies.swift
       - WaniKaniTests/Helpers/MockStudyMaterialRepository.swift
       - WaniKaniTests/FixtureIsolation/AccountLessonBootstrapTests.swift

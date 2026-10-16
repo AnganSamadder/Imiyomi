@@ -79,13 +79,23 @@ Track separate facts: implemented, focused checks passed, manually accepted, pub
 
 For requested progress reports, show previous → current → delta for the relevant counters. State the inventory version and explain added/removed requirements. Separate the review prototype from whole-app scope. When the old snapshot is missing, say so rather than inventing a baseline.
 
-## Review-serving changes need provenance
+## Review-serving contract
+
+The owner approved this scheduling policy on October 16, 2026:
+
+- Shuffle new prompts within the selected review-priority groups.
+- When eligible new prompts and retries both exist, choose their pools with equal probability, then select a retry randomly.
+- After a mistake, wait for five fully intervening other questions when enough work exists. Preserve paired-side retry handling and let short queues finish without artificial filler.
+- Prefer a different subject from the previous prompt whenever an eligible alternative exists.
+- Persist random-generator state with the queue. Relaunch and Undo must preserve the future sequence, grading, and the ten-review Wrap Up boundary.
+
+This is a deliberate custom study policy, not a claim of exact website scheduling parity. Keep focused tests for spacing, selection, restoration, and short-queue completion when changing it.
 
 The March 1, 2026 source commit `a4d109d66b2405b98074b2916be6f82598a7cf5d` records paired wrong-answer retries, TTL 5, deduplication, and random unseen/ready selection. March 2 commit `4bc535d21da9aa52a6afaadd3b3cea4b65d4db29` adds unfinished half-reviews to fast-forward mode.
 
 August 22 source commit `0aca4504b0411ae27119780eda2b66ead9f24618` changes selection to step-based unseen/ready mixing and FIFO retry selection while adding crash-safe restoration. This is a recorded behavior change, not proof that the user approved changing the scheduling distribution.
 
-Those source hashes may live in retained provenance/history rather than the current main ancestry. Consult `docs/provenance/` and the preserved source repository when changing the queue. Recover or confirm the user's exact scheduling requirements before calling the current policy equivalent. Keep recovery safety while testing the intended scheduling behavior; do not change product semantics solely to simplify deterministic tests.
+Those source hashes may live in retained provenance/history rather than the current main ancestry. Consult `docs/provenance/` and the preserved source repository when needed. The exact earlier user message was not recovered; the October 16 approval establishes the current contract. Keep recovery safety while testing scheduling behavior rather than changing product semantics to simplify deterministic tests.
 
 ## Instruction maintenance
 
