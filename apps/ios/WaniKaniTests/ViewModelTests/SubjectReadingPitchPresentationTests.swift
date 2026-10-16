@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import WaniKaniCore
 @testable import WaniKani
@@ -29,8 +30,8 @@ struct SubjectReadingPitchPresentationTests {
         #expect(layout.centerX(at: 1) + 15.5 < layout.centerX(at: 2) - 6)
     }
 
-    @Test(arguments: [1.0, 2.0, 3.0])
-    func contour_scaledLabelsKeepTheirNaturalWidthAndCenteredDots(scale: Double) {
+    @Test(arguments: [CGFloat(1), CGFloat(2), CGFloat(3)])
+    func contour_scaledLabelsKeepTheirNaturalWidthAndCenteredDots(scale: CGFloat) {
         let layout = PitchAccentContourLayout.fitting(
             moras: ["きゃ", "く"], minimumCellWidth: 24 * scale,
             labelWidths: [32 * scale, 16 * scale], labelPadding: 6 * scale
