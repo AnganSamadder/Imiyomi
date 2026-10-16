@@ -615,10 +615,9 @@ final class WaniKaniUITests: XCTestCase {
             "-FixtureAccount",
             "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "activeMidLevel",
-            "-UITestDashboardRecovery"
+            "-UITestDashboardRecovery", "-FixtureResetPersistentState"
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "today-recovery-\(UUID().uuidString)"
         app.launch()
 
         let loading = app.descendants(matching: .any)["dashboard-loading"]

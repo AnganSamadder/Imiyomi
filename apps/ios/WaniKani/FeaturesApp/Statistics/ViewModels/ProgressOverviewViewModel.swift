@@ -1691,6 +1691,11 @@ final class ProgressOverviewViewModel: ObservableObject {
         period != .allTime
     }
 
+    /// A read-only diagnostic for observing clients waiting on the current owner.
+    var pendingFetchWaiterCount: Int {
+        get async { await activeFetchCompletion?.waiterCount ?? 0 }
+    }
+
     func loadForRouteEntry() async {
         guard !Task.isCancelled else { return }
         while let completion = activeFetchCompletion {
@@ -1974,6 +1979,8 @@ final class ProgressOverviewViewModel: ObservableObject {
 private actor ProgressFetchCompletion {
     private var wasCancelled: Bool?
     private var waiters: [UUID: CheckedContinuation<Bool?, Never>] = [:]
+
+    var waiterCount: Int { waiters.count }
 
     func wait() async -> Bool? {
         let id = UUID()

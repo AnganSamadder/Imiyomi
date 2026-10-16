@@ -64,26 +64,45 @@ struct ProgressRouteEntryTests {
         try #require(model.snapshot == before)
         await repository.holdNextRead()
         let oldRead = Task { await model.refresh() }
-        await repository.waitForHeldRead()
+        let clock = ContinuousClock()
+        let holdDeadline = clock.now.advanced(by: .seconds(2))
+        while await !repository.isHoldingRead, clock.now < holdDeadline {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        let ownerIsHeld = await repository.isHoldingRead
+        #expect(ownerIsHeld)
+        if !ownerIsHeld {
+            oldRead.cancel()
+            await repository.releaseHeldRead(with: before)
+            await oldRead.value
+            return
+        }
         oldRead.cancel()
 
-        let started = AsyncStream<Void>.makeStream()
+        let cancelledCompletion = RouteEntryCompletionProbe()
         let cancelledEntry = Task {
-            started.continuation.yield(())
             await enterRoute(model)
+            await cancelledCompletion.finish()
         }
-        var starts = started.stream.makeAsyncIterator()
-        await starts.next()
+        let cancelledWaiterRegistered = await waitForFetchWaiter(model)
+        #expect(cancelledWaiterRegistered, "Cancellation must follow actual waiter registration")
         cancelledEntry.cancel()
-        // This must finish while the repository is still held, not after release below.
-        await cancelledEntry.value
+        let cancellationDeadline = clock.now.advanced(by: .seconds(2))
+        while await !cancelledCompletion.isFinished, clock.now < cancellationDeadline {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        #expect(await cancelledCompletion.isFinished, "The waiter must detach before the owner is released")
         #expect(await repository.isHoldingRead)
         #expect(await repository.readCount == 2)
 
         let activeEntry = Task { await enterRoute(model) }
+        let activeWaiterRegistered = await waitForFetchWaiter(model)
+        #expect(activeWaiterRegistered, "Reentry must join before the cancelled owner is released")
+        #expect(await repository.readCount == 2)
         await repository.replaceSnapshot(after)
         await repository.releaseHeldRead(with: before)
         await oldRead.value
+        await cancelledEntry.value
         await activeEntry.value
 
         #expect(model.snapshot == after)
@@ -151,6 +170,15 @@ struct ProgressRouteEntryTests {
         #expect(await repository.readCount == (isRefresh ? 3 : 2))
         #expect(await repository.maximumConcurrentReads == 1)
         #expect(model.snapshot == after)
+    }
+
+    private func waitForFetchWaiter(_ model: ProgressOverviewViewModel) async -> Bool {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(2))
+        while await model.pendingFetchWaiterCount != 1, clock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        return await model.pendingFetchWaiterCount == 1
     }
 
     private func enterRoute(_ model: ProgressOverviewViewModel) async {
@@ -254,4 +282,9 @@ private actor RouteEntryProgressRepository: ProgressRepositoryProtocol {
         heldRead = nil
         continuation?.resume(returning: snapshot)
     }
+}
+
+private actor RouteEntryCompletionProbe {
+    private(set) var isFinished = false
+    func finish() { isFinished = true }
 }

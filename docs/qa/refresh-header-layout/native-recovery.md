@@ -109,3 +109,13 @@ fixture state on each launch. The largest-text scenario also checks reachable
 Progress controls and the Lessons quiz entry. Native results remain owned by
 the parent lane; add `-only-testing:WaniKaniTests/AppForegroundRefreshIntentTests`
 to its focused unit command.
+
+
+The parent reported three Dashboard cancellation tests failing on accepted main
+for the expected old behavior. The direct AppScreen native-label check passed
+on that baseline, so it does not demonstrate a freshness regression. Current
+Dashboard card/count updates and native pull/spinner/cancellation behavior still
+need the parent's candidate checks. The Today recovery UI scenario now also
+keeps the factory run ID and resets fixture state. Progress cancellation/reentry
+waits for registered joiners and checks cancellation completion before releasing
+the held owner, with two-second deadlines.
