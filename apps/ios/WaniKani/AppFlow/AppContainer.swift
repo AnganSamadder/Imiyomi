@@ -2783,8 +2783,22 @@ struct UITestDashboardAppContainer:
     @MainActor
     func makeSubjectDetailViewModel(subjectID: Int) -> SubjectDetailViewModel {
         let resurrectionState = UITestAssignmentResurrectionStateStore(defaults: fixtureDefaults)
+        let detailFixture: UITestSubjectFixture
+        if let reviewSubject = reviewFixture?.subject,
+           reviewSubject.id == subjectID,
+           !subjectFixture.subjects.contains(where: { $0.id == subjectID }) {
+            detailFixture = UITestSubjectFixture(
+                subjects: subjectFixture.subjects + [reviewSubject],
+                catalogDelayNanoseconds: subjectFixture.catalogDelayNanoseconds,
+                catalogFailuresBeforeSuccess: subjectFixture.catalogFailuresBeforeSuccess,
+                returnsDetail: subjectFixture.returnsDetail,
+                lastSyncDate: subjectFixture.lastSyncDate
+            )
+        } else {
+            detailFixture = subjectFixture
+        }
         let repository = UITestSubjectBrowserRepository(
-            fixture: subjectFixture,
+            fixture: detailFixture,
             resurrectionState: resurrectionState,
             beggarRelationshipsScenario: subjectID == 308
                 ? subjectBeggarRelationshipsScenario

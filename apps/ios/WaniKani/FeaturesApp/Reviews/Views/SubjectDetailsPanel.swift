@@ -100,14 +100,11 @@ struct SubjectDetailsPanel: View {
     @State private var isMeaningDetailsExpanded = true
     @State private var isReadingDetailsExpanded = true
     @State private var fetchedEnrichment: EnrichedDetail = .empty
-    @State private var meaningNoteInput = ""
-    @State private var readingNoteInput = ""
-    @State private var synonymInput = ""
-    @State private var isAddingSynonym = false
-    @State private var isEditingMeaningNote = false
-    @State private var isEditingReadingNote = false
+    @State private var studyMaterialEditor: SubjectDetailViewModel?
+    @State private var isStudyMaterialPresented = false
     @EnvironmentObject private var audioService: AudioPlaybackService
     private let effectPolicy: ReviewSubjectDetailsEffectPolicy
+    private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
     @ObservedObject private var reviewViewModel: ReviewSessionViewModel
     @StateObject private var detailsViewModel: SubjectDetailsViewModel
     private let maxInlinePitchPatterns = 1
@@ -119,7 +116,8 @@ struct SubjectDetailsPanel: View {
         initiallyExpanded: Bool = true,
         focusedQuestionType: ReviewSessionViewModel.QuestionType? = nil,
         showsPronunciationAudio: Bool = true,
-        presentationEffects: ReviewPresentationEffects
+        presentationEffects: ReviewPresentationEffects,
+        makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil
     ) {
         self.prefetchedEnrichment = prefetchedEnrichment
         self.focusedQuestionType = focusedQuestionType
@@ -127,6 +125,7 @@ struct SubjectDetailsPanel: View {
         effectPolicy = ReviewSubjectDetailsEffectPolicy(
             presentationEffects: presentationEffects
         )
+        self.makeSubjectDetailViewModel = makeSubjectDetailViewModel
         _reviewViewModel = ObservedObject(wrappedValue: reviewViewModel)
         _isExpanded = State(initialValue: initiallyExpanded)
         _isMeaningDetailsExpanded = State(initialValue: focusedQuestionType != .reading)
@@ -225,14 +224,27 @@ struct SubjectDetailsPanel: View {
                 await detailsViewModel.load(isAllowed: { effectPolicy.isAllowed })
             }
             guard didLoad else { return }
-            meaningNoteInput = detailsViewModel.studyMaterial?.meaningNote ?? ""
-            readingNoteInput = detailsViewModel.studyMaterial?.readingNote ?? ""
             let subject = displaySubject
             let enrichment = await effectPolicy.enrich(subject: subject)
             guard !Task.isCancelled, effectPolicy.isAllowed,
                   displaySubject.id == subject.id,
                   displaySubject.primaryReading == subject.primaryReading else { return }
             fetchedEnrichment = enrichment
+        }
+        .sheet(isPresented: $isStudyMaterialPresented, onDismiss: {
+            Task {
+                await detailsViewModel.refreshStudyMaterial(isAllowed: { effectPolicy.isAllowed })
+            }
+        }) {
+            if let studyMaterialEditor {
+                ReviewStudyMaterialEditorSheet(
+                    viewModel: studyMaterialEditor,
+                    isAllowed: { effectPolicy.isAllowed }
+                )
+            }
+        }
+        .onChange(of: reviewViewModel.presentationEffectsAllowed) { _, allowed in
+            if !allowed { isStudyMaterialPresented = false }
         }
     }
 
@@ -251,6 +263,7 @@ struct SubjectDetailsPanel: View {
         DisclosureGroup(isExpanded: $isMeaningDetailsExpanded) {
             VStack(alignment: .leading, spacing: 12) {
                 meaningsSection
+                if effectPolicy.isAllowed { synonymSection }
                 if !displaySubject.partsOfSpeech.isEmpty {
                     partsOfSpeechSection
                 }
@@ -360,104 +373,41 @@ struct SubjectDetailsPanel: View {
 
     private var studyMaterialSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Study Material")
+            synonymSection
+            if let note = detailsViewModel.studyMaterial?.meaningNote, !note.isEmpty {
+                Text("Meaning Note").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(note).font(.caption)
+            }
+            if let note = detailsViewModel.studyMaterial?.readingNote, !note.isEmpty {
+                Text("Reading Note").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(note).font(.caption)
+            }
+        }
+    }
+
+    private var synonymSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("User Synonyms")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
+            Text(userSynonyms.isEmpty ? "No synonyms" : userSynonyms.joined(separator: ", "))
+                .font(.caption)
+                .accessibilityIdentifier("review-user-synonyms")
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("User Synonyms")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                if userSynonyms.isEmpty {
-                    Text("No synonyms")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text(userSynonyms.joined(separator: ", "))
-                        .font(.caption)
-                }
-
-            if isAddingSynonym {
-                VStack(alignment: .leading, spacing: 6) {
-                    TextField("Add synonym", text: $synonymInput)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .lineLimit(1)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .submitLabel(.done)
-                        .onSubmit {
-                            Task {
-                                await addSynonym()
-                                isAddingSynonym = false
-                            }
-                        }
-
-                    HStack(spacing: 8) {
-                        Button("Add") {
-                            Task {
-                                await addSynonym()
-                                isAddingSynonym = false
-                            }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(subjectTint)
-                        .disabled(synonymInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || detailsViewModel.isSaving)
-
-                        Button("Cancel") {
-                            synonymInput = ""
-                            isAddingSynonym = false
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                }
-            } else {
+            if let makeSubjectDetailViewModel {
                 Button {
-                        isAddingSynonym = true
-                    } label: {
-                        Label("Add Synonym", systemImage: "plus")
-                            .font(.caption.weight(.semibold))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(subjectTint)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    guard effectPolicy.isAllowed else { return }
+                    studyMaterialEditor = makeSubjectDetailViewModel(displaySubject.id)
+                    isStudyMaterialPresented = true
+                } label: {
+                    Label(userSynonyms.isEmpty ? "Add Synonym" : "Edit Synonyms", systemImage: "plus")
+                        .font(.caption.weight(.semibold))
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(subjectTint)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("review-edit-synonyms")
             }
-
-            noteEditorSection(
-                title: "Meaning Note",
-                text: $meaningNoteInput,
-                isEditing: $isEditingMeaningNote,
-                placeholder: "Add meaning note",
-                onSave: {
-                    await saveStudyMaterial(
-                        meaningNote: meaningNoteInput,
-                        readingNote: readingNoteInput,
-                        meaningSynonyms: userSynonyms
-                    )
-                },
-                onCancel: {
-                    meaningNoteInput = detailsViewModel.studyMaterial?.meaningNote ?? ""
-                }
-            )
-
-            noteEditorSection(
-                title: "Reading Note",
-                text: $readingNoteInput,
-                isEditing: $isEditingReadingNote,
-                placeholder: "Add reading note",
-                onSave: {
-                    await saveStudyMaterial(
-                        meaningNote: meaningNoteInput,
-                        readingNote: readingNoteInput,
-                        meaningSynonyms: userSynonyms
-                    )
-                },
-                onCancel: {
-                    readingNoteInput = detailsViewModel.studyMaterial?.readingNote ?? ""
-                }
-            )
         }
     }
 
@@ -690,100 +640,54 @@ struct SubjectDetailsPanel: View {
         }
     }
 
-    // MARK: - Actions
+    // Synonyms and notes share the subject page's durable save/recovery editor.
+}
 
-    private func addSynonym() async {
-        guard effectPolicy.isAllowed else { return }
-        let trimmed = synonymInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        let merged = Array(Set(userSynonyms + [trimmed])).sorted()
-        await saveStudyMaterial(
-            meaningNote: meaningNoteInput,
-            readingNote: readingNoteInput,
-            meaningSynonyms: merged
-        )
-        synonymInput = ""
-    }
+@MainActor
+private struct ReviewStudyMaterialEditorSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var viewModel: SubjectDetailViewModel
+    let isAllowed: @MainActor () -> Bool
+    @State private var isReady = false
+    @State private var isLoading = true
 
-    private func saveStudyMaterial(
-        meaningNote: String?,
-        readingNote: String?,
-        meaningSynonyms: [String]
-    ) async {
-        let didWrite = await effectPolicy.write {
-            await detailsViewModel.saveStudyMaterial(
-                meaningNote: normalizedText(meaningNote),
-                readingNote: normalizedText(readingNote),
-                meaningSynonyms: meaningSynonyms,
-                isAllowed: { effectPolicy.isAllowed }
-            )
-        }
-        guard didWrite else { return }
-        meaningNoteInput = detailsViewModel.studyMaterial?.meaningNote ?? ""
-        readingNoteInput = detailsViewModel.studyMaterial?.readingNote ?? ""
-    }
-
-    private func normalizedText(_ text: String?) -> String? {
-        guard let text else { return nil }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
-    }
-
-    @ViewBuilder
-    private func noteEditorSection(
-        title: String,
-        text: Binding<String>,
-        isEditing: Binding<Bool>,
-        placeholder: String,
-        onSave: @escaping @Sendable () async -> Void,
-        onCancel: @escaping () -> Void
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-
-            if isEditing.wrappedValue {
-                TextField(placeholder, text: text, axis: .vertical)
-                    .lineLimit(1...3)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                HStack(spacing: 8) {
-                    Button(detailsViewModel.isSaving ? "Saving..." : "Save") {
-                        Task {
-                            await onSave()
-                            isEditing.wrappedValue = false
+    var body: some View {
+        Group {
+            if isReady, let subject = viewModel.subject, isAllowed() {
+                SubjectStudyMaterialEditorView(
+                    subject: subject, viewModel: viewModel, isAllowed: isAllowed
+                )
+            } else {
+                NavigationStack {
+                    VStack(spacing: 16) {
+                        if isLoading {
+                            ProgressView("Loading notes and synonyms")
+                        } else {
+                            Text("Couldn’t load your notes and synonyms. Nothing was changed.")
+                            Button("Retry") { Task { await load() } }
+                                .disabled(!isAllowed())
                         }
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(subjectTint)
-                    .disabled(detailsViewModel.isSaving)
-
-                    Button("Cancel") {
-                        onCancel()
-                        isEditing.wrappedValue = false
+                    .padding()
+                    .navigationTitle("Study Material")
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { dismiss() }
+                        }
                     }
-                    .buttonStyle(.bordered)
                 }
-            } else {
-                let value = text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !value.isEmpty {
-                    Text(value)
-                        .font(.caption)
-                }
-                Button {
-                    isEditing.wrappedValue = true
-                } label: {
-                    Label(value.isEmpty ? "Add Note" : "Edit Note", systemImage: "plus")
-                        .font(.caption.weight(.semibold))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(subjectTint)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
             }
         }
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard isAllowed(), !Task.isCancelled else { return }
+        isLoading = true
+        let loaded = await viewModel.loadStudyMaterialEditor(isAllowed: isAllowed)
+        guard isAllowed(), !Task.isCancelled else { return }
+        isReady = loaded
+        isLoading = false
     }
 }
 

@@ -138,6 +138,8 @@ targets:
       - WaniKaniTests/FixtureIsolation/FixtureCriticalStudyRefusalTests.swift
       - WaniKaniTests/ViewModelTests/ReviewSessionLoadRefusalTests.swift
       - WaniKaniTests/ViewModelTests/ReviewDetailsPronunciationTests.swift
+      - WaniKaniTests/ViewModelTests/ReviewStudyMaterialEditorTests.swift
+      - WaniKaniTests/Helpers/MockUsagePatternRepository.swift
       - WaniKaniTests/FixtureSupport/HermeticEmptyQueueAccountSeedTests.swift
       - WaniKaniTests/FixtureSupport/HermeticFirstLessonsInitialAccountSeedTests.swift
       - WaniKaniTests/FixtureSupport/HermeticFirstLessonsGroundContentSupplementTests.swift
@@ -300,6 +302,7 @@ schemes:
             - FixtureCriticalStudyRefusalTests
             - ReviewSessionLoadRefusalTests
             - ReviewDetailsPronunciationTests
+            - ReviewStudyMaterialEditorTests
             - HermeticEmptyQueueAccountSeedTests
             - HermeticFirstLessonsInitialAccountSeedTests
             - HermeticFirstLessonsGroundContentSupplementTests
