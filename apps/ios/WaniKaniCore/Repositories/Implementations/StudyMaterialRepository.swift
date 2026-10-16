@@ -68,7 +68,8 @@ public final class StudyMaterialRepository: StudyMaterialRepositoryProtocol {
                 subjectID: subjectID,
                 meaningNote: meaningNote,
                 readingNote: readingNote,
-                meaningSynonyms: meaningSynonyms
+                meaningSynonyms: meaningSynonyms,
+                beforeWrite: { [self] in try await requireCurrentAccount() }
             )
         } catch {
             try requireCurrentAccount()

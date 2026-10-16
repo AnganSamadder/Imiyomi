@@ -170,7 +170,8 @@ final class WaniKaniAPITests: XCTestCase {
 
 
     func test_upsertStudyMaterial_sendsPostBody() async throws {
-        let envelope = ResourceEnvelope(
+        let envelope = StudyMaterial(
+            id: 1,
             object: "study_material",
             url: "https://api.wanikani.com/v2/study_materials/1",
             dataUpdatedAt: Date(),
@@ -182,7 +183,12 @@ final class WaniKaniAPITests: XCTestCase {
                 meaningSynonyms: ["synonym"]
             )
         )
-        mockClient.responses = [envelope]
+        let empty = CollectionEnvelope<StudyMaterial>(
+            object: "collection", url: "https://api.wanikani.com/v2/study_materials",
+            pages: CollectionPage(perPage: 500, nextURL: nil, previousURL: nil),
+            totalCount: 0, dataUpdatedAt: nil, data: []
+        )
+        mockClient.responses = [empty, envelope]
 
         let material = try await sut.upsertStudyMaterial(
             subjectID: 42,
@@ -192,9 +198,12 @@ final class WaniKaniAPITests: XCTestCase {
         )
 
         XCTAssertEqual(material.data.subjectID, 42)
-        XCTAssertEqual(mockClient.capturedEndpoints[0].path, "/study_materials")
-        XCTAssertEqual(mockClient.capturedEndpoints[0].method, .post)
-        XCTAssertNotNil(mockClient.capturedEndpoints[0].body)
+        XCTAssertEqual(material.id, 1)
+        XCTAssertEqual(mockClient.capturedEndpoints.count, 2)
+        XCTAssertEqual(mockClient.capturedEndpoints[0].method, .get)
+        XCTAssertEqual(mockClient.capturedEndpoints[1].path, "/study_materials")
+        XCTAssertEqual(mockClient.capturedEndpoints[1].method, .post)
+        XCTAssertNotNil(mockClient.capturedEndpoints[1].body)
     }
 
     // MARK: - Test Helpers

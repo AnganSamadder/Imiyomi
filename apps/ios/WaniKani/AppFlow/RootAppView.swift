@@ -489,6 +489,7 @@ struct RootAppFlowView: View {
                 ReviewSessionView(
                     viewModel: reviewScope.viewModel,
                     presentationDependencies: reviewPresentationDependencies,
+                    makeSubjectDetailViewModel: container.makeSubjectDetailViewModel,
                     onNavigateToTab: { route in
                         navigate(to: route)
                     }

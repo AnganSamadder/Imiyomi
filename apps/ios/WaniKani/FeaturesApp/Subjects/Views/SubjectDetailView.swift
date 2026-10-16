@@ -1041,19 +1041,25 @@ struct SubjectDetailView: View {
     }
 }
 
-private struct SubjectStudyMaterialEditorView: View {
+struct SubjectStudyMaterialEditorView: View {
     @Environment(\.dismiss) private var dismiss
     let subject: SubjectSnapshot
     @ObservedObject var viewModel: SubjectDetailViewModel
+    private let isAllowed: @MainActor () -> Bool
 
     @State private var meaningNote: String
     @State private var readingNote: String
     @State private var meaningSynonyms: [String]
     @State private var synonymInput = ""
 
-    init(subject: SubjectSnapshot, viewModel: SubjectDetailViewModel) {
+    init(
+        subject: SubjectSnapshot,
+        viewModel: SubjectDetailViewModel,
+        isAllowed: @escaping @MainActor () -> Bool = { true }
+    ) {
         self.subject = subject
         self.viewModel = viewModel
+        self.isAllowed = isAllowed
         let frozen = viewModel.frozenStudyMaterialPayload
         _meaningNote = State(
             initialValue: frozen?.meaningNote ?? viewModel.studyMaterial?.meaningNote ?? ""
@@ -1146,6 +1152,7 @@ private struct SubjectStudyMaterialEditorView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(viewModel.isStudyMaterialSaving ? "Saving..." : "Save") {
                         Task {
+                            guard isAllowed() else { return }
                             await viewModel.saveStudyMaterial(
                                 meaningNote: meaningNote,
                                 readingNote: subject.hasReadings ? readingNote : nil,
@@ -1163,7 +1170,7 @@ private struct SubjectStudyMaterialEditorView: View {
                     }
                     .disabled(
                         viewModel.isStudyMaterialSaving ||
-                            viewModel.isStudyMaterialDraftLocked
+                            viewModel.isStudyMaterialDraftLocked || !isAllowed()
                     )
                     .accessibilityIdentifier("subject-detail-save-study-material-button")
                 }

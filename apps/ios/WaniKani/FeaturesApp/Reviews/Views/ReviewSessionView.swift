@@ -113,6 +113,7 @@ struct ReviewSessionView: View {
     @StateObject private var viewModel: ReviewSessionViewModel
     @StateObject private var audioService: AudioPlaybackService
     private let presentationEffects: ReviewPresentationEffects
+    private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
     @State private var showingHistory = false
     @State private var showingKanaChart = false
     @State private var enrichmentBySubjectID: [Int: EnrichedDetail] = [:]
@@ -126,6 +127,7 @@ struct ReviewSessionView: View {
     init(
         viewModel: ReviewSessionViewModel,
         presentationDependencies: ReviewPresentationDependencies,
+        makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil,
         onNavigateToTab: ((AppRoute) -> Void)? = nil
     ) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -138,6 +140,7 @@ struct ReviewSessionView: View {
             }
         )
         presentationEffects = effects
+        self.makeSubjectDetailViewModel = makeSubjectDetailViewModel
         self.onNavigateToTab = onNavigateToTab
     }
 
@@ -287,7 +290,8 @@ struct ReviewSessionView: View {
                 records: viewModel.attemptHistory,
                 cooldownRecords: viewModel.cooldownLastAnswers,
                 reviewViewModel: viewModel,
-                presentationEffects: presentationEffects
+                presentationEffects: presentationEffects,
+                makeSubjectDetailViewModel: makeSubjectDetailViewModel
             )
         }
         .sheet(isPresented: $showingKanaChart) {
@@ -676,7 +680,8 @@ struct ReviewSessionView: View {
                 initiallyExpanded: false,
                 focusedQuestionType: viewModel.prompt?.questionType,
                 showsPronunciationAudio: viewModel.isDetailsPronunciationAudioAvailable,
-                presentationEffects: presentationEffects
+                presentationEffects: presentationEffects,
+                makeSubjectDetailViewModel: makeSubjectDetailViewModel
             )
         }
     }

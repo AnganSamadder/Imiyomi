@@ -7,6 +7,7 @@ struct SessionHistoryPanel: View {
     let cooldownRecords: [ReviewSessionViewModel.CooldownLastAnswer]
     @ObservedObject var reviewViewModel: ReviewSessionViewModel
     let presentationEffects: ReviewPresentationEffects
+    var makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil
 
     var body: some View {
         NavigationStack {
@@ -22,7 +23,8 @@ struct SessionHistoryPanel: View {
                                 SubjectDetailsPanel(
                                     subject: record.subject,
                                     reviewViewModel: reviewViewModel,
-                                    presentationEffects: presentationEffects
+                                    presentationEffects: presentationEffects,
+                                    makeSubjectDetailViewModel: makeSubjectDetailViewModel
                                 )
                                 .padding()
                             }

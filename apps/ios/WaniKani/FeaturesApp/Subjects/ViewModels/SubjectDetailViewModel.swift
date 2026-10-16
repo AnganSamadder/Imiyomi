@@ -60,7 +60,7 @@ private struct RelatedSubjectRequestOwnership {
 }
 
 @MainActor
-final class SubjectDetailViewModel: ObservableObject {
+final class SubjectDetailViewModel: ObservableObject, Identifiable {
     enum State: Equatable {
         case idle
         case loading
@@ -292,6 +292,41 @@ final class SubjectDetailViewModel: ObservableObject {
             await restoreStudyMaterialMutation(for: subject)
         } catch {
             state = .failed(error.localizedDescription)
+        }
+    }
+
+    /// The review sheet needs only the subject, confirmed notes, and any frozen
+    /// save attempt. Do not load adjacent items, statistics, or enrichment here.
+    func loadStudyMaterialEditor(isAllowed: @MainActor () -> Bool = { true }) async -> Bool {
+        guard isAllowed(), !Task.isCancelled, state != .loading else { return false }
+        state = .loading
+        defer { if state == .loading { state = .idle } }
+        do {
+            guard !Task.isCancelled,
+                  let loadedSubject = try await repository.fetchSubjectDetail(id: subjectID),
+                  loadedSubject.id == subjectID else {
+                state = .unavailable
+                return false
+            }
+            guard isAllowed(), !Task.isCancelled else { return false }
+            subject = loadedSubject
+            await loadStudyMaterial(for: loadedSubject, isAllowed: isAllowed)
+            guard isAllowed(), !Task.isCancelled else { return false }
+            guard studyMaterialError == nil else {
+                state = .failed("Your saved notes and synonyms could not be loaded.")
+                return false
+            }
+            await restoreStudyMaterialMutation(for: loadedSubject)
+            guard isAllowed(), !Task.isCancelled else { return false }
+            guard studyMaterialMutationState != .corruptLedger else {
+                state = .failed("Your saved changes could not be verified.")
+                return false
+            }
+            state = .loaded
+            return true
+        } catch {
+            state = .failed(error.localizedDescription)
+            return false
         }
     }
 
@@ -952,7 +987,11 @@ final class SubjectDetailViewModel: ObservableObject {
         ids.isEmpty ? .empty : .failed(message)
     }
 
-    private func loadStudyMaterial(for subject: SubjectSnapshot) async {
+    private func loadStudyMaterial(
+        for subject: SubjectSnapshot,
+        isAllowed: @MainActor () -> Bool = { true }
+    ) async {
+        guard isAllowed(), !Task.isCancelled else { return }
         isStudyMaterialLoading = true
         studyMaterialError = nil
         defer {
@@ -961,14 +1000,20 @@ final class SubjectDetailViewModel: ObservableObject {
 
         do {
             var material = try await studyMaterialRepository.fetchStudyMaterial(subjectID: subject.id)
+            guard isAllowed(), !Task.isCancelled else { return }
             if material == nil {
                 try await studyMaterialRepository.syncStudyMaterials(subjectIDs: [subject.id])
+                guard isAllowed(), !Task.isCancelled else { return }
                 material = try await studyMaterialRepository.fetchStudyMaterial(subjectID: subject.id)
             }
-            guard self.subject?.id == subject.id else { return }
+            guard isAllowed(), !Task.isCancelled, self.subject?.id == subject.id else { return }
+            guard material == nil || material?.subjectID == subject.id else {
+                studyMaterialError = "The saved notes belong to another item."
+                return
+            }
             studyMaterial = material
         } catch {
-            guard self.subject?.id == subject.id else { return }
+            guard isAllowed(), !Task.isCancelled, self.subject?.id == subject.id else { return }
             studyMaterialError = error.localizedDescription
         }
     }

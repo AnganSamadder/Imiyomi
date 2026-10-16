@@ -46,6 +46,11 @@ final class SubjectDetailsViewModel: ObservableObject {
         studyMaterial = loadedStudyMaterial
     }
 
+    func acceptConfirmedStudyMaterial(_ material: StudyMaterialSnapshot?) {
+        guard material == nil || material?.subjectID == subject.id else { return }
+        studyMaterial = material
+    }
+
     func saveStudyMaterial(
         meaningNote: String?,
         readingNote: String?,
