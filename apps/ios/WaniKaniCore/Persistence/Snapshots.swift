@@ -334,6 +334,8 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
     public let timerModeEnabled: Bool
     public let pendingHalfCompletionCount: Int
     public let pronunciationRandomOffset: Int
+    /// SplitMix64 state after the visible prompt was selected. Missing in older sessions.
+    public let queueRandomState: UInt64?
     /// Complete local-only resources for future-deadline restoration. Optional
     /// so legacy snapshots still decode and can be rejected by version.
     public let localResourceBundle: ReviewSessionLocalResourceBundle?
@@ -368,6 +370,7 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         timerModeEnabled: Bool,
         pendingHalfCompletionCount: Int,
         pronunciationRandomOffset: Int,
+        queueRandomState: UInt64? = nil,
         localResourceBundle: ReviewSessionLocalResourceBundle? = nil,
         savedAt: Date
     ) {
@@ -399,6 +402,7 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         self.timerModeEnabled = timerModeEnabled
         self.pendingHalfCompletionCount = pendingHalfCompletionCount
         self.pronunciationRandomOffset = pronunciationRandomOffset
+        self.queueRandomState = queueRandomState
         self.localResourceBundle = localResourceBundle
         self.savedAt = savedAt
     }

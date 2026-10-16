@@ -5975,6 +5975,8 @@ struct ReviewSessionCrashSafetyTests {
             studyMaterialRepository: studyMaterials,
             settingsRepository: settings,
             reviewTTL: 0,
+            shufflesInitialQueue: false,
+            queueRandomSeed: 2,
             now: { savedAt }
         )
 

@@ -24,6 +24,7 @@ let package = Package(
                 "ViewModelTests/ReviewDetailsPronunciationTests.swift",
                 "ViewModelTests/ReviewStudyMaterialEditorTests.swift",
                 "ViewModelTests/ReviewSessionQueueTests.swift",
+                "ViewModelTests/ReviewServingPolicyTests.swift",
                 "ViewModelTests/ReviewSessionAccessibilityFocusPolicyTests.swift",
                 "ViewModelTests/ProgressOverviewViewModelTests.swift",
                 "FixtureIsolation/AccountLessonBootstrapTests.swift",

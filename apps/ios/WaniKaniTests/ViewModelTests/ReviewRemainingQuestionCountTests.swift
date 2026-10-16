@@ -458,6 +458,8 @@ struct ReviewRemainingQuestionCountTests {
             settingsRepository: settings,
             reviewTTL: 0,
             shufflesInitialQueue: false,
+            // These completion tests need the failed side before its companion.
+            queueRandomSeed: 2,
             now: { now }
         )
     }

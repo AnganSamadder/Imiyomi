@@ -2,6 +2,30 @@ import Foundation
 import SwiftUI
 import WaniKaniCore
 
+/// The algorithm and state are persisted together by the session format.
+/// Keep this sequence stable so a resumed session makes the same future draws.
+private struct ReviewQueueRandomGenerator: RandomNumberGenerator {
+    var state: UInt64
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E3779B97F4A7C15
+        var value = state
+        value = (value ^ (value >> 30)) &* 0xBF58476D1CE4E5B9
+        value = (value ^ (value >> 27)) &* 0x94D049BB133111EB
+        return value ^ (value >> 31)
+    }
+
+    mutating func index(upperBound: Int) -> Int {
+        precondition(upperBound > 0)
+        guard upperBound > 1 else { return 0 }
+        let bound = UInt64(upperBound)
+        let threshold = (0 &- bound) % bound
+        var value = next()
+        while value < threshold { value = next() }
+        return Int(value % bound)
+    }
+}
+
 @MainActor
 final class ReviewSessionViewModel: ObservableObject {
 
@@ -412,6 +436,7 @@ final class ReviewSessionViewModel: ObservableObject {
     private let settingsRepository: SettingsRepositoryProtocol?
     private let shufflesInitialQueue: Bool
     private var pronunciationRandomOffset = Int.random(in: 0...Int.max)
+    private var queueRandomGenerator: ReviewQueueRandomGenerator
     private let now: () -> Date
     private let studyNow: () -> Date
     private let effectLifecycle: ReviewSessionEffectLifecycle
@@ -426,6 +451,7 @@ final class ReviewSessionViewModel: ObservableObject {
         settingsRepository: SettingsRepositoryProtocol? = nil,
         reviewTTL: Int = 5,
         shufflesInitialQueue: Bool = true,
+        queueRandomSeed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max),
         effectLifecycle: ReviewSessionEffectLifecycle? = nil,
         studyNow: (() -> Date)? = nil,
         now: @escaping () -> Date = Date.init
@@ -437,6 +463,7 @@ final class ReviewSessionViewModel: ObservableObject {
         self.settingsRepository = settingsRepository
         self.reviewTTL = reviewTTL
         self.shufflesInitialQueue = shufflesInitialQueue
+        self.queueRandomGenerator = ReviewQueueRandomGenerator(state: queueRandomSeed)
         self.effectLifecycle = effectLifecycle ?? ReviewSessionEffectLifecycle()
         self.now = now
         self.studyNow = studyNow ?? now
@@ -1391,7 +1418,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     private func orderedReviewItems(_ items: [QueueItem]) -> [QueueItem] {
-        let initialItems = shufflesInitialQueue ? items.shuffled() : items
+        let initialItems = shufflesInitialQueue ? items.shuffled(using: &queueRandomGenerator) : items
         return Dictionary(grouping: initialItems) { item in
             reviewPresentationOrder.priority(
                 srsStage: item.assignment.srsStage,
@@ -1577,7 +1604,9 @@ final class ReviewSessionViewModel: ObservableObject {
                     assignment: activeItem.assignment,
                     subject: activeItem.subject,
                     questionType: side,
-                    readyAtStep: stepCount + reviewTTL
+                    // Next advances once before selecting the following prompt.
+                    // Add that transition so TTL counts fully intervening questions.
+                    readyAtStep: stepCount + max(0, reviewTTL) + (reviewTTL > 0 ? 1 : 0)
                 )
                 queuedItems.append(queued)
                 activeQueueUpserts.append(
@@ -2028,6 +2057,7 @@ final class ReviewSessionViewModel: ObservableObject {
             timerModeEnabled: current.timerModeEnabled,
             pendingHalfCompletionCount: current.pendingHalfCompletionCount,
             pronunciationRandomOffset: current.pronunciationRandomOffset,
+            queueRandomState: current.queueRandomState,
             localResourceBundle: current.localResourceBundle,
             savedAt: savedAt
         )
@@ -2107,6 +2137,7 @@ final class ReviewSessionViewModel: ObservableObject {
             timerModeEnabled: snapshot.timerModeEnabled,
             pendingHalfCompletionCount: snapshot.pendingHalfCompletionCount,
             pronunciationRandomOffset: snapshot.pronunciationRandomOffset,
+            queueRandomState: snapshot.queueRandomState,
             localResourceBundle: snapshot.localResourceBundle,
             savedAt: now()
         )
@@ -2430,6 +2461,7 @@ final class ReviewSessionViewModel: ObservableObject {
             timerModeEnabled: timerModeEnabled,
             pendingHalfCompletionCount: projectedHalfCompletionCount,
             pronunciationRandomOffset: pronunciationRandomOffset,
+            queueRandomState: currentSnapshot.queueRandomState,
             localResourceBundle: currentSnapshot.localResourceBundle,
             savedAt: savedAt
         )
@@ -2746,6 +2778,7 @@ final class ReviewSessionViewModel: ObservableObject {
             timerModeEnabled: timerModeEnabled,
             pendingHalfCompletionCount: pendingHalfCompletionCount,
             pronunciationRandomOffset: pronunciationRandomOffset,
+            queueRandomState: queueRandomGenerator.state,
             localResourceBundle: makeLocalResourceBundle(),
             savedAt: now()
         )
@@ -2823,6 +2856,11 @@ final class ReviewSessionViewModel: ObservableObject {
         currentQueuePolicy = QueuePolicy(rawValue: snapshot.queuePolicy) ?? .normal
         timerModeEnabled = snapshot.timerModeEnabled
         stepCount = snapshot.stepCount
+        // Legacy sessions keep their visible prompt and queue order. A stable
+        // fallback makes the upgrade independent of the new process's seed.
+        queueRandomGenerator.state = snapshot.queueRandomState ??
+            (UInt64(truncatingIfNeeded: snapshot.pronunciationRandomOffset) ^
+             UInt64(truncatingIfNeeded: snapshot.stepCount) ^ 0x9E3779B97F4A7C15)
         unseenQueue = try snapshot.unseenQueue.map(queueItem)
         activeMap = [:]
         wakeBuckets = [:]
@@ -3382,14 +3420,32 @@ final class ReviewSessionViewModel: ObservableObject {
         }
     }
 
-    /// Remove the next persisted-ready item (also removes it from activeMap).
-    private func pickReadyItem() -> QueueItem? {
-        guard !readyPool.isEmpty else { return nil }
-        let key = readyPool.removeFirst()
-        return activeMap.removeValue(forKey: key)
+    /// Choose fairly between eligible new/retry pools, then randomize retries.
+    /// Prefer a different subject across both pools before flipping the coin.
+    private func pickNormalItem(avoiding previousSubjectID: Int?) {
+        let differentUnseenIndex = unseenQueue.firstIndex { $0.subject.id != previousSubjectID }
+        let differentReadyKeys = readyPool.filter { key in
+            guard let item = activeMap[key] else { return false }
+            return item.subject.id != previousSubjectID
+        }
+        let hasDifferentSubject = differentUnseenIndex != nil || !differentReadyKeys.isEmpty
+        let unseenIndex = differentUnseenIndex ?? (hasDifferentSubject ? nil : unseenQueue.indices.first)
+        let readyKeys = hasDifferentSubject ? differentReadyKeys : readyPool
+
+        if !readyKeys.isEmpty &&
+            (unseenIndex == nil || queueRandomGenerator.index(upperBound: 2) == 0) {
+            let key = readyKeys[queueRandomGenerator.index(upperBound: readyKeys.count)]
+            guard let index = readyPool.firstIndex(of: key),
+                  let item = activeMap.removeValue(forKey: key) else { return }
+            readyPool.remove(at: index)
+            setCurrentItem(item, source: .active)
+        } else if let unseenIndex {
+            setCurrentItem(unseenQueue.remove(at: unseenIndex), source: .unseen)
+        }
     }
 
     private func advanceToNextItem() {
+        let previousSubjectID = currentItem?.subject.id
         currentItem = nil
         currentItemSource = nil
         prompt = nil
@@ -3411,25 +3467,8 @@ final class ReviewSessionViewModel: ObservableObject {
             return
         }
 
-        // Normal mode: step has already been advanced by next(). Pick from ready pool / unseen.
-        let hasUnseen = !unseenQueue.isEmpty
-        let hasReady = !readyPool.isEmpty
-
-        switch (hasUnseen, hasReady) {
-        case (true, true):
-            // The initial session order is shuffled once and persisted. From then
-            // on selection is deterministic so restoration produces the same next
-            // prompt as an uninterrupted run.
-            if stepCount.isMultiple(of: 2) {
-                setCurrentItem(pickReadyItem()!, source: .active)
-            } else {
-                setCurrentItem(unseenQueue.removeFirst(), source: .unseen)
-            }
-        case (true, false):
-            setCurrentItem(unseenQueue.removeFirst(), source: .unseen)
-        case (false, true):
-            setCurrentItem(pickReadyItem()!, source: .active)
-        case (false, false):
+        // Normal mode: Next has already advanced the completed-question clock.
+        if unseenQueue.isEmpty && readyPool.isEmpty {
             // A short queue can exhaust its unseen items before an incorrect answer's
             // retry TTL expires. With no filler work available, advance directly to the
             // next wake step instead of incorrectly declaring the session complete.
@@ -3442,11 +3481,8 @@ final class ReviewSessionViewModel: ObservableObject {
                     readyPool.append(contentsOf: waking)
                 }
             }
-
-            if let item = pickReadyItem() {
-                setCurrentItem(item, source: .active)
-            }
         }
+        pickNormalItem(avoiding: previousSubjectID)
     }
 
     private func setCurrentItem(_ item: QueueItem, source: PromptSource) {
