@@ -141,6 +141,31 @@ struct ReviewStudyMaterialEditorTests {
         #expect(try await store.loadTransaction() == transaction)
     }
 
+    @Test func staleRecursivePagePreservesNotesSavedByAnotherPage() async throws {
+        materials.materialsBySubjectID[151] = confirmedMaterial
+        let olderPage = makeSUT()
+        let newerPage = makeSUT()
+        try #require(await olderPage.loadStudyMaterialEditor())
+        try #require(await newerPage.loadStudyMaterialEditor())
+
+        await newerPage.saveStudyMaterial(
+            meaningNote: "Fresh meaning note",
+            readingNote: "Fresh reading note",
+            meaningSynonyms: ["Place", "Location"]
+        )
+        // This page edits only synonyms; its unedited notes are an older snapshot.
+        await olderPage.saveStudyMaterial(
+            meaningNote: confirmedMaterial.meaningNote,
+            readingNote: confirmedMaterial.readingNote,
+            meaningSynonyms: ["Place", "Location", "Spot"]
+        )
+
+        let saved = try #require(materials.materialsBySubjectID[151])
+        #expect(saved.meaningNote == "Fresh meaning note")
+        #expect(saved.readingNote == "Fresh reading note")
+        #expect(saved.meaningSynonyms == ["Place", "Location", "Spot"])
+    }
+
     private func pendingTransaction(subjectID: Int) -> SubjectStudyMaterialMutationTransaction {
         SubjectStudyMaterialMutationTransaction(attempt: SubjectStudyMaterialMutationAttempt(
             id: "review-editor-pending",
