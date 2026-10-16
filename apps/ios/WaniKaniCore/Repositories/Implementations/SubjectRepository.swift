@@ -81,7 +81,7 @@ public final class SubjectRepository: SubjectRepositoryProtocol {
     public func fetchCachedSubjects(ids: [Int]) async throws -> [SubjectSnapshot] {
         try requireCurrentAccount()
         let orderedIDs = uniqueInOrder(ids)
-        let byID = Dictionary(uniqueKeysWithValues: persistenceManager.fetchSubjectSnapshots(ids: orderedIDs)
+        let byID = Dictionary(uniqueKeysWithValues: try persistenceManager.fetchCachedSubjectSnapshots(ids: orderedIDs)
             .map { ($0.id, $0) })
         try requireCurrentAccount()
         return orderedIDs.compactMap { byID[$0] }

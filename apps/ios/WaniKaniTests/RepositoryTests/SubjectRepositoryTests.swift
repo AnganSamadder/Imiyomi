@@ -450,6 +450,21 @@ final class SubjectRepositoryTests: XCTestCase {
 @MainActor
 struct SubjectCachedReadingContextTests {
     @Test
+    func idFilteredCacheQueryReturnsOnlyRequestedRowsAndPreservesRepositoryOrder() async throws {
+        let environment = SubjectGuardEnvironment()
+        try environment.store.saveSubjectsOrThrow([
+            guardSubject(id: 1), guardSubject(id: 2), guardSubject(id: 3)
+        ])
+
+        let snapshots = try environment.store.fetchCachedSubjectSnapshots(ids: [3, 1, 3, 99])
+        #expect(snapshots.map(\.id).sorted() == [1, 3])
+        #expect(try environment.store.fetchCachedSubjectSnapshots(ids: []).isEmpty)
+        #expect(try environment.store.fetchCachedSubjectSnapshots(ids: [99]).isEmpty)
+        let ordered = try await environment.repository().fetchCachedSubjects(ids: [3, 1, 3, 99])
+        #expect(ordered.map(\.id) == [3, 1])
+    }
+
+    @Test
     func staleAndMissingCachedContextNeverHydratesOrCallsTheAPI() async throws {
         let environment = SubjectGuardEnvironment()
         try environment.store.saveSubjectsOrThrow([guardSubject()])
