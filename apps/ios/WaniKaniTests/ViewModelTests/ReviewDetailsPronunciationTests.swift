@@ -113,3 +113,77 @@ struct ReviewDetailsPronunciationTests {
         }
     }
 }
+
+@MainActor
+struct SubjectEnrichmentNavigationTests {
+    @Test func cancelledRequestCanRetryBeforeOldProviderReturns() async {
+        let provider = NavigationHeldEnrichmentProvider()
+        let model = SubjectEnrichmentViewModel()
+        let subject = SubjectSnapshot(id: 151, object: "kanji", characters: "所", slug: "place", level: 3)
+        let old = Task { await model.load(subject: subject, provider: provider) }
+        await provider.waitForRequest(1)
+        old.cancel()
+        let replacement = Task { await model.load(subject: subject, provider: provider) }
+        await provider.waitForRequest(2)
+        provider.complete(2, svg: "replacement")
+        await replacement.value
+        #expect(model.values[151]?.strokeOrderSVG == "replacement")
+        provider.complete(1, svg: "stale")
+        await old.value
+        #expect(model.values[151]?.strokeOrderSVG == "replacement")
+    }
+
+    @Test func cancelledEmptyResultDoesNotSuppressReturnRetry() async {
+        let provider = NavigationHeldEnrichmentProvider()
+        let model = SubjectEnrichmentViewModel()
+        let subject = SubjectSnapshot(id: 151, object: "kanji", characters: "所", slug: "place", level: 3)
+        let old = Task { await model.load(subject: subject, provider: provider) }
+        await provider.waitForRequest(1)
+        old.cancel()
+        provider.complete(1, svg: nil)
+        await old.value
+        #expect(model.values[151] == nil)
+        let retry = Task { await model.load(subject: subject, provider: provider) }
+        await provider.waitForRequest(2)
+        provider.complete(2, svg: "retried")
+        await retry.value
+        #expect(model.values[151]?.strokeOrderSVG == "retried")
+    }
+
+    @Test func revokedPresentationDoesNotPublishEnrichment() async {
+        let provider = NavigationHeldEnrichmentProvider()
+        let model = SubjectEnrichmentViewModel()
+        let subject = SubjectSnapshot(id: 151, object: "kanji", characters: "所", slug: "place", level: 3)
+        var allowed = true
+        let request = Task { await model.load(subject: subject, provider: provider, isAllowed: { allowed }) }
+        await provider.waitForRequest(1)
+        allowed = false
+        provider.complete(1, svg: "revoked")
+        await request.value
+        #expect(model.values[151] == nil)
+    }
+}
+
+@MainActor
+private final class NavigationHeldEnrichmentProvider: LinguisticEnrichmentProviding {
+    private var requests: [Int: CheckedContinuation<EnrichedDetail, Never>] = [:]
+    private var waiters: [Int: CheckedContinuation<Void, Never>] = [:]
+    private var requestCount = 0
+
+    func waitForRequest(_ number: Int) async {
+        if requests[number] == nil { await withCheckedContinuation { waiters[number] = $0 } }
+    }
+
+    func complete(_ number: Int, svg: String?) {
+        requests.removeValue(forKey: number)?.resume(returning: EnrichedDetail(pitchPatterns: [], strokeOrderSVG: svg))
+    }
+
+    func enrich(subject: SubjectSnapshot) async -> EnrichedDetail {
+        requestCount += 1
+        let number = requestCount
+        return await withCheckedContinuation { continuation in
+            requests[number] = continuation
+            waiters.removeValue(forKey: number)?.resume()
+        }
+    }
+}

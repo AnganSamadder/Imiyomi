@@ -166,6 +166,90 @@ struct ReviewStudyMaterialEditorTests {
         #expect(saved.meaningSynonyms == ["Place", "Location", "Spot"])
     }
 
+    @Test func openDraftKeepsItsBaselineWhenMaterialRefreshes() async throws {
+        materials.materialsBySubjectID[151] = confirmedMaterial
+        let sut = makeSUT()
+        try #require(await sut.loadStudyMaterialEditor())
+        let baseline = SubjectStudyMaterialEditBaseline(material: sut.studyMaterial)
+        materials.materialsBySubjectID[151] = StudyMaterialSnapshot(
+            subjectID: 151, meaningNote: "Saved in nested page", readingNote: "Newest reading",
+            meaningSynonyms: ["Place", "Location"], updatedAt: now
+        )
+        await sut.retryStudyMaterial()
+        await sut.saveStudyMaterial(
+            meaningNote: confirmedMaterial.meaningNote,
+            readingNote: confirmedMaterial.readingNote,
+            meaningSynonyms: ["Draft synonym"], baseline: baseline
+        )
+        #expect(sut.studyMaterial?.meaningNote == "Saved in nested page")
+        #expect(sut.studyMaterial?.readingNote == "Newest reading")
+        #expect(sut.studyMaterial?.meaningSynonyms == ["Draft synonym"])
+    }
+
+    @Test func explicitlyClearedFieldDoesNotEraseOtherFreshFields() async throws {
+        materials.materialsBySubjectID[151] = confirmedMaterial
+        let sut = makeSUT()
+        try #require(await sut.loadStudyMaterialEditor())
+        materials.materialsBySubjectID[151] = StudyMaterialSnapshot(
+            subjectID: 151, meaningNote: "Fresh meaning", readingNote: "Fresh reading",
+            meaningSynonyms: ["Fresh synonym"], updatedAt: now
+        )
+        await sut.saveStudyMaterial(
+            meaningNote: nil, readingNote: confirmedMaterial.readingNote,
+            meaningSynonyms: confirmedMaterial.meaningSynonyms
+        )
+        #expect(sut.studyMaterial?.meaningNote == nil)
+        #expect(sut.studyMaterial?.readingNote == "Fresh reading")
+        #expect(sut.studyMaterial?.meaningSynonyms == ["Fresh synonym"])
+    }
+
+    @Test func recursiveSavesWaitForFreshStateAndLockPendingEditors() async throws {
+        let repository = EditorHeldMaterialRepository(material: confirmedMaterial)
+        let coordinator = SubjectStudyMaterialSaveCoordinator()
+        let first = makeSUT(materialRepository: repository, coordinator: coordinator)
+        let second = makeSUT(materialRepository: repository, coordinator: coordinator)
+        try #require(await first.loadStudyMaterialEditor())
+        try #require(await second.loadStudyMaterialEditor())
+        let firstSave = Task {
+            await first.saveStudyMaterial(
+                meaningNote: "Saved first", readingNote: confirmedMaterial.readingNote,
+                meaningSynonyms: confirmedMaterial.meaningSynonyms
+            )
+        }
+        await repository.waitForFirstWrite()
+        #expect(first.isStudyMaterialDraftLocked)
+        let secondSave = Task {
+            await second.saveStudyMaterial(
+                meaningNote: confirmedMaterial.meaningNote, readingNote: confirmedMaterial.readingNote,
+                meaningSynonyms: ["Saved second"]
+            )
+        }
+        for _ in 0..<100 where !second.isStudyMaterialSaving { await Task.yield() }
+        #expect(second.isStudyMaterialSaving)
+        #expect(second.isStudyMaterialDraftLocked)
+        #expect(repository.writeCount == 1)
+        repository.finishFirstWrite()
+        await firstSave.value
+        await secondSave.value
+        #expect(repository.writeCount == 2)
+        #expect(repository.material.meaningNote == "Saved first")
+        #expect(repository.material.meaningSynonyms == ["Saved second"])
+        #expect(!first.isStudyMaterialDraftLocked)
+        #expect(!second.isStudyMaterialDraftLocked)
+    }
+
+    @Test func failedFreshReadDoesNotSubmitStaleMaterial() async throws {
+        materials.materialsBySubjectID[151] = confirmedMaterial
+        let sut = makeSUT()
+        try #require(await sut.loadStudyMaterialEditor())
+        materials.error = EditorReadError.unavailable
+        await sut.saveStudyMaterial(meaningNote: "Draft", readingNote: nil, meaningSynonyms: [])
+        #expect(materials.upsertedSubjectIDs.isEmpty)
+        #expect(sut.studyMaterialError != nil)
+        #expect(sut.studyMaterial == confirmedMaterial)
+        #expect(!sut.isStudyMaterialDraftLocked)
+    }
+
     private func pendingTransaction(subjectID: Int) -> SubjectStudyMaterialMutationTransaction {
         SubjectStudyMaterialMutationTransaction(attempt: SubjectStudyMaterialMutationAttempt(
             id: "review-editor-pending",
@@ -187,7 +271,8 @@ struct ReviewStudyMaterialEditorTests {
 
     private func makeSUT(
         store: any SubjectStudyMaterialMutationStoreProtocol = InMemorySubjectStudyMaterialMutationStore(),
-        materialRepository: (any StudyMaterialRepositoryProtocol)? = nil
+        materialRepository: (any StudyMaterialRepositoryProtocol)? = nil,
+        coordinator: SubjectStudyMaterialSaveCoordinator = SubjectStudyMaterialSaveCoordinator()
     ) -> SubjectDetailViewModel {
         let editorMaterials: any StudyMaterialRepositoryProtocol = materialRepository ?? materials
         subjects.subjectsByID[151] = SubjectSnapshot(
@@ -206,7 +291,8 @@ struct ReviewStudyMaterialEditorTests {
             progressRepository: ancillary,
             statisticsRepository: ancillary,
             studyMaterialMutationWriter: RepositorySubjectStudyMaterialMutationGateway(repository: editorMaterials),
-            studyMaterialMutationStore: store
+            studyMaterialMutationStore: store,
+            studyMaterialSaveCoordinator: coordinator
         )
     }
 }
@@ -258,5 +344,42 @@ private actor EditorAncillaryRepository: SubjectCatalogRepositoryProtocol,
     func fetchReviewStatistic(subjectID: Int) async throws -> ReviewStatisticData? {
         calls.append("statistics")
         return nil
+    }
+}
+
+@MainActor
+private final class EditorHeldMaterialRepository: StudyMaterialRepositoryProtocol {
+    var material: StudyMaterialSnapshot
+    private(set) var writeCount = 0
+    private var heldWrite: CheckedContinuation<Void, Never>?
+    private var writeStarted: CheckedContinuation<Void, Never>?
+
+    init(material: StudyMaterialSnapshot) { self.material = material }
+
+    func waitForFirstWrite() async {
+        if writeCount == 0 { await withCheckedContinuation { writeStarted = $0 } }
+    }
+
+    func finishFirstWrite() { heldWrite?.resume(); heldWrite = nil }
+
+    func fetchStudyMaterial(subjectID: Int) async throws -> StudyMaterialSnapshot? { material }
+    func syncStudyMaterials(subjectIDs: [Int]?) async throws {}
+
+    func upsertStudyMaterial(
+        subjectID: Int, meaningNote: String?, readingNote: String?, meaningSynonyms: [String]
+    ) async throws -> StudyMaterialSnapshot {
+        writeCount += 1
+        if writeCount == 1 {
+            await withCheckedContinuation { continuation in
+                heldWrite = continuation
+                writeStarted?.resume()
+                writeStarted = nil
+            }
+        }
+        material = StudyMaterialSnapshot(
+            subjectID: subjectID, meaningNote: meaningNote, readingNote: readingNote,
+            meaningSynonyms: meaningSynonyms, updatedAt: Date()
+        )
+        return material
     }
 }

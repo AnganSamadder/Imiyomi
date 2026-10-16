@@ -7603,16 +7603,27 @@ final class AppContainerTests: XCTestCase {
         for _ in 0..<100 where container.isolation.snapshot().records.isEmpty {
             await Task.yield()
         }
-        await second.saveStudyMaterial(
-            meaningNote: "Conflicting second note",
-            readingNote: nil,
-            meaningSynonyms: ["Suite"]
-        )
-
+        let secondSave = Task { @MainActor in
+            await second.saveStudyMaterial(
+                meaningNote: "Conflicting second note",
+                readingNote: nil,
+                meaningSynonyms: ["Suite"]
+            )
+        }
+        for _ in 0..<100 where !second.isStudyMaterialSaving { await Task.yield() }
+        XCTAssertTrue(second.isStudyMaterialSaving)
+        XCTAssertTrue(second.isStudyMaterialDraftLocked)
+        XCTAssertEqual(container.isolation.snapshot().records.filter {
+            $0.kind == .studyMaterialUpdate && $0.targetID == "301"
+        }.count, 1)
         firstSave.cancel()
         await firstSave.value
+        await secondSave.value
 
-        XCTAssertEqual(second.studyMaterialMutationState, .corruptLedger)
+        guard case .ambiguous(let firstAttempt) = first.studyMaterialMutationState else {
+            return XCTFail("An interrupted transport must retain its uncertain first attempt.")
+        }
+        XCTAssertEqual(second.studyMaterialMutationState, .ambiguous(firstAttempt))
         XCTAssertEqual(container.isolation.snapshot().records.filter {
             $0.kind == .studyMaterialUpdate && $0.targetID == "301"
         }.count, 1)

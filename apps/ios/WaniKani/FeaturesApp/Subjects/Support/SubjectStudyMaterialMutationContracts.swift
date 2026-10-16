@@ -10,6 +10,17 @@ enum SubjectStudyMaterialMutationLocalError: Error, Equatable, Sendable {
 final class SubjectStudyMaterialMutationGeneration: @unchecked Sendable {
     private let lock = NSLock()
     private var isCurrent = true
+    private var saveCoordinators: [Int: SubjectStudyMaterialSaveCoordinator] = [:]
+
+    /// Account-generation scoped: recursive pages for one subject share a lane.
+    func saveCoordinator(subjectID: Int) -> SubjectStudyMaterialSaveCoordinator {
+        lock.lock()
+        defer { lock.unlock() }
+        if let coordinator = saveCoordinators[subjectID] { return coordinator }
+        let coordinator = SubjectStudyMaterialSaveCoordinator()
+        saveCoordinators[subjectID] = coordinator
+        return coordinator
+    }
 
     func invalidate() {
         lock.lock()
@@ -325,5 +336,56 @@ struct RepositorySubjectStudyMaterialMutationGateway:
         } catch {
             throw SubjectStudyMaterialMutationError.responseLost
         }
+    }
+}
+
+/// Serializes the entire read/merge/ledger/write sequence, including suspension.
+/// Actor isolation alone would allow reentrant writes while transport is pending.
+actor SubjectStudyMaterialSaveCoordinator {
+    private var isSaving = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func acquire() async {
+        if isSaving {
+            await withCheckedContinuation { waiters.append($0) }
+        } else {
+            isSaving = true
+        }
+    }
+
+    func release() {
+        if waiters.isEmpty {
+            isSaving = false
+        } else {
+            waiters.removeFirst().resume()
+        }
+    }
+}
+
+/// The editor's original values stay fixed while fresh material is loaded.
+/// Unchanged fields inherit the newest saved value; deliberately cleared fields
+/// remain cleared. No draft is rewritten as a side effect of refresh.
+struct SubjectStudyMaterialEditBaseline {
+    let meaningNote: String?
+    let readingNote: String?
+    let meaningSynonyms: [String]
+
+    init(material: StudyMaterialSnapshot?) {
+        meaningNote = material?.meaningNote
+        readingNote = material?.readingNote
+        meaningSynonyms = material?.meaningSynonyms ?? []
+    }
+
+    func merging(
+        _ edited: SubjectStudyMaterialMutationPayload,
+        with fresh: StudyMaterialSnapshot?
+    ) -> SubjectStudyMaterialMutationPayload {
+        SubjectStudyMaterialMutationPayload(
+            subjectID: edited.subjectID,
+            meaningNote: edited.meaningNote == meaningNote ? fresh?.meaningNote : edited.meaningNote,
+            readingNote: edited.readingNote == readingNote ? fresh?.readingNote : edited.readingNote,
+            meaningSynonyms: edited.meaningSynonyms == meaningSynonyms
+                ? fresh?.meaningSynonyms ?? [] : edited.meaningSynonyms
+        )
     }
 }

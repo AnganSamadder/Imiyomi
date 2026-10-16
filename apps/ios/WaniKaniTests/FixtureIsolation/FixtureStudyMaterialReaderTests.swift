@@ -111,3 +111,79 @@ struct FixtureStudyMaterialReaderTests {
         return try #require(runtime.container as? UITestDashboardAppContainer)
     }
 }
+
+@MainActor
+struct ReviewDefinitionFixtureIsolationTests {
+    @Test func relatedDefinitionsUseIsolatedMaterialAndEnrichmentWithoutMutatingReview() async throws {
+        let runID = "review-definition-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let runtime = RootAppRuntime.make(
+            arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                        "-UITestScenario", "reviewVocabulary", "-FixtureReviewSubjectNavigation"],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID, "WANIKANI_UI_TESTING": "1",
+                          "WANIKANI_NETWORK_DENY_ALL": "1"],
+            makeProductionRuntime: { preconditionFailure("Review definitions require isolated dependencies.") }
+        )
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        let review = container.makeReviewsViewModel()
+        await review.load()
+        try #require(review.state == .ready)
+        let prompt = try #require(review.prompt)
+        review.userAnswer = prompt.questionType == .meaning ? "unrelated" : "ほか"
+        await review.submitCurrentAnswer()
+        try #require(review.phase == .feedback)
+        let originalAnswer = review.userAnswer
+        let originalCount = review.remainingQuestionCount
+        let originalResult = review.lastAnswerCorrect
+        let details = SubjectDetailsViewModel(subject: try #require(review.currentSubject), reviewViewModel: review)
+        await details.load()
+        #expect(details.relatedComponents.map(\.id) == [302, 303])
+        let first = container.makeSubjectDetailViewModel(subjectID: 301)
+        let second = container.makeSubjectDetailViewModel(subjectID: 301)
+        await first.load(includesAdjacentSubjects: false)
+        await second.load(includesAdjacentSubjects: false)
+        let baseline = SubjectStudyMaterialEditBaseline(material: first.studyMaterial)
+        await second.saveStudyMaterial(
+            meaningNote: "Saved in nested page", readingNote: second.studyMaterial?.readingNote,
+            meaningSynonyms: second.studyMaterial?.meaningSynonyms ?? []
+        )
+        await first.saveStudyMaterial(
+            meaningNote: baseline.meaningNote, readingNote: baseline.readingNote,
+            meaningSynonyms: ["Private room"], baseline: baseline
+        )
+        await details.load()
+        #expect(details.studyMaterial?.meaningNote == "Saved in nested page")
+        #expect(details.studyMaterial?.readingNote == "Say へや aloud.")
+        #expect(details.studyMaterial?.meaningSynonyms == ["Private room"])
+        #expect(review.prompt == prompt)
+        #expect(review.phase == .feedback)
+        #expect(review.userAnswer == originalAnswer)
+        #expect(review.lastAnswerCorrect == originalResult)
+        #expect(review.remainingQuestionCount == originalCount)
+        await assertHermeticEnrichment(container, subject: try #require(second.subject))
+        assertHermeticRecorder(container)
+        await assertUndoResetsInput(review)
+    }
+
+    private func assertUndoResetsInput(_ review: ReviewSessionViewModel) async {
+        await review.undo()
+        #expect(review.phase == .answering)
+        #expect(review.userAnswer.isEmpty)
+        #expect(review.lastAnswerCorrect == nil)
+    }
+
+    private func assertHermeticRecorder(_ container: UITestDashboardAppContainer) {
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        #expect(container.isolation.snapshot().events.contains { $0.kind == .linguisticEnrichmentDenied })
+        #expect(container.isolation.snapshot().records.filter { $0.kind == .studyMaterialUpdate }.count == 2)
+    }
+
+    private func assertHermeticEnrichment(
+        _ container: UITestDashboardAppContainer, subject: SubjectSnapshot
+    ) async {
+        let presentation = container.makeReviewPresentationDependencies()
+        let enriched = await presentation.enrichmentProvider.enrich(subject: subject)
+        #expect(enriched.pitchPatterns.isEmpty)
+        #expect(enriched.strokeOrderSVG == nil)
+    }
+}

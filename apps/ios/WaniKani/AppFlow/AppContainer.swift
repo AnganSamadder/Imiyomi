@@ -784,7 +784,8 @@ struct AppContainer: AppContainerProtocol {
             studyMaterialMutationStore:
                 makeAccountScopedSubjectStudyMaterialMutationStore(subjectID: subjectID)
                     ?? InMemorySubjectStudyMaterialMutationStore(),
-            studyMaterialMutationReconciler: mutationGateway
+            studyMaterialMutationReconciler: mutationGateway,
+            studyMaterialSaveCoordinator: mutationGeneration.saveCoordinator(subjectID: subjectID)
         )
     }
 
@@ -2850,6 +2851,7 @@ struct UITestDashboardAppContainer:
             studyMaterialMutationWriter: mutationDependencies.gateway,
             studyMaterialMutationStore: mutationDependencies.store,
             studyMaterialMutationReconciler: mutationDependencies.gateway,
+            studyMaterialSaveCoordinator: mutationDependencies.saveCoordinator,
             studyMaterialMutationIDProvider: {
                 subjectStudyMaterialMutationRuntime.nextOperationID(subjectID: subjectID)
             }
@@ -3119,6 +3121,10 @@ struct UITestDashboardAppContainer:
     ) -> UITestReviewSessionRepository {
         UITestReviewSessionRepository(
             fixture: reviewFixture,
+            navigationSubjects: fixtureArguments.contains("-FixtureReviewSubjectNavigation")
+                ? subjectFixture.subjects : [],
+            navigationMaterials: fixtureArguments.contains("-FixtureReviewSubjectNavigation")
+                ? makeFixtureSubjectStudyMaterialRepository() : nil,
             defaults: fixtureDefaults,
             isolation: isolation,
             reviewRecoverySeed: reviewRecoverySeed,
@@ -5159,6 +5165,7 @@ final class UITestSubjectStudyMaterialMutationRuntime: @unchecked Sendable {
     struct Dependencies: Sendable {
         let repository: UITestSubjectStudyMaterialRepository
         let store: any SubjectStudyMaterialMutationStoreProtocol
+        let saveCoordinator: SubjectStudyMaterialSaveCoordinator
         let gateway: any SubjectStudyMaterialMutationWriterProtocol &
             SubjectStudyMaterialMutationReconcilerProtocol
     }
@@ -5222,6 +5229,7 @@ final class UITestSubjectStudyMaterialMutationRuntime: @unchecked Sendable {
         let dependencies = Dependencies(
             repository: repository,
             store: store,
+            saveCoordinator: generation.saveCoordinator(subjectID: subjectID),
             gateway: gateway
         )
         dependenciesBySubjectID[subjectID] = dependencies
@@ -6310,6 +6318,8 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     SubjectRelationsRepositoryProtocol,
     StudyMaterialRepositoryProtocol {
     let fixture: UITestReviewFixture?
+    private let navigationSubjects: [SubjectSnapshot]
+    private let navigationMaterials: (any StudyMaterialRepositoryProtocol)?
     let defaults: UserDefaults
     let isolation: FixtureIsolationBoundary
     private let persistenceStore: UITestReviewPersistenceStore
@@ -6321,6 +6331,8 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
 
     init(
         fixture: UITestReviewFixture?,
+        navigationSubjects: [SubjectSnapshot] = [],
+        navigationMaterials: (any StudyMaterialRepositoryProtocol)? = nil,
         defaults: UserDefaults,
         isolation: FixtureIsolationBoundary,
         reviewRecoverySeed: UITestReviewRecoverySeed? = nil,
@@ -6329,6 +6341,8 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.fixture = fixture
+        self.navigationSubjects = navigationSubjects
+        self.navigationMaterials = navigationMaterials
         self.defaults = defaults
         self.isolation = isolation
         self.reviewRecoverySeed = reviewRecoverySeed
@@ -7433,6 +7447,9 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         try persistenceStore.load().reviewSession
     }
     func fetchStudyMaterial(subjectID: Int) async throws -> StudyMaterialSnapshot? {
+        if let navigationMaterials {
+            return try await navigationMaterials.fetchStudyMaterial(subjectID: subjectID)
+        }
         guard let fixture,
               let entry = fixture.queueEntries.first(where: { $0.subject.id == subjectID }),
               !entry.meaningSynonyms.isEmpty || !entry.staleMeaningSynonyms.isEmpty else {
@@ -7458,12 +7475,16 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         if let subject = fixture?.queueEntries.first(where: { $0.subject.id == id })?.subject {
             return subject
         }
+        if let subject = navigationSubjects.first(where: { $0.id == id }) { return subject }
         return try acceptedFinalizationRecoverySubjects()[id]
     }
 
     func fetchSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
         let requestedIDs = Set(ids)
         var subjectsByID = try acceptedFinalizationRecoverySubjects()
+        for subject in navigationSubjects where requestedIDs.contains(subject.id) {
+            subjectsByID[subject.id] = subject
+        }
         for entry in fixture?.queueEntries ?? [] where requestedIDs.contains(entry.subject.id) {
             subjectsByID[entry.subject.id] = entry.subject
         }
@@ -7487,6 +7508,10 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     }
 
     func syncStudyMaterials(subjectIDs: [Int]?) async throws {
+        if let navigationMaterials {
+            try await navigationMaterials.syncStudyMaterials(subjectIDs: subjectIDs)
+            return
+        }
         guard let fixture,
               fixture.studyMaterialSyncFailuresBeforeSuccess > 0 else {
             return
@@ -10290,6 +10315,7 @@ enum UITestDashboardFixture {
                             contentType: "audio/wav"
                         )
                     ],
+                    componentSubjectIDs: arguments.contains("-FixtureReviewSubjectNavigation") ? [302, 303] : [],
                     partsOfSpeech: ["noun"]
                 ),
                 meaningSynonyms: includesAuxiliaryMeanings ? ["Den"] : [],

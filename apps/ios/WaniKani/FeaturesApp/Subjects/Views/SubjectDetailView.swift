@@ -94,13 +94,16 @@ struct SubjectDetailView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let makeDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
+    private let showsAdjacentNavigation: Bool
 
     init(
         viewModel: SubjectDetailViewModel,
-        makeDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil
+        makeDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil,
+        showsAdjacentNavigation: Bool = true
     ) {
         _viewModel = StateObject(wrappedValue: viewModel)
         self.makeDetailViewModel = makeDetailViewModel
+        self.showsAdjacentNavigation = showsAdjacentNavigation
     }
 
     var body: some View {
@@ -118,7 +121,7 @@ struct SubjectDetailView: View {
         .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
-        .task { await viewModel.load() }
+        .task { await viewModel.load(includesAdjacentSubjects: showsAdjacentNavigation) }
         .sheet(isPresented: $isStudyMaterialPresented) {
             if let subject = viewModel.subject {
                 SubjectStudyMaterialEditorView(subject: subject, viewModel: viewModel)
@@ -174,7 +177,7 @@ struct SubjectDetailView: View {
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 AppPrimaryButton(title: "Retry") {
-                    Task { await viewModel.retry() }
+                    Task { await viewModel.retry(includesAdjacentSubjects: showsAdjacentNavigation) }
                 }
                 .accessibilityIdentifier("subject-detail-retry")
             }
@@ -197,7 +200,9 @@ struct SubjectDetailView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .frame(maxWidth: .infinity, alignment: .leading)
-            SubjectGlyphView(subject: subject, font: .system(size: 64, weight: .bold))
+            SubjectGlyphView(
+                subject: subject, font: .system(size: 64, weight: .bold), foregroundColor: .white
+            )
                 .frame(maxWidth: .infinity)
                 .frame(height: 112)
                 .padding(.vertical, 12)
@@ -211,7 +216,7 @@ struct SubjectDetailView: View {
         .accessibilityLabel(identity.accessibilityLabel)
         .accessibilityIdentifier("subject-detail-identity")
 
-        adjacentNavigationSection
+        if showsAdjacentNavigation { adjacentNavigationSection }
         sectionJumpControl(subject)
 
         AppSectionTitle(icon: "quote.bubble.fill", text: primaryContent.sectionTitle)
@@ -938,7 +943,8 @@ struct SubjectDetailView: View {
                             NavigationLink {
                                 SubjectDetailView(
                                     viewModel: makeDetailViewModel(related.id),
-                                    makeDetailViewModel: makeDetailViewModel
+                                    makeDetailViewModel: makeDetailViewModel,
+                                    showsAdjacentNavigation: showsAdjacentNavigation
                                 )
                             } label: {
                                 SubjectResultCard(
@@ -1051,6 +1057,7 @@ struct SubjectStudyMaterialEditorView: View {
     @State private var readingNote: String
     @State private var meaningSynonyms: [String]
     @State private var synonymInput = ""
+    @State private var editBaseline: SubjectStudyMaterialEditBaseline
 
     init(
         subject: SubjectSnapshot,
@@ -1060,6 +1067,7 @@ struct SubjectStudyMaterialEditorView: View {
         self.subject = subject
         self.viewModel = viewModel
         self.isAllowed = isAllowed
+        _editBaseline = State(initialValue: SubjectStudyMaterialEditBaseline(material: viewModel.studyMaterial))
         let frozen = viewModel.frozenStudyMaterialPayload
         _meaningNote = State(
             initialValue: frozen?.meaningNote ?? viewModel.studyMaterial?.meaningNote ?? ""
@@ -1156,16 +1164,11 @@ struct SubjectStudyMaterialEditorView: View {
                             await viewModel.saveStudyMaterial(
                                 meaningNote: meaningNote,
                                 readingNote: subject.hasReadings ? readingNote : nil,
-                                meaningSynonyms: meaningSynonyms
+                                meaningSynonyms: meaningSynonyms,
+                                baseline: editBaseline,
+                                isAllowed: isAllowed
                             )
-                            switch viewModel.studyMaterialMutationState {
-                            case .succeeded:
-                                dismiss()
-                            case .idle where viewModel.studyMaterialError == nil:
-                                dismiss()
-                            default:
-                                break
-                            }
+                            if viewModel.canDismissStudyMaterialEditorAfterSave { dismiss() }
                         }
                     }
                     .disabled(
