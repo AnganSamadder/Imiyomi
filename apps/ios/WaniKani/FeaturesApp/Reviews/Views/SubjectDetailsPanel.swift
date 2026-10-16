@@ -319,11 +319,15 @@ struct SubjectDetailsPanel: View {
             meaningsSection
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            HStack(alignment: .top, spacing: 16) {
-                leftColumnSection
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                rightColumnSection
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 16) {
+                    leftColumnSection.fixedSize(horizontal: true, vertical: true)
+                    rightColumnSection.fixedSize(horizontal: true, vertical: true)
+                }
+                VStack(alignment: .leading, spacing: 16) {
+                    leftColumnSection
+                    rightColumnSection
+                }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
@@ -473,13 +477,32 @@ struct SubjectDetailsPanel: View {
                     patterns: effectiveEnrichment.pitchPatterns
                 )
                 let isBold = reading.primary || (!hasPrimary && index == 0)
-                HStack(alignment: .top, spacing: 8) {
-                    Text(readingText)
-                        .font(isBold ? .body.weight(.semibold) : .body)
-                        .layoutPriority(1)
+                let readingLabel = Text(readingText)
+                    .font(isBold ? .body.weight(.semibold) : .body)
+                Group {
+                    if displayAccents.isEmpty {
+                        readingLabel
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: 8) {
+                                readingLabel.fixedSize()
+                                pitchAccentInline(reading: readingText, accents: displayAccents)
+                            }
+                            .fixedSize(horizontal: true, vertical: true)
 
-                    if !displayAccents.isEmpty {
-                        pitchAccentInline(reading: readingText, accents: displayAccents)
+                            VStack(alignment: .leading, spacing: 8) {
+                                readingLabel.fixedSize(horizontal: false, vertical: true)
+                                ViewThatFits(in: .horizontal) {
+                                    pitchAccentInline(reading: readingText, accents: displayAccents)
+                                    ScrollView(.horizontal) {
+                                        pitchAccentInline(reading: readingText, accents: displayAccents)
+                                            .padding(.bottom, 4)
+                                    }
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityHint("Scroll horizontally to see the full pitch contour.")
+                                }
+                            }
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -696,6 +719,13 @@ struct PitchAccentContourLayout {
 
     var width: CGFloat { CGFloat(moras.count) * cellWidth }
 
+    /// Every label keeps its intrinsic width, including combined kana and Dynamic Type.
+    static func fitting(
+        moras: [String], minimumCellWidth: CGFloat, labelWidths: [CGFloat], labelPadding: CGFloat
+    ) -> Self {
+        Self(moras: moras, cellWidth: max(minimumCellWidth, (labelWidths.max() ?? 0) + labelPadding))
+    }
+
     func centerX(at index: Int) -> CGFloat {
         (CGFloat(index) + 0.5) * cellWidth
     }
@@ -720,6 +750,44 @@ struct PitchAccentContourLayout {
     }
 }
 
+/// Measures intrinsic text and shares the same equal-width grid with the canvas.
+private struct PitchAccentMoraLayout: Layout {
+    let moras: [String]
+    let minimumCellWidth: CGFloat
+    let labelPadding: CGFloat
+    let contourHeight: CGFloat
+    let labelSpacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let metrics = measurements(for: subviews)
+        return CGSize(width: metrics.grid.width, height: contourHeight + labelSpacing + metrics.labelHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let contour = subviews.first else { return }
+        let grid = measurements(for: subviews).grid
+        contour.place(
+            at: bounds.origin, anchor: .topLeading,
+            proposal: ProposedViewSize(width: grid.width, height: contourHeight)
+        )
+        for (index, label) in subviews.dropFirst().enumerated() {
+            label.place(
+                at: CGPoint(x: bounds.minX + grid.centerX(at: index), y: bounds.minY + contourHeight + labelSpacing),
+                anchor: .top, proposal: .unspecified
+            )
+        }
+    }
+
+    private func measurements(for subviews: Subviews) -> (grid: PitchAccentContourLayout, labelHeight: CGFloat) {
+        let labels = subviews.dropFirst().map { $0.sizeThatFits(.unspecified) }
+        let grid = PitchAccentContourLayout.fitting(
+            moras: moras, minimumCellWidth: minimumCellWidth,
+            labelWidths: labels.map(\.width), labelPadding: labelPadding
+        )
+        return (grid, labels.map(\.height).max() ?? 0)
+    }
+}
+
 private struct PitchAccentContourView: View {
     let reading: String
     let accent: Int
@@ -730,24 +798,24 @@ private struct PitchAccentContourView: View {
     @ScaledMetric(relativeTo: .caption2) private var lowY: CGFloat = 13
     @ScaledMetric(relativeTo: .caption2) private var dotRadius: CGFloat = 2.7
     @ScaledMetric(relativeTo: .caption2) private var labelSpacing: CGFloat = 5
-
-    private var layout: PitchAccentContourLayout {
-        PitchAccentContourLayout(moras: PitchAccentContourLayout.moras(from: reading), cellWidth: step)
-    }
-
-    private var points: [CGPoint] {
-        layout.moras.enumerated().map { index, _ in
-            let isHigh = layout.isHigh(at: index, accent: accent)
-            return CGPoint(x: layout.centerX(at: index), y: isHigh ? highY : lowY)
-        }
-    }
+    @ScaledMetric(relativeTo: .caption2) private var labelPadding: CGFloat = 6
 
     var body: some View {
-        VStack(alignment: .leading, spacing: labelSpacing) {
-            Canvas { context, _ in
+        let moras = PitchAccentContourLayout.moras(from: reading)
+        PitchAccentMoraLayout(
+            moras: moras, minimumCellWidth: step, labelPadding: labelPadding,
+            contourHeight: lowY + dotRadius, labelSpacing: labelSpacing
+        ) {
+            Canvas { context, size in
+                let layout = PitchAccentContourLayout(
+                    moras: moras, cellWidth: size.width / CGFloat(max(moras.count, 1))
+                )
+                let points = moras.indices.map { index in
+                    CGPoint(x: layout.centerX(at: index), y: layout.isHigh(at: index, accent: accent) ? highY : lowY)
+                }
                 guard !points.isEmpty else { return }
 
-                let contourPath = contourPath(for: points)
+                let contourPath = contourPath(for: points, cellWidth: layout.cellWidth)
                 context.stroke(
                     contourPath,
                     with: .color(tint.opacity(0.98)),
@@ -764,16 +832,12 @@ private struct PitchAccentContourView: View {
                     context.fill(Path(ellipseIn: dotRect), with: .color(tint.opacity(0.98)))
                 }
             }
-            .frame(width: layout.width, height: lowY + dotRadius)
 
-            HStack(spacing: 0) {
-                ForEach(Array(layout.moras.enumerated()), id: \.offset) { _, mora in
-                    Text(verbatim: mora)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                        .frame(width: step, alignment: .center)
-                }
+            ForEach(Array(moras.enumerated()), id: \.offset) { _, mora in
+                Text(verbatim: mora)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
             }
         }
         .fixedSize()
@@ -782,11 +846,11 @@ private struct PitchAccentContourView: View {
         .accessibilityIdentifier("review-pitch-contour-\(reading)-\(accent)")
     }
 
-    private func contourPath(for points: [CGPoint]) -> Path {
+    private func contourPath(for points: [CGPoint], cellWidth: CGFloat) -> Path {
         var path = Path()
         guard let first = points.first else { return path }
 
-        let leftGuideX = max(0, first.x - step * 0.4)
+        let leftGuideX = max(0, first.x - cellWidth * 0.4)
         path.move(to: CGPoint(x: leftGuideX, y: first.y))
         path.addLine(to: first)
 
@@ -810,7 +874,7 @@ private struct PitchAccentContourView: View {
         }
 
         if let last = points.last {
-            path.addLine(to: CGPoint(x: last.x + step * 0.45, y: last.y))
+            path.addLine(to: CGPoint(x: last.x + cellWidth * 0.45, y: last.y))
         }
 
         return path
