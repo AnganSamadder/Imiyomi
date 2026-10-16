@@ -1245,8 +1245,11 @@ private struct DashboardRecentMistakesItemList: View {
                     onOpenSubject(subject)
                 } label: {
                     HStack(spacing: 12) {
-                        SubjectGlyphView(subject: subject, font: .title2.bold())
-                            .foregroundStyle(.black)
+                        SubjectGlyphView(
+                            subject: subject,
+                            font: .title2.bold(),
+                            foregroundColor: colorScheme == .dark ? .white : .black
+                        )
                             .frame(width: 52, height: 52)
                             .background(WKColor.forSubjectType(subject.object))
                             .compositingGroup()

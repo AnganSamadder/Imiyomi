@@ -5,6 +5,7 @@ import WaniKaniCore
 struct SubjectGlyphView: View {
     let subject: SubjectSnapshot
     var font: Font = .title2.weight(.bold)
+    var foregroundColor: Color = .black
 
     var body: some View {
         Group {
@@ -12,20 +13,21 @@ struct SubjectGlyphView: View {
                 Text(characters)
                     .font(font)
             } else if let imageURL = subject.preferredCharacterImageURL {
-                SubjectCharacterArtwork(url: imageURL)
+                SubjectCharacterArtwork(url: imageURL, foregroundColor: foregroundColor)
             } else {
                 Text(subject.slug)
                     .font(font)
                     .minimumScaleFactor(0.6)
             }
         }
-        .foregroundStyle(.black)
+        .foregroundStyle(foregroundColor)
         .accessibilityHidden(true)
     }
 }
 
 private struct SubjectCharacterArtwork: View {
     let url: URL
+    let foregroundColor: Color
 
     var body: some View {
         if let localImage {
@@ -43,7 +45,7 @@ private struct SubjectCharacterArtwork: View {
                     styled(image)
                 case .empty:
                     ProgressView()
-                        .tint(.black)
+                        .tint(foregroundColor)
                 case .failure:
                     Image(systemName: "photo")
                         .font(.title2.weight(.semibold))
@@ -65,6 +67,6 @@ private struct SubjectCharacterArtwork: View {
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
-            .foregroundStyle(.black)
+            .foregroundStyle(foregroundColor)
     }
 }
