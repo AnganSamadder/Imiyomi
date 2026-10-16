@@ -495,15 +495,27 @@ public final class WaniKaniAPI {
         return try encoder.encode(ReviewRequestWrapper(review: reviewRequest))
     }
 
+    /// Resolves the account's resource before creating or updating study material.
+    /// `beforeWrite` revalidates the caller's account after the lookup suspends.
     public func upsertStudyMaterial(
         subjectID: Int,
         meaningNote: String?,
         readingNote: String?,
-        meaningSynonyms: [String]
+        meaningSynonyms: [String],
+        beforeWrite: (@Sendable () async throws -> Void)? = nil
     ) async throws -> StudyMaterial {
+        guard subjectID > 0 else { throw StudyMaterialUpsertError.invalidLookup }
+        let existing = try await getStudyMaterials(subjectIDs: [subjectID])
+        guard existing.count <= 1,
+              existing.allSatisfy({
+                  $0.id > 0 && $0.object == "study_material" && $0.data.subjectID == subjectID
+              }) else {
+            throw StudyMaterialUpsertError.invalidLookup
+        }
+        let existingID = existing.first?.id
         let request = StudyMaterialUpsertWrapper(
             studyMaterial: StudyMaterialUpsertRequest(
-                subjectID: subjectID,
+                subjectID: existingID == nil ? subjectID : nil,
                 meaningNote: meaningNote,
                 readingNote: readingNote,
                 meaningSynonyms: meaningSynonyms
@@ -516,21 +528,24 @@ public final class WaniKaniAPI {
         var headers = buildHeaders()
         headers["Content-Type"] = "application/json"
 
-        let createEndpoint = Endpoint(
-            path: "/study_materials",
-            method: .post,
+        let writeEndpoint = Endpoint(
+            path: existingID.map { "/study_materials/\($0)" } ?? "/study_materials",
+            method: existingID == nil ? .post : .put,
             headers: headers,
             body: body
         )
-        let envelope: ResourceEnvelope<StudyMaterialData> = try await networkClient.request(createEndpoint)
-
-        return StudyMaterial(
-            id: 0,
-            object: envelope.object,
-            url: envelope.url,
-            dataUpdatedAt: envelope.dataUpdatedAt,
-            data: envelope.data
-        )
+        try Task.checkCancellation()
+        try await beforeWrite?()
+        try Task.checkCancellation()
+        // Never retry with POST after a failed or uncertain PUT (or vice versa).
+        let saved: StudyMaterial = try await networkClient.request(writeEndpoint)
+        try Task.checkCancellation()
+        guard saved.id > 0, saved.object == "study_material",
+              saved.data.subjectID == subjectID,
+              existingID == nil || saved.id == existingID else {
+            throw StudyMaterialUpsertError.invalidResponse
+        }
+        return saved
     }
 }
 
@@ -552,8 +567,13 @@ private struct ReviewRequestWrapper: Encodable {
     let review: ReviewRequest
 }
 
+enum StudyMaterialUpsertError: Error, Equatable {
+    case invalidLookup
+    case invalidResponse
+}
+
 private struct StudyMaterialUpsertRequest: Encodable {
-    let subjectID: Int
+    let subjectID: Int?
     let meaningNote: String?
     let readingNote: String?
     let meaningSynonyms: [String]
@@ -563,6 +583,15 @@ private struct StudyMaterialUpsertRequest: Encodable {
         case meaningNote = "meaning_note"
         case readingNote = "reading_note"
         case meaningSynonyms = "meaning_synonyms"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(subjectID, forKey: .subjectID)
+        // An omitted field means unchanged on PUT; explicit null clears a note.
+        try container.encode(meaningNote, forKey: .meaningNote)
+        try container.encode(readingNote, forKey: .readingNote)
+        try container.encode(meaningSynonyms, forKey: .meaningSynonyms)
     }
 }
 

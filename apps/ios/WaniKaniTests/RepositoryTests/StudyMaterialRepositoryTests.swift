@@ -327,7 +327,7 @@ final class StudyMaterialRepositoryTests: XCTestCase {
         let request = try XCTUnwrap(json["study_material"])
         XCTAssertEqual(request["subject_id"] as? Int, 3)
         XCTAssertEqual(request["meaning_note"] as? String, "Sent")
-        XCTAssertNil(request["reading_note"])
+        XCTAssertTrue(request["reading_note"] is NSNull)
         XCTAssertEqual(request["meaning_synonyms"] as? [String], ["Input"])
         XCTAssertEqual(endpoint?.headers["Content-Type"], "application/json")
     }
@@ -511,6 +511,7 @@ private actor StudyMaterialGuardClient: NetworkClient {
     private let held: Bool
     private var gate: CheckedContinuation<Void, Never>?
     private var observer: CheckedContinuation<Void, Never>?
+    private var reachedTargetRequest = false
     private(set) var requestCount = 0
     private(set) var endpoint: Endpoint?
 
@@ -522,11 +523,30 @@ private actor StudyMaterialGuardClient: NetworkClient {
 
     func request<T: Decodable>(_ endpoint: Endpoint) async throws -> T {
         requestCount += 1
+        // Upsert now resolves the resource before the held mutation under test.
+        // Keep the original gate on the write so these tests still exercise
+        // account revocation/cancellation after a request may have been sent.
+        if method == .post, endpoint.method == .get {
+            guard requestCount == 1, endpoint.path == "/study_materials",
+                  endpoint.queryParameters == ["subject_ids": "3"],
+                  endpoint.headers["Authorization"] == "Bearer fixture-token" else {
+                throw StudyMaterialGuardFailure.unexpectedRequest
+            }
+            let empty = CollectionEnvelope<StudyMaterial>(
+                object: "collection", url: "https://api.wanikani.com/v2/study_materials",
+                pages: CollectionPage(perPage: 500, nextURL: nil, previousURL: nil),
+                totalCount: 0, dataUpdatedAt: nil, data: []
+            )
+            guard let typed = empty as? T else { throw StudyMaterialGuardFailure.responseType }
+            return typed
+        }
         self.endpoint = endpoint
+        reachedTargetRequest = true
         // Wake the observer even for an unexpected request, so it can inspect the failure.
         observer?.resume()
         observer = nil
-        guard requestCount == 1, endpoint.path == "/study_materials", endpoint.method == method,
+        guard requestCount == (method == .post ? 2 : 1),
+              endpoint.path == "/study_materials", endpoint.method == method,
               endpoint.headers["Authorization"] == "Bearer fixture-token",
               method == .post ? endpoint.body != nil : endpoint.body == nil else {
             throw StudyMaterialGuardFailure.unexpectedRequest
@@ -542,11 +562,7 @@ private actor StudyMaterialGuardClient: NetworkClient {
             guard let typed = value as? T else { throw StudyMaterialGuardFailure.responseType }
             result = .success(typed)
         case .upsert(let material):
-            let value = ResourceEnvelope(
-                object: material.object, url: material.url,
-                dataUpdatedAt: material.dataUpdatedAt, data: material.data
-            )
-            guard let typed = value as? T else { throw StudyMaterialGuardFailure.responseType }
+            guard let typed = material as? T else { throw StudyMaterialGuardFailure.responseType }
             result = .success(typed)
         case .failure(let error): result = .failure(error)
         }
@@ -555,7 +571,7 @@ private actor StudyMaterialGuardClient: NetworkClient {
     }
 
     func waitUntilRequested() async {
-        if requestCount > 0 { return }
+        if reachedTargetRequest { return }
         await withCheckedContinuation { observer = $0 }
     }
 
