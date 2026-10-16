@@ -182,6 +182,7 @@ targets:
       - WaniKaniTests/FixtureIsolation/NativeAccountTransitionBoundaryTests.swift
       - WaniKaniTests/SecurityTests/AuthenticationTransactionBoundaryTests.swift
       - WaniKaniTests/SecurityTests/AuthenticationSignInCoordinatorTests.swift
+      - WaniKaniTests/LogicTests/AnswerCheckerContractTests.swift
       - WaniKaniTests/LogicTests/RomajiTextFieldCompositionTests.swift
       - WaniKaniTests/ViewModelTests/ExtraStudyKanaChartTests.swift
     dependencies:
@@ -328,6 +329,7 @@ schemes:
             - RootReviewAccountEffectScopeTests
             - AuthenticationTransactionBoundaryTests
             - AuthenticationSignInCoordinatorTests
+            - AnswerCheckerContractTests
             - RomajiTextFieldCompositionTests
             - ExtraStudyKanaChartTests
   WaniKani:

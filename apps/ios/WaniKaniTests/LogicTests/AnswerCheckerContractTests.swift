@@ -41,6 +41,70 @@ struct AnswerCheckerContractTests {
         #expect(AnswerChecker.checkMeaning(input, for: subject) == correct)
     }
 
+    @Test func meaningToleranceDoesNotAcceptLessThanForNoLessThan() {
+        let subject = SubjectSnapshot(
+            id: 1, object: "vocabulary", characters: "以上", slug: "above", level: 1,
+            meanings: [
+                MeaningSnapshot(meaning: "No Less Than", primary: true, acceptedAnswer: true),
+                MeaningSnapshot(meaning: "Or More", primary: false, acceptedAnswer: true)
+            ], readings: []
+        )
+
+        #expect(AnswerChecker.evaluateMeaning("less than", for: subject) == .incorrect)
+        #expect(AnswerChecker.evaluateMeaning("no less than", for: subject) == .correct)
+        #expect(AnswerChecker.evaluateMeaning("or more", for: subject) == .correct)
+    }
+
+    @Test(arguments: [
+        ("no less than", "less than"), ("not more than", "no more than"),
+        ("not allowed", "now allowed"), ("no entry", "not entry"),
+        ("never return", "ever return"), ("neither side", "either side"),
+        ("without permission", "with permission"),
+        ("can't accept", "can accept"), ("cannot accept", "can accept"),
+        ("isn't allowed", "is allowed"), ("don't enter", "do enter"),
+        ("doesn’t matter", "does matter"),
+        ("at a minimum", "at a maximum"), ("at least that much", "at most that much"),
+        ("less than expected", "more than expected"), ("fewer than expected", "greater than expected")
+    ])
+    func meaningTolerancePreservesNegationAndComparativeTokens(accepted: String, input: String) {
+        func subject(meaning: String) -> SubjectSnapshot {
+            SubjectSnapshot(
+                id: 1, object: "vocabulary", characters: nil, slug: "fixture", level: 1,
+                meanings: [MeaningSnapshot(meaning: meaning, primary: true, acceptedAnswer: true)], readings: []
+            )
+        }
+        #expect(AnswerChecker.evaluateMeaning(input, for: subject(meaning: accepted)) == .incorrect)
+        #expect(AnswerChecker.evaluateMeaning(accepted, for: subject(meaning: input)) == .incorrect)
+    }
+
+    @Test(arguments: [
+        ("no less than", "no less thna"), ("not allowed", "not alowed"),
+        ("don't enter", "dont entter"), ("can't accept", "can’t accpet"),
+        ("notebook", "notebok"), ("nobody", "nobdy"), ("norway", "norwy"),
+        ("morel", "morrel"), ("northwest", "north west"), ("forest", "forrest")
+    ])
+    func meaningTokenGuardKeepsOrdinaryTypos(accepted: String, input: String) {
+        let subject = SubjectSnapshot(
+            id: 1, object: "vocabulary", characters: nil, slug: "fixture", level: 1,
+            meanings: [MeaningSnapshot(meaning: accepted, primary: true, acceptedAnswer: true)], readings: []
+        )
+        #expect(AnswerChecker.evaluateMeaning(input, for: subject) == .meaningWithTypo)
+    }
+
+    @Test func meaningTokenGuardDoesNotOverrideExplicitAcceptedAnswersOrBlacklist() {
+        let subject = SubjectSnapshot(
+            id: 1, object: "vocabulary", characters: "以上", slug: "above", level: 1,
+            meanings: [MeaningSnapshot(meaning: "No Less Than", primary: true, acceptedAnswer: true)], readings: [],
+            auxiliaryMeanings: [
+                AuxiliaryMeaning(meaning: "Less Than", type: "whitelist"),
+                AuxiliaryMeaning(meaning: "Not More Than", type: "blacklist")
+            ]
+        )
+        #expect(AnswerChecker.evaluateMeaning("less than", for: subject) == .whitelistedMeaning)
+        #expect(AnswerChecker.evaluateMeaning("at most", for: subject, userSynonyms: ["At Most"]) == .userSynonym)
+        #expect(AnswerChecker.evaluateMeaning("not more than", for: subject, userSynonyms: ["Not More Than"]) == .blacklistedMeaning)
+    }
+
     @Test func blockedMeaningCannotBeForgivenOrOverriddenByASynonym() {
         let subject = SubjectSnapshot(
             id: 1, object: "vocabulary", characters: "建築家", slug: "architect", level: 1,
