@@ -207,7 +207,7 @@ public struct AnswerChecker: Sendable {
         return !response.isEmpty && answers.contains { normalizeMeaning($0) == response }
     }
 
-    /// Matches the public website checker inspected 2026-10-15:
+    /// Uses the public website checker's edit-distance budget inspected 2026-10-15:
     /// `levenshtein_helpers-f82fa8fe.js` and `answer_checker-99ad8dfb.js`.
     /// Tolerance depends on the RESPONSE's UTF-16 length, not the expected answer.
     /// Readings and blocked meanings must never enter this path.
@@ -229,7 +229,33 @@ public struct AnswerChecker: Sendable {
         case 6...7: tolerance = 2
         default: tolerance = 2 + length / 7
         }
-        return answers.contains { isWithinEditDistance(response, $0, tolerance: tolerance) }
+        let responseTokens = protectedMeaningTokens(response)
+        return answers.contains {
+            protectedMeaningTokens($0) == responseTokens
+                && isWithinEditDistance(response, $0, tolerance: tolerance)
+        }
+    }
+
+    /// Character distance alone can erase a negation or flip a comparison.
+    /// Require these bounded, whole-word markers to survive fuzzy matching;
+    /// this is not a general semantic comparison. Exact accepted answers have
+    /// already returned before this guard, and other words retain typo tolerance.
+    private static func protectedMeaningTokens(_ input: String) -> [String] {
+        input.split { !$0.isLetter }.compactMap { token in
+            switch token {
+            case "no", "not", "nor", "never", "neither", "without",
+                 "less", "more", "least", "most", "fewer", "greater", "minimum", "maximum":
+                return String(token)
+            // normalizeMeaning removes both straight and curly apostrophes.
+            // Include the standard auxiliary contractions, not arbitrary -nt words.
+            case "arent", "cant", "cannot", "couldnt", "didnt", "doesnt", "dont",
+                 "hadnt", "hasnt", "havent", "isnt", "mustnt", "neednt", "shant",
+                 "shouldnt", "wasnt", "werent", "wont", "wouldnt":
+                return "not"
+            default:
+                return nil
+            }
+        }
     }
 
     private static func digitGroups(_ input: String) -> [String] {
