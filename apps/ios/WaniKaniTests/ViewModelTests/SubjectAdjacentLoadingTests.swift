@@ -190,6 +190,7 @@ private struct AdjacentPrimaryRepository: SubjectDetailRepositoryProtocol,
     let subject: SubjectSnapshot
     func fetchSubjectDetail(id: Int) async throws -> SubjectSnapshot? { subject }
     func fetchSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] { [] }
+    func fetchCachedSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] { [] }
     func fetchAssignment(subjectID: Int) async throws -> AssignmentSnapshot? { nil }
     func fetchUsagePatterns(for subject: SubjectSnapshot) async throws -> [UsagePattern] { [] }
     func syncStudyMaterials(subjectIDs: [Int]?) async throws {}

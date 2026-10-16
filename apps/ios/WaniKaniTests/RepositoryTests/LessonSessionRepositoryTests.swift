@@ -1144,6 +1144,10 @@ private actor ControlledLessonSubjectRepository: SubjectRepositoryProtocol {
         subjects.first { $0.id == id }
     }
 
+    func fetchCachedSubjects(ids: [Int]) async throws -> [SubjectSnapshot] {
+        subjects.filter { ids.contains($0.id) }
+    }
+
     func fetchSubjects(ids: [Int]) async throws -> [SubjectSnapshot] {
         didBeginFetch = true
         let waiters = fetchWaiters

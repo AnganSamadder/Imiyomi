@@ -3407,6 +3407,10 @@ private actor SelectiveSubjectRelationsRepository: SubjectRelationsRepositoryPro
         }
     }
 
+    func fetchCachedSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
+        ids.compactMap { subjectsByID[$0] }
+    }
+
     func recordedRequests() -> [[Int]] {
         requests
     }
@@ -3436,6 +3440,10 @@ private actor ControlledSubjectRelationsRepository: SubjectRelationsRepositoryPr
 
     init(subjectsByID: [Int: SubjectSnapshot]) {
         self.subjectsByID = subjectsByID
+    }
+
+    func fetchCachedSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
+        ids.compactMap { subjectsByID[$0] }
     }
 
     func fetchSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {

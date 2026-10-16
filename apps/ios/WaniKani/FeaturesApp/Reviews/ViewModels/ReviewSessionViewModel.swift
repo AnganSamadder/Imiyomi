@@ -400,6 +400,7 @@ final class ReviewSessionViewModel: ObservableObject {
     private var currentQueuePolicy: QueuePolicy = .normal
     private var hasClearedSessionForNavigation = false
     private var successfullySyncedStudyMaterialSubjectIDs: Set<Int> = []
+    private var vocabularyReadingKanjiByID: [Int: SubjectSnapshot] = [:]
     private var requiresSessionReloadBeforePendingAction = false
 
     // MARK: - Dependencies
@@ -514,6 +515,7 @@ final class ReviewSessionViewModel: ObservableObject {
         if answerFeedbackHint == Self.smallKanaMismatchHint
             || answerFeedbackHint == Self.invalidReadingCharactersHint
             || answerFeedbackHint == Self.verbPrefixMissingHint
+            || answerFeedbackHint == Self.kanjiReadingForVocabularyHint
             || answerFeedbackHint.hasPrefix(Self.alternateKanjiReadingHint) {
             return .retryGuidance
         }
@@ -784,6 +786,7 @@ final class ReviewSessionViewModel: ObservableObject {
         prompt = nil
         stepCount = 0
         successfullySyncedStudyMaterialSubjectIDs = []
+        vocabularyReadingKanjiByID = [:]
         activeMap = [:]
         wakeBuckets = [:]
         readyPool = []
@@ -924,6 +927,27 @@ final class ReviewSessionViewModel: ObservableObject {
             for subjectID in requiredSubjectIDs where subjectsByID[subjectID] == nil {
                 if let fallback = try await subjectDetailRepository.fetchSubjectDetail(id: subjectID) {
                     subjectsByID[subjectID] = fallback
+                }
+            }
+
+            // Initial subject sync already caches component kanji. This optional
+            // context must never hydrate subjects or delay grading with a request.
+            let readingComponentIDs = uniqueInOrder(subjectsByID.values.compactMap {
+                AnswerChecker.vocabularyReadingComponentID(for: $0)
+            }).sorted()
+            if !readingComponentIDs.isEmpty {
+                try Task.checkCancellation()
+                guard let readLease = effectLifecycle.acquire(.subjectRead) else { return }
+                defer { effectLifecycle.release(readLease) }
+                let cachedKanji = (try? await subjectRelationsRepository
+                    .fetchCachedSubjectDetails(ids: readingComponentIDs)) ?? []
+                try Task.checkCancellation()
+                guard let contextLease = effectLifecycle.acquire(.subjectRead) else { return }
+                defer { effectLifecycle.release(contextLease) }
+                vocabularyReadingKanjiByID = cachedKanji.reduce(into: [:]) { result, kanji in
+                    if readingComponentIDs.contains(kanji.id), kanji.object == "kanji" {
+                        result[kanji.id] = kanji
+                    }
                 }
             }
 
@@ -1436,7 +1460,10 @@ final class ReviewSessionViewModel: ObservableObject {
                 )
             }
         case .reading:
-            let readingEvaluation = AnswerChecker.evaluateReading(answer, for: activeItem.subject)
+            let readingEvaluation = AnswerChecker.evaluateReading(
+                answer, for: activeItem.subject,
+                relatedKanji: activeItem.subject.componentSubjectIDs.compactMap { vocabularyReadingKanjiByID[$0] }
+            )
             if readingEvaluation == .incorrect || readingEvaluation == .invalidReadingCharacters {
                 let synonyms: [String]
                 do {
@@ -3169,6 +3196,7 @@ final class ReviewSessionViewModel: ObservableObject {
         case .invalidReadingCharacters:
             return invalidReadingCharactersHint
         case .alternateKanjiReading:
+            if subject.object == "vocabulary" { return kanjiReadingForVocabularyHint }
             let acceptedTypes = Set(subject.readings.filter(\.acceptedAnswer).compactMap(\.type))
             let requestedType = acceptedTypes == ["onyomi"] ? "on'yomi"
                 : acceptedTypes == ["kunyomi"] ? "kun'yomi"
@@ -3196,6 +3224,8 @@ final class ReviewSessionViewModel: ObservableObject {
         "Use the small kana (ゃ, ゅ, or ょ) in this reading."
     nonisolated private static let alternateKanjiReadingHint =
         "That is another reading of this kanji."
+    nonisolated private static let kanjiReadingForVocabularyHint =
+        "That is a kanji reading. This question asks for the vocabulary reading. Try again."
     nonisolated private static let verbPrefixMissingHint =
         "This is a verb. Begin the meaning with “to.”"
     private static let answerLookupErrorPrefix =

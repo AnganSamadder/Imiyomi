@@ -1,4 +1,5 @@
 import XCTest
+import Testing
 import SwiftData
 @testable import WaniKaniCore
 
@@ -443,6 +444,49 @@ final class SubjectRepositoryTests: XCTestCase {
         // NetworkError equality ignores these payloads; compare their identity explicitly.
         XCTAssertEqual((payload as NSError).domain, domain, file: file, line: line)
         XCTAssertEqual((payload as NSError).code, code, file: file, line: line)
+    }
+}
+
+@MainActor
+struct SubjectCachedReadingContextTests {
+    @Test
+    func staleAndMissingCachedContextNeverHydratesOrCallsTheAPI() async throws {
+        let environment = SubjectGuardEnvironment()
+        try environment.store.saveSubjectsOrThrow([guardSubject()])
+        let client = SubjectGuardClient(responses: [])
+        let repository = environment.repository(client: client)
+
+        let result = try await repository.fetchCachedSubjects(ids: [2, 1, 1])
+
+        #expect(result.map(\.id) == [1])
+        #expect(result.first?.primaryMeaning == "Original")
+        let requests = await client.queries()
+        #expect(requests.isEmpty)
+    }
+
+    @Test
+    func revokedOwnerCannotReadCachedContext() async throws {
+        let environment = SubjectGuardEnvironment()
+        try environment.store.saveSubjectsOrThrow([guardSubject()])
+        let repository = environment.repository()
+        environment.owner.revision += 1
+
+        await #expect(throws: SubjectRepositoryError.accountChanged) {
+            try await repository.fetchCachedSubjects(ids: [1])
+        }
+    }
+
+    @Test
+    func cancelledCachedContextReadCannotReturnSubjects() async throws {
+        let environment = SubjectGuardEnvironment()
+        try environment.store.saveSubjectsOrThrow([guardSubject()])
+        let repository = environment.repository()
+        let operation = Task { try await repository.fetchCachedSubjects(ids: [1]) }
+        operation.cancel()
+
+        await #expect(throws: CancellationError.self) {
+            try await operation.value
+        }
     }
 }
 

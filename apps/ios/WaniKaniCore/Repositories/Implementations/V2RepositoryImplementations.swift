@@ -26,6 +26,10 @@ public final class SubjectRelationsRepository: SubjectRelationsRepositoryProtoco
     public func fetchSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
         try await subjectRepository.fetchSubjects(ids: ids)
     }
+
+    public func fetchCachedSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
+        try await subjectRepository.fetchCachedSubjects(ids: ids)
+    }
 }
 
 @MainActor
