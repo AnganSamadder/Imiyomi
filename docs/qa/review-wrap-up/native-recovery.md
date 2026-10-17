@@ -87,6 +87,14 @@ mixed prompt serving, confirmed review projection/reconstruction, retained draft
 reset isolation across accounts and refusal to repair preserved state. They do
 not replace the two-batch UI journey.
 
+## Synthetic recovery screens
+
+![Dark local save failure retains the typed answer](local-save-failed-dark.png)
+
+![Light accepted review awaits reconciliation](lost-response-light.png)
+
+These are disposable fixture states from the manual journeys below.
+
 ## Native journeys and manual acceptance
 
 The combined validation source also contains the independently reviewed
