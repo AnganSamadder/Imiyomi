@@ -154,6 +154,67 @@ using the persisted remaining count without drawing new random values or
 changing the saved prompt, draft, or queue. Independent review found no
 actionable correctness issue. This does not certify unrelated legacy shapes.
 
-PR review also identified a separate permanent stale-interval lockout. The PR
-remains draft while explicit evidence-preserving stale-work recovery is added
-and verified; repeatedly retrying that failure is not a completed recovery path.
+PR review also identified a permanent stale-interval lockout. The explicit
+recovery path and verification are described below.
+
+## Explicit recovery from a stale interval
+
+A successful queue refresh can establish that saved work belongs to an earlier
+interval. The failed-load screen now offers an explicit confirmation to archive
+that work and rebuild the queue. Cancel preserves it. The archive transaction
+compares all expected recovery evidence, preserves original session bytes,
+pending progress, mutation payload/result bytes and companion timestamps, then
+removes only the selected safe work and writes the successor in one save.
+Accepted and uncertain journals retain their existing recovery actions.
+
+Saved Work displays the original draft, answer history, completion bits, error
+counts and available interval fields. It has no submit/restore action. The active
+session preserves compatible input and feedback. New intervals use the normal
+priority policy; archived attempts and already accepted history cannot receive
+a replacement interval's SRS result. A durable rebuild marker and exhausted
+Wrap Up boundary survive interruption.
+
+Verification through product `9c82338` (combined validation `b448ddb`):
+
+- An existing-API baseline regression demonstrated that clearing the active
+  session erased a non-active archive row. The active-only clear passes afterward.
+- The initial archive candidate passed 27 storage/contract methods; a new
+  finalized-feedback batch-count case failed three assertions. After its fix,
+  all 29 normal-host storage/contract methods passed the complete safety wrapper.
+- The first journey candidate reproduced missing replacement work and old
+  history receiving the replacement SRS result: two methods failed four
+  assertions. Two subsequent regressions reproduced an exhausted batch failing
+  to return to Today and an earlier accepted result being overwritten.
+- The corrected candidate passed 92 selected methods through the complete
+  wrapper (`quarantine-journey-green04`), with zero failures/skips and no runtime
+  warnings. This includes those regressions, existing serving/batch/Undo/interval
+  neighbors, held archive/account draining, snapshot compatibility and fixture
+  compare-and-swap protection for newer review/account-envelope data.
+- Independent persistence and journey reviews found the confirmed edge cases
+  above. Their fixes received a final review with no actionable findings.
+
+Manual native interaction used one disposable reviewVocabulary namespace with
+denied transport. Correct meaning `room` followed by reading draft `ぱ` created
+a half-review. With the app stopped, only that namespace's original saved
+interval timestamps were moved seven days earlier; the fixture's current
+interval stayed unchanged. This is a synthetic late-cache-refresh setup, not a
+server request or live account. The failed load retained the data. Cancel
+preserved it; confirming archival returned a fresh meaning question with empty
+input and two questions left. The durable archive retains `room`, `ぱ`, the
+original half-completion and interval while active pending/mutation rows are empty.
+
+A local UI checkpoint read that recorded archive after cold launch in light
+and dark, including accessibility XXXL, scrolled to both saved values, dismissed
+the sheet, and verified fresh input/counts again. It passed the complete wrapper
+(`manual-archive-20261017-01`, one method, 36 seconds). Its explicitly preseeded
+source and manifest stay in ignored evidence; it is not a standalone fixture test
+in the general UI suite. Screenshots below were checked for synthetic-only data.
+
+![Saved Work in light appearance](saved-work-light.png)
+
+![Saved Work at accessibility XXXL in dark appearance](saved-work-dark-large.png)
+
+Computer Use could operate the confirmation through accessibility, but toolbar
+coordinate clicks still failed with `-10005: noWindowsAvailable`; the reader
+checkpoint above supplies its navigation evidence. Large archive collections,
+reader error/retry UI, spoken VoiceOver, orientation and hardware remain unverified.
