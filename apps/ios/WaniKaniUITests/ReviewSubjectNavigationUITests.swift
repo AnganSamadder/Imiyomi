@@ -47,7 +47,14 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         let savedNote = app.descendants(matching: .any)["subject-detail-saved-change-meaning-note"]
         let savedText = savedNote.label + " " + (savedNote.value as? String ?? "")
         XCTAssertTrue(savedText.contains(draftNote.trimmingCharacters(in: .whitespacesAndNewlines)))
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .textClipped, .trait])
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .textClipped, .trait]) { issue in
+            let detail = "\(issue.detailedDescription)\n\(issue.element?.debugDescription ?? "No element supplied")"
+            print("Study material accessibility audit: \(detail)")
+            let attachment = XCTAttachment(string: detail)
+            attachment.lifetime = .keepAlways
+            self.add(attachment)
+            return false
+        }
         retry.tap()
         let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: retry)
         XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 5), .completed)
