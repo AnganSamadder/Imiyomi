@@ -41,19 +41,9 @@ struct CanonicalActiveAccountAdmissionTests {
         #expect(model.state == .complete)
         #expect(model.attemptHistory.count == 5)
         let after = try await store.snapshot()
-        #expect(after.reviews.count == 3)
-        #expect(Set(after.reviews.map(\.assignmentID)) == Set(before.assignments.map(\.id)))
-        #expect(after.assignments.allSatisfy { $0.srsStage == 2 })
-        await today.refresh()
-        await progress.refresh()
-        #expect(today.forecast?.availableLessonsCount == 0)
-        #expect(today.forecast?.availableReviewsCount == 0)
-        #expect(today.progress?.reviewsCompletedToday == 3)
-        #expect(progress.snapshot?.periodSummaries[.allTime]?.completed == 3)
-        #expect(progress.snapshot?.assignments == after.assignments)
-        #expect(container.isolation.snapshot().records.filter {
-            $0.kind == .reviewSubmission && $0.result == .succeeded
-        }.count == 3)
+        await expectConfirmedReaders(
+            container: container, before: before, after: after, today: today, progress: progress
+        )
 
         RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
         let restored = try #require(makeRoot().container as? UITestDashboardAppContainer)
@@ -112,7 +102,6 @@ struct CanonicalActiveAccountAdmissionTests {
         #expect(servedPrompts == expectedPrompts)
     }
 
-
     private func loadInitialReaders(
         runtime: RootAppRuntime, container: UITestDashboardAppContainer
     ) async throws -> (DashboardHomeViewModel, ProgressOverviewViewModel) {
@@ -150,6 +139,27 @@ struct CanonicalActiveAccountAdmissionTests {
         }
         #expect(NSDictionary(dictionary: defaults.persistentDomain(forName: suite) ?? [:])
             .isEqual(NSDictionary(dictionary: preserved)))
+    }
+
+    private func expectConfirmedReaders(
+        container: UITestDashboardAppContainer, before: HermeticFixtureAccountProjection,
+        after: HermeticFixtureAccountProjection, today: DashboardHomeViewModel,
+        progress: ProgressOverviewViewModel
+    ) async {
+        #expect(after.reviews.count == 3)
+        #expect(Set(after.reviews.map(\.assignmentID)) == Set(before.assignments.map(\.id)))
+        #expect(after.assignments.allSatisfy { $0.srsStage == 2 })
+        await today.refresh()
+        await progress.refresh()
+        #expect(today.forecast?.availableLessonsCount == 0)
+        #expect(today.forecast?.availableReviewsCount == 0)
+        #expect(today.progress?.reviewsCompletedToday == 3)
+        #expect(progress.snapshot?.periodSummaries[.allTime]?.completed == 3)
+        #expect(progress.snapshot?.assignments == after.assignments)
+        #expect(container.isolation.snapshot().records.filter {
+            $0.kind == .reviewSubmission && $0.result == .succeeded
+        }.count == 3)
+
     }
 
 }
