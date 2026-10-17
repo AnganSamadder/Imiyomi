@@ -197,7 +197,9 @@ final class ReviewSessionIntervalRecoveryTests: XCTestCase {
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
 
-    private func assertIntervalFailure(_ viewModel: ReviewSessionViewModel, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertIntervalFailure(
+        _ viewModel: ReviewSessionViewModel, file: StaticString = #filePath, line: UInt = #line
+    ) {
         guard case .failed(let message) = viewModel.state else {
             XCTFail("A changed interval must block recovery, got \(viewModel.state)", file: file, line: line)
             return

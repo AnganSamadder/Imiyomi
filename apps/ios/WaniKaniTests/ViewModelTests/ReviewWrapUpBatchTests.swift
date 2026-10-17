@@ -178,6 +178,134 @@ struct ReviewWrapUpBatchTests {
         #expect(restored.navigateToTab == nil)
     }
 
+}
+
+extension ReviewWrapUpBatchTests {
+    @Test
+    func pendingFeedbackOutsideTheSelectedBatchFailsClosed() async throws {
+        configureSubjects(count: 12)
+        let sut = makeSUT()
+        await sut.load()
+        await sut.setWrapUpEnabled(true)
+        sut.userAnswer = "Sun"
+        await sut.submitCurrentAnswer()
+        let valid = try #require(repository.reviewSessionSnapshot)
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(valid)) as? [String: Any])
+        json["wrapUpAssignmentIDs"] = Array(2...11)
+        let damaged = try JSONDecoder().decode(
+            ReviewSessionSnapshot.self, from: JSONSerialization.data(withJSONObject: json)
+        )
+        repository.reviewSessionSnapshot = damaged
+        let restored = makeSUT()
+        await restored.load()
+        if case .failed = restored.state {} else { Issue.record("Invalid batch membership must fail closed") }
+        await restored.next()
+        await restored.persistVisibleSessionFromView()
+        #expect(repository.reviewSessionSnapshot == damaged)
+        #expect(repository.pendingReviews[1] != nil)
+        #expect(repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test
+    func counterOnlyLegacyBatchUpgradesWithoutReshufflingOrLosingTheDraft() async throws {
+        configureSubjects(count: 12, hasReadings: true)
+        let sut = makeSUT(seed: 14, shuffle: true)
+        await sut.load()
+        sut.userAnswer = "retained draft"
+        await sut.setWrapUpEnabled(true)
+        let saved = try #require(repository.reviewSessionSnapshot)
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any])
+        json.removeValue(forKey: "wrapUpAssignmentIDs")
+        repository.reviewSessionSnapshot = try JSONDecoder().decode(
+            ReviewSessionSnapshot.self, from: JSONSerialization.data(withJSONObject: json)
+        )
+        let restored = makeSUT(seed: 999, shuffle: true)
+        await restored.load()
+        #expect(restored.state == .ready)
+        #expect(restored.userAnswer == "retained draft")
+        #expect(repository.reviewSessionSnapshot?.wrapUpAssignmentIDs == saved.wrapUpAssignmentIDs)
+        #expect(repository.reviewSessionSnapshot?.currentItem == saved.currentItem)
+        #expect(repository.reviewSessionSnapshot?.unseenQueue == saved.unseenQueue)
+        #expect(repository.reviewSessionSnapshot?.queueRandomState == saved.queueRandomState)
+        #expect(repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test
+    func allStartedSubjectsFinishEvenWhenThereAreMoreThanTen() async throws {
+        configureSubjects(count: 18, hasReadings: true)
+        for id in 1...15 {
+            repository.pendingReviews[id] = PendingReviewSnapshot(
+                assignmentID: id, subjectID: id + 100, subjectType: "kanji", hasReadings: true,
+                meaningCompleted: true, readingCompleted: false,
+                incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: now
+            )
+        }
+        let sut = makeSUT()
+        await sut.load()
+        await sut.setWrapUpEnabled(true)
+        #expect(sut.wrapUpRemainingCount == 15)
+        for _ in 0..<15 { try await answerCorrectlyAndAdvance(sut) }
+        #expect(sut.navigateToTab == .dashboard)
+        #expect(Set(repository.submitReviewCalls.map(\.assignmentId)) == Set(1...15))
+        #expect(repository.pendingReviews.isEmpty)
+        #expect(sut.remainingQuestionCount == 6)
+    }
+
+    @Test
+    func oneStartedSubjectRetriesBothSidesWithoutArtificialFiller() async throws {
+        configureSubjects(count: 12, hasReadings: true)
+        let sut = makeSUT()
+        await sut.load()
+        let subjectID = try #require(sut.currentSubject?.id)
+        sut.userAnswer = "wrong"
+        await sut.submitCurrentAnswer()
+        await sut.setWrapUpEnabled(true)
+        #expect(sut.wrapUpRemainingCount == 1)
+        await sut.next()
+        for _ in 0..<2 {
+            #expect(sut.currentSubject?.id == subjectID)
+            try await answerCorrectlyAndAdvance(sut)
+        }
+        #expect(sut.navigateToTab == .dashboard)
+        #expect(repository.submitReviewCalls.count == 1)
+        #expect(repository.pendingReviews.isEmpty)
+        #expect(sut.remainingQuestionCount == 22)
+    }
+
+    @Test
+    func modeChangeDuringPostSaveRecountCannotSelectNineRemainingSubjects() async throws {
+        configureSubjects(count: 12)
+        let sut = makeSUT()
+        await sut.load()
+        sut.userAnswer = "Sun"
+        await sut.submitCurrentAnswer()
+        repository.mockReview = Review(
+            id: 1, object: "review", url: "", dataUpdatedAt: nil,
+            data: ReviewData(
+                createdAt: now, assignmentID: 1, subjectID: 101,
+                spacedRepetitionSystemID: 1, startingSRSStage: 1, endingSRSStage: 2,
+                incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0
+            )
+        )
+        let gate = WrapUpRecountGate()
+        repository.beforeHalfCompletionCount = { await gate.hold() }
+        let next = Task { await sut.next() }
+        let held = await gate.waitUntilHeld()
+        #expect(held)
+        if held {
+            await sut.setWrapUpEnabled(true)
+            #expect(sut.isWrapUpEnabled == false)
+            #expect(sut.isSubmitting)
+        }
+        await gate.release()
+        await next.value
+        repository.beforeHalfCompletionCount = nil
+        await sut.setWrapUpEnabled(true)
+        #expect(sut.wrapUpRemainingCount == 10)
+        #expect(repository.reviewSessionSnapshot?.wrapUpAssignmentIDs == Array(2...11))
+        #expect(repository.submitReviewCalls.count == 1)
+    }
+
     private func makeSUT(
         seed: UInt64 = 0, shuffle: Bool = false, ttl: Int = 5
     ) -> ReviewSessionViewModel {
@@ -234,5 +362,33 @@ struct ReviewWrapUpBatchTests {
                 passedAt: nil, burnedAt: nil, hidden: false
             )
         }
+    }
+}
+
+private actor WrapUpRecountGate {
+    private var held = false
+    private var released = false
+    private var continuation: CheckedContinuation<Void, Never>?
+
+    func hold() async {
+        guard !released else { return }
+        await withCheckedContinuation {
+            continuation = $0
+            held = true
+        }
+    }
+
+    func waitUntilHeld() async -> Bool {
+        for _ in 0..<200 {
+            if held { return true }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return false
+    }
+
+    func release() {
+        released = true
+        continuation?.resume()
+        continuation = nil
     }
 }

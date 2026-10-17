@@ -2988,6 +2988,7 @@ final class ReviewSessionViewModel: ObservableObject {
             guard snapshot.isWrapUpEnabled, !selected.isEmpty,
                   selected.count == assignmentIDs.count,
                   selected.isSubset(of: known),
+                  snapshot.pendingCommitAssignmentID.map({ selected.contains($0) }) ?? true,
                   snapshot.wrapUpRemainingCount == outstanding.count,
                   snapshot.currentItem.map({
                       !unfinished.contains($0.assignmentID) || selected.contains($0.assignmentID)

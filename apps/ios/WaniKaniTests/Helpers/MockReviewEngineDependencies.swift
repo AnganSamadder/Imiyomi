@@ -9,6 +9,7 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public var persistReviewAnswerError: Error?
     public var persistReviewUndoError: Error?
     public var countHalfCompletionsError: Error?
+    public var beforeHalfCompletionCount: (@Sendable () async -> Void)?
     public var saveReviewSessionError: Error?
     public var saveReviewMutationError: Error?
     public private(set) var saveReviewMutationAttemptedPhases: [ReviewMutationPhase] = []
@@ -192,6 +193,7 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     }
 
     public func countHalfCompletions() async throws -> Int {
+        await beforeHalfCompletionCount?()
         if let countHalfCompletionsError { throw countHalfCompletionsError }
         if let error = error { throw error }
         return pendingReviews.values.filter(\.isHalfComplete).count

@@ -598,11 +598,16 @@ struct ReviewSessionView: View {
                     await viewModel.setWrapUpEnabled(!viewModel.isWrapUpEnabled)
                 }
             } label: {
-                Image(
-                    systemName: viewModel.isWrapUpEnabled
-                        ? "\(viewModel.wrapUpRemainingCount).circle.fill"
-                        : "clock"
-                )
+                Group {
+                    if viewModel.isWrapUpEnabled {
+                        Text("\(viewModel.wrapUpRemainingCount)")
+                            .font(.body.monospacedDigit().weight(.semibold))
+                            .padding(6)
+                            .background(Color.primary.opacity(0.1), in: Circle())
+                    } else {
+                        Image(systemName: "clock")
+                    }
+                }
                 .foregroundStyle(Color.primary)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
