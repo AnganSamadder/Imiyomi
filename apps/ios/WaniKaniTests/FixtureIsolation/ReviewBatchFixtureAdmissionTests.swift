@@ -37,17 +37,24 @@ struct ReviewBatchFixtureAdmissionTests {
 
         let container = try makeRoot(runID: runID, reset: true)
         try await expectCanonicalQueue(container)
+        let projection = container.accountProjection
+        let store = try #require(projection)
+        let before = try await store.snapshot()
         #expect(defaults.object(forKey: "preserved-probe-metadata") == nil)
         let review = container.makeReviewsViewModel()
         await review.load()
         try #require(review.state == .ready)
         #expect(review.remainingQuestionCount == 24)
         try await completeOneReview(review, container: container)
+        let confirmed = try await store.snapshot()
+        try expectSingleConfirmation(before: before, after: confirmed)
         review.userAnswer = "retained draft"
         await review.persistVisibleSessionFromView()
 
         RootAppRuntime.prepareFixtureProcessRelaunch(runID: runID)
-        let restored = try makeRoot(runID: runID, reset: false).makeReviewsViewModel()
+        let restoredContainer = try makeRoot(runID: runID, reset: false)
+        #expect(try await restoredContainer.accountProjection?.snapshot() == confirmed)
+        let restored = restoredContainer.makeReviewsViewModel()
         await restored.load()
         #expect(restored.state == .ready)
         #expect(restored.userAnswer == "retained draft")
@@ -158,5 +165,18 @@ struct ReviewBatchFixtureAdmissionTests {
         let scope = try FixtureAccountScope(runID: runID, accountID: "activeMidLevel")
         return ["WaniKani.Fixtures.Account.\(runID)", "WaniKani.Fixtures.Theme.\(runID)",
                 "WaniKani.Fixtures.ScriptState.\(scope.storagePartition)"]
+    }
+
+    private func expectSingleConfirmation(
+        before: HermeticFixtureAccountProjection, after: HermeticFixtureAccountProjection
+    ) throws {
+        #expect(after.reviews.count == before.reviews.count + 1)
+        let added = Set(after.reviews.map(\.assignmentID)).subtracting(before.reviews.map(\.assignmentID))
+        try #require(added.count == 1)
+        let assignmentID = try #require(added.first)
+        let original = try #require(before.assignments.first { $0.id == assignmentID })
+        let confirmed = try #require(after.assignments.first { $0.id == assignmentID })
+        #expect(confirmed.srsStage == original.srsStage + 1)
+        #expect(confirmed.availableAt != original.availableAt)
     }
 }

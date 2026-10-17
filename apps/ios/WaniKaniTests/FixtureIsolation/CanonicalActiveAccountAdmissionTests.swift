@@ -49,21 +49,25 @@ struct CanonicalActiveAccountAdmissionTests {
         await model.load()
         try #require(model.state == .ready)
         #expect(model.remainingQuestionCount == 5)
-        let expected = [
-            ("radical", "Meaning", "Speech"), ("kanji", "Meaning", "Department"),
-            ("kanji", "Reading", "ぶ"), ("vocabulary", "Meaning", "Chamber"),
-            ("vocabulary", "Reading", "へや")
+        let expectedPrompts: Set<String> = [
+            "radical-Meaning", "kanji-Meaning", "kanji-Reading", "vocabulary-Meaning", "vocabulary-Reading"
         ]
-        for (type, question, answer) in expected {
+        var servedPrompts: Set<String> = []
+        for _ in 0..<expectedPrompts.count {
             let prompt = try #require(model.prompt)
-            #expect(prompt.subjectType == type)
-            #expect(prompt.questionType.rawValue == question)
-            model.userAnswer = answer
+            let subject = try #require(model.currentSubject)
+            let key = "\(prompt.subjectType)-\(prompt.questionType.rawValue)"
+            #expect(expectedPrompts.contains(key))
+            #expect(servedPrompts.insert(key).inserted)
+            #expect(subject.object == prompt.subjectType)
+            let answer = prompt.questionType == .meaning ? subject.primaryMeaning : subject.primaryReading
+            model.userAnswer = try #require(answer)
             await model.submitCurrentAnswer()
             try #require(model.phase == .feedback)
             #expect(model.lastAnswerCorrect == true)
             await model.next()
         }
+        #expect(servedPrompts == expectedPrompts)
         #expect(model.state == .complete)
         #expect(model.attemptHistory.count == 5)
         let after = try await store.snapshot()
