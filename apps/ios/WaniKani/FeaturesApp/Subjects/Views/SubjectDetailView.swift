@@ -1111,23 +1111,28 @@ struct SubjectStudyMaterialEditorView: View {
                         }
                     }
 
-                    HStack {
-                        TextField(
-                            "Add meaning synonym", text: $draft.synonymInput,
-                            axis: viewModel.isStudyMaterialDraftLocked ? .vertical : .horizontal
+                    if viewModel.isStudyMaterialDraftLocked {
+                        LabeledContent(
+                            "Unadded synonym", value: draft.synonymInput.isEmpty ? "None" : draft.synonymInput
                         )
-                            .textInputAutocapitalization(.words)
-                            .autocorrectionDisabled()
-                            .submitLabel(.done)
-                            .onSubmit(addSynonym)
-                            .disabled(viewModel.isStudyMaterialDraftLocked)
-                            .accessibilityIdentifier("subject-detail-synonym-field")
-                        Button("Add", action: addSynonym)
-                            .disabled(
-                                viewModel.isStudyMaterialDraftLocked ||
-                                    draft.synonymInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                            )
-                            .accessibilityIdentifier("subject-detail-add-synonym-button")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("subject-detail-synonym-field")
+                    } else {
+                        HStack {
+                            TextField("Add meaning synonym", text: $draft.synonymInput)
+                                .textInputAutocapitalization(.words)
+                                .autocorrectionDisabled()
+                                .submitLabel(.done)
+                                .onSubmit(addSynonym)
+                                .disabled(viewModel.isStudyMaterialDraftLocked)
+                                .accessibilityIdentifier("subject-detail-synonym-field")
+                            Button("Add", action: addSynonym)
+                                .disabled(
+                                    viewModel.isStudyMaterialDraftLocked ||
+                                        draft.synonymInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                )
+                                .accessibilityIdentifier("subject-detail-add-synonym-button")
+                        }
                     }
                 } header: {
                     Text("User Synonyms")
