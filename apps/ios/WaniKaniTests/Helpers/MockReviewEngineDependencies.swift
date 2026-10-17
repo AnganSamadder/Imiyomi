@@ -10,6 +10,9 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public var persistReviewUndoError: Error?
     public var countHalfCompletionsError: Error?
     public var saveReviewSessionError: Error?
+    public var saveReviewMutationError: Error?
+    public private(set) var saveReviewMutationAttemptedPhases: [ReviewMutationPhase] = []
+    public private(set) var prepareReviewMutationCallCount = 0
     public var clearReviewSessionError: Error?
     public var terminateAfterAcceptedFinalization = false
     public var terminateBeforeReviewTransport = false
@@ -237,6 +240,7 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public func prepareReviewMutation(
         _ payload: ReviewMutationPayload
     ) async throws -> ReviewMutationSnapshot {
+        prepareReviewMutationCallCount += 1
         if let existing = reviewMutations[payload.assignmentID] {
             guard existing.payload == payload else {
                 throw ReviewMutationError.postForbidden(existing.phase)
@@ -433,6 +437,8 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     }
 
     public func saveReviewMutation(_ snapshot: ReviewMutationSnapshot) async throws {
+        saveReviewMutationAttemptedPhases.append(snapshot.phase)
+        if let saveReviewMutationError { throw saveReviewMutationError }
         try persistMutationForTesting(snapshot)
     }
 

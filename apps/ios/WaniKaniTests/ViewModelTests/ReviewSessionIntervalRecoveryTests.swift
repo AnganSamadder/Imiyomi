@@ -35,44 +35,26 @@ final class ReviewSessionIntervalRecoveryTests: XCTestCase {
     }
 
     func test_legacyMigrationFailureNeverLeavesPreparedMutation_andRelaunchRemainsNonPostable() async throws {
-        let persistence = PersistenceManager(inMemory: true)
-        let assignments = MockAssignmentRepository()
-        let remote = MockReviewRepository()
+        let repository = MockReviewSessionRepository()
         let original = assignment(availableAt: answeredAt.addingTimeInterval(-3600))
         let pending = pendingReview(for: original, complete: true)
-        try persistence.upsertPendingReview(pending)
-        assignments.mockAssignments = [original]
-        var attemptedPhases: [ReviewMutationPhase] = []
-        let failingRepository = ReviewSessionRepository(
-            assignmentRepository: assignments,
-            reviewRepository: remote,
-            persistenceManager: persistence,
-            persistSubmission: { _ in },
-            persistMutation: { mutation in
-                attemptedPhases.append(mutation.phase)
-                if mutation.phase == .reconciliationRequired {
-                    throw NSError(domain: "IntervalRecovery", code: 1)
-                }
-                try persistence.saveReviewMutation(mutation)
-            }
-        )
-        let first = makeViewModel(repository: failingRepository)
+        repository.pendingReviews[original.id] = pending
+        repository.mockAssignments = [original]
+        repository.saveReviewMutationError = NSError(domain: "IntervalRecovery", code: 1)
+        let first = makeViewModel(repository: repository)
 
         await first.load()
 
-        XCTAssertEqual(attemptedPhases, [.reconciliationRequired])
-        XCTAssertNil(try persistence.fetchReviewMutation(assignmentID: original.id))
-        XCTAssertEqual(persistence.fetchPendingReview(assignmentID: original.id), pending)
-        XCTAssertEqual(remote.submitReviewCallCount, 0)
+        XCTAssertEqual(repository.saveReviewMutationAttemptedPhases, [.reconciliationRequired])
+        XCTAssertEqual(repository.prepareReviewMutationCallCount, 0)
+        XCTAssertNil(repository.reviewMutations[original.id])
+        XCTAssertEqual(repository.pendingReviews[original.id], pending)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
 
         // The next launch must migrate the still-complete legacy row directly
         // to unknown, even if the assignment has since moved to another interval.
-        assignments.mockAssignments = [assignment(availableAt: answeredAt.addingTimeInterval(3600))]
-        let repository = ReviewSessionRepository(
-            assignmentRepository: assignments,
-            reviewRepository: remote,
-            persistenceManager: persistence
-        )
+        repository.saveReviewMutationError = nil
+        repository.mockAssignments = [assignment(availableAt: answeredAt.addingTimeInterval(3600))]
         let relaunched = makeViewModel(repository: repository)
         await relaunched.load()
 
@@ -80,11 +62,13 @@ final class ReviewSessionIntervalRecoveryTests: XCTestCase {
             XCTFail("Legacy transport history must remain uncertain after relaunch")
             return
         }
-        let mutation = try XCTUnwrap(try persistence.fetchReviewMutation(assignmentID: original.id))
+        let mutation = try XCTUnwrap(repository.reviewMutations[original.id])
         XCTAssertEqual(mutation.phase, .reconciliationRequired)
         XCTAssertEqual(mutation.payload.createdAt, pending.updatedAt)
-        XCTAssertEqual(persistence.fetchPendingReview(assignmentID: original.id), pending)
-        XCTAssertEqual(remote.submitReviewCallCount, 0)
+        XCTAssertEqual(repository.pendingReviews[original.id], pending)
+        XCTAssertEqual(repository.saveReviewMutationAttemptedPhases, [.reconciliationRequired, .reconciliationRequired])
+        XCTAssertEqual(repository.prepareReviewMutationCallCount, 0)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
 
     private func assertMovedIntervalIsBlocked(refreshedStage: Int, keepsSession: Bool) async throws {
