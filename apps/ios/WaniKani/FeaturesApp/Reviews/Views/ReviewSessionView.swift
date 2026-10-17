@@ -295,13 +295,19 @@ struct ReviewSessionView: View {
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar { toolbarContent }
         .toolbar(viewModel.state == .complete ? .hidden : .visible, for: .tabBar)
-        .confirmationDialog("Archive stale review work?", isPresented: $confirmingStaleArchive, titleVisibility: .visible) {
+        .confirmationDialog(
+            "Archive stale review work?", isPresented: $confirmingStaleArchive, titleVisibility: .visible
+        ) {
             Button("Archive and rebuild queue") {
                 Task { await viewModel.archiveStaleWorkAndReload() }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The saved interval changed for \(viewModel.staleReviewCount) review(s). Keep their answers and original session in Saved Work, remove the stale work from the active queue, and reset Undo. Compatible work stays saved. Uncertain submissions keep their existing recovery actions.")
+            Text(
+                "Saved work for \(viewModel.staleReviewCount) review assignments no longer matches WaniKani. " +
+                    "Keep the answers and original session in Saved Work, rebuild the active queue, and reset Undo. " +
+                    "Compatible work stays saved. Uncertain submissions keep their existing recovery actions."
+            )
         }
         .sheet(isPresented: $showingSavedWork) {
             ReviewSavedWorkArchiveView(

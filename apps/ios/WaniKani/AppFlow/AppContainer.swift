@@ -5856,7 +5856,9 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
         )
         let encoder = JSONEncoder()
         let original = try reviewSession.map {
-            ReviewRecoverySessionEvidence(version: $0.version, snapshotData: try encoder.encode($0), updatedAt: $0.savedAt)
+            ReviewRecoverySessionEvidence(
+                version: $0.version, snapshotData: try encoder.encode($0), updatedAt: $0.savedAt
+            )
         }
         let archive = try ReviewRecoveryQuarantine(
             request: request, originalSession: original,
@@ -5879,7 +5881,8 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
         )
         var result = self
         let selected = request.selectedAssignmentIDs
-        result.pendingReviews = pending.filter { !selected.contains($0.assignmentID) }.map(UITestPendingReviewState.init)
+        result.pendingReviews = pending.filter { !selected.contains($0.assignmentID) }
+            .map(UITestPendingReviewState.init)
         result.activeQueue.removeAll { selected.contains($0.assignmentID) }
         result.reviewMutations.removeAll { selected.contains($0.payload.assignmentID) }
         if let retained = request.retainedPretransportMutation { result.reviewMutations.append(retained) }

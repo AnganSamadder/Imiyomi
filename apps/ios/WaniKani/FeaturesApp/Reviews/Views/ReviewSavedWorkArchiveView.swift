@@ -22,8 +22,13 @@ struct ReviewSavedWorkArchiveView: View {
                 ForEach(archives.sorted { $0.quarantinedAt > $1.quarantinedAt }) { archive in
                     Section {
                         Text(archive.reason)
-                        Text("Archived assignments: \(archive.selections.map { String($0.assignmentID) }.joined(separator: ", "))")
-                        Text("These records are preserved for reference. Answers cannot be submitted from this archive. Other saved work may still be active.")
+                        Text("Archived assignments: " + archive.selections.map {
+                            String($0.assignmentID)
+                        }.joined(separator: ", "))
+                        Text(
+                            "These records are preserved for reference. Answers cannot be submitted from this archive. " +
+                                "Other saved work may still be active."
+                        )
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         if let original = archive.originalSession {
@@ -32,10 +37,17 @@ struct ReviewSavedWorkArchiveView: View {
                         ForEach(archive.pendingReviews, id: \.assignmentID) { pending in
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Subject \(pending.subjectID) · assignment \(pending.assignmentID)")
-                                Text("Meaning: \(pending.meaningCompleted ? "complete" : "unfinished"); reading: \(pending.hasReadings ? (pending.readingCompleted ? "complete" : "unfinished") : "not required")")
-                                Text("Mistakes: \(pending.incorrectMeaningAnswers) meaning, \(pending.incorrectReadingAnswers) reading")
+                                Text("Meaning: \(pending.meaningCompleted ? "complete" : "unfinished")")
+                                Text("Reading: " + (pending.hasReadings
+                                    ? (pending.readingCompleted ? "complete" : "unfinished") : "not required"))
+                                Text(
+                                    "Mistakes: \(pending.incorrectMeaningAnswers) meaning, " +
+                                        "\(pending.incorrectReadingAnswers) reading"
+                                )
                                 if let stage = pending.originalSRSStage { Text("Original SRS stage: \(stage)") }
-                                if let available = pending.originalAvailableAt { Text("Original interval: \(available.formatted())") }
+                                if let available = pending.originalAvailableAt {
+                                    Text("Original interval: \(available.formatted())")
+                                }
                             }
                             .font(.subheadline)
                         }
