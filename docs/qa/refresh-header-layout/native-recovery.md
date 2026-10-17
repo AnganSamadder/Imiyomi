@@ -162,7 +162,7 @@ and were not run under fixture flags. No full-suite pass is claimed.
 `native-control01` passed six methods, zero failures/skips, through the same
 wrapper. Its new `ProgressNativeRefreshControlTests` hosted the real screen,
 found the containing scroll view's native control, sent `valueChanged`, observed
-the actual request retaining visible data, checked 32→33 reviews and sync-date
+the actual request retaining its model snapshot, checked 32→33 reviews and sync-date
 advancement, and verified the spinner stopped. The other methods rechecked the
 canonical and explicit-reset fixture contracts. The earlier dedicated
 `HeaderProgressFixtureRefreshTests` also passed in `fixture-green04`.
@@ -181,3 +181,10 @@ Progress pull assertion and fixture/navigation setup in neighboring slices.
 Updated lesson setup and separate Progress checks are committed; their rerun
 is pending. Hosted control behavior does not establish gesture delivery or
 screen-removal cancellation, and no production bridge change is justified yet.
+
+Independent review found the first hosted test did not assert rendered freshness
+or spinner activity during the request. Tests-only `f70f85b` adds a held fixture
+read, real UIKit accessibility-tree freshness checks and an in-flight spinner
+assertion. That expanded test has passed source/lint checks but has not yet run.
+The initial control test's result proves callback/model behavior; its model
+assertions alone do not prove retained or updated rendered content.
