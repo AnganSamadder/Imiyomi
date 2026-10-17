@@ -72,17 +72,23 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
     }
 
     private func attachRecoveryAuditCheckpoint(in app: XCUIApplication, expectedNote: String) {
-        let identifiers = [
+        let buttonIdentifiers = [
             "subject-detail-study-material-mutation-retry",
-            "subject-detail-save-study-material-button",
+            "subject-detail-save-study-material-button"
+        ]
+        let identifiers = [
             "subject-detail-saved-change-meaning-note",
             "subject-detail-saved-change-reading-note",
             "subject-detail-saved-change-synonyms",
             "subject-detail-meaning-note-editor",
             "subject-detail-synonym-field"
         ]
-        let controls = identifiers.map { identifier in
-            auditElementState(app.descendants(matching: .any)[identifier], named: identifier)
+        let controls = buttonIdentifiers.map { identifier in
+            auditElementState(app.buttons[identifier], named: identifier)
+        } + identifiers.map { identifier in
+            auditElementState(
+                app.descendants(matching: .any).matching(identifier: identifier).firstMatch, named: identifier
+            )
         }
         let state = ([
             "Checkpoint: test_frozenSaveRecoveryPreservesDraftAtAccessibilitySize, immediately before audit",
