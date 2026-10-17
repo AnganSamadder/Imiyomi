@@ -115,6 +115,8 @@ struct ReviewSessionView: View {
     private let presentationEffects: ReviewPresentationEffects
     private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
     @State private var showingHistory = false
+    @State private var showingSavedWork = false
+    @State private var confirmingStaleArchive = false
     @State private var showingKanaChart = false
     @State private var enrichmentBySubjectID: [Int: EnrichedDetail] = [:]
     @State private var enrichmentInFlight: Set<Int> = []
@@ -253,6 +255,14 @@ struct ReviewSessionView: View {
                         }
                         .disabled(!viewModel.canRetryLoad(at: context.date))
                         .accessibilityHint(viewModel.loadUnavailableReason ?? "")
+                        if viewModel.staleReviewCount > 0 {
+                            Button("Archive stale work and continue") {
+                                confirmingStaleArchive = true
+                            }
+                            .disabled(viewModel.isArchivingStaleWork)
+                            .accessibilityIdentifier("review-archive-stale-work-button")
+                        }
+                        sessionPersistenceNotice
                     }
                 }
             }
@@ -285,6 +295,21 @@ struct ReviewSessionView: View {
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar { toolbarContent }
         .toolbar(viewModel.state == .complete ? .hidden : .visible, for: .tabBar)
+        .confirmationDialog("Archive stale review work?", isPresented: $confirmingStaleArchive, titleVisibility: .visible) {
+            Button("Archive and rebuild queue") {
+                Task { await viewModel.archiveStaleWorkAndReload() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The saved interval changed for \(viewModel.staleReviewCount) review(s). Keep their answers and original session in Saved Work, remove the stale work from the active queue, and reset Undo. Compatible work stays saved. Uncertain submissions keep their existing recovery actions.")
+        }
+        .sheet(isPresented: $showingSavedWork) {
+            ReviewSavedWorkArchiveView(
+                archives: viewModel.archivedReviewWork,
+                errorMessage: viewModel.archiveReadError,
+                retry: { await viewModel.loadArchivedReviewWork() }
+            )
+        }
         .sheet(isPresented: $showingHistory) {
             SessionHistoryPanel(
                 records: viewModel.attemptHistory,
@@ -623,6 +648,16 @@ struct ReviewSessionView: View {
                     ? "Continue the full review session"
                     : "Finish started reviews, or the next ten full reviews, then return to Today"
             )
+
+            Button {
+                showingSavedWork = true
+                Task { await viewModel.loadArchivedReviewWork() }
+            } label: {
+                Image(systemName: "archivebox")
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityLabel("Saved Work")
+            .accessibilityIdentifier("review-saved-work-button")
 
             // Session history
             Button {

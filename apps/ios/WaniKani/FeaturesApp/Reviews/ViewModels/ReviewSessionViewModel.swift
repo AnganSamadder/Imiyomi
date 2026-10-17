@@ -388,6 +388,11 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var loadUnavailableReason: String? = nil
     @Published private(set) var isClearingSessionForNavigation = false
     @Published private(set) var currentSubject: SubjectSnapshot?
+    @Published private(set) var isArchivingStaleWork = false
+    @Published private(set) var archivedReviewWork: [ReviewRecoveryQuarantine] = []
+    @Published private(set) var archiveReadError: String?
+    @Published private var staleRecoveryRequest: ReviewRecoveryQuarantineRequest?
+    var staleReviewCount: Int { staleRecoveryRequest?.selectedAssignmentIDs.count ?? 0 }
     private var pendingHalfCompletionCountNotice: String?
     @Published private(set) var pendingHalfCompletionCount: Int = 0
     @Published private(set) var isWrapUpEnabled = false
@@ -426,7 +431,7 @@ final class ReviewSessionViewModel: ObservableObject {
     private var stepCount: Int = 0
     private var currentQueuePolicy: QueuePolicy = .normal
     private var hasClearedSessionForNavigation = false
-    private var successfullySyncedStudyMaterialSubjectIDs: Set<Int> = []
+    private var syncedStudyMaterialSubjectIDs: Set<Int> = []
     private var vocabularyReadingKanjiByID: [Int: SubjectSnapshot] = [:]
     private var requiresSessionReloadBeforePendingAction = false
     /// A local-only cooldown restore has not checked the remaining assignment intervals.
@@ -657,7 +662,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     func canRetryLoad(at date: Date = Date()) -> Bool {
-        loadUnavailableReason == nil && retrySecondsRemaining(at: date) == 0
+        !isArchivingStaleWork && loadUnavailableReason == nil && retrySecondsRemaining(at: date) == 0
     }
 
     func retryLoad() async {
@@ -783,6 +788,7 @@ final class ReviewSessionViewModel: ObservableObject {
     ) async {
         // A fresh load re-evaluates dependencies; a prior restriction is not durable state.
         loadUnavailableReason = nil
+        staleRecoveryRequest = nil
         // Close the View-save boundary before clearing visible state. This
         // prevents an older draft save from landing after a relaunch load has
         // restored a cooldown or newer draft.
@@ -822,7 +828,7 @@ final class ReviewSessionViewModel: ObservableObject {
         currentSubject = nil
         prompt = nil
         stepCount = 0
-        successfullySyncedStudyMaterialSubjectIDs = []
+        syncedStudyMaterialSubjectIDs = []
         vocabularyReadingKanjiByID = [:]
         activeMap = [:]
         wakeBuckets = [:]
@@ -933,12 +939,25 @@ final class ReviewSessionViewModel: ObservableObject {
             if let savedSession {
                 try validateWrapUpRecoveryBoundary(savedSession, mutationByAssignment: mutationByAssignment)
             }
-            try validateRecoveryIntervals(
+            let staleIDs = recoveryIntervalMismatches(
                 assignments: assignments,
                 savedSession: savedSession,
                 pendingByAssignment: pendingByAssignment,
                 mutationByAssignment: mutationByAssignment
             )
+            if let firstStaleID = staleIDs.sorted().first {
+                let active = try await reviewSessionRepository.fetchActiveQueueItems()
+                try Task.checkCancellation()
+                do {
+                    staleRecoveryRequest = try makeStaleRecoveryRequest(
+                        staleIDs: staleIDs, assignments: assignments, savedSession: savedSession,
+                        journals: validatedJournals, active: active
+                    )
+                } catch {
+                    sessionPersistenceNotice = "Saved work cannot be archived safely. \(error.localizedDescription)"
+                }
+                throw ReviewSessionRestorationError.changedAssignmentInterval(firstStaleID)
+            }
             for mutation in legacyUnknownMutations {
                 try await reviewSessionRepository.saveReviewMutation(mutation)
             }
@@ -1070,7 +1089,18 @@ final class ReviewSessionViewModel: ObservableObject {
                         pendingByAssignment: pendingByAssignment,
                         mutationByAssignment: mutationByAssignment
                     )
-                    if savedSession.isWrapUpEnabled, savedSession.wrapUpRemainingCount > 0,
+                    if savedSession.state == "rebuildAfterQuarantine", pendingCommit == nil {
+                        // A replacement interval starts fresh. Retain compatible queue entries,
+                        // then append newly available work without reusing any archived answers.
+                        let retainedIDs = Set(sessionItems.keys)
+                        unseenQueue += loadedItems.filter { !retainedIDs.contains($0.assignment.id) }
+                        for (id, item) in loadedSessions where !retainedIDs.contains(id) {
+                            sessionItems[id] = item
+                        }
+                        advanceToNextItem()
+                        state = currentItem == nil ? .empty : .ready
+                        await persistVisibleSession()
+                    } else if savedSession.isWrapUpEnabled, savedSession.wrapUpRemainingCount > 0,
                        savedSession.wrapUpAssignmentIDs == nil {
                         await persistVisibleSession()
                     } else if savedSession.version == ReviewSessionSnapshot.legacyVersion {
@@ -1300,33 +1330,12 @@ final class ReviewSessionViewModel: ObservableObject {
         from savedSession: ReviewSessionSnapshot,
         journals: ValidatedRecoveryJournals
     ) throws {
-        guard savedSession.version == ReviewSessionSnapshot.currentVersion,
-              savedSession.state == "ready", savedSession.phase == "feedback",
-              savedSession.canUndo, savedSession.lastAnswerCorrect == true,
-              journals.mutationByAssignment.isEmpty,
-              let assignmentID = savedSession.pendingCommitAssignmentID,
-              let pending = journals.pendingByAssignment[assignmentID], pending.isComplete,
-              let current = savedSession.currentItem, current.assignmentID == assignmentID,
-              let questionType = QuestionType(rawValue: current.questionType),
-              let undo = savedSession.undo, undo.wasComplete,
-              undo.previousSessionItem.assignmentID == assignmentID,
-              undo.previousPrompt.key == current.key, undo.restoredQueueItem.key == current.key,
-              let attempt = savedSession.attemptHistory.last, attempt.wasCorrect,
-              attempt.assignmentID == assignmentID, attempt.questionType == current.questionType,
-              attempt.startingSRSStage == nil, attempt.endingSRSStage == nil,
-              attempt.timestamp == pending.updatedAt,
-              undo.previousAttemptCount == savedSession.attemptHistory.count - 1,
-              pending.hasReadings == undo.previousSessionItem.hasReadings,
-              pending.incorrectMeaningAnswers == undo.previousSessionItem.incorrectMeaningAnswers,
-              pending.incorrectReadingAnswers == undo.previousSessionItem.incorrectReadingAnswers,
-              pending.meaningCompleted == (undo.previousSessionItem.meaningCorrect || questionType == .meaning),
-              pending.readingCompleted == (undo.previousSessionItem.readingCorrect || questionType == .reading) else {
+        guard let assignmentID = savedSession.pendingCommitAssignmentID,
+              let pending = journals.pendingByAssignment[assignmentID] else {
             throw ReviewMutationError.journalMismatch
         }
-        try savedSession.validatePendingRecoveryIdentity(
-            assignmentID: pending.assignmentID,
-            subjectID: pending.subjectID,
-            subjectType: pending.subjectType
+        try savedSession.validateLocalFeedbackRecovery(
+            pending: pending, mutations: Array(journals.mutationByAssignment.values)
         )
     }
 
@@ -2971,15 +2980,82 @@ final class ReviewSessionViewModel: ObservableObject {
         }
     }
 
+    private func makeStaleRecoveryRequest(
+        staleIDs: Set<Int>, assignments: [AssignmentSnapshot], savedSession: ReviewSessionSnapshot?,
+        journals: ValidatedRecoveryJournals, active: [ActiveQueueItemSnapshot]
+    ) throws -> ReviewRecoveryQuarantineRequest {
+        let pending = Array(journals.pendingByAssignment.values)
+        let mutations = Array(journals.mutationByAssignment.values)
+        let timestamp = now()
+        let assignmentsByID = Dictionary(uniqueKeysWithValues: assignments.map { ($0.id, $0) })
+        return try ReviewRecoveryQuarantineRequest(
+            expectedSession: savedSession, expectedPendingReviews: pending,
+            expectedMutations: mutations, expectedActiveQueue: active,
+            selections: staleIDs.sorted().map { id in
+                ReviewRecoveryQuarantineSelection(
+                    assignmentID: id,
+                    observedReplacement: assignmentsByID[id].map {
+                        ReviewRecoveryIntervalIdentity(
+                            assignmentID: $0.id, subjectID: $0.subjectID,
+                            subjectType: $0.subjectType.rawValue, availableAt: $0.availableAt, srsStage: $0.srsStage
+                        )
+                    }
+                )
+            },
+            reason: "The available review no longer matches the saved assignment interval.",
+            quarantinedAt: timestamp,
+            successorSession: savedSession.map {
+                ReviewRecoveryQuarantineRequest.successor(
+                    from: $0, removing: staleIDs, pendingReviews: pending, savedAt: timestamp
+                )
+            }
+        )
+    }
+
+    func archiveStaleWorkAndReload() async {
+        guard !isArchivingStaleWork, let request = staleRecoveryRequest,
+              let lease = effectLifecycle.acquire(.staleRecovery) else { return }
+        isArchivingStaleWork = true
+        defer {
+            isArchivingStaleWork = false
+            effectLifecycle.release(lease)
+        }
+        await waitForVisibleSessionPersistence()
+        do {
+            try Task.checkCancellation()
+            try await reviewSessionRepository.quarantineStaleReviewWork(request)
+            staleRecoveryRequest = nil
+            await loadArchivedReviewWork()
+            await load()
+        } catch {
+            sessionPersistenceNotice = "Saved work was not archived. \(error.localizedDescription) " +
+                "Reload before trying again if the saved work changed."
+        }
+    }
+
+    func loadArchivedReviewWork() async {
+        guard let lease = effectLifecycle.acquire(.staleRecovery) else { return }
+        defer { effectLifecycle.release(lease) }
+        do {
+            let archives = try await reviewSessionRepository.fetchReviewQuarantines()
+            try Task.checkCancellation()
+            archivedReviewWork = archives
+            archiveReadError = nil
+        } catch {
+            archiveReadError = "Saved review archives could not be read. \(error.localizedDescription)"
+        }
+    }
+
     /// Assignment IDs outlive individual review intervals. Recovery may only
     /// reuse answers when the original interval still matches the refreshed cache.
-    private func validateRecoveryIntervals(
+    private func recoveryIntervalMismatches(
         assignments: [AssignmentSnapshot],
         savedSession: ReviewSessionSnapshot?,
         pendingByAssignment: [Int: PendingReviewSnapshot],
         mutationByAssignment: [Int: ReviewMutationSnapshot]
-    ) throws {
+    ) -> Set<Int> {
         let assignmentsByID = Dictionary(uniqueKeysWithValues: assignments.map { ($0.id, $0) })
+        var staleIDs: Set<Int> = []
         var frozenEntries: [ReviewSessionQueueEntrySnapshot] = []
         if let savedSession {
             frozenEntries = savedSession.unseenQueue + savedSession.activeQueue
@@ -3005,19 +3081,25 @@ final class ReviewSessionViewModel: ObservableObject {
             if hasNonPostableCompletion(stored.assignmentID, pendingByAssignment, mutationByAssignment) { continue }
             guard let current = assignmentsByID[stored.assignmentID],
                   matchesReviewInterval(stored, current) else {
-                throw ReviewSessionRestorationError.changedAssignmentInterval(stored.assignmentID)
+                staleIDs.insert(stored.assignmentID)
+                continue
             }
         }
 
         let frozenByAssignment = Dictionary(grouping: frozenEntries, by: \.assignmentID)
         for pending in pendingByAssignment.values {
             if hasNonPostableCompletion(pending.assignmentID, pendingByAssignment, mutationByAssignment) { continue }
-            try validatePendingInterval(
-                pending,
-                currentAssignment: assignmentsByID[pending.assignmentID],
-                frozen: frozenByAssignment[pending.assignmentID]
-            )
+            do {
+                try validatePendingInterval(
+                    pending,
+                    currentAssignment: assignmentsByID[pending.assignmentID],
+                    frozen: frozenByAssignment[pending.assignmentID]
+                )
+            } catch {
+                staleIDs.insert(pending.assignmentID)
+            }
         }
+        return staleIDs
     }
 
     private func hasNonPostableCompletion(
@@ -3575,7 +3657,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     private func fetchMeaningSynonyms(for subjectID: Int) async throws -> [String] {
-        if !successfullySyncedStudyMaterialSubjectIDs.contains(subjectID) {
+        if !syncedStudyMaterialSubjectIDs.contains(subjectID) {
             try await syncStudyMaterialsAndRecord(subjectIDs: [subjectID])
         }
 
@@ -3586,7 +3668,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     private func syncStudyMaterialsAndRecord(subjectIDs: [Int]) async throws {
         try await studyMaterialRepository.syncStudyMaterials(subjectIDs: subjectIDs)
-        successfullySyncedStudyMaterialSubjectIDs.formUnion(subjectIDs)
+        syncedStudyMaterialSubjectIDs.formUnion(subjectIDs)
     }
 
     private func publishAnswerLookupFailure(_ error: Error) async {

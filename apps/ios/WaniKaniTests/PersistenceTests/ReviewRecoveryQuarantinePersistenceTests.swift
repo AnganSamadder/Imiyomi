@@ -4,7 +4,7 @@ import SwiftData
 
 /// Run in the normal test host, without -UITesting: production construction guards apply.
 @MainActor
-final class ReviewRecoveryQuarantinePersistenceTests: XCTestCase {
+final class ReviewRecoveryQuarantinePersistenceTests: ReviewStorageTestCase {
     func test_clearReviewSession_preservesNonactiveOriginalBytes() throws {
         let store = PersistenceManager(inMemory: true)
         let bytes = Data("original archive bytes".utf8)

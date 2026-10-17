@@ -4,7 +4,7 @@ import SwiftData
 
 /// Normal host only: these tests construct the real in-memory account store.
 @MainActor
-final class ReviewRecoveryPretransportProofTests: XCTestCase {
+final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
     func test_completeModernPretransportFeedbackArchivesWithoutCreatingJournal() throws {
         let store = PersistenceManager(inMemory: true)
         let pending = pending(complete: true)
