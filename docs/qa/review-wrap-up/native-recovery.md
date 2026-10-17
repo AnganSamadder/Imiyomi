@@ -226,3 +226,9 @@ failures/skips/runtime warnings. The new Saved Work toolbar item was present;
 the existing Wrap Up, input, full-subject counts and repeated Today navigation
 assertions stayed intact. A subsequent change only corrects singular/plural
 confirmation copy; its Swift parse and whole-PR changed-line lint pass.
+
+`quarantine-read-retry05` on combined `cc78ecd` passed all eight stale-work VM
+methods through the complete wrapper, including retention of already-read
+evidence after a read failure and clearing the error on Retry. It also compiled
+the confirmation copy correction. The reader's error/retry UI itself remains
+unverified; the view-model recovery path is covered.
