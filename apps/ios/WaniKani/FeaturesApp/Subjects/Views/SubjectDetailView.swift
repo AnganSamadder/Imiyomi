@@ -1212,7 +1212,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
     var body: some View {
         if case .rateLimited = viewModel.studyMaterialMutationState {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
-                statusContent
+                groupedStatusContent
             }
         } else {
             statusContent
@@ -1222,16 +1222,20 @@ private struct SubjectStudyMaterialMutationStatusView: View {
     @ViewBuilder
     private var statusContent: some View {
         if usesFormRows {
-            statusRows
+            statusRows(formRows: true)
         } else {
-            VStack(alignment: .leading, spacing: 10) { statusRows }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("subject-detail-study-material-mutation-status")
+            groupedStatusContent
         }
     }
 
+    private var groupedStatusContent: some View {
+        VStack(alignment: .leading, spacing: 10) { statusRows(formRows: false) }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("subject-detail-study-material-mutation-status")
+    }
+
     @ViewBuilder
-    private var statusRows: some View {
+    private func statusRows(formRows: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if case .pending = viewModel.studyMaterialMutationState {
                 ProgressView()
@@ -1244,7 +1248,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
             Text(statusTitle)
                 .font(.subheadline.weight(.semibold))
         }
-        .accessibilityIdentifier(usesFormRows
+        .accessibilityIdentifier(formRows
             ? "subject-detail-study-material-mutation-status"
             : "subject-detail-study-material-mutation-title")
 
@@ -1254,19 +1258,19 @@ private struct SubjectStudyMaterialMutationStatusView: View {
             .fixedSize(horizontal: false, vertical: true)
 
         if let attempt = viewModel.studyMaterialMutationState.attempt {
-            savedChangeSummary(attempt.payload)
+            savedChangeSummary(attempt.payload, formRows: formRows)
         }
 
         if viewModel.canRetryStudyMaterialMutation ||
             viewModel.canReconcileStudyMaterialMutation ||
             viewModel.canCancelStudyMaterialMutation {
-            recoveryControls
+            recoveryControls(formRows: formRows)
         }
     }
 
     @ViewBuilder
-    private var recoveryControls: some View {
-        if usesFormRows {
+    private func recoveryControls(formRows: Bool) -> some View {
+        if formRows {
             recoveryActions
         } else {
             VStack(alignment: .leading, spacing: 8) { recoveryActions }
@@ -1314,8 +1318,10 @@ private struct SubjectStudyMaterialMutationStatusView: View {
     }
 
     @ViewBuilder
-    private func savedChangeSummary(_ payload: SubjectStudyMaterialMutationPayload) -> some View {
-        if usesFormRows {
+    private func savedChangeSummary(
+        _ payload: SubjectStudyMaterialMutationPayload, formRows: Bool
+    ) -> some View {
+        if formRows {
             savedChangeRows(payload)
         } else {
             VStack(alignment: .leading, spacing: 6) { savedChangeRows(payload) }
