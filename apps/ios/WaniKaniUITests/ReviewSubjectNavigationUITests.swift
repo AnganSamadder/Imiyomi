@@ -2,6 +2,12 @@ import XCTest
 
 @MainActor
 final class ReviewSubjectNavigationUITests: FixtureUITestCase {
+    private struct SubmittedFeedback {
+        let isMeaning: Bool
+        let answer: String
+        let originalCount: String
+    }
+
     func test_relatedDefinitions_swipeBackPreservesReviewAndUndo_light() throws {
         try exerciseRelatedDefinitions(appearance: .light)
     }
@@ -15,19 +21,14 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
             "-FixtureSubjectStudyMaterialOfflineOnce",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
         ])
-        defer { assertFixtureIsolation(app); app.terminate() }
-        app.tabBars.buttons["Reviews"].tap()
-        let field = app.textFields["review-answer-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        let isMeaning = app.staticTexts["Vocabulary Meaning"].exists
-        field.tap()
-        field.typeText(isMeaning ? "unrelated" : "ほか")
-        app.keyboards.buttons[isMeaning ? "Return" : "Go"].tap()
-        bringIntoView(app.buttons["review-item-info-button"], in: app)
-        app.buttons["review-item-info-button"].tap()
-        if !app.buttons["review-edit-synonyms"].exists {
-            bringIntoView(app.buttons["review-meaning-details"], in: app)
-            app.buttons["review-meaning-details"].tap()
+        defer { app.terminate() }
+        let submitted = enterIncorrectFeedback(in: app)
+        openReviewDetails(in: app)
+        if !submitted.isMeaning {
+            let meaning = disclosure("review-meaning-details", in: app)
+            XCTAssertTrue(meaning.waitForExistence(timeout: 5))
+            bringIntoView(meaning, in: app)
+            meaning.tap()
         }
         bringIntoView(app.buttons["review-edit-synonyms"], in: app)
         app.buttons["review-edit-synonyms"].tap()
@@ -44,7 +45,8 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         let retry = app.buttons["subject-detail-study-material-mutation-retry"]
         bringIntoView(retry, in: app)
         let savedNote = app.descendants(matching: .any)["subject-detail-saved-change-meaning-note"]
-        XCTAssertTrue((savedNote.label + " " + (savedNote.value as? String ?? "")).contains(draftNote))
+        let savedText = savedNote.label + " " + (savedNote.value as? String ?? "")
+        XCTAssertTrue(savedText.contains(draftNote.trimmingCharacters(in: .whitespacesAndNewlines)))
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .textClipped, .trait])
         retry.tap()
         let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: retry)
@@ -60,37 +62,29 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         let app = UITestApplicationFactory.make(
             authenticated: true, scenario: "reviewVocabulary", appearance: appearance
         )
-        app.launchArguments += ["-FixtureReviewSubjectNavigation", "-FixtureResetPersistentState"]
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureReviewSubjectNavigation", "-FixtureResetPersistentState"
+        ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launchArguments += extraArguments
+        assertNativeFixtureLaunch(app)
         app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Reviews"].waitForExistence(timeout: 5))
         return app
     }
 
     private func exerciseRelatedDefinitions(appearance: UITestAppearance) throws {
         let app = launchReview(appearance: appearance)
-        defer {
-            assertFixtureIsolation(app)
-            app.terminate()
-        }
-        assertFixtureIsolation(app)
-        app.tabBars.buttons["Reviews"].tap()
+        defer { app.terminate() }
+        let submitted = enterIncorrectFeedback(in: app)
         let field = app.textFields["review-answer-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        let isMeaning = app.staticTexts["Vocabulary Meaning"].exists
-        let originalCount = questionCountLabel(in: app)
-        field.tap()
-        field.typeText(isMeaning ? "unrelated" : "ほか")
-        let typedAnswer = field.value as? String
-        app.keyboards.buttons[isMeaning ? "Return" : "Go"].tap()
         let result = app.staticTexts["review-answer-result"]
-        XCTAssertTrue(result.waitForExistence(timeout: 5))
         let feedback = result.value as? String
         let counts = questionCountLabel(in: app)
         let undo = app.buttons["review-undo-button"]
         XCTAssertTrue(undo.exists)
-        bringIntoView(app.buttons["review-item-info-button"], in: app)
-        app.buttons["review-item-info-button"].tap()
+        openReviewDetails(in: app)
         let reviewTile = app.buttons["review-related-subject-302"]
         bringIntoView(reviewTile, in: app)
         let originalTileY = reviewTile.frame.minY
@@ -107,7 +101,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
             reviewTile.frame.minY, originalTileY, accuracy: 8, "Review scroll position must survive browsing."
         )
         XCTAssertEqual(result.value as? String, feedback)
-        XCTAssertTrue((result.value as? String ?? "").contains(typedAnswer ?? ""))
+        XCTAssertTrue((result.value as? String ?? "").contains(submitted.answer))
         XCTAssertEqual(questionCountLabel(in: app), counts)
         XCTAssertTrue(undo.exists)
         bringIntoView(undo, in: app, scrollDown: true)
@@ -115,9 +109,67 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let restoredInput = field.value as? String ?? ""
         XCTAssertEqual(restoredInput == field.placeholderValue ? "" : restoredInput, "")
-        XCTAssertEqual(questionCountLabel(in: app), originalCount)
-        XCTAssertTrue(app.staticTexts[isMeaning ? "Vocabulary Meaning" : "Vocabulary Reading"].exists)
+        XCTAssertEqual(questionCountLabel(in: app), submitted.originalCount)
+        XCTAssertTrue(app.staticTexts[submitted.isMeaning ? "Vocabulary Meaning" : "Vocabulary Reading"].exists)
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
+    }
+
+    private func assertNativeFixtureLaunch(_ app: XCUIApplication) {
+        // NativeRootView has no legacy fixture-isolation-status badge. The
+        // inherited setup denies runner traffic; Scripts/test.sh inspects the
+        // app-process violation marker for this exact shared run ID afterward.
+        let runID = ProcessInfo.processInfo.environment["IOS_UI_TEST_RUN_ID"]
+            ?? "local-\(ProcessInfo.processInfo.processIdentifier)"
+        XCTAssertEqual(app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"], runID)
+        XCTAssertEqual(app.launchEnvironment["WANIKANI_UI_TESTING"], "1")
+        XCTAssertEqual(app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"], "1")
+        for flag in ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                     "-FixtureReviewSubjectNavigation", "-FixtureResetPersistentState"] {
+            XCTAssertTrue(app.launchArguments.contains(flag), flag)
+        }
+        let scenarioIndex = app.launchArguments.firstIndex(of: "-UITestScenario")
+        XCTAssertEqual(scenarioIndex.map { app.launchArguments[$0 + 1] }, "reviewVocabulary")
+    }
+
+    private func enterIncorrectFeedback(
+        in app: XCUIApplication
+    ) -> SubmittedFeedback {
+        app.tabBars.buttons["Reviews"].tap()
+        let field = app.textFields["review-answer-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let placeholder = field.placeholderValue ?? ""
+        XCTAssertTrue(["Enter meaning", "Enter reading"].contains(placeholder), placeholder)
+        let isMeaning = placeholder == "Enter meaning"
+        let originalCount = questionCountLabel(in: app)
+        field.tap()
+        // Enter romaji through the reading field and assert the converted kana.
+        field.typeText(isMeaning ? "unrelated" : "hoka")
+        let answer = isMeaning ? "unrelated" : "ほか"
+        XCTAssertEqual(field.value as? String, answer)
+        let submit = app.buttons["review-submit-button"]
+        XCTAssertTrue(submit.waitForExistence(timeout: 5))
+        waitForEnabled(submit)
+        XCTAssertTrue(submit.isHittable)
+        submit.tap()
+        let result = app.staticTexts["review-answer-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5), "Details exists only after grading reaches feedback.")
+        XCTAssertEqual(result.label, "Incorrect")
+        XCTAssertEqual(result.value as? String, "Your answer: \(answer)")
+        XCTAssertFalse(field.exists)
+        return SubmittedFeedback(isMeaning: isMeaning, answer: answer, originalCount: originalCount)
+    }
+
+    private func disclosure(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        // Identifiers are attached to DisclosureGroup label text; its exposed
+        // element type is not guaranteed to be Button at every text size.
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func openReviewDetails(in app: XCUIApplication) {
+        let details = disclosure("review-item-info-button", in: app)
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        bringIntoView(details, in: app)
+        details.tap()
     }
 
     private func visitNestedDefinitionsAndSave(in app: XCUIApplication) {
@@ -202,7 +254,27 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
 
     private func bringIntoView(_ element: XCUIElement, in app: XCUIApplication, scrollDown: Bool = false) {
         for _ in 0..<18 where !element.isHittable {
-            if scrollDown { app.swipeDown() } else { app.swipeUp() }
+            let scroll = app.scrollViews.allElementsBoundByIndex.first(where: \.isHittable)
+            let frame = scroll?.frame ?? app.frame
+            let top = max(frame.minY, app.navigationBars.firstMatch.frame.maxY)
+            let keyboard = app.keyboards.firstMatch
+            let tabBar = app.tabBars.firstMatch
+            let bottom = min(
+                frame.maxY, keyboard.exists ? keyboard.frame.minY : frame.maxY,
+                tabBar.exists ? tabBar.frame.minY : frame.maxY
+            )
+            guard bottom > top else { break }
+            let target = element.exists ? element.frame : .zero
+            let moveDown = target.isEmpty ? scrollDown : target.maxY <= top || (scrollDown && target.minY < top)
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+                dx: min(frame.maxX - 10, app.frame.maxX - 10), dy: (top + bottom) / 2
+            ))
+            let distance = (bottom - top) * 0.4
+            start.press(
+                forDuration: 0.05,
+                thenDragTo: start.withOffset(CGVector(dx: 0, dy: moveDown ? distance : -distance)),
+                withVelocity: .slow, thenHoldForDuration: 0.1
+            )
         }
         XCTAssertTrue(element.isHittable, "Expected visible control: \(element)")
     }
