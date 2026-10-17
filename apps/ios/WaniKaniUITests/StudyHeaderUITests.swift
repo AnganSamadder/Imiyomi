@@ -61,11 +61,32 @@ final class StudyHeaderUITests: XCTestCase {
         let addPeriod = app.buttons["progress-add-review-period"]
         for _ in 0..<12 where !addPeriod.isHittable { app.swipeUp() }
         XCTAssertTrue(addPeriod.isHittable, "Progress controls must remain reachable at largest text")
-        app.tabBars.buttons["Lessons"].tap()
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertTrue(title.isHittable)
+        app.tabBars.buttons["Today"].tap()
+        let lessons = app.scrollViews.buttons["Today’s Lessons"]
+        waitForLessons(lessons)
+        XCTAssertTrue(lessons.isHittable)
+        lessons.tap()
+
+        // activeMidLevel studies three subjects before offering the quiz.
+        let nextSubject = app.buttons["lesson-next-subject-button"]
+        for _ in 0..<2 {
+            wait(for: [XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == true AND enabled == true"),
+                object: nextSubject
+            )], timeout: 5)
+            XCTAssertTrue(title.isHittable)
+            XCTAssertTrue(nextSubject.isHittable, "Study navigation must remain reachable at largest text")
+            let previousSubject = title.label
+            nextSubject.tap()
+            wait(for: [XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "label != %@", previousSubject), object: title
+            )], timeout: 5)
+        }
         let startQuiz = app.buttons["lesson-start-quiz-button"]
-        for _ in 0..<12 where !startQuiz.isHittable { app.swipeUp() }
+        wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND enabled == true"), object: startQuiz
+        )], timeout: 5)
+        XCTAssertTrue(title.isHittable)
         XCTAssertTrue(startQuiz.isHittable, "Lesson navigation must remain reachable at largest text")
     }
 
@@ -124,7 +145,10 @@ final class StudyHeaderUITests: XCTestCase {
     }
 
     func test_lessonQuizKeepsNavigationStableAndKanaChartReachable() {
-        let app = launch(scenario: "lessonReadingHierarchy", arguments: ["-UITestingInitialLessons"])
+        let app = launch(
+            fixtureScenario: "lessons", legacyScenario: "lessonReadingHierarchy",
+            arguments: ["-UITestingInitialLessons"]
+        )
         let startQuiz = app.buttons["lesson-start-quiz-button"]
         XCTAssertTrue(startQuiz.waitForExistence(timeout: 5))
         XCTAssertFalse(app.navigationBars.firstMatch.exists)
@@ -158,14 +182,14 @@ final class StudyHeaderUITests: XCTestCase {
     }
 
     private func launch(
-        appearance: UITestAppearance = .light, scenario: String = "activeMidLevel",
-        arguments: [String] = []
+        appearance: UITestAppearance = .light, fixtureScenario: String = "activeMidLevel",
+        legacyScenario: String? = nil, arguments: [String] = []
     ) -> XCUIApplication {
         application?.terminate()
-        let app = UITestApplicationFactory.make(appearance: appearance)
+        let app = UITestApplicationFactory.make(scenario: legacyScenario, appearance: appearance)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
-            "-FixtureAccountScenario", scenario, "-FixtureResetPersistentState"
+            "-FixtureAccountScenario", fixtureScenario, "-FixtureResetPersistentState"
         ] + arguments
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         application = app
