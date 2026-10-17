@@ -25,7 +25,7 @@ labels, and recursive subject glyphs use white in dark appearance.
 
 ## Verification
 
-- Swift parsing, changed-line SwiftLint across 17 changed Swift files, and diff
+- Swift parsing, changed-line SwiftLint across 18 changed Swift files, and diff
   checks passed.
 - On the accepted production baseline, the coordinated native run executed
   `staleRecursivePagePreservesNotesSavedByAnotherPage()`. It failed both note
@@ -81,6 +81,37 @@ Manual results and remaining spoken VoiceOver, orientation and tool limits are
 recorded below; automated navigation success does not certify those checks.
 
 ## Accessibility audit diagnosis
+
+### Identified input clipping and remaining XXXL check
+
+A normal-size run of the same three audit checks identified the actual failing
+control: the disabled `subject-detail-synonym-field` `UITextField`, with its
+unfinished draft, in a 299.3-by-26-point frame. `subject-audit-normal-size01`
+failed that clipping check; Retry and the draft assertions then succeeded.
+
+The locked synonym draft now wraps vertically. Editable input retains its
+single-line layout, Return action and Add button. `subject-audit-field-standard01`
+passed the complete safety wrapper with all three audit options and the
+failure-recording handler unchanged: one case, zero failures/skips and no
+runtime warnings. The updated largest-text functional control also passed its
+individual case, including Retry, raw draft retention and fresh-page persisted
+readback. Its combined run still failed the separate XXXL audit, so it is not a
+passing full-wrapper result.
+
+The XXXL audit still reports clipping without associated elements from the Save
+Status viewport. Moving to the note/synonym viewport lets the audit complete
+without clipping issues; the subsequent Retry lookup is offscreen. That probe
+is diagnostic evidence only. No note-editor or summary-row rewrite is justified
+by those results. The audit remains enabled, this PR remains draft, and the
+Save Status viewport is still under investigation.
+
+A separate controlled run changed the isolated Simulator through XXXL, small,
+and XXXL while a save was frozen. It passed the complete wrapper, preserving
+its exact payload, Retry, raw note and unfinished synonym through successful
+recovery. The previous Simulator preference was restored afterward. Ordinary
+Dynamic Type changes did not reproduce the audit's empty Form.
+
+### Earlier evidence
 
 `subject-audit03` at combined source `3f9109f` ran the unchanged three audit
 options with a failure-recording handler. Before the audit, unconditional screen,
