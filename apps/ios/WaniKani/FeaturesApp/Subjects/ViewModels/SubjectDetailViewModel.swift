@@ -149,6 +149,9 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
     private let studyMaterialMutationIDProvider: @MainActor () -> String
     private let studyMaterialSaveCoordinator: SubjectStudyMaterialSaveCoordinator
     private var studyMaterialRevision: UInt = 0
+    // A transport may have completed after its account partition was revoked.
+    // Keep that exact uncertainty even though its ledger is no longer readable.
+    private var unpersistedStudyMaterialAttempt: SubjectStudyMaterialMutationAttempt?
     private var adjacentRequestGeneration: UInt = 0
     private var relatedRequestGenerations: [RelatedSubjectFamily: UInt] = [:]
     private var relatedRequestsInFlight: Set<RelatedSubjectFamily> = []
@@ -461,7 +464,9 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         }
         // Another recursive page may have left an uncertain attempt. Restore
         // its disposition before considering a new write under this ownership.
-        if let subject { await restoreStudyMaterialMutation(for: subject) }
+        if let subject {
+            guard await restoreStudyMaterialMutation(for: subject) else { return }
+        }
         switch studyMaterialMutationState {
         case .idle, .succeeded, .failed: break
         case .pending, .offline, .rateLimited, .retryable, .ambiguous,
@@ -528,7 +533,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         // A queued refresh may have adopted a different page's attempt while
         // Retry waited for ownership. Only retry the change the user saw.
         if let subject, studyMaterialMutationStore != nil {
-            await restoreStudyMaterialMutation(for: subject)
+            guard await restoreStudyMaterialMutation(for: subject) else { return }
             // Restoration already attempted cleanup using the accepted result.
             if hadAcceptedResult { return }
             guard studyMaterialMutationState.attempt == displayedAttempt else { return }
@@ -552,8 +557,8 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         isStudyMaterialSaving = true
         studyMaterialRevision &+= 1
         await studyMaterialSaveCoordinator.acquire()
-        if let subject { await restoreStudyMaterialMutation(for: subject) }
-        if studyMaterialMutationState.attempt == displayedAttempt {
+        let ledgerIsCurrent = if let subject { await restoreStudyMaterialMutation(for: subject) } else { false }
+        if ledgerIsCurrent, studyMaterialMutationState.attempt == displayedAttempt {
             await reconcileStudyMaterialMutationWhileOwned()
         }
         await studyMaterialSaveCoordinator.release()
@@ -575,6 +580,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         } catch SubjectStudyMaterialMutationLocalError.invalidatedAccountGeneration {
             // The old account can no longer perform read-only reconciliation,
             // but the prior write may still have been accepted remotely.
+            unpersistedStudyMaterialAttempt = attempt
             studyMaterialMutationState = .ambiguous(attempt)
             return
         } catch is SubjectStudyMaterialMutationLocalError {
@@ -613,8 +619,8 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         let displayedAttempt = studyMaterialMutationState.attempt
         isStudyMaterialSaving = true
         await studyMaterialSaveCoordinator.acquire()
-        if let subject { await restoreStudyMaterialMutation(for: subject) }
-        if studyMaterialMutationState.attempt == displayedAttempt {
+        let ledgerIsCurrent = if let subject { await restoreStudyMaterialMutation(for: subject) } else { false }
+        if ledgerIsCurrent, studyMaterialMutationState.attempt == displayedAttempt {
             await cancelStudyMaterialMutationWhileOwned()
         }
         await studyMaterialSaveCoordinator.release()
@@ -701,6 +707,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         } catch SubjectStudyMaterialMutationLocalError.invalidatedAccountGeneration {
             // The response may have been accepted, but it belongs to an
             // invalidated account partition. Do not publish it locally.
+            unpersistedStudyMaterialAttempt = attempt
             studyMaterialMutationState = .ambiguous(attempt)
             return
         } catch {
@@ -716,6 +723,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
             studyMaterial = result.snapshot
             studyMaterialMutationState = .succeeded(attempt)
         } catch SubjectStudyMaterialMutationLocalError.invalidatedAccountGeneration {
+            unpersistedStudyMaterialAttempt = attempt
             studyMaterialMutationState = .ambiguous(attempt)
         } catch {
             studyMaterial = result.snapshot
@@ -771,6 +779,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
                 // Persistence for the old account was intentionally revoked.
                 // Preserve the possibly-accepted disposition in memory and
                 // keep retry/cancel disabled.
+                unpersistedStudyMaterialAttempt = attempt
                 studyMaterialMutationState = .ambiguous(attempt)
             } else {
                 studyMaterialMutationState = .corruptLedger
@@ -792,13 +801,14 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         )
     }
 
-    private func restoreStudyMaterialMutation(for subject: SubjectSnapshot) async {
-        guard let studyMaterialMutationStore else { return }
+    @discardableResult
+    private func restoreStudyMaterialMutation(for subject: SubjectSnapshot) async -> Bool {
+        guard let studyMaterialMutationStore else { return true }
         do {
             guard let transaction = try await studyMaterialMutationStore.loadTransaction() else {
-                if case .succeeded = studyMaterialMutationState { return }
+                if case .succeeded = studyMaterialMutationState { return true }
                 studyMaterialMutationState = .idle
-                return
+                return true
             }
             let attempt = transaction.attempt
             guard attempt.payload.subjectID == subject.id,
@@ -809,39 +819,56 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
             if case .acceptedPendingCleanup(let knownAttempt, let result) = studyMaterialMutationState,
                knownAttempt == attempt {
                 await finishAcceptedStudyMaterialMutation(attempt: knownAttempt, result: result)
-                return
+                return unpersistedStudyMaterialAttempt != knownAttempt
             }
-            switch transaction.phase {
-            case .pending:
-                try await studyMaterialMutationStore.saveTransaction(
-                    SubjectStudyMaterialMutationTransaction(
-                        attempt: attempt,
-                        phase: .ambiguous
-                    )
-                )
+            try await restoreStudyMaterialPhase(transaction, store: studyMaterialMutationStore)
+            return true
+        } catch SubjectStudyMaterialMutationLocalError.invalidatedAccountGeneration {
+            if let attempt = unpersistedStudyMaterialAttempt, attempt.payload.subjectID == subject.id {
                 studyMaterialMutationState = .ambiguous(attempt)
-            case .offline:
-                studyMaterialMutationState = .offline(attempt)
-            case .rateLimited(let retryAt):
-                studyMaterialMutationState = .rateLimited(attempt, retryAt: retryAt)
-            case .retryable(let message):
-                studyMaterialMutationState = .retryable(attempt, message: message)
-            case .ambiguous:
-                studyMaterialMutationState = .ambiguous(attempt)
-            case .accepted(let result):
-                guard result.payload == attempt.payload else {
-                    throw SubjectStudyMaterialMutationLocalError.mismatchedIdentity
-                }
-                studyMaterial = result.snapshot
-                do {
-                    try await studyMaterialMutationStore.clearTransaction(id: attempt.id)
-                    studyMaterialMutationState = .succeeded(attempt)
-                } catch {
-                    studyMaterialMutationState = .acceptedPendingCleanup(attempt, result)
-                }
+            } else {
+                studyMaterialMutationState = .corruptLedger
             }
+            return false
         } catch {
             studyMaterialMutationState = .corruptLedger
+            return false
+        }
+    }
+
+    private func restoreStudyMaterialPhase(
+        _ transaction: SubjectStudyMaterialMutationTransaction,
+        store: any SubjectStudyMaterialMutationStoreProtocol
+    ) async throws {
+        let attempt = transaction.attempt
+        switch transaction.phase {
+        case .pending:
+            try await store.saveTransaction(
+                SubjectStudyMaterialMutationTransaction(
+                    attempt: attempt,
+                    phase: .ambiguous
+                )
+            )
+            studyMaterialMutationState = .ambiguous(attempt)
+        case .offline:
+            studyMaterialMutationState = .offline(attempt)
+        case .rateLimited(let retryAt):
+            studyMaterialMutationState = .rateLimited(attempt, retryAt: retryAt)
+        case .retryable(let message):
+            studyMaterialMutationState = .retryable(attempt, message: message)
+        case .ambiguous:
+            studyMaterialMutationState = .ambiguous(attempt)
+        case .accepted(let result):
+            guard result.payload == attempt.payload else {
+                throw SubjectStudyMaterialMutationLocalError.mismatchedIdentity
+            }
+            studyMaterial = result.snapshot
+            do {
+                try await store.clearTransaction(id: attempt.id)
+                studyMaterialMutationState = .succeeded(attempt)
+            } catch {
+                studyMaterialMutationState = .acceptedPendingCleanup(attempt, result)
+            }
         }
     }
 
