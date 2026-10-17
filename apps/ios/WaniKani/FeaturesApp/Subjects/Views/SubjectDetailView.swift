@@ -1283,8 +1283,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
             Button {
                 Task { await viewModel.retryStudyMaterialMutation() }
             } label: {
-                Text(retryTitle)
-                    .frame(maxWidth: .infinity)
+                recoveryActionLabel(retryTitle, formRows: formRows)
             }
             .modifier(SubjectRecoveryButtonStyle(formRows: formRows, prominent: true))
             .accessibilityIdentifier("subject-detail-study-material-mutation-retry")
@@ -1294,8 +1293,9 @@ private struct SubjectStudyMaterialMutationStatusView: View {
             Button {
                 Task { await viewModel.reconcileStudyMaterialMutation() }
             } label: {
-                Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
-                    .frame(maxWidth: .infinity)
+                recoveryActionLabel(
+                    viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status", formRows: formRows
+                )
             }
             .modifier(SubjectRecoveryButtonStyle(formRows: formRows, prominent: true))
             .disabled(viewModel.isStudyMaterialReconciling)
@@ -1306,14 +1306,24 @@ private struct SubjectStudyMaterialMutationStatusView: View {
             Button(role: .destructive) {
                 isConfirmingCancellation = true
             } label: {
-                Text("Cancel Change")
-                    .frame(maxWidth: .infinity)
+                recoveryActionLabel("Cancel Change", formRows: formRows)
             }
             .modifier(SubjectRecoveryButtonStyle(formRows: formRows, prominent: false))
             .accessibilityIdentifier("subject-detail-study-material-mutation-cancel")
             .modifier(SubjectStudyMaterialMutationStatusModifier(
                 isConfirmingCancellation: $isConfirmingCancellation, viewModel: viewModel
             ))
+        }
+    }
+
+    @ViewBuilder
+    private func recoveryActionLabel(_ title: String, formRows: Bool) -> some View {
+        if formRows {
+            Text(title)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            Text(title).frame(maxWidth: .infinity)
         }
     }
 
