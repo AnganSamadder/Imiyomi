@@ -5,6 +5,16 @@ import XCTest
 /// persistence construction through ProductionDependencyConstructionAudit.
 @MainActor
 final class PendingReviewIntervalPersistenceTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        XCTAssertTrue(URLProtocol.registerClass(PendingReviewStorageNetworkDeny.self))
+    }
+
+    override func tearDown() {
+        URLProtocol.unregisterClass(PendingReviewStorageNetworkDeny.self)
+        super.tearDown()
+    }
+
     func test_pendingPersistenceRoundTrip_preservesIntervalOnInsertAndUpdate_andReadsLegacyNil() throws {
         let persistence = PersistenceManager(inMemory: true)
         let answeredAt = Date(timeIntervalSince1970: 1_777_000_000)
@@ -28,4 +38,14 @@ final class PendingReviewIntervalPersistenceTests: XCTestCase {
         try persistence.upsertPendingReview(pending)
         XCTAssertEqual(persistence.fetchPendingReview(assignmentID: 42), pending)
     }
+}
+
+private final class PendingReviewStorageNetworkDeny: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        XCTFail("Storage verification attempted an external network request.")
+        client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+    }
+    override func stopLoading() {}
 }
