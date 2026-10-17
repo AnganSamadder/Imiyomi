@@ -94,9 +94,72 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(recovered.archivedReviewWork.first?.pendingReviews.first?.readingCompleted, true)
     }
 
-    private func assignment(stage: Int) -> AssignmentSnapshot {
+    func test_archivingOtherAssignmentPreservesCurrentDraftAndIncludesReplacement() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4), assignment(stage: 4, id: 43)]
+        let first = makeSUT(repository)
+        await first.load()
+        first.userAnswer = "Study"
+        await first.submitCurrentAnswer()
+        await first.next()
+        XCTAssertEqual(first.currentSubject?.id, 430)
+        first.userAnswer = "compatible draft"
+        await first.persistVisibleSessionFromView()
+        let original = try XCTUnwrap(repository.reviewSessionSnapshot)
+        repository.mockAssignments = [assignment(stage: 5), assignment(stage: 4, id: 43)]
+        let recovered = makeSUT(repository)
+        await recovered.load()
+        await recovered.archiveStaleWorkAndReload()
+        XCTAssertEqual(recovered.state, .ready)
+        XCTAssertEqual(recovered.userAnswer, "compatible draft")
+        XCTAssertEqual(recovered.currentSubject?.id, 430)
+        XCTAssertEqual(repository.reviewSessionSnapshot?.currentItem, original.currentItem)
+        XCTAssertEqual(recovered.remainingQuestionCount, 4)
+        XCTAssertEqual(Set(repository.reviewSessionSnapshot?.sessionItems.map(\.assignmentID) ?? []), [42, 43])
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_replacementAcceptanceDoesNotRewriteArchivedIntervalAttemptsAfterRelaunch() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let first = makeSUT(repository)
+        await first.load()
+        first.userAnswer = "Study"
+        await first.submitCurrentAnswer()
+        let oldAttempt = try XCTUnwrap(first.attemptHistory.first)
+        repository.mockAssignments = [assignment(stage: 5)]
+        let recovered = makeSUT(repository)
+        await recovered.load()
+        await recovered.archiveStaleWorkAndReload()
+        let relaunched = makeSUT(repository)
+        await relaunched.load()
+        for _ in 0..<2 {
+            relaunched.userAnswer = relaunched.prompt?.questionType == .meaning ? "Study" : "がく"
+            await relaunched.submitCurrentAnswer()
+            if let pending = repository.pendingReviews[42], pending.isComplete {
+                repository.mockReview = Review(
+                    id: 42, object: "review", url: "", dataUpdatedAt: nil,
+                    data: ReviewData(
+                        createdAt: pending.updatedAt, assignmentID: 42, subjectID: 420,
+                        spacedRepetitionSystemID: 1, startingSRSStage: 5, endingSRSStage: 6,
+                        incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0
+                    )
+                )
+            }
+            await relaunched.next()
+        }
+        XCTAssertEqual(repository.submitReviewCalls.count, 1)
+        let retained = try XCTUnwrap(relaunched.attemptHistory.first { $0.id == oldAttempt.id })
+        XCTAssertNil(retained.startingSRSStage)
+        XCTAssertNil(retained.endingSRSStage)
+        let newAttempts = relaunched.attemptHistory.filter { $0.id != oldAttempt.id }
+        XCTAssertEqual(newAttempts.count, 2)
+        XCTAssertTrue(newAttempts.allSatisfy { $0.startingSRSStage == 5 && $0.endingSRSStage == 6 })
+    }
+
+    private func assignment(stage: Int, id: Int = 42) -> AssignmentSnapshot {
         AssignmentSnapshot(
-            id: 42, subjectID: 420, subjectType: .kanji, srsStage: stage,
+            id: id, subjectID: id * 10, subjectType: .kanji, srsStage: stage,
             availableAt: now.addingTimeInterval(stage == 4 ? -7200 : -3600),
             unlockedAt: now.addingTimeInterval(-10000), startedAt: now.addingTimeInterval(-10000),
             passedAt: nil, burnedAt: nil, hidden: false
@@ -104,15 +167,15 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
     }
 
     private func makeSUT(_ repository: MockReviewSessionRepository) -> ReviewSessionViewModel {
-        let subject = SubjectSnapshot(
-            id: 420, object: "kanji", characters: "学", slug: "study", level: 1,
+        let subjects = [420, 430].map { id in SubjectSnapshot(
+            id: id, object: "kanji", characters: "学", slug: "study", level: 1,
             meanings: [MeaningSnapshot(meaning: "Study", primary: true, acceptedAnswer: true)],
             readings: [ReadingSnapshot(reading: "がく", primary: true, acceptedAnswer: true, type: "onyomi")]
-        )
+        ) }
         let details = MockSubjectDetailRepository()
-        details.subjectsByID = [420: subject]
+        details.subjectsByID = Dictionary(uniqueKeysWithValues: subjects.map { ($0.id, $0) })
         let relations = MockSubjectRelationsRepository()
-        relations.subjectsByID = [420: subject]
+        relations.subjectsByID = details.subjectsByID
         return ReviewSessionViewModel(
             reviewSessionRepository: repository, subjectDetailRepository: details,
             subjectRelationsRepository: relations, studyMaterialRepository: MockStudyMaterialRepository(),
