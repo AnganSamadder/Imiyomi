@@ -4,7 +4,7 @@ import XCTest
 final class ReviewWrapUpJourneyUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
-        executionTimeAllowance = 360
+        executionTimeAllowance = 240
     }
 
     func test_lightFreshTenThenRemainingTwoReturnToToday() throws {
