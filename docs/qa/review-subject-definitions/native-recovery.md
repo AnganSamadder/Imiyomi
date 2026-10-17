@@ -25,7 +25,7 @@ labels, and recursive subject glyphs use white in dark appearance.
 
 ## Verification
 
-- Swift parsing across 16 changed Swift files, changed-line SwiftLint, and diff
+- Swift parsing and changed-line lint across 17 changed Swift files, changed-line SwiftLint, and diff
   checks passed.
 - On the accepted production baseline, the coordinated native run executed
   `staleRecursivePagePreservesNotesSavedByAnotherPage()`. It failed both note
@@ -74,8 +74,29 @@ vocabulary/kanji/radical pages, omitted Previous/Next, saved material after a
 fresh editor reopen, swipe-back scroll position, feedback, counts and Undo.
 The larger-text recovery case reached the editor and frozen save summary but
 failed its accessibility audit with `Text clipped`. That issue is unresolved;
-its subsequent retry/draft assertions did not execute. The combined run remains
-in progress and is not a passing safety-wrapper result.
+its subsequent retry/draft assertions did not execute. The combined run was stopped later after an unrelated batch journey exceeded
+its time allowance; it is not a passing safety-wrapper result.
 
 Manual interaction, spoken VoiceOver and visual color inspection remain separate
 acceptance gaps. Automated navigation success does not certify those checks.
+
+## Accessibility audit diagnosis
+
+`subject-audit03` at combined source `3f9109f` ran the unchanged three audit
+options with a failure-recording handler. Before the audit, unconditional screen,
+accessibility hierarchy and state attachments show a populated frozen meaning,
+reading and synonym summary with an enabled, visible Retry button. The audit
+reported `Text clipped` with no associated element. Its Dynamic Type sweep then
+left an empty Form; the subsequent Retry tap could not run. This does not
+establish a failed save or lost draft, and no speculative product layout change
+was made. The audit remains failing and retained without a waiver.
+
+Tests-only `caeeafa` and `5efb817` add a separate dark accessibility XXXL control
+that retries without invoking the audit. It checks the exact frozen payload,
+retained raw note and unfinished synonym, then reads saved material from a fresh
+recursive definition page. The fresh editor must contain Chamber and exclude
+the unfinished Still Typing synonym. Independent review identified and fixed
+that missing absence assertion. The original audit preparation, options,
+failure handler, diagnostics and assertions remain intact. Runtime verification
+of this control is pending; it cannot certify the audit or process-relaunch
+storage durability.
