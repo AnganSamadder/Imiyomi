@@ -90,8 +90,11 @@ final class RecoveryAuditIssueObserver: NSObject, XCTestObservation {
 
 extension ReviewSubjectNavigationUITests {
     func synonymInput(in app: XCUIApplication) -> XCUIElement {
-        let field = app.textFields["subject-detail-synonym-field"]
-        return field.exists ? field : app.textViews["subject-detail-synonym-field"]
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ AND (elementType == %d OR elementType == %d)",
+            "subject-detail-synonym-field",
+            XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue
+        )).firstMatch
     }
 
     func auditElementState(_ element: XCUIElement, named name: String) -> String {
