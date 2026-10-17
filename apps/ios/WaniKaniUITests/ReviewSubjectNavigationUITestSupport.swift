@@ -1,6 +1,21 @@
 import XCTest
 
 extension ReviewSubjectNavigationUITests {
+    func assertCancelPromptKeepsFrozenChange(
+        in app: XCUIApplication, makeVisible: (XCUIElement) -> Void
+    ) {
+        let cancel = app.buttons["subject-detail-study-material-mutation-cancel"]
+        makeVisible(cancel)
+        cancel.tap()
+        let keep = app.buttons["Keep Change"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 5))
+        keep.tap()
+        XCTAssertFalse(keep.exists)
+        let retry = app.buttons["subject-detail-study-material-mutation-retry"]
+        makeVisible(retry)
+        XCTAssertTrue(retry.exists && retry.isHittable)
+    }
+
     func restoreFormViewportAfterAudit(in app: XCUIApplication) {
         let form = app.collectionViews.firstMatch
         XCTAssertTrue(form.exists)

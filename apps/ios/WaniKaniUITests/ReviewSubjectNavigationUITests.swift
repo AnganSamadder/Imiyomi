@@ -60,7 +60,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
     }
 
     func test_frozenSaveRecoveryAuditAtStandardSize() throws {
-        try exerciseFrozenRecoveryAudit(category: "UICTContentSizeCategoryL")
+        try exerciseFrozenRecoveryAudit(category: "UICTContentSizeCategoryL", appearance: .light)
     }
 
     func test_frozenSaveRecoveryPreservesDraftAtAccessibilitySize() throws {
@@ -262,14 +262,17 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
 }
 
 private extension ReviewSubjectNavigationUITests {
-    func exerciseFrozenRecoveryAudit(category: String) throws {
+    func exerciseFrozenRecoveryAudit(category: String, appearance: UITestAppearance = .dark) throws {
         executionTimeAllowance = 240
-        let app = launchReview(appearance: .dark, extraArguments: ["-FixtureSubjectStudyMaterialOfflineOnce",
+        let app = launchReview(appearance: appearance, extraArguments: ["-FixtureSubjectStudyMaterialOfflineOnce",
             "-UIPreferredContentSizeCategoryName", category])
         defer { app.terminate() }
         let (draftNote, retry) = prepareFrozenRecovery(in: app, unaddedSynonym: "Still Typing",
             beforeSave: { XCTAssertEqual($0.value as? String, "Still Typing") })
         let note = app.textViews["subject-detail-meaning-note-editor"]
+        if category == "UICTContentSizeCategoryL" {
+            assertCancelPromptKeepsFrozenChange(in: app) { bringIntoView($0, in: app) }
+        }
         try auditFrozenSaveRecovery(in: app, expectedNote: draftNote)
         restoreFormViewportAfterAudit(in: app)
         bringIntoView(retry, in: app)
