@@ -1143,7 +1143,7 @@ struct SubjectStudyMaterialEditorView: View {
 
                 if viewModel.studyMaterialMutationState.shouldPresentStatus {
                     Section("Save Status") {
-                        SubjectStudyMaterialMutationStatusView(viewModel: viewModel)
+                        SubjectStudyMaterialMutationStatusView(viewModel: viewModel, usesFormRows: true)
                     }
                 }
 
@@ -1200,7 +1200,13 @@ struct SubjectStudyMaterialEditorView: View {
 
 private struct SubjectStudyMaterialMutationStatusView: View {
     @ObservedObject var viewModel: SubjectDetailViewModel
+    let usesFormRows: Bool
     @State private var isConfirmingCancellation = false
+
+    init(viewModel: SubjectDetailViewModel, usesFormRows: Bool = false) {
+        self.viewModel = viewModel
+        self.usesFormRows = usesFormRows
+    }
 
     @ViewBuilder
     var body: some View {
@@ -1208,88 +1214,116 @@ private struct SubjectStudyMaterialMutationStatusView: View {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 statusContent
             }
-            .modifier(SubjectStudyMaterialMutationStatusModifier(
-                isConfirmingCancellation: $isConfirmingCancellation,
-                viewModel: viewModel
-            ))
         } else {
             statusContent
-                .modifier(SubjectStudyMaterialMutationStatusModifier(
-                    isConfirmingCancellation: $isConfirmingCancellation,
-                    viewModel: viewModel
-                ))
         }
     }
 
+    @ViewBuilder
     private var statusContent: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if case .pending = viewModel.studyMaterialMutationState {
-                    ProgressView()
-                        .controlSize(.small)
-                        .accessibilityHidden(true)
-                } else {
-                    Image(systemName: statusSymbol)
-                        .accessibilityHidden(true)
-                }
-                Text(statusTitle)
-                    .font(.subheadline.weight(.semibold))
-            }
-
-            Text(statusMessage)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if let attempt = viewModel.studyMaterialMutationState.attempt {
-                savedChangeSummary(attempt.payload)
-            }
-
-            if viewModel.canRetryStudyMaterialMutation ||
-                viewModel.canReconcileStudyMaterialMutation ||
-                viewModel.canCancelStudyMaterialMutation {
-                VStack(alignment: .leading, spacing: 8) {
-                    if viewModel.canRetryStudyMaterialMutation {
-                        Button {
-                            Task { await viewModel.retryStudyMaterialMutation() }
-                        } label: {
-                            Text(retryTitle)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("subject-detail-study-material-mutation-retry")
-                    }
-
-                    if viewModel.canReconcileStudyMaterialMutation {
-                        Button {
-                            Task { await viewModel.reconcileStudyMaterialMutation() }
-                        } label: {
-                            Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(viewModel.isStudyMaterialReconciling)
-                        .accessibilityIdentifier("subject-detail-study-material-mutation-reconcile")
-                    }
-
-                    if viewModel.canCancelStudyMaterialMutation {
-                        Button(role: .destructive) {
-                            isConfirmingCancellation = true
-                        } label: {
-                            Text("Cancel Change")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("subject-detail-study-material-mutation-cancel")
-                    }
-                }
-            }
+        if usesFormRows {
+            statusRows
+        } else {
+            VStack(alignment: .leading, spacing: 10) { statusRows }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("subject-detail-study-material-mutation-status")
         }
-        .accessibilityElement(children: .contain)
     }
 
+    @ViewBuilder
+    private var statusRows: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if case .pending = viewModel.studyMaterialMutationState {
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: statusSymbol)
+                    .accessibilityHidden(true)
+            }
+            Text(statusTitle)
+                .font(.subheadline.weight(.semibold))
+        }
+        .accessibilityIdentifier(usesFormRows
+            ? "subject-detail-study-material-mutation-status"
+            : "subject-detail-study-material-mutation-title")
+
+        Text(statusMessage)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+        if let attempt = viewModel.studyMaterialMutationState.attempt {
+            savedChangeSummary(attempt.payload)
+        }
+
+        if viewModel.canRetryStudyMaterialMutation ||
+            viewModel.canReconcileStudyMaterialMutation ||
+            viewModel.canCancelStudyMaterialMutation {
+            recoveryControls
+        }
+    }
+
+    @ViewBuilder
+    private var recoveryControls: some View {
+        if usesFormRows {
+            recoveryActions
+        } else {
+            VStack(alignment: .leading, spacing: 8) { recoveryActions }
+        }
+    }
+
+    @ViewBuilder
+    private var recoveryActions: some View {
+        if viewModel.canRetryStudyMaterialMutation {
+            Button {
+                Task { await viewModel.retryStudyMaterialMutation() }
+            } label: {
+                Text(retryTitle)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("subject-detail-study-material-mutation-retry")
+        }
+
+        if viewModel.canReconcileStudyMaterialMutation {
+            Button {
+                Task { await viewModel.reconcileStudyMaterialMutation() }
+            } label: {
+                Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(viewModel.isStudyMaterialReconciling)
+            .accessibilityIdentifier("subject-detail-study-material-mutation-reconcile")
+        }
+
+        if viewModel.canCancelStudyMaterialMutation {
+            Button(role: .destructive) {
+                isConfirmingCancellation = true
+            } label: {
+                Text("Cancel Change")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("subject-detail-study-material-mutation-cancel")
+            .modifier(SubjectStudyMaterialMutationStatusModifier(
+                isConfirmingCancellation: $isConfirmingCancellation, viewModel: viewModel
+            ))
+        }
+    }
+
+    @ViewBuilder
     private func savedChangeSummary(_ payload: SubjectStudyMaterialMutationPayload) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        if usesFormRows {
+            savedChangeRows(payload)
+        } else {
+            VStack(alignment: .leading, spacing: 6) { savedChangeRows(payload) }
+        }
+    }
+
+    private func savedChangeRows(_ payload: SubjectStudyMaterialMutationPayload) -> some View {
+        Group {
             Text("Change for This Save")
                 .font(.caption.weight(.semibold))
             LabeledContent("Meaning Note", value: payload.meaningNote ?? "None")
@@ -1426,7 +1460,6 @@ private struct SubjectStudyMaterialMutationStatusModifier: ViewModifier {
             } message: {
                 Text("The frozen notes and synonyms will be discarded. No request was accepted.")
             }
-            .accessibilityIdentifier("subject-detail-study-material-mutation-status")
     }
 }
 

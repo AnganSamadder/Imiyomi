@@ -343,14 +343,12 @@ private extension ReviewSubjectNavigationUITests {
         keepAuditAttachment(XCTAttachment(string: app.debugDescription), named: "frozen-save-before-audit-full-AX")
         keepAuditAttachment(XCTAttachment(screenshot: app.screenshot()), named: "frozen-save-before-audit-screen")
     }
-
     func openReviewDetails(in app: XCUIApplication) {
         let details = disclosure("review-item-info-button", in: app)
         XCTAssertTrue(details.waitForExistence(timeout: 5))
         bringIntoView(details, in: app)
         details.tap()
     }
-
     func launchReview(
         appearance: UITestAppearance, extraArguments: [String] = []
     ) -> XCUIApplication {
