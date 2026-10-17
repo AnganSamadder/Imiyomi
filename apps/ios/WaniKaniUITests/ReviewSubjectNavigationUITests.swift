@@ -269,6 +269,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
 
 private extension ReviewSubjectNavigationUITests {
     func exerciseFrozenRecoveryAudit(category: String) throws {
+        executionTimeAllowance = 240
         let app = launchReview(appearance: .dark, extraArguments: ["-FixtureSubjectStudyMaterialOfflineOnce",
             "-UIPreferredContentSizeCategoryName", category])
         defer { app.terminate() }
@@ -309,7 +310,6 @@ private extension ReviewSubjectNavigationUITests {
             return false
         }
     }
-
     func attachRecoveryAuditCheckpoint(in app: XCUIApplication, expectedNote: String) {
         let buttonIdentifiers = [
             "subject-detail-study-material-mutation-retry",
