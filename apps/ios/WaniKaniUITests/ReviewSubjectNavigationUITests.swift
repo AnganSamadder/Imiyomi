@@ -24,7 +24,6 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         let (draftNote, retry) = prepareFrozenRecovery(in: app, unaddedSynonym: "Still Typing",
                                                     beforeSave: { XCTAssertEqual($0.value as? String, "Still Typing") })
         let note = app.textViews["subject-detail-meaning-note-editor"]
-        let input = synonymInput(in: app)
         let savedNote = disclosure("subject-detail-saved-change-meaning-note", in: app).label
         XCTAssertEqual(savedNote, "Meaning Note, \(draftNote.trimmingCharacters(in: .whitespacesAndNewlines))")
         XCTAssertEqual(disclosure("subject-detail-saved-change-reading-note", in: app).label,
@@ -35,6 +34,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         XCTAssertFalse(retry.exists)
         bringIntoView(note, in: app, scrollDown: true)
         XCTAssertEqual(note.value as? String, draftNote)
+        let input = synonymInput(in: app)
         bringIntoView(input, in: app)
         XCTAssertEqual(input.value as? String, "Still Typing")
         app.navigationBars["Study Material"].buttons["Cancel"].tap()
@@ -65,15 +65,15 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
         ])
         defer { app.terminate() }
-        let (draftNote, retry) = prepareFrozenRecovery(in: app)
+        let (draftNote, retry) = prepareFrozenRecovery(in: app, unaddedSynonym: "Still Typing",
+            beforeSave: { XCTAssertEqual($0.value as? String, "Still Typing") })
         let note = app.textViews["subject-detail-meaning-note-editor"]
-        let input = synonymInput(in: app)
         try auditFrozenSaveRecovery(in: app, expectedNote: draftNote)
         retry.tap()
         let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: retry)
         XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 5), .completed)
         XCTAssertEqual(note.value as? String, draftNote)
-        XCTAssertEqual(input.value as? String, "Still typing")
+        XCTAssertEqual(synonymInput(in: app).value as? String, "Still Typing")
         XCTAssertTrue(app.navigationBars["Study Material"].exists)
     }
 
@@ -377,8 +377,8 @@ private extension ReviewSubjectNavigationUITests {
         note.tap()
         note.typeText(" Unsaved note")
         let draftNote = note.value as? String ?? ""
-        let input = synonymInput(in: app)
         bringIntoView(input, in: app)
+        let input = synonymInput(in: app)
         input.tap()
         input.typeText(unaddedSynonym)
         beforeSave(input)
