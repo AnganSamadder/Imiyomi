@@ -195,7 +195,10 @@ the bridge.
 The hosted test now covers the actual attached control, a registered held
 request, `.loaded` state with `isFetching` and `isRefreshing`, the retained model
 snapshot, an active spinner while held, 32→33 model reviews, sync-date advancement
-and eventual spinner completion. This revised checkpoint awaits the parent lane.
+and eventual spinner completion. At combined source `ce10cfc`,
+`native-control03` passed that method through the complete safety wrapper with
+zero failures/skips. The registered held read and active spinner were observed
+before release.
 It does not claim rendered content, gesture delivery or screen-removal cancellation.
 
 `headers-ui02` executed seven methods with six passes and one test-locator
