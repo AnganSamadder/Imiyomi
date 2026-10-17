@@ -97,9 +97,19 @@ retained raw note and unfinished synonym, then reads saved material from a fresh
 recursive definition page. The fresh editor must contain Chamber and exclude
 the unfinished Still Typing synonym. Independent review identified and fixed
 that missing absence assertion. The original audit preparation, options,
-failure handler, diagnostics and assertions remain intact. Runtime verification
-of this control is pending; it cannot certify the audit or process-relaunch
-storage durability.
+failure handler, diagnostics and assertions remain intact. At combined source `c5d24bc`, `subject-functional02` passed all three selected
+native journeys through the complete `Scripts/test.sh` wrapper: three cases,
+zero failures/skips, no runtime warnings. The dark accessibility XXXL control
+passed in 195.749 seconds, including exact raw-draft retention and fresh-page
+persisted note, reading and synonym readback. Light and dark recursive navigation
+also passed. The one control uses the ordinary four-minute maximum; bounded
+scrolling checks existence before hittability and stops once visible. This does
+not certify the retained failing audit or process-relaunch storage durability.
+
+The preceding control run exceeded its default two-minute allowance while
+still making progress and later reported an output-logger failure. Its normal
+light/dark cases passed, but that run did not pass the safety wrapper. The fresh
+positive run above completed the entire wrapper without that logger failure.
 
 ## Manual dark navigation
 
