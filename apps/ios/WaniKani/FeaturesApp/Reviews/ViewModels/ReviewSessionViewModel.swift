@@ -2883,17 +2883,6 @@ final class ReviewSessionViewModel: ObservableObject {
         mutationByAssignment: [Int: ReviewMutationSnapshot]
     ) throws {
         let assignmentsByID = Dictionary(uniqueKeysWithValues: assignments.map { ($0.id, $0) })
-        func hasNonPostableCompletion(_ assignmentID: Int) -> Bool {
-            guard pendingByAssignment[assignmentID]?.isComplete == true,
-                  let mutation = mutationByAssignment[assignmentID] else { return false }
-            return mutation.phase == .reconciliationRequired || mutation.phase == .accepted
-        }
-        func matches(_ stored: ReviewSessionQueueEntrySnapshot, _ current: AssignmentSnapshot) -> Bool {
-            stored.assignmentID == current.id && stored.subjectID == current.subjectID &&
-                stored.subjectType == current.subjectType.rawValue &&
-                stored.availableAt == current.availableAt && stored.srsStage == current.srsStage
-        }
-
         var frozenEntries: [ReviewSessionQueueEntrySnapshot] = []
         if let savedSession {
             frozenEntries = savedSession.unseenQueue + savedSession.activeQueue
@@ -2908,39 +2897,70 @@ final class ReviewSessionViewModel: ObservableObject {
         for stored in frozenEntries {
             // Movement cannot prove that a particular uncertain POST was accepted.
             // Keep its original prompt solely for the non-POSTable recovery card.
-            guard !hasNonPostableCompletion(stored.assignmentID),
+            guard !hasNonPostableCompletion(stored.assignmentID, pendingByAssignment, mutationByAssignment),
                   let current = assignmentsByID[stored.assignmentID] else { continue }
-            guard matches(stored, current) else {
+            guard matchesReviewInterval(stored, current) else {
                 throw ReviewSessionRestorationError.changedAssignmentInterval(stored.assignmentID)
             }
         }
 
         let frozenByAssignment = Dictionary(grouping: frozenEntries, by: \.assignmentID)
         for pending in pendingByAssignment.values {
-            if hasNonPostableCompletion(pending.assignmentID) { continue }
-            guard let current = assignmentsByID[pending.assignmentID],
-                  pending.subjectID == current.subjectID,
-                  pending.subjectType == current.subjectType.rawValue else {
+            if hasNonPostableCompletion(pending.assignmentID, pendingByAssignment, mutationByAssignment) { continue }
+            try validatePendingInterval(
+                pending,
+                currentAssignment: assignmentsByID[pending.assignmentID],
+                frozen: frozenByAssignment[pending.assignmentID]
+            )
+        }
+    }
+
+    private func hasNonPostableCompletion(
+        _ assignmentID: Int,
+        _ pending: [Int: PendingReviewSnapshot],
+        _ mutations: [Int: ReviewMutationSnapshot]
+    ) -> Bool {
+        guard pending[assignmentID]?.isComplete == true,
+              let mutation = mutations[assignmentID] else { return false }
+        return mutation.phase == .reconciliationRequired || mutation.phase == .accepted
+    }
+
+    private func matchesReviewInterval(
+        _ stored: ReviewSessionQueueEntrySnapshot,
+        _ current: AssignmentSnapshot
+    ) -> Bool {
+        stored.assignmentID == current.id && stored.subjectID == current.subjectID &&
+            stored.subjectType == current.subjectType.rawValue &&
+            stored.availableAt == current.availableAt && stored.srsStage == current.srsStage
+    }
+
+    private func validatePendingInterval(
+        _ pending: PendingReviewSnapshot,
+        currentAssignment: AssignmentSnapshot?,
+        frozen: [ReviewSessionQueueEntrySnapshot]?
+    ) throws {
+        guard let current = currentAssignment,
+              pending.subjectID == current.subjectID,
+              pending.subjectType == current.subjectType.rawValue else {
+            throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+        }
+        if let originalStage = pending.originalSRSStage {
+            guard originalStage == current.srsStage,
+                  pending.originalAvailableAt == current.availableAt else {
                 throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
             }
-            if let originalStage = pending.originalSRSStage {
-                guard originalStage == current.srsStage,
-                      pending.originalAvailableAt == current.availableAt else {
-                    throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
-                }
-            } else if pending.originalAvailableAt != nil {
-                // A partial explicit identity is damaged data, not a legacy row.
+        } else if pending.originalAvailableAt != nil {
+            // A partial explicit identity is damaged data, not a legacy row.
+            throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+        } else if let frozen = frozen, !frozen.isEmpty {
+            guard frozen.allSatisfy({ matchesReviewInterval($0, current) }) else {
                 throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
-            } else if let frozen = frozenByAssignment[pending.assignmentID], !frozen.isEmpty {
-                guard frozen.allSatisfy({ matches($0, current) }) else {
-                    throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
-                }
-            } else {
-                // Legacy rows have no interval fields. The current interval must
-                // already have existed when the saved answer was graded.
-                guard let availableAt = current.availableAt, availableAt <= pending.updatedAt else {
-                    throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
-                }
+            }
+        } else {
+            // Legacy rows have no interval fields. The current interval must
+            // already have existed when the saved answer was graded.
+            guard let availableAt = current.availableAt, availableAt <= pending.updatedAt else {
+                throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
             }
         }
     }
@@ -3375,7 +3395,8 @@ final class ReviewSessionViewModel: ObservableObject {
             case .invalidWrapUpBoundary:
                 "The saved Wrap Up batch could not be validated. Your review progress was preserved."
             case .changedAssignmentInterval(let assignmentID):
-                "The review interval for assignment \(assignmentID) changed or could not be verified. Saved answers and submission records were preserved; they will not be applied to another interval."
+                "The review interval for assignment \(assignmentID) changed or could not be verified. " +
+                    "Saved answers and submission records were preserved; they will not be applied to another interval."
             case .invalidPendingMutation(let assignmentID):
                 "Review recovery for assignment \(assignmentID) could not be validated. No new review was sent; the existing journal was preserved."
             }

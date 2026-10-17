@@ -66,7 +66,9 @@ final class ReviewSessionIntervalRecoveryTests: XCTestCase {
         XCTAssertEqual(mutation.phase, .reconciliationRequired)
         XCTAssertEqual(mutation.payload.createdAt, pending.updatedAt)
         XCTAssertEqual(repository.pendingReviews[original.id], pending)
-        XCTAssertEqual(repository.saveReviewMutationAttemptedPhases, [.reconciliationRequired, .reconciliationRequired])
+        XCTAssertEqual(
+            repository.saveReviewMutationAttemptedPhases, [.reconciliationRequired, .reconciliationRequired]
+        )
         XCTAssertEqual(repository.prepareReviewMutationCallCount, 0)
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
