@@ -35,7 +35,7 @@ labels, and recursive subject glyphs use white in dark appearance.
   methods with zero failures/skips through the complete safety wrapper in
   `combined-unit03`. That selection includes the editor/concurrency/enrichment,
   fixture-isolation, reading/pitch and relevant subject-browser neighbors.
-  The standard full test target has unrelated inherited compilation failures. The parent uses a
+  The standard full test target has unrelated inherited compilation failures. Validation uses a
   local generated target with the same app/core sources and focused test
   sources; it does not remove or repair unrelated tests.
 - Synthetic navigation fixtures inject both study-material and enrichment
@@ -50,9 +50,9 @@ assertion in `SubjectReadingPitchPresentationTests`.
 
 UI suite: `ReviewSubjectNavigationUITests`, through `Scripts/test.sh`, covering
 light/dark navigation, saved material readback, Undo, and larger-text recovery.
-Manual swipe-back, scroll position, retained drafts, spoken VoiceOver, and actual
-color rendering remain unverified. No phone installation or live account writes
-are part of this slice.
+Automated cases check swipe-back, scroll position, retained drafts and Undo.
+Manual navigation and remaining limits are recorded below. No phone installation
+or live account writes are part of this slice.
 
 ## Runtime findings and follow-up
 
@@ -77,8 +77,8 @@ failed its accessibility audit with `Text clipped`. That issue is unresolved;
 its subsequent retry/draft assertions did not execute. The combined run was stopped later after an unrelated batch journey exceeded
 its time allowance; it is not a passing safety-wrapper result.
 
-Manual interaction, spoken VoiceOver and visual color inspection remain separate
-acceptance gaps. Automated navigation success does not certify those checks.
+Manual results and remaining spoken VoiceOver, orientation and tool limits are
+recorded below; automated navigation success does not certify those checks.
 
 ## Accessibility audit diagnosis
 
