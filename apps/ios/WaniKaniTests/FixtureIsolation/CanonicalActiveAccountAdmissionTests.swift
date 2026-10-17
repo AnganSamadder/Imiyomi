@@ -49,25 +49,7 @@ struct CanonicalActiveAccountAdmissionTests {
         await model.load()
         try #require(model.state == .ready)
         #expect(model.remainingQuestionCount == 5)
-        let expectedPrompts: Set<String> = [
-            "radical-Meaning", "kanji-Meaning", "kanji-Reading", "vocabulary-Meaning", "vocabulary-Reading"
-        ]
-        var servedPrompts: Set<String> = []
-        for _ in 0..<expectedPrompts.count {
-            let prompt = try #require(model.prompt)
-            let subject = try #require(model.currentSubject)
-            let key = "\(prompt.subjectType)-\(prompt.questionType.rawValue)"
-            #expect(expectedPrompts.contains(key))
-            #expect(servedPrompts.insert(key).inserted)
-            #expect(subject.object == prompt.subjectType)
-            let answer = prompt.questionType == .meaning ? subject.primaryMeaning : subject.primaryReading
-            model.userAnswer = try #require(answer)
-            await model.submitCurrentAnswer()
-            try #require(model.phase == .feedback)
-            #expect(model.lastAnswerCorrect == true)
-            await model.next()
-        }
-        #expect(servedPrompts == expectedPrompts)
+        try await completeMixedReviews(model)
         #expect(model.state == .complete)
         #expect(model.attemptHistory.count == 5)
         let after = try await store.snapshot()
@@ -135,4 +117,27 @@ struct CanonicalActiveAccountAdmissionTests {
         #expect(container.browserSubjects.count == 18)
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
     }
+
+    private func completeMixedReviews(_ model: ReviewSessionViewModel) async throws {
+        let expectedPrompts: Set<String> = [
+            "radical-Meaning", "kanji-Meaning", "kanji-Reading", "vocabulary-Meaning", "vocabulary-Reading"
+        ]
+        var servedPrompts: Set<String> = []
+        for _ in 0..<expectedPrompts.count {
+            let prompt = try #require(model.prompt)
+            let subject = try #require(model.currentSubject)
+            let key = "\(prompt.subjectType)-\(prompt.questionType.rawValue)"
+            #expect(expectedPrompts.contains(key))
+            #expect(servedPrompts.insert(key).inserted)
+            #expect(subject.object == prompt.subjectType)
+            let answer = prompt.questionType == .meaning ? subject.primaryMeaning : subject.primaryReading
+            model.userAnswer = try #require(answer)
+            await model.submitCurrentAnswer()
+            try #require(model.phase == .feedback)
+            #expect(model.lastAnswerCorrect == true)
+            await model.next()
+        }
+        #expect(servedPrompts == expectedPrompts)
+    }
+
 }
