@@ -100,6 +100,26 @@ final class ReviewRecoveryQuarantineContractTests: XCTestCase {
         XCTAssertEqual(next.currentItem, original.currentItem)
     }
 
+    func test_successorMarksOldAttemptIDsAndDurablyRequestsQueueRebuild() throws {
+        let original = try session(current: 2, pendingCommit: nil)
+        let next = ReviewRecoveryQuarantineRequest.successor(
+            from: original, removing: [1], pendingReviews: [pending(1), pending(2)], savedAt: now
+        )
+        XCTAssertEqual(next.attemptHistory, original.attemptHistory)
+        XCTAssertEqual(next.quarantinedAttemptIDs, original.attemptHistory.map(\.id))
+        XCTAssertEqual(next.needsQueueRebuildAfterQuarantine, true)
+        let roundTrip = try JSONDecoder().decode(ReviewSessionSnapshot.self, from: JSONEncoder().encode(next))
+        XCTAssertEqual(roundTrip, next)
+        var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(original)) as? [String: Any])
+        fields.removeValue(forKey: "quarantinedAttemptIDs")
+        fields.removeValue(forKey: "needsQueueRebuildAfterQuarantine")
+        let legacy = try JSONDecoder().decode(
+            ReviewSessionSnapshot.self, from: JSONSerialization.data(withJSONObject: fields)
+        )
+        XCTAssertNil(legacy.quarantinedAttemptIDs)
+        XCTAssertNil(legacy.needsQueueRebuildAfterQuarantine)
+    }
+
     func test_requestRejectsEmptyUnknownAndDuplicateSelection() throws {
         for ids in [[], [99], [1, 1]] as [[Int]] {
             XCTAssertThrowsError(try request(ids: ids))

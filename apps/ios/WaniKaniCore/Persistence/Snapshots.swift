@@ -348,6 +348,10 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
     /// Complete local-only resources for future-deadline restoration. Optional
     /// so legacy snapshots still decode and can be rejected by version.
     public let localResourceBundle: ReviewSessionLocalResourceBundle?
+    /// Preserved historical attempts must never receive a replacement interval's result.
+    public let quarantinedAttemptIDs: [UUID]?
+    /// Durable across a crash between archiving and rebuilding the available queue.
+    public let needsQueueRebuildAfterQuarantine: Bool?
     public let savedAt: Date
 
     public init(
@@ -382,6 +386,8 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         pronunciationRandomOffset: Int,
         queueRandomState: UInt64? = nil,
         localResourceBundle: ReviewSessionLocalResourceBundle? = nil,
+        quarantinedAttemptIDs: [UUID]? = nil,
+        needsQueueRebuildAfterQuarantine: Bool? = nil,
         savedAt: Date
     ) {
         self.version = version
@@ -415,6 +421,8 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         self.pronunciationRandomOffset = pronunciationRandomOffset
         self.queueRandomState = queueRandomState
         self.localResourceBundle = localResourceBundle
+        self.quarantinedAttemptIDs = quarantinedAttemptIDs
+        self.needsQueueRebuildAfterQuarantine = needsQueueRebuildAfterQuarantine
         self.savedAt = savedAt
     }
 

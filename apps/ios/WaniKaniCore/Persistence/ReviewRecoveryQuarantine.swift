@@ -233,8 +233,14 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
         let retainedPending = pendingReviews.filter { !assignmentIDs.contains($0.assignmentID) }
         let pendingCommit = session.pendingCommitAssignmentID.flatMap { assignmentIDs.contains($0) ? nil : $0 }
         let wrapIDs = session.wrapUpAssignmentIDs.map { $0.filter { !assignmentIDs.contains($0) } }
+        let unfinishedIDs = Set(session.sessionItems.map(\.assignmentID))
+        let currentOutstanding = session.currentItem.flatMap { item -> Int? in
+            unfinishedIDs.contains(item.assignmentID) || retainedPending.contains {
+                $0.assignmentID == item.assignmentID
+            } ? item.assignmentID : nil
+        }
         let outstanding = Set(session.unseenQueue.map(\.assignmentID) + session.activeQueue.map(\.assignmentID))
-            .union(session.currentItem.map { [$0.assignmentID] } ?? [])
+            .union(currentOutstanding.map { [$0] } ?? [])
             .union(retainedPending.map(\.assignmentID))
             .union(session.sessionItems.filter {
                 !$0.meaningCorrect || ($0.hasReadings && !$0.readingCorrect)
@@ -273,6 +279,10 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
             pronunciationRandomOffset: session.pronunciationRandomOffset,
             queueRandomState: session.queueRandomState,
             localResourceBundle: session.localResourceBundle,
+            quarantinedAttemptIDs: Set(session.quarantinedAttemptIDs ?? []).union(
+                session.attemptHistory.filter { assignmentIDs.contains($0.assignmentID) }.map(\.id)
+            ).sorted { $0.uuidString < $1.uuidString },
+            needsQueueRebuildAfterQuarantine: true,
             savedAt: savedAt
         )
     }

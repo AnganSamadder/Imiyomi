@@ -157,6 +157,22 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertTrue(newAttempts.allSatisfy { $0.startingSRSStage == 5 && $0.endingSRSStage == 6 })
     }
 
+    func test_replacementsUseConfiguredPriorityWithoutReorderingCompatibleWork() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4), assignment(stage: 3, id: 43)]
+        let first = makeSUT(repository, order: .lowerSRSStagesFirst)
+        await first.load()
+        repository.mockAssignments = [assignment(stage: 7), assignment(stage: 5, id: 43)]
+        let recovered = makeSUT(repository, order: .lowerSRSStagesFirst)
+        await recovered.load()
+        XCTAssertEqual(recovered.staleReviewCount, 2)
+        await recovered.archiveStaleWorkAndReload()
+        XCTAssertEqual(recovered.state, .ready)
+        XCTAssertEqual(recovered.currentSubject?.id, 430)
+        XCTAssertEqual(recovered.remainingQuestionCount, 4)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
     private func assignment(stage: Int, id: Int = 42) -> AssignmentSnapshot {
         AssignmentSnapshot(
             id: id, subjectID: id * 10, subjectType: .kanji, srsStage: stage,
@@ -166,7 +182,9 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         )
     }
 
-    private func makeSUT(_ repository: MockReviewSessionRepository) -> ReviewSessionViewModel {
+    private func makeSUT(
+        _ repository: MockReviewSessionRepository, order: ReviewPresentationOrder = .shuffled
+    ) -> ReviewSessionViewModel {
         let subjects = [420, 430].map { id in SubjectSnapshot(
             id: id, object: "kanji", characters: "学", slug: "study", level: 1,
             meanings: [MeaningSnapshot(meaning: "Study", primary: true, acceptedAnswer: true)],
@@ -179,6 +197,10 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         return ReviewSessionViewModel(
             reviewSessionRepository: repository, subjectDetailRepository: details,
             subjectRelationsRepository: relations, studyMaterialRepository: MockStudyMaterialRepository(),
+            settingsRepository: MockStudySettingsRepository(settings: .init(
+                autoplayAudio: false, lessonBatchSize: 5, reviewPresentationOrder: order,
+                undoButtonEnabled: true, lastSyncDate: nil
+            )),
             reviewTTL: 0, shufflesInitialQueue: false, now: { [now] in now }
         )
     }

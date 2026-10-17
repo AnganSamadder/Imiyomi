@@ -436,6 +436,8 @@ final class ReviewSessionViewModel: ObservableObject {
     private var requiresSessionReloadBeforePendingAction = false
     /// A local-only cooldown restore has not checked the remaining assignment intervals.
     private var intervalValidationDeadline: Date?
+    private var quarantinedAttemptIDs: Set<UUID> = []
+    private var needsQueueRebuildAfterQuarantine = false
     private var pendingActionRequiresIntervalCheck: Bool {
         intervalValidationDeadline != nil && pendingMutation?.phase != .accepted
     }
@@ -818,6 +820,8 @@ final class ReviewSessionViewModel: ObservableObject {
         isRetryingUndoPersistence = false
         requiresSessionReloadBeforePendingAction = false
         intervalValidationDeadline = nil
+        quarantinedAttemptIDs = []
+        needsQueueRebuildAfterQuarantine = false
         isWrapUpEnabled = false
         wrapUpAssignmentIDs = nil
         wrapUpRemainingCount = 0
@@ -1089,16 +1093,22 @@ final class ReviewSessionViewModel: ObservableObject {
                         pendingByAssignment: pendingByAssignment,
                         mutationByAssignment: mutationByAssignment
                     )
-                    if savedSession.state == "rebuildAfterQuarantine", pendingCommit == nil {
-                        // A replacement interval starts fresh. Retain compatible queue entries,
-                        // then append newly available work without reusing any archived answers.
-                        let retainedIDs = Set(sessionItems.keys)
-                        unseenQueue += loadedItems.filter { !retainedIDs.contains($0.assignment.id) }
-                        for (id, item) in loadedSessions where !retainedIDs.contains(id) {
-                            sessionItems[id] = item
+                    if needsQueueRebuildAfterQuarantine {
+                        // Retain compatible prompts. Add fresh intervals through the normal
+                        // priority/shuffle policy, without touching the retained sequence.
+                        let retainedIDs = Set(sessionItems.keys).union(pendingByAssignment.keys)
+                        let closedBatchIDs = (wrapUpAssignmentIDs ?? []).subtracting(retainedIDs)
+                        let newItems = loadedItems.filter {
+                            !retainedIDs.contains($0.assignment.id) && !closedBatchIDs.contains($0.assignment.id)
                         }
-                        advanceToNextItem()
-                        state = currentItem == nil ? .empty : .ready
+                        let newIDs = Set(newItems.map { $0.assignment.id })
+                        unseenQueue += orderedReviewItems(newItems)
+                        for (id, item) in loadedSessions where newIDs.contains(id) { sessionItems[id] = item }
+                        needsQueueRebuildAfterQuarantine = false
+                        if currentItem == nil, pendingCommit == nil {
+                            advanceToNextItem()
+                            state = currentItem == nil ? .empty : .ready
+                        }
                         await persistVisibleSession()
                     } else if savedSession.isWrapUpEnabled, savedSession.wrapUpRemainingCount > 0,
                        savedSession.wrapUpAssignmentIDs == nil {
@@ -2045,7 +2055,8 @@ final class ReviewSessionViewModel: ObservableObject {
 
         var projectedHistory = attemptHistory
         for index in projectedHistory.indices
-        where projectedHistory[index].assignmentID == review.data.assignmentID {
+        where projectedHistory[index].assignmentID == review.data.assignmentID &&
+            !quarantinedAttemptIDs.contains(projectedHistory[index].id) {
             projectedHistory[index].startingSRSStage = review.data.startingSRSStage
             projectedHistory[index].endingSRSStage = review.data.endingSRSStage
         }
@@ -2127,6 +2138,8 @@ final class ReviewSessionViewModel: ObservableObject {
             pronunciationRandomOffset: current.pronunciationRandomOffset,
             queueRandomState: current.queueRandomState,
             localResourceBundle: current.localResourceBundle,
+            quarantinedAttemptIDs: current.quarantinedAttemptIDs,
+            needsQueueRebuildAfterQuarantine: current.needsQueueRebuildAfterQuarantine,
             savedAt: savedAt
         )
     }
@@ -2209,6 +2222,8 @@ final class ReviewSessionViewModel: ObservableObject {
             pronunciationRandomOffset: snapshot.pronunciationRandomOffset,
             queueRandomState: snapshot.queueRandomState,
             localResourceBundle: snapshot.localResourceBundle,
+            quarantinedAttemptIDs: snapshot.quarantinedAttemptIDs,
+            needsQueueRebuildAfterQuarantine: snapshot.needsQueueRebuildAfterQuarantine,
             savedAt: now()
         )
     }
@@ -2536,6 +2551,8 @@ final class ReviewSessionViewModel: ObservableObject {
             pronunciationRandomOffset: pronunciationRandomOffset,
             queueRandomState: currentSnapshot.queueRandomState,
             localResourceBundle: currentSnapshot.localResourceBundle,
+            quarantinedAttemptIDs: currentSnapshot.quarantinedAttemptIDs,
+            needsQueueRebuildAfterQuarantine: currentSnapshot.needsQueueRebuildAfterQuarantine,
             savedAt: savedAt
         )
 
@@ -2909,6 +2926,10 @@ final class ReviewSessionViewModel: ObservableObject {
             pronunciationRandomOffset: pronunciationRandomOffset,
             queueRandomState: queueRandomGenerator.state,
             localResourceBundle: makeLocalResourceBundle(),
+            quarantinedAttemptIDs: quarantinedAttemptIDs.isEmpty ? nil : quarantinedAttemptIDs.sorted {
+                $0.uuidString < $1.uuidString
+            },
+            needsQueueRebuildAfterQuarantine: needsQueueRebuildAfterQuarantine ? true : nil,
             savedAt: now()
         )
     }
@@ -3167,7 +3188,8 @@ final class ReviewSessionViewModel: ObservableObject {
               snapshot.lastAnswerCorrect == true,
               pendingByAssignment[current.assignmentID] == nil,
               mutationByAssignment[current.assignmentID] == nil,
-              !snapshot.sessionItems.contains(where: { $0.assignmentID == current.assignmentID }),
+              !snapshot.sessionItems.contains(where: { $0.assignmentID == current.assignmentID }) ||
+                hasReplacementQueued(for: current, in: snapshot),
               !snapshot.isRetryingUndoPersistence, snapshot.submissionError == nil,
               let attempt = snapshot.attemptHistory.last,
               attempt.assignmentID == current.assignmentID, attempt.subjectID == current.subjectID,
@@ -3177,6 +3199,17 @@ final class ReviewSessionViewModel: ObservableObject {
             return false
         }
         return true
+    }
+
+    private func hasReplacementQueued(
+        for history: ReviewSessionQueueEntrySnapshot, in snapshot: ReviewSessionSnapshot
+    ) -> Bool {
+        let replacements = (snapshot.unseenQueue + snapshot.activeQueue).filter {
+            $0.assignmentID == history.assignmentID
+        }
+        return !replacements.isEmpty && replacements.allSatisfy {
+            $0.availableAt != history.availableAt || $0.srsStage != history.srsStage
+        }
     }
 
     private func restoreSession(
@@ -3219,6 +3252,8 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         currentQueuePolicy = QueuePolicy(rawValue: snapshot.queuePolicy) ?? .normal
+        quarantinedAttemptIDs = Set(snapshot.quarantinedAttemptIDs ?? [])
+        needsQueueRebuildAfterQuarantine = snapshot.needsQueueRebuildAfterQuarantine == true
         timerModeEnabled = snapshot.timerModeEnabled
         stepCount = snapshot.stepCount
         // Legacy sessions keep their visible prompt and queue order. A stable
