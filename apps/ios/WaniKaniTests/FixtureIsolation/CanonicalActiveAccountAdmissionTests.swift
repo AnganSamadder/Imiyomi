@@ -6,7 +6,7 @@ import WaniKaniCore
 @MainActor
 struct CanonicalActiveAccountAdmissionTests {
     @Test
-    func reviewPreviewMixedCompletesSharedAccountAndRestoresWithoutProduction() async throws {
+    func reviewPreviewMixedCompletesRandomizedQueueAndRestoresWithoutProduction() async throws {
         let runID = "review-preview-mixed-\(UUID().uuidString)"
         defer { RootAppRuntime.disposeFixtureState(runID: runID) }
         let arguments = ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",

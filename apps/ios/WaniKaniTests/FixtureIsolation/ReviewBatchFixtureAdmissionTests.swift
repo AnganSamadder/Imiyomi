@@ -19,7 +19,7 @@ struct ReviewBatchFixtureAdmissionTests {
     }
 
     @Test
-    func explicitResetAdmitsTwelveWholeReviewsWithoutChangingAnotherAccount() async throws {
+    func explicitResetRestoresConfirmedReviewAndPreservesOtherAccounts() async throws {
         let runID = "review-batch-reset-\(UUID().uuidString)"
         let otherRunID = "review-batch-preserved-\(UUID().uuidString)"
         defer {
