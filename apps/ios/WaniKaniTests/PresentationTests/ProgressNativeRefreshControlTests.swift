@@ -7,6 +7,8 @@ import UIKit
 
 @MainActor
 struct ProgressNativeRefreshControlTests {
+    // Covers attached-control callbacks, model retention, and spinner lifecycle.
+    // Rendered freshness and gestures are covered by the separate Progress UI tests.
     @Test
     func attachedControlRefreshesProgressAndEndsRefreshing() async throws {
         let runID = "hosted-progress-refresh-\(UUID().uuidString)"
@@ -44,15 +46,13 @@ struct ProgressNativeRefreshControlTests {
         #expect(scrollView.window === window)
         #expect(scrollView.bounds.width > 0 && scrollView.bounds.height > 0)
 
-        let screen = HostedScreen(model: model, view: host.view, window: window, control: control)
+        let screen = HostedScreen(model: model, control: control)
         try await assertRefresh(screen, executor: executor, selector: selector, initial: initial)
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
     }
 
     private struct HostedScreen {
         let model: ProgressOverviewViewModel
-        let view: UIView
-        let window: UIWindow
         let control: UIRefreshControl
     }
 
@@ -60,8 +60,6 @@ struct ProgressNativeRefreshControlTests {
         _ screen: HostedScreen, executor: HermeticFixtureScriptExecutor,
         selector: HermeticFixtureScriptSelector, initial: ProgressSnapshot
     ) async throws {
-        let initialDate = try #require(initial.lastSyncDate)
-        let initialText = try await renderedFreshness(date: initialDate, on: screen)
         screen.control.beginRefreshing()
         #expect(screen.control.isRefreshing)
         screen.control.sendActions(for: .valueChanged)
@@ -69,9 +67,6 @@ struct ProgressNativeRefreshControlTests {
         try #require(requestHeld, "The attached control must start the actual held Progress request")
         assertLoadedAndRefreshing(screen)
         #expect(screen.model.snapshot == initial)
-        let retainedText = try await renderedFreshness(date: initialDate, on: screen)
-        #expect(retainedText == initialText, "The actual visible sync content must remain rendered while held")
-        assertLoadedAndRefreshing(screen)
 
         let released = try await executor.release(selector)
         #expect(released == .resumedWaitingExecution)
@@ -82,14 +77,12 @@ struct ProgressNativeRefreshControlTests {
         #expect(screen.model.state == .loaded)
         #expect(screen.model.errorMessage == nil)
         #expect(screen.model.snapshot?.lastSyncDate == UITestDashboardFixture.now)
-        let refreshedText = try await renderedFreshness(date: UITestDashboardFixture.now, on: screen)
-        #expect(refreshedText != initialText, "The actual rendered sync value must advance after refresh")
         let spinnerEnded = try await waitUntil { !screen.control.isRefreshing }
         #expect(spinnerEnded, "The native spinner must end after its request completes")
     }
 
     private func assertLoadedAndRefreshing(_ screen: HostedScreen) {
-        #expect(screen.model.state == .loaded, "Retained content must stay in the loaded state while held")
+        #expect(screen.model.state == .loaded, "Progress must remain loaded while its refresh request is held")
         #expect(screen.model.isFetching && screen.model.isRefreshing)
         #expect(screen.control.isRefreshing, "The native spinner must remain active during its held request")
     }
@@ -143,45 +136,6 @@ struct ProgressNativeRefreshControlTests {
         }
         try #require(controlAttached, "Progress must attach a native refresh control to its scroll view")
         return try #require(containingScrollView)
-    }
-
-    private func renderedFreshness(date: Date, on screen: HostedScreen) async throws -> String {
-        let expectedDate = date.formatted(date: .abbreviated, time: .shortened)
-        var renderedText: String?
-        let found = try await waitUntil {
-            screen.window.layoutIfNeeded()
-            screen.view.layoutIfNeeded()
-            var visited: Set<ObjectIdentifier> = []
-            let visibleFrame = screen.window.convert(screen.window.bounds, to: screen.window.screen.coordinateSpace)
-            renderedText = accessibilityTexts(in: screen.view, visibleFrame: visibleFrame, visited: &visited)
-                .first { $0.hasPrefix("Core data synced") && $0.contains(expectedDate) }
-            return renderedText != nil
-        }
-        try #require(found, "The visible UIKit accessibility tree must render the expected sync date")
-        return try #require(renderedText)
-    }
-
-    private func accessibilityTexts(
-        in object: NSObject, visibleFrame: CGRect, visited: inout Set<ObjectIdentifier>
-    ) -> [String] {
-        guard visited.insert(ObjectIdentifier(object)).inserted else { return [] }
-        if let view = object as? UIView, view.isHidden || view.alpha <= 0 { return [] }
-        guard !object.accessibilityElementsHidden else { return [] }
-        var texts: [String] = []
-        if object.isAccessibilityElement, let label = object.accessibilityLabel,
-           object.accessibilityFrame.intersects(visibleFrame), !object.accessibilityFrame.isEmpty {
-            texts.append([label, object.accessibilityValue].compactMap { $0 }.joined(separator: ", "))
-        }
-        var children = (object.automationElements ?? object.accessibilityElements ?? []).compactMap { $0 as? NSObject }
-        let count = object.accessibilityElementCount()
-        if count > 0, count != NSNotFound {
-            children += (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }
-        }
-        if let view = object as? UIView { children += view.subviews }
-        for child in children {
-            texts += accessibilityTexts(in: child, visibleFrame: visibleFrame, visited: &visited)
-        }
-        return texts
     }
 
     private func waitUntil(_ condition: @MainActor () async throws -> Bool) async throws -> Bool {

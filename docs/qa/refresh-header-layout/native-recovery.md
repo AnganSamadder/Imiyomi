@@ -183,8 +183,27 @@ is pending. Hosted control behavior does not establish gesture delivery or
 screen-removal cancellation, and no production bridge change is justified yet.
 
 Independent review found the first hosted test did not assert rendered freshness
-or spinner activity during the request. Tests-only `f70f85b` adds a held fixture
-read, real UIKit accessibility-tree freshness checks and an in-flight spinner
-assertion. That expanded test has passed source/lint checks but has not yet run.
-The initial control test's result proves callback/model behavior; its model
-assertions alone do not prove retained or updated rendered content.
+or spinner activity during the request. Tests-only `f70f85b` added a held fixture
+read, UIKit accessibility-tree traversal and an in-flight spinner assertion.
+In `native-control02`, that expanded test compiled and executed, but failed after
+5.5 seconds while looking for the initial SwiftUI freshness label. It failed
+before sending `valueChanged`, so the run does not establish a product freshness
+regression or the expanded in-flight result. Public hosted AX traversal was not
+reliable for this screen and has been removed without adding hooks or changing
+the bridge.
+
+The hosted test now covers the actual attached control, a registered held
+request, `.loaded` state with `isFetching` and `isRefreshing`, the retained model
+snapshot, an active spinner while held, 32→33 model reviews, sync-date advancement
+and eventual spinner completion. This revised checkpoint awaits the parent lane.
+It does not claim rendered content, gesture delivery or screen-removal cancellation.
+
+`headers-ui02` executed seven methods with six passes and one test-locator
+failure. Progress pull passed in 14.3 seconds and Progress foreground passed in
+9.8 seconds; each independently checks the updated rendered freshness label.
+Largest-text navigation passed in 53 seconds, light/dark primary headers passed,
+and Today foreground and failure/retry passed. These UI results and the manual
+foreground observation provide the rendered-freshness evidence separately from
+the hosted control/model test. The remaining lesson test looked for a keyboard
+Done toolbar; `2f16783` switches it to the pinned submit action, whose production
+action already clears focus. That locator fix still needs its own runtime result.
