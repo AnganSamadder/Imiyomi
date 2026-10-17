@@ -204,6 +204,27 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
 
+    func test_archiveReadFailureRetainsEvidenceAndRetryClearsTheError() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let first = makeSUT(repository)
+        await first.load()
+        repository.mockAssignments = []
+        let recovered = makeSUT(repository)
+        await recovered.load()
+        await recovered.archiveStaleWorkAndReload()
+        let evidence = recovered.archivedReviewWork
+        XCTAssertEqual(evidence.count, 1)
+        repository.error = NSError(domain: "ArchiveRead", code: 1)
+        await recovered.loadArchivedReviewWork()
+        XCTAssertNotNil(recovered.archiveReadError)
+        XCTAssertEqual(recovered.archivedReviewWork, evidence)
+        repository.error = nil
+        await recovered.loadArchivedReviewWork()
+        XCTAssertNil(recovered.archiveReadError)
+        XCTAssertEqual(recovered.archivedReviewWork, evidence)
+    }
+
     private func assignment(stage: Int, id: Int = 42) -> AssignmentSnapshot {
         AssignmentSnapshot(
             id: id, subjectID: id * 10, subjectType: .kanji, srsStage: stage,
