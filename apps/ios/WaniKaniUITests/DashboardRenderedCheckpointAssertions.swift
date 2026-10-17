@@ -6,12 +6,11 @@ import XCTest
 /// The retained pixels survive XCTest's synchronous postgesture idle wait.
 @MainActor
 enum DashboardRenderedCheckpointAssertions {
-    static func assertRetainedContent(in app: XCUIApplication) throws {
-        let checkpoint = app.descendants(matching: .any)
-            .matching(identifier: "fixture-dashboard-rendered-checkpoint").firstMatch
-        XCTAssertTrue(checkpoint.waitForExistence(timeout: 5))
-        let value = try XCTUnwrap(checkpoint.value as? String)
-        let report = try JSONDecoder().decode(Report.self, from: Data(value.utf8))
+    static func generation(in app: XCUIApplication) throws -> Int { try report(in: app).generation }
+
+    static func assertRetainedContent(in app: XCUIApplication, after generation: Int) throws {
+        let report = try report(in: app)
+        XCTAssertGreaterThan(report.generation, generation, "The pull must produce a new window capture")
         XCTAssertTrue(report.nativeControlRefreshing)
         let data = try XCTUnwrap(Data(base64Encoded: report.image))
         let image = try XCTUnwrap(UIImage(data: data))
@@ -27,6 +26,14 @@ enum DashboardRenderedCheckpointAssertions {
         try assertMetric("Reviews", count: "12", rightColumn: true, in: results)
     }
 
+    private static func report(in app: XCUIApplication) throws -> Report {
+        let checkpoint = app.descendants(matching: .any)
+            .matching(identifier: "fixture-dashboard-rendered-checkpoint").firstMatch
+        XCTAssertTrue(checkpoint.waitForExistence(timeout: 5))
+        let value = try XCTUnwrap(checkpoint.value as? String)
+        return try JSONDecoder().decode(Report.self, from: Data(value.utf8))
+    }
+
     private static func assertMetric(
         _ label: String, count: String, rightColumn: Bool, in results: [VNRecognizedTextObservation]
     ) throws {
@@ -39,5 +46,6 @@ enum DashboardRenderedCheckpointAssertions {
     private struct Report: Decodable {
         let image: String
         let nativeControlRefreshing: Bool
+        let generation: Int
     }
 }

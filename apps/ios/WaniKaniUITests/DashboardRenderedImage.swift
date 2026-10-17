@@ -15,7 +15,12 @@ enum DashboardRenderedImage {
         _ label: String, count: String, rightColumn: Bool, in results: [VNRecognizedTextObservation]
     ) throws -> Bool {
         let labels = try boxes(for: label, in: results).filter { rightColumn ? $0.midX > 0.5 : $0.midX < 0.5 }
-        let counts = try boxes(for: count, in: results).filter { rightColumn ? $0.midX > 0.5 : $0.midX < 0.5 }
+        // Metric values occupy their own line. A numeral inside recommendation
+        // prose is not evidence that the card's value remained visible.
+        let valueLines = results.filter {
+            $0.topCandidates(1).first?.string.trimmingCharacters(in: .whitespacesAndNewlines) == count
+        }
+        let counts = try boxes(for: count, in: valueLines).filter { rightColumn ? $0.midX > 0.5 : $0.midX < 0.5 }
         return labels.contains { labelBox in
             counts.contains { countBox in
                 countBox.midY < labelBox.midY && labelBox.midY - countBox.midY < 0.13 &&

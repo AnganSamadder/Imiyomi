@@ -23,6 +23,7 @@ struct FixtureDashboardRenderedCheckpoint: UIViewRepresentable {
     final class CaptureView: UIView {
         private var wasRequested = false
         private var task: Task<Void, Never>?
+        private var generation = 0
 
         init() {
             super.init(frame: .zero)
@@ -30,7 +31,7 @@ struct FixtureDashboardRenderedCheckpoint: UIViewRepresentable {
             isAccessibilityElement = true
             accessibilityIdentifier = "fixture-dashboard-rendered-checkpoint"
             accessibilityLabel = "Recorded refresh window"
-            accessibilityValue = "Waiting for a native pull refresh"
+            publish(image: "", refreshing: false)
         }
 
         required init?(coder: NSCoder) { nil }
@@ -44,11 +45,14 @@ struct FixtureDashboardRenderedCheckpoint: UIViewRepresentable {
             defer { wasRequested = requested }
             guard requested, !wasRequested else { return }
             task?.cancel()
+            generation += 1
+            publish(image: "", refreshing: false)
+            let owner = generation
             task = Task { @MainActor [weak self] in
                 // Let the published state reach the display before recording it.
                 // This never controls the repository response or refresh lifetime.
                 try? await Task.sleep(for: .milliseconds(150))
-                guard !Task.isCancelled, let self, let window = self.window else { return }
+                guard !Task.isCancelled, let self, self.generation == owner, let window = self.window else { return }
                 window.layoutIfNeeded()
                 guard let control = self.refreshControls(in: window).first(where: \.isRefreshing) else {
                     self.accessibilityValue = "No spinning native refresh control at capture"
@@ -65,12 +69,14 @@ struct FixtureDashboardRenderedCheckpoint: UIViewRepresentable {
                     self.accessibilityValue = "Window capture failed or refresh finished before capture"
                     return
                 }
-                let result = Checkpoint(
-                    image: data.base64EncodedString(), nativeControlRefreshing: control.isRefreshing
-                )
-                if let encoded = try? JSONEncoder().encode(result) {
-                    self.accessibilityValue = String(data: encoded, encoding: .utf8)
-                }
+                self.publish(image: data.base64EncodedString(), refreshing: control.isRefreshing)
+            }
+        }
+
+        private func publish(image: String, refreshing: Bool) {
+            let result = Checkpoint(image: image, nativeControlRefreshing: refreshing, generation: generation)
+            if let encoded = try? JSONEncoder().encode(result) {
+                accessibilityValue = String(data: encoded, encoding: .utf8)
             }
         }
 
@@ -82,6 +88,7 @@ struct FixtureDashboardRenderedCheckpoint: UIViewRepresentable {
     private struct Checkpoint: Encodable {
         let image: String
         let nativeControlRefreshing: Bool
+        let generation: Int
     }
 }
 #endif

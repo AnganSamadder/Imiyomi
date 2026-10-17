@@ -640,10 +640,11 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertEqual(app.scrollViews.buttons["Reviews"].value as? String, "12 available")
         XCTAssertFalse(app.buttons["dashboard-refresh"].exists)
 
+        let generation = try DashboardRenderedCheckpointAssertions.generation(in: app)
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.16))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
         start.press(forDuration: 0.1, thenDragTo: end)
-        try DashboardRenderedCheckpointAssertions.assertRetainedContent(in: app)
+        try DashboardRenderedCheckpointAssertions.assertRetainedContent(in: app, after: generation)
         let refreshing = app.descendants(matching: .any)["dashboard-refreshing"]
         XCTAssertEqual(app.scrollViews.buttons["Today’s Lessons"].value as? String, "3 available")
         XCTAssertEqual(app.scrollViews.buttons["Reviews"].value as? String, "12 available")
