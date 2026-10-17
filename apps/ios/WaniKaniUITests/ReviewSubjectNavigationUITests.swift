@@ -323,7 +323,7 @@ private extension ReviewSubjectNavigationUITests {
             "Checkpoint: test_frozenSaveRecoveryPreservesDraftAtAccessibilitySize, immediately before audit",
             "Expected draft note: \(String(reflecting: expectedNote))",
             "Expected saved note: \(String(reflecting: expectedNote.trimmingCharacters(in: .whitespacesAndNewlines)))",
-            "Expected synonym input: \(String(reflecting: "Still typing"))",
+            "Expected synonym input: \(String(reflecting: "Still Typing"))",
             "Application frame: \(app.frame)",
             auditElementState(app.navigationBars["Study Material"], named: "Study Material navigation bar"),
             auditElementState(app.keyboards.firstMatch, named: "Keyboard"),
@@ -377,8 +377,8 @@ private extension ReviewSubjectNavigationUITests {
         note.tap()
         note.typeText(" Unsaved note")
         let draftNote = note.value as? String ?? ""
-        bringIntoView(input, in: app)
         let input = synonymInput(in: app)
+        bringIntoView(input, in: app)
         input.tap()
         input.typeText(unaddedSynonym)
         beforeSave(input)
