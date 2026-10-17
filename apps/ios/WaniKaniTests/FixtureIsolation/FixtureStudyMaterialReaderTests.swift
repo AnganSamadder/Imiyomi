@@ -164,10 +164,36 @@ struct ReviewDefinitionFixtureIsolationTests {
         }
     }
 
-    private func makeNavigationContainer(runID: String) throws -> UITestDashboardAppContainer {
+    @Test(arguments: [false, true])
+    func reviewSubjectNavigationOptInUsesRichLocalCatalogWithoutChangingQueue(navigationEnabled: Bool) async throws {
+        let runID = "review-navigation-wiring-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = try makeNavigationContainer(runID: runID, navigationEnabled: navigationEnabled)
+        let review = container.makeReviewsViewModel()
+        await review.load()
+        try #require(review.state == .ready)
+        let subject = try #require(review.currentSubject)
+        #expect(subject.id == 301)
+        #expect(subject.characters == "部屋")
+        #expect(subject.primaryMeaning == "Room")
+        #expect(subject.componentSubjectIDs == (navigationEnabled ? [302, 303] : []))
+        let details = SubjectDetailsViewModel(subject: subject, reviewViewModel: review)
+        await details.load()
+        #expect(details.relatedComponents.map(\.id) == (navigationEnabled ? [302, 303] : []))
+        let queue = try await container.makeFixtureReviewSessionRepository().startReviewSession()
+        #expect(queue.map(\.id) == [52])
+        #expect(queue.map(\.subjectID) == [301])
+        #expect(container.isolation.snapshot().records.allSatisfy { $0.kind != .reviewSubmission })
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    private func makeNavigationContainer(
+        runID: String, navigationEnabled: Bool = true
+    ) throws -> UITestDashboardAppContainer {
         let runtime = RootAppRuntime.make(
             arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
-                        "-UITestScenario", "reviewVocabulary", "-FixtureReviewSubjectNavigation"],
+                        "-UITestScenario", "reviewVocabulary"]
+                + (navigationEnabled ? ["-FixtureReviewSubjectNavigation"] : []),
             environment: ["WANIKANI_UI_TEST_RUN_ID": runID, "WANIKANI_UI_TESTING": "1",
                           "WANIKANI_NETWORK_DENY_ALL": "1"],
             makeProductionRuntime: { preconditionFailure("Review definitions require isolated dependencies.") }

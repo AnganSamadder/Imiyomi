@@ -2308,10 +2308,24 @@ struct UITestDashboardAppContainer:
     ) -> ReviewSessionViewModel {
         let now = reviewOperationalClock
         let repository = makeFixtureReviewSessionRepository(now: now)
+        let detailRepository: any SubjectDetailRepositoryProtocol
+        let relationsRepository: any SubjectRelationsRepositoryProtocol
+        if fixtureArguments.contains("-FixtureReviewSubjectNavigation") {
+            let browser = UITestSubjectBrowserRepository(
+                fixture: subjectFixture,
+                resurrectionState: UITestAssignmentResurrectionStateStore(defaults: fixtureDefaults),
+                accountProjection: accountProjection
+            )
+            detailRepository = browser
+            relationsRepository = browser
+        } else {
+            detailRepository = repository
+            relationsRepository = repository
+        }
         return ReviewSessionViewModel(
             reviewSessionRepository: repository,
-            subjectDetailRepository: repository,
-            subjectRelationsRepository: repository,
+            subjectDetailRepository: detailRepository,
+            subjectRelationsRepository: relationsRepository,
             studyMaterialRepository: repository,
             settingsRepository: UITestSettingsRepository(
                 now: clock.date,
@@ -8676,8 +8690,12 @@ enum UITestDashboardFixture {
             relationshipDirective: lessonRelationshipDirective
         )
         var resolvedLessonContentNotices: [Int: String] = [:]
+        // The review-navigation probe needs the complete local definitions,
+        // while its queue and account remain the selected review fixture.
+        let browserContentScenario: UITestScenario = scenario == .reviewVocabulary
+            && arguments.contains("-FixtureReviewSubjectNavigation") ? .activeMidLevel : accountContentScenario
         var resolvedBrowserSubjects = try browserSubjects(
-            for: accountContentScenario,
+            for: browserContentScenario,
             arguments: arguments,
             audioAssetProvider: audioAssetProvider
         )
