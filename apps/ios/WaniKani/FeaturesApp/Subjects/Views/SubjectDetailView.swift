@@ -1075,7 +1075,8 @@ struct SubjectStudyMaterialEditorView: View {
             Form {
                 if let attempt = viewModel.studyMaterialMutationState.attempt,
                    draft.differs(from: attempt, hasReadings: subject.hasReadings) {
-                    Section("Your Unsaved Draft") {
+                    Section {
+                        sectionHeading("Your Unsaved Draft")
                         Text(
                             "Your draft is kept in these fields. Save Status shows a separate change; "
                                 + "recovery actions apply only to that change."
@@ -1084,18 +1085,19 @@ struct SubjectStudyMaterialEditorView: View {
                     }
                 }
                 Section {
-                    noteHeading("Meaning Note")
+                    sectionHeading("Meaning Note")
                     noteEditor($draft.meaningNote, identifier: "subject-detail-meaning-note-editor")
                 }
 
                 if subject.hasReadings {
                     Section {
-                        noteHeading("Reading Note")
+                        sectionHeading("Reading Note")
                         noteEditor($draft.readingNote, identifier: "subject-detail-reading-note-editor")
                     }
                 }
 
                 Section {
+                    sectionHeading("User Synonyms")
                     ForEach(draft.meaningSynonyms, id: \.self) { synonym in
                         HStack {
                             Text(synonym)
@@ -1136,14 +1138,15 @@ struct SubjectStudyMaterialEditorView: View {
                                 .accessibilityIdentifier("subject-detail-add-synonym-button")
                         }
                     }
-                } header: {
-                    Text("User Synonyms")
-                } footer: {
                     Text("Meaning synonyms are accepted as correct lesson and review answers.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if viewModel.studyMaterialMutationState.shouldPresentStatus {
-                    Section("Save Status") {
+                    Section {
+                        sectionHeading("Save Status")
                         SubjectStudyMaterialMutationStatusView(viewModel: viewModel, layout: .form)
                     }
                 }
@@ -1197,7 +1200,7 @@ struct SubjectStudyMaterialEditorView: View {
         }
     }
 
-    private func noteHeading(_ title: String) -> some View {
+    private func sectionHeading(_ title: String) -> some View {
         Text(title)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
