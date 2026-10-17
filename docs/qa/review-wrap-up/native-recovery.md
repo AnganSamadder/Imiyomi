@@ -139,3 +139,21 @@ Existing on-disk schema migration, spoken VoiceOver and hardware behavior are
 not certified by the in-memory storage test. No phone installation or live
 account write is part of this delivery. Hosted Actions remain disabled; no
 missing hosted check is represented as passed.
+
+## Legacy remaining-boundary upgrade
+
+The counter-only upgrade regression covers remaining limits of one and five,
+with zero and two already-started subjects. Before the fix (`c1dce4c` validation
+source), all four cases failed: untouched work expanded to ten, while started
+work shrank to two. The twelve existing batch neighbors passed.
+
+With product fix `c5d5c15` (`abe0cc0` validation source), all thirteen batch
+methods passed through the complete safety wrapper in `legacy-wrap-green01`,
+with zero failures/skips and no runtime warnings. Recovery caps/fills membership
+using the persisted remaining count without drawing new random values or
+changing the saved prompt, draft, or queue. Independent review found no
+actionable correctness issue. This does not certify unrelated legacy shapes.
+
+PR review also identified a separate permanent stale-interval lockout. The PR
+remains draft while explicit evidence-preserving stale-work recovery is added
+and verified; repeatedly retrying that failure is not a completed recovery path.
