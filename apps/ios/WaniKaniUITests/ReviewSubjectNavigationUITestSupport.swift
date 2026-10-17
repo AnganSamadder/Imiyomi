@@ -7,10 +7,20 @@ extension ReviewSubjectNavigationUITests {
         let cancel = app.buttons["subject-detail-study-material-mutation-cancel"]
         makeVisible(cancel)
         cancel.tap()
+        let popover = app.popovers.firstMatch
         let keep = app.buttons["Keep Change"]
-        XCTAssertTrue(keep.waitForExistence(timeout: 5))
-        keep.tap()
-        XCTAssertFalse(keep.exists)
+        if popover.waitForExistence(timeout: 2) {
+            XCTAssertTrue(popover.buttons["Cancel Change"].exists)
+            keepAuditAttachment(XCTAttachment(screenshot: app.screenshot()), named: "frozen-save-cancel-popover")
+            let dismiss = app.otherElements["PopoverDismissRegion"]
+            XCTAssertTrue(dismiss.exists && dismiss.isHittable)
+            dismiss.tap()
+            XCTAssertFalse(popover.exists)
+        } else {
+            XCTAssertTrue(keep.waitForExistence(timeout: 5))
+            keep.tap()
+            XCTAssertFalse(keep.exists)
+        }
         let retry = app.buttons["subject-detail-study-material-mutation-retry"]
         makeVisible(retry)
         XCTAssertTrue(retry.exists && retry.isHittable)
