@@ -1284,6 +1284,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 Task { await viewModel.retryStudyMaterialMutation() }
             } label: {
                 Text(retryTitle)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -1295,6 +1296,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 Task { await viewModel.reconcileStudyMaterialMutation() }
             } label: {
                 Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -1307,6 +1309,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 isConfirmingCancellation = true
             } label: {
                 Text("Cancel Change")
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
