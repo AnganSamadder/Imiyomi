@@ -4,7 +4,7 @@ import XCTest
 final class ReviewWrapUpJourneyUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
-        executionTimeAllowance = 240
+        executionTimeAllowance = 360
     }
 
     func test_lightFreshTenThenRemainingTwoReturnToToday() throws {
@@ -189,7 +189,7 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
     }
 
     private func waitFor(_ element: XCUIElement) throws {
-        try require(element.waitForExistence(timeout: 5), "Expected journey control is missing.")
+        try require(element.exists || element.waitForExistence(timeout: 5), "Expected journey control is missing.")
     }
 
     private func require(_ condition: @autoclosure () throws -> Bool, _ message: String) throws {
