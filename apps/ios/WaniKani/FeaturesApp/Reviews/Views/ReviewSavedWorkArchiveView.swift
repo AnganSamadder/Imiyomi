@@ -26,8 +26,8 @@ struct ReviewSavedWorkArchiveView: View {
                             String($0.assignmentID)
                         }.joined(separator: ", "))
                         Text(
-                            "These records are preserved for reference. Answers cannot be submitted from this archive. " +
-                                "Other saved work may still be active."
+                            "These records are preserved for reference. " +
+                                "Answers cannot be submitted from this archive. Other saved work may still be active."
                         )
                             .font(.footnote)
                             .foregroundStyle(.secondary)
