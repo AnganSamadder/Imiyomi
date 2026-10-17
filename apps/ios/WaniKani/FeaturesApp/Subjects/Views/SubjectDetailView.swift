@@ -1264,28 +1264,24 @@ private struct SubjectStudyMaterialMutationStatusView: View {
         if viewModel.canRetryStudyMaterialMutation ||
             viewModel.canReconcileStudyMaterialMutation ||
             viewModel.canCancelStudyMaterialMutation {
-            recoveryControls(formRows: formRows)
+            recoveryControls
         }
     }
 
-    @ViewBuilder
-    private func recoveryControls(formRows: Bool) -> some View {
-        if formRows {
-            recoveryActions(formRows: true)
-        } else {
-            VStack(alignment: .leading, spacing: 8) { recoveryActions(formRows: false) }
-        }
+    private var recoveryControls: some View {
+        VStack(alignment: .leading, spacing: 8) { recoveryActions }
     }
 
     @ViewBuilder
-    private func recoveryActions(formRows: Bool) -> some View {
+    private var recoveryActions: some View {
         if viewModel.canRetryStudyMaterialMutation {
             Button {
                 Task { await viewModel.retryStudyMaterialMutation() }
             } label: {
-                recoveryActionLabel(retryTitle, formRows: formRows)
+                Text(retryTitle)
+                    .frame(maxWidth: .infinity)
             }
-            .modifier(SubjectRecoveryButtonStyle(formRows: formRows, prominent: true))
+            .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("subject-detail-study-material-mutation-retry")
         }
 
@@ -1293,11 +1289,10 @@ private struct SubjectStudyMaterialMutationStatusView: View {
             Button {
                 Task { await viewModel.reconcileStudyMaterialMutation() }
             } label: {
-                recoveryActionLabel(
-                    viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status", formRows: formRows
-                )
+                Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
+                    .frame(maxWidth: .infinity)
             }
-            .modifier(SubjectRecoveryButtonStyle(formRows: formRows, prominent: true))
+            .buttonStyle(.borderedProminent)
             .disabled(viewModel.isStudyMaterialReconciling)
             .accessibilityIdentifier("subject-detail-study-material-mutation-reconcile")
         }
@@ -1306,24 +1301,14 @@ private struct SubjectStudyMaterialMutationStatusView: View {
             Button(role: .destructive) {
                 isConfirmingCancellation = true
             } label: {
-                recoveryActionLabel("Cancel Change", formRows: formRows)
+                Text("Cancel Change")
+                    .frame(maxWidth: .infinity)
             }
-            .modifier(SubjectRecoveryButtonStyle(formRows: formRows, prominent: false))
+            .buttonStyle(.bordered)
             .accessibilityIdentifier("subject-detail-study-material-mutation-cancel")
             .modifier(SubjectStudyMaterialMutationStatusModifier(
                 isConfirmingCancellation: $isConfirmingCancellation, viewModel: viewModel
             ))
-        }
-    }
-
-    @ViewBuilder
-    private func recoveryActionLabel(_ title: String, formRows: Bool) -> some View {
-        if formRows {
-            Text(title)
-                .lineLimit(nil)
-                .fixedSize(horizontal: false, vertical: true)
-        } else {
-            Text(title).frame(maxWidth: .infinity)
         }
     }
 
@@ -1414,22 +1399,6 @@ private struct SubjectStudyMaterialMutationStatusView: View {
         case .ambiguous: "questionmark.circle.fill"
         case .acceptedPendingCleanup: "externaldrive.badge.checkmark"
         case .corruptLedger, .failed: "exclamationmark.triangle.fill"
-        }
-    }
-}
-
-private struct SubjectRecoveryButtonStyle: ViewModifier {
-    let formRows: Bool
-    let prominent: Bool
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if formRows {
-            content.buttonStyle(.automatic)
-        } else if prominent {
-            content.buttonStyle(.borderedProminent)
-        } else {
-            content.buttonStyle(.bordered)
         }
     }
 }
