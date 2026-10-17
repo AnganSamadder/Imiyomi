@@ -2565,13 +2565,18 @@ final class ReviewSessionViewModel: ObservableObject {
 
     /// Keep the queue, prompt, and retry clock intact. Finish started subjects,
     /// or select ten whole subjects from the existing order when none have started.
-    private func selectedWrapUpAssignments() -> Set<Int> {
+    private func startedWrapUpAssignments() -> Set<Int> {
         var started = Set(sessionItems.values.filter {
             $0.pendingUpdatedAt != nil || $0.meaningCorrect || $0.readingCorrect ||
                 $0.incorrectMeaningAnswers > 0 || $0.incorrectReadingAnswers > 0
         }.map(\.assignmentID))
         started.formUnion(activeMap.keys.map(\.assignmentID))
         if let pendingCommit { started.insert(pendingCommit.assignmentID) }
+        return started
+    }
+
+    private func selectedWrapUpAssignments() -> Set<Int> {
+        var started = startedWrapUpAssignments()
         if !started.isEmpty {
             if let currentItem, sessionItems[currentItem.assignment.id] != nil {
                 started.insert(currentItem.assignment.id)
@@ -2586,6 +2591,22 @@ final class ReviewSessionViewModel: ObservableObject {
             selected.insert(item.assignment.id)
         }
         return selected
+    }
+
+    /// Older snapshots stored only the remaining boundary, not its members.
+    /// Recover that many subjects without consuming random state or changing queues.
+    private func recoveredLegacyWrapUpAssignments(remainingCount: Int) -> Set<Int> {
+        let started = startedWrapUpAssignments()
+        var candidates: [Int] = []
+        if let pendingCommit { candidates.append(pendingCommit.assignmentID) }
+        if let currentItem, sessionItems[currentItem.assignment.id] != nil {
+            candidates.append(currentItem.assignment.id)
+        }
+        candidates += (readyPool + orderedDelayedKeys()).map(\.assignmentID).filter { started.contains($0) }
+        candidates += unseenQueue.map { $0.assignment.id }.filter { started.contains($0) }
+        candidates += started.sorted()
+        candidates += unseenQueue.map { $0.assignment.id }
+        return Set(uniqueInOrder(candidates).prefix(max(0, remainingCount)))
     }
 
     /// Consume one navigation request so a later batch can request the same tab.
@@ -3382,8 +3403,10 @@ final class ReviewSessionViewModel: ObservableObject {
             }
         }
         if isWrapUpEnabled, wrapUpRemainingCount > 0, wrapUpAssignmentIDs == nil {
-            wrapUpAssignmentIDs = selectedWrapUpAssignments()
-            wrapUpRemainingCount = wrapUpAssignmentIDs?.count ?? 0
+            let selected = recoveredLegacyWrapUpAssignments(remainingCount: wrapUpRemainingCount)
+            guard !selected.isEmpty else { throw ReviewSessionRestorationError.invalidWrapUpBoundary }
+            wrapUpAssignmentIDs = selected
+            wrapUpRemainingCount = selected.count
         }
     }
 
