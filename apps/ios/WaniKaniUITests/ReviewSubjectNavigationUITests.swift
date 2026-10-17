@@ -24,11 +24,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         let (draftNote, retry) = prepareFrozenRecovery(in: app, unaddedSynonym: "Still Typing",
                                                     beforeSave: { XCTAssertEqual($0.value as? String, "Still Typing") })
         let note = app.textViews["subject-detail-meaning-note-editor"]
-        let savedNote = disclosure("subject-detail-saved-change-meaning-note", in: app).label
-        XCTAssertEqual(savedNote, "Meaning Note, \(draftNote.trimmingCharacters(in: .whitespacesAndNewlines))")
-        XCTAssertEqual(disclosure("subject-detail-saved-change-reading-note", in: app).label,
-                       "Reading Note, Say へや aloud.")
-        XCTAssertEqual(disclosure("subject-detail-saved-change-synonyms", in: app).label, "Synonyms, Chamber")
+        assertFrozenPayload(in: app, note: draftNote) { bringIntoView($0, in: app) }
         retry.tap()
         waitForEnabled(app.buttons["subject-detail-save-study-material-button"])
         XCTAssertFalse(retry.exists)
