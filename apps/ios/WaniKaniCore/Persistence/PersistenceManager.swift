@@ -1074,8 +1074,123 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     }
 
     public func clearReviewSession() throws {
-        try context.delete(model: PersistentReviewSession.self)
-        try save()
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
+        do {
+            try applyActiveReviewSessionDelete()
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    private func applyActiveReviewSessionDelete() throws {
+        let descriptor = FetchDescriptor<PersistentReviewSession>(
+            predicate: #Predicate<PersistentReviewSession> { $0.id == "active" }
+        )
+        for row in try context.fetch(descriptor) { context.delete(row) }
+    }
+
+    /// One local transaction; no transport, suspension, or re-interpretation of old intervals.
+    public func quarantineStaleReviewWork(_ request: ReviewRecoveryQuarantineRequest) throws {
+        guard context.hasChanges == false else {
+            throw ReviewAnswerPersistenceError.dirtyPersistenceContext
+        }
+        let pending = try fetchPendingReviewsChecked()
+        try request.validateDurableEvidence(
+            session: fetchReviewSession(), pendingReviews: pending,
+            mutations: fetchReviewMutations(), activeQueue: fetchActiveQueueItemsChecked()
+        )
+        let activeDescriptor = FetchDescriptor<PersistentReviewSession>(
+            predicate: #Predicate<PersistentReviewSession> { $0.id == "active" }
+        )
+        let active = try context.fetch(activeDescriptor).first
+        let mutationRows = try context.fetch(FetchDescriptor<PersistentReviewMutation>())
+        let companionRows = try context.fetch(FetchDescriptor<PersistentCompanionQueueItem>())
+        guard zip(mutationRows, try mutationRows.map(decodeReviewMutation)).allSatisfy({
+            $0.0.assignmentID == $0.1.payload.assignmentID
+        }) else {
+            throw ReviewRecoveryQuarantineError.evidenceChanged
+        }
+        let archive = makeReviewQuarantine(
+            request: request, active: active, pending: pending,
+            mutationRows: mutationRows, companionRows: companionRows
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let selected = request.selectedAssignmentIDs
+        do {
+            context.insert(PersistentReviewSession(
+                id: "quarantine.\(archive.id.uuidString)", version: archive.version,
+                snapshotData: try encoder.encode(archive), updatedAt: archive.quarantinedAt
+            ))
+            for pending in pending where selected.contains(pending.assignmentID) {
+                _ = try applyPendingReviewDelete(assignmentID: pending.assignmentID)
+            }
+            for mutation in mutationRows where selected.contains(mutation.assignmentID) {
+                context.delete(mutation)
+            }
+            for companion in companionRows where selected.contains(companion.assignmentID) {
+                context.delete(companion)
+            }
+            if let successor = request.successorSession {
+                try applyReviewSession(successor)
+            } else {
+                try applyActiveReviewSessionDelete()
+            }
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    private func makeReviewQuarantine(
+        request: ReviewRecoveryQuarantineRequest,
+        active: PersistentReviewSession?,
+        pending: [PendingReviewSnapshot],
+        mutationRows: [PersistentReviewMutation],
+        companionRows: [PersistentCompanionQueueItem]
+    ) -> ReviewRecoveryQuarantine {
+        ReviewRecoveryQuarantine(
+            request: request,
+            originalSession: active.map {
+                ReviewRecoverySessionEvidence(
+                    version: $0.version, snapshotData: $0.snapshotData, updatedAt: $0.updatedAt
+                )
+            },
+            pendingReviews: pending.map(ReviewRecoveryPendingEvidence.init),
+            mutations: mutationRows.map {
+                ReviewRecoveryMutationEvidence(
+                    assignmentID: $0.assignmentID, version: $0.version, payloadData: $0.payloadData,
+                    phase: $0.phase, acceptedResultData: $0.acceptedResultData,
+                    statusMessage: $0.statusMessage, retryAvailableAt: $0.retryAvailableAt, updatedAt: $0.updatedAt
+                )
+            },
+            companionQueue: companionRows.map {
+                ReviewRecoveryCompanionEvidence(
+                    id: $0.id, assignmentID: $0.assignmentID, subjectID: $0.subjectID,
+                    subjectType: $0.subjectType, questionType: $0.questionType, addedAt: $0.addedAt
+                )
+            }
+        )
+    }
+
+    public func fetchReviewQuarantines() throws -> [ReviewRecoveryQuarantine] {
+        let descriptor = FetchDescriptor<PersistentReviewSession>(sortBy: [SortDescriptor(\.updatedAt)])
+        return try context.fetch(descriptor).filter { $0.id.hasPrefix("quarantine.") }.map { row in
+            guard row.version == ReviewRecoveryQuarantine.currentVersion else {
+                throw ReviewRecoveryQuarantineError.unsupportedArchiveVersion(row.version)
+            }
+            let archive = try JSONDecoder().decode(ReviewRecoveryQuarantine.self, from: row.snapshotData)
+            guard archive.version == row.version, row.id == "quarantine.\(archive.id.uuidString)",
+                  archive.quarantinedAt == row.updatedAt else {
+                throw ReviewRecoveryQuarantineError.evidenceChanged
+            }
+            return archive
+        }
     }
 
     // MARK: - Active Queue
