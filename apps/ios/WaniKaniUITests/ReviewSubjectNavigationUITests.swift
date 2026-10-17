@@ -284,10 +284,17 @@ private extension ReviewSubjectNavigationUITests {
         defer { continueAfterFailure = originalContinueAfterFailure }
         // Keep evidence even if XCTest records a failure before invoking the handler.
         attachRecoveryAuditCheckpoint(in: app, expectedNote: expectedNote)
+        let observer = RecoveryAuditIssueObserver(testCase: self)
+        XCTestObservationCenter.shared.addTestObserver(observer)
+        defer {
+            XCTestObservationCenter.shared.removeTestObserver(observer)
+            observer.attachRecordedIssues()
+        }
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .textClipped, .trait]) { issue in
             let detail = "\(issue.detailedDescription)\n\(issue.element?.debugDescription ?? "No element supplied")"
             print("Study material accessibility audit: \(detail)")
             self.keepAuditAttachment(XCTAttachment(string: detail), named: "frozen-save-audit-issue")
+            observer.captureAuditMetadata(issue)
             // False records the issue as a test failure; no audit issue is waived.
             return false
         }
@@ -326,20 +333,6 @@ private extension ReviewSubjectNavigationUITests {
         keepAuditAttachment(XCTAttachment(string: state), named: "frozen-save-before-audit-state")
         keepAuditAttachment(XCTAttachment(string: app.debugDescription), named: "frozen-save-before-audit-full-AX")
         keepAuditAttachment(XCTAttachment(screenshot: app.screenshot()), named: "frozen-save-before-audit-screen")
-    }
-
-    func auditElementState(_ element: XCUIElement, named name: String) -> String {
-        guard element.exists else { return "\(name): exists=false" }
-        return """
-        \(name): exists=true, hittable=\(element.isHittable), enabled=\(element.isEnabled), frame=\(element.frame)
-          label=\(String(reflecting: element.label)), value=\(String(reflecting: element.value))
-        """
-    }
-
-    func keepAuditAttachment(_ attachment: XCTAttachment, named name: String) {
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 
     func openReviewDetails(in app: XCUIApplication) {
