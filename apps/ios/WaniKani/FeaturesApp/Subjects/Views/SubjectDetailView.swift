@@ -1118,7 +1118,10 @@ struct SubjectStudyMaterialEditorView: View {
                     }
 
                     HStack {
-                        TextField("Add meaning synonym", text: $draft.synonymInput)
+                        TextField(
+                            "Add meaning synonym", text: $draft.synonymInput,
+                            axis: viewModel.isStudyMaterialDraftLocked ? .vertical : .horizontal
+                        )
                             .textInputAutocapitalization(.words)
                             .autocorrectionDisabled()
                             .submitLabel(.done)

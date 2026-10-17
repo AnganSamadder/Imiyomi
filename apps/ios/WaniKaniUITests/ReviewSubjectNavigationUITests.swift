@@ -24,7 +24,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         let (draftNote, retry) = prepareFrozenRecovery(in: app, unaddedSynonym: "Still Typing",
                                                     beforeSave: { XCTAssertEqual($0.value as? String, "Still Typing") })
         let note = app.textViews["subject-detail-meaning-note-editor"]
-        let input = app.textFields["subject-detail-synonym-field"]
+        let input = synonymInput(in: app)
         let savedNote = disclosure("subject-detail-saved-change-meaning-note", in: app).label
         XCTAssertEqual(savedNote, "Meaning Note, \(draftNote.trimmingCharacters(in: .whitespacesAndNewlines))")
         XCTAssertEqual(disclosure("subject-detail-saved-change-reading-note", in: app).label,
@@ -67,7 +67,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         defer { app.terminate() }
         let (draftNote, retry) = prepareFrozenRecovery(in: app)
         let note = app.textViews["subject-detail-meaning-note-editor"]
-        let input = app.textFields["subject-detail-synonym-field"]
+        let input = synonymInput(in: app)
         try auditFrozenSaveRecovery(in: app, expectedNote: draftNote)
         retry.tap()
         let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: retry)
@@ -189,7 +189,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         XCTAssertTrue(meaningNote.waitForExistence(timeout: 5))
         XCTAssertEqual(meaningNote.value as? String, "Picture a familiar room.")
         XCTAssertEqual(app.textViews["subject-detail-reading-note-editor"].value as? String, "Say へや aloud.")
-        let synonym = app.textFields["subject-detail-synonym-field"]
+        let synonym = synonymInput(in: app)
         bringIntoView(synonym, in: app)
         synonym.tap()
         synonym.typeText("Private room")
@@ -335,6 +335,11 @@ private extension ReviewSubjectNavigationUITests {
         keepAuditAttachment(XCTAttachment(screenshot: app.screenshot()), named: "frozen-save-before-audit-screen")
     }
 
+    func synonymInput(in app: XCUIApplication) -> XCUIElement {
+        let field = app.textFields["subject-detail-synonym-field"]
+        return field.exists ? field : app.textViews["subject-detail-synonym-field"]
+    }
+
     func openReviewDetails(in app: XCUIApplication) {
         let details = disclosure("review-item-info-button", in: app)
         XCTAssertTrue(details.waitForExistence(timeout: 5))
@@ -377,7 +382,7 @@ private extension ReviewSubjectNavigationUITests {
         note.tap()
         note.typeText(" Unsaved note")
         let draftNote = note.value as? String ?? ""
-        let input = app.textFields["subject-detail-synonym-field"]
+        let input = synonymInput(in: app)
         bringIntoView(input, in: app)
         input.tap()
         input.typeText(unaddedSynonym)
