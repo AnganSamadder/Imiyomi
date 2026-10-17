@@ -445,6 +445,9 @@ final class WaniKaniUITests: XCTestCase {
             authenticated: true,
             scenario: "activeMidLevel"
         )
+        app.launchArguments += [
+            "-FixtureProgressCorrectPercentage", "-FixtureResetPersistentState"
+        ]
         app.launch()
 
         let destinations = [

@@ -249,3 +249,45 @@ labels, inspect private AX, simulate a gesture, or claim a rendered-content or
 button-tap pass. Twelve-second waits and a one-minute test limit bound it.
 No product code or failing UI assertion changes at this checkpoint; native
 execution is pending.
+
+## Recovery control result and neighbor setup
+
+At source `881eec8`, integrated as `05e0b2a`, `dashboard-control02` passed
+`WaniKaniTests/DashboardRecoveryRefreshControlTests`: one Swift Testing method,
+24.711 seconds, zero failures/skips, no runtime warnings, and complete
+`Scripts/test.sh` exit 0. The current attached control started a refresh after
+the eight-second initial failure and Retry, retained loaded 3/12 model counts,
+kept its spinner active during the request, then finished without external
+effects. This establishes control/model/lifecycle behavior, not rendered-label
+or gesture coverage. The earlier method selector without `()` executed zero
+tests; its wrapper correctly rejected the run with exit 2. Use the whole-class
+selector above.
+
+The Progress-summary neighbor now explicitly launches with
+`-FixtureProgressCorrectPercentage` and `-FixtureResetPersistentState`.
+The fixture loader seeds the expected comparison periods; reset removes
+dependence on configuration left by an earlier test under the runner's shared
+ID. The existing factory run ID and every navigation/content assertion remain
+unchanged. This setup correction still needs the parent's native UI run:
+`WaniKaniUITests/WaniKaniUITests/test_todayProgressSummaries_openNativeProgressDetails`.
+
+Today recovery's observation remains unresolved. `DashboardHomeView.swift`
+lines 308–318 creates `ProgressView("Refreshing dashboard...")` with identifier
+`dashboard-refreshing` only while state is loaded and `isRefreshing` is true.
+The model sets that flag before its repository awaits and clears it after both
+reads finish. The recovery fixture delays requests by eight seconds. The UI
+test queries descendants of any type by the exact identifier, so its source
+already avoids assuming a particular SwiftUI AX element type. No source evidence
+supports broadening the query to a label or changing the bridge.
+
+The preserved recovery03 manifest timestamps the synthesized pull event at
+1792209745.001, the first saved failed-query description at 1792209754.551,
+and the final AX hierarchy at 1792209758.687. The saved query chain explicitly
+matches `"dashboard-refreshing" IN identifiers`; it does not contain an
+in-flight hierarchy. These attachment times do not prove when the first query
+began. Together with the video showing the indicator at 26 and 30 seconds and
+the final hierarchy showing completed content, they support investigating
+XCTest action/query scheduling before changing product behavior. The hypothesis
+is that observation occurs after the refresh completes; it is not established
+by the saved artifacts. The existing refresh, retained-content and completion
+assertions are preserved for the parent's rerun.
