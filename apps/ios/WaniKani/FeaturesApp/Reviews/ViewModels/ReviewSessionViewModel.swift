@@ -1108,7 +1108,9 @@ final class ReviewSessionViewModel: ObservableObject {
                         if isWrapUpEnabled, wrapUpRemainingCount == 0,
                            pendingCommit == nil, pendingMutation == nil {
                             guard await refreshPendingHalfCompletionCount() else {
-                                state = .failed("Saved work was archived. Review counts could not be refreshed. Retry to continue.")
+                                state = .failed(
+                                    "Saved work was archived. Review counts could not be refreshed. Retry to continue."
+                                )
                                 return
                             }
                             finishWrapUpBoundary()

@@ -241,9 +241,15 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
 private actor StaleArchiveGate {
     private(set) var entered = false
     private var continuation: CheckedContinuation<Void, Never>?
+    private var released = false
     func hold() async {
         entered = true
+        guard !released else { return }
         await withCheckedContinuation { continuation = $0 }
     }
-    func release() { continuation?.resume(); continuation = nil }
+    func release() {
+        released = true
+        continuation?.resume()
+        continuation = nil
+    }
 }

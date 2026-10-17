@@ -98,7 +98,8 @@ final class ReviewArchivedBoundaryTests: XCTestCase {
         Review(id: pending.assignmentID, object: "review", url: "", dataUpdatedAt: nil, data: ReviewData(
             createdAt: pending.updatedAt, assignmentID: pending.assignmentID, subjectID: pending.subjectID,
             spacedRepetitionSystemID: 1, startingSRSStage: starting, endingSRSStage: starting + 1,
-            incorrectMeaningAnswers: pending.incorrectMeaningAnswers, incorrectReadingAnswers: pending.incorrectReadingAnswers
+            incorrectMeaningAnswers: pending.incorrectMeaningAnswers,
+            incorrectReadingAnswers: pending.incorrectReadingAnswers
         ))
     }
 
