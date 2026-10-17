@@ -72,8 +72,11 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         retry.tap()
         let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: retry)
         XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 5), .completed)
+        bringIntoView(note, in: app, scrollDown: true)
         XCTAssertEqual(note.value as? String, draftNote)
-        XCTAssertEqual(synonymInput(in: app).value as? String, "Still Typing")
+        let input = synonymInput(in: app)
+        bringIntoView(input, in: app)
+        XCTAssertEqual(input.value as? String, "Still Typing")
         XCTAssertTrue(app.navigationBars["Study Material"].exists)
     }
 
