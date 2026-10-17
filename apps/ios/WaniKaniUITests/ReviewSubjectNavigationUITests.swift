@@ -390,8 +390,8 @@ private extension ReviewSubjectNavigationUITests {
         beforeSave(input)
         app.buttons["subject-detail-save-study-material-button"].tap()
         let retry = app.buttons["subject-detail-study-material-mutation-retry"]
-        bringIntoView(retry, in: app)
         let savedNote = app.descendants(matching: .any)["subject-detail-saved-change-meaning-note"]
+        bringIntoView(savedNote, in: app)
         let savedText = savedNote.label + " " + (savedNote.value as? String ?? "")
         XCTAssertTrue(savedText.contains(draftNote.trimmingCharacters(in: .whitespacesAndNewlines)))
         return (draftNote, retry)

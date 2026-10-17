@@ -1143,7 +1143,7 @@ struct SubjectStudyMaterialEditorView: View {
 
                 if viewModel.studyMaterialMutationState.shouldPresentStatus {
                     Section("Save Status") {
-                        SubjectStudyMaterialMutationStatusView(viewModel: viewModel, usesFormRows: true)
+                        SubjectStudyMaterialMutationStatusView(viewModel: viewModel, layout: .form)
                     }
                 }
 
@@ -1152,6 +1152,18 @@ struct SubjectStudyMaterialEditorView: View {
                         Text(message)
                             .foregroundStyle(WKColor.error)
                     }
+                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if viewModel.canRetryStudyMaterialMutation ||
+                    viewModel.canReconcileStudyMaterialMutation ||
+                    viewModel.canCancelStudyMaterialMutation {
+                    VStack(spacing: 0) {
+                        Divider()
+                        SubjectStudyMaterialMutationStatusView(viewModel: viewModel, layout: .actions)
+                            .padding()
+                    }
+                    .background(.regularMaterial)
                 }
             }
             .navigationTitle("Study Material")
@@ -1200,19 +1212,20 @@ struct SubjectStudyMaterialEditorView: View {
 
 private struct SubjectStudyMaterialMutationStatusView: View {
     @ObservedObject var viewModel: SubjectDetailViewModel
-    let usesFormRows: Bool
+    enum Layout { case card, form, actions }
+    let layout: Layout
     @State private var isConfirmingCancellation = false
 
-    init(viewModel: SubjectDetailViewModel, usesFormRows: Bool = false) {
+    init(viewModel: SubjectDetailViewModel, layout: Layout = .card) {
         self.viewModel = viewModel
-        self.usesFormRows = usesFormRows
+        self.layout = layout
     }
 
     @ViewBuilder
     var body: some View {
-        if case .rateLimited = viewModel.studyMaterialMutationState {
+        if case .rateLimited = viewModel.studyMaterialMutationState, layout != .form {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
-                groupedStatusContent
+                statusContent
             }
         } else {
             statusContent
@@ -1221,10 +1234,10 @@ private struct SubjectStudyMaterialMutationStatusView: View {
 
     @ViewBuilder
     private var statusContent: some View {
-        if usesFormRows {
-            statusRows(formRows: true)
-        } else {
-            groupedStatusContent
+        switch layout {
+        case .form: statusRows(formRows: true)
+        case .actions: recoveryControls
+        case .card: groupedStatusContent
         }
     }
 
@@ -1261,9 +1274,9 @@ private struct SubjectStudyMaterialMutationStatusView: View {
             savedChangeSummary(attempt.payload, formRows: formRows)
         }
 
-        if viewModel.canRetryStudyMaterialMutation ||
+        if !formRows && (viewModel.canRetryStudyMaterialMutation ||
             viewModel.canReconcileStudyMaterialMutation ||
-            viewModel.canCancelStudyMaterialMutation {
+            viewModel.canCancelStudyMaterialMutation) {
             recoveryControls
         }
     }
