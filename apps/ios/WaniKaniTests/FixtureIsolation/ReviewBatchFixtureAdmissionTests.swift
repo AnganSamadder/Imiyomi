@@ -75,6 +75,34 @@ struct ReviewBatchFixtureAdmissionTests {
         #expect(container.isolation.snapshot().records.allSatisfy { $0.kind != .reviewSubmission })
     }
 
+    @Test(arguments: [false, true])
+    func directContainerCannotRepairPreservedState(resetFlag: Bool) throws {
+        let runID = "review-batch-direct-refusal-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let suite = "WaniKani.Fixtures.Account.\(runID)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.set(Data([255, 0, 17]), forKey: "preserved-probe-metadata")
+        let before = try #require(defaults.persistentDomain(forName: suite))
+        let isolation = FixtureIsolationBoundary()
+        do {
+            _ = try UITestDashboardFixture.makeValidatedContainer(
+                for: .activeMidLevel, fixtureScenario: .activeMidLevel,
+                isolation: isolation, fixtureRunID: runID,
+                arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                            "-FixtureAccountScenario", "activeMidLevel"]
+                    + (resetFlag ? ["-FixtureResetPersistentState"] : []),
+                audioAssetProvider: FixtureSilentAudioAssetWriter()
+            )
+            Issue.record("Only the root's explicit reset may dispose fixture state before admission.")
+        } catch UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable {
+            // Container admission itself must still refuse before writing metadata.
+        }
+        let after = defaults.persistentDomain(forName: suite) ?? [:]
+        #expect(NSDictionary(dictionary: after).isEqual(NSDictionary(dictionary: before)))
+        #expect(isolation.snapshot().records.isEmpty)
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+    }
+
     private func makeRoot(
         runID: String, reset: Bool, extraArguments: [String] = []
     ) throws -> UITestDashboardAppContainer {
