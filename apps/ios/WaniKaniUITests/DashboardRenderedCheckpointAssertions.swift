@@ -52,7 +52,8 @@ enum DashboardRenderedCheckpointAssertions {
             return try variants.flatMap { variant -> [CGRect] in
                 let pattern = "(?<![\\p{L}\\d])" + NSRegularExpression.escapedPattern(for: variant) + "(?![\\p{L}\\d])"
                 let expression = try NSRegularExpression(pattern: pattern)
-                return try expression.matches(in: candidate.string, range: NSRange(candidate.string.startIndex..., in: candidate.string))
+                let fullRange = NSRange(candidate.string.startIndex..., in: candidate.string)
+                return try expression.matches(in: candidate.string, range: fullRange)
                     .compactMap { match in
                         guard let range = Range(match.range, in: candidate.string) else { return nil }
                         return try candidate.boundingBox(for: range)?.boundingBox
