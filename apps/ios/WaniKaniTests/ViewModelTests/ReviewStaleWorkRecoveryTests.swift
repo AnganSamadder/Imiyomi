@@ -173,6 +173,37 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
 
+    func test_accountDrainWaitsForArchiveAndClosedOwnerCannotArchiveAgain() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let first = makeSUT(repository)
+        await first.load()
+        repository.mockAssignments = []
+        let lifecycle = ReviewSessionEffectLifecycle()
+        let recovered = makeSUT(repository, lifecycle: lifecycle)
+        await recovered.load()
+        let gate = StaleArchiveGate()
+        repository.beforeQuarantineStaleReviewWork = { await gate.hold() }
+        let action = Task { @MainActor in await recovered.archiveStaleWorkAndReload() }
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(2))
+        while !(await gate.entered), clock.now < deadline { await Task.yield() }
+        let entered = await gate.entered
+        XCTAssertTrue(entered)
+        let drain = Task { @MainActor in await recovered.cancelAndDrainAccountEffects() }
+        await Task.yield()
+        XCTAssertEqual(lifecycle.snapshot().activeEffects[.staleRecovery], 1)
+        XCTAssertFalse(lifecycle.snapshot().isDrained)
+        await gate.release()
+        await action.value
+        let drained = await drain.value
+        XCTAssertTrue(drained.isDrained)
+        XCTAssertEqual(repository.quarantineStaleReviewWorkRequests.count, 1)
+        await recovered.archiveStaleWorkAndReload()
+        XCTAssertEqual(repository.quarantineStaleReviewWorkRequests.count, 1)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
     private func assignment(stage: Int, id: Int = 42) -> AssignmentSnapshot {
         AssignmentSnapshot(
             id: id, subjectID: id * 10, subjectType: .kanji, srsStage: stage,
@@ -183,7 +214,8 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
     }
 
     private func makeSUT(
-        _ repository: MockReviewSessionRepository, order: ReviewPresentationOrder = .shuffled
+        _ repository: MockReviewSessionRepository, order: ReviewPresentationOrder = .shuffled,
+        lifecycle: ReviewSessionEffectLifecycle? = nil
     ) -> ReviewSessionViewModel {
         let subjects = [420, 430].map { id in SubjectSnapshot(
             id: id, object: "kanji", characters: "学", slug: "study", level: 1,
@@ -201,7 +233,17 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
                 autoplayAudio: false, lessonBatchSize: 5, reviewPresentationOrder: order,
                 undoButtonEnabled: true, lastSyncDate: nil
             )),
-            reviewTTL: 0, shufflesInitialQueue: false, now: { [now] in now }
+            reviewTTL: 0, shufflesInitialQueue: false, effectLifecycle: lifecycle, now: { [now] in now }
         )
     }
+}
+
+private actor StaleArchiveGate {
+    private(set) var entered = false
+    private var continuation: CheckedContinuation<Void, Never>?
+    func hold() async {
+        entered = true
+        await withCheckedContinuation { continuation = $0 }
+    }
+    func release() { continuation?.resume(); continuation = nil }
 }

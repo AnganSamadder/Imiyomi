@@ -16,6 +16,7 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public private(set) var prepareReviewMutationCallCount = 0
     public var clearReviewSessionError: Error?
     public var quarantineStaleReviewWorkError: Error?
+    public var beforeQuarantineStaleReviewWork: (@Sendable () async -> Void)?
     public var reviewQuarantines: [ReviewRecoveryQuarantine] = []
     public var companionAddedAt: [String: Date] = [:]
     public private(set) var quarantineStaleReviewWorkRequests: [ReviewRecoveryQuarantineRequest] = []
@@ -466,6 +467,8 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public func quarantineStaleReviewWork(_ request: ReviewRecoveryQuarantineRequest) async throws {
         try Task.checkCancellation()
         quarantineStaleReviewWorkRequests.append(request)
+        await beforeQuarantineStaleReviewWork?()
+        try Task.checkCancellation()
         if let error = error ?? quarantineStaleReviewWorkError { throw error }
         try request.validateDurableEvidence(
             session: reviewSessionSnapshot, pendingReviews: Array(pendingReviews.values),
