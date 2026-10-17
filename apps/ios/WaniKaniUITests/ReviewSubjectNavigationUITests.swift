@@ -211,12 +211,6 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         app.navigationBars["Study Material"].buttons["Cancel"].tap()
     }
 
-    private func questionCountLabel(in app: XCUIApplication) -> String {
-        app.staticTexts.matching(
-            NSPredicate(format: "label MATCHES %@", "[0-9]+ questions? left")
-        ).firstMatch.label
-    }
-
     private func assertDefinition(_ app: XCUIApplication, contains family: String) {
         let identity = app.descendants(matching: .any)["subject-detail-identity"]
         XCTAssertTrue(identity.waitForExistence(timeout: 5))
