@@ -1271,14 +1271,14 @@ private struct SubjectStudyMaterialMutationStatusView: View {
     @ViewBuilder
     private func recoveryControls(formRows: Bool) -> some View {
         if formRows {
-            recoveryActions
+            recoveryActions(formRows: true)
         } else {
-            VStack(alignment: .leading, spacing: 8) { recoveryActions }
+            VStack(alignment: .leading, spacing: 8) { recoveryActions(formRows: false) }
         }
     }
 
     @ViewBuilder
-    private var recoveryActions: some View {
+    private func recoveryActions(formRows: Bool) -> some View {
         if viewModel.canRetryStudyMaterialMutation {
             Button {
                 Task { await viewModel.retryStudyMaterialMutation() }
@@ -1286,8 +1286,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 Text(retryTitle)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .fixedSize(horizontal: false, vertical: true)
+            .modifier(SubjectRecoveryButtonStyle(formRows: formRows, prominent: true))
             .accessibilityIdentifier("subject-detail-study-material-mutation-retry")
         }
 
@@ -1298,8 +1297,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .fixedSize(horizontal: false, vertical: true)
+            .modifier(SubjectRecoveryButtonStyle(formRows: formRows, prominent: true))
             .disabled(viewModel.isStudyMaterialReconciling)
             .accessibilityIdentifier("subject-detail-study-material-mutation-reconcile")
         }
@@ -1311,8 +1309,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 Text("Cancel Change")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .fixedSize(horizontal: false, vertical: true)
+            .modifier(SubjectRecoveryButtonStyle(formRows: formRows, prominent: false))
             .accessibilityIdentifier("subject-detail-study-material-mutation-cancel")
             .modifier(SubjectStudyMaterialMutationStatusModifier(
                 isConfirmingCancellation: $isConfirmingCancellation, viewModel: viewModel
@@ -1407,6 +1404,22 @@ private struct SubjectStudyMaterialMutationStatusView: View {
         case .ambiguous: "questionmark.circle.fill"
         case .acceptedPendingCleanup: "externaldrive.badge.checkmark"
         case .corruptLedger, .failed: "exclamationmark.triangle.fill"
+        }
+    }
+}
+
+private struct SubjectRecoveryButtonStyle: ViewModifier {
+    let formRows: Bool
+    let prominent: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if formRows {
+            content.buttonStyle(.automatic)
+        } else if prominent {
+            content.buttonStyle(.borderedProminent)
+        } else {
+            content.buttonStyle(.bordered)
         }
     }
 }
