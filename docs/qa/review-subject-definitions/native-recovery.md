@@ -1,0 +1,49 @@
+# Review subject definitions
+
+This slice starts from wanikani-mobile main `4db1f0f`. The implementation source
+is `b4117d4cfc9bdcd8f93b931c6a7983c0e8845a2e`, following `e182777` and `2e987a2`.
+It replaces misplaced wanikani-app PR #4. Historical code and screenshots are
+reference evidence only; no Android or CI changes were imported.
+
+Related review tiles open native vocabulary, kanji, and radical definition pages.
+Review-driven pages propagate the absence of Previous/Next controls through
+recursive pushes. Back navigation retains the parent review and editors.
+The public WaniKani subject pages and
+[review buttons guide](https://knowledge.wanikani.com/wanikani/review-buttons/)
+provide reference behavior. Native stack navigation is a deliberate adaptation
+of the website's separate subject pages.
+
+Per-subject save ownership serializes recursive editors. Saves merge edited
+fields with fresh material, normalize baseline and outgoing values consistently,
+and keep the visible draft separate from a frozen recovery attempt. Recovery
+controls show the exact attempt they will retry. Enrichment canceled by
+navigation can be requested again. Related readings remain in accessibility
+labels, and recursive subject glyphs use white in dark appearance.
+
+## Verification
+
+- Swift parsing across 16 changed Swift files, changed-line SwiftLint, and diff
+  checks passed.
+- On the accepted production baseline, the coordinated native run executed
+  `staleRecursivePagePreservesNotesSavedByAnotherPage()`. It failed both note
+  assertions: the old page replaced fresh meaning and reading notes with its
+  older confirmed values. This is current-repository failure-before evidence.
+- Candidate native tests and manual acceptance are pending. The standard full
+  test target has unrelated inherited compilation failures. The parent uses a
+  local generated target with the same app/core sources and focused test
+  sources; it does not remove or repair unrelated tests.
+- Synthetic navigation fixtures inject both study-material and enrichment
+  dependencies. UI tests retain the safety wrapper's run ID and reset their
+  fixture data explicitly. A passing XCTest result alone does not satisfy the
+  runtime safety wrapper.
+
+Focused suites: `ReviewStudyMaterialEditorTests`,
+`ReviewStudyMaterialConcurrencyTests`, `SubjectEnrichmentNavigationTests`,
+`ReviewDefinitionFixtureIsolationTests`, and the related vocabulary reading
+assertion in `SubjectReadingPitchPresentationTests`.
+
+UI suite: `ReviewSubjectNavigationUITests`, through `Scripts/test.sh`, covering
+light/dark navigation, saved material readback, Undo, and larger-text recovery.
+Manual swipe-back, scroll position, retained drafts, spoken VoiceOver, and actual
+color rendering remain unverified. No phone installation or live account writes
+are part of this slice.
