@@ -303,8 +303,9 @@ struct ReviewSessionView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
+            let noun = viewModel.staleReviewCount == 1 ? "review" : "reviews"
             Text(
-                "Saved work for \(viewModel.staleReviewCount) review assignments no longer matches WaniKani. " +
+                "Saved work for \(viewModel.staleReviewCount) \(noun) no longer matches WaniKani. " +
                     "Keep the answers and original session in Saved Work, rebuild the active queue, and reset Undo. " +
                     "Compatible work stays saved. Uncertain submissions keep their existing recovery actions."
             )
