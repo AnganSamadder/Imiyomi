@@ -218,3 +218,11 @@ Computer Use could operate the confirmation through accessibility, but toolbar
 coordinate clicks still failed with `-10005: noWindowsAvailable`; the reader
 checkpoint above supplies its navigation evidence. Large archive collections,
 reader error/retry UI, spoken VoiceOver, orientation and hardware remain unverified.
+
+After the archive changes, `wrap-final-ui05` repeated both complete native
+batch journeys on combined `b448ddb`: dark 115.875 seconds and light 115.372
+seconds, two methods passed through the complete safety wrapper with zero
+failures/skips/runtime warnings. The new Saved Work toolbar item was present;
+the existing Wrap Up, input, full-subject counts and repeated Today navigation
+assertions stayed intact. A subsequent change only corrects singular/plural
+confirmation copy; its Swift parse and whole-PR changed-line lint pass.
