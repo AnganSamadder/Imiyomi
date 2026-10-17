@@ -54,7 +54,7 @@ final class ReviewRecoveryQuarantineContractTests: XCTestCase {
         XCTAssertEqual(next.retryAvailableAt, original.retryAvailableAt)
         XCTAssertEqual(next.attemptHistory, original.attemptHistory)
         XCTAssertEqual(next.localResourceBundle, original.localResourceBundle)
-        XCTAssertFalse(next.isWrapUpEnabled)
+        XCTAssertTrue(next.isWrapUpEnabled, "An exhausted batch must still exit instead of resuming outside work")
         XCTAssertNil(next.wrapUpAssignmentIDs)
         XCTAssertEqual(next.wrapUpRemainingCount, 0)
     }
@@ -95,8 +95,8 @@ final class ReviewRecoveryQuarantineContractTests: XCTestCase {
             from: original, removing: [1], pendingReviews: [], savedAt: now
         )
         XCTAssertEqual(next.wrapUpRemainingCount, 0)
-        XCTAssertFalse(next.isWrapUpEnabled)
-        XCTAssertNil(next.wrapUpAssignmentIDs)
+        XCTAssertTrue(next.isWrapUpEnabled)
+        XCTAssertEqual(next.wrapUpAssignmentIDs, [2])
         XCTAssertEqual(next.currentItem, original.currentItem)
     }
 

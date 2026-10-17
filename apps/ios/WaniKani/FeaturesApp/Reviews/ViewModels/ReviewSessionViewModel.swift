@@ -1105,6 +1105,22 @@ final class ReviewSessionViewModel: ObservableObject {
                         unseenQueue += orderedReviewItems(newItems)
                         for (id, item) in loadedSessions where newIDs.contains(id) { sessionItems[id] = item }
                         needsQueueRebuildAfterQuarantine = false
+                        if isWrapUpEnabled, wrapUpRemainingCount == 0,
+                           pendingCommit == nil, pendingMutation == nil {
+                            guard await refreshPendingHalfCompletionCount() else {
+                                state = .failed("Saved work was archived. Review counts could not be refreshed. Retry to continue.")
+                                return
+                            }
+                            finishWrapUpBoundary()
+                            await persistVisibleSession()
+                            if let notice = sessionPersistenceNotice {
+                                state = .failed(notice)
+                                return
+                            }
+                            loadFailurePreservesDurableSession = false
+                            navigateToTab = .dashboard
+                            return
+                        }
                         if currentItem == nil, pendingCommit == nil {
                             advanceToNextItem()
                             state = currentItem == nil ? .empty : .ready
@@ -2056,7 +2072,8 @@ final class ReviewSessionViewModel: ObservableObject {
         var projectedHistory = attemptHistory
         for index in projectedHistory.indices
         where projectedHistory[index].assignmentID == review.data.assignmentID &&
-            !quarantinedAttemptIDs.contains(projectedHistory[index].id) {
+            !quarantinedAttemptIDs.contains(projectedHistory[index].id) &&
+            projectedHistory[index].startingSRSStage == nil && projectedHistory[index].endingSRSStage == nil {
             projectedHistory[index].startingSRSStage = review.data.startingSRSStage
             projectedHistory[index].endingSRSStage = review.data.endingSRSStage
         }
@@ -2589,8 +2606,6 @@ final class ReviewSessionViewModel: ObservableObject {
         state = currentItem == nil ? .complete : .ready
     }
 
-    /// Keep the queue, prompt, and retry clock intact. Finish started subjects,
-    /// or select ten whole subjects from the existing order when none have started.
     private func startedWrapUpAssignments() -> Set<Int> {
         var started = Set(sessionItems.values.filter {
             $0.pendingUpdatedAt != nil || $0.meaningCorrect || $0.readingCorrect ||
@@ -2601,6 +2616,8 @@ final class ReviewSessionViewModel: ObservableObject {
         return started
     }
 
+    /// Keep the queue, prompt, and retry clock intact. Finish started subjects,
+    /// or select ten whole subjects from the existing order when none have started.
     private func selectedWrapUpAssignments() -> Set<Int> {
         var started = startedWrapUpAssignments()
         if !started.isEmpty {

@@ -17,7 +17,9 @@ public extension ReviewRecoveryQuarantineRequest {
         )
         let wrapRemaining = wrapIDs.map { Set($0).intersection(outstanding).count }
             ?? min(max(0, session.wrapUpRemainingCount), outstanding.count)
-        let wrapEnabled = session.isWrapUpEnabled && wrapRemaining > 0
+        // Keep the exhausted boundary until load returns to Today. Disabling here
+        // would silently resume work outside the selected batch after a crash.
+        let wrapEnabled = session.isWrapUpEnabled
         return ReviewSessionSnapshot(
             version: session.version,
             state: staleCurrent ? "rebuildAfterQuarantine" : session.state,
@@ -42,7 +44,7 @@ public extension ReviewRecoveryQuarantineRequest {
             undo: nil, canUndo: false, isRetryingUndoPersistence: false,
             isWrapUpEnabled: wrapEnabled,
             wrapUpRemainingCount: wrapEnabled ? wrapRemaining : 0,
-            wrapUpAssignmentIDs: wrapEnabled ? wrapIDs : nil,
+            wrapUpAssignmentIDs: wrapEnabled && wrapIDs?.isEmpty == false ? wrapIDs : nil,
             timerModeEnabled: session.timerModeEnabled,
             pendingHalfCompletionCount: retainedPending.filter(\.isHalfComplete).count,
             pronunciationRandomOffset: session.pronunciationRandomOffset,
