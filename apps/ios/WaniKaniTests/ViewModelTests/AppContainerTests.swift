@@ -7600,8 +7600,19 @@ final class AppContainerTests: XCTestCase {
                 meaningSynonyms: ["Chamber"]
             )
         }
-        for _ in 0..<100 where container.isolation.snapshot().records.isEmpty {
-            await Task.yield()
+        let clock = ContinuousClock()
+        let firstDeadline = clock.now.advanced(by: .seconds(2))
+        while !container.isolation.snapshot().records.contains(where: {
+            $0.kind == .studyMaterialUpdate && $0.targetID == "301"
+        }), clock.now < firstDeadline {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        guard container.isolation.snapshot().records.contains(where: {
+            $0.kind == .studyMaterialUpdate && $0.targetID == "301"
+        }) else {
+            firstSave.cancel()
+            await firstSave.value
+            return XCTFail("The first writer must enter its held transport before a second editor saves.")
         }
         let secondSave = Task { @MainActor in
             await second.saveStudyMaterial(
@@ -7610,7 +7621,10 @@ final class AppContainerTests: XCTestCase {
                 meaningSynonyms: ["Suite"]
             )
         }
-        for _ in 0..<100 where !second.isStudyMaterialSaving { await Task.yield() }
+        let secondDeadline = clock.now.advanced(by: .seconds(2))
+        while !second.isStudyMaterialSaving, clock.now < secondDeadline {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
         XCTAssertTrue(second.isStudyMaterialSaving)
         XCTAssertTrue(second.isStudyMaterialDraftLocked)
         XCTAssertEqual(container.isolation.snapshot().records.filter {
