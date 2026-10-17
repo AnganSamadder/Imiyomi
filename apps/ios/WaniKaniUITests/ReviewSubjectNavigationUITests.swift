@@ -335,11 +335,6 @@ private extension ReviewSubjectNavigationUITests {
         keepAuditAttachment(XCTAttachment(screenshot: app.screenshot()), named: "frozen-save-before-audit-screen")
     }
 
-    func synonymInput(in app: XCUIApplication) -> XCUIElement {
-        let field = app.textFields["subject-detail-synonym-field"]
-        return field.exists ? field : app.textViews["subject-detail-synonym-field"]
-    }
-
     func openReviewDetails(in app: XCUIApplication) {
         let details = disclosure("review-item-info-button", in: app)
         XCTAssertTrue(details.waitForExistence(timeout: 5))
