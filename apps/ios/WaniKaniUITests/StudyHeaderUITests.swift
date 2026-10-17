@@ -67,6 +67,10 @@ final class StudyHeaderUITests: XCTestCase {
         XCTAssertTrue(lessons.isHittable)
         lessons.tap()
 
+        assertLargestLessonNavigation(in: app, title: title)
+    }
+
+    private func assertLargestLessonNavigation(in app: XCUIApplication, title: XCUIElement) {
         // activeMidLevel studies three subjects before offering the quiz.
         let nextSubject = app.buttons["lesson-next-subject-button"]
         for _ in 0..<2 {
