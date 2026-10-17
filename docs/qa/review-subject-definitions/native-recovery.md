@@ -91,6 +91,15 @@ left an empty Form; the subsequent Retry tap could not run. This does not
 establish a failed save or lost draft, and no speculative product layout change
 was made. The audit remains failing and retained without a waiver.
 
+The screenshot below is the exact pre-audit checkpoint. Native `LabeledContent`
+already places each label above its multiline value at accessibility XXXL,
+with Retry visible. The summary has no line limit or fixed height. GitHub's
+suggestion to replace horizontal rows therefore does not identify the observed
+failure. No element was supplied by the audit, and arbitrary long notes remain
+untested. The clipping report stays open without a speculative layout patch.
+
+![Frozen saved change before the audit, dark accessibility XXXL](saved-change-dark-large.png)
+
 Tests-only `caeeafa` and `5efb817` add a separate dark accessibility XXXL control
 that retries without invoking the audit. It checks the exact frozen payload,
 retained raw note and unfinished synonym, then reads saved material from a fresh
