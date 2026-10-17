@@ -171,12 +171,17 @@ struct ReviewBatchFixtureAdmissionTests {
         before: HermeticFixtureAccountProjection, after: HermeticFixtureAccountProjection
     ) throws {
         #expect(after.reviews.count == before.reviews.count + 1)
-        let added = Set(after.reviews.map(\.assignmentID)).subtracting(before.reviews.map(\.assignmentID))
+        let added = after.reviews.filter { !before.reviews.contains($0) }
         try #require(added.count == 1)
-        let assignmentID = try #require(added.first)
+        let accepted = try #require(added.first)
+        let assignmentID = accepted.assignmentID
         let original = try #require(before.assignments.first { $0.id == assignmentID })
         let confirmed = try #require(after.assignments.first { $0.id == assignmentID })
         #expect(confirmed.srsStage == original.srsStage + 1)
         #expect(confirmed.availableAt != original.availableAt)
+        #expect(accepted.subjectID == original.subjectID)
+        #expect(accepted.startingSRSStage == original.srsStage)
+        #expect(accepted.endingSRSStage == confirmed.srsStage)
+        #expect(accepted.isCorrect)
     }
 }
