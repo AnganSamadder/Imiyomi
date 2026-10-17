@@ -1032,8 +1032,11 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         try save()
     }
 
-    private func applyReviewSession(_ snapshot: ReviewSessionSnapshot) throws {
-        guard snapshot.version == ReviewSessionSnapshot.currentVersion else {
+    private func applyReviewSession(
+        _ snapshot: ReviewSessionSnapshot, permitsKnownLegacy: Bool = false
+    ) throws {
+        guard snapshot.version == ReviewSessionSnapshot.currentVersion ||
+                (permitsKnownLegacy && ReviewSessionSnapshot.isKnownVersion(snapshot.version)) else {
             throw ReviewMutationError.unsupportedVersion(snapshot.version)
         }
         let encoder = JSONEncoder()
@@ -1103,10 +1106,9 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             session: fetchReviewSession(), pendingReviews: pending,
             mutations: fetchReviewMutations(), activeQueue: fetchActiveQueueItemsChecked()
         )
-        let activeDescriptor = FetchDescriptor<PersistentReviewSession>(
+        let active = try context.fetch(FetchDescriptor<PersistentReviewSession>(
             predicate: #Predicate<PersistentReviewSession> { $0.id == "active" }
-        )
-        let active = try context.fetch(activeDescriptor).first
+        )).first
         let mutationRows = try context.fetch(FetchDescriptor<PersistentReviewMutation>())
         let companionRows = try context.fetch(FetchDescriptor<PersistentCompanionQueueItem>())
         guard zip(mutationRows, try mutationRows.map(decodeReviewMutation)).allSatisfy({
@@ -1135,8 +1137,9 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             for companion in companionRows where selected.contains(companion.assignmentID) {
                 context.delete(companion)
             }
+            if let retained = request.retainedPretransportMutation { try applyReviewMutation(retained) }
             if let successor = request.successorSession {
-                try applyReviewSession(successor)
+                try applyReviewSession(successor, permitsKnownLegacy: true)
             } else {
                 try applyActiveReviewSessionDelete()
             }

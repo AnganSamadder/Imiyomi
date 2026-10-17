@@ -64,6 +64,29 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
 
     public var selectedAssignmentIDs: Set<Int> { Set(selections.map(\.assignmentID)) }
 
+    /// Preserve a compatible local completion's transport proof before resetting Undo.
+    /// This is derived from the original evidence, never supplied by a caller.
+    public var retainedPretransportMutation: ReviewMutationSnapshot? {
+        guard let session = expectedSession,
+              let pending = retainedCompletionWithoutJournal else { return nil }
+        do {
+            try session.validateLocalFeedbackRecovery(pending: pending, mutations: expectedMutations)
+        } catch { return nil }
+        return .prepared(ReviewMutationPayload(
+            assignmentID: pending.assignmentID, subjectID: pending.subjectID, subjectType: pending.subjectType,
+            incorrectMeaningAnswers: pending.incorrectMeaningAnswers,
+            incorrectReadingAnswers: pending.incorrectReadingAnswers, createdAt: pending.updatedAt
+        ), updatedAt: quarantinedAt)
+    }
+
+    private var retainedCompletionWithoutJournal: PendingReviewSnapshot? {
+        guard let session = expectedSession,
+              let id = session.pendingCommitAssignmentID ?? session.currentItem?.assignmentID,
+              !selectedAssignmentIDs.contains(id),
+              !expectedMutations.contains(where: { $0.payload.assignmentID == id }) else { return nil }
+        return expectedPendingReviews.first { $0.assignmentID == id && $0.isComplete }
+    }
+
     public init(
         expectedSession: ReviewSessionSnapshot?,
         expectedPendingReviews: [PendingReviewSnapshot],
@@ -100,6 +123,9 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
         try validateSelections(selected)
         try validateProtectedWork(selected)
         try validateSuccessor(selected)
+        if let pending = retainedCompletionWithoutJournal, retainedPretransportMutation == nil {
+            throw ReviewRecoveryQuarantineError.protectedWork(pending.assignmentID)
+        }
     }
 
     private func validateSelections(_ selected: Set<Int>) throws {
@@ -113,7 +139,7 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
         known.formUnion(expectedMutations.map { $0.payload.assignmentID })
         known.formUnion(expectedActiveQueue.map(\.assignmentID))
         if let session = expectedSession {
-            guard session.version == ReviewSessionSnapshot.currentVersion else {
+            guard ReviewSessionSnapshot.isKnownVersion(session.version) else {
                 throw ReviewRecoveryQuarantineError.invalidRequest("unsupported active session")
             }
             known.formUnion(session.unseenQueue.map(\.assignmentID))
@@ -146,13 +172,19 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
             }
         }
         for pending in expectedPendingReviews where selected.contains(pending.assignmentID) && pending.isComplete {
-            guard expectedMutations.contains(where: { $0.payload.assignmentID == pending.assignmentID }) else {
-                throw ReviewRecoveryQuarantineError.protectedWork(pending.assignmentID)
+            if !expectedMutations.contains(where: { $0.payload.assignmentID == pending.assignmentID }) {
+                guard let session = expectedSession else {
+                    throw ReviewRecoveryQuarantineError.protectedWork(pending.assignmentID)
+                }
+                do {
+                    try session.validateLocalFeedbackRecovery(pending: pending, mutations: expectedMutations)
+                } catch { throw ReviewRecoveryQuarantineError.protectedWork(pending.assignmentID) }
             }
         }
         if let pendingCommit = expectedSession?.pendingCommitAssignmentID,
            selected.contains(pendingCommit),
-           !expectedMutations.contains(where: { $0.payload.assignmentID == pendingCommit }) {
+           !expectedMutations.contains(where: { $0.payload.assignmentID == pendingCommit }),
+           !expectedPendingReviews.contains(where: { $0.assignmentID == pendingCommit && $0.isComplete }) {
             throw ReviewRecoveryQuarantineError.protectedWork(pendingCommit)
         }
     }
@@ -362,5 +394,40 @@ public struct ReviewRecoveryQuarantine: Codable, Equatable, Identifiable, Sendab
         self.pendingReviews = pendingReviews
         self.mutations = mutations
         self.companionQueue = companionQueue
+    }
+}
+
+public extension ReviewSessionSnapshot {
+    /// Exact modern answer/Undo proof used before Next creates a transport journal.
+    /// Existing journals keep their normal recovery paths; legacy or ambiguous work fails closed.
+    func validateLocalFeedbackRecovery(
+        pending: PendingReviewSnapshot,
+        mutations: [ReviewMutationSnapshot]
+    ) throws {
+        guard version == Self.currentVersion, state == "ready", phase == "feedback",
+              canUndo, lastAnswerCorrect == true, mutations.isEmpty,
+              pending.isComplete, pendingCommitAssignmentID == pending.assignmentID,
+              let current = currentItem, current.assignmentID == pending.assignmentID,
+              ["Meaning", "Reading"].contains(current.questionType),
+              let undo, undo.wasComplete,
+              undo.previousSessionItem.assignmentID == pending.assignmentID,
+              undo.previousPrompt.key == current.key, undo.restoredQueueItem.key == current.key,
+              let attempt = attemptHistory.last, attempt.wasCorrect,
+              attempt.assignmentID == pending.assignmentID, attempt.questionType == current.questionType,
+              attempt.startingSRSStage == nil, attempt.endingSRSStage == nil,
+              attempt.timestamp == pending.updatedAt,
+              undo.previousAttemptCount == attemptHistory.count - 1,
+              pending.hasReadings == undo.previousSessionItem.hasReadings,
+              pending.incorrectMeaningAnswers == undo.previousSessionItem.incorrectMeaningAnswers,
+              pending.incorrectReadingAnswers == undo.previousSessionItem.incorrectReadingAnswers,
+              pending.meaningCompleted ==
+                (undo.previousSessionItem.meaningCorrect || current.questionType == "Meaning"),
+              pending.readingCompleted ==
+                (undo.previousSessionItem.readingCorrect || current.questionType == "Reading") else {
+            throw ReviewMutationError.journalMismatch
+        }
+        try validatePendingRecoveryIdentity(
+            assignmentID: pending.assignmentID, subjectID: pending.subjectID, subjectType: pending.subjectType
+        )
     }
 }

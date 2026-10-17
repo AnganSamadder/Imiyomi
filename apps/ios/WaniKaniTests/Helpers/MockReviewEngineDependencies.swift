@@ -500,7 +500,10 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
         let selected = request.selectedAssignmentIDs
         // All fallible work completes before publishing any in-memory change.
         let nextPending = pendingReviews.filter { !selected.contains($0.key) }
-        let nextMutations = reviewMutations.filter { !selected.contains($0.key) }
+        var nextMutations = reviewMutations.filter { !selected.contains($0.key) }
+        if let retained = request.retainedPretransportMutation {
+            nextMutations[retained.payload.assignmentID] = retained
+        }
         let nextActive = activeQueueItems.filter { !selected.contains($0.value.assignmentID) }
         pendingReviews = nextPending
         reviewMutations = nextMutations
