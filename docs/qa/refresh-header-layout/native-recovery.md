@@ -119,3 +119,30 @@ need the parent's candidate checks. The Today recovery UI scenario now also
 keeps the factory run ID and resets fixture state. Progress cancellation/reentry
 waits for registered joiners and checks cancellation completion before releasing
 the held owner, with two-second deadlines.
+
+## Progress pull investigation
+
+The parent reported that UI01's first pull left the sync label at its initial
+value. Source inspection at `0b7601d` does not establish whether that gesture
+started a read or whether the rendered values changed.
+
+The exact launch includes `-FixtureProgressCorrectPercentage`. That dedicated
+probe excludes ordinary canonical-account admission. Its Progress repository
+therefore has no account projection supplying a fixed `lastFullSyncDate`.
+The first read generates 32 reviews and a sync date five minutes before the
+fixture clock. A later read generates 33 reviews and uses the fixture clock as
+the sync date. Correct Percentage only seeds widget configuration; it does not
+freeze repository reads.
+
+`HeaderProgressFixtureRefreshTests` matches those launch flags and checks that
+contract through the actual root and Progress route-entry method. This new
+check is supplied for the parent lane and has not run here. Its result separates
+a fixture-contract failure from the gesture/rendering investigation.
+
+The bridge searches upward from the screen content background for the nearest
+UIScrollView, installs its UIRefreshControl, and invokes Progress route entry on
+valueChanged. Its attachment, actual gesture delivery, spinner lifetime, and
+whether detachment cancels a request cannot be established by source alone.
+No production change is justified yet. The existing UI expectation is retained
+for the parent's manual pull inspection. Run the focused contract with
+`-only-testing:WaniKaniTests/HeaderProgressFixtureRefreshTests`.
