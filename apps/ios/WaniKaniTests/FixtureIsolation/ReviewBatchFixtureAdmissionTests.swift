@@ -70,7 +70,11 @@ struct ReviewBatchFixtureAdmissionTests {
         defer { RootAppRuntime.disposeFixtureState(runID: runID) }
         let container = try makeRoot(runID: runID, reset: true, extraArguments: probe.arguments)
         let queue = try await container.makeFixtureReviewSessionRepository().startReviewSession()
-        #expect(queue.count == 1)
+        let isCanonical = container.usesCanonicalCommonNamedAccount
+        let hasProjection = container.accountProjection != nil
+        #expect(!isCanonical)
+        #expect(!hasProjection)
+        #expect(queue.count == (probe == .singleRadical ? 1 : 12))
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
         #expect(container.isolation.snapshot().records.allSatisfy { $0.kind != .reviewSubmission })
     }
@@ -125,8 +129,8 @@ struct ReviewBatchFixtureAdmissionTests {
         #expect(queue.count == 12)
         #expect(Set(queue.map(\.subjectID)).count == 12)
         #expect(queue.allSatisfy { $0.subjectType == .kanji })
-        let projection = try #require(container.accountProjection)
-        let account = try await projection.snapshot()
+        let projection = container.accountProjection
+        let account = try await #require(projection).snapshot()
         #expect(queue.allSatisfy { assignment in
             account.subjects.contains { $0.id == assignment.subjectID && $0.hasReadings }
         })
