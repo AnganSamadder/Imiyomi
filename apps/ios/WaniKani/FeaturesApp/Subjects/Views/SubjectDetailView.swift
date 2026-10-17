@@ -1084,18 +1084,12 @@ struct SubjectStudyMaterialEditorView: View {
                     }
                 }
                 Section("Meaning Note") {
-                    TextEditor(text: $draft.meaningNote)
-                        .frame(minHeight: 96)
-                        .disabled(viewModel.isStudyMaterialDraftLocked)
-                        .accessibilityIdentifier("subject-detail-meaning-note-editor")
+                    noteEditor($draft.meaningNote, identifier: "subject-detail-meaning-note-editor")
                 }
 
                 if subject.hasReadings {
                     Section("Reading Note") {
-                        TextEditor(text: $draft.readingNote)
-                            .frame(minHeight: 96)
-                            .disabled(viewModel.isStudyMaterialDraftLocked)
-                            .accessibilityIdentifier("subject-detail-reading-note-editor")
+                        noteEditor($draft.readingNote, identifier: "subject-detail-reading-note-editor")
                     }
                 }
 
@@ -1193,6 +1187,21 @@ struct SubjectStudyMaterialEditorView: View {
                     .accessibilityIdentifier("subject-detail-save-study-material-button")
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func noteEditor(_ note: Binding<String>, identifier: String) -> some View {
+        if viewModel.isStudyMaterialDraftLocked {
+            Text(note.wrappedValue.isEmpty ? "No note" : note.wrappedValue)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+                .accessibilityIdentifier(identifier)
+        } else {
+            TextEditor(text: note)
+                .frame(minHeight: 96)
+                .accessibilityIdentifier(identifier)
         }
     }
 
