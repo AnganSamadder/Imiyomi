@@ -56,8 +56,8 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         XCTAssertEqual(reading.value as? String, "Say へや aloud.")
         bringIntoView(app.buttons["Remove Chamber"], in: app)
         bringIntoView(input, in: app)
-        let value = input.value as? String ?? ""
-        XCTAssertEqual(value == input.placeholderValue ? "" : value, "")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label ==[c] 'Remove Still Typing'")).firstMatch.exists)
+        XCTAssertTrue(["", input.placeholderValue ?? ""].contains(input.value as? String ?? ""))
     }
 
     func test_frozenSaveRecoveryPreservesDraftAtAccessibilitySize() throws {
