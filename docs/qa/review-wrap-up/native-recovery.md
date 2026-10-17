@@ -1,0 +1,86 @@
+# Whole-subject review batches and recovery
+
+This slice starts from wanikani-mobile accepted main `4db1f0f`. Product source
+`d27f3d2` replaces misplaced wanikani-app PR #5. The retained old repository,
+branches, PR and screenshots remain reference evidence; their test passes do
+not validate this implementation. No Android or CI changes were imported.
+
+## Behavior
+
+The real 10-review control selects whole subjects. With no graded work it takes
+the next ten distinct subjects using the existing serving order and completes
+both required sides. With started work it finishes those subjects and preserves
+the current question. Canceling or enabling the control preserves input,
+feedback, history, Undo, queue order, random state and retry countdowns. Wrong
+answers retain the normal retry policy. The separate timer mode remains intact.
+
+The selected assignment boundary persists with the session. After accepted
+saves, Next returns to Today; its navigation signal is consumed so another batch
+can make the same transition. Completion copy does not claim every available
+review has finished.
+
+Pending answers retain their original availability timestamp and SRS stage.
+Restoration checks frozen queue intervals before pruning or writing recovery
+state. Missing or changed actionable assignments fail visibly while preserving
+the saved session and journals. Accepted and uncertain completed journals remain
+recoverable without blind reposting. Legacy completed answers enter uncertain
+reconciliation directly, without an intermediate prepared mutation.
+
+Accepted local finishing remains available during cooldown. Its atomic snapshot,
+Wrap Up boundary and error fallback retain the original deadline; shorter rate
+limits cannot shorten it. Further study requires an interval check after expiry.
+Only finalized current feedback with matching accepted stage history is treated
+as history when the same assignment becomes due again.
+
+## Current-repository verification
+
+The coordinated lane uses an isolated iPhone 17 Simulator on iOS 26.0.1
+(23A8464), synthetic accounts, isolated credentials/storage and denied transport.
+The owner's Simulator and phone are untouched.
+
+- Baseline `red04`: three whole-batch regressions failed on accepted production.
+- Baseline `red06`: five stale-interval and legacy-migration regressions failed.
+- Before the final boundary fixes, `review-red07` ran 33 methods: 28 passed,
+  five failed. It reproduced missing assignments, journal-inferred membership
+  outside the batch and lost deadlines in atomic/boundary snapshots.
+- Before the deadline-floor fix, both local-finalization error regressions in
+  `review-red08` failed, covering a generic storage error and a shorter 429.
+- At `d27f3d2`, `review-green04` passed 66 focused methods, zero failed/skipped,
+  through `Scripts/test.sh`. The gate accepted matched run IDs, denied transport,
+  bundle identity, expected counts and absence of runtime warnings.
+- At the same source, `storage02` passed the real in-memory SwiftData
+  insert/update/legacy-nil roundtrip through the same wrapper in a Core-only
+  normal host. A test URLProtocol denies unexpected requests. Production
+  construction guards remain unchanged.
+
+An earlier 82-method run passed XCTest but failed its safety wrapper because an
+existing fixture-isolation diagnostic deliberately validates a forbidden review
+request. Its marker and result remain retained. Positive acceptance ran under a
+fresh ID without that deliberate policy violation; the guard was not relaxed.
+
+The older 43-method queue suite failed 15 methods on both accepted main and the
+candidate. Ten failing methods overlap; other failures include random-order
+assumptions and one saved answer dated before its assignment interval. That
+interval fixture is now valid, and its exact Undo/relaunch selector passes in
+`review-green04`. These results do not establish a full-suite pass.
+
+The standard test target also has inherited unrelated compilation failures.
+Focused generation uses the actual app/Core sources and relevant test files;
+canonical `make -C apps/ios generate` restores the generated project. The exact
+wrapper from shared prerequisite PR #194 supplies explicit focused minimums;
+it is not included in this product diff. Full-suite defaults remain 205/4.
+Local result bundles and generated specifications are retained under the
+ignored `.local/project-ops/recovery` directory.
+
+## Remaining acceptance
+
+The combined validation source also contains the independently reviewed
+related-definition and header slices so shared AppScreen interactions can be
+checked. Candidate UI journeys cover light/dark input toggles, ten full subjects
+followed by the remaining two, and repeated Today exits. Runtime execution and
+manual input/retry/relaunch/larger-text acceptance are pending.
+
+Existing on-disk schema migration, spoken VoiceOver and hardware behavior are
+not certified by the in-memory storage test. No phone installation or live
+account write is part of this delivery. Hosted Actions remain disabled; no
+missing hosted check is represented as passed.
