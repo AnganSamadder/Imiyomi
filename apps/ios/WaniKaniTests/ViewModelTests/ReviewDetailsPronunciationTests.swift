@@ -119,7 +119,7 @@ struct SubjectEnrichmentNavigationTests {
     @Test func cancelledRequestCanRetryBeforeOldProviderReturns() async {
         let provider = NavigationHeldEnrichmentProvider()
         let model = SubjectEnrichmentViewModel()
-        let subject = SubjectSnapshot(id: 151, object: "kanji", characters: "所", slug: "place", level: 3)
+        let subject = makeSubject()
         let old = Task { await model.load(subject: subject, provider: provider) }
         await provider.waitForRequest(1)
         old.cancel()
@@ -136,7 +136,7 @@ struct SubjectEnrichmentNavigationTests {
     @Test func cancelledEmptyResultDoesNotSuppressReturnRetry() async {
         let provider = NavigationHeldEnrichmentProvider()
         let model = SubjectEnrichmentViewModel()
-        let subject = SubjectSnapshot(id: 151, object: "kanji", characters: "所", slug: "place", level: 3)
+        let subject = makeSubject()
         let old = Task { await model.load(subject: subject, provider: provider) }
         await provider.waitForRequest(1)
         old.cancel()
@@ -153,7 +153,7 @@ struct SubjectEnrichmentNavigationTests {
     @Test func revokedPresentationDoesNotPublishEnrichment() async {
         let provider = NavigationHeldEnrichmentProvider()
         let model = SubjectEnrichmentViewModel()
-        let subject = SubjectSnapshot(id: 151, object: "kanji", characters: "所", slug: "place", level: 3)
+        let subject = makeSubject()
         var allowed = true
         let request = Task { await model.load(subject: subject, provider: provider, isAllowed: { allowed }) }
         await provider.waitForRequest(1)
@@ -162,6 +162,15 @@ struct SubjectEnrichmentNavigationTests {
         await request.value
         #expect(model.values[151] == nil)
     }
+
+    private func makeSubject() -> SubjectSnapshot {
+        SubjectSnapshot(
+            id: 151, object: "kanji", characters: "所", slug: "place", level: 3,
+            meanings: [MeaningSnapshot(meaning: "Place", primary: true, acceptedAnswer: true)],
+            readings: [ReadingSnapshot(reading: "ところ", primary: true, acceptedAnswer: true)]
+        )
+    }
+
 }
 
 @MainActor
