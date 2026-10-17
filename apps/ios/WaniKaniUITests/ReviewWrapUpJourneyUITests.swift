@@ -24,6 +24,7 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
         app.launchArguments.removeAll { $0 == "-UITestingAuthenticated" }
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "activeMidLevel",
+            "-FixtureResetPersistentState",
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
@@ -31,18 +32,14 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
         try require(canonicalArguments.filter { $0.hasPrefix("-UITest") } == ["-UITesting"],
                     "Legacy scenario and authentication flags must not select the diagnostic queue.")
         try require(canonicalArguments.filter { $0.hasPrefix("-Fixture") }
-                    == ["-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario"],
+                    == ["-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario",
+                        "-FixtureResetPersistentState"],
                     "Only ordinary account selectors may enter the canonical queue.")
-        // Reset is handled by RootAppRuntime before composition, but the flag
-        // excludes canonical queue admission. Never grade this reset-only launch.
+        // Reset precedes canonical admission in this launch. A separate diagnostic
+        // reset launch would leave metadata that correctly prevents later admission.
         do {
-            app.launchArguments.append("-FixtureResetPersistentState")
-            app.launch()
-            try waitFor(app.tabBars.buttons["Reviews"])
-            app.terminate()
-            app.launchArguments = canonicalArguments
             try require(app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] == runID,
-                        "Reset and canonical launch must retain the factory's run ID.")
+                        "Canonical launch must retain the factory's run ID.")
             app.launch()
             try waitFor(app.tabBars.buttons["Reviews"])
             return app

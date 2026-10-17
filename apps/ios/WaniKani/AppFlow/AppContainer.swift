@@ -8559,7 +8559,9 @@ enum UITestDashboardFixture {
             arguments: arguments
         )
         let ordinaryAccountFlags: Set<String> = [
-            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario"
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario",
+            // RootAppRuntime disposes only the selected fixture namespace before composition.
+            "-FixtureResetPersistentState"
         ]
         let subjectAdjacentAccountFlags = ordinaryAccountFlags.union([
             FixtureScriptLaunchSelection.argument, "-FixtureManualLoadingControl", "-FixtureSettingsLoadHold"
