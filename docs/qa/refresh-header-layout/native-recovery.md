@@ -292,35 +292,28 @@ is that observation occurs after the refresh completes; it is not established
 by the saved artifacts. The existing refresh, retained-content and completion
 assertions are preserved for the parent's rerun.
 
-## Opt-in recovery refresh observation window
+## Final observation-window experiment
 
-`headers-ui03.log` lines 1118–1148 establishes the missed observation: gesture
-synthesis starts at 21.17 seconds, postgesture idle waiting starts at 22.73,
-returns at 31.16, and the first refreshing snapshot starts at 32.18. The video
-shows the indicator at 26 and 30 seconds. The eight-second request had completed
-before the first snapshot; this is not evidence of a bridge or rendering failure.
+At combined source `185a12d`, `headers-ui04` passed all seven focused header
+journeys and the seeded Today-to-Progress neighbor: eight of nine cases passed.
+The retained TodayRecovery assertion again failed after XCTest waited through
+the eight-second refresh before querying its transient label. This run exited
+65 and is not a passing safety-wrapper result.
 
-TodayRecovery now opts into `-FixtureDashboardRecoveryExtendedRefresh` alongside
-`-UITestDashboardRecovery`. Only that combination selects 16 seconds total for
-the third summary entry. Initial failure and Retry retain eight-second delays;
-assignments/progress and later summary entries remain at eight seconds. Summary
-entries are counted before suspension. Shared failure accounting still advances
-only after the original cancellable sleep. No UI assertion, timeout, animation,
-quiescence setting or bridge changes.
+A bounded fixture-only experiment extended the third summary read to sixteen
+seconds. Its three policy methods passed the complete wrapper, but the original
+UI assertions still failed in `recovery-ui05` at `c3be20e`: postgesture idle
+waiting ran from 24.29 to 41.84 seconds, and the first label snapshot started at
+42.87 seconds. The fixture extension and its diagnostic tests were removed
+because they did not solve observability. The ordinary fixture, assertions and
+timeouts remain intact; the failed experiment is retained in Git and local
+results. No bridge or product behavior was changed to satisfy the test.
 
-`WaniKaniTests/DashboardRecoveryDelayPolicyTests` drives the actual startup
-container and Dashboard model/repository factory. It observes endpoint identities
-and selected real waits, then cancels each held owner. It checks default
-8/8/8/8 versus opt-in 8/8/16/8 summary delays, unchanged eight-second sibling
-reads, the modifier without recovery, and the shared first failure across all
-endpoint identities. No fake sleeper or external transport is used. Bounded
-entry waits avoid paying the fixture delays. Native execution and red/green
-remain with the parent lane; disabling the opt-in factory selection should make
-the extended case observe eight seconds where it requires sixteen.
+Current evidence separates the layers: seven UI journeys pass, the seeded
+navigation neighbor passes, Progress and Dashboard hosted native control checks
+pass complete wrappers, and manual foreground navigation advances the visible
+Progress sync date. The Today in-flight UI assertion remains a verification
+blocker. Hosted checks and recorded video do not turn that failed assertion into
+a pass. Spoken VoiceOver, orientation and hardware behavior remain unverified.
 
-The unchanged UI selector is
-`WaniKaniUITests/WaniKaniUITests/test_todayRecovery_retriesInitialFailureAndRetainsContentWhileRefreshing`.
-Its runtime must establish that the first AX observation now precedes completion,
-retained counts are rendered during refresh, and the indicator then disappears
-within the existing twelve-second wait. A longer fixture delay is compensation
-for the measured XCTest scheduling; it does not itself prove that acceptance.
+![Synthetic Progress after foreground refresh](progress-foreground-light.png)

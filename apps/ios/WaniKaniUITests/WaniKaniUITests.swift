@@ -618,8 +618,7 @@ final class WaniKaniUITests: XCTestCase {
             "-FixtureAccount",
             "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "activeMidLevel",
-            "-UITestDashboardRecovery", "-FixtureDashboardRecoveryExtendedRefresh",
-            "-FixtureResetPersistentState"
+            "-UITestDashboardRecovery", "-FixtureResetPersistentState"
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launch()

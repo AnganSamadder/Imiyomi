@@ -1590,7 +1590,7 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
     var assignmentSummaryStudyDate: Date? = nil
 
     func fetchDashboardSummary() async throws -> Summary {
-        try await recoveryState?.beforeRequest(.summary)
+        try await recoveryState?.beforeRequest()
         let account = try await accountProjection?.snapshot()
         var lessons = summary.data.lessons
         if let lessonRepository {
@@ -1642,7 +1642,7 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
     }
 
     func fetchDashboardAssignments() async throws -> [AssignmentSnapshot] {
-        try await recoveryState?.beforeRequest(.assignments)
+        try await recoveryState?.beforeRequest()
         let acceptedIDs = await reviewRepository?.acceptedReviewAssignmentIDs() ?? []
         // Retain the assignment/history identity while removing accepted work
         // from current availability. Summary and Reviews use the same ledger.
@@ -1665,7 +1665,7 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
     }
 
     func fetchDashboardProgress(now: Date) async throws -> DashboardProgressSnapshot {
-        try await recoveryState?.beforeRequest(.progress)
+        try await recoveryState?.beforeRequest()
         if let accountProjection {
             let account = try await accountProjection.snapshot()
             let calendar = studyCalendar
@@ -1701,46 +1701,24 @@ enum UITestDashboardFailureKind: String, Sendable {
 }
 
 actor UITestDashboardRecoveryState {
-    enum Request: CaseIterable, Sendable {
-        case summary
-        case assignments
-        case progress
-    }
-
-    struct RequestEntry: Sendable {
-        let request: Request
-        let delayNanoseconds: UInt64
-    }
-
     private let delayNanoseconds: UInt64
     private let failureKind: UITestDashboardFailureKind?
     private let failureRequestIndex: Int?
-    private let extendsThirdSummaryRequest: Bool
     private var requestCount = 0
-    private var summaryRequestCount = 0
-    private(set) var requestEntries: [RequestEntry] = []
 
     init(
         delayNanoseconds: UInt64,
         failureKind: UITestDashboardFailureKind?,
-        failureRequestIndex: Int?,
-        extendsThirdSummaryRequest: Bool = false
+        failureRequestIndex: Int?
     ) {
         self.delayNanoseconds = delayNanoseconds
         self.failureKind = failureKind
         self.failureRequestIndex = failureRequestIndex
-        self.extendsThirdSummaryRequest = extendsThirdSummaryRequest
     }
 
-    func beforeRequest(_ request: Request) async throws {
-        if request == .summary { summaryRequestCount += 1 }
-        // Recovery's initial load and Retry precede the one UI-observed pull.
-        // Count summary entries before suspension, independently of shared failure accounting.
-        let selectedDelay = extendsThirdSummaryRequest && request == .summary && summaryRequestCount == 3
-            ? 16_000_000_000 : delayNanoseconds
-        requestEntries.append(RequestEntry(request: request, delayNanoseconds: selectedDelay))
-        if selectedDelay > 0 {
-            try await Task.sleep(nanoseconds: selectedDelay)
+    func beforeRequest() async throws {
+        if delayNanoseconds > 0 {
+            try await Task.sleep(nanoseconds: delayNanoseconds)
         }
         requestCount += 1
         guard let failureRequestIndex,
@@ -9321,8 +9299,7 @@ enum UITestDashboardFixture {
             return UITestDashboardRecoveryState(
                 delayNanoseconds: 8_000_000_000,
                 failureKind: .offline,
-                failureRequestIndex: 1,
-                extendsThirdSummaryRequest: arguments.contains("-FixtureDashboardRecoveryExtendedRefresh")
+                failureRequestIndex: 1
             )
         }
 
