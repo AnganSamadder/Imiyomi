@@ -60,6 +60,14 @@ struct DashboardHomeView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
+        #if DEBUG
+        .background(alignment: .topLeading) {
+            if FixtureDashboardRenderedCheckpoint.isEnabled {
+                FixtureDashboardRenderedCheckpoint(requested: viewModel.isRefreshing)
+                    .frame(width: 2, height: 2)
+            }
+        }
+        #endif
         .task(id: foregroundRefreshGeneration) {
             guard !Task.isCancelled else { return }
             // Opening the screen can satisfy a foreground intent left while it was hidden.

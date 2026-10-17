@@ -612,13 +612,13 @@ final class WaniKaniUITests: XCTestCase {
     }
 
     @MainActor
-    func test_todayRecovery_retriesInitialFailureAndRetainsContentWhileRefreshing() {
+    func test_todayRecovery_retriesInitialFailureAndRetainsContentWhileRefreshing() throws {
         let app = UITestApplicationFactory.make()
         app.launchArguments += [
             "-FixtureAccount",
             "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "activeMidLevel",
-            "-UITestDashboardRecovery", "-FixtureResetPersistentState"
+            "-UITestDashboardRecovery", "-FixtureResetPersistentState", "-FixtureDashboardRenderedCheckpoint"
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launch()
@@ -643,8 +643,8 @@ final class WaniKaniUITests: XCTestCase {
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.16))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
         start.press(forDuration: 0.1, thenDragTo: end)
+        try DashboardRenderedCheckpointAssertions.assertRetainedContent(in: app)
         let refreshing = app.descendants(matching: .any)["dashboard-refreshing"]
-        XCTAssertTrue(refreshing.waitForExistence(timeout: 5))
         XCTAssertEqual(app.scrollViews.buttons["Today’s Lessons"].value as? String, "3 available")
         XCTAssertEqual(app.scrollViews.buttons["Reviews"].value as? String, "12 available")
         XCTAssertTrue(refreshing.waitForNonExistence(timeout: 12))
