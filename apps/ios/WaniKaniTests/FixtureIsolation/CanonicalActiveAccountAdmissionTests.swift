@@ -32,19 +32,7 @@ struct CanonicalActiveAccountAdmissionTests {
         #expect(before.assignments.map(\.subjectType) == [.radical, .kanji, .vocabulary])
         #expect(before.assignments.allSatisfy { $0.srsStage == 1 })
         #expect(before.reviews.isEmpty)
-        try await runtime.bootstrapper.bootstrap(apiToken: "fixture-bootstrap", progress: { _ in })
-        let today = container.makeDashboardViewModel()
-        await today.load()
-        #expect(today.forecast?.availableLessonsCount == 0)
-        #expect(today.forecast?.availableReviewsCount == 3)
-        #expect(today.progress?.srsStageCounts == SRSStageCounts(
-            apprentice: 3, guru: 0, master: 0, enlightened: 0, burned: 0
-        ))
-        #expect(today.progress?.reviewsCompletedToday == 0)
-        let progress = container.makeProgressOverviewViewModel()
-        await progress.load()
-        #expect(progress.snapshot?.periodSummaries[.allTime]?.completed == 0)
-        #expect(progress.snapshot?.hasReviewStatisticHistory == false)
+        let (today, progress) = try await loadInitialReaders(runtime: runtime, container: container)
         let model = container.makeReviewsViewModel()
         await model.load()
         try #require(model.state == .ready)
@@ -80,23 +68,7 @@ struct CanonicalActiveAccountAdmissionTests {
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
         #expect(restored.isolation.snapshot().externalRequests.isEmpty)
 
-        // A foreign profile cannot reinterpret or replace this durable account.
-        let suite = "WaniKani.Fixtures.Account.\(runID)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        let preserved = try #require(defaults.persistentDomain(forName: suite))
-        do {
-            _ = try UITestDashboardFixture.makeValidatedContainer(
-                for: .activeMidLevel, fixtureScenario: .activeMidLevel,
-                fixtureRunID: runID,
-                arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated"],
-                audioAssetProvider: FixtureSilentAudioAssetWriter()
-            )
-            Issue.record("An ordinary active account must not replace the mixed preview profile.")
-        } catch UITestFixtureAccountProjectionStore.StoreError.studyProfileMismatch {
-            // Expected before fixture metadata or account writes.
-        }
-        #expect(NSDictionary(dictionary: defaults.persistentDomain(forName: suite) ?? [:])
-            .isEqual(NSDictionary(dictionary: preserved)))
+        try expectForeignProfileRefusal(runID: runID)
     }
 
     @Test(arguments: [
@@ -138,6 +110,46 @@ struct CanonicalActiveAccountAdmissionTests {
             await model.next()
         }
         #expect(servedPrompts == expectedPrompts)
+    }
+
+
+    private func loadInitialReaders(
+        runtime: RootAppRuntime, container: UITestDashboardAppContainer
+    ) async throws -> (DashboardHomeViewModel, ProgressOverviewViewModel) {
+        try await runtime.bootstrapper.bootstrap(apiToken: "fixture-bootstrap", progress: { _ in })
+        let today = container.makeDashboardViewModel()
+        await today.load()
+        #expect(today.forecast?.availableLessonsCount == 0)
+        #expect(today.forecast?.availableReviewsCount == 3)
+        #expect(today.progress?.srsStageCounts == SRSStageCounts(
+            apprentice: 3, guru: 0, master: 0, enlightened: 0, burned: 0
+        ))
+        #expect(today.progress?.reviewsCompletedToday == 0)
+        let progress = container.makeProgressOverviewViewModel()
+        await progress.load()
+        #expect(progress.snapshot?.periodSummaries[.allTime]?.completed == 0)
+        #expect(progress.snapshot?.hasReviewStatisticHistory == false)
+        return (today, progress)
+    }
+
+    private func expectForeignProfileRefusal(runID: String) throws {
+        // A foreign profile cannot reinterpret or replace this durable account.
+        let suite = "WaniKani.Fixtures.Account.\(runID)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let preserved = try #require(defaults.persistentDomain(forName: suite))
+        do {
+            _ = try UITestDashboardFixture.makeValidatedContainer(
+                for: .activeMidLevel, fixtureScenario: .activeMidLevel,
+                fixtureRunID: runID,
+                arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated"],
+                audioAssetProvider: FixtureSilentAudioAssetWriter()
+            )
+            Issue.record("An ordinary active account must not replace the mixed preview profile.")
+        } catch UITestFixtureAccountProjectionStore.StoreError.studyProfileMismatch {
+            // Expected before fixture metadata or account writes.
+        }
+        #expect(NSDictionary(dictionary: defaults.persistentDomain(forName: suite) ?? [:])
+            .isEqual(NSDictionary(dictionary: preserved)))
     }
 
 }
