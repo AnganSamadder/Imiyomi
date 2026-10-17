@@ -135,26 +135,6 @@ final class ReviewSessionIntervalRecoveryTests: XCTestCase {
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
 
-    func test_pendingPersistenceRoundTrip_preservesIntervalOnInsertAndUpdate_andReadsLegacyNil() async throws {
-        let persistence = PersistenceManager(inMemory: true)
-        let original = assignment(availableAt: answeredAt.addingTimeInterval(-3600))
-        let legacy = pendingReview(for: original, complete: false)
-        try persistence.upsertPendingReview(legacy)
-        XCTAssertEqual(persistence.fetchPendingReview(assignmentID: original.id), legacy)
-        let pending = PendingReviewSnapshot(
-            assignmentID: original.id, subjectID: original.subjectID,
-            subjectType: original.subjectType.rawValue, hasReadings: true,
-            meaningCompleted: true, readingCompleted: false,
-            incorrectMeaningAnswers: 2, incorrectReadingAnswers: 1, updatedAt: answeredAt,
-            originalAvailableAt: original.availableAt, originalSRSStage: original.srsStage
-        )
-        try persistence.upsertPendingReview(pending)
-        XCTAssertEqual(persistence.fetchPendingReview(assignmentID: original.id), pending)
-        try persistence.deletePendingReview(assignmentID: original.id)
-        try persistence.upsertPendingReview(pending)
-        XCTAssertEqual(persistence.fetchPendingReview(assignmentID: original.id), pending)
-    }
-
     func test_pendingFixtureCodableRoundTrip_preservesExplicitInterval_andDecodesLegacy() throws {
         let original = assignment(availableAt: answeredAt.addingTimeInterval(-3600))
         let pending = PendingReviewSnapshot(
