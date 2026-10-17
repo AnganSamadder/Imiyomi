@@ -855,6 +855,12 @@ final class ReviewSessionViewModel: ObservableObject {
                 return
             }
             let validatedJournals = try await fetchValidatedRecoveryJournals()
+            if let savedSession {
+                try validateWrapUpRecoveryBoundary(
+                    savedSession,
+                    mutationByAssignment: validatedJournals.mutationByAssignment
+                )
+            }
             if let savedSession,
                let savedRetryAt = savedSession.retryAvailableAt,
                savedRetryAt > now() {
@@ -899,6 +905,7 @@ final class ReviewSessionViewModel: ObservableObject {
             let completedPendingReviews = pendingByAssignment.values
                 .filter(\.isComplete)
                 .sorted { $0.updatedAt < $1.updatedAt }
+            var legacyUnknownMutations: [ReviewMutationSnapshot] = []
             for pending in completedPendingReviews {
                 let belongsToCurrentSession = savedSession?.version == ReviewSessionSnapshot.currentVersion &&
                     savedSession?.pendingCommitAssignmentID == pending.assignmentID
@@ -918,17 +925,23 @@ final class ReviewSessionViewModel: ObservableObject {
                         statusMessage: "This completed review predates safe submission tracking. Its server status must remain uncertain, so it will not be sent automatically.",
                         updatedAt: now()
                     )
-                    try await reviewSessionRepository.saveReviewMutation(legacyUnknown)
+                    legacyUnknownMutations.append(legacyUnknown)
                     mutationByAssignment[pending.assignmentID] = legacyUnknown
                 }
             }
 
+            if let savedSession {
+                try validateWrapUpRecoveryBoundary(savedSession, mutationByAssignment: mutationByAssignment)
+            }
             try validateRecoveryIntervals(
                 assignments: assignments,
                 savedSession: savedSession,
                 pendingByAssignment: pendingByAssignment,
                 mutationByAssignment: mutationByAssignment
             )
+            for mutation in legacyUnknownMutations {
+                try await reviewSessionRepository.saveReviewMutation(mutation)
+            }
             try await reviewSessionRepository.pruneActiveQueue(validAssignmentIDs: assignmentIDs)
 
             let recoveredMutationPairs = mutationByAssignment.values
@@ -1886,7 +1899,7 @@ final class ReviewSessionViewModel: ObservableObject {
             pendingMutation = nil
         }
         submissionError = nil
-        retryAvailableAt = nil
+        retryAvailableAt = intervalValidationDeadline
 
         undoCheckpoint = nil
         canUndo = false
@@ -2048,7 +2061,7 @@ final class ReviewSessionViewModel: ObservableObject {
         undoCheckpoint = nil
         canUndo = false
         submissionError = nil
-        retryAvailableAt = nil
+        retryAvailableAt = finalizationSnapshot.retryAvailableAt
         wrapUpRemainingCount = projectedWrapUpRemainingCount
     }
 
@@ -2077,7 +2090,7 @@ final class ReviewSessionViewModel: ObservableObject {
             lastAnswerCorrect: current.lastAnswerCorrect,
             answerFeedbackHint: current.answerFeedbackHint,
             submissionError: nil,
-            retryAvailableAt: nil,
+            retryAvailableAt: intervalValidationDeadline ?? current.retryAvailableAt,
             pendingCommitAssignmentID: nil,
             attemptHistory: projectedHistory.map { record in
                 ReviewAttemptSnapshot(
@@ -2902,6 +2915,40 @@ final class ReviewSessionViewModel: ObservableObject {
         )
     }
 
+    private func validateWrapUpRecoveryBoundary(
+        _ snapshot: ReviewSessionSnapshot,
+        mutationByAssignment: [Int: ReviewMutationSnapshot]
+    ) throws {
+        if let assignmentIDs = snapshot.wrapUpAssignmentIDs {
+            // Restoration may adopt the oldest journal when the visible
+            // snapshot predates its pending marker. Validate that effective
+            // recovery assignment before any pruning or durable writes.
+            let effectivePendingID = snapshot.pendingCommitAssignmentID.flatMap {
+                mutationByAssignment[$0]?.payload.assignmentID
+            } ?? mutationByAssignment.values.sorted(by: recoveryMutationOrder).first?.payload.assignmentID
+                ?? snapshot.pendingCommitAssignmentID
+            let selected = Set(assignmentIDs)
+            let unfinished = Set(snapshot.sessionItems.map(\.assignmentID))
+            let known = unfinished.union(snapshot.attemptHistory.map(\.assignmentID))
+                .union(snapshot.pendingCommitAssignmentID.map { [$0] } ?? [])
+            var outstanding = unfinished.intersection(selected)
+            if let pendingID = effectivePendingID, selected.contains(pendingID) {
+                outstanding.insert(pendingID)
+            }
+            guard snapshot.isWrapUpEnabled, !selected.isEmpty,
+                  selected.count == assignmentIDs.count,
+                  selected.isSubset(of: known),
+                  snapshot.pendingCommitAssignmentID.map({ selected.contains($0) }) ?? true,
+                  effectivePendingID.map({ selected.contains($0) }) ?? true,
+                  snapshot.wrapUpRemainingCount == outstanding.count,
+                  snapshot.currentItem.map({
+                      !unfinished.contains($0.assignmentID) || selected.contains($0.assignmentID)
+                  }) ?? true else {
+                throw ReviewSessionRestorationError.invalidWrapUpBoundary
+            }
+        }
+    }
+
     /// Assignment IDs outlive individual review intervals. Recovery may only
     /// reuse answers when the original interval still matches the refreshed cache.
     private func validateRecoveryIntervals(
@@ -2933,9 +2980,9 @@ final class ReviewSessionViewModel: ObservableObject {
         for stored in frozenEntries {
             // Movement cannot prove that a particular uncertain POST was accepted.
             // Keep its original prompt solely for the non-POSTable recovery card.
-            guard !hasNonPostableCompletion(stored.assignmentID, pendingByAssignment, mutationByAssignment),
-                  let current = assignmentsByID[stored.assignmentID] else { continue }
-            guard matchesReviewInterval(stored, current) else {
+            if hasNonPostableCompletion(stored.assignmentID, pendingByAssignment, mutationByAssignment) { continue }
+            guard let current = assignmentsByID[stored.assignmentID],
+                  matchesReviewInterval(stored, current) else {
                 throw ReviewSessionRestorationError.changedAssignmentInterval(stored.assignmentID)
             }
         }
@@ -3038,27 +3085,7 @@ final class ReviewSessionViewModel: ObservableObject {
         guard ReviewSessionSnapshot.isKnownVersion(snapshot.version) else {
             throw ReviewMutationError.unsupportedVersion(snapshot.version)
         }
-
-        if let assignmentIDs = snapshot.wrapUpAssignmentIDs {
-            let selected = Set(assignmentIDs)
-            let unfinished = Set(snapshot.sessionItems.map(\.assignmentID))
-            let known = unfinished.union(snapshot.attemptHistory.map(\.assignmentID))
-                .union(snapshot.pendingCommitAssignmentID.map { [$0] } ?? [])
-            var outstanding = unfinished.intersection(selected)
-            if let pendingID = snapshot.pendingCommitAssignmentID, selected.contains(pendingID) {
-                outstanding.insert(pendingID)
-            }
-            guard snapshot.isWrapUpEnabled, !selected.isEmpty,
-                  selected.count == assignmentIDs.count,
-                  selected.isSubset(of: known),
-                  snapshot.pendingCommitAssignmentID.map({ selected.contains($0) }) ?? true,
-                  snapshot.wrapUpRemainingCount == outstanding.count,
-                  snapshot.currentItem.map({
-                      !unfinished.contains($0.assignmentID) || selected.contains($0.assignmentID)
-                  }) ?? true else {
-                throw ReviewSessionRestorationError.invalidWrapUpBoundary
-            }
-        }
+        try validateWrapUpRecoveryBoundary(snapshot, mutationByAssignment: mutationByAssignment)
 
         func queueItem(_ stored: ReviewSessionQueueEntrySnapshot) throws -> QueueItem {
             // Keep the original interval with its frozen answers and Undo state.
@@ -3309,7 +3336,7 @@ final class ReviewSessionViewModel: ObservableObject {
         // behind an older feedback snapshot.
         if pendingMutation == nil {
             let recoveredPair = mutationByAssignment.values
-                .sorted { $0.payload.createdAt < $1.payload.createdAt }
+                .sorted(by: recoveryMutationOrder)
                 .compactMap { mutation -> (ReviewMutationSnapshot, PendingReviewSnapshot)? in
                     guard let pending = pendingByAssignment[mutation.payload.assignmentID] else {
                         return nil
