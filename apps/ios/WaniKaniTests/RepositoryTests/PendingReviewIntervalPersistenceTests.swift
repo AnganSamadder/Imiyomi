@@ -41,8 +41,8 @@ final class PendingReviewIntervalPersistenceTests: XCTestCase {
 }
 
 private final class PendingReviewStorageNetworkDeny: URLProtocol {
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override static func canInit(with request: URLRequest) -> Bool { true }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         XCTFail("Storage verification attempted an external network request.")
         client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))

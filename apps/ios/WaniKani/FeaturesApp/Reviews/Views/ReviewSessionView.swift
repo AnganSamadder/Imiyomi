@@ -621,7 +621,7 @@ struct ReviewSessionView: View {
             .accessibilityHint(
                 viewModel.isWrapUpEnabled
                     ? "Continue the full review session"
-                    : "Finish up to the next ten reviews, then return to Today"
+                    : "Finish started reviews, or the next ten full reviews, then return to Today"
             )
 
             // Session history

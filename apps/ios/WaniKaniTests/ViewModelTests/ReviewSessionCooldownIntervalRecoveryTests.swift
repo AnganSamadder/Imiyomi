@@ -273,4 +273,3 @@ final class ReviewCooldownIntervalRecoveryTests: XCTestCase {
         }
     }
 }
-
