@@ -276,6 +276,7 @@ private extension ReviewSubjectNavigationUITests {
             beforeSave: { XCTAssertEqual($0.value as? String, "Still Typing") })
         let note = app.textViews["subject-detail-meaning-note-editor"]
         try auditFrozenSaveRecovery(in: app, expectedNote: draftNote)
+        bringIntoView(retry, in: app, scrollDown: true)
         retry.tap()
         let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: retry)
         XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 5), .completed)
