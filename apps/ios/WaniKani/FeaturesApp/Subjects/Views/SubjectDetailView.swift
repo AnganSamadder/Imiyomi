@@ -1284,10 +1284,10 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 Task { await viewModel.retryStudyMaterialMutation() }
             } label: {
                 Text(retryTitle)
-                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("subject-detail-study-material-mutation-retry")
         }
 
@@ -1296,10 +1296,10 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 Task { await viewModel.reconcileStudyMaterialMutation() }
             } label: {
                 Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
-                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .fixedSize(horizontal: false, vertical: true)
             .disabled(viewModel.isStudyMaterialReconciling)
             .accessibilityIdentifier("subject-detail-study-material-mutation-reconcile")
         }
@@ -1309,10 +1309,10 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 isConfirmingCancellation = true
             } label: {
                 Text("Cancel Change")
-                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("subject-detail-study-material-mutation-cancel")
             .modifier(SubjectStudyMaterialMutationStatusModifier(
                 isConfirmingCancellation: $isConfirmingCancellation, viewModel: viewModel
