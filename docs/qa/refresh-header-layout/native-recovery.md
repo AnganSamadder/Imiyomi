@@ -317,3 +317,35 @@ blocker. Hosted checks and recorded video do not turn that failed assertion into
 a pass. Spoken VoiceOver, orientation and hardware behavior remain unverified.
 
 ![Synthetic Progress after foreground refresh](progress-foreground-light.png)
+
+## Accepted-main Today recovery comparison
+
+`headers-today-baseline01` passed one UI case in 31.308 seconds through the full
+safety wrapper with exit 0 and no runtime warnings. Product source was accepted
+`4db1f0f482366b512f1136b74d69663947d920ee`; setup-only `46febb5` retained the
+factory run ID and added namespace reset. The wrapper overlay was `fe2e613`.
+The original Refresh-button action returned at 21.53 seconds and its first
+refresh-label check at 22.56 observed the eight-second request in flight.
+The retained-content and completion assertions passed. The current pull failure
+cannot be classified as an inherited failure of that button-driven test.
+
+The installed Xcode 26.0.1/17A400 public headers mark coordinate gestures and AX
+snapshots as main-actor APIs. Apple's [coordinate gesture documentation](https://developer.apple.com/documentation/xcuiautomation/xcuicoordinate)
+and [snapshot contract](https://developer.apple.com/documentation/xcuiautomation/xcuielementsnapshotproviding)
+provide no documented way to make a snapshot interrupt a synchronous gesture's
+idle wait. Earlier expectation registration alone does not establish that timing.
+
+The next proposed single-variable experiment changes only the pull endpoint
+from normalized y=0.75 to y=0.38, retaining x=0.5, start y=0.16, press duration
+0.1 seconds and default velocity. On the recorded 874-point viewport this reduces
+travel from about 516 to 192 points. The hypothesis is that less overscroll may
+settle sooner; no runtime evidence establishes it yet. Keep the eight-second
+fixture, every existing assertion and all timeouts unchanged.
+
+Use the same TodayRecovery selector for one parent-owned run. Record gesture
+synthesis, postgesture idle return and first refresh-label query. Video must
+confirm that the shorter pull actually starts refresh; failure to reach its
+activation threshold would not resolve the observation question. Acceptance
+requires the existing in-flight label/count assertions and eventual completion
+to pass. If idle waiting still lasts through completion, retain the blocker.
+No gesture, fixture, bridge or assertion change is implemented by this note.
