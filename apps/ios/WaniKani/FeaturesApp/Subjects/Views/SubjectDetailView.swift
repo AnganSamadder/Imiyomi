@@ -1083,12 +1083,14 @@ struct SubjectStudyMaterialEditorView: View {
                             .accessibilityIdentifier("subject-detail-separate-draft-notice")
                     }
                 }
-                Section("Meaning Note") {
+                Section {
+                    noteHeading("Meaning Note")
                     noteEditor($draft.meaningNote, identifier: "subject-detail-meaning-note-editor")
                 }
 
                 if subject.hasReadings {
-                    Section("Reading Note") {
+                    Section {
+                        noteHeading("Reading Note")
                         noteEditor($draft.readingNote, identifier: "subject-detail-reading-note-editor")
                     }
                 }
@@ -1195,10 +1197,19 @@ struct SubjectStudyMaterialEditorView: View {
         }
     }
 
+    private func noteHeading(_ title: String) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
     @ViewBuilder
     private func noteEditor(_ note: Binding<String>, identifier: String) -> some View {
         if viewModel.isStudyMaterialDraftLocked {
-            Text(note.wrappedValue.isEmpty ? "No note" : note.wrappedValue)
+            let isEmpty = note.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            Text(isEmpty ? "No note" : note.wrappedValue)
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
