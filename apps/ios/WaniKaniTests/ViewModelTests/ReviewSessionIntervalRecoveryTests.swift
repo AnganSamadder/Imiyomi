@@ -243,3 +243,56 @@ final class ReviewSessionIntervalRecoveryTests: XCTestCase {
         )
     }
 }
+
+extension ReviewSessionIntervalRecoveryTests {
+    func test_missingUnansweredDraftBlocksRecoveryBeforePruningOrGrading() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(availableAt: answeredAt.addingTimeInterval(-3600))]
+        let first = makeViewModel(repository: repository)
+        await first.load()
+        first.userAnswer = "retained draft"
+        await first.persistVisibleSessionFromView()
+        let frozen = try XCTUnwrap(repository.reviewSessionSnapshot)
+        repository.mockAssignments = []
+        repository.activeQueueItems["999-Meaning"] = ActiveQueueItemSnapshot(
+            assignmentID: 999, subjectID: 9990, subjectType: "radical", questionType: "Meaning"
+        )
+        let activeBefore = repository.activeQueueItems
+        let relaunched = makeViewModel(repository: repository)
+
+        await relaunched.load()
+
+        assertIntervalFailure(relaunched)
+        relaunched.userAnswer = "Study"
+        await relaunched.submitCurrentAnswer()
+        await relaunched.next()
+        await relaunched.persistVisibleSessionFromView()
+        XCTAssertEqual(repository.reviewSessionSnapshot, frozen)
+        XCTAssertEqual(repository.activeQueueItems, activeBefore)
+        XCTAssertTrue(repository.pendingReviews.isEmpty)
+        XCTAssertTrue(repository.reviewMutations.isEmpty)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_missingAssignmentWithUnfinishedSidePreservesFeedbackAndUndo() async throws {
+        let repository = MockReviewSessionRepository()
+        let original = assignment(availableAt: answeredAt.addingTimeInterval(-3600))
+        repository.mockAssignments = [original]
+        let first = makeViewModel(repository: repository)
+        await first.load()
+        first.userAnswer = "Study"
+        await first.submitCurrentAnswer()
+        let frozen = try XCTUnwrap(repository.reviewSessionSnapshot)
+        repository.mockAssignments = []
+        let pendingBefore = repository.pendingReviews
+        let relaunched = makeViewModel(repository: repository)
+
+        await relaunched.load()
+
+        assertIntervalFailure(relaunched)
+        await relaunched.persistVisibleSessionFromView()
+        XCTAssertEqual(repository.reviewSessionSnapshot, frozen)
+        XCTAssertEqual(repository.pendingReviews, pendingBefore)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+}

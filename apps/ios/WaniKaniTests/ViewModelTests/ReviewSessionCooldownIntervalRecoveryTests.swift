@@ -270,3 +270,131 @@ final class ReviewCooldownIntervalRecoveryTests: XCTestCase {
         }
     }
 }
+
+extension ReviewCooldownIntervalRecoveryTests {
+    func test_missingUnansweredQueuedAssignmentBlocksDraftRestoration() async throws {
+        let context = makeContext(now: { self.answeredAt })
+        await context.viewModel.load()
+        context.viewModel.userAnswer = "retained draft"
+        await context.viewModel.persistVisibleSessionFromView()
+        let frozen = try XCTUnwrap(context.repository.reviewSessionSnapshot)
+        context.repository.mockAssignments = [context.first]
+        let restored = context.makeViewModel(now: { self.answeredAt })
+
+        await restored.load()
+
+        assertIntervalFailure(restored)
+        await restored.persistVisibleSessionFromView()
+        XCTAssertEqual(context.repository.reviewSessionSnapshot, frozen)
+        XCTAssertTrue(context.repository.pendingReviews.isEmpty)
+        XCTAssertTrue(context.repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_atomicAcceptedFinalizationKeepsCooldownAcrossInterruptionAndRelaunch() async throws {
+        var clock = answeredAt
+        let context = try await acceptedCooldownContext(wrapUp: false, now: { clock })
+        context.repository.terminateAfterAcceptedFinalization = true
+        let restored = context.makeViewModel(now: { clock })
+        await restored.load()
+        let requestsBefore = context.repository.startReviewSessionAttemptCount
+        XCTAssertEqual(restored.pendingSubmissionSecondsRemaining(at: clock), 0)
+
+        await restored.retrySubmission()
+
+        let finalized = try XCTUnwrap(context.repository.reviewSessionSnapshot)
+        XCTAssertEqual(finalized.retryAvailableAt, answeredAt.addingTimeInterval(30))
+        XCTAssertNil(finalized.pendingCommitAssignmentID)
+        XCTAssertFalse(finalized.canUndo)
+        XCTAssertTrue(context.repository.reviewMutations.isEmpty)
+        let relaunched = context.makeViewModel(now: { clock })
+        await relaunched.load()
+        XCTAssertEqual(context.repository.startReviewSessionAttemptCount, requestsBefore)
+        XCTAssertFalse(relaunched.canRetryLoad(at: clock))
+        await relaunched.persistVisibleSessionFromView()
+        XCTAssertEqual(context.repository.reviewSessionSnapshot, finalized)
+        clock = answeredAt.addingTimeInterval(31)
+        // Accepted current feedback is historical, but its unfinished queue is actionable.
+        context.repository.mockAssignments = [moved(context.second)]
+        await relaunched.retryLoad()
+        assertIntervalFailure(relaunched)
+        XCTAssertEqual(context.repository.startReviewSessionAttemptCount, requestsBefore + 1)
+        XCTAssertEqual(context.repository.submitReviewCalls.count, 1)
+    }
+
+    func test_acceptedWrapUpBoundaryKeepsCooldownForNextQueueAcrossRelaunch() async throws {
+        var clock = answeredAt
+        let context = try await acceptedCooldownContext(wrapUp: true, now: { clock })
+        let restored = context.makeViewModel(now: { clock })
+        await restored.load()
+        let requestsBefore = context.repository.startReviewSessionAttemptCount
+        XCTAssertEqual(restored.pendingSubmissionSecondsRemaining(at: clock), 0)
+
+        await restored.retrySubmission()
+
+        XCTAssertEqual(restored.navigateToTab, .dashboard)
+        XCTAssertFalse(restored.isWrapUpEnabled)
+        XCTAssertEqual(restored.currentSubject?.id, context.second.subjectID)
+        let boundary = try XCTUnwrap(context.repository.reviewSessionSnapshot)
+        XCTAssertEqual(boundary.retryAvailableAt, answeredAt.addingTimeInterval(30))
+        XCTAssertEqual(boundary.phase, "answering")
+        XCTAssertEqual(boundary.currentItem?.assignmentID, context.second.id)
+        XCTAssertTrue(context.repository.reviewMutations.isEmpty)
+        let relaunched = context.makeViewModel(now: { clock })
+        await relaunched.load()
+        await relaunched.retryLoad()
+        XCTAssertEqual(context.repository.startReviewSessionAttemptCount, requestsBefore)
+        await relaunched.persistVisibleSessionFromView()
+        XCTAssertEqual(context.repository.reviewSessionSnapshot, boundary)
+        clock = answeredAt.addingTimeInterval(31)
+        context.repository.mockAssignments = [context.second]
+        await relaunched.retryLoad()
+        XCTAssertEqual(relaunched.state, .ready)
+        XCTAssertEqual(relaunched.currentSubject?.id, context.second.subjectID)
+        XCTAssertEqual(context.repository.startReviewSessionAttemptCount, requestsBefore + 1)
+        XCTAssertEqual(context.repository.submitReviewCalls.count, 1)
+    }
+
+    func test_missingAcceptedOrUncertainAssignmentStillRestoresJournalRecovery() async throws {
+        for phase in [ReviewMutationPhase.accepted, .reconciliationRequired] {
+            let context = try await acceptedCooldownContext(wrapUp: false, now: { self.answeredAt })
+            let accepted = try XCTUnwrap(context.repository.reviewMutations[context.first.id])
+            context.repository.reviewMutations[context.first.id] = accepted.transitioning(
+                to: phase, acceptedResult: phase == .accepted ? accepted.acceptedResult : nil,
+                updatedAt: answeredAt
+            )
+            context.repository.mockAssignments = [context.second]
+            let restored = context.makeViewModel(now: { self.answeredAt.addingTimeInterval(31) })
+
+            await restored.load()
+
+            if phase == .accepted {
+                guard case .pendingSubmission = restored.state else {
+                    return XCTFail("Missing accepted assignments must allow local finishing")
+                }
+            } else {
+                guard case .reconciliationRequired = restored.state else {
+                    return XCTFail("Missing uncertain assignments must retain non-POSTable recovery")
+                }
+            }
+            XCTAssertNotNil(context.repository.pendingReviews[context.first.id])
+            XCTAssertEqual(context.repository.submitReviewCalls.count, 1)
+        }
+    }
+
+    private func acceptedCooldownContext(wrapUp: Bool, now: @escaping () -> Date) async throws -> Context {
+        let context = makeContext(now: now)
+        context.repository.submitReviewError = NetworkError.rateLimited(retryAfter: 30)
+        await context.viewModel.load()
+        context.viewModel.userAnswer = "Speech"
+        await context.viewModel.submitCurrentAnswer()
+        if wrapUp { await context.viewModel.setWrapUpEnabled(true) }
+        await context.viewModel.next()
+        let retryable = try XCTUnwrap(context.repository.reviewMutations[context.first.id])
+        context.repository.reviewMutations[context.first.id] = retryable.transitioning(
+            to: .accepted,
+            acceptedResult: ReviewMutationAcceptedResult(review: review(context.first), updatedAssignment: nil),
+            updatedAt: answeredAt
+        )
+        return context
+    }
+}
