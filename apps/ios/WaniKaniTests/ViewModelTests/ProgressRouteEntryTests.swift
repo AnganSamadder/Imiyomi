@@ -154,19 +154,31 @@ struct ProgressRouteEntryTests {
         }
         var intent = AppForegroundRefreshIntent()
         intent.didEnterBackground()
-        #expect(!intent.consumeIfReady(isActive: true, isVisible: true, isFetching: model.isFetching))
+        let consumedDuringFirstRead = intent.consumeIfReady(
+            isActive: true, isVisible: true, isFetching: model.isFetching
+        )
+        #expect(consumedDuringFirstRead == false)
         #expect(intent.isPending)
         intent.didEnterBackground()
-        #expect(!intent.consumeIfReady(isActive: true, isVisible: true, isFetching: model.isFetching))
+        let consumedDuringSecondRead = intent.consumeIfReady(
+            isActive: true, isVisible: true, isFetching: model.isFetching
+        )
+        #expect(consumedDuringSecondRead == false)
         #expect(await repository.readCount == (isRefresh ? 2 : 1))
         let after = makeSnapshot(hasAcceptedStudy: true)
         await repository.replaceSnapshot(after)
         await repository.releaseHeldRead(with: makeSnapshot(hasAcceptedStudy: false))
         await owner.value
 
-        #expect(intent.consumeIfReady(isActive: true, isVisible: true, isFetching: model.isFetching))
+        let consumedAfterRead = intent.consumeIfReady(
+            isActive: true, isVisible: true, isFetching: model.isFetching
+        )
+        #expect(consumedAfterRead)
         await model.loadForRouteEntry()
-        #expect(!intent.consumeIfReady(isActive: true, isVisible: true, isFetching: model.isFetching))
+        let consumedAgain = intent.consumeIfReady(
+            isActive: true, isVisible: true, isFetching: model.isFetching
+        )
+        #expect(consumedAgain == false)
         #expect(await repository.readCount == (isRefresh ? 3 : 2))
         #expect(await repository.maximumConcurrentReads == 1)
         #expect(model.snapshot == after)
