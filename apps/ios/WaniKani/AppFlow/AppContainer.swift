@@ -5681,6 +5681,8 @@ private struct UITestPendingReviewState: Codable, Sendable {
     let incorrectMeaningAnswers: Int
     let incorrectReadingAnswers: Int
     let updatedAt: Date
+    let originalAvailableAt: Date?
+    let originalSRSStage: Int?
 
     init(
         assignmentID: Int? = nil,
@@ -5691,7 +5693,9 @@ private struct UITestPendingReviewState: Codable, Sendable {
         readingCompleted: Bool,
         incorrectMeaningAnswers: Int,
         incorrectReadingAnswers: Int,
-        updatedAt: Date
+        updatedAt: Date,
+        originalAvailableAt: Date? = nil,
+        originalSRSStage: Int? = nil
     ) {
         self.assignmentID = assignmentID
         self.subjectID = subjectID
@@ -5702,6 +5706,8 @@ private struct UITestPendingReviewState: Codable, Sendable {
         self.incorrectMeaningAnswers = incorrectMeaningAnswers
         self.incorrectReadingAnswers = incorrectReadingAnswers
         self.updatedAt = updatedAt
+        self.originalAvailableAt = originalAvailableAt
+        self.originalSRSStage = originalSRSStage
     }
 
     init(_ snapshot: PendingReviewSnapshot) {
@@ -5714,7 +5720,9 @@ private struct UITestPendingReviewState: Codable, Sendable {
             readingCompleted: snapshot.readingCompleted,
             incorrectMeaningAnswers: snapshot.incorrectMeaningAnswers,
             incorrectReadingAnswers: snapshot.incorrectReadingAnswers,
-            updatedAt: snapshot.updatedAt
+            updatedAt: snapshot.updatedAt,
+            originalAvailableAt: snapshot.originalAvailableAt,
+            originalSRSStage: snapshot.originalSRSStage
         )
     }
 
@@ -5735,7 +5743,9 @@ private struct UITestPendingReviewState: Codable, Sendable {
             readingCompleted: readingCompleted,
             incorrectMeaningAnswers: incorrectMeaningAnswers,
             incorrectReadingAnswers: incorrectReadingAnswers,
-            updatedAt: updatedAt
+            updatedAt: updatedAt,
+            originalAvailableAt: originalAvailableAt,
+            originalSRSStage: originalSRSStage
         )
     }
 
