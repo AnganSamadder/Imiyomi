@@ -168,8 +168,8 @@ final class StudyHeaderUITests: XCTestCase {
         let meaningFrame = navigationBar.frame
         answer.tap()
         answer.typeText("part")
-        app.toolbars.buttons["Done"].tap()
         let submit = app.buttons["lesson-submit-button"]
+        XCTAssertTrue(submit.isEnabled && submit.isHittable)
         submit.tap()
         wait(for: [XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label == %@", "Continue"), object: submit
