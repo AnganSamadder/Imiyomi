@@ -87,7 +87,7 @@ mixed prompt serving, confirmed review projection/reconstruction, retained draft
 reset isolation across accounts and refusal to repair preserved state. They do
 not replace the two-batch UI journey.
 
-## Remaining acceptance
+## Native journeys and manual acceptance
 
 The combined validation source also contains the independently reviewed
 related-definition and header slices so shared AppScreen interactions can be
@@ -104,7 +104,28 @@ time allowance. A rejected duplicate CLI timeout override started zero tests;
 an interrupted document-integration launch supplies no acceptance evidence.
 Those logs remain preserved. `wrap-ui04` uses the normal wrapper and timeout.
 
-Manual input/retry/relaunch/larger-text acceptance remains pending.
+Manual checks on combined candidate `05e0b2a` used two disposable namespaces
+with denied transport. In light appearance, a radical completion produced the
+fixture's accepted-but-response-lost state. Cold relaunch retained the original
+uncertain review; Check Status found acceptance, Finish on Device completed the
+local save, and Return to Today navigated successfully. The named synthetic store
+contains one accepted assignment and one intentionally lost response. That store
+summary alone is not a count of POST attempts; focused repository tests cover
+absence of replay.
+
+In dark appearance, the one-time local answer-save failure retained `room`, the
+same vocabulary meaning prompt, two-question count and Retry Save after cold
+relaunch. Retrying produced feedback and a one-question count; Undo restored the
+original prompt, two-question count and empty input. Enabling and disabling Wrap
+Up before the failure preserved the typed answer. A separate manual dark check
+at accessibility XXXL restored incorrect feedback after relaunch; toggling Wrap
+Up on/off retained the feedback, count and Undo. It did not complete a full batch
+at that text size. The automated light/dark journeys cover both complete batches.
+
+Manual native interaction used Computer Use accessibility actions. Coordinate
+clicks and drag gestures were blocked by `-10005: noWindowsAvailable`; no manual
+swipe or pull claim follows from those attempts. Synthetic screenshots and the
+bounded durable-store summary remain in the ignored recovery evidence area.
 
 Existing on-disk schema migration, spoken VoiceOver and hardware behavior are
 not certified by the in-memory storage test. No phone installation or live
