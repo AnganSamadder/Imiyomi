@@ -25,7 +25,7 @@ labels, and recursive subject glyphs use white in dark appearance.
 
 ## Verification
 
-- Swift parsing and changed-line lint across 17 changed Swift files, changed-line SwiftLint, and diff
+- Swift parsing, changed-line SwiftLint across 17 changed Swift files, and diff
   checks passed.
 - On the accepted production baseline, the coordinated native run executed
   `staleRecursivePagePreservesNotesSavedByAnotherPage()`. It failed both note
@@ -100,3 +100,19 @@ that missing absence assertion. The original audit preparation, options,
 failure handler, diagnostics and assertions remain intact. Runtime verification
 of this control is pending; it cannot certify the audit or process-relaunch
 storage durability.
+
+## Manual dark navigation
+
+On combined candidate `c3be20e`, an isolated synthetic review opened Part from
+its related kanji tile. The native definition rendered the white glyph shown
+below and omitted Previous/Next controls. Native Back restored the expanded
+review details, original two-question count and Undo. Undo restored the original
+vocabulary meaning prompt with empty input. The automated journeys separately
+check edge-swipe return and exact feedback values.
+
+![Review-driven native kanji definition in dark appearance](kanji-dark.png)
+
+Manual note editing worked through accessibility input. Save was visible but
+absent from the Computer Use accessibility tree, and coordinate input failed
+with `-10005: noWindowsAvailable`. The editor was canceled through its exposed
+accessibility action; no manual save or swipe success is claimed.
