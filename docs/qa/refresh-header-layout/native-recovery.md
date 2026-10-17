@@ -347,6 +347,40 @@ exit 65. The original y=0.75 gesture remains in the delivered test.
 ![Synthetic Today retains counts during the calibrated pull refresh](today-pull-inflight-light.png)
 
 These recordings establish visible retained content during those requests.
-They do not turn the failed in-flight XCTest assertion into a pass. The PR
-remains draft for that observation blocker. No fixture delay, product bridge,
+They do not turn the failed in-flight XCTest assertion into a pass. At that stage the PR
+remained draft for that observation blocker, resolved by the checkpoint below. No fixture delay, product bridge,
 assertion or timeout was changed to manufacture a passing result.
+
+## Rendered checkpoint closes the observation gate
+
+At source `2a0035d`, the real pull test uses an explicitly enabled, DEBUG-only
+fixture checkpoint. It captures the actual window while the native refresh
+control is active, then retains that image through XCTest's synchronous idle
+wait. The repository delay and original y=0.75 gesture are unchanged. The
+checkpoint contains pixels and native-control state, never Dashboard counts.
+
+After the gesture returns, Vision checks the captured image for the rendered
+refresh label and the 3/12 values beneath their metric labels. A fresh capture
+generation prevents reuse of an earlier frame. Initial failure, Retry, loading,
+current counts, completion, error and denied-transport assertions remain.
+
+Independent review found a possible false positive from the recommendation
+footer. The added image regression reproduced that failure before the fix.
+Number candidates now must be standalone observations in the metric column;
+the footer-only negative case and genuine-value positive control both pass.
+The follow-up independent review found no actionable issue.
+
+`dashboard-rendered02`, combined source `47022a4`, passed all four selected cases
+through the complete safety wrapper with exit 0, zero failures/skips and no
+runtime warnings: the two image regressions, the real pull recovery journey
+35.428 seconds, and the ordinary foreground-refresh neighbor 23.830 seconds.
+The earlier focused unit, seven header journeys and seeded navigation evidence
+remain valid for the unchanged product behavior. This resolves the local
+observation gate without a model-only substitute or a waived failure.
+
+![Actual rendered window captured during the real pull](today-rendered-checkpoint.png)
+
+The image establishes one in-flight checkpoint, not continuous coverage of every
+frame. Spoken VoiceOver, orientation and hardware checks remain unverified.
+GitHub's requested automated review hit its quota; completed local independent
+reviews and local verification do not represent that service as passing.
