@@ -78,6 +78,106 @@ struct ReviewWrapUpBatchTests {
         #expect(repository.submitReviewCalls.first(where: { $0.assignmentId == 1 })?.incorrectMeaningAnswers == 1)
     }
 
+    @Test
+    func togglingFromWrongFeedbackPreservesQueueHistoryUndoAndCountdown() async throws {
+        configureSubjects(count: 12, hasReadings: true)
+        let sut = makeSUT(seed: 31, shuffle: true)
+        await sut.load()
+        sut.userAnswer = "wrong"
+        await sut.submitCurrentAnswer()
+        let before = try #require(repository.reviewSessionSnapshot)
+        for enabled in [true, false, true] {
+            await sut.setWrapUpEnabled(enabled)
+            let after = try #require(repository.reviewSessionSnapshot)
+            #expect(after.currentItem == before.currentItem)
+            #expect(after.unseenQueue == before.unseenQueue)
+            #expect(after.activeQueue == before.activeQueue)
+            #expect(after.readyOrder == before.readyOrder)
+            #expect(after.delayedOrder == before.delayedOrder)
+            #expect(after.queueRandomState == before.queueRandomState)
+            #expect(after.stepCount == before.stepCount)
+            #expect(after.userAnswer == before.userAnswer)
+            #expect(after.attemptHistory == before.attemptHistory)
+            #expect(after.undo == before.undo)
+            #expect(sut.canUndo)
+            #expect(sut.phase == .feedback)
+        }
+        let restored = makeSUT()
+        await restored.load()
+        #expect(restored.isWrapUpEnabled)
+        #expect(restored.wrapUpRemainingCount == 1)
+        await restored.undo()
+        #expect(restored.attemptHistory.isEmpty)
+        #expect(restored.currentSubject?.id == before.currentItem?.subjectID)
+        #expect(restored.phase == .answering)
+    }
+
+    @Test
+    func wrongAnswerKeepsFiveInterveningQuestionsInsideFreshBatch() async throws {
+        configureSubjects(count: 12)
+        let sut = makeSUT(seed: 8, shuffle: true)
+        await sut.load()
+        await sut.setWrapUpEnabled(true)
+        let mistakenID = try #require(sut.currentSubject?.id)
+        sut.userAnswer = "wrong"
+        await sut.submitCurrentAnswer()
+        await sut.next()
+        for _ in 0..<5 {
+            #expect(sut.currentSubject?.id != mistakenID)
+            try await answerCorrectlyAndAdvance(sut)
+        }
+        for _ in 0..<10 where sut.navigateToTab == nil {
+            try await answerCorrectlyAndAdvance(sut)
+        }
+        #expect(sut.navigateToTab == .dashboard)
+        #expect(repository.submitReviewCalls.count == 10)
+        #expect(repository.pendingReviews.isEmpty)
+        #expect(repository.submitReviewCalls.first(where: {
+            $0.assignmentId == mistakenID - 100
+        })?.incorrectMeaningAnswers == 1)
+    }
+
+    @Test
+    func consumedDashboardRequestCanBeIssuedByTheNextBatch() async throws {
+        configureSubjects(count: 12)
+        let sut = makeSUT()
+        await sut.load()
+        await sut.setWrapUpEnabled(true)
+        for _ in 0..<10 { try await answerCorrectlyAndAdvance(sut) }
+        #expect(sut.consumeNavigationRequest() == .dashboard)
+        #expect(sut.navigateToTab == nil)
+        #expect(sut.consumeNavigationRequest() == nil)
+        await sut.setWrapUpEnabled(true)
+        for _ in 0..<2 { try await answerCorrectlyAndAdvance(sut) }
+        #expect(sut.consumeNavigationRequest() == .dashboard)
+        #expect(repository.submitReviewCalls.count == 12)
+        #expect(sut.state == .complete)
+    }
+
+    @Test
+    func lostResponsePreservesBatchAndBlocksSecondPostAcrossRelaunch() async throws {
+        configureSubjects(count: 12)
+        let sut = makeSUT()
+        await sut.load()
+        await sut.setWrapUpEnabled(true)
+        repository.submitReviewError = URLError(.timedOut)
+        try await answerCorrectlyAndAdvance(sut)
+        let mutation = try #require(repository.reviewMutations[1])
+        #expect(mutation.phase == .reconciliationRequired)
+        #expect(sut.wrapUpRemainingCount == 10)
+        let saved = try #require(repository.reviewSessionSnapshot)
+        #expect(saved.wrapUpAssignmentIDs?.count == 10)
+        let restored = makeSUT()
+        await restored.load()
+        await restored.next()
+        await restored.checkSubmissionStatus()
+        #expect(repository.submitReviewCalls.count == 1)
+        #expect(restored.wrapUpRemainingCount == 10)
+        #expect(repository.reviewSessionSnapshot?.wrapUpAssignmentIDs == saved.wrapUpAssignmentIDs)
+        #expect(repository.pendingReviews[1] != nil)
+        #expect(restored.navigateToTab == nil)
+    }
+
     private func makeSUT(
         seed: UInt64 = 0, shuffle: Bool = false, ttl: Int = 5
     ) -> ReviewSessionViewModel {

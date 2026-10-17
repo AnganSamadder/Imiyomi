@@ -225,7 +225,8 @@ final class ReviewSessionViewModel: ObservableObject {
                   ),
                   Self.isValidWrapUpBoundary(
                       enabled: snapshot.isWrapUpEnabled,
-                      remainingCount: snapshot.wrapUpRemainingCount
+                      remainingCount: snapshot.wrapUpRemainingCount,
+                      batchSize: snapshot.wrapUpAssignmentIDs?.count ?? 10
                   ) else {
                 return (prompt, nil, lastAnswers)
             }
@@ -268,9 +269,10 @@ final class ReviewSessionViewModel: ObservableObject {
 
         private static func isValidWrapUpBoundary(
             enabled: Bool,
-            remainingCount: Int
+            remainingCount: Int,
+            batchSize: Int
         ) -> Bool {
-            enabled ? (1...10).contains(remainingCount) : remainingCount == 0
+            enabled ? (1...max(10, batchSize)).contains(remainingCount) : remainingCount == 0
         }
     }
 
@@ -411,6 +413,7 @@ final class ReviewSessionViewModel: ObservableObject {
     private var currentItem: QueueItem?
     private var currentItemSource: PromptSource?
     private var sessionItems: [Int: SessionItem] = [:]
+    private var wrapUpAssignmentIDs: Set<Int>?
     private var pendingCommit: PendingReviewSnapshot? = nil
     private var pendingMutation: ReviewMutationSnapshot? = nil
     private var undoCheckpoint: UndoCheckpoint? = nil
@@ -804,6 +807,7 @@ final class ReviewSessionViewModel: ObservableObject {
         isRetryingUndoPersistence = false
         requiresSessionReloadBeforePendingAction = false
         isWrapUpEnabled = false
+        wrapUpAssignmentIDs = nil
         wrapUpRemainingCount = 0
         undoCheckpoint = nil
         navigateToTab = nil
@@ -1040,7 +1044,10 @@ final class ReviewSessionViewModel: ObservableObject {
                         pendingByAssignment: pendingByAssignment,
                         mutationByAssignment: mutationByAssignment
                     )
-                    if savedSession.version == ReviewSessionSnapshot.legacyVersion {
+                    if savedSession.isWrapUpEnabled, savedSession.wrapUpRemainingCount > 0,
+                       savedSession.wrapUpAssignmentIDs == nil {
+                        await persistVisibleSession()
+                    } else if savedSession.version == ReviewSessionSnapshot.legacyVersion {
                         await persistVisibleSession()
                     }
                     if isWrapUpEnabled, wrapUpRemainingCount == 0,
@@ -1334,6 +1341,7 @@ final class ReviewSessionViewModel: ObservableObject {
         canUndo = false
         isRetryingUndoPersistence = false
         isWrapUpEnabled = false
+        wrapUpAssignmentIDs = nil
         wrapUpRemainingCount = 0
         pendingHalfCompletionCount = 0
     }
@@ -2054,6 +2062,7 @@ final class ReviewSessionViewModel: ObservableObject {
             isRetryingUndoPersistence: false,
             isWrapUpEnabled: current.isWrapUpEnabled,
             wrapUpRemainingCount: projectedWrapUpRemainingCount,
+            wrapUpAssignmentIDs: current.wrapUpAssignmentIDs,
             timerModeEnabled: current.timerModeEnabled,
             pendingHalfCompletionCount: current.pendingHalfCompletionCount,
             pronunciationRandomOffset: current.pronunciationRandomOffset,
@@ -2134,6 +2143,7 @@ final class ReviewSessionViewModel: ObservableObject {
             isRetryingUndoPersistence: snapshot.isRetryingUndoPersistence,
             isWrapUpEnabled: snapshot.isWrapUpEnabled,
             wrapUpRemainingCount: snapshot.wrapUpRemainingCount,
+            wrapUpAssignmentIDs: snapshot.wrapUpAssignmentIDs,
             timerModeEnabled: snapshot.timerModeEnabled,
             pendingHalfCompletionCount: snapshot.pendingHalfCompletionCount,
             pronunciationRandomOffset: snapshot.pronunciationRandomOffset,
@@ -2458,6 +2468,7 @@ final class ReviewSessionViewModel: ObservableObject {
             isRetryingUndoPersistence: false,
             isWrapUpEnabled: isWrapUpEnabled,
             wrapUpRemainingCount: wrapUpRemainingCount,
+            wrapUpAssignmentIDs: wrapUpAssignmentIDs?.sorted(),
             timerModeEnabled: timerModeEnabled,
             pendingHalfCompletionCount: projectedHalfCompletionCount,
             pronunciationRandomOffset: pronunciationRandomOffset,
@@ -2487,6 +2498,7 @@ final class ReviewSessionViewModel: ObservableObject {
     /// current so returning to Reviews resumes it without grading or submission.
     private func finishWrapUpBoundary() {
         isWrapUpEnabled = false
+        wrapUpAssignmentIDs = nil
         if !timerModeEnabled {
             advanceStep()
         }
@@ -2498,37 +2510,70 @@ final class ReviewSessionViewModel: ObservableObject {
         state = currentItem == nil ? .complete : .ready
     }
 
-    /// Matches the website's Wrap Up control: keep the current queue and normal
-    /// retry rules, then leave after at most ten whole reviews are committed.
+    /// Keep the queue, prompt, and retry clock intact. Finish started subjects,
+    /// or select ten whole subjects from the existing order when none have started.
+    private func selectedWrapUpAssignments() -> Set<Int> {
+        var started = Set(sessionItems.values.filter {
+            $0.pendingUpdatedAt != nil || $0.meaningCorrect || $0.readingCorrect ||
+                $0.incorrectMeaningAnswers > 0 || $0.incorrectReadingAnswers > 0
+        }.map(\.assignmentID))
+        started.formUnion(activeMap.keys.map(\.assignmentID))
+        if let pendingCommit { started.insert(pendingCommit.assignmentID) }
+        if !started.isEmpty {
+            if let currentItem, sessionItems[currentItem.assignment.id] != nil {
+                started.insert(currentItem.assignment.id)
+            }
+            return started
+        }
+        var selected: Set<Int> = []
+        if let currentItem, sessionItems[currentItem.assignment.id] != nil {
+            selected.insert(currentItem.assignment.id)
+        }
+        for item in unseenQueue where selected.count < 10 {
+            selected.insert(item.assignment.id)
+        }
+        return selected
+    }
+
+    /// Consume one navigation request so a later batch can request the same tab.
+    func consumeNavigationRequest() -> AppRoute? {
+        defer { navigateToTab = nil }
+        return navigateToTab
+    }
+
+    private func isEligibleForWrapUp(_ assignmentID: Int) -> Bool {
+        !isWrapUpEnabled || wrapUpAssignmentIDs?.contains(assignmentID) != false
+    }
+
+    /// Mode changes only update durable batch metadata, never the serving queue.
     func setWrapUpEnabled(_ enabled: Bool) async {
         guard let effectLease = effectLifecycle.acquire(.settings) else { return }
         defer { effectLifecycle.release(effectLease) }
-        guard state == .ready, !isSubmitting else { return }
+        guard state == .ready, !isSubmitting, enabled != isWrapUpEnabled else { return }
 
         isSubmitting = true
         defer { isSubmitting = false }
         await waitForVisibleSessionPersistence()
 
+        let previousAssignments = wrapUpAssignmentIDs
         let previousEnabled = isWrapUpEnabled
         let previousRemainingCount = wrapUpRemainingCount
         if enabled {
-            // A final answer leaves sessionItems before its review is accepted.
-            // Include that pending subject once when enabled from feedback.
-            let pendingReviewCount = pendingCommit.map {
-                sessionItems[$0.assignmentID] == nil ? 1 : 0
-            } ?? 0
-            let remainingReviews = min(10, sessionItems.count + pendingReviewCount)
-            guard remainingReviews > 0 else { return }
+            let selected = selectedWrapUpAssignments()
+            guard !selected.isEmpty else { return }
+            wrapUpAssignmentIDs = selected
             isWrapUpEnabled = true
-            wrapUpRemainingCount = remainingReviews
+            wrapUpRemainingCount = selected.count
         } else {
             isWrapUpEnabled = false
+            wrapUpAssignmentIDs = nil
             wrapUpRemainingCount = 0
         }
         do {
             try await reviewSessionRepository.saveReviewSession(makeSessionSnapshot())
             sessionPersistenceNotice = pendingHalfCompletionCountNotice
         } catch {
+            wrapUpAssignmentIDs = previousAssignments
             isWrapUpEnabled = previousEnabled
             wrapUpRemainingCount = previousRemainingCount
             sessionPersistenceNotice = "Wrap Up couldn’t be saved. \(error.localizedDescription)"
@@ -2775,6 +2820,7 @@ final class ReviewSessionViewModel: ObservableObject {
             isRetryingUndoPersistence: isRetryingUndoPersistence,
             isWrapUpEnabled: isWrapUpEnabled,
             wrapUpRemainingCount: wrapUpRemainingCount,
+            wrapUpAssignmentIDs: wrapUpAssignmentIDs?.sorted(),
             timerModeEnabled: timerModeEnabled,
             pendingHalfCompletionCount: pendingHalfCompletionCount,
             pronunciationRandomOffset: pronunciationRandomOffset,
@@ -2826,6 +2872,26 @@ final class ReviewSessionViewModel: ObservableObject {
     ) throws {
         guard ReviewSessionSnapshot.isKnownVersion(snapshot.version) else {
             throw ReviewMutationError.unsupportedVersion(snapshot.version)
+        }
+
+        if let assignmentIDs = snapshot.wrapUpAssignmentIDs {
+            let selected = Set(assignmentIDs)
+            let unfinished = Set(snapshot.sessionItems.map(\.assignmentID))
+            let known = unfinished.union(snapshot.attemptHistory.map(\.assignmentID))
+                .union(snapshot.pendingCommitAssignmentID.map { [$0] } ?? [])
+            var outstanding = unfinished.intersection(selected)
+            if let pendingID = snapshot.pendingCommitAssignmentID, selected.contains(pendingID) {
+                outstanding.insert(pendingID)
+            }
+            guard snapshot.isWrapUpEnabled, !selected.isEmpty,
+                  selected.count == assignmentIDs.count,
+                  selected.isSubset(of: known),
+                  snapshot.wrapUpRemainingCount == outstanding.count,
+                  snapshot.currentItem.map({
+                      !unfinished.contains($0.assignmentID) || selected.contains($0.assignmentID)
+                  }) ?? true else {
+                throw ReviewSessionRestorationError.invalidWrapUpBoundary
+            }
         }
 
         func queueItem(_ stored: ReviewSessionQueueEntrySnapshot) throws -> QueueItem {
@@ -2968,6 +3034,7 @@ final class ReviewSessionViewModel: ObservableObject {
         isRetryingUndoPersistence = snapshot.isRetryingUndoPersistence
         isWrapUpEnabled = snapshot.isWrapUpEnabled
         wrapUpRemainingCount = snapshot.wrapUpRemainingCount
+        wrapUpAssignmentIDs = snapshot.wrapUpAssignmentIDs.map(Set.init)
         pendingHalfCompletionCount = snapshot.pendingHalfCompletionCount
         pronunciationRandomOffset = snapshot.pronunciationRandomOffset
 
@@ -3118,6 +3185,10 @@ final class ReviewSessionViewModel: ObservableObject {
                 break
             }
         }
+        if isWrapUpEnabled, wrapUpRemainingCount > 0, wrapUpAssignmentIDs == nil {
+            wrapUpAssignmentIDs = selectedWrapUpAssignments()
+            wrapUpRemainingCount = wrapUpAssignmentIDs?.count ?? 0
+        }
     }
 
     private func queueSnapshot(_ item: QueueItem) -> ReviewSessionQueueEntrySnapshot {
@@ -3206,6 +3277,7 @@ final class ReviewSessionViewModel: ObservableObject {
         case missingHistoryResource(Int)
         case invalidQuestionType(String)
         case invalidPendingMutation(Int)
+        case invalidWrapUpBoundary
 
         var errorDescription: String? {
             switch self {
@@ -3215,6 +3287,8 @@ final class ReviewSessionViewModel: ObservableObject {
                 "Review subject \(subjectID) is unavailable; Last Answers was preserved."
             case .invalidQuestionType(let value):
                 "The saved Review question type “\(value)” is unsupported."
+            case .invalidWrapUpBoundary:
+                "The saved Wrap Up batch could not be validated. Your review progress was preserved."
             case .invalidPendingMutation(let assignmentID):
                 "Review recovery for assignment \(assignmentID) could not be validated. No new review was sent; the existing journal was preserved."
             }
@@ -3423,14 +3497,18 @@ final class ReviewSessionViewModel: ObservableObject {
     /// Choose fairly between eligible new/retry pools, then randomize retries.
     /// Prefer a different subject across both pools before flipping the coin.
     private func pickNormalItem(avoiding previousSubjectID: Int?) {
-        let differentUnseenIndex = unseenQueue.firstIndex { $0.subject.id != previousSubjectID }
-        let differentReadyKeys = readyPool.filter { key in
+        let eligibleUnseenIndex = unseenQueue.firstIndex { isEligibleForWrapUp($0.assignment.id) }
+        let eligibleReadyKeys = readyPool.filter { isEligibleForWrapUp($0.assignmentID) }
+        let differentUnseenIndex = unseenQueue.firstIndex {
+            isEligibleForWrapUp($0.assignment.id) && $0.subject.id != previousSubjectID
+        }
+        let differentReadyKeys = eligibleReadyKeys.filter { key in
             guard let item = activeMap[key] else { return false }
             return item.subject.id != previousSubjectID
         }
         let hasDifferentSubject = differentUnseenIndex != nil || !differentReadyKeys.isEmpty
-        let unseenIndex = differentUnseenIndex ?? (hasDifferentSubject ? nil : unseenQueue.indices.first)
-        let readyKeys = hasDifferentSubject ? differentReadyKeys : readyPool
+        let unseenIndex = differentUnseenIndex ?? (hasDifferentSubject ? nil : eligibleUnseenIndex)
+        let readyKeys = hasDifferentSubject ? differentReadyKeys : eligibleReadyKeys
 
         if !readyKeys.isEmpty &&
             (unseenIndex == nil || queueRandomGenerator.index(upperBound: 2) == 0) {
@@ -3468,11 +3546,13 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         // Normal mode: Next has already advanced the completed-question clock.
-        if unseenQueue.isEmpty && readyPool.isEmpty {
+        if !unseenQueue.contains(where: { isEligibleForWrapUp($0.assignment.id) }) &&
+            !readyPool.contains(where: { isEligibleForWrapUp($0.assignmentID) }) {
             // A short queue can exhaust its unseen items before an incorrect answer's
             // retry TTL expires. With no filler work available, advance directly to the
             // next wake step instead of incorrectly declaring the session complete.
-            guard let nextWakeStep = activeMap.values.map(\.readyAtStep).min() else { return }
+            guard let nextWakeStep = activeMap.values.filter({ isEligibleForWrapUp($0.assignment.id) })
+                .map(\.readyAtStep).min() else { return }
             stepCount = max(stepCount, nextWakeStep)
 
             let dueWakeSteps = wakeBuckets.keys.filter { $0 <= stepCount }.sorted()

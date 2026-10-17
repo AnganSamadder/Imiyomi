@@ -1791,7 +1791,7 @@ final class WaniKaniUITests: XCTestCase {
             for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait]
         )
         app.buttons["review-next-button"].tap()
-        XCTAssertTrue(app.staticTexts["Reviews cleared"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Review session complete"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any)["review-completion-answers"].label, "Answers, 2")
         XCTAssertEqual(app.descendants(matching: .any)["review-completion-correct"].label, "Correct, 2")
         XCTAssertEqual(app.descendants(matching: .any)["review-completion-incorrect"].label, "Incorrect, 0")
@@ -1843,7 +1843,7 @@ final class WaniKaniUITests: XCTestCase {
         app.navigationBars["Last Answers"].swipeDown()
         XCTAssertTrue(nextButton.waitForExistence(timeout: 5))
         nextButton.tap()
-        XCTAssertTrue(app.staticTexts["Reviews cleared"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Review session complete"].waitForExistence(timeout: 5))
 
         XCTAssertTrue(lastAnswersButton.waitForExistence(timeout: 5))
         lastAnswersButton.tap()

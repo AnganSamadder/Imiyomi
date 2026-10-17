@@ -343,6 +343,7 @@ public enum HermeticFixtureReviewLifecycleRequestValidator {
             wrapUpRemainingCount: recoverySession.isWrapUpEnabled
                 ? max(0, recoverySession.wrapUpRemainingCount - 1)
                 : recoverySession.wrapUpRemainingCount,
+            wrapUpAssignmentIDs: recoverySession.wrapUpAssignmentIDs,
             timerModeEnabled: recoverySession.timerModeEnabled,
             pendingHalfCompletionCount: recoverySession.pendingHalfCompletionCount,
             pronunciationRandomOffset: recoverySession.pronunciationRandomOffset,
@@ -564,6 +565,7 @@ fileprivate struct HermeticFixtureReviewAcceptedRecoverySessionBinding:
     let isRetryingUndoPersistence: Bool
     let isWrapUpEnabled: Bool
     let wrapUpRemainingCount: Int
+    let wrapUpAssignmentIDs: [Int]?
     let timerModeEnabled: Bool
     let pendingHalfCompletionCount: Int
     let pronunciationRandomOffset: Int
@@ -593,6 +595,7 @@ fileprivate struct HermeticFixtureReviewAcceptedRecoverySessionBinding:
         isRetryingUndoPersistence = snapshot.isRetryingUndoPersistence
         isWrapUpEnabled = snapshot.isWrapUpEnabled
         wrapUpRemainingCount = snapshot.wrapUpRemainingCount
+        wrapUpAssignmentIDs = snapshot.wrapUpAssignmentIDs
         timerModeEnabled = snapshot.timerModeEnabled
         pendingHalfCompletionCount = snapshot.pendingHalfCompletionCount
         pronunciationRandomOffset = snapshot.pronunciationRandomOffset

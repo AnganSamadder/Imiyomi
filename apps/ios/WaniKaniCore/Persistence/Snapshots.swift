@@ -331,6 +331,8 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
     public let isRetryingUndoPersistence: Bool
     public let isWrapUpEnabled: Bool
     public let wrapUpRemainingCount: Int
+    /// Stable whole-subject batch membership. Missing in older counter-only sessions.
+    public let wrapUpAssignmentIDs: [Int]?
     public let timerModeEnabled: Bool
     public let pendingHalfCompletionCount: Int
     public let pronunciationRandomOffset: Int
@@ -367,6 +369,7 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         isRetryingUndoPersistence: Bool,
         isWrapUpEnabled: Bool,
         wrapUpRemainingCount: Int,
+        wrapUpAssignmentIDs: [Int]? = nil,
         timerModeEnabled: Bool,
         pendingHalfCompletionCount: Int,
         pronunciationRandomOffset: Int,
@@ -399,6 +402,7 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         self.isRetryingUndoPersistence = isRetryingUndoPersistence
         self.isWrapUpEnabled = isWrapUpEnabled
         self.wrapUpRemainingCount = wrapUpRemainingCount
+        self.wrapUpAssignmentIDs = wrapUpAssignmentIDs
         self.timerModeEnabled = timerModeEnabled
         self.pendingHalfCompletionCount = pendingHalfCompletionCount
         self.pronunciationRandomOffset = pronunciationRandomOffset

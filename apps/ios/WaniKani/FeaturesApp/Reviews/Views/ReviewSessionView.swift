@@ -313,7 +313,7 @@ struct ReviewSessionView: View {
             await prefetchEnrichmentIfNeeded(for: viewModel.currentSubject)
         }
         .onChange(of: viewModel.navigateToTab) { _, newRoute in
-            if let route = newRoute {
+            if newRoute != nil, let route = viewModel.consumeNavigationRequest() {
                 onNavigateToTab?(route)
             }
         }
@@ -499,10 +499,10 @@ struct ReviewSessionView: View {
 
     private var completionContent: some View {
         AppCard {
-            Label("Reviews cleared", systemImage: "checkmark.seal.fill")
+            Label("Review session complete", systemImage: "checkmark.seal.fill")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(AppTheme.successText(for: colorScheme))
-            Text("You finished every available review. Your next reviews will appear on Today when they are ready.")
+            Text("Your progress is saved. Check Today for remaining and upcoming reviews.")
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
