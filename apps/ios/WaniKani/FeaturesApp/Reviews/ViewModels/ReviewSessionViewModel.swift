@@ -2124,10 +2124,11 @@ final class ReviewSessionViewModel: ObservableObject {
 
     private func recordRetryCooldown(for error: Error) {
         guard case let NetworkError.rateLimited(retryAfter) = error else {
-            retryAvailableAt = nil
+            retryAvailableAt = intervalValidationDeadline
             return
         }
-        retryAvailableAt = now().addingTimeInterval(TimeInterval(max(1, retryAfter)))
+        let retryAt = now().addingTimeInterval(TimeInterval(max(1, retryAfter)))
+        retryAvailableAt = max(retryAt, intervalValidationDeadline ?? retryAt)
     }
 
     private func isQueueLoadFailureSnapshot(
