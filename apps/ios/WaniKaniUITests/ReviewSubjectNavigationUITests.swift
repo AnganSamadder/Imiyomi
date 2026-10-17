@@ -16,7 +16,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         try exerciseRelatedDefinitions(appearance: .dark)
     }
 
-    func test_recoveryShowsFrozenChangeAndKeepsDraftAtLargerText() throws {
+    func test_frozenSaveRecoveryPreservesDraftAtAccessibilitySize() throws {
         let app = launchReview(appearance: .dark, extraArguments: [
             "-FixtureSubjectStudyMaterialOfflineOnce",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
@@ -47,20 +47,71 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         let savedNote = app.descendants(matching: .any)["subject-detail-saved-change-meaning-note"]
         let savedText = savedNote.label + " " + (savedNote.value as? String ?? "")
         XCTAssertTrue(savedText.contains(draftNote.trimmingCharacters(in: .whitespacesAndNewlines)))
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .textClipped, .trait]) { issue in
-            let detail = "\(issue.detailedDescription)\n\(issue.element?.debugDescription ?? "No element supplied")"
-            print("Study material accessibility audit: \(detail)")
-            let attachment = XCTAttachment(string: detail)
-            attachment.lifetime = .keepAlways
-            self.add(attachment)
-            return false
-        }
+        try auditFrozenSaveRecovery(in: app, expectedNote: draftNote)
         retry.tap()
         let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: retry)
         XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 5), .completed)
         XCTAssertEqual(note.value as? String, draftNote)
         XCTAssertEqual(input.value as? String, "Still typing")
         XCTAssertTrue(app.navigationBars["Study Material"].exists)
+    }
+
+    private func auditFrozenSaveRecovery(in app: XCUIApplication, expectedNote: String) throws {
+        let originalContinueAfterFailure = continueAfterFailure
+        continueAfterFailure = true
+        defer { continueAfterFailure = originalContinueAfterFailure }
+        // Keep evidence even if XCTest records a failure before invoking the handler.
+        attachRecoveryAuditCheckpoint(in: app, expectedNote: expectedNote)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .textClipped, .trait]) { issue in
+            let detail = "\(issue.detailedDescription)\n\(issue.element?.debugDescription ?? "No element supplied")"
+            print("Study material accessibility audit: \(detail)")
+            self.keepAuditAttachment(XCTAttachment(string: detail), named: "frozen-save-audit-issue")
+            // False records the issue as a test failure; no audit issue is waived.
+            return false
+        }
+    }
+
+    private func attachRecoveryAuditCheckpoint(in app: XCUIApplication, expectedNote: String) {
+        let identifiers = [
+            "subject-detail-study-material-mutation-retry",
+            "subject-detail-save-study-material-button",
+            "subject-detail-saved-change-meaning-note",
+            "subject-detail-saved-change-reading-note",
+            "subject-detail-saved-change-synonyms",
+            "subject-detail-meaning-note-editor",
+            "subject-detail-synonym-field"
+        ]
+        let controls = identifiers.map { identifier in
+            auditElementState(app.descendants(matching: .any)[identifier], named: identifier)
+        }
+        let state = ([
+            "Checkpoint: test_frozenSaveRecoveryPreservesDraftAtAccessibilitySize, immediately before audit",
+            "Expected draft note: \(String(reflecting: expectedNote))",
+            "Expected saved note: \(String(reflecting: expectedNote.trimmingCharacters(in: .whitespacesAndNewlines)))",
+            "Expected synonym input: \(String(reflecting: "Still typing"))",
+            "Application frame: \(app.frame)",
+            auditElementState(app.navigationBars["Study Material"], named: "Study Material navigation bar"),
+            auditElementState(app.keyboards.firstMatch, named: "Keyboard"),
+            auditElementState(app.scrollViews.firstMatch, named: "First scroll view"),
+            auditElementState(app.collectionViews.firstMatch, named: "First collection view")
+        ] + controls).joined(separator: "\n")
+        keepAuditAttachment(XCTAttachment(string: state), named: "frozen-save-before-audit-state")
+        keepAuditAttachment(XCTAttachment(string: app.debugDescription), named: "frozen-save-before-audit-full-AX")
+        keepAuditAttachment(XCTAttachment(screenshot: app.screenshot()), named: "frozen-save-before-audit-screen")
+    }
+
+    private func auditElementState(_ element: XCUIElement, named name: String) -> String {
+        guard element.exists else { return "\(name): exists=false" }
+        return """
+        \(name): exists=true, hittable=\(element.isHittable), enabled=\(element.isEnabled), frame=\(element.frame)
+          label=\(String(reflecting: element.label)), value=\(String(reflecting: element.value))
+        """
+    }
+
+    private func keepAuditAttachment(_ attachment: XCTAttachment, named name: String) {
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     private func launchReview(
