@@ -1,6 +1,29 @@
 import XCTest
 
 extension ReviewSubjectNavigationUITests {
+    func revealFrozenPayloadForAudit(in app: XCUIApplication) {
+        let payload = app.staticTexts["subject-detail-saved-change-meaning-note"]
+        let retry = app.buttons["subject-detail-study-material-mutation-retry"]
+        let form = app.collectionViews.firstMatch
+        for _ in 0..<8 {
+            let top = app.navigationBars["Study Material"].frame.maxY
+            let bottom = min(form.frame.maxY, retry.frame.minY - 16)
+            let availableHeight = bottom - top
+            guard availableHeight > 0 else { break }
+            let target = payload.exists ? payload.frame : .zero
+            if !target.isEmpty, target.minY >= top, target.maxY <= bottom, payload.isHittable { return }
+            let maximumDrag = availableHeight * 0.45
+            let displacement = target.isEmpty ? -maximumDrag :
+                min(maximumDrag, max(-maximumDrag, (top + bottom) / 2 - target.midY))
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+                dx: app.frame.maxX - 10, dy: (top + bottom) / 2
+            ))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: displacement)),
+                        withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        XCTFail("Frozen meaning payload must be fully visible above the pinned recovery controls before auditing.")
+    }
+
     func assertCancelPromptKeepsFrozenChange(
         in app: XCUIApplication, makeVisible: (XCUIElement) -> Void
     ) {

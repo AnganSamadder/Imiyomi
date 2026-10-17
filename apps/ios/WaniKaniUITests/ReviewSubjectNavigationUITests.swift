@@ -273,6 +273,7 @@ private extension ReviewSubjectNavigationUITests {
         if category == "UICTContentSizeCategoryL" {
             assertCancelPromptKeepsFrozenChange(in: app) { bringIntoView($0, in: app) }
         }
+        revealFrozenPayloadForAudit(in: app)
         try auditFrozenSaveRecovery(in: app, expectedNote: draftNote)
         restoreFormViewportAfterAudit(in: app)
         bringIntoView(retry, in: app)
