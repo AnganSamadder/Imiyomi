@@ -429,6 +429,11 @@ final class ReviewSessionViewModel: ObservableObject {
     private var successfullySyncedStudyMaterialSubjectIDs: Set<Int> = []
     private var vocabularyReadingKanjiByID: [Int: SubjectSnapshot] = [:]
     private var requiresSessionReloadBeforePendingAction = false
+    /// A local-only cooldown restore has not checked the remaining assignment intervals.
+    private var intervalValidationDeadline: Date?
+    private var pendingActionRequiresIntervalCheck: Bool {
+        intervalValidationDeadline != nil && pendingMutation?.phase != .accepted
+    }
 
     // MARK: - Dependencies
 
@@ -662,7 +667,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     func retrySubmission() async {
         guard canPerformPendingSubmissionAction(at: now()) else { return }
-        if requiresSessionReloadBeforePendingAction {
+        if requiresSessionReloadBeforePendingAction || pendingActionRequiresIntervalCheck {
             await load()
         } else if isRetryingUndoPersistence {
             await undo()
@@ -806,6 +811,7 @@ final class ReviewSessionViewModel: ObservableObject {
         retryAvailableAt = nil
         isRetryingUndoPersistence = false
         requiresSessionReloadBeforePendingAction = false
+        intervalValidationDeadline = nil
         isWrapUpEnabled = false
         wrapUpAssignmentIDs = nil
         wrapUpRemainingCount = 0
@@ -1245,6 +1251,7 @@ final class ReviewSessionViewModel: ObservableObject {
         pendingCommit = pending
         pendingMutation = mutation
         requiresSessionReloadBeforePendingAction = !restoredFullSession
+        intervalValidationDeadline = savedSession.retryAvailableAt
         let cooldownContext = cooldownContextProvider.context(
             from: savedSession,
             pending: pending,
@@ -1460,6 +1467,17 @@ final class ReviewSessionViewModel: ObservableObject {
         isSubmitting = true
         defer { isSubmitting = false }
         await waitForVisibleSessionPersistence()
+        if let intervalValidationDeadline {
+            guard now() >= intervalValidationDeadline else {
+                submissionError = "The saved Review session must be checked after the retry window clears."
+                return
+            }
+            // Keep the draft while a normal load validates the frozen queue.
+            // This tap never grades or submits an unvalidated restored prompt.
+            guard await persistCurrentAnswerBeforeGrading() else { return }
+            await load()
+            return
+        }
         submissionError = nil
         isRetryingUndoPersistence = false
         guard await persistCurrentAnswerBeforeGrading() else {
@@ -1762,6 +1780,11 @@ final class ReviewSessionViewModel: ObservableObject {
     // MARK: - Next
 
     func next() async {
+        if requiresSessionReloadBeforePendingAction || pendingActionRequiresIntervalCheck {
+            guard retrySecondsRemaining(at: now()) == 0 else { return }
+            await load()
+            return
+        }
         guard let effectLease = effectLifecycle.acquire(.submission) else { return }
         defer { effectLifecycle.release(effectLease) }
         guard !isSubmitting else { return }
@@ -1906,6 +1929,11 @@ final class ReviewSessionViewModel: ObservableObject {
         phase = .answering
 
         state = currentItem == nil ? .complete : .ready
+        if currentItem != nil {
+            retryAvailableAt = intervalValidationDeadline
+        } else {
+            intervalValidationDeadline = nil
+        }
         await persistVisibleSession()
     }
 
@@ -1917,7 +1945,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     func checkSubmissionStatus() async {
-        if requiresSessionReloadBeforePendingAction {
+        if requiresSessionReloadBeforePendingAction || pendingActionRequiresIntervalCheck {
             guard retrySecondsRemaining(at: now()) == 0 else { return }
             await load()
             return
@@ -2886,7 +2914,15 @@ final class ReviewSessionViewModel: ObservableObject {
         var frozenEntries: [ReviewSessionQueueEntrySnapshot] = []
         if let savedSession {
             frozenEntries = savedSession.unseenQueue + savedSession.activeQueue
-            if let current = savedSession.currentItem { frozenEntries.append(current) }
+            if let current = savedSession.currentItem,
+               !isFinalizedFeedbackHistory(
+                   current,
+                   in: savedSession,
+                   pendingByAssignment: pendingByAssignment,
+                   mutationByAssignment: mutationByAssignment
+               ) {
+                frozenEntries.append(current)
+            }
             if let undo = savedSession.undo {
                 frozenEntries += [undo.previousPrompt, undo.restoredQueueItem]
                 frozenEntries += undo.removedUnseenItems
@@ -2963,6 +2999,33 @@ final class ReviewSessionViewModel: ObservableObject {
                 throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
             }
         }
+    }
+
+    /// Atomic accepted finalization removes the journal but retains the last
+    /// prompt as non-actionable feedback. Its original interval is history,
+    /// even if the same assignment is now due for another review.
+    private func isFinalizedFeedbackHistory(
+        _ current: ReviewSessionQueueEntrySnapshot,
+        in snapshot: ReviewSessionSnapshot,
+        pendingByAssignment: [Int: PendingReviewSnapshot],
+        mutationByAssignment: [Int: ReviewMutationSnapshot]
+    ) -> Bool {
+        guard snapshot.state == "ready", snapshot.phase == "feedback",
+              snapshot.pendingCommitAssignmentID == nil,
+              !snapshot.canUndo, snapshot.undo == nil,
+              snapshot.lastAnswerCorrect == true,
+              pendingByAssignment[current.assignmentID] == nil,
+              mutationByAssignment[current.assignmentID] == nil,
+              !snapshot.sessionItems.contains(where: { $0.assignmentID == current.assignmentID }),
+              !snapshot.isRetryingUndoPersistence, snapshot.submissionError == nil,
+              let attempt = snapshot.attemptHistory.last,
+              attempt.assignmentID == current.assignmentID, attempt.subjectID == current.subjectID,
+              attempt.questionType == current.questionType, attempt.wasCorrect,
+              attempt.userAnswer == snapshot.userAnswer,
+              attempt.startingSRSStage == current.srsStage, attempt.endingSRSStage != nil else {
+            return false
+        }
+        return true
     }
 
     private func restoreSession(
