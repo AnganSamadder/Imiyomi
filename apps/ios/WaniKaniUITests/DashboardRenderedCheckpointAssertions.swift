@@ -30,8 +30,10 @@ enum DashboardRenderedCheckpointAssertions {
     private static func assertMetric(
         _ label: String, count: String, rightColumn: Bool, in results: [VNRecognizedTextObservation]
     ) throws {
-        XCTAssertTrue(try DashboardRenderedImage.metricIsVisible(label, count: count, rightColumn: rightColumn, in: results),
-                      "The captured pixels must show \(label) above \(count) in its metric card")
+        XCTAssertTrue(
+            try DashboardRenderedImage.metricIsVisible(label, count: count, rightColumn: rightColumn, in: results),
+            "The captured pixels must show \(label) above \(count) in its metric card"
+        )
     }
 
     private struct Report: Decodable {
