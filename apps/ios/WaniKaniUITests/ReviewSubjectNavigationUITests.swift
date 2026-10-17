@@ -17,10 +17,9 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
     }
 
     func test_frozenSaveRecoveryPersistsAtAccessibilitySize_withoutAudit() {
-        let app = launchReview(appearance: .dark, extraArguments: [
-            "-FixtureSubjectStudyMaterialOfflineOnce",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
-        ])
+        executionTimeAllowance = 240
+        let app = launchReview(appearance: .dark, extraArguments: ["-FixtureSubjectStudyMaterialOfflineOnce",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
         let (draftNote, retry) = prepareFrozenRecovery(in: app, unaddedSynonym: "Still Typing",
                                                     beforeSave: { XCTAssertEqual($0.value as? String, "Still Typing") })
@@ -250,7 +249,8 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
     }
 
     private func bringIntoView(_ element: XCUIElement, in app: XCUIApplication, scrollDown: Bool = false) {
-        for _ in 0..<18 where !element.isHittable {
+        for _ in 0..<18 {
+            if element.exists && element.isHittable { return }
             let scroll = app.scrollViews.allElementsBoundByIndex.first(where: \.isHittable)
             let frame = scroll?.frame ?? app.frame
             let top = max(frame.minY, app.navigationBars.firstMatch.frame.maxY)
@@ -273,7 +273,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
                 withVelocity: .slow, thenHoldForDuration: 0.1
             )
         }
-        XCTAssertTrue(element.isHittable, "Expected visible control: \(element)")
+        XCTAssertTrue(element.exists && element.isHittable, "Expected visible control: \(element)")
     }
 }
 
