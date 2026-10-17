@@ -261,13 +261,131 @@ final class ReviewCooldownIntervalRecoveryTests: XCTestCase {
             self.second = second
         }
 
-        func makeViewModel(now: @escaping () -> Date) -> ReviewSessionViewModel {
+        func makeViewModel(
+            now: @escaping () -> Date,
+            repository: (any ReviewSessionRepositoryProtocol)? = nil
+        ) -> ReviewSessionViewModel {
             ReviewSessionViewModel(
-                reviewSessionRepository: repository, subjectDetailRepository: details,
+                reviewSessionRepository: repository ?? self.repository, subjectDetailRepository: details,
                 subjectRelationsRepository: relations, studyMaterialRepository: MockStudyMaterialRepository(),
                 reviewTTL: 0, shufflesInitialQueue: false, now: now
             )
         }
+    }
+}
+
+extension ReviewCooldownIntervalRecoveryTests {
+    func test_localFinalizationFailureKeepsCooldownInFallbackSnapshotAndRelaunch() async throws {
+        try await assertFinalizationFailureKeepsDeadline(
+            NSError(domain: "SyntheticFinalizationStorage", code: 1)
+        )
+    }
+
+    func test_shorterRateLimitDuringLocalFinalizationCannotShortenOriginalCooldown() async throws {
+        try await assertFinalizationFailureKeepsDeadline(NetworkError.rateLimited(retryAfter: 5))
+    }
+
+    private func assertFinalizationFailureKeepsDeadline(_ error: Error) async throws {
+        var clock = answeredAt
+        let context = try await acceptedCooldownContext(wrapUp: false, now: { clock })
+        let repository = FailOnceAcceptedFinalizationRepository(backing: context.repository, error: error)
+        let restored = context.makeViewModel(now: { clock }, repository: repository)
+        await restored.load()
+        let requestsBefore = context.repository.startReviewSessionAttemptCount
+        let pendingBefore = context.repository.pendingReviews
+        let mutationsBefore = context.repository.reviewMutations
+        clock = answeredAt.addingTimeInterval(1)
+
+        await restored.retrySubmission()
+
+        let attempts = await repository.finalizationAttempts
+        XCTAssertEqual(attempts, 1)
+        let fallback = try XCTUnwrap(context.repository.reviewSessionSnapshot)
+        XCTAssertEqual(fallback.retryAvailableAt, answeredAt.addingTimeInterval(30))
+        XCTAssertEqual(fallback.pendingCommitAssignmentID, context.first.id)
+        XCTAssertEqual(context.repository.pendingReviews, pendingBefore)
+        XCTAssertEqual(context.repository.reviewMutations, mutationsBefore)
+        clock = answeredAt.addingTimeInterval(29)
+        let relaunched = context.makeViewModel(now: { clock }, repository: repository)
+        await relaunched.load()
+        XCTAssertEqual(context.repository.startReviewSessionAttemptCount, requestsBefore)
+        XCTAssertFalse(relaunched.canRetryLoad(at: clock))
+        XCTAssertEqual(relaunched.pendingSubmissionSecondsRemaining(at: clock), 0)
+        XCTAssertEqual(context.repository.submitReviewCalls.count, 1)
+        await relaunched.persistVisibleSessionFromView()
+        XCTAssertEqual(context.repository.reviewSessionSnapshot, fallback)
+
+        // The failed local transaction remains explicitly retryable during the cooldown.
+        await relaunched.retrySubmission()
+        XCTAssertNil(context.repository.reviewMutations[context.first.id])
+        XCTAssertEqual(context.repository.reviewSessionSnapshot?.retryAvailableAt, answeredAt.addingTimeInterval(30))
+        XCTAssertEqual(context.repository.startReviewSessionAttemptCount, requestsBefore)
+        XCTAssertEqual(context.repository.submitReviewCalls.count, 1)
+    }
+}
+
+private actor FailOnceAcceptedFinalizationRepository: ReviewSessionRepositoryProtocol {
+    let backing: MockReviewSessionRepository
+    private var error: Error?
+    private(set) var finalizationAttempts = 0
+
+    init(backing: MockReviewSessionRepository, error: Error) {
+        self.backing = backing
+        self.error = error
+    }
+
+    func startReviewSession() async throws -> [AssignmentSnapshot] { try await backing.startReviewSession() }
+    func submitReview(
+        assignmentId: Int, incorrectMeaningAnswers: Int, incorrectReadingAnswers: Int
+    ) async throws -> Review {
+        try await backing.submitReview(
+            assignmentId: assignmentId, incorrectMeaningAnswers: incorrectMeaningAnswers,
+            incorrectReadingAnswers: incorrectReadingAnswers
+        )
+    }
+    func fetchPendingReviews() async throws -> [PendingReviewSnapshot] { try await backing.fetchPendingReviews() }
+    func upsertPendingReview(_ pending: PendingReviewSnapshot) async throws {
+        try await backing.upsertPendingReview(pending)
+    }
+    func deletePendingReview(assignmentId: Int) async throws {
+        try await backing.deletePendingReview(assignmentId: assignmentId)
+    }
+    func countHalfCompletions() async throws -> Int { try await backing.countHalfCompletions() }
+    func prunePendingReviews(validAssignmentIDs: Set<Int>) async throws {
+        try await backing.prunePendingReviews(validAssignmentIDs: validAssignmentIDs)
+    }
+    func fetchStudyMaterial(subjectID: Int) async throws -> StudyMaterialSnapshot? {
+        try await backing.fetchStudyMaterial(subjectID: subjectID)
+    }
+    func fetchActiveQueueItems() async throws -> [ActiveQueueItemSnapshot] { try await backing.fetchActiveQueueItems() }
+    func upsertActiveQueueItem(_ item: ActiveQueueItemSnapshot) async throws {
+        try await backing.upsertActiveQueueItem(item)
+    }
+    func deleteActiveQueueItem(assignmentID: Int, questionType: String) async throws {
+        try await backing.deleteActiveQueueItem(assignmentID: assignmentID, questionType: questionType)
+    }
+    func clearActiveQueue() async throws { try await backing.clearActiveQueue() }
+    func pruneActiveQueue(validAssignmentIDs: Set<Int>) async throws {
+        try await backing.pruneActiveQueue(validAssignmentIDs: validAssignmentIDs)
+    }
+    func fetchReviewMutation(assignmentID: Int) async throws -> ReviewMutationSnapshot? {
+        try await backing.fetchReviewMutation(assignmentID: assignmentID)
+    }
+    func fetchReviewMutations() async throws -> [ReviewMutationSnapshot] { try await backing.fetchReviewMutations() }
+    func fetchReviewSession() async throws -> ReviewSessionSnapshot? { try await backing.fetchReviewSession() }
+    func saveReviewSession(_ snapshot: ReviewSessionSnapshot) async throws {
+        try await backing.saveReviewSession(snapshot)
+    }
+    func clearReviewSession() async throws { try await backing.clearReviewSession() }
+    func finalizeAcceptedReviewMutation(
+        _ mutation: ReviewMutationSnapshot, sessionSnapshot: ReviewSessionSnapshot
+    ) async throws {
+        finalizationAttempts += 1
+        if let error {
+            self.error = nil
+            throw error
+        }
+        try await backing.finalizeAcceptedReviewMutation(mutation, sessionSnapshot: sessionSnapshot)
     }
 }
 
