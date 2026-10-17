@@ -1,9 +1,9 @@
 # Whole-subject review batches and recovery
 
 This slice starts from wanikani-mobile accepted main `4db1f0f`. Product source
-`d27f3d2` replaces misplaced wanikani-app PR #5. The retained old repository,
-branches, PR and screenshots remain reference evidence; their test passes do
-not validate this implementation. No Android or CI changes were imported.
+`d27f3d2` replaces misplaced wanikani-app PR #5. The misplaced PR and preserved offline requirements, patches and screenshots
+are reference evidence; their test passes do not validate this implementation.
+No active dependency on a stale checkout or old PR URL remains. No Android or CI changes were imported.
 
 ## Behavior
 
@@ -71,6 +71,21 @@ wrapper from shared prerequisite PR #194 supplies explicit focused minimums;
 it is not included in this product diff. Full-suite defaults remain 205/4.
 Local result bundles and generated specifications are retained under the
 ignored `.local/project-ops/recovery` directory.
+
+## Synthetic batch launch verification
+
+The ordinary synthetic-account reset now runs before canonical fixture admission.
+The review journey launches that account once, avoiding a metadata-only reset
+prelaunch that caused admission to fail. Diagnostic fixture selectors still do
+not enter the ordinary account path, and direct container construction cannot
+repair or erase existing state.
+
+The final test-helper source through `7f5a0f4` passed the complete safety wrapper
+in `native-control01`: six methods, zero failures/skips, including both canonical
+account and explicit-reset regression classes. Those checks cover randomized
+mixed prompt serving, confirmed review projection/reconstruction, retained draft,
+reset isolation across accounts and refusal to repair preserved state. They do
+not replace the two-batch UI journey.
 
 ## Remaining acceptance
 
