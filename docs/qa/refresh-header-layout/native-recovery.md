@@ -268,7 +268,7 @@ The Progress-summary neighbor now explicitly launches with
 The fixture loader seeds the expected comparison periods; reset removes
 dependence on configuration left by an earlier test under the runner's shared
 ID. The existing factory run ID and every navigation/content assertion remain
-unchanged. This setup correction still needs the parent's native UI run:
+unchanged. The corrected neighbor subsequently passed in `headers-ui04`:
 `WaniKaniUITests/WaniKaniUITests/test_todayProgressSummaries_openNativeProgressDetails`.
 
 Today recovery's observation remains unresolved. `DashboardHomeView.swift`
@@ -335,17 +335,18 @@ and [snapshot contract](https://developer.apple.com/documentation/xcuiautomation
 provide no documented way to make a snapshot interrupt a synchronous gesture's
 idle wait. Earlier expectation registration alone does not establish that timing.
 
-The next proposed single-variable experiment changes only the pull endpoint
-from normalized y=0.75 to y=0.38, retaining x=0.5, start y=0.16, press duration
-0.1 seconds and default velocity. On the recorded 874-point viewport this reduces
-travel from about 516 to 192 points. The hypothesis is that less overscroll may
-settle sooner; no runtime evidence establishes it yet. Keep the eight-second
-fixture, every existing assertion and all timeouts unchanged.
+Two local distance probes retained the eight-second fixture, every assertion,
+and all timeouts. Neither passed. The y=0.38 endpoint produced a short stretch
+and snap-back without starting refresh, so it did not test in-flight observation.
+The calibrated y=0.52 endpoint did start refresh. Its recording at 26 seconds
+shows both spinners, "Refreshing dashboard...", and the retained 3 lessons and
+12 reviews. XCTest waited for idle from 22.22 to 31.23 seconds, then began its
+label wait after completion. That case failed in 36.933 seconds with wrapper
+exit 65. The original y=0.75 gesture remains in the delivered test.
 
-Use the same TodayRecovery selector for one parent-owned run. Record gesture
-synthesis, postgesture idle return and first refresh-label query. Video must
-confirm that the shorter pull actually starts refresh; failure to reach its
-activation threshold would not resolve the observation question. Acceptance
-requires the existing in-flight label/count assertions and eventual completion
-to pass. If idle waiting still lasts through completion, retain the blocker.
-No gesture, fixture, bridge or assertion change is implemented by this note.
+![Synthetic Today retains counts during the calibrated pull refresh](today-pull-inflight-light.png)
+
+These recordings establish visible retained content during those requests.
+They do not turn the failed in-flight XCTest assertion into a pass. The PR
+remains draft for that observation blocker. No fixture delay, product bridge,
+assertion or timeout was changed to manufacture a passing result.
