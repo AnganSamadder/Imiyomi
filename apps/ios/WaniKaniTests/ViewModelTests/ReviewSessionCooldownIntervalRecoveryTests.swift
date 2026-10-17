@@ -3,7 +3,7 @@ import XCTest
 @testable import WaniKani
 
 @MainActor
-final class ReviewSessionCooldownIntervalRecoveryTests: XCTestCase {
+final class ReviewCooldownIntervalRecoveryTests: XCTestCase {
     private let answeredAt = Date(timeIntervalSince1970: 1_777_000_000)
 
     func test_retryAfterCooldownRevalidatesOtherHalfIntervalBeforeAnyPost() async throws {
@@ -63,6 +63,50 @@ final class ReviewSessionCooldownIntervalRecoveryTests: XCTestCase {
         XCTAssertEqual(context.repository.submitReviewCalls.count, postCount)
     }
 
+    func test_acceptedLocalFinishDuringCooldownCannotGradeRemainingHalfBeforeIntervalValidation() async throws {
+        var clock = answeredAt
+        let context = makeContext(now: { clock })
+        let half = halfComplete(context.second)
+        context.repository.pendingReviews[context.second.id] = half
+        context.repository.submitReviewError = NetworkError.rateLimited(retryAfter: 30)
+        await context.viewModel.load()
+        context.viewModel.userAnswer = "Speech"
+        await context.viewModel.submitCurrentAnswer()
+        await context.viewModel.next()
+        let retryable = try XCTUnwrap(context.repository.reviewMutations[context.first.id])
+        context.repository.reviewMutations[context.first.id] = retryable.transitioning(
+            to: .accepted,
+            acceptedResult: ReviewMutationAcceptedResult(review: review(context.first), updatedAssignment: nil),
+            updatedAt: answeredAt
+        )
+        let postCount = context.repository.submitReviewCalls.count
+        let queueCount = context.repository.startReviewSessionAttemptCount
+        let relaunched = context.makeViewModel(now: { clock })
+        await relaunched.load()
+
+        await relaunched.retrySubmission()
+
+        XCTAssertNil(context.repository.pendingReviews[context.first.id])
+        XCTAssertNil(context.repository.reviewMutations[context.first.id])
+        XCTAssertEqual(relaunched.currentSubject?.id, context.second.subjectID)
+        XCTAssertEqual(context.repository.startReviewSessionAttemptCount, queueCount)
+        XCTAssertEqual(context.repository.reviewSessionSnapshot?.retryAvailableAt, answeredAt.addingTimeInterval(30))
+        let attemptCount = relaunched.attemptHistory.count
+        relaunched.userAnswer = "がく"
+        await relaunched.submitCurrentAnswer()
+        XCTAssertEqual(relaunched.attemptHistory.count, attemptCount)
+        XCTAssertEqual(context.repository.pendingReviews[context.second.id], half)
+        clock = answeredAt.addingTimeInterval(31)
+        context.repository.mockAssignments = [context.first, moved(context.second)]
+
+        await relaunched.submitCurrentAnswer()
+
+        assertIntervalFailure(relaunched)
+        XCTAssertEqual(context.repository.startReviewSessionAttemptCount, queueCount + 1)
+        XCTAssertEqual(context.repository.pendingReviews[context.second.id], half)
+        XCTAssertEqual(context.repository.submitReviewCalls.count, postCount)
+    }
+
     func test_finalizedFeedbackHistoryMayKeepOriginalIntervalWhenAssignmentIsDueAgain() async throws {
         try await assertFinalizedFeedbackRecovery(hasAcceptedHistory: true)
     }
@@ -107,7 +151,10 @@ final class ReviewSessionCooldownIntervalRecoveryTests: XCTestCase {
             XCTAssertEqual(relaunched.phase, .feedback)
             XCTAssertFalse(relaunched.canUndo)
             XCTAssertEqual(relaunched.currentSubject?.id, context.first.subjectID)
-            XCTAssertEqual(context.repository.reviewSessionSnapshot?.currentItem?.availableAt, context.first.availableAt)
+            XCTAssertEqual(
+                context.repository.reviewSessionSnapshot?.currentItem?.availableAt,
+                context.first.availableAt
+            )
             await relaunched.next()
             XCTAssertEqual(relaunched.state, .ready)
             XCTAssertEqual(relaunched.currentSubject?.id, context.second.subjectID)
@@ -178,7 +225,9 @@ final class ReviewSessionCooldownIntervalRecoveryTests: XCTestCase {
         details.subjectsByID = Dictionary(uniqueKeysWithValues: subjects.map { ($0.id, $0) })
         let relations = MockSubjectRelationsRepository()
         relations.subjectsByID = details.subjectsByID
-        let context = Context(repository: repository, details: details, relations: relations, first: first, second: second)
+        let context = Context(
+            repository: repository, details: details, relations: relations, first: first, second: second
+        )
         context.viewModel = context.makeViewModel(now: now)
         return context
     }
