@@ -90,27 +90,35 @@ final class StudyHeaderUITests: XCTestCase {
         XCTAssertTrue(startQuiz.isHittable, "Lesson navigation must remain reachable at largest text")
     }
 
-    func test_progressPullAndForegroundRefreshWithoutToolbarButton() {
-        for usesForeground in [false, true] {
-            let app = launch(arguments: ["-FixtureProgressCorrectPercentage"])
-            app.tabBars.buttons["Progress"].tap()
-            let freshness = app.descendants(matching: .any)
-                .matching(identifier: "progress-freshness")
-                .matching(NSPredicate(format: "label BEGINSWITH %@", "Core data synced")).firstMatch
-            XCTAssertTrue(freshness.waitForExistence(timeout: 5))
-            let before = freshness.label
-            if usesForeground {
-                XCUIDevice.shared.press(.home)
-                app.activate()
-            } else {
-                pullToRefresh(app)
-            }
-            wait(for: [XCTNSPredicateExpectation(
-                predicate: NSPredicate(format: "label != %@", before), object: freshness
-            )], timeout: 5)
-            XCTAssertFalse(app.buttons["progress-refresh"].exists)
-            app.terminate()
+    func test_progressPullRefreshWithoutToolbarButton() {
+        assertProgressRefreshWithoutToolbarButton { app in
+            pullToRefresh(app)
         }
+    }
+
+    func test_progressForegroundRefreshWithoutToolbarButton() {
+        assertProgressRefreshWithoutToolbarButton { app in
+            XCUIDevice.shared.press(.home)
+            app.activate()
+        }
+    }
+
+    private func assertProgressRefreshWithoutToolbarButton(
+        performRefresh: (XCUIApplication) -> Void
+    ) {
+        let app = launch(arguments: ["-FixtureProgressCorrectPercentage"])
+        app.tabBars.buttons["Progress"].tap()
+        let freshness = app.descendants(matching: .any)
+            .matching(identifier: "progress-freshness")
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Core data synced")).firstMatch
+        XCTAssertTrue(freshness.waitForExistence(timeout: 5))
+        let before = freshness.label
+        performRefresh(app)
+        wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label != %@", before), object: freshness
+        )], timeout: 5)
+        XCTAssertFalse(app.buttons["progress-refresh"].exists)
+        app.terminate()
     }
 
     func test_todayRefreshFailureRetainsCountsAndExposesRetry() {
