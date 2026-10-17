@@ -3,7 +3,10 @@
 This slice starts from wanikani-mobile main `4db1f0f`. The implementation source
 is `b4117d4cfc9bdcd8f93b931c6a7983c0e8845a2e`, following `e182777` and `2e987a2`.
 It replaces misplaced wanikani-app PR #4. Historical code and screenshots are
-reference evidence only; no Android or CI changes were imported.
+reference evidence only; no Android or CI changes were imported. Necessary
+requirements, patches and screenshots are preserved offline in the correct
+project's ignored ops area. No stale checkout or live wrong-repository PR is
+required to continue this slice.
 
 Related review tiles open native vocabulary, kanji, and radical definition pages.
 Review-driven pages propagate the absence of Previous/Next controls through
@@ -28,8 +31,11 @@ labels, and recursive subject glyphs use white in dark appearance.
   `staleRecursivePagePreservesNotesSavedByAnotherPage()`. It failed both note
   assertions: the old page replaced fresh meaning and reading notes with its
   older confirmed values. This is current-repository failure-before evidence.
-- Candidate native tests and manual acceptance are pending. The standard full
-  test target has unrelated inherited compilation failures. The parent uses a
+- The combined current-repository candidate through `289bbea` passed 277 focused
+  methods with zero failures/skips through the complete safety wrapper in
+  `combined-unit03`. That selection includes the editor/concurrency/enrichment,
+  fixture-isolation, reading/pitch and relevant subject-browser neighbors.
+  The standard full test target has unrelated inherited compilation failures. The parent uses a
   local generated target with the same app/core sources and focused test
   sources; it does not remove or repair unrelated tests.
 - Synthetic navigation fixtures inject both study-material and enrichment
@@ -47,3 +53,29 @@ light/dark navigation, saved material readback, Undo, and larger-text recovery.
 Manual swipe-back, scroll position, retained drafts, spoken VoiceOver, and actual
 color rendering remain unverified. No phone installation or live account writes
 are part of this slice.
+
+## Runtime findings and follow-up
+
+The opt-in review-navigation fixture now supplies the rich local subject catalog
+for detail and related-item reads only. Review queue, material, sync and
+linguistic enrichment dependencies retain their isolated implementations.
+
+A real held-save regression reproduced a postflight account-revocation bug:
+the next recovery preflight overwrote an exact, unpersisted ambiguous attempt
+with a corrupt-ledger state. `subject-postflight-red01` failed both corresponding
+assertions before the fix. The fixed candidate preserves that exact uncertainty
+while refusing subsequent effects. A ledger invalidated before any call still
+fails closed, with no writer or reconciler calls. The focused combined unit run
+above passed both cases without weakening construction or account guards.
+
+The updated `9fb1691` UI source reached and passed recursive navigation in both
+light and dark appearances during `combined-ui03`. Each case checked related
+vocabulary/kanji/radical pages, omitted Previous/Next, saved material after a
+fresh editor reopen, swipe-back scroll position, feedback, counts and Undo.
+The larger-text recovery case reached the editor and frozen save summary but
+failed its accessibility audit with `Text clipped`. That issue is unresolved;
+its subsequent retry/draft assertions did not execute. The combined run remains
+in progress and is not a passing safety-wrapper result.
+
+Manual interaction, spoken VoiceOver and visual color inspection remain separate
+acceptance gaps. Automated navigation success does not certify those checks.
