@@ -291,3 +291,36 @@ XCTest action/query scheduling before changing product behavior. The hypothesis
 is that observation occurs after the refresh completes; it is not established
 by the saved artifacts. The existing refresh, retained-content and completion
 assertions are preserved for the parent's rerun.
+
+## Opt-in recovery refresh observation window
+
+`headers-ui03.log` lines 1118–1148 establishes the missed observation: gesture
+synthesis starts at 21.17 seconds, postgesture idle waiting starts at 22.73,
+returns at 31.16, and the first refreshing snapshot starts at 32.18. The video
+shows the indicator at 26 and 30 seconds. The eight-second request had completed
+before the first snapshot; this is not evidence of a bridge or rendering failure.
+
+TodayRecovery now opts into `-FixtureDashboardRecoveryExtendedRefresh` alongside
+`-UITestDashboardRecovery`. Only that combination selects 16 seconds total for
+the third summary entry. Initial failure and Retry retain eight-second delays;
+assignments/progress and later summary entries remain at eight seconds. Summary
+entries are counted before suspension. Shared failure accounting still advances
+only after the original cancellable sleep. No UI assertion, timeout, animation,
+quiescence setting or bridge changes.
+
+`WaniKaniTests/DashboardRecoveryDelayPolicyTests` drives the actual startup
+container and Dashboard model/repository factory. It observes endpoint identities
+and selected real waits, then cancels each held owner. It checks default
+8/8/8/8 versus opt-in 8/8/16/8 summary delays, unchanged eight-second sibling
+reads, the modifier without recovery, and the shared first failure across all
+endpoint identities. No fake sleeper or external transport is used. Bounded
+entry waits avoid paying the fixture delays. Native execution and red/green
+remain with the parent lane; disabling the opt-in factory selection should make
+the extended case observe eight seconds where it requires sixteen.
+
+The unchanged UI selector is
+`WaniKaniUITests/WaniKaniUITests/test_todayRecovery_retriesInitialFailureAndRetainsContentWhileRefreshing`.
+Its runtime must establish that the first AX observation now precedes completion,
+retained counts are rendered during refresh, and the indicator then disappears
+within the existing twelve-second wait. A longer fixture delay is compensation
+for the measured XCTest scheduling; it does not itself prove that acceptance.
