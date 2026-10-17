@@ -2,8 +2,10 @@
 
 This change starts from accepted wanikani-mobile main `4db1f0f482366b512f1136b74d69663947d920ee`.
 It adapts the header and refresh behavior from wanikani-app PR #6, feature commit
-`1f12bc4793493baec24771add702a8a6393d82a5`, and inspects the preserved
-`f4b0ef68:docs/qa/refresh-header-layout` evidence as historical reference.
+`1f12bc4793493baec24771add702a8a6393d82a5`, with the preserved
+`f4b0ef68` header evidence as historical reference. Necessary patches, screenshots
+and requirements are archived offline under the correct project's ignored ops area;
+this change no longer depends on an old checkout or live wrong-repository PR.
 The old validation results do not certify this candidate. No baseline, Android,
 or CI changes were imported.
 
@@ -146,3 +148,36 @@ whether detachment cancels a request cannot be established by source alone.
 No production change is justified yet. The existing UI expectation is retained
 for the parent's manual pull inspection. Run the focused contract with
 `-only-testing:WaniKaniTests/HeaderProgressFixtureRefreshTests`.
+
+## Coordinated native results
+
+The combined candidate passed 277 focused methods, zero failures/skips, in
+`combined-unit03` through the complete `Scripts/test.sh` safety wrapper. That
+selection includes Dashboard refresh ownership, foreground intent, Progress
+route entry and the relevant view-model neighbors. An inherited Dashboard
+forecast assertion fails identically with accepted-main model source; it remains
+recorded separately. Two notification diagnostic methods require a normal host
+and were not run under fixture flags. No full-suite pass is claimed.
+
+`native-control01` passed six methods, zero failures/skips, through the same
+wrapper. Its new `ProgressNativeRefreshControlTests` hosted the real screen,
+found the containing scroll view's native control, sent `valueChanged`, observed
+the actual request retaining visible data, checked 32→33 reviews and sync-date
+advancement, and verified the spinner stopped. The other methods rechecked the
+canonical and explicit-reset fixture contracts. The earlier dedicated
+`HeaderProgressFixtureRefreshTests` also passed in `fixture-green04`.
+
+Manual foreground navigation on the isolated iPhone 17/iOS 26.0.1 Simulator
+changed Progress's visible sync label from 10:55 AM to 11:00 AM after Home and
+return. Its light appearance showed the compact Progress header. Computer Use
+subsequently rejected coordinate/drag/scroll actions with
+`-10005: noWindowsAvailable` while accessibility clicks and reads still worked;
+that is not a manual pull-gesture pass. The independent UI foreground and pull
+methods now run separately so one failure cannot hide the other.
+
+The earlier combined UI run passed light/dark primary headers, Today foreground
+refresh and Today refresh failure/retry. Other UI cases failed, including the
+Progress pull assertion and fixture/navigation setup in neighboring slices.
+Updated lesson setup and separate Progress checks are committed; their rerun
+is pending. Hosted control behavior does not establish gesture delivery or
+screen-removal cancellation, and no production bridge change is justified yet.
