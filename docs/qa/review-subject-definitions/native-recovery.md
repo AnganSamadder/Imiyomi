@@ -96,7 +96,11 @@ already places each label above its multiline value at accessibility XXXL,
 with Retry visible. The summary has no line limit or fixed height. GitHub's
 suggestion to replace horizontal rows therefore does not identify the observed
 failure. No element was supplied by the audit, and arbitrary long notes remain
-untested. The clipping report stays open without a speculative layout patch.
+untested. The clipping report stays open without a speculative layout patch. A follow-up
+manual Accessibility Inspector attempt selected the isolated Simulator app, but
+Run Audit did not start through accessibility input. Coordinate input returned
+`-10005: noWindowsAvailable`. It supplied no additional audit result or element;
+its original audit options were restored.
 
 ![Frozen saved change before the audit, dark accessibility XXXL](saved-change-dark-large.png)
 
