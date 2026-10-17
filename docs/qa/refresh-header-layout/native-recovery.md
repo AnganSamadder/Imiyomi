@@ -210,3 +210,42 @@ foreground observation provide the rendered-freshness evidence separately from
 the hosted control/model test. The remaining lesson test looked for a keyboard
 Done toolbar; `2f16783` switches it to the pinned submit action, whose production
 action already clears focus. That locator fix still needs its own runtime result.
+
+## Today recovery source checkpoint
+
+At the parent's `bc0a67e` validation, all seven StudyHeaderUITests passed. The
+existing Progress-summary neighbor still expected Past 7 Days without adding
+that period. Comparing current source with accepted `4db1f0f` found identical
+blocks for its test method, UITestApplicationFactory.make, the fixture Progress
+configuration loader, and ProgressWidgetConfiguration.default. The default at
+line 1069 contains only Today. The neighbor at line 443 launches activeMidLevel
+without `-FixtureProgressCorrectPercentage`; that flag is required for the
+fixture loader at AppContainer.swift line 2463 to seed all periods. It never
+adds Past 7 Days. This is an inherited test/setup mismatch for a fresh
+configuration, not a new header requirement. A prior saved configuration can
+change the result; no matched-baseline native result is claimed. The neighbor
+and its assertions are unchanged.
+
+The Today recovery neighbor did retry successfully, then failed to find the
+`dashboard-refreshing` AX identifier after pulling. The supplied 31.15-second
+video shows both the native refresh spinner and “Refreshing dashboard...” at
+26 and 30 seconds, with 3/12 counts retained. The failed AX dump shows the
+loaded counts without that identifier. These observations do not establish
+that the pull failed to refresh. The exact relation between XCTest observation,
+quiescence, and the later AX snapshot remains unresolved. The eight-second
+fixture delay is retained; no short-lived-state explanation or bridge defect
+is asserted from source alone.
+
+`DashboardRecoveryRefreshControlTests/retryAfterInitialFailureKeepsCurrentNativeControlUsable`
+is a tests-only checkpoint for the parent lane. It hosts the actual Dashboard
+with the exact `-UITestDashboardRecovery` fixture, waits for its first offline
+failure, dispatches the same Task/load action used by Retry, waits for its owner
+to finish, and resolves the currently attached native control after the
+error/loading/content transitions. It then sends valueChanged and checks that
+a new refresh owner starts, state remains loaded, counts stay 3/12, the spinner
+is active during the eight-second request, and both owner and spinner finish.
+It checks for detached waiters before and after refresh. It does not synthesize
+labels, inspect private AX, simulate a gesture, or claim a rendered-content or
+button-tap pass. Twelve-second waits and a one-minute test limit bound it.
+No product code or failing UI assertion changes at this checkpoint; native
+execution is pending.
