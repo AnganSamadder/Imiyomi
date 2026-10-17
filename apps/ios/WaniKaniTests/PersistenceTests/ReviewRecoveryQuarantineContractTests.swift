@@ -82,6 +82,24 @@ final class ReviewRecoveryQuarantineContractTests: XCTestCase {
         XCTAssertEqual(next.wrapUpRemainingCount, 1)
     }
 
+    func test_successorDoesNotCountFinalizedCurrentFeedbackAsOutstandingWrapUpWork() throws {
+        let base = try session(current: 2, pendingCommit: nil)
+        let unfinished = base.sessionItems.filter { $0.assignmentID == 1 }
+        let encoded = try JSONEncoder().encode(unfinished)
+        let original = try session(current: 2, pendingCommit: nil, changes: [
+            "sessionItems": JSONSerialization.jsonObject(with: encoded),
+            "unseenQueue": [], "activeQueue": [], "readyOrder": [], "delayedOrder": [],
+            "wrapUpRemainingCount": 1, "canUndo": false, "undo": NSNull()
+        ])
+        let next = ReviewRecoveryQuarantineRequest.successor(
+            from: original, removing: [1], pendingReviews: [], savedAt: now
+        )
+        XCTAssertEqual(next.wrapUpRemainingCount, 0)
+        XCTAssertFalse(next.isWrapUpEnabled)
+        XCTAssertNil(next.wrapUpAssignmentIDs)
+        XCTAssertEqual(next.currentItem, original.currentItem)
+    }
+
     func test_requestRejectsEmptyUnknownAndDuplicateSelection() throws {
         for ids in [[], [99], [1, 1]] as [[Int]] {
             XCTAssertThrowsError(try request(ids: ids))
