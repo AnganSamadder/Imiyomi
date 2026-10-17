@@ -47,6 +47,24 @@ struct SubjectStudyMaterialMutationPayload: Codable, Equatable, Sendable {
     let meaningNote: String?
     let readingNote: String?
     let meaningSynonyms: [String]
+
+    var normalized: Self {
+        func note(_ value: String?) -> String? {
+            guard let value else { return nil }
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        var seen: Set<String> = []
+        let synonyms = meaningSynonyms.compactMap { value -> String? in
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, seen.insert(trimmed.lowercased()).inserted else { return nil }
+            return trimmed
+        }
+        return Self(
+            subjectID: subjectID, meaningNote: note(meaningNote), readingNote: note(readingNote),
+            meaningSynonyms: synonyms
+        )
+    }
 }
 
 struct SubjectStudyMaterialMutationAttempt: Codable, Equatable, Identifiable, Sendable {
@@ -359,33 +377,5 @@ actor SubjectStudyMaterialSaveCoordinator {
         } else {
             waiters.removeFirst().resume()
         }
-    }
-}
-
-/// The editor's original values stay fixed while fresh material is loaded.
-/// Unchanged fields inherit the newest saved value; deliberately cleared fields
-/// remain cleared. No draft is rewritten as a side effect of refresh.
-struct SubjectStudyMaterialEditBaseline {
-    let meaningNote: String?
-    let readingNote: String?
-    let meaningSynonyms: [String]
-
-    init(material: StudyMaterialSnapshot?) {
-        meaningNote = material?.meaningNote
-        readingNote = material?.readingNote
-        meaningSynonyms = material?.meaningSynonyms ?? []
-    }
-
-    func merging(
-        _ edited: SubjectStudyMaterialMutationPayload,
-        with fresh: StudyMaterialSnapshot?
-    ) -> SubjectStudyMaterialMutationPayload {
-        SubjectStudyMaterialMutationPayload(
-            subjectID: edited.subjectID,
-            meaningNote: edited.meaningNote == meaningNote ? fresh?.meaningNote : edited.meaningNote,
-            readingNote: edited.readingNote == readingNote ? fresh?.readingNote : edited.readingNote,
-            meaningSynonyms: edited.meaningSynonyms == meaningSynonyms
-                ? fresh?.meaningSynonyms ?? [] : edited.meaningSynonyms
-        )
     }
 }

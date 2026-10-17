@@ -10,14 +10,65 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         try exerciseRelatedDefinitions(appearance: .dark)
     }
 
-    private func exerciseRelatedDefinitions(appearance: UITestAppearance) throws {
+    func test_recoveryShowsFrozenChangeAndKeepsDraftAtLargerText() throws {
+        let app = launchReview(appearance: .dark, extraArguments: [
+            "-FixtureSubjectStudyMaterialOfflineOnce",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+        ])
+        defer { assertFixtureIsolation(app); app.terminate() }
+        app.tabBars.buttons["Reviews"].tap()
+        let field = app.textFields["review-answer-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let isMeaning = app.staticTexts["Vocabulary Meaning"].exists
+        field.tap()
+        field.typeText(isMeaning ? "unrelated" : "ほか")
+        app.keyboards.buttons[isMeaning ? "Return" : "Go"].tap()
+        bringIntoView(app.buttons["review-item-info-button"], in: app)
+        app.buttons["review-item-info-button"].tap()
+        if !app.buttons["review-edit-synonyms"].exists {
+            bringIntoView(app.buttons["review-meaning-details"], in: app)
+            app.buttons["review-meaning-details"].tap()
+        }
+        bringIntoView(app.buttons["review-edit-synonyms"], in: app)
+        app.buttons["review-edit-synonyms"].tap()
+        let note = app.textViews["subject-detail-meaning-note-editor"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        note.tap()
+        note.typeText(" Unsaved note")
+        let draftNote = note.value as? String ?? ""
+        let input = app.textFields["subject-detail-synonym-field"]
+        bringIntoView(input, in: app)
+        input.tap()
+        input.typeText("Still typing")
+        app.buttons["subject-detail-save-study-material-button"].tap()
+        let retry = app.buttons["subject-detail-study-material-mutation-retry"]
+        bringIntoView(retry, in: app)
+        let savedNote = app.descendants(matching: .any)["subject-detail-saved-change-meaning-note"]
+        XCTAssertTrue((savedNote.label + " " + (savedNote.value as? String ?? "")).contains(draftNote))
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .textClipped, .trait])
+        retry.tap()
+        let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: retry)
+        XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 5), .completed)
+        XCTAssertEqual(note.value as? String, draftNote)
+        XCTAssertEqual(input.value as? String, "Still typing")
+        XCTAssertTrue(app.navigationBars["Study Material"].exists)
+    }
+
+    private func launchReview(
+        appearance: UITestAppearance, extraArguments: [String] = []
+    ) -> XCUIApplication {
         let app = UITestApplicationFactory.make(
             authenticated: true, scenario: "reviewVocabulary", appearance: appearance
         )
-        app.launchArguments.append("-FixtureReviewSubjectNavigation")
+        app.launchArguments += ["-FixtureReviewSubjectNavigation", "-FixtureResetPersistentState"]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "review-definitions-\(UUID().uuidString)"
+        app.launchArguments += extraArguments
         app.launch()
+        return app
+    }
+
+    private func exerciseRelatedDefinitions(appearance: UITestAppearance) throws {
+        let app = launchReview(appearance: appearance)
         defer {
             assertFixtureIsolation(app)
             app.terminate()
@@ -27,6 +78,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         let field = app.textFields["review-answer-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let isMeaning = app.staticTexts["Vocabulary Meaning"].exists
+        let originalCount = questionCountLabel(in: app)
         field.tap()
         field.typeText(isMeaning ? "unrelated" : "ほか")
         let typedAnswer = field.value as? String
@@ -61,6 +113,10 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         bringIntoView(undo, in: app, scrollDown: true)
         undo.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let restoredInput = field.value as? String ?? ""
+        XCTAssertEqual(restoredInput == field.placeholderValue ? "" : restoredInput, "")
+        XCTAssertEqual(questionCountLabel(in: app), originalCount)
+        XCTAssertTrue(app.staticTexts[isMeaning ? "Vocabulary Meaning" : "Vocabulary Reading"].exists)
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
     }
 
@@ -98,6 +154,23 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed)
         pop(app)
         assertDefinition(app, contains: "Kanji")
+        vocabulary.tap()
+        assertDefinition(app, contains: "Vocabulary")
+        assertReopenedMaterial(in: app)
+        pop(app)
+        assertDefinition(app, contains: "Kanji")
+    }
+
+    private func assertReopenedMaterial(in app: XCUIApplication) {
+        let edit = app.buttons["subject-detail-study-material-button"]
+        bringIntoView(edit, in: app)
+        edit.tap()
+        let note = app.textViews["subject-detail-meaning-note-editor"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        XCTAssertEqual(note.value as? String, "Picture a familiar room.")
+        XCTAssertEqual(app.textViews["subject-detail-reading-note-editor"].value as? String, "Say へや aloud.")
+        XCTAssertTrue(app.staticTexts["Private room"].exists)
+        app.navigationBars["Study Material"].buttons["Cancel"].tap()
     }
 
     private func questionCountLabel(in app: XCUIApplication) -> String {

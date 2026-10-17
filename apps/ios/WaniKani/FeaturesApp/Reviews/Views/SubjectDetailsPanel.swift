@@ -4,6 +4,12 @@ import WaniKaniCore
 
 /// The API supplies a whole-word reading, not per-character ruby alignment.
 enum SubjectRelatedCardPresentation {
+    static func accessibilityLabel(for subject: SubjectSnapshot) -> String {
+        [subject.characters ?? subject.slug, vocabularyReading(for: subject), subject.primaryMeaning ?? subject.slug]
+            .compactMap { $0 }
+            .joined(separator: ", ")
+    }
+
     static func vocabularyReading(for subject: SubjectSnapshot) -> String? {
         guard subject.object == "vocabulary",
               let characters = subject.characters,
@@ -686,7 +692,7 @@ struct SubjectDetailsPanel: View {
         .background(WKColor.backgroundForSubjectType(related.object))
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(related.characters ?? related.slug), \(related.primaryMeaning ?? related.slug)")
+        .accessibilityLabel(SubjectRelatedCardPresentation.accessibilityLabel(for: related))
     }
 
     // Synonyms and notes share the subject page's durable save/recovery editor.

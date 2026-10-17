@@ -5,6 +5,15 @@ import Testing
 
 @MainActor
 struct SubjectReadingPitchPresentationTests {
+    @Test func relatedVocabularyAccessibilityIncludesVisibleReading() {
+        let subject = SubjectSnapshot(
+            id: 151, object: "vocabulary", characters: "所", slug: "place", level: 3,
+            meanings: [MeaningSnapshot(meaning: "Place", primary: true, acceptedAnswer: true)],
+            readings: [ReadingSnapshot(reading: "ところ", primary: true, acceptedAnswer: true)]
+        )
+        #expect(SubjectRelatedCardPresentation.accessibilityLabel(for: subject) == "所, ところ, Place")
+    }
+
     @Test func contour_twoMoraReading_centersDotsOverBothLabels() {
         let layout = PitchAccentContourLayout(moras: ["か", "じ"], cellWidth: 24)
         #expect(layout.width == 48)

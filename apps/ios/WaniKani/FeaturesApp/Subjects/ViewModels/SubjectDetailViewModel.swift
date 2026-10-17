@@ -504,30 +504,34 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
 
     func retryStudyMaterialMutation() async {
         guard !isStudyMaterialSaving else { return }
-        isStudyMaterialSaving = true
-        studyMaterialRevision &+= 1
-        await studyMaterialSaveCoordinator.acquire()
-        await retryStudyMaterialMutationWhileOwned()
-        await studyMaterialSaveCoordinator.release()
-        isStudyMaterialSaving = false
-    }
-
-    private func retryStudyMaterialMutationWhileOwned() async {
-        guard !Task.isCancelled else { return }
-        // Re-read the shared ledger after waiting; another page may have
-        // already completed this exact retry. Never repost its old attempt.
-        let previousAttempt = studyMaterialMutationState.attempt
+        let displayedAttempt = studyMaterialMutationState.attempt
         let hadAcceptedResult: Bool
         if case .acceptedPendingCleanup = studyMaterialMutationState {
             hadAcceptedResult = true
         } else {
             hadAcceptedResult = false
         }
+        isStudyMaterialSaving = true
+        studyMaterialRevision &+= 1
+        await studyMaterialSaveCoordinator.acquire()
+        await retryStudyMaterialMutationWhileOwned(
+            displayedAttempt: displayedAttempt, hadAcceptedResult: hadAcceptedResult
+        )
+        await studyMaterialSaveCoordinator.release()
+        isStudyMaterialSaving = false
+    }
+
+    private func retryStudyMaterialMutationWhileOwned(
+        displayedAttempt: SubjectStudyMaterialMutationAttempt?, hadAcceptedResult: Bool
+    ) async {
+        guard !Task.isCancelled, studyMaterialMutationState.attempt == displayedAttempt else { return }
+        // A queued refresh may have adopted a different page's attempt while
+        // Retry waited for ownership. Only retry the change the user saw.
         if let subject, studyMaterialMutationStore != nil {
             await restoreStudyMaterialMutation(for: subject)
             // Restoration already attempted cleanup using the accepted result.
             if hadAcceptedResult { return }
-            guard studyMaterialMutationState.attempt == previousAttempt else { return }
+            guard studyMaterialMutationState.attempt == displayedAttempt else { return }
         }
         switch studyMaterialMutationState {
         case .offline(let attempt), .retryable(let attempt, _):

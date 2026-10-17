@@ -114,24 +114,19 @@ struct FixtureStudyMaterialReaderTests {
 
 @MainActor
 struct ReviewDefinitionFixtureIsolationTests {
-    @Test func relatedDefinitionsUseIsolatedMaterialAndEnrichmentWithoutMutatingReview() async throws {
+    @Test(arguments: [false, true])
+    func relatedDefinitionsUseIsolatedMaterialAndEnrichmentWithoutMutatingReview(inFeedback: Bool) async throws {
         let runID = "review-definition-\(UUID().uuidString)"
         defer { RootAppRuntime.disposeFixtureState(runID: runID) }
-        let runtime = RootAppRuntime.make(
-            arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
-                        "-UITestScenario", "reviewVocabulary", "-FixtureReviewSubjectNavigation"],
-            environment: ["WANIKANI_UI_TEST_RUN_ID": runID, "WANIKANI_UI_TESTING": "1",
-                          "WANIKANI_NETWORK_DENY_ALL": "1"],
-            makeProductionRuntime: { preconditionFailure("Review definitions require isolated dependencies.") }
-        )
-        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        let container = try makeNavigationContainer(runID: runID)
         let review = container.makeReviewsViewModel()
         await review.load()
         try #require(review.state == .ready)
         let prompt = try #require(review.prompt)
         review.userAnswer = prompt.questionType == .meaning ? "unrelated" : "ほか"
-        await review.submitCurrentAnswer()
-        try #require(review.phase == .feedback)
+        if inFeedback { await review.submitCurrentAnswer() }
+        await review.persistVisibleSessionFromView()
+        let originalPhase = review.phase
         let originalAnswer = review.userAnswer
         let originalCount = review.remainingQuestionCount
         let originalResult = review.lastAnswerCorrect
@@ -156,13 +151,35 @@ struct ReviewDefinitionFixtureIsolationTests {
         #expect(details.studyMaterial?.readingNote == "Say へや aloud.")
         #expect(details.studyMaterial?.meaningSynonyms == ["Private room"])
         #expect(review.prompt == prompt)
-        #expect(review.phase == .feedback)
+        #expect(review.phase == originalPhase)
         #expect(review.userAnswer == originalAnswer)
         #expect(review.lastAnswerCorrect == originalResult)
         #expect(review.remainingQuestionCount == originalCount)
         await assertHermeticEnrichment(container, subject: try #require(second.subject))
         assertHermeticRecorder(container)
-        await assertUndoResetsInput(review)
+        if inFeedback {
+            await assertUndoResetsInput(review)
+        } else {
+            try await assertPersistedDraft(container, answer: originalAnswer)
+        }
+    }
+
+    private func makeNavigationContainer(runID: String) throws -> UITestDashboardAppContainer {
+        let runtime = RootAppRuntime.make(
+            arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                        "-UITestScenario", "reviewVocabulary", "-FixtureReviewSubjectNavigation"],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID, "WANIKANI_UI_TESTING": "1",
+                          "WANIKANI_NETWORK_DENY_ALL": "1"],
+            makeProductionRuntime: { preconditionFailure("Review definitions require isolated dependencies.") }
+        )
+        return try #require(runtime.container as? UITestDashboardAppContainer)
+    }
+
+    private func assertPersistedDraft(_ container: UITestDashboardAppContainer, answer: String) async throws {
+        let snapshot = try #require(
+            try await container.makeFixtureReviewSessionRepository().persistedReviewSessionForTesting()
+        )
+        #expect(snapshot.userAnswer == answer)
     }
 
     private func assertUndoResetsInput(_ review: ReviewSessionViewModel) async {

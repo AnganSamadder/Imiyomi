@@ -949,7 +949,8 @@ struct SubjectDetailView: View {
                             } label: {
                                 SubjectResultCard(
                                     subject: related,
-                                    displayedReading: related.primaryReading
+                                    displayedReading: related.primaryReading,
+                                    usesDefinitionGlyphColor: true
                                 )
                             }
                             .buttonStyle(.plain)
@@ -957,7 +958,8 @@ struct SubjectDetailView: View {
                         } else {
                             SubjectResultCard(
                                 subject: related,
-                                displayedReading: related.primaryReading
+                                displayedReading: related.primaryReading,
+                                usesDefinitionGlyphColor: true
                             )
                         }
                     } else {
@@ -1053,11 +1055,7 @@ struct SubjectStudyMaterialEditorView: View {
     @ObservedObject var viewModel: SubjectDetailViewModel
     private let isAllowed: @MainActor () -> Bool
 
-    @State private var meaningNote: String
-    @State private var readingNote: String
-    @State private var meaningSynonyms: [String]
-    @State private var synonymInput = ""
-    @State private var editBaseline: SubjectStudyMaterialEditBaseline
+    @State private var draft: SubjectStudyMaterialEditorDraft
 
     init(
         subject: SubjectSnapshot,
@@ -1067,24 +1065,26 @@ struct SubjectStudyMaterialEditorView: View {
         self.subject = subject
         self.viewModel = viewModel
         self.isAllowed = isAllowed
-        _editBaseline = State(initialValue: SubjectStudyMaterialEditBaseline(material: viewModel.studyMaterial))
-        let frozen = viewModel.frozenStudyMaterialPayload
-        _meaningNote = State(
-            initialValue: frozen?.meaningNote ?? viewModel.studyMaterial?.meaningNote ?? ""
-        )
-        _readingNote = State(
-            initialValue: frozen?.readingNote ?? viewModel.studyMaterial?.readingNote ?? ""
-        )
-        _meaningSynonyms = State(
-            initialValue: frozen?.meaningSynonyms ?? viewModel.studyMaterial?.meaningSynonyms ?? []
-        )
+        _draft = State(initialValue: SubjectStudyMaterialEditorDraft(
+            material: viewModel.studyMaterial, frozen: viewModel.frozenStudyMaterialPayload
+        ))
     }
 
     var body: some View {
         NavigationStack {
             Form {
+                if let attempt = viewModel.studyMaterialMutationState.attempt,
+                   draft.differs(from: attempt, hasReadings: subject.hasReadings) {
+                    Section("Your Unsaved Draft") {
+                        Text(
+                            "Your draft is kept in these fields. Save Status shows a separate change; "
+                                + "recovery actions apply only to that change."
+                        )
+                            .accessibilityIdentifier("subject-detail-separate-draft-notice")
+                    }
+                }
                 Section("Meaning Note") {
-                    TextEditor(text: $meaningNote)
+                    TextEditor(text: $draft.meaningNote)
                         .frame(minHeight: 96)
                         .disabled(viewModel.isStudyMaterialDraftLocked)
                         .accessibilityIdentifier("subject-detail-meaning-note-editor")
@@ -1092,7 +1092,7 @@ struct SubjectStudyMaterialEditorView: View {
 
                 if subject.hasReadings {
                     Section("Reading Note") {
-                        TextEditor(text: $readingNote)
+                        TextEditor(text: $draft.readingNote)
                             .frame(minHeight: 96)
                             .disabled(viewModel.isStudyMaterialDraftLocked)
                             .accessibilityIdentifier("subject-detail-reading-note-editor")
@@ -1100,12 +1100,12 @@ struct SubjectStudyMaterialEditorView: View {
                 }
 
                 Section {
-                    ForEach(meaningSynonyms, id: \.self) { synonym in
+                    ForEach(draft.meaningSynonyms, id: \.self) { synonym in
                         HStack {
                             Text(synonym)
                             Spacer()
                             Button {
-                                meaningSynonyms.removeAll {
+                                draft.meaningSynonyms.removeAll {
                                     $0.caseInsensitiveCompare(synonym) == .orderedSame
                                 }
                             } label: {
@@ -1118,7 +1118,7 @@ struct SubjectStudyMaterialEditorView: View {
                     }
 
                     HStack {
-                        TextField("Add meaning synonym", text: $synonymInput)
+                        TextField("Add meaning synonym", text: $draft.synonymInput)
                             .textInputAutocapitalization(.words)
                             .autocorrectionDisabled()
                             .submitLabel(.done)
@@ -1128,7 +1128,7 @@ struct SubjectStudyMaterialEditorView: View {
                         Button("Add", action: addSynonym)
                             .disabled(
                                 viewModel.isStudyMaterialDraftLocked ||
-                                    synonymInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                    draft.synonymInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                             )
                             .accessibilityIdentifier("subject-detail-add-synonym-button")
                     }
@@ -1162,10 +1162,10 @@ struct SubjectStudyMaterialEditorView: View {
                         Task {
                             guard isAllowed() else { return }
                             await viewModel.saveStudyMaterial(
-                                meaningNote: meaningNote,
-                                readingNote: subject.hasReadings ? readingNote : nil,
-                                meaningSynonyms: meaningSynonyms,
-                                baseline: editBaseline,
+                                meaningNote: draft.meaningNote,
+                                readingNote: subject.hasReadings ? draft.readingNote : nil,
+                                meaningSynonyms: draft.meaningSynonyms,
+                                baseline: draft.baseline,
                                 isAllowed: isAllowed
                             )
                             if viewModel.canDismissStudyMaterialEditorAfterSave { dismiss() }
@@ -1182,16 +1182,16 @@ struct SubjectStudyMaterialEditorView: View {
     }
 
     private func addSynonym() {
-        let trimmed = synonymInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = draft.synonymInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
-              !meaningSynonyms.contains(where: {
+              !draft.meaningSynonyms.contains(where: {
                   $0.caseInsensitiveCompare(trimmed) == .orderedSame
               }) else {
-            synonymInput = ""
+            draft.synonymInput = ""
             return
         }
-        meaningSynonyms.append(trimmed)
-        synonymInput = ""
+        draft.meaningSynonyms.append(trimmed)
+        draft.synonymInput = ""
     }
 }
 
@@ -1238,6 +1238,10 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            if let attempt = viewModel.studyMaterialMutationState.attempt {
+                savedChangeSummary(attempt.payload)
+            }
+
             if viewModel.canRetryStudyMaterialMutation ||
                 viewModel.canReconcileStudyMaterialMutation ||
                 viewModel.canCancelStudyMaterialMutation {
@@ -1281,6 +1285,24 @@ private struct SubjectStudyMaterialMutationStatusView: View {
         .accessibilityElement(children: .contain)
     }
 
+    private func savedChangeSummary(_ payload: SubjectStudyMaterialMutationPayload) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Change for This Save")
+                .font(.caption.weight(.semibold))
+            LabeledContent("Meaning Note", value: payload.meaningNote ?? "None")
+                .accessibilityIdentifier("subject-detail-saved-change-meaning-note")
+            LabeledContent("Reading Note", value: payload.readingNote ?? "None")
+                .accessibilityIdentifier("subject-detail-saved-change-reading-note")
+            LabeledContent(
+                "Synonyms",
+                value: payload.meaningSynonyms.isEmpty ? "None" : payload.meaningSynonyms.joined(separator: ", ")
+            )
+            .accessibilityIdentifier("subject-detail-saved-change-synonyms")
+        }
+        .font(.caption)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     private var retryTitle: String {
         guard case .acceptedPendingCleanup = viewModel.studyMaterialMutationState else {
             return "Retry Save"
@@ -1308,9 +1330,9 @@ private struct SubjectStudyMaterialMutationStatusView: View {
         case .idle:
             "No Study Material change is pending."
         case .pending:
-            "The exact notes and synonyms are frozen until this save finishes."
+            "The change shown below is frozen until this save finishes."
         case .succeeded:
-            "Your notes and synonyms were saved once."
+            "The change shown below was saved once."
         case .offline:
             "The request did not leave this device. Retry or cancel the exact frozen change."
         case .rateLimited(_, let retryAt):
