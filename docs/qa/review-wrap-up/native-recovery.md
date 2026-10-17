@@ -91,9 +91,20 @@ not replace the two-batch UI journey.
 
 The combined validation source also contains the independently reviewed
 related-definition and header slices so shared AppScreen interactions can be
-checked. Candidate UI journeys cover light/dark input toggles, ten full subjects
-followed by the remaining two, and repeated Today exits. Runtime execution and
-manual input/retry/relaunch/larger-text acceptance are pending.
+checked. At the combined source `ce10cfc`, `wrap-ui04` passed both light and dark native
+UI journeys through the complete safety wrapper: two methods, zero failures or
+skips. Each preserves the exact typed draft, prompt and 24-question count through
+off/on toggles, finishes ten distinct subjects on both sides, returns to Today,
+then finishes the remaining two and returns again in the same process. The dark
+case ran in 105 seconds. The runner's ordinary four-minute limit remains intact;
+existing controls use a direct existence check before a bounded wait.
+
+The earlier combined dark run reached the second batch but exceeded its test
+time allowance. A rejected duplicate CLI timeout override started zero tests;
+an interrupted document-integration launch supplies no acceptance evidence.
+Those logs remain preserved. `wrap-ui04` uses the normal wrapper and timeout.
+
+Manual input/retry/relaunch/larger-text acceptance remains pending.
 
 Existing on-disk schema migration, spoken VoiceOver and hardware behavior are
 not certified by the in-memory storage test. No phone installation or live
