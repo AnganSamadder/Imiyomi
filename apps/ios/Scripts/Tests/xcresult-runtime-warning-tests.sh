@@ -128,9 +128,119 @@ rg -q 'xcresulttool get test-results tests' "${scripts_dir}/check-xcresult-runti
   fail "the production wrapper does not load the executed test tree"
 rg -q -- '--build-results' "${scripts_dir}/check-xcresult-runtime-warnings.sh" ||
   fail "the production wrapper does not pass build issue data to the parser"
-rg -q -- '--minimum-unit-tests 205' "${scripts_dir}/check-xcresult-runtime-warnings.sh" ||
-  fail "the production wrapper does not enforce the 205-unit baseline"
-rg -q -- '--minimum-ui-tests 4' "${scripts_dir}/check-xcresult-runtime-warnings.sh" ||
-  fail "the production wrapper does not enforce the 4-UI baseline"
+
+# Exercise the real wrapper, supervisor identity check, and parser. Only xcresulttool
+# is stubbed; all fixtures and the command stub are disposable test-only files.
+temporary_directory="$(cd "$(mktemp -d)" && pwd -P)"
+cleanup() {
+  find "${temporary_directory}" -depth -delete
+}
+trap cleanup EXIT
+result_bundle="${temporary_directory}/tests.xcresult"
+mkdir -p "${temporary_directory}/bin" "${result_bundle}"
+cat >"${temporary_directory}/bin/xcrun" <<'SH'
+#!/bin/bash
+set -euo pipefail
+printf '%s\n' "$*" >>"${XCRESULT_STUB_CALLS}"
+if [[ "$#" -eq 6 && "$1 $2 $3 $4 $6" == 'xcresulttool get build-results --path --compact' ]]; then
+  cat "$5/build-results.json"
+elif [[ "$#" -eq 7 && "$1 $2 $3 $4 $5 $7" == 'xcresulttool get test-results tests --path --compact' ]]; then
+  cat "$6/tests.json"
+else
+  echo "Unexpected xcrun arguments: $*" >&2
+  exit 64
+fi
+SH
+chmod +x "${temporary_directory}/bin/xcrun"
+
+check_wrapper() {
+  local expected_status="$1"
+  local description="$2"
+  local test_tree="$3"
+  local build_results_json="$4"
+  local actual_status
+  local output
+  shift 4
+  printf '%s' "${test_tree}" >"${result_bundle}/tests.json"
+  printf '%s' "${build_results_json}" >"${result_bundle}/build-results.json"
+  : >"${temporary_directory}/xcresult-calls"
+  set +e
+  # Deliberately invalid identity fixtures must not deny a caller's artifact latch.
+  output="$(env -u IOS_FOCUSED_MINIMUM_UNIT_TESTS -u IOS_FOCUSED_MINIMUM_UI_TESTS \
+    -u WANIKANI_ARTIFACT_UNSAFE_LATCH_FD \
+    PATH="${temporary_directory}/bin:${PATH}" \
+    XCRESULT_STUB_CALLS="${temporary_directory}/xcresult-calls" \
+    "$@" "${scripts_dir}/check-xcresult-runtime-warnings.sh" "${result_bundle}" 2>&1)"
+  actual_status=$?
+  set -e
+  [[ "${actual_status}" -eq "${expected_status}" ]] ||
+    fail "${description}: expected ${expected_status}, got ${actual_status}: ${output}"
+}
+
+check_wrapper 0 'focused unit-only exact minimum' "${missing_ui_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+unit_only_result="$(make_result 3 0)"
+ui_only_result="{\"testNodes\":[${ui_bundle}]}"
+check_wrapper 0 'focused unit-only multiple tests' "${unit_only_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=3 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+check_wrapper 0 'focused UI-only exact minimum' "${ui_only_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=0 IOS_FOCUSED_MINIMUM_UI_TESTS=1
+check_wrapper 0 'focused combined exact minima' "${clean_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=1
+check_wrapper 0 'focused exceeded minimum' "${unit_only_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=2 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+
+for invalid_tree in '{}' "$(make_result 0 0)" \
+  "${missing_ui_result//Passed/Skipped}" \
+  "${missing_ui_result//WaniKaniTests/WaniKaniCoreTests}"; do
+  check_wrapper 2 'focused unit-only must execute the named target' "${invalid_tree}" "${clean_build_results}" \
+    IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+done
+for invalid_tree in '{}' "$(make_result 0 0)" "{\"testNodes\":[${skipped_ui_bundle}]}"; do
+  check_wrapper 2 'focused UI-only must execute tests' "${invalid_tree}" "${clean_build_results}" \
+    IOS_FOCUSED_MINIMUM_UNIT_TESTS=0 IOS_FOCUSED_MINIMUM_UI_TESTS=1
+done
+check_wrapper 2 'focused unit count below minimum' "${unit_only_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=4 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+check_wrapper 2 'focused UI count below minimum' "${ui_only_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=0 IOS_FOCUSED_MINIMUM_UI_TESTS=2
+check_wrapper 0 'executed failures still count; test.sh owns failure status' "${failed_ui_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=1
+
+# Use a complete baseline so configuration errors cannot pass by failing the count gate.
+check_wrapper 64 'missing focused UI expectation' "${baseline_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=1
+check_wrapper 64 'missing focused unit expectation' "${baseline_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UI_TESTS=1
+for invalid_minimum in '' -1 1.5 abc +1 ' 1' 0x1; do
+  check_wrapper 64 'invalid focused unit expectation' "${baseline_result}" "${clean_build_results}" \
+    IOS_FOCUSED_MINIMUM_UNIT_TESTS="${invalid_minimum}" IOS_FOCUSED_MINIMUM_UI_TESTS=1
+  check_wrapper 64 'invalid focused UI expectation' "${baseline_result}" "${clean_build_results}" \
+    IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS="${invalid_minimum}"
+done
+for zero in 0 00; do
+  check_wrapper 64 'zero/zero focused expectations' "${baseline_result}" "${clean_build_results}" \
+    IOS_FOCUSED_MINIMUM_UNIT_TESTS="${zero}" IOS_FOCUSED_MINIMUM_UI_TESTS="${zero}"
+done
+
+check_wrapper 1 'focused unit runtime warning' "${missing_ui_result}" "${runtime_warning_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+check_wrapper 1 'focused UI analyzer runtime warning' "${ui_only_result}" "${runtime_analyzer_warning_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=0 IOS_FOCUSED_MINIMUM_UI_TESTS=1
+check_wrapper 2 'focused malformed warning data' "${missing_ui_result}" \
+  '{"analyzerWarnings":[],"warnings":[{"message":"Missing issue type"}]}' \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+check_wrapper 0 'default 205-unit/4-UI baseline' "${baseline_result}" "${clean_build_results}"
+for below_threshold_result in "$(make_result 204 4)" "$(make_result 205 3)"; do
+  check_wrapper 2 'default below-baseline rejection' "${below_threshold_result}" "${clean_build_results}"
+done
+
+real_result_bundle="${result_bundle}"
+result_bundle="${temporary_directory}/linked.xcresult"
+ln -s "${real_result_bundle}" "${result_bundle}"
+check_wrapper 73 'focused result identity check' "${missing_ui_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+[[ ! -s "${temporary_directory}/xcresult-calls" ]] ||
+  fail 'xcresulttool inspected a result bundle before its identity was validated'
 
 echo "XCResult runtime-warning regression tests passed."

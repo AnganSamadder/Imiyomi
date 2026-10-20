@@ -33,6 +33,17 @@ The owner has authorized ordinary scoped feature/fix PR delivery for ongoing app
 
 Delivery must not become a second feature-development program. Reuse valid evidence tied to the actual candidate. Restacks require checking the changed dependencies and integration risk, not repeating every unrelated UI matrix. A documentation-only change needs link/content/diff checks, not an app rebuild.
 
+For focused `apps/ios/Scripts/test.sh -only-testing:…` runs, set both
+`IOS_FOCUSED_MINIMUM_UNIT_TESTS` and `IOS_FOCUSED_MINIMUM_UI_TESTS` to the expected
+minimum executed counts for `WaniKaniTests` and `WaniKaniUITests`. Both values must
+contain only decimal digits, with at least one positive; use zero for an excluded
+target. For example, a single unit test uses
+`IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0`.
+With both variables unset, the wrapper still requires 205 unit tests and 4 UI tests.
+Skipped tests do not count. Focused minima retain result-bundle validation,
+test-failure propagation, transport checks, and runtime-warning rejection; an
+XCTest success alone does not establish a wrapper pass.
+
 ## PR template
 
 Use only sections relevant to the change. Give enough detail to review it without reading private chat history.
