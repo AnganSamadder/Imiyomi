@@ -38,7 +38,9 @@ private struct ProgressRecoveryViewportKey: PreferenceKey {
 
 struct ProgressOverviewView: View {
     @StateObject private var viewModel: ProgressOverviewViewModel
+    @Environment(\.appColorTheme) private var appColorTheme
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @ScaledMetric(relativeTo: .body) private var compactHeightTabBarClearance = 64.0
@@ -69,11 +71,15 @@ struct ProgressOverviewView: View {
         _requestedDestination = requestedDestination
     }
 
+    private var palette: AppPalette {
+        appColorTheme.palette(for: colorScheme, contrast: colorSchemeContrast)
+    }
+
     var body: some View {
         AppScreen(
             title: "Progress",
             subtitle: "Read-only account trends from WaniKani",
-            headerTint: WKColor.kanji,
+            headerTint: palette.accent,
             scrollRequest: scrollRequest,
             onRefresh: { await viewModel.loadForRouteEntry() }
         ) {
@@ -96,6 +102,8 @@ struct ProgressOverviewView: View {
             .accessibilityHidden(true)
         }
         .onPreferenceChange(ProgressRecoveryViewportKey.self, perform: preserveVisibleRecovery)
+        .tint(palette.accent)
+        .background(palette.screenBackground.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .task(id: isRouteActive ? foregroundRefreshGeneration : nil) {
@@ -440,7 +448,7 @@ struct ProgressOverviewView: View {
                                 }
                                 if isSelected {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(WKColor.kanji)
+                                        .foregroundStyle(palette.accent)
                                         .accessibilityHidden(true)
                                 }
                             }
@@ -453,8 +461,8 @@ struct ProgressOverviewView: View {
                         .padding(10)
                         .background(
                             isSelected
-                                ? WKColor.kanji.opacity(0.16)
-                                : Color(.tertiarySystemBackground)
+                                ? palette.accent.opacity(0.16)
+                                : palette.cardBackground
                         )
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
@@ -745,13 +753,7 @@ struct ProgressOverviewView: View {
     ) -> some View {
         AppCard {
             RoundedRectangle(cornerRadius: 3)
-                .fill(
-                    LinearGradient(
-                        colors: reviewComparisonPalette(comparison.theme),
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
+                .fill(palette.headerGradient)
                 .frame(height: 6)
                 .accessibilityHidden(true)
 
@@ -768,35 +770,10 @@ struct ProgressOverviewView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            HStack(alignment: .center, spacing: 12) {
-                Menu {
-                    ForEach(ProgressReviewComparisonTheme.allCases) { theme in
-                        Button {
-                            viewModel.setReviewComparisonTheme(theme, for: comparison.period)
-                        } label: {
-                            if theme == comparison.theme {
-                                Label(theme.displayName, systemImage: "checkmark")
-                            } else {
-                                Text(theme.displayName)
-                            }
-                        }
-                    }
-                } label: {
-                    Label {
-                        Text(comparison.theme.displayName)
-                            .foregroundStyle(.primary)
-                    } icon: {
-                        Image(systemName: "paintpalette.fill")
-                            .foregroundStyle(reviewComparisonTint(comparison.theme))
-                    }
-                    .frame(minHeight: 44)
-                }
-                .accessibilityLabel("Theme for \(comparison.period.displayName): \(comparison.theme.displayName)")
-                .accessibilityIdentifier("progress-review-theme-\(comparison.period.rawValue)")
+            if viewModel.reviewComparisons.count > 1 {
+                HStack(alignment: .center, spacing: 12) {
+                    Spacer(minLength: 0)
 
-                Spacer(minLength: 0)
-
-                if viewModel.reviewComparisons.count > 1 {
                     Menu {
                         Button("Move Up", systemImage: "arrow.up") {
                             viewModel.moveReviewComparison(period: comparison.period, offset: -1)
@@ -834,7 +811,7 @@ struct ProgressOverviewView: View {
                 AppMetricTile(
                     label: "Reviews Completed",
                     value: "\(summary.completed)",
-                    tint: reviewComparisonTint(comparison.theme)
+                    tint: palette.accent
                 )
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("progress-reviews-completed-\(comparison.period.rawValue)")
@@ -844,7 +821,7 @@ struct ProgressOverviewView: View {
                     AppMetricTile(
                         label: "Previous Reviews",
                         value: "\(summary.previousCompleted)",
-                        tint: WKColor.radical
+                        tint: palette.decoration
                     )
                 }
                 if ProgressOverviewViewModel.showsCorrectPercentageMetrics(
@@ -960,50 +937,13 @@ struct ProgressOverviewView: View {
         .accessibilityIdentifier("progress-widget-configuration-error")
     }
 
-    private func reviewComparisonTint(_ theme: ProgressReviewComparisonTheme) -> Color {
-        switch theme {
-        case .bloodAndMatcha:
-            Color(red: 0.18, green: 0.58, blue: 0.32)
-        case .pastelProphecy, .radical:
-            Color(red: 0.48, green: 0.43, blue: 0.78)
-        case .crabCandy, .kanji:
-            WKColor.kanji
-        case .vintageCult, .vocabulary:
-            Color(red: 0.50, green: 0.30, blue: 0.48)
-        }
-    }
-
-    private func reviewComparisonPalette(_ theme: ProgressReviewComparisonTheme) -> [Color] {
-        switch theme {
-        case .bloodAndMatcha:
-            [
-                Color(red: 0.18, green: 0.58, blue: 0.32),
-                Color(red: 0.72, green: 0.16, blue: 0.20)
-            ]
-        case .pastelProphecy, .radical:
-            [
-                Color(red: 0.62, green: 0.55, blue: 0.86),
-                Color(red: 0.42, green: 0.68, blue: 0.90),
-                Color(red: 0.90, green: 0.58, blue: 0.78)
-            ]
-        case .crabCandy, .kanji:
-            [WKColor.kanji, WKColor.radical]
-        case .vintageCult, .vocabulary:
-            [
-                Color(red: 0.50, green: 0.30, blue: 0.48),
-                Color(red: 0.72, green: 0.48, blue: 0.53),
-                Color(red: 0.72, green: 0.62, blue: 0.50)
-            ]
-        }
-    }
-
     @ViewBuilder
     private func daysStudiedSection(_ snapshot: ProgressSnapshot) -> some View {
         AppSectionTitle(icon: "calendar.badge.checkmark", text: "Days Studied")
         AppCard {
             ZStack {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(daysStudiedVoidBackground)
+                    .fill(daysStudiedBackground)
 
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .bottom, spacing: 16) {
@@ -1022,30 +962,6 @@ struct ProgressOverviewView: View {
             .frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .accessibilityIdentifier("progress-days-studied-preview")
-
-            // Menu selections can wrap and still satisfy ViewThatFits.
-            // Give each menu the full row at accessibility text sizes.
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    daysStudiedVoidPicker
-                    daysStudiedScenePicker
-                }
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        daysStudiedVoidPicker
-                        daysStudiedScenePicker
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        daysStudiedVoidPicker
-                        daysStudiedScenePicker
-                    }
-                }
-            }
-
-            Text("Native appearance adaptation. Color choices never change your activity total.")
-                .font(.caption)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
             if let error = viewModel.daysStudiedAppearanceErrorMessage {
                 widgetConfigurationError(error)
@@ -1079,84 +995,17 @@ struct ProgressOverviewView: View {
             Text("Based on retained reviews and available lesson start dates. Earlier activity may be missing.")
                 .font(.caption)
         }
-        .foregroundStyle(daysStudiedForeground)
+        .foregroundStyle(.primary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
-    private var daysStudiedVoidPicker: some View {
-        Picker("Void color", selection: daysStudiedVoidSelection) {
-            ForEach(ProgressDaysStudiedVoidTheme.allCases) { theme in
-                Text(theme.displayName).tag(theme)
-            }
-        }
-        .pickerStyle(.menu)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .accessibilityLabel(
-            "Void color: \(viewModel.daysStudiedAppearance.voidTheme.displayName)"
+    private var daysStudiedBackground: LinearGradient {
+        LinearGradient(
+            colors: [palette.cardBackground, palette.decoration.opacity(colorScheme == .dark ? 0.2 : 0.12)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
         )
-        .accessibilityHint("Changes only the Days Studied preview background")
-        .accessibilityIdentifier("progress-days-studied-void-theme")
-    }
-
-    private var daysStudiedScenePicker: some View {
-        Picker("Follower and ship", selection: daysStudiedSceneSelection) {
-            ForEach(ProgressDaysStudiedSceneTheme.allCases) { theme in
-                Text(theme.displayName).tag(theme)
-            }
-        }
-        .pickerStyle(.menu)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .accessibilityLabel(
-            "Follower and ship color: \(viewModel.daysStudiedAppearance.sceneTheme.displayName)"
-        )
-        .accessibilityHint("Changes only the decorative Days Studied scene")
-        .accessibilityIdentifier("progress-days-studied-scene-theme")
-    }
-
-    private var daysStudiedVoidSelection: Binding<ProgressDaysStudiedVoidTheme> {
-        Binding(
-            get: { viewModel.daysStudiedAppearance.voidTheme },
-            set: viewModel.setDaysStudiedVoidTheme
-        )
-    }
-
-    private var daysStudiedSceneSelection: Binding<ProgressDaysStudiedSceneTheme> {
-        Binding(
-            get: { viewModel.daysStudiedAppearance.sceneTheme },
-            set: viewModel.setDaysStudiedSceneTheme
-        )
-    }
-
-    private var daysStudiedVoidBackground: LinearGradient {
-        let colors: [Color] = switch viewModel.daysStudiedAppearance.voidTheme {
-        case .automatic:
-            [
-                Color(.secondarySystemBackground),
-                daysStudiedSceneTint.opacity(colorScheme == .dark ? 0.28 : 0.16)
-            ]
-        case .deepSpace:
-            [
-                Color(red: 0.08, green: 0.07, blue: 0.18),
-                Color(red: 0.18, green: 0.14, blue: 0.36)
-            ]
-        }
-        return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
-
-    private var daysStudiedForeground: Color {
-        viewModel.daysStudiedAppearance.voidTheme == .deepSpace
-            ? .white
-            : AppTheme.primaryText(for: colorScheme)
-    }
-
-    private var daysStudiedSceneTint: Color {
-        switch viewModel.daysStudiedAppearance.sceneTheme {
-        case .matcha:
-            Color(red: 0.23, green: 0.62, blue: 0.35)
-        case .sakura:
-            Color(red: 0.92, green: 0.31, blue: 0.58)
-        }
     }
 
     private var daysStudiedDecorativeScene: some View {
@@ -1167,7 +1016,7 @@ struct ProgressOverviewView: View {
                 .font(.largeTitle)
                 .rotationEffect(.degrees(-8))
         }
-        .foregroundStyle(daysStudiedSceneTint)
+        .foregroundStyle(palette.decoration)
         .opacity(0.9)
         .accessibilityHidden(true)
     }
@@ -1309,7 +1158,6 @@ struct ProgressOverviewView: View {
             }
         } label: {
             Label("Add Item List", systemImage: "plus")
-                .foregroundStyle(.black)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
@@ -1360,9 +1208,6 @@ struct ProgressOverviewView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(configuration.category.officialDisplayName)
                         .font(.headline.weight(.semibold))
-                    Text("Empty theme: \(configuration.theme.displayName)")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -1423,19 +1268,6 @@ struct ProgressOverviewView: View {
                     }
                 }
             }
-            Section("Empty Theme") {
-                ForEach(ProgressItemListTheme.allCases) { theme in
-                    Button {
-                        viewModel.setItemListTheme(theme, for: configuration.id)
-                    } label: {
-                        if theme == configuration.theme {
-                            Label(theme.displayName, systemImage: "checkmark")
-                        } else {
-                            Text(theme.displayName)
-                        }
-                    }
-                }
-            }
             Section("Position") {
                 Button("Move Up", systemImage: "arrow.up") {
                     viewModel.moveItemList(id: configuration.id, offset: -1)
@@ -1458,8 +1290,7 @@ struct ProgressOverviewView: View {
                 .frame(minWidth: 44, minHeight: 44)
         }
         .accessibilityLabel("Configure \(configuration.category.officialDisplayName)")
-        .accessibilityValue("Empty theme \(configuration.theme.displayName)")
-        .accessibilityHint("Change category, empty theme, or position, or remove this Item List")
+        .accessibilityHint("Change category or position, or remove this Item List")
         .accessibilityIdentifier("progress-item-list-configure-\(configuration.id)")
     }
 
@@ -1467,13 +1298,12 @@ struct ProgressOverviewView: View {
         _ configuration: ProgressItemListConfiguration,
         message: String
     ) -> some View {
-        let tint = itemListThemeTint(configuration.theme)
-        return VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             Label {
-                Text(configuration.theme.displayName)
+                Text("No items")
             } icon: {
-                Image(systemName: itemListThemeSymbol(configuration.theme))
-                    .foregroundStyle(tint)
+                Image(systemName: itemListEmptySymbol(configuration.category))
+                    .foregroundStyle(palette.decoration)
                     .accessibilityHidden(true)
             }
             .font(.subheadline.weight(.semibold))
@@ -1483,31 +1313,19 @@ struct ProgressOverviewView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(tint.opacity(colorScheme == .dark ? 0.2 : 0.12), in: .rect(cornerRadius: 12))
+        .background(palette.decoration.opacity(colorScheme == .dark ? 0.2 : 0.12), in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "\(configuration.category.officialDisplayName), empty. "
-                + "\(message) "
-                + "Empty theme \(configuration.theme.displayName)."
+            "\(configuration.category.officialDisplayName), empty. \(message)"
         )
         .accessibilityIdentifier("progress-item-list-empty-\(configuration.id)")
     }
 
-    private func itemListThemeTint(_ theme: ProgressItemListTheme) -> Color {
-        switch theme {
-        case .bloodAndMatcha: .red
-        case .pastelProphecy: .purple
-        case .crabCandy: .orange
-        case .vintageCult: .green
-        }
-    }
-
-    private func itemListThemeSymbol(_ theme: ProgressItemListTheme) -> String {
-        switch theme {
-        case .bloodAndMatcha: "drop.fill"
-        case .pastelProphecy: "sparkles"
-        case .crabCandy: "sun.max.fill"
-        case .vintageCult: "leaf.fill"
+    private func itemListEmptySymbol(_ category: ProgressOverviewViewModel.ItemList) -> String {
+        switch category {
+        case .critical: "exclamationmark.triangle"
+        case .recentlyUnlocked: "lock.open"
+        case .recentlyBurned: "flame"
         }
     }
 
@@ -1639,7 +1457,14 @@ struct ProgressOverviewView: View {
 }
 
 private struct ProgressLockedNextLevelCard: View {
+    @Environment(\.appColorTheme) private var appColorTheme
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     let presentation: ProgressLevelPresentation
+
+    private var palette: AppPalette {
+        appColorTheme.palette(for: colorScheme, contrast: colorSchemeContrast)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1654,7 +1479,7 @@ private struct ProgressLockedNextLevelCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color(.secondarySystemBackground))
+        .background(palette.cardBackground)
         .clipShape(.rect(cornerRadius: 10))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(presentation.accessibilityLabel)
@@ -1679,12 +1504,18 @@ private struct ProgressItemListGlyph: View {
 
 private struct ProgressItemListAllView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appColorTheme) private var appColorTheme
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let itemList: ProgressOverviewViewModel.ItemList
     let items: [ProgressSubjectItem]
     let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
+
+    private var palette: AppPalette {
+        appColorTheme.palette(for: colorScheme, contrast: colorSchemeContrast)
+    }
 
     var body: some View {
         NavigationStack {
@@ -1692,6 +1523,7 @@ private struct ProgressItemListAllView: View {
                 Section {
                     ForEach(items) { item in
                         subjectDestination(item)
+                            .listRowBackground(palette.cardBackground)
                     }
                 } header: {
                     Text("\(items.count) \(items.count == 1 ? "item" : "items")")
@@ -1700,8 +1532,13 @@ private struct ProgressItemListAllView: View {
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(palette.screenBackground)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(palette.screenBackground, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(colorScheme, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -1710,6 +1547,7 @@ private struct ProgressItemListAllView: View {
             }
             .accessibilityIdentifier("progress-item-list-all")
         }
+        .tint(palette.accent)
     }
 
     @ViewBuilder
@@ -1821,7 +1659,13 @@ private struct ProgressItemListAllView: View {
 private struct ProgressItemSpreadStageDetail: View {
     let stage: ProgressItemSpreadStagePresentation
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appColorTheme) private var appColorTheme
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
+    private var palette: AppPalette {
+        appColorTheme.palette(for: colorScheme, contrast: colorSchemeContrast)
+    }
 
     var body: some View {
         NavigationStack {
@@ -1849,10 +1693,10 @@ private struct ProgressItemSpreadStageDetail: View {
                 }
                 .padding(16)
             }
-            .background(AppTheme.screenBackground(for: colorScheme))
+            .background(palette.screenBackground)
             .navigationTitle("Stage Details")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+            .toolbarBackground(palette.screenBackground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(colorScheme, for: .navigationBar)
             .toolbar {
@@ -1864,6 +1708,7 @@ private struct ProgressItemSpreadStageDetail: View {
                 }
             }
         }
+        .tint(palette.accent)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .accessibilityIdentifier("progress-item-spread-stage-detail-\(stage.id)")

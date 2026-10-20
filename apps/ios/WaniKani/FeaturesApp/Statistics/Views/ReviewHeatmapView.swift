@@ -4,13 +4,15 @@ import WaniKaniCore
 struct ReviewHeatmapView: View {
     @ObservedObject var viewModel: ProgressHeatMapViewModel
 
+    @Environment(\.appColorTheme) private var appColorTheme
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let daySlotSize: CGFloat = 44
 
-    private var palette: ProgressHeatMapPalette {
-        ProgressHeatMapPalette(theme: viewModel.configuration.theme, colorScheme: colorScheme)
+    private var palette: AppPalette {
+        appColorTheme.palette(for: colorScheme, contrast: colorSchemeContrast)
     }
 
     var body: some View {
@@ -20,7 +22,6 @@ struct ReviewHeatmapView: View {
                 .foregroundStyle(.secondary)
             modePicker
             navigationBar
-            themeMenu
             heatMap
             intensityLegend
             periodSummary
@@ -29,6 +30,7 @@ struct ReviewHeatmapView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Activity Heat Map")
+        .tint(palette.accent)
     }
 
     private var modePicker: some View {
@@ -128,39 +130,6 @@ struct ReviewHeatmapView: View {
         .accessibilityValue(currentPeriodLabel)
         .accessibilityHint("Choose a month, rolling year, or calendar year")
         .accessibilityIdentifier("progress-heatmap-period")
-    }
-
-    private var themeMenu: some View {
-        Menu {
-            ForEach(ProgressHeatMapTheme.allCases) { theme in
-                Button {
-                    viewModel.setTheme(theme)
-                } label: {
-                    if viewModel.configuration.theme == theme {
-                        Label(theme.displayName, systemImage: "checkmark")
-                    } else {
-                        Text(theme.displayName)
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "paintpalette")
-                Text("Theme")
-                Spacer(minLength: 8)
-                Text(viewModel.configuration.theme.displayName)
-                    .foregroundStyle(AppTheme.primaryText(for: colorScheme))
-                    .multilineTextAlignment(.trailing)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(.rect)
-        }
-        .accessibilityLabel("Heat Map theme")
-        .accessibilityValue(viewModel.configuration.theme.displayName)
-        .accessibilityIdentifier("progress-heatmap-theme")
     }
 
     @ViewBuilder
@@ -276,7 +245,7 @@ struct ReviewHeatmapView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(selected ? palette.selection.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
+                    .background(selected ? palette.accent.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
             }
             .buttonStyle(.plain)
             .id(ProgressYearGridJumpPolicy.YearMonthScrollTarget(month: month))
@@ -325,19 +294,19 @@ struct ReviewHeatmapView: View {
         let selected = viewModel.isSelected(date)
         return ZStack {
             RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(isFuture ? palette.empty.opacity(0.45) : palette.color(for: value.total))
+                .fill(isFuture ? palette.activityColor(for: 0).opacity(0.45) : palette.activityColor(for: value.total))
                 .frame(width: daySlotSize - 14, height: daySlotSize - 14)
                 .overlay {
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
                         .strokeBorder(
-                            selected ? palette.selection : Color.secondary.opacity(0.16),
+                            selected ? palette.accent : palette.cardBorder,
                             lineWidth: selected ? 3 : 1
                         )
                 }
             if showsDayNumber {
                 Text(viewModel.formattedDayNumber(date))
                     .font(.caption2.monospacedDigit().weight(selected ? .bold : .regular))
-                    .foregroundStyle(palette.foreground(for: value.total))
+                    .foregroundStyle(palette.activityForeground(for: value.total))
             }
         }
         .frame(width: daySlotSize, height: daySlotSize)
@@ -349,11 +318,11 @@ struct ReviewHeatmapView: View {
             Text("Less activity")
             ForEach([0, 1, 4, 10, 30], id: \.self) { count in
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(palette.color(for: count))
+                    .fill(palette.activityColor(for: count))
                     .frame(width: 18, height: 18)
                     .overlay {
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .strokeBorder(Color.secondary.opacity(0.2))
+                            .strokeBorder(palette.cardBorder)
                     }
                     .accessibilityHidden(true)
             }
@@ -406,10 +375,10 @@ struct ReviewHeatmapView: View {
                 totalsView(totals)
             }
             .padding(12)
-            .background(palette.selection.opacity(0.12), in: .rect(cornerRadius: 12))
+            .background(palette.accent.opacity(0.12), in: .rect(cornerRadius: 12))
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(palette.selection.opacity(0.6), lineWidth: 1)
+                    .strokeBorder(palette.accent.opacity(0.6), lineWidth: 1)
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(
@@ -514,82 +483,4 @@ struct ReviewHeatmapView: View {
 private struct ProgressHeatMapWeekdayHeading: Identifiable {
     let id: Int
     let symbol: String
-}
-
-
-private struct ProgressHeatMapPalette {
-    let empty: Color
-    let low: Color
-    let medium: Color
-    let high: Color
-    let veryHigh: Color
-    let selection: Color
-    private let theme: ProgressHeatMapTheme
-    private let dark: Bool
-
-    init(theme: ProgressHeatMapTheme, colorScheme: ColorScheme) {
-        self.theme = theme
-        dark = colorScheme == .dark
-        switch theme {
-        case .bloodAndMatcha:
-            empty = Color(.tertiarySystemFill)
-            low = Color(red: 0.63, green: 0.78, blue: 0.38).opacity(dark ? 0.70 : 0.55)
-            medium = Color(red: 0.80, green: 0.32, blue: 0.40).opacity(0.70)
-            high = Color(red: 0.72, green: 0.13, blue: 0.26).opacity(0.84)
-            veryHigh = Color(red: 0.57, green: 0.06, blue: 0.18)
-            selection = Color(red: 0.25, green: 0.52, blue: 0.13)
-        case .pastelProphecy:
-            empty = Color(.tertiarySystemFill)
-            low = Color(red: 0.99, green: 0.79, blue: 0.86)
-            medium = Color(red: 0.97, green: 0.58, blue: 0.71)
-            high = Color(red: 0.91, green: 0.34, blue: 0.56)
-            veryHigh = Color(red: 0.76, green: 0.16, blue: 0.39)
-            selection = Color(red: 0.66, green: 0.10, blue: 0.32)
-        case .crabCandy:
-            empty = Color(.tertiarySystemFill)
-            low = Color(red: 0.35, green: 0.82, blue: 0.88)
-            medium = Color(red: 0.92, green: 0.48, blue: 0.70)
-            high = Color(red: 0.89, green: 0.23, blue: 0.58)
-            veryHigh = Color(red: 0.68, green: 0.08, blue: 0.44)
-            selection = Color(red: 0.08, green: 0.57, blue: 0.66)
-        case .vintageCult:
-            empty = Color(.tertiarySystemFill)
-            low = Color(red: 0.77, green: 0.67, blue: 0.52)
-            medium = Color(red: 0.70, green: 0.46, blue: 0.52)
-            high = Color(red: 0.54, green: 0.28, blue: 0.42)
-            veryHigh = Color(red: 0.36, green: 0.16, blue: 0.31)
-            selection = Color(red: 0.68, green: 0.43, blue: 0.24)
-        }
-    }
-
-    func color(for count: Int) -> Color {
-        switch count {
-        case 0: empty
-        case 1...3: low
-        case 4...9: medium
-        case 10...29: high
-        default: veryHigh
-        }
-    }
-
-    func foreground(for count: Int) -> Color {
-        switch (theme, count) {
-        case (_, 0):
-            Color.primary
-        case (.bloodAndMatcha, 1...3):
-            Color.black
-        case (.bloodAndMatcha, 4...29):
-            dark ? Color.white : Color.black
-        case (.bloodAndMatcha, _):
-            Color.white
-        case (.pastelProphecy, 1...29), (.crabCandy, 1...29):
-            Color.black
-        case (.pastelProphecy, _), (.crabCandy, _):
-            Color.white
-        case (.vintageCult, 1...9):
-            Color.black
-        case (.vintageCult, _):
-            Color.white
-        }
-    }
 }
