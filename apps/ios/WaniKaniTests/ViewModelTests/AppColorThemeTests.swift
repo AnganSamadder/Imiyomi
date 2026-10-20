@@ -67,6 +67,11 @@ final class AppColorThemeTests: XCTestCase {
                     let palette = preset.palette(for: scheme, contrast: contrast)
                     let minimum = contrast == .increased ? 7.0 : 4.5
                     let context = "\(preset) \(scheme) \(contrast)"
+                    for text in [AppTheme.primaryText(for: scheme), AppTheme.secondaryText(for: scheme)] {
+                        for surface in [palette.cardBackground, palette.screenBackground] {
+                            XCTAssertGreaterThanOrEqual(contrastRatio(text, surface), minimum, context)
+                        }
+                    }
                     XCTAssertGreaterThanOrEqual(contrastRatio(.white, palette.headerStart), minimum, context)
                     XCTAssertGreaterThanOrEqual(contrastRatio(.white, palette.headerEnd), minimum, context)
                     XCTAssertGreaterThanOrEqual(contrastRatio(palette.accent, palette.cardBackground), minimum, context)
