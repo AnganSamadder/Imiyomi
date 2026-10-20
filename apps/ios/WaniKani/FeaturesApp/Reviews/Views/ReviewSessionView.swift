@@ -278,7 +278,8 @@ struct ReviewSessionView: View {
                             Color(uiColor: ReviewKeyboardAppearance.backgroundColor)
                                 .ignoresSafeArea(.all, edges: [.bottom, .horizontal])
                         } else {
-                            Rectangle().fill(.ultraThinMaterial)
+                            AppTheme.screenBackground(for: colorScheme)
+                                .ignoresSafeArea(.container, edges: [.bottom, .horizontal])
                         }
                     }
                     .overlay(alignment: .top) {
