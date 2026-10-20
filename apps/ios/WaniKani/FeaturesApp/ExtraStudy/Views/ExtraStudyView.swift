@@ -40,7 +40,6 @@ struct ExtraStudyView: View {
     @ObservedObject var viewModel: ExtraStudyViewModel
     @EnvironmentObject private var audioService: AudioPlaybackService
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -711,7 +710,7 @@ struct ExtraStudyView: View {
                 // Keep the inline label inside its painted, tappable button bounds.
                 .padding(.horizontal, 12)
                 .padding(.vertical, 14)
-                .foregroundStyle(colorScheme == .dark && (isDisabled || !isEnabled) ? Color.white : Color.black)
+                .foregroundStyle(WKColor.textPrimary)
                 .background(AppTheme.accent)
                 .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
         }

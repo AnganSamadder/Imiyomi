@@ -1280,7 +1280,7 @@ private struct DashboardRecentMistakesItemList: View {
                         SubjectGlyphView(
                             subject: subject,
                             font: .title2.bold(),
-                            foregroundColor: colorScheme == .dark ? .white : .black
+                            foregroundColor: WKColor.textPrimary
                         )
                             .frame(width: 52, height: 52)
                             .background(WKColor.forSubjectType(subject.object))
@@ -1390,7 +1390,7 @@ private struct DashboardRecentMistakesFlashcard: View {
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
                 SubjectGlyphView(subject: subject, font: .system(size: 64, weight: .bold))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(WKColor.textPrimary)
                     .frame(maxWidth: .infinity, minHeight: 112)
                     .background(WKColor.forSubjectType(subject.object))
                     .compositingGroup()

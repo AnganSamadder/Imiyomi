@@ -369,8 +369,6 @@ struct AppPrimaryButton: View {
     let title: String
     let tint: Color
     let action: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.isEnabled) private var isEnabled
 
     init(title: String, tint: Color = AppTheme.accent, action: @escaping () -> Void) {
         self.title = title
@@ -384,17 +382,10 @@ struct AppPrimaryButton: View {
                 .font(.headline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
-                .foregroundStyle(foregroundStyle)
+                .foregroundStyle(WKColor.textPrimary)
                 .background(tint)
                 .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
         }
         .buttonStyle(.plain)
-    }
-
-    private var foregroundStyle: Color {
-        if colorScheme == .dark, !isEnabled {
-            return .white
-        }
-        return .black
     }
 }

@@ -1931,10 +1931,7 @@ struct LessonSessionView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 14)
-                .foregroundStyle(
-                    colorScheme == .dark && viewModel.isStudyNavigationInFlight
-                        ? Color.white : Color.black
-                )
+                .foregroundStyle(WKColor.textPrimary)
                 .background(AppTheme.accent)
                 .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
             }
@@ -1947,7 +1944,7 @@ struct LessonSessionView: View {
     }
 
     private var primaryNavigationIndicatorTint: Color {
-        colorScheme == .dark ? .white : .black
+        WKColor.textPrimary
     }
 
     private func lessonSectionTitle(
@@ -2503,7 +2500,7 @@ private struct LessonSubjectIdentityView: View {
                     .minimumScaleFactor(0.6)
             }
         }
-        .foregroundStyle(.black)
+        .foregroundStyle(WKColor.textPrimary)
         .accessibilityHidden(true)
     }
 }

@@ -1,6 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
+python3 "$(dirname "${BASH_SOURCE[0]}")/check-adaptive-foregrounds.py"
+
 if ! command -v swiftlint >/dev/null 2>&1; then
   echo "SwiftLint is required. Install it with: brew install swiftlint" >&2
   exit 1

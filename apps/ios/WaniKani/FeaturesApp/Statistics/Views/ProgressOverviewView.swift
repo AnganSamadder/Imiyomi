@@ -1309,7 +1309,7 @@ struct ProgressOverviewView: View {
             }
         } label: {
             Label("Add Item List", systemImage: "plus")
-                .foregroundStyle(.black)
+                .foregroundStyle(WKColor.textPrimary)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)

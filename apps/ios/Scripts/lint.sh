@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+python3 "$(dirname "${BASH_SOURCE[0]}")/check-adaptive-foregrounds.py"
+
 echo "🔍 Running SwiftLint..."
 
 if ! command -v swiftlint &>/dev/null; then
