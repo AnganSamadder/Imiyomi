@@ -862,7 +862,6 @@ final class WaniKaniUITests: XCTestCase {
         let answerField = app.textFields["lesson-answer-field"]
         XCTAssertTrue(answerField.waitForExistence(timeout: 5))
         answerField.tap()
-        let keyboardDoneButton = app.toolbars.buttons["Done"]
         let submitButton = app.buttons["lesson-submit-button"]
         @MainActor
         func acknowledgeCorrectAnswer() {
@@ -876,9 +875,7 @@ final class WaniKaniUITests: XCTestCase {
             submitButton.tap()
         }
         answerField.typeText("sky")
-        XCTAssertTrue(keyboardDoneButton.waitForExistence(timeout: 2))
-        keyboardDoneButton.tap()
-        XCTAssertTrue(submitButton.exists)
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
 
         // Wrong answers automatically present their reference before retry.
@@ -913,7 +910,7 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(answerField.waitForExistence(timeout: 5))
         answerField.tap()
         answerField.typeText("School")
-        keyboardDoneButton.tap()
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
         acknowledgeCorrectAnswer()
 
@@ -921,14 +918,14 @@ final class WaniKaniUITests: XCTestCase {
         answerField.tap()
         answerField.typeText("kou")
         XCTAssertEqual(answerField.value as? String, "コウ")
-        keyboardDoneButton.tap()
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
         acknowledgeCorrectAnswer()
 
         XCTAssertTrue(answerField.waitForExistence(timeout: 5))
         answerField.tap()
         answerField.typeText("Educational Institution")
-        keyboardDoneButton.tap()
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
         acknowledgeCorrectAnswer()
 
@@ -940,7 +937,7 @@ final class WaniKaniUITests: XCTestCase {
             object: answerField
         )
         XCTAssertEqual(XCTWaiter.wait(for: [vocabularyReadingConverted], timeout: 2), .completed)
-        keyboardDoneButton.tap()
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
         acknowledgeCorrectAnswer()
 
@@ -953,7 +950,7 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Ground"].exists)
         answerField.tap()
         answerField.typeText("floor")
-        keyboardDoneButton.tap()
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
 
         // An accepted personal synonym must remain visible in the answered-side
@@ -2851,6 +2848,7 @@ final class WaniKaniUITests: XCTestCase {
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-study-keyboard-\(UUID().uuidString)"
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityMedium.rawValue]
         app.launch()
+        defer { XCUIDevice.shared.orientation = .portrait }
 
         XCTAssertTrue(app.switches["settings-lesson-audio-autoplay"].waitForExistence(timeout: 5))
 
@@ -2871,7 +2869,6 @@ final class WaniKaniUITests: XCTestCase {
         let meaningAnswer = app.textFields["extra-study-answer"]
         let primaryAction = app.buttons["extra-study-primary-action"]
         let keyboard = app.keyboards.firstMatch
-        let keyboardDismiss = app.buttons["reading-keyboard-dismiss"]
         let studySubject = app.descendants(matching: .any)["extra-study-prompt"]
         let studyQuestion = app.staticTexts["extra-study-question"]
         func assertStudyControlsClearBeforeRefocusing(orientation: UIDeviceOrientation = .portrait) {
@@ -2880,9 +2877,8 @@ final class WaniKaniUITests: XCTestCase {
             let controlsAreClear = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in
                     let appFrame = app.frame
-                    guard keyboardDismiss.exists,
-                          (appFrame.width > appFrame.height) == orientation.isLandscape else { return false }
-                    let bottom = min(keyboard.frame.minY, keyboardDismiss.frame.minY)
+                    guard (appFrame.width > appFrame.height) == orientation.isLandscape else { return false }
+                    let bottom = keyboard.frame.minY
                     let controls = [studySubject, studyQuestion, meaningAnswer, primaryAction]
                     // Read each remote frame once, then compare that observation locally.
                     // Repeated frame queries can exhaust the rotation wait itself.
@@ -2900,7 +2896,7 @@ final class WaniKaniUITests: XCTestCase {
             )
             XCTAssertEqual(
                 XCTWaiter.wait(for: [controlsAreClear], timeout: 5), .completed,
-                "Extra Study must show subject, question, full field and primary action above the keyboard/Done without refocusing. Orientation: \(orientation.rawValue); app: \(app.frame); subject: \(studySubject.frame); question: \(studyQuestion.frame); field: \(meaningAnswer.frame); action: \(primaryAction.frame); keyboard: \(keyboard.frame); Done: \(keyboardDismiss.frame)."
+                "Extra Study must show subject, question, full field and primary action above the keyboard without refocusing. Orientation: \(orientation.rawValue); app: \(app.frame); subject: \(studySubject.frame); question: \(studyQuestion.frame); field: \(meaningAnswer.frame); action: \(primaryAction.frame); keyboard: \(keyboard.frame)."
             )
         }
         XCTAssertTrue(meaningAnswer.waitForExistence(timeout: 5))
@@ -2911,7 +2907,7 @@ final class WaniKaniUITests: XCTestCase {
         assertStudyControlsClearBeforeRefocusing(orientation: .landscapeRight)
         app.typeText("Room")
         assertStudyControlsClearBeforeRefocusing(orientation: .landscapeRight)
-        app.keyboards.buttons["Done"].tap()
+        app.keyboards.buttons["Go"].tap()
         XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
         app.buttons["extra-study-primary-action"].tap()
 
@@ -2932,7 +2928,7 @@ final class WaniKaniUITests: XCTestCase {
                 assertStudyControlsClearBeforeRefocusing(orientation: orientation)
             }
         }
-        app.keyboards.buttons["Done"].tap()
+        app.keyboards.buttons["Go"].tap()
         XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
 
         let voice = app.staticTexts["extra-study-pronunciation-voice"]
@@ -3096,7 +3092,9 @@ final class WaniKaniUITests: XCTestCase {
 
     @MainActor
     func test_progressItemListSaveFailure_revealsRecoveryAndRetriesOnlySecondary() throws {
-        let app = UITestApplicationFactory.make(authenticated: true, initialProgress: true)
+        let app = UITestApplicationFactory.make(
+            authenticated: true, initialProgress: true, colorTheme: "ink", appearance: .dark
+        )
         // Establish the hermetic app boundary before launch, including a fresh fail-once store.
         app.launchEnvironment["WANIKANI_UI_TESTING"] = "1"
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
@@ -3135,9 +3133,14 @@ final class WaniKaniUITests: XCTestCase {
         func assertRecoveryVisible() {
             let recoveryIsVisible = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in
-                    guard error.exists, retry.isHittable else { return false }
-                    let top = app.navigationBars.firstMatch.frame.maxY
-                    let bottom = app.tabBars.firstMatch.frame.minY
+                    let scrollView = app.scrollViews.firstMatch
+                    guard error.exists, retry.isHittable, scrollView.exists else { return false }
+                    let navigationBar = app.navigationBars.firstMatch
+                    let statusBar = app.statusBars.firstMatch
+                    let chromeBottom = navigationBar.exists ? navigationBar.frame.maxY
+                        : (statusBar.exists ? statusBar.frame.maxY : scrollView.frame.minY)
+                    let top = max(scrollView.frame.minY, chromeBottom)
+                    let bottom = min(scrollView.frame.maxY, app.tabBars.firstMatch.frame.minY)
                     return error.frame.minY >= top && error.frame.maxY <= bottom
                         && retry.frame.minY >= top && retry.frame.maxY <= bottom
                 },

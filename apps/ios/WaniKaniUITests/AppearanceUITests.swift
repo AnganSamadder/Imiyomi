@@ -1,6 +1,30 @@
 import XCTest
 import UIKit
 
+private struct AppearanceAuditElement {
+    let type: XCUIElement.ElementType
+    let label: String
+    let frame: CGRect
+}
+
+private enum AppearanceAuditScope {
+    static func isOccludedPresetLabel(
+        isContrast: Bool, reported: AppearanceAuditElement,
+        preset: AppearanceAuditElement?, navigationBottom: CGFloat
+    ) -> Bool {
+        guard isContrast, reported.type == .staticText,
+              let preset, preset.type == .button,
+              !reported.label.isEmpty, reported.label == preset.label,
+              reported.frame == preset.frame, !reported.frame.isEmpty,
+              [reported.frame.origin.x, reported.frame.origin.y,
+               reported.frame.width, reported.frame.height, navigationBottom].allSatisfy({ $0.isFinite }),
+              navigationBottom > 0 else { return false }
+        // Only the synthesized whole-card label partly outside the app window
+        // and entirely behind this screen's opaque navigation/status region.
+        return reported.frame.minY < 0 && reported.frame.maxY <= navigationBottom
+    }
+}
+
 final class AppearanceUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -79,6 +103,7 @@ final class AppearanceUITests: XCTestCase {
 
     @MainActor
     func test_systemModeUpdatesRenderedThemeAndExplicitModeOverridesDevice() throws {
+        assertOcclusionFilterRejectsVisibleAndUnrelatedElements()
         defer { XCUIDevice.shared.appearance = .light }
         let app = UITestApplicationFactory.make(
             authenticated: true, initialSettings: true, scenario: "activeMidLevel"
@@ -105,7 +130,14 @@ final class AppearanceUITests: XCTestCase {
             attachment.name = "appearance-contrast-issue"
             attachment.lifetime = .keepAlways
             self.add(attachment)
-            // False records every issue as a test failure; none is waived.
+            if self.isOccludedPresetLabel(issue, in: app) {
+                let reason = XCTAttachment(string: "Offscreen synthesized preset label, entirely behind opaque navigation.")
+                reason.name = "appearance-offscreen-contrast-exclusion"
+                reason.lifetime = .keepAlways
+                self.add(reason)
+                return true
+            }
+            // Every visible or unclassified finding remains a test failure.
             return false
         }
 
@@ -210,6 +242,54 @@ final class AppearanceUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(preview.frame.minY, top)
         XCTAssertLessThanOrEqual(preview.frame.maxY, bottom)
         XCTAssertLessThanOrEqual(explanation.frame.maxY, bottom)
+    }
+
+    @MainActor
+    private func isOccludedPresetLabel(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.element, element.exists else { return false }
+        let reported = AppearanceAuditElement(type: element.elementType, label: element.label, frame: element.frame)
+        let navigation = app.navigationBars.firstMatch
+        guard navigation.exists else { return false }
+        for theme in ["wanikani", "matcha", "sakura", "ink"] {
+            let button = app.buttons["appearance-theme-\(theme)"]
+            guard button.exists, button.label == reported.label else { continue }
+            let preset = AppearanceAuditElement(type: button.elementType, label: button.label, frame: button.frame)
+            guard AppearanceAuditScope.isOccludedPresetLabel(
+                isContrast: true, reported: reported, preset: preset, navigationBottom: navigation.frame.maxY
+            ) else { continue }
+            // Prove ownership through this exact preset's descendants as well
+            // as its label and frame; never exempt unrelated navigation text.
+            return button.staticTexts.allElementsBoundByIndex.contains {
+                $0.label == reported.label && $0.frame == reported.frame
+            }
+        }
+        return false
+    }
+
+    private func assertOcclusionFilterRejectsVisibleAndUnrelatedElements() {
+        let frame = CGRect(x: 16, y: -80, width: 181, height: 96)
+        let preset = AppearanceAuditElement(type: .button, label: "Matcha", frame: frame)
+        let report = AppearanceAuditElement(type: .staticText, label: "Matcha", frame: frame)
+        func classify(_ element: AppearanceAuditElement, owner: AppearanceAuditElement?) -> Bool {
+            AppearanceAuditScope.isOccludedPresetLabel(
+                isContrast: true, reported: element, preset: owner, navigationBottom: 124
+            )
+        }
+        XCTAssertTrue(classify(report, owner: preset))
+        XCTAssertFalse(classify(report, owner: nil))
+        XCTAssertFalse(classify(.init(type: .staticText, label: "Other", frame: frame), owner: preset))
+        XCTAssertFalse(classify(.init(type: .button, label: "Matcha", frame: frame), owner: preset))
+        XCTAssertFalse(classify(.init(type: .staticText, label: "Matcha", frame: frame.offsetBy(dx: 1, dy: 0)), owner: preset))
+        for rectangle in [CGRect(x: 16, y: 200, width: 181, height: 96),
+                          CGRect(x: 16, y: -20, width: 181, height: 160),
+                          CGRect(x: 16, y: -80, width: .infinity, height: 96)] {
+            let element = AppearanceAuditElement(type: .staticText, label: "Matcha", frame: rectangle)
+            let owner = AppearanceAuditElement(type: .button, label: "Matcha", frame: rectangle)
+            XCTAssertFalse(classify(element, owner: owner))
+        }
+        XCTAssertFalse(AppearanceAuditScope.isOccludedPresetLabel(
+            isContrast: false, reported: report, preset: preset, navigationBottom: 124
+        ))
     }
 
     @MainActor

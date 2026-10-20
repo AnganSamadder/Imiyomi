@@ -410,10 +410,11 @@ struct SubjectDetailsPanel: View {
                 } label: {
                     Label(userSynonyms.isEmpty ? "Add Synonym" : "Edit Synonyms", systemImage: "plus")
                         .font(.caption.weight(.semibold))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(subjectTint)
-                .frame(minHeight: 44)
                 .accessibilityIdentifier("review-edit-synonyms")
             }
         }
