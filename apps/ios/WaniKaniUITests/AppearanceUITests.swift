@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 final class AppearanceUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -20,6 +21,7 @@ final class AppearanceUITests: XCTestCase {
             reveal(choice, in: app)
             choice.tap()
             XCTAssertEqual(choice.value as? String, "Selected")
+            capture("appearance-\(theme)-light", in: app)
         }
         app.buttons["appearance-theme-matcha"].tap()
         let mode = app.buttons["settings-theme-mode"]
@@ -76,6 +78,45 @@ final class AppearanceUITests: XCTestCase {
     }
 
     @MainActor
+    func test_systemModeUpdatesRenderedThemeAndExplicitModeOverridesDevice() throws {
+        let app = UITestApplicationFactory.make(
+            authenticated: true, initialSettings: true, scenario: "activeMidLevel"
+        )
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID", default: "appearance"] += "-system"
+        app.launch()
+        openAppearance(app)
+        restoreDefaults(app)
+        app.buttons["appearance-theme-matcha"].tap()
+
+        XCUIDevice.shared.appearance = .light
+        assertSurface([239, 243, 232], in: app)
+        capture("appearance-matcha-system-light", in: app)
+        XCUIDevice.shared.appearance = .dark
+        assertSurface([20, 26, 18], in: app)
+        capture("appearance-matcha-system-dark", in: app)
+
+        let mode = app.buttons["settings-theme-mode"]
+        reveal(mode, in: app, downward: true)
+        mode.tap()
+        app.buttons["Light"].tap()
+        XCTAssertEqual(mode.value as? String, "Light")
+        assertSurface([239, 243, 232], in: app)
+        restoreDefaults(app)
+        XCUIDevice.shared.appearance = .light
+    }
+
+    @MainActor
+    func test_globalThemeReachesSignedOutRootWithoutExternalTraffic() throws {
+        let app = UITestApplicationFactory.make()
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID", default: "appearance"] += "-signedout"
+        app.launchArguments += ["-appColorTheme", "ink"]
+        app.launch()
+        XCTAssertTrue(app.secureTextFields["wanikani-api-token-field"].waitForExistence(timeout: 5))
+        assertSurface([237, 240, 245], in: app)
+        capture("appearance-ink-signed-out", in: app)
+    }
+
+    @MainActor
     private func openAppearance(_ app: XCUIApplication) {
         let entry = app.buttons["settings-appearance"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
@@ -98,5 +139,46 @@ final class AppearanceUITests: XCTestCase {
             if downward { app.swipeDown() } else { app.swipeUp() }
         }
         XCTAssertTrue(element.isHittable)
+    }
+
+    @MainActor
+    private func capture(_ name: String, in app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    private func assertSurface(_ expected: [Int], in app: XCUIApplication) {
+        // Sample the screen's left margin, outside cards and text, to prove actual
+        // root palette propagation rather than only the selected setting's label.
+        let deadline = Date().addingTimeInterval(5)
+        var actual: [Int] = []
+        repeat {
+            actual = surfacePixel(in: app)
+            if actual.count == 3, zip(actual, expected).allSatisfy({ abs($0 - $1) <= 8 }) { return }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        } while Date() < deadline
+        XCTFail("Rendered surface \(actual) did not match \(expected)")
+    }
+
+    @MainActor
+    private func surfacePixel(in app: XCUIApplication) -> [Int] {
+        guard let source = app.screenshot().image.cgImage,
+              let pixel = source.cropping(to: CGRect(
+                x: Int(Double(source.width) * 0.01), y: source.height / 2, width: 1, height: 1
+              )) else { return [] }
+        var bytes = [UInt8](repeating: 0, count: 4)
+        let result = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+            ) else { return false }
+            context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return true
+        }
+        return result ? bytes.prefix(3).map(Int.init) : []
     }
 }

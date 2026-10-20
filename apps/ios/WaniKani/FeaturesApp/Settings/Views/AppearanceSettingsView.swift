@@ -19,6 +19,8 @@ struct AppearanceSettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("settings-theme-mode")
+                .accessibilityLabel("Display mode")
+                .accessibilityValue(themeController.themeMode.displayName)
                 Text("System follows your iPhone's light or dark appearance.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
