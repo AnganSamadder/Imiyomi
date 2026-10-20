@@ -71,8 +71,6 @@ private enum AppearanceAuditScope {
             isContrast: false, reported: report, preset: preset, navigationBottom: 124
         ))
     }
-
-
 }
 
 final class AppearanceUITests: XCTestCase {

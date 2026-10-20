@@ -2896,7 +2896,8 @@ final class WaniKaniUITests: XCTestCase {
             )
             XCTAssertEqual(
                 XCTWaiter.wait(for: [controlsAreClear], timeout: 5), .completed,
-                "Extra Study must show subject, question, full field and primary action above the keyboard without refocusing. "
+                "Extra Study must show subject, question, full field and primary action "
+                    + "above the keyboard without refocusing. "
                     + "Orientation: \(orientation.rawValue); app: \(app.frame); subject: \(studySubject.frame); "
                     + "question: \(studyQuestion.frame); field: \(meaningAnswer.frame); "
                     + "action: \(primaryAction.frame); keyboard: \(keyboard.frame)."
