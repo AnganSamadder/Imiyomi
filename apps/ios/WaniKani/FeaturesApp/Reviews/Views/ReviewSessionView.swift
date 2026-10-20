@@ -115,7 +115,6 @@ struct ReviewSessionView: View {
     private let presentationEffects: ReviewPresentationEffects
     private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
     @State private var showingHistory = false
-    @State private var showingSavedWork = false
     @State private var confirmingStaleArchive = false
     @State private var showingKanaChart = false
     @StateObject private var enrichment = SubjectEnrichmentViewModel()
@@ -307,13 +306,6 @@ struct ReviewSessionView: View {
                 "Saved work for \(viewModel.staleReviewCount) \(noun) no longer matches WaniKani. " +
                     "Keep the answers and original session in Saved Work, rebuild the active queue, and reset Undo. " +
                     "Compatible work stays saved. Uncertain submissions keep their existing recovery actions."
-            )
-        }
-        .sheet(isPresented: $showingSavedWork) {
-            ReviewSavedWorkArchiveView(
-                archives: viewModel.archivedReviewWork,
-                errorMessage: viewModel.archiveReadError,
-                retry: { await viewModel.loadArchivedReviewWork() }
             )
         }
         .sheet(isPresented: $showingHistory) {
@@ -654,16 +646,6 @@ struct ReviewSessionView: View {
                     ? "Continue the full review session"
                     : "Finish started reviews, or the next ten full reviews, then return to Today"
             )
-
-            Button {
-                showingSavedWork = true
-                Task { await viewModel.loadArchivedReviewWork() }
-            } label: {
-                Image(systemName: "archivebox")
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel("Saved Work")
-            .accessibilityIdentifier("review-saved-work-button")
 
             // Session history
             Button {

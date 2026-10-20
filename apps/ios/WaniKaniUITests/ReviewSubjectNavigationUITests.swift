@@ -16,6 +16,28 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         try exerciseRelatedDefinitions(appearance: .dark)
     }
 
+    func test_savedWork_opensFromHistoryWithCompactToolbar_atLargerText() {
+        let app = launchReview(appearance: .dark, extraArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
+        ])
+        defer { app.terminate() }
+        app.tabBars.buttons["Reviews"].tap()
+        XCTAssertTrue(app.textFields["review-answer-field"].waitForExistence(timeout: 5))
+        let toolbar = app.navigationBars.firstMatch
+        XCTAssertTrue(toolbar.buttons["review-wrap-up-button"].exists)
+        XCTAssertFalse(toolbar.buttons["review-saved-work-button"].exists)
+        toolbar.buttons["review-last-answers-button"].tap()
+        let savedWork = app.buttons["review-saved-work-button"]
+        XCTAssertTrue(savedWork.waitForExistence(timeout: 5))
+        savedWork.tap()
+        XCTAssertTrue(app.staticTexts["No archived review work."].waitForExistence(timeout: 5))
+        app.navigationBars["Saved Work"].buttons["Done"].tap()
+        app.buttons["review-history-done"].tap()
+        XCTAssertTrue(app.textFields["review-answer-field"].waitForExistence(timeout: 5))
+        XCTAssertTrue(toolbar.buttons["review-wrap-up-button"].exists)
+        XCTAssertTrue(toolbar.buttons["review-last-answers-button"].exists)
+    }
+
     func test_frozenSaveRecoveryPersistsAtAccessibilitySize_withoutAudit() {
         executionTimeAllowance = 240
         let app = launchReview(appearance: .dark, extraArguments: ["-FixtureSubjectStudyMaterialOfflineOnce",
@@ -76,6 +98,10 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         openReviewDetails(in: app)
         let reviewTile = app.buttons["review-related-subject-302"]
         bringIntoView(reviewTile, in: app)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Compact related cards - \(appearance)"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
         let originalTileY = reviewTile.frame.minY
         reviewTile.tap()
         assertDefinition(app, contains: "Kanji")
