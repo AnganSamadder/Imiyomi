@@ -96,7 +96,16 @@ final class AppearanceUITests: XCTestCase {
         XCUIDevice.shared.appearance = .dark
         assertSurface([20, 26, 18], in: app)
         capture("appearance-matcha-system-dark", in: app)
-        try app.performAccessibilityAudit(for: .contrast)
+        try app.performAccessibilityAudit(for: .contrast) { issue in
+            let detail = "\(issue.detailedDescription)\n\(issue.element?.debugDescription ?? "No element supplied")"
+            print("Appearance contrast audit: \(detail)")
+            let attachment = XCTAttachment(string: detail)
+            attachment.name = "appearance-contrast-issue"
+            attachment.lifetime = .keepAlways
+            self.add(attachment)
+            // False records every issue as a test failure; none is waived.
+            return false
+        }
 
         let mode = app.buttons["settings-theme-mode"]
         reveal(mode, in: app, downward: true)

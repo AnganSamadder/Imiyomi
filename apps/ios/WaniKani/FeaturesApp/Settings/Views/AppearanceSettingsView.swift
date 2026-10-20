@@ -94,7 +94,7 @@ struct AppearanceSettingsView: View {
             .background(appearance.cardBackground, in: .rect(cornerRadius: AppTheme.cardRadius))
             .overlay {
                 RoundedRectangle(cornerRadius: AppTheme.cardRadius)
-                    .strokeBorder(selected ? appearance.accent : appearance.cardBorder, lineWidth: selected ? 2 : 1)
+                    .strokeBorder(selected ? appearance.accent : .primary.opacity(0.65), lineWidth: selected ? 2 : 1)
             }
             .contentShape(Rectangle())
         }
