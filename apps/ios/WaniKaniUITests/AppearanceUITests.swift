@@ -62,7 +62,7 @@ private enum AppearanceAuditScope {
         XCTAssertFalse(classify(shifted, owner: preset))
         for rectangle in [CGRect(x: 16, y: 200, width: 181, height: 96),
                           CGRect(x: 16, y: -20, width: 181, height: 160),
-                          CGRect(x: 16, y: -80, width: .infinity, height: 96)] {
+                          CGRect(x: 16, y: -80, width: CGFloat.infinity, height: 96)] {
             let element = AppearanceAuditElement(type: .staticText, label: "Matcha", frame: rectangle)
             let owner = AppearanceAuditElement(type: .button, label: "Matcha", frame: rectangle)
             XCTAssertFalse(classify(element, owner: owner))
