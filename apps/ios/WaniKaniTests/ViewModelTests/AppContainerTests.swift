@@ -7600,19 +7600,44 @@ final class AppContainerTests: XCTestCase {
                 meaningSynonyms: ["Chamber"]
             )
         }
-        for _ in 0..<100 where container.isolation.snapshot().records.isEmpty {
-            await Task.yield()
+        let clock = ContinuousClock()
+        let firstDeadline = clock.now.advanced(by: .seconds(2))
+        while !container.isolation.snapshot().records.contains(where: {
+            $0.kind == .studyMaterialUpdate && $0.targetID == "301"
+        }), clock.now < firstDeadline {
+            try? await Task.sleep(for: .milliseconds(1))
         }
-        await second.saveStudyMaterial(
-            meaningNote: "Conflicting second note",
-            readingNote: nil,
-            meaningSynonyms: ["Suite"]
-        )
-
+        guard container.isolation.snapshot().records.contains(where: {
+            $0.kind == .studyMaterialUpdate && $0.targetID == "301"
+        }) else {
+            firstSave.cancel()
+            await firstSave.value
+            return XCTFail("The first writer must enter its held transport before a second editor saves.")
+        }
+        let secondSave = Task { @MainActor in
+            await second.saveStudyMaterial(
+                meaningNote: "Conflicting second note",
+                readingNote: nil,
+                meaningSynonyms: ["Suite"]
+            )
+        }
+        let secondDeadline = clock.now.advanced(by: .seconds(2))
+        while !second.isStudyMaterialSaving, clock.now < secondDeadline {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        XCTAssertTrue(second.isStudyMaterialSaving)
+        XCTAssertTrue(second.isStudyMaterialDraftLocked)
+        XCTAssertEqual(container.isolation.snapshot().records.filter {
+            $0.kind == .studyMaterialUpdate && $0.targetID == "301"
+        }.count, 1)
         firstSave.cancel()
         await firstSave.value
+        await secondSave.value
 
-        XCTAssertEqual(second.studyMaterialMutationState, .corruptLedger)
+        guard case .ambiguous(let firstAttempt) = first.studyMaterialMutationState else {
+            return XCTFail("An interrupted transport must retain its uncertain first attempt.")
+        }
+        XCTAssertEqual(second.studyMaterialMutationState, .ambiguous(firstAttempt))
         XCTAssertEqual(container.isolation.snapshot().records.filter {
             $0.kind == .studyMaterialUpdate && $0.targetID == "301"
         }.count, 1)

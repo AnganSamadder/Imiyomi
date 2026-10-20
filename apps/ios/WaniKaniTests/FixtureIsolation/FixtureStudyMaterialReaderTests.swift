@@ -111,3 +111,122 @@ struct FixtureStudyMaterialReaderTests {
         return try #require(runtime.container as? UITestDashboardAppContainer)
     }
 }
+
+@MainActor
+struct ReviewDefinitionFixtureIsolationTests {
+    @Test(arguments: [false, true])
+    func relatedDefinitionsUseIsolatedMaterialAndEnrichmentWithoutMutatingReview(inFeedback: Bool) async throws {
+        let runID = "review-definition-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = try makeNavigationContainer(runID: runID)
+        let review = container.makeReviewsViewModel()
+        await review.load()
+        try #require(review.state == .ready)
+        let prompt = try #require(review.prompt)
+        review.userAnswer = prompt.questionType == .meaning ? "unrelated" : "ほか"
+        if inFeedback { await review.submitCurrentAnswer() }
+        await review.persistVisibleSessionFromView()
+        let originalPhase = review.phase
+        let originalAnswer = review.userAnswer
+        let originalCount = review.remainingQuestionCount
+        let originalResult = review.lastAnswerCorrect
+        let details = SubjectDetailsViewModel(subject: try #require(review.currentSubject), reviewViewModel: review)
+        await details.load()
+        #expect(details.relatedComponents.map(\.id) == [302, 303])
+        let first = container.makeSubjectDetailViewModel(subjectID: 301)
+        let second = container.makeSubjectDetailViewModel(subjectID: 301)
+        await first.load(includesAdjacentSubjects: false)
+        await second.load(includesAdjacentSubjects: false)
+        let baseline = SubjectStudyMaterialEditBaseline(material: first.studyMaterial)
+        await second.saveStudyMaterial(
+            meaningNote: "Saved in nested page", readingNote: second.studyMaterial?.readingNote,
+            meaningSynonyms: second.studyMaterial?.meaningSynonyms ?? []
+        )
+        await first.saveStudyMaterial(
+            meaningNote: baseline.meaningNote, readingNote: baseline.readingNote,
+            meaningSynonyms: ["Private room"], baseline: baseline
+        )
+        await details.load()
+        #expect(details.studyMaterial?.meaningNote == "Saved in nested page")
+        #expect(details.studyMaterial?.readingNote == "Say へや aloud.")
+        #expect(details.studyMaterial?.meaningSynonyms == ["Private room"])
+        #expect(review.prompt == prompt)
+        #expect(review.phase == originalPhase)
+        #expect(review.userAnswer == originalAnswer)
+        #expect(review.lastAnswerCorrect == originalResult)
+        #expect(review.remainingQuestionCount == originalCount)
+        await assertHermeticEnrichment(container, subject: try #require(second.subject))
+        assertHermeticRecorder(container)
+        if inFeedback {
+            await assertUndoResetsInput(review)
+        } else {
+            try await assertPersistedDraft(container, answer: originalAnswer)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func reviewSubjectNavigationOptInUsesRichLocalCatalogWithoutChangingQueue(navigationEnabled: Bool) async throws {
+        let runID = "review-navigation-wiring-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let container = try makeNavigationContainer(runID: runID, navigationEnabled: navigationEnabled)
+        let review = container.makeReviewsViewModel()
+        await review.load()
+        try #require(review.state == .ready)
+        let subject = try #require(review.currentSubject)
+        #expect(subject.id == 301)
+        #expect(subject.characters == "部屋")
+        #expect(subject.primaryMeaning == "Room")
+        #expect(subject.componentSubjectIDs == (navigationEnabled ? [302, 303] : []))
+        let details = SubjectDetailsViewModel(subject: subject, reviewViewModel: review)
+        await details.load()
+        #expect(details.relatedComponents.map(\.id) == (navigationEnabled ? [302, 303] : []))
+        let queue = try await container.makeFixtureReviewSessionRepository().startReviewSession()
+        #expect(queue.map(\.id) == [52])
+        #expect(queue.map(\.subjectID) == [301])
+        #expect(container.isolation.snapshot().records.allSatisfy { $0.kind != .reviewSubmission })
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    private func makeNavigationContainer(
+        runID: String, navigationEnabled: Bool = true
+    ) throws -> UITestDashboardAppContainer {
+        let runtime = RootAppRuntime.make(
+            arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                        "-UITestScenario", "reviewVocabulary"]
+                + (navigationEnabled ? ["-FixtureReviewSubjectNavigation"] : []),
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID, "WANIKANI_UI_TESTING": "1",
+                          "WANIKANI_NETWORK_DENY_ALL": "1"],
+            makeProductionRuntime: { preconditionFailure("Review definitions require isolated dependencies.") }
+        )
+        return try #require(runtime.container as? UITestDashboardAppContainer)
+    }
+
+    private func assertPersistedDraft(_ container: UITestDashboardAppContainer, answer: String) async throws {
+        let snapshot = try #require(
+            try await container.makeFixtureReviewSessionRepository().persistedReviewSessionForTesting()
+        )
+        #expect(snapshot.userAnswer == answer)
+    }
+
+    private func assertUndoResetsInput(_ review: ReviewSessionViewModel) async {
+        await review.undo()
+        #expect(review.phase == .answering)
+        #expect(review.userAnswer.isEmpty)
+        #expect(review.lastAnswerCorrect == nil)
+    }
+
+    private func assertHermeticRecorder(_ container: UITestDashboardAppContainer) {
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        #expect(container.isolation.snapshot().events.contains { $0.kind == .linguisticEnrichmentDenied })
+        #expect(container.isolation.snapshot().records.filter { $0.kind == .studyMaterialUpdate }.count == 2)
+    }
+
+    private func assertHermeticEnrichment(
+        _ container: UITestDashboardAppContainer, subject: SubjectSnapshot
+    ) async {
+        let presentation = container.makeReviewPresentationDependencies()
+        let enriched = await presentation.enrichmentProvider.enrich(subject: subject)
+        #expect(enriched.pitchPatterns.isEmpty)
+        #expect(enriched.strokeOrderSVG == nil)
+    }
+}

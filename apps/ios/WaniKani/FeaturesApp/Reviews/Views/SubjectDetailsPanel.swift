@@ -4,6 +4,12 @@ import WaniKaniCore
 
 /// The API supplies a whole-word reading, not per-character ruby alignment.
 enum SubjectRelatedCardPresentation {
+    static func accessibilityLabel(for subject: SubjectSnapshot) -> String {
+        [subject.characters ?? subject.slug, vocabularyReading(for: subject), subject.primaryMeaning ?? subject.slug]
+            .compactMap { $0 }
+            .joined(separator: ", ")
+    }
+
     static func vocabularyReading(for subject: SubjectSnapshot) -> String? {
         guard subject.object == "vocabulary",
               let characters = subject.characters,
@@ -638,27 +644,55 @@ struct SubjectDetailsPanel: View {
                 .foregroundStyle(.secondary)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], spacing: 8) {
                 ForEach(subjects) { related in
-                    VStack(spacing: 2) {
-                        if let reading = SubjectRelatedCardPresentation.vocabularyReading(for: related) {
-                            Text(verbatim: reading)
-                                .font(.caption2)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("review-related-reading-\(related.id)")
+                    if let makeSubjectDetailViewModel, effectPolicy.isAllowed {
+                        NavigationLink {
+                            SubjectDetailView(
+                                viewModel: makeSubjectDetailViewModel(related.id),
+                                makeDetailViewModel: makeSubjectDetailViewModel,
+                                showsAdjacentNavigation: false
+                            )
+                        } label: {
+                            relatedSubjectTile(related, showsArrow: true)
                         }
-                        Text(related.characters ?? related.slug)
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                        Text(related.primaryMeaning ?? related.slug)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("review-related-subject-\(related.id)")
+                        .accessibilityHint("Opens the native subject definition. Swipe back to return to this review.")
+                    } else {
+                        relatedSubjectTile(related, showsArrow: false)
                     }
-                    .padding(8)
-                    .background(WKColor.backgroundForSubjectType(related.object))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .accessibilityElement(children: .combine)
                 }
             }
         }
+    }
+
+    private func relatedSubjectTile(_ related: SubjectSnapshot, showsArrow: Bool) -> some View {
+        VStack(spacing: 2) {
+            if let reading = SubjectRelatedCardPresentation.vocabularyReading(for: related) {
+                Text(verbatim: reading)
+                    .font(.caption2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("review-related-reading-\(related.id)")
+            }
+            SubjectGlyphView(subject: related, font: .headline, foregroundColor: .white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+                .background(WKColor.forSubjectType(related.object))
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+            HStack(spacing: 4) {
+                Text(related.primaryMeaning ?? related.slug)
+                    .font(.caption2)
+                if showsArrow {
+                    Image(systemName: "chevron.right").font(.caption2)
+                }
+            }
+            .foregroundStyle(.secondary)
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, minHeight: 60)
+        .background(WKColor.backgroundForSubjectType(related.object))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(SubjectRelatedCardPresentation.accessibilityLabel(for: related))
     }
 
     // Synonyms and notes share the subject page's durable save/recovery editor.

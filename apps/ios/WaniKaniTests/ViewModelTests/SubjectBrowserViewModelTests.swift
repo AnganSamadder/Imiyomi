@@ -656,6 +656,10 @@ final class SubjectBrowserViewModelTests: XCTestCase {
             "The invalidated old partition cannot reconcile, but it must retain response-loss semantics."
         )
         await sut.retryStudyMaterialMutation()
+        XCTAssertEqual(sut.studyMaterialMutationState, .ambiguous(attempt))
+        XCTAssertFalse(sut.canRetryStudyMaterialMutation)
+        XCTAssertFalse(sut.canCancelStudyMaterialMutation)
+        XCTAssertNil(sut.studyMaterial)
 
         let upsertCount = await repository.recordedUpsertCount()
         XCTAssertEqual(upsertCount, 1, "Possibly accepted work must never be submitted again.")
@@ -2652,7 +2656,10 @@ final class SubjectBrowserViewModelTests: XCTestCase {
         let writerAttempts = await writer.recordedAttempts()
         let reconciliationAttempts = await reconciler.recordedAttempts()
         XCTAssertTrue(writerAttempts.isEmpty)
-        XCTAssertEqual(reconciliationAttempts, [attempt])
+        XCTAssertTrue(reconciliationAttempts.isEmpty, "An invalidated ledger must block reconciliation preflight.")
+        XCTAssertFalse(sut.canRetryStudyMaterialMutation)
+        XCTAssertFalse(sut.canCancelStudyMaterialMutation)
+        XCTAssertNil(sut.studyMaterial)
     }
 
     func test_saveStudyMaterial_whenResponseIsLost_blocksRetryAndUnsafeCancellation() async throws {
@@ -3355,13 +3362,12 @@ private actor HeldStudyMaterialUpsertRepository: StudyMaterialRepositoryProtocol
     }
 
     func waitUntilUpsertStarts() async throws {
-        for _ in 0..<1_000 {
-            if continuation != nil {
-                return
-            }
-            await Task.yield()
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(2))
+        while continuation == nil {
+            guard clock.now < deadline else { throw ControlError.upsertDidNotStart }
+            try await Task.sleep(for: .milliseconds(1))
         }
-        throw ControlError.upsertDidNotStart
     }
 
     func finishUpsert() {

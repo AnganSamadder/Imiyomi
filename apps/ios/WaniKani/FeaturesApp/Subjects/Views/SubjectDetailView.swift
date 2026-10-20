@@ -94,13 +94,16 @@ struct SubjectDetailView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let makeDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
+    private let showsAdjacentNavigation: Bool
 
     init(
         viewModel: SubjectDetailViewModel,
-        makeDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil
+        makeDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil,
+        showsAdjacentNavigation: Bool = true
     ) {
         _viewModel = StateObject(wrappedValue: viewModel)
         self.makeDetailViewModel = makeDetailViewModel
+        self.showsAdjacentNavigation = showsAdjacentNavigation
     }
 
     var body: some View {
@@ -118,7 +121,7 @@ struct SubjectDetailView: View {
         .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
-        .task { await viewModel.load() }
+        .task { await viewModel.load(includesAdjacentSubjects: showsAdjacentNavigation) }
         .sheet(isPresented: $isStudyMaterialPresented) {
             if let subject = viewModel.subject {
                 SubjectStudyMaterialEditorView(subject: subject, viewModel: viewModel)
@@ -174,7 +177,7 @@ struct SubjectDetailView: View {
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 AppPrimaryButton(title: "Retry") {
-                    Task { await viewModel.retry() }
+                    Task { await viewModel.retry(includesAdjacentSubjects: showsAdjacentNavigation) }
                 }
                 .accessibilityIdentifier("subject-detail-retry")
             }
@@ -197,7 +200,9 @@ struct SubjectDetailView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .frame(maxWidth: .infinity, alignment: .leading)
-            SubjectGlyphView(subject: subject, font: .system(size: 64, weight: .bold))
+            SubjectGlyphView(
+                subject: subject, font: .system(size: 64, weight: .bold), foregroundColor: .white
+            )
                 .frame(maxWidth: .infinity)
                 .frame(height: 112)
                 .padding(.vertical, 12)
@@ -211,7 +216,7 @@ struct SubjectDetailView: View {
         .accessibilityLabel(identity.accessibilityLabel)
         .accessibilityIdentifier("subject-detail-identity")
 
-        adjacentNavigationSection
+        if showsAdjacentNavigation { adjacentNavigationSection }
         sectionJumpControl(subject)
 
         AppSectionTitle(icon: "quote.bubble.fill", text: primaryContent.sectionTitle)
@@ -938,12 +943,14 @@ struct SubjectDetailView: View {
                             NavigationLink {
                                 SubjectDetailView(
                                     viewModel: makeDetailViewModel(related.id),
-                                    makeDetailViewModel: makeDetailViewModel
+                                    makeDetailViewModel: makeDetailViewModel,
+                                    showsAdjacentNavigation: showsAdjacentNavigation
                                 )
                             } label: {
                                 SubjectResultCard(
                                     subject: related,
-                                    displayedReading: related.primaryReading
+                                    displayedReading: related.primaryReading,
+                                    usesDefinitionGlyphColor: true
                                 )
                             }
                             .buttonStyle(.plain)
@@ -951,7 +958,8 @@ struct SubjectDetailView: View {
                         } else {
                             SubjectResultCard(
                                 subject: related,
-                                displayedReading: related.primaryReading
+                                displayedReading: related.primaryReading,
+                                usesDefinitionGlyphColor: true
                             )
                         }
                     } else {
@@ -1047,10 +1055,7 @@ struct SubjectStudyMaterialEditorView: View {
     @ObservedObject var viewModel: SubjectDetailViewModel
     private let isAllowed: @MainActor () -> Bool
 
-    @State private var meaningNote: String
-    @State private var readingNote: String
-    @State private var meaningSynonyms: [String]
-    @State private var synonymInput = ""
+    @State private var draft: SubjectStudyMaterialEditorDraft
 
     init(
         subject: SubjectSnapshot,
@@ -1060,44 +1065,45 @@ struct SubjectStudyMaterialEditorView: View {
         self.subject = subject
         self.viewModel = viewModel
         self.isAllowed = isAllowed
-        let frozen = viewModel.frozenStudyMaterialPayload
-        _meaningNote = State(
-            initialValue: frozen?.meaningNote ?? viewModel.studyMaterial?.meaningNote ?? ""
-        )
-        _readingNote = State(
-            initialValue: frozen?.readingNote ?? viewModel.studyMaterial?.readingNote ?? ""
-        )
-        _meaningSynonyms = State(
-            initialValue: frozen?.meaningSynonyms ?? viewModel.studyMaterial?.meaningSynonyms ?? []
-        )
+        _draft = State(initialValue: SubjectStudyMaterialEditorDraft(
+            material: viewModel.studyMaterial, frozen: viewModel.frozenStudyMaterialPayload
+        ))
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Meaning Note") {
-                    TextEditor(text: $meaningNote)
-                        .frame(minHeight: 96)
-                        .disabled(viewModel.isStudyMaterialDraftLocked)
-                        .accessibilityIdentifier("subject-detail-meaning-note-editor")
+                if let attempt = viewModel.studyMaterialMutationState.attempt,
+                   draft.differs(from: attempt, hasReadings: subject.hasReadings) {
+                    Section {
+                        sectionHeading("Your Unsaved Draft")
+                        Text(
+                            "Your draft is kept in these fields. Save Status shows a separate change; "
+                                + "recovery actions apply only to that change."
+                        )
+                            .accessibilityIdentifier("subject-detail-separate-draft-notice")
+                    }
+                }
+                Section {
+                    sectionHeading("Meaning Note")
+                    noteEditor($draft.meaningNote, identifier: "subject-detail-meaning-note-editor")
                 }
 
                 if subject.hasReadings {
-                    Section("Reading Note") {
-                        TextEditor(text: $readingNote)
-                            .frame(minHeight: 96)
-                            .disabled(viewModel.isStudyMaterialDraftLocked)
-                            .accessibilityIdentifier("subject-detail-reading-note-editor")
+                    Section {
+                        sectionHeading("Reading Note")
+                        noteEditor($draft.readingNote, identifier: "subject-detail-reading-note-editor")
                     }
                 }
 
                 Section {
-                    ForEach(meaningSynonyms, id: \.self) { synonym in
+                    sectionHeading("User Synonyms")
+                    ForEach(draft.meaningSynonyms, id: \.self) { synonym in
                         HStack {
                             Text(synonym)
                             Spacer()
                             Button {
-                                meaningSynonyms.removeAll {
+                                draft.meaningSynonyms.removeAll {
                                     $0.caseInsensitiveCompare(synonym) == .orderedSame
                                 }
                             } label: {
@@ -1109,30 +1115,39 @@ struct SubjectStudyMaterialEditorView: View {
                         }
                     }
 
-                    HStack {
-                        TextField("Add meaning synonym", text: $synonymInput)
-                            .textInputAutocapitalization(.words)
-                            .autocorrectionDisabled()
-                            .submitLabel(.done)
-                            .onSubmit(addSynonym)
-                            .disabled(viewModel.isStudyMaterialDraftLocked)
-                            .accessibilityIdentifier("subject-detail-synonym-field")
-                        Button("Add", action: addSynonym)
-                            .disabled(
-                                viewModel.isStudyMaterialDraftLocked ||
-                                    synonymInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                            )
-                            .accessibilityIdentifier("subject-detail-add-synonym-button")
+                    if viewModel.isStudyMaterialDraftLocked {
+                        LabeledContent(
+                            "Unadded synonym", value: draft.synonymInput.isEmpty ? "None" : draft.synonymInput
+                        )
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("subject-detail-synonym-field")
+                    } else {
+                        HStack {
+                            TextField("Add meaning synonym", text: $draft.synonymInput)
+                                .textInputAutocapitalization(.words)
+                                .autocorrectionDisabled()
+                                .submitLabel(.done)
+                                .onSubmit(addSynonym)
+                                .disabled(viewModel.isStudyMaterialDraftLocked)
+                                .accessibilityIdentifier("subject-detail-synonym-field")
+                            Button("Add", action: addSynonym)
+                                .disabled(
+                                    viewModel.isStudyMaterialDraftLocked ||
+                                        draft.synonymInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                )
+                                .accessibilityIdentifier("subject-detail-add-synonym-button")
+                        }
                     }
-                } header: {
-                    Text("User Synonyms")
-                } footer: {
                     Text("Meaning synonyms are accepted as correct lesson and review answers.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if viewModel.studyMaterialMutationState.shouldPresentStatus {
-                    Section("Save Status") {
-                        SubjectStudyMaterialMutationStatusView(viewModel: viewModel)
+                    Section {
+                        sectionHeading("Save Status")
+                        SubjectStudyMaterialMutationStatusView(viewModel: viewModel, layout: .form)
                     }
                 }
 
@@ -1141,6 +1156,18 @@ struct SubjectStudyMaterialEditorView: View {
                         Text(message)
                             .foregroundStyle(WKColor.error)
                     }
+                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if viewModel.canRetryStudyMaterialMutation ||
+                    viewModel.canReconcileStudyMaterialMutation ||
+                    viewModel.canCancelStudyMaterialMutation {
+                    VStack(spacing: 0) {
+                        Divider()
+                        SubjectStudyMaterialMutationStatusView(viewModel: viewModel, layout: .actions)
+                            .padding()
+                    }
+                    .background(.regularMaterial)
                 }
             }
             .navigationTitle("Study Material")
@@ -1154,18 +1181,13 @@ struct SubjectStudyMaterialEditorView: View {
                         Task {
                             guard isAllowed() else { return }
                             await viewModel.saveStudyMaterial(
-                                meaningNote: meaningNote,
-                                readingNote: subject.hasReadings ? readingNote : nil,
-                                meaningSynonyms: meaningSynonyms
+                                meaningNote: draft.meaningNote,
+                                readingNote: subject.hasReadings ? draft.readingNote : nil,
+                                meaningSynonyms: draft.meaningSynonyms,
+                                baseline: draft.baseline,
+                                isAllowed: isAllowed
                             )
-                            switch viewModel.studyMaterialMutationState {
-                            case .succeeded:
-                                dismiss()
-                            case .idle where viewModel.studyMaterialError == nil:
-                                dismiss()
-                            default:
-                                break
-                            }
+                            if viewModel.canDismissStudyMaterialEditorAfterSave { dismiss() }
                         }
                     }
                     .disabled(
@@ -1178,104 +1200,186 @@ struct SubjectStudyMaterialEditorView: View {
         }
     }
 
+    private func sectionHeading(_ title: String) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private func noteEditor(_ note: Binding<String>, identifier: String) -> some View {
+        if viewModel.isStudyMaterialDraftLocked {
+            let isEmpty = note.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            Text(isEmpty ? "No note" : note.wrappedValue)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+                .accessibilityIdentifier(identifier)
+        } else {
+            TextEditor(text: note)
+                .frame(minHeight: 96)
+                .accessibilityIdentifier(identifier)
+        }
+    }
+
     private func addSynonym() {
-        let trimmed = synonymInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = draft.synonymInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
-              !meaningSynonyms.contains(where: {
+              !draft.meaningSynonyms.contains(where: {
                   $0.caseInsensitiveCompare(trimmed) == .orderedSame
               }) else {
-            synonymInput = ""
+            draft.synonymInput = ""
             return
         }
-        meaningSynonyms.append(trimmed)
-        synonymInput = ""
+        draft.meaningSynonyms.append(trimmed)
+        draft.synonymInput = ""
     }
 }
 
 private struct SubjectStudyMaterialMutationStatusView: View {
     @ObservedObject var viewModel: SubjectDetailViewModel
+    enum Layout { case card, form, actions }
+    let layout: Layout
     @State private var isConfirmingCancellation = false
+
+    init(viewModel: SubjectDetailViewModel, layout: Layout = .card) {
+        self.viewModel = viewModel
+        self.layout = layout
+    }
 
     @ViewBuilder
     var body: some View {
-        if case .rateLimited = viewModel.studyMaterialMutationState {
+        if case .rateLimited = viewModel.studyMaterialMutationState, layout != .form {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 statusContent
             }
-            .modifier(SubjectStudyMaterialMutationStatusModifier(
-                isConfirmingCancellation: $isConfirmingCancellation,
-                viewModel: viewModel
-            ))
         } else {
             statusContent
-                .modifier(SubjectStudyMaterialMutationStatusModifier(
-                    isConfirmingCancellation: $isConfirmingCancellation,
-                    viewModel: viewModel
-                ))
         }
     }
 
+    @ViewBuilder
     private var statusContent: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if case .pending = viewModel.studyMaterialMutationState {
-                    ProgressView()
-                        .controlSize(.small)
-                        .accessibilityHidden(true)
-                } else {
-                    Image(systemName: statusSymbol)
-                        .accessibilityHidden(true)
-                }
-                Text(statusTitle)
-                    .font(.subheadline.weight(.semibold))
-            }
-
-            Text(statusMessage)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if viewModel.canRetryStudyMaterialMutation ||
-                viewModel.canReconcileStudyMaterialMutation ||
-                viewModel.canCancelStudyMaterialMutation {
-                VStack(alignment: .leading, spacing: 8) {
-                    if viewModel.canRetryStudyMaterialMutation {
-                        Button {
-                            Task { await viewModel.retryStudyMaterialMutation() }
-                        } label: {
-                            Text(retryTitle)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("subject-detail-study-material-mutation-retry")
-                    }
-
-                    if viewModel.canReconcileStudyMaterialMutation {
-                        Button {
-                            Task { await viewModel.reconcileStudyMaterialMutation() }
-                        } label: {
-                            Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(viewModel.isStudyMaterialReconciling)
-                        .accessibilityIdentifier("subject-detail-study-material-mutation-reconcile")
-                    }
-
-                    if viewModel.canCancelStudyMaterialMutation {
-                        Button(role: .destructive) {
-                            isConfirmingCancellation = true
-                        } label: {
-                            Text("Cancel Change")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("subject-detail-study-material-mutation-cancel")
-                    }
-                }
-            }
+        switch layout {
+        case .form: statusRows(formRows: true)
+        case .actions: recoveryControls
+        case .card: groupedStatusContent
         }
-        .accessibilityElement(children: .contain)
+    }
+
+    private var groupedStatusContent: some View {
+        VStack(alignment: .leading, spacing: 10) { statusRows(formRows: false) }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("subject-detail-study-material-mutation-status")
+    }
+
+    @ViewBuilder
+    private func statusRows(formRows: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if case .pending = viewModel.studyMaterialMutationState {
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: statusSymbol)
+                    .accessibilityHidden(true)
+            }
+            Text(statusTitle)
+                .font(.subheadline.weight(.semibold))
+        }
+        .accessibilityIdentifier(formRows
+            ? "subject-detail-study-material-mutation-status"
+            : "subject-detail-study-material-mutation-title")
+
+        Text(statusMessage)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+        if let attempt = viewModel.studyMaterialMutationState.attempt {
+            savedChangeSummary(attempt.payload, formRows: formRows)
+        }
+
+        if !formRows && (viewModel.canRetryStudyMaterialMutation ||
+            viewModel.canReconcileStudyMaterialMutation ||
+            viewModel.canCancelStudyMaterialMutation) {
+            recoveryControls
+        }
+    }
+
+    private var recoveryControls: some View {
+        VStack(alignment: .leading, spacing: 8) { recoveryActions }
+    }
+
+    @ViewBuilder
+    private var recoveryActions: some View {
+        if viewModel.canRetryStudyMaterialMutation {
+            Button {
+                Task { await viewModel.retryStudyMaterialMutation() }
+            } label: {
+                Text(retryTitle)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("subject-detail-study-material-mutation-retry")
+        }
+
+        if viewModel.canReconcileStudyMaterialMutation {
+            Button {
+                Task { await viewModel.reconcileStudyMaterialMutation() }
+            } label: {
+                Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(viewModel.isStudyMaterialReconciling)
+            .accessibilityIdentifier("subject-detail-study-material-mutation-reconcile")
+        }
+
+        if viewModel.canCancelStudyMaterialMutation {
+            Button(role: .destructive) {
+                isConfirmingCancellation = true
+            } label: {
+                Text("Cancel Change")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("subject-detail-study-material-mutation-cancel")
+            .modifier(SubjectStudyMaterialMutationStatusModifier(
+                isConfirmingCancellation: $isConfirmingCancellation, viewModel: viewModel
+            ))
+        }
+    }
+
+    @ViewBuilder
+    private func savedChangeSummary(
+        _ payload: SubjectStudyMaterialMutationPayload, formRows: Bool
+    ) -> some View {
+        if formRows {
+            savedChangeRows(payload)
+        } else {
+            VStack(alignment: .leading, spacing: 6) { savedChangeRows(payload) }
+        }
+    }
+
+    private func savedChangeRows(_ payload: SubjectStudyMaterialMutationPayload) -> some View {
+        Group {
+            Text("Change for This Save")
+                .font(.caption.weight(.semibold))
+            LabeledContent("Meaning Note", value: payload.meaningNote ?? "None")
+                .accessibilityIdentifier("subject-detail-saved-change-meaning-note")
+            LabeledContent("Reading Note", value: payload.readingNote ?? "None")
+                .accessibilityIdentifier("subject-detail-saved-change-reading-note")
+            LabeledContent(
+                "Synonyms",
+                value: payload.meaningSynonyms.isEmpty ? "None" : payload.meaningSynonyms.joined(separator: ", ")
+            )
+            .accessibilityIdentifier("subject-detail-saved-change-synonyms")
+        }
+        .font(.caption)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var retryTitle: String {
@@ -1305,9 +1409,9 @@ private struct SubjectStudyMaterialMutationStatusView: View {
         case .idle:
             "No Study Material change is pending."
         case .pending:
-            "The exact notes and synonyms are frozen until this save finishes."
+            "The change shown below is frozen until this save finishes."
         case .succeeded:
-            "Your notes and synonyms were saved once."
+            "The change shown below was saved once."
         case .offline:
             "The request did not leave this device. Retry or cancel the exact frozen change."
         case .rateLimited(_, let retryAt):
@@ -1398,7 +1502,6 @@ private struct SubjectStudyMaterialMutationStatusModifier: ViewModifier {
             } message: {
                 Text("The frozen notes and synonyms will be discarded. No request was accepted.")
             }
-            .accessibilityIdentifier("subject-detail-study-material-mutation-status")
     }
 }
 

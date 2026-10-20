@@ -118,8 +118,7 @@ struct ReviewSessionView: View {
     @State private var showingSavedWork = false
     @State private var confirmingStaleArchive = false
     @State private var showingKanaChart = false
-    @State private var enrichmentBySubjectID: [Int: EnrichedDetail] = [:]
-    @State private var enrichmentInFlight: Set<Int> = []
+    @StateObject private var enrichment = SubjectEnrichmentViewModel()
     @FocusState private var isInputFocused: Bool
     @AccessibilityFocusState private var focusedAnswerFeedback: ReviewAnswerAccessibilityFocusTarget?
     @Environment(\.colorScheme) private var colorScheme
@@ -723,7 +722,7 @@ struct ReviewSessionView: View {
             SubjectDetailsPanel(
                 subject: subject,
                 reviewViewModel: viewModel,
-                prefetchedEnrichment: enrichmentBySubjectID[subject.id],
+                prefetchedEnrichment: enrichment.values[subject.id],
                 initiallyExpanded: false,
                 focusedQuestionType: viewModel.prompt?.questionType,
                 showsPronunciationAudio: viewModel.isDetailsPronunciationAudioAvailable,
@@ -1025,13 +1024,10 @@ struct ReviewSessionView: View {
     @MainActor
     private func prefetchEnrichmentIfNeeded(for subject: SubjectSnapshot?) async {
         guard presentationEffects.isAllowed, let subject else { return }
-        let subjectID = subject.id
-        guard enrichmentBySubjectID[subjectID] == nil else { return }
-        guard !enrichmentInFlight.contains(subjectID) else { return }
-
-        enrichmentInFlight.insert(subjectID)
-        let enriched = await presentationEffects.enrich(subject: subject)
-        enrichmentBySubjectID[subjectID] = enriched
-        enrichmentInFlight.remove(subjectID)
+        await enrichment.load(
+            subject: subject,
+            provider: presentationEffects,
+            isAllowed: { presentationEffects.isAllowed }
+        )
     }
 }
