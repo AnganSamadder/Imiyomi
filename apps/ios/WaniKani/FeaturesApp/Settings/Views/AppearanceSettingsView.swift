@@ -102,6 +102,7 @@ struct AppearanceSettingsView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(theme.displayName)
         .accessibilityValue(selected ? "Selected" : "")
+        .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityHint("Applies this color theme throughout the app")
         .accessibilityIdentifier("appearance-theme-\(theme.rawValue)")
