@@ -86,6 +86,7 @@ final class AppearanceUITests: XCTestCase {
         app.launch()
         openAppearance(app)
         restoreDefaults(app)
+        XCTAssertEqual(app.buttons["settings-theme-mode"].value as? String, "System")
         app.buttons["appearance-theme-matcha"].tap()
 
         XCUIDevice.shared.appearance = .light
@@ -94,6 +95,7 @@ final class AppearanceUITests: XCTestCase {
         XCUIDevice.shared.appearance = .dark
         assertSurface([20, 26, 18], in: app)
         capture("appearance-matcha-system-dark", in: app)
+        try app.performAccessibilityAudit(for: .contrast)
 
         let mode = app.buttons["settings-theme-mode"]
         reveal(mode, in: app, downward: true)

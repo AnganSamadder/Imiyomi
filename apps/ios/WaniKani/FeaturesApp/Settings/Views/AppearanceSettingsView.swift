@@ -3,6 +3,7 @@ import SwiftUI
 struct AppearanceSettingsView: View {
     @ObservedObject var themeController: ThemeController
     @AppAppearance private var appearance
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var themeColumns: [GridItem] {
@@ -58,6 +59,7 @@ struct AppearanceSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(colorScheme, for: .navigationBar)
         .accessibilityIdentifier("appearance-settings")
     }
 
