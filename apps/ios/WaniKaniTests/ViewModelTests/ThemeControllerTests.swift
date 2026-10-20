@@ -23,25 +23,25 @@ final class ThemeControllerTests: XCTestCase {
 
     func test_themeMode_persistsSystemLightAndDarkAcrossControllerRelaunch() {
         let preferences = PreferencesManager(userDefaults: defaults)
-        let controller = ThemeController(preferences: preferences)
+        let controller = ThemeController.fixture(preferences: preferences)
         XCTAssertEqual(controller.themeMode, .system)
         XCTAssertEqual(controller.colorTheme, .wanikani)
 
         controller.themeMode = .light
-        XCTAssertEqual(ThemeController(preferences: preferences).themeMode, .light)
+        XCTAssertEqual(ThemeController.fixture(preferences: preferences).themeMode, .light)
 
         controller.themeMode = .dark
-        XCTAssertEqual(ThemeController(preferences: preferences).themeMode, .dark)
+        XCTAssertEqual(ThemeController.fixture(preferences: preferences).themeMode, .dark)
 
         controller.themeMode = .system
-        XCTAssertEqual(ThemeController(preferences: preferences).themeMode, .system)
+        XCTAssertEqual(ThemeController.fixture(preferences: preferences).themeMode, .system)
     }
 
     func test_themeMode_migratesLegacyDarkPreference() {
         let preferences = PreferencesManager(userDefaults: defaults)
         preferences.darkModeEnabled = true
 
-        let controller = ThemeController(preferences: preferences)
+        let controller = ThemeController.fixture(preferences: preferences)
 
         XCTAssertEqual(controller.themeMode, .dark)
         XCTAssertEqual(controller.colorTheme, .wanikani)
@@ -50,40 +50,40 @@ final class ThemeControllerTests: XCTestCase {
 
     func test_colorTheme_persistsEveryPresetAcrossControllerRelaunch() {
         let preferences = PreferencesManager(userDefaults: defaults)
-        let controller = ThemeController(preferences: preferences)
+        let controller = ThemeController.fixture(preferences: preferences)
 
         for preset in AppColorTheme.allCases {
             controller.colorTheme = preset
 
             let reloadedPreferences = PreferencesManager(userDefaults: defaults)
             XCTAssertEqual(reloadedPreferences.colorThemeRawValue, preset.rawValue)
-            XCTAssertEqual(ThemeController(preferences: reloadedPreferences).colorTheme, preset)
+            XCTAssertEqual(ThemeController.fixture(preferences: reloadedPreferences).colorTheme, preset)
         }
     }
 
     func test_colorThemeAndDisplayMode_persistIndependently() {
         let preferences = PreferencesManager(userDefaults: defaults)
-        let controller = ThemeController(preferences: preferences)
+        let controller = ThemeController.fixture(preferences: preferences)
 
         for mode in ThemeMode.allCases {
             controller.themeMode = mode
             for preset in AppColorTheme.allCases {
                 controller.colorTheme = preset
-                let reloaded = ThemeController(preferences: preferences)
+                let reloaded = ThemeController.fixture(preferences: preferences)
                 XCTAssertEqual(reloaded.themeMode, mode)
                 XCTAssertEqual(reloaded.colorTheme, preset)
             }
         }
 
         controller.themeMode = .light
-        XCTAssertEqual(ThemeController(preferences: preferences).colorTheme, .ink)
+        XCTAssertEqual(ThemeController.fixture(preferences: preferences).colorTheme, .ink)
     }
 
     func test_unknownColorTheme_fallsBackWithoutReplacingStoredValue() {
         let preferences = PreferencesManager(userDefaults: defaults)
         preferences.colorThemeRawValue = "future-preset"
 
-        let controller = ThemeController(preferences: preferences)
+        let controller = ThemeController.fixture(preferences: preferences)
 
         XCTAssertEqual(controller.colorTheme, .wanikani)
         XCTAssertEqual(preferences.colorThemeRawValue, "future-preset")
@@ -95,7 +95,7 @@ final class ThemeControllerTests: XCTestCase {
         defaults.set(42, forKey: "colorThemeRawValue")
 
         XCTAssertEqual(
-            ThemeController(preferences: PreferencesManager(userDefaults: defaults)).colorTheme,
+            ThemeController.fixture(preferences: PreferencesManager(userDefaults: defaults)).colorTheme,
             .wanikani
         )
         XCTAssertEqual(defaults.object(forKey: "colorThemeRawValue") as? Int, 42)
@@ -106,7 +106,7 @@ final class ThemeControllerTests: XCTestCase {
         preferences.darkModeEnabled = true
         preferences.themeModeRawValue = ThemeMode.light.rawValue
 
-        let controller = ThemeController(preferences: preferences)
+        let controller = ThemeController.fixture(preferences: preferences)
 
         XCTAssertEqual(controller.themeMode, .light)
         XCTAssertEqual(controller.colorTheme, .wanikani)
@@ -125,13 +125,13 @@ final class ThemeControllerTests: XCTestCase {
             "progressReviewComparisons"
         ]
         let previousValues = unrelatedKeys.map { defaults.object(forKey: $0) as? NSObject }
-        let controller = ThemeController(preferences: preferences)
+        let controller = ThemeController.fixture(preferences: preferences)
         controller.themeMode = .dark
         controller.colorTheme = .matcha
 
         controller.resetAppearance()
 
-        let reloaded = ThemeController(preferences: preferences)
+        let reloaded = ThemeController.fixture(preferences: preferences)
         XCTAssertEqual(controller.themeMode, .system)
         XCTAssertEqual(controller.colorTheme, .wanikani)
         XCTAssertEqual(reloaded.themeMode, .system)
@@ -147,7 +147,7 @@ final class ThemeControllerTests: XCTestCase {
         preferences.reset()
 
         XCTAssertNil(preferences.colorThemeRawValue)
-        XCTAssertEqual(ThemeController(preferences: preferences).colorTheme, .wanikani)
+        XCTAssertEqual(ThemeController.fixture(preferences: preferences).colorTheme, .wanikani)
     }
 
     #if DEBUG

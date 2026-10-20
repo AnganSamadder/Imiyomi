@@ -69,9 +69,12 @@ public final class ThemeController: ObservableObject {
         themeMode.colorScheme
     }
 
-    init(preferences: PreferencesManager? = nil) {
+    convenience init(preferences: PreferencesManager? = nil) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.themeController)
-        let preferences = preferences ?? PreferencesManager()
+        self.init(persistence: preferences ?? PreferencesManager())
+    }
+
+    private init(persistence preferences: PreferencesManager) {
         saveThemeModeHandler = { mode in
             preferences.themeModeRawValue = mode.rawValue
             // Keep the native theme selection compatible with the legacy stored Boolean.
@@ -93,6 +96,12 @@ public final class ThemeController: ObservableObject {
     }
 
     #if DEBUG
+    /// Exercises the production persistence contract with explicitly supplied isolated storage.
+    /// This path never resolves shared preferences or constructs a production dependency.
+    static func fixture(preferences: PreferencesManager) -> ThemeController {
+        ThemeController(persistence: preferences)
+    }
+
     static func fixture(userDefaults: UserDefaults, arguments: [String]) -> ThemeController {
         let argumentMode: ThemeMode?
         if let index = arguments.firstIndex(of: "-darkModeEnabled"),

@@ -51,6 +51,6 @@ if [[ "$#" -eq 0 ]]; then
     -only-testing:WaniKaniUITests/AppearanceUITests \
     -only-testing:WaniKaniUITests/WaniKaniUITests/test_settingsThemePicker_persistsAcrossRelaunch
 fi
-IOS_FOCUSED_MINIMUM_UNIT_TESTS="${IOS_FOCUSED_MINIMUM_UNIT_TESTS:-19}" \
+IOS_FOCUSED_MINIMUM_UNIT_TESTS="${IOS_FOCUSED_MINIMUM_UNIT_TESTS:-29}" \
 IOS_FOCUSED_MINIMUM_UI_TESTS="${IOS_FOCUSED_MINIMUM_UI_TESTS:-3}" \
   ./Scripts/test.sh "$@"
