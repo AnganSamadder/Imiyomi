@@ -239,7 +239,9 @@ struct SettingsHubView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Appearance")
-                .accessibilityValue("\(themeController.colorTheme.displayName), \(themeController.themeMode.displayName)")
+                .accessibilityValue(
+                    "\(themeController.colorTheme.displayName), \(themeController.themeMode.displayName)"
+                )
                 .accessibilityHint("Choose display mode and an app-wide color theme")
                 .accessibilityIdentifier("settings-appearance")
             }

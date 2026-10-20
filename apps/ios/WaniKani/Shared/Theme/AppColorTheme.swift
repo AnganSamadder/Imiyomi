@@ -30,20 +30,16 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
         contrast: ColorSchemeContrast = .standard
     ) -> AppPalette {
         let increased = contrast == .increased
-        switch (self, colorScheme == .dark) {
-        case (.wanikani, false):
-            return AppPalette(
-                accent: increased ? 0x97005D : 0xBE167F,
-                screenBackground: increased ? 0xF9F5FC : 0xF3EDF8,
-                cardBackground: 0xFFFFFF,
-                cardBorder: increased ? 0x6E5A7B : 0xD8C9E3,
-                headerStart: increased ? 0x441063 : 0x7028A0,
-                headerEnd: increased ? 0x2F0A49 : 0x48206B,
-                decoration: increased ? 0xA35CC7 : 0xD2A6EE,
-                activityPeak: increased ? 0x470E6B : 0x7028A0,
-                increasedContrast: increased
-            )
-        case (.wanikani, true):
+        switch self {
+        case .wanikani: return wanikaniPalette(dark: colorScheme == .dark, increased: increased)
+        case .matcha: return matchaPalette(dark: colorScheme == .dark, increased: increased)
+        case .sakura: return sakuraPalette(dark: colorScheme == .dark, increased: increased)
+        case .ink: return inkPalette(dark: colorScheme == .dark, increased: increased)
+        }
+    }
+
+    private func wanikaniPalette(dark: Bool, increased: Bool) -> AppPalette {
+        if dark {
             return AppPalette(
                 accent: increased ? 0xFFA0D8 : 0xF28BCB,
                 screenBackground: increased ? 0x0B080E : 0x17111E,
@@ -55,19 +51,22 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
                 activityPeak: increased ? 0xE4C0FF : 0xC89DE8,
                 increasedContrast: increased
             )
-        case (.matcha, false):
-            return AppPalette(
-                accent: increased ? 0x2C4D23 : 0x466A32,
-                screenBackground: increased ? 0xF8FBF4 : 0xEFF3E8,
-                cardBackground: 0xFEFFFA,
-                cardBorder: increased ? 0x57694A : 0xCAD5BC,
-                headerStart: increased ? 0x29431F : 0x3D5D32,
-                headerEnd: increased ? 0x182C13 : 0x243E20,
-                decoration: increased ? 0x7A965E : 0xB6CD96,
-                activityPeak: increased ? 0x28461D : 0x466A32,
-                increasedContrast: increased
-            )
-        case (.matcha, true):
+        }
+        return AppPalette(
+            accent: increased ? 0x97005D : 0xBE167F,
+            screenBackground: increased ? 0xF9F5FC : 0xF3EDF8,
+            cardBackground: 0xFFFFFF,
+            cardBorder: increased ? 0x6E5A7B : 0xD8C9E3,
+            headerStart: increased ? 0x441063 : 0x7028A0,
+            headerEnd: increased ? 0x2F0A49 : 0x48206B,
+            decoration: increased ? 0xA35CC7 : 0xD2A6EE,
+            activityPeak: increased ? 0x470E6B : 0x7028A0,
+            increasedContrast: increased
+        )
+    }
+
+    private func matchaPalette(dark: Bool, increased: Bool) -> AppPalette {
+        if dark {
             return AppPalette(
                 accent: increased ? 0xC0DE96 : 0xACCD86,
                 screenBackground: increased ? 0x080D07 : 0x141A12,
@@ -79,19 +78,22 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
                 activityPeak: increased ? 0xCCEAA8 : 0xACCD86,
                 increasedContrast: increased
             )
-        case (.sakura, false):
-            return AppPalette(
-                accent: increased ? 0x8C2040 : 0xAB365B,
-                screenBackground: increased ? 0xFFF7F9 : 0xFBEFF2,
-                cardBackground: 0xFFFCFD,
-                cardBorder: increased ? 0x8A5364 : 0xE6C8D1,
-                headerStart: increased ? 0x70233D : 0x963653,
-                headerEnd: increased ? 0x4E172A : 0x6E2640,
-                decoration: increased ? 0xBF7189 : 0xE8ACBE,
-                activityPeak: increased ? 0x711D39 : 0xAB365B,
-                increasedContrast: increased
-            )
-        case (.sakura, true):
+        }
+        return AppPalette(
+            accent: increased ? 0x2C4D23 : 0x466A32,
+            screenBackground: increased ? 0xF8FBF4 : 0xEFF3E8,
+            cardBackground: 0xFEFFFA,
+            cardBorder: increased ? 0x57694A : 0xCAD5BC,
+            headerStart: increased ? 0x29431F : 0x3D5D32,
+            headerEnd: increased ? 0x182C13 : 0x243E20,
+            decoration: increased ? 0x7A965E : 0xB6CD96,
+            activityPeak: increased ? 0x28461D : 0x466A32,
+            increasedContrast: increased
+        )
+    }
+
+    private func sakuraPalette(dark: Bool, increased: Bool) -> AppPalette {
+        if dark {
             return AppPalette(
                 accent: increased ? 0xFFB0C5 : 0xF29BB6,
                 screenBackground: increased ? 0x10080B : 0x211419,
@@ -103,19 +105,22 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
                 activityPeak: increased ? 0xFFC2D4 : 0xF29BB6,
                 increasedContrast: increased
             )
-        case (.ink, false):
-            return AppPalette(
-                accent: increased ? 0x222B39 : 0x455268,
-                screenBackground: increased ? 0xF8FAFD : 0xEDF0F5,
-                cardBackground: 0xFFFFFF,
-                cardBorder: increased ? 0x5A6678 : 0xCAD1DC,
-                headerStart: increased ? 0x242C39 : 0x3F4654,
-                headerEnd: increased ? 0x121923 : 0x222833,
-                decoration: increased ? 0x8391A8 : 0xB1BDCE,
-                activityPeak: increased ? 0x222B39 : 0x455268,
-                increasedContrast: increased
-            )
-        case (.ink, true):
+        }
+        return AppPalette(
+            accent: increased ? 0x8C2040 : 0xAB365B,
+            screenBackground: increased ? 0xFFF7F9 : 0xFBEFF2,
+            cardBackground: 0xFFFCFD,
+            cardBorder: increased ? 0x8A5364 : 0xE6C8D1,
+            headerStart: increased ? 0x70233D : 0x963653,
+            headerEnd: increased ? 0x4E172A : 0x6E2640,
+            decoration: increased ? 0xBF7189 : 0xE8ACBE,
+            activityPeak: increased ? 0x711D39 : 0xAB365B,
+            increasedContrast: increased
+        )
+    }
+
+    private func inkPalette(dark: Bool, increased: Bool) -> AppPalette {
+        if dark {
             return AppPalette(
                 accent: increased ? 0xD6E3F3 : 0xB6C7DF,
                 screenBackground: increased ? 0x06090D : 0x12171F,
@@ -128,6 +133,17 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
                 increasedContrast: increased
             )
         }
+        return AppPalette(
+            accent: increased ? 0x222B39 : 0x455268,
+            screenBackground: increased ? 0xF8FAFD : 0xEDF0F5,
+            cardBackground: 0xFFFFFF,
+            cardBorder: increased ? 0x5A6678 : 0xCAD1DC,
+            headerStart: increased ? 0x242C39 : 0x3F4654,
+            headerEnd: increased ? 0x121923 : 0x222833,
+            decoration: increased ? 0x8391A8 : 0xB1BDCE,
+            activityPeak: increased ? 0x222B39 : 0x455268,
+            increasedContrast: increased
+        )
     }
 }
 

@@ -17,7 +17,9 @@ final class AppColorThemeTests: XCTestCase {
                     (4, 4), (9, 4), (10, 10), (29, 10), (30, 30), (Int.max, 30)
                 ] {
                     XCTAssertEqual(palette.activityColor(for: count), palette.activityColor(for: representative))
-                    XCTAssertEqual(palette.activityForeground(for: count), palette.activityForeground(for: representative))
+                    XCTAssertEqual(
+                        palette.activityForeground(for: count), palette.activityForeground(for: representative)
+                    )
                 }
             }
         }
@@ -68,7 +70,9 @@ final class AppColorThemeTests: XCTestCase {
                     XCTAssertGreaterThanOrEqual(contrastRatio(.white, palette.headerStart), minimum, context)
                     XCTAssertGreaterThanOrEqual(contrastRatio(.white, palette.headerEnd), minimum, context)
                     XCTAssertGreaterThanOrEqual(contrastRatio(palette.accent, palette.cardBackground), minimum, context)
-                    XCTAssertGreaterThanOrEqual(contrastRatio(palette.accent, palette.screenBackground), minimum, context)
+                    XCTAssertGreaterThanOrEqual(
+                        contrastRatio(palette.accent, palette.screenBackground), minimum, context
+                    )
                 }
             }
         }
