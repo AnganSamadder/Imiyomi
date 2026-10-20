@@ -1159,7 +1159,7 @@ struct ProgressOverviewView: View {
             Label("Add Item List", systemImage: "plus")
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .appProminentButtonStyle()
         .controlSize(.large)
         .accessibilityHint("Choose a category for a new independent Item List")
         .accessibilityIdentifier("progress-item-list-add")

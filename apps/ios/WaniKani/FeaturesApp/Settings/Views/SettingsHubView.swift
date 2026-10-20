@@ -192,7 +192,7 @@ struct SettingsHubView: View {
                                 await viewModel.retryLoad()
                             }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .appProminentButtonStyle()
                         .disabled(!viewModel.canRetryLoad)
                         .accessibilityIdentifier("settings-retained-load-retry")
                         .accessibilityHint("Refreshes all settings; retained controls stay disabled until loading succeeds")
@@ -778,8 +778,7 @@ struct SettingsHubView: View {
                                 await viewModel.retryFailedSave()
                             }
                         }
-                        .buttonStyle(.borderedProminent)
-                        .foregroundStyle(AppTheme.primaryText(for: .light))
+                        .appProminentButtonStyle()
                         .accessibilityIdentifier("settings-save-retry")
                         .accessibilityHint("Attempts to save every listed unsaved preference again")
 
@@ -829,7 +828,7 @@ struct SettingsHubView: View {
                     await viewModel.retryLoad()
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .disabled(!viewModel.canRetryLoad)
             .accessibilityIdentifier(retryIdentifier)
             .accessibilityHint("Attempts to load \(familyName) again")
@@ -1021,7 +1020,7 @@ private struct SettingsSyncFreshnessSection: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .disabled(isRetrying)
                 .accessibilityHint("Retries synchronization for the signed-in account.")
                 .accessibilityIdentifier("settings-sync-retry")

@@ -192,7 +192,7 @@ struct DashboardHomeView: View {
         Button("Try Again") {
             viewModel.retryDashboardConfigurationSave()
         }
-        .buttonStyle(.borderedProminent)
+        .appProminentButtonStyle()
         .accessibilityIdentifier("dashboard-configuration-save-retry")
     }
 
@@ -1468,7 +1468,7 @@ private struct DashboardRecentMistakesFlashcard: View {
             Label("Extra Study", systemImage: "bolt.fill")
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent)
+        .appProminentButtonStyle()
         .accessibilityIdentifier("dashboard-recent-mistakes-flashcard-extra-study")
     }
 

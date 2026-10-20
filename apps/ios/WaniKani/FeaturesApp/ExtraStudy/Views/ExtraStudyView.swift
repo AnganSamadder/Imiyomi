@@ -305,7 +305,7 @@ struct ExtraStudyView: View {
                 Button("Retry Save") {
                     viewModel.retrySessionPersistence()
                 }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .accessibilityHint("Retries the exact latest local Extra Study snapshot")
                 .accessibilityIdentifier("extra-study-session-save-retry")
             case .corrupt:
@@ -378,7 +378,7 @@ struct ExtraStudyView: View {
                 Button("Refresh Recent Mistakes") {
                     Task { await viewModel.refreshRecentMistakes() }
                 }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .accessibilityHint("Refreshes the rolling 24-hour mistake count")
                 .accessibilityIdentifier("extra-study-recent-mistakes-refresh")
             }
@@ -496,7 +496,7 @@ struct ExtraStudyView: View {
                 Button(title) {
                     Task { await viewModel.retryLoad() }
                 }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .disabled(!viewModel.canRetryLoad)
                 .accessibilityIdentifier(identifier)
                 .accessibilityHint("Refreshes Extra Study queue availability")

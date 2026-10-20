@@ -73,7 +73,7 @@ struct AppearanceSettingsView: View {
                     ForEach(Array(theme.swatches.enumerated()), id: \.offset) { _, color in
                         Circle()
                             .fill(color)
-                            .overlay(Circle().strokeBorder(.primary.opacity(0.15), lineWidth: 1))
+                            .overlay(Circle().strokeBorder(.primary.opacity(0.65), lineWidth: 1))
                             .frame(width: 22, height: 22)
                     }
                     Spacer(minLength: 0)

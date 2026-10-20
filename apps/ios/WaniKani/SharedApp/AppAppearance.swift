@@ -31,3 +31,21 @@ extension Color {
         return luminance > 0.179 ? .black : .white
     }
 }
+
+/// Keeps native prominent-button behavior while pairing theme fills with readable labels.
+private struct AppProminentButtonAppearance: ViewModifier {
+    @AppAppearance private var appearance
+
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.borderedProminent)
+            .tint(appearance.accent)
+            .foregroundStyle(appearance.accent.legibleForeground)
+    }
+}
+
+extension View {
+    func appProminentButtonStyle() -> some View {
+        modifier(AppProminentButtonAppearance())
+    }
+}

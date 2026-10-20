@@ -25,7 +25,7 @@ struct CommunityTopicCreationEntryView: View {
                     )
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .frame(maxWidth: .infinity)
             .frame(minHeight: 44)
             .disabled(viewModel.capability != .available)
@@ -327,7 +327,7 @@ private struct CommunityTopicComposerView: View {
             } label: {
                 Label("View Created Topic", systemImage: "arrow.right.circle.fill")
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .frame(minHeight: 44)
             .accessibilityIdentifier("community-topic-view-created")
         }

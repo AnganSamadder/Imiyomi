@@ -261,7 +261,7 @@ struct CommunityEditingView: View {
 
     private func retryButton(date: Date?) -> some View {
         Button("Retry Same Frozen Edit") { Task { await viewModel.submit() } }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .tint(appearance.accent)
             .foregroundStyle(appearance.accent.legibleForeground)
             .frame(minHeight: 44)
@@ -271,7 +271,7 @@ struct CommunityEditingView: View {
 
     private func reconcileButton(date: Date?) -> some View {
         Button("Reconcile Edit Result") { Task { await viewModel.reconcile() } }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .tint(appearance.accent)
             .foregroundStyle(appearance.accent.legibleForeground)
             .frame(minHeight: 44)

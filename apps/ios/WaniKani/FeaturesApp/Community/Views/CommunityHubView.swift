@@ -6475,7 +6475,7 @@ struct CommunityHubView: View {
             }
 
             Button("Search") { Task { await viewModel.search() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(maxWidth: .infinity)
                 .disabled(
                     viewModel.searchQuery
@@ -6542,7 +6542,7 @@ struct CommunityHubView: View {
                 Button("Load More Results") {
                     Task { await viewModel.loadMoreSearchResults() }
                 }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 44)
                 .accessibilityHint("Loads the next server-authored Community search page")
@@ -6672,7 +6672,7 @@ struct CommunityHubView: View {
             .frame(maxWidth: .infinity)
             .disabled(viewModel.searchQuery.isEmpty)
         Button("Search") { Task { await viewModel.search() } }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .frame(maxWidth: .infinity)
             .disabled(viewModel.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .accessibilityIdentifier("community-search-submit")
@@ -6795,7 +6795,7 @@ struct CommunityHubView: View {
                 Button("Browse Categories") {
                     viewModel.dismissPromotedCategoryUnavailable()
                 }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("community-promoted-category-unavailable-dismiss")
             }
@@ -7077,7 +7077,7 @@ struct CommunityHubView: View {
             .onSubmit(prepareGoogleSearch)
             .accessibilityIdentifier("community-google-search-field")
         Button("Google", action: prepareGoogleSearch)
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .disabled(viewModel.googleFallbackQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .accessibilityHint("Asks before opening an allowlisted Google search in your browser")
             .accessibilityIdentifier("community-google-search-submit")
@@ -7131,7 +7131,7 @@ struct CommunityHubView: View {
             }
             if viewModel.hasMoreTopics, viewModel.topicPaginationState == .idle {
                 Button("Load More Topics") { Task { await viewModel.loadMoreTopics() } }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)
                     .accessibilityLabel("Load more Community topics")
@@ -7179,7 +7179,7 @@ struct CommunityHubView: View {
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 Button("Retry More Topics") { Task { await viewModel.retryMoreTopics() } }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(minHeight: 44)
                     .disabled(!viewModel.canRetryMoreTopics(at: context.date))
                     .accessibilityHint(
@@ -7277,7 +7277,7 @@ struct CommunityHubView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             Button("Retry") { Task { await viewModel.retry() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("community-retry")
         }
@@ -7310,7 +7310,7 @@ struct CommunityHubView: View {
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                         .accessibilityIdentifier("community-saved-content-status")
                     Button("Retry") { Task { await viewModel.retry() } }
-                        .buttonStyle(.borderedProminent)
+                        .appProminentButtonStyle()
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("community-retry")
                 }
@@ -7339,7 +7339,7 @@ struct CommunityHubView: View {
                 Button(canRetry ? "Retry" : "Retry in \(secondsRemaining)s") {
                     Task { await viewModel.retry() }
                 }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(minHeight: 44)
                     .disabled(!canRetry)
                     .accessibilityHint(
@@ -7369,7 +7369,7 @@ struct CommunityHubView: View {
                 VStack(alignment: .leading, spacing: 8) { unavailableDestinations }
             }
             Button("Retry") { Task { await viewModel.retry() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("community-retry")
         }
@@ -7444,7 +7444,7 @@ private struct CommunityGoogleSearchConfirmationSheet: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 10) {
                     Button("Continue in Browser", action: continueInBrowser)
-                        .buttonStyle(.borderedProminent)
+                        .appProminentButtonStyle()
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 44)
                         .disabled(result != nil)
@@ -8761,7 +8761,7 @@ private struct CommunityTopicDetailView: View {
             Button("Retry Post #\(postNumber)") {
                 Task { await prepareRequestedPostNavigation() }
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .frame(minHeight: 44)
             .disabled(
                 wallClockDate.map {
@@ -8836,7 +8836,7 @@ private struct CommunityTopicDetailView: View {
                         viewModel.setNavigationFilter(.all, for: destination)
                         Task { await loadDestination() }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .accessibilityHint("Reloads the complete post stream for this topic")
                     .accessibilityIdentifier("community-topic-show-all-posts")
@@ -9109,7 +9109,7 @@ private struct CommunityTopicDetailView: View {
         } label: {
             Label("Reply", systemImage: "arrowshape.turn.up.left.fill")
         }
-        .buttonStyle(.borderedProminent)
+        .appProminentButtonStyle()
         .frame(minHeight: 44)
         .disabled(
             post.postNumber == nil ||
@@ -9419,7 +9419,7 @@ private struct CommunityTopicDetailView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             Button("Retry Topic") { Task { await loadDestination() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("community-topic-retry")
         }
@@ -9451,7 +9451,7 @@ private struct CommunityTopicDetailView: View {
             Button(canRetry ? "Retry Topic" : "Retry in \(secondsRemaining)s") {
                 Task { await loadDestination() }
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .frame(minHeight: 44)
             .disabled(!canRetry)
             .accessibilityIdentifier("community-topic-retry")
@@ -9471,7 +9471,7 @@ private struct CommunityTopicDetailView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             Button("Retry Topic") { Task { await loadDestination() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("community-topic-retry")
             ViewThatFits(in: .horizontal) {
@@ -9633,7 +9633,7 @@ private struct CommunityTopicDetailView: View {
         switch viewModel.postPaginationState {
         case .idle where viewModel.hasMorePosts:
             Button("Load More Posts") { Task { await viewModel.loadMorePosts() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 44)
                 .accessibilityHint("Loads the next posts without changing discussion order")
@@ -9699,7 +9699,7 @@ private struct CommunityTopicDetailView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             Button("Retry More Posts") { Task { await viewModel.retryMorePosts() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(minHeight: 44)
                 .disabled(!viewModel.canRetryMorePostsNow)
                 .accessibilityIdentifier("community-post-pagination-retry")
@@ -9719,7 +9719,7 @@ private struct CommunityTopicDetailView: View {
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 Button("Retry More Posts") { Task { await viewModel.retryMorePosts() } }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(minHeight: 44)
                     .disabled(!viewModel.canRetryMorePosts(atWallClockDate: context.date))
                     .accessibilityIdentifier("community-post-pagination-retry")

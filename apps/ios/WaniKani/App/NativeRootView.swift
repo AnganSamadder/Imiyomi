@@ -495,7 +495,7 @@ struct FixtureManualLoadingControlView: View {
         Button(controller.didRelease ? "Release Next Fixture Load" : "Release Fixture Loads") {
             Task { await controller.releaseHeldLoads() }
         }
-        .buttonStyle(.borderedProminent)
+        .appProminentButtonStyle()
         .padding()
         .accessibilityIdentifier("fixture-release-held-loads")
     }

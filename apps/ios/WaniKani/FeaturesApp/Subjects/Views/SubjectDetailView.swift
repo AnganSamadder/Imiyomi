@@ -1325,7 +1325,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 Text(retryTitle)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .accessibilityIdentifier("subject-detail-study-material-mutation-retry")
         }
 
@@ -1336,7 +1336,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .disabled(viewModel.isStudyMaterialReconciling)
             .accessibilityIdentifier("subject-detail-study-material-mutation-reconcile")
         }

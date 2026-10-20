@@ -89,7 +89,7 @@ struct CommunitySessionView: View {
                 Button("Review Fixture Again") {
                     showsAuthorizationConfirmation = true
                 }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(maxWidth: .infinity, minHeight: 44)
                 Button("Cancel Fixture Review") {
                     viewModel.cancelAuthorizationBoundary()
@@ -217,7 +217,7 @@ struct CommunitySessionView: View {
                     _ = viewModel.prepareAuthorizationBoundary()
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .frame(maxWidth: .infinity, minHeight: 44)
             .accessibilityHint(viewModel.boundaryAvailability == .fixtureReviewOnly
                 ? "Reviews a local fixture without granting permission."
@@ -288,7 +288,7 @@ struct CommunitySessionView: View {
             Button(retryTitle) {
                 Task { await retry() }
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .frame(maxWidth: .infinity, minHeight: 44)
         }
         .accessibilityIdentifier("community-session-recovery")
