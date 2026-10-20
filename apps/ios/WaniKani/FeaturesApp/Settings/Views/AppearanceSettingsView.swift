@@ -39,6 +39,7 @@ struct AppearanceSettingsView: View {
 
             AppSectionTitle(icon: "eye", text: "Preview")
             AppearancePreview()
+                .accessibilityIdentifier("appearance-preview")
             Text("Subject types and answer feedback keep their familiar colors.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)

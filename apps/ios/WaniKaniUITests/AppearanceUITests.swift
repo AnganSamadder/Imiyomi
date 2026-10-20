@@ -96,6 +96,8 @@ final class AppearanceUITests: XCTestCase {
         XCUIDevice.shared.appearance = .dark
         assertSurface([20, 26, 18], in: app)
         capture("appearance-matcha-system-dark", in: app)
+        revealPreviewForAudit(in: app)
+        capture("appearance-matcha-dark-preview-audit", in: app)
         try app.performAccessibilityAudit(for: .contrast) { issue in
             let detail = "\(issue.detailedDescription)\n\(issue.element?.debugDescription ?? "No element supplied")"
             print("Appearance contrast audit: \(detail)")
@@ -181,6 +183,26 @@ final class AppearanceUITests: XCTestCase {
             if downward { app.swipeDown() } else { app.swipeUp() }
         }
         XCTAssertTrue(element.isHittable)
+    }
+
+    @MainActor
+    private func revealPreviewForAudit(in app: XCUIApplication) {
+        let preview = app.otherElements["appearance-preview"].firstMatch
+        let explanation = app.staticTexts["Restores WaniKani colors and System display mode."]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        let top = app.navigationBars.firstMatch.frame.maxY + 8
+        let bottom = app.tabBars.firstMatch.frame.minY - 8
+        for _ in 0..<8 {
+            if preview.frame.minY >= top && explanation.frame.maxY <= bottom { break }
+            let distance = min(220, max(60, explanation.frame.maxY - bottom + 16))
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)))
+        }
+        // Audit readable content, after proving the whole preview and reset text
+        // are clear of navigation chrome and the translucent bottom tab bar.
+        XCTAssertGreaterThanOrEqual(preview.frame.minY, top)
+        XCTAssertLessThanOrEqual(preview.frame.maxY, bottom)
+        XCTAssertLessThanOrEqual(explanation.frame.maxY, bottom)
     }
 
     @MainActor
