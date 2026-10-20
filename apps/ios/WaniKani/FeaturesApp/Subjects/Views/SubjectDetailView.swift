@@ -864,7 +864,9 @@ struct SubjectDetailView: View {
                             } label: {
                                 Text(pattern.name)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(isSelected ? appearance.accent.legibleForeground : appearance.accent)
+                                    .foregroundStyle(
+                                        isSelected ? appearance.accent.legibleForeground : appearance.accent
+                                    )
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
                                     .background(isSelected ? appearance.accent : appearance.accent.opacity(0.12))

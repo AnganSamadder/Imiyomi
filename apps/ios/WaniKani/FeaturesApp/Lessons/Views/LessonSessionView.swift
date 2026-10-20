@@ -1729,7 +1729,9 @@ struct LessonSessionView: View {
             } label: {
                 Text(pattern.name)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? appearance.accent.legibleForeground : AppTheme.primaryText(for: colorScheme))
+                    .foregroundStyle(
+                        isSelected ? appearance.accent.legibleForeground : AppTheme.primaryText(for: colorScheme)
+                    )
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(
                         maxWidth: fillAvailableWidth ? .infinity : nil,
