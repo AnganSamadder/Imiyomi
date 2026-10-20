@@ -50,10 +50,17 @@ public final class ThemeController: ObservableObject {
     }
 
     private let saveThemeModeHandler: @MainActor (ThemeMode) -> Void
+    private let saveColorThemeHandler: @MainActor (AppColorTheme) -> Void
 
     @Published public var themeMode: ThemeMode {
         didSet {
             saveThemeMode()
+        }
+    }
+
+    @Published public var colorTheme: AppColorTheme {
+        didSet {
+            saveColorThemeHandler(colorTheme)
         }
     }
 
@@ -70,6 +77,10 @@ public final class ThemeController: ObservableObject {
             // Keep the native theme selection compatible with the legacy stored Boolean.
             preferences.darkModeEnabled = (mode == .dark)
         }
+        saveColorThemeHandler = { theme in
+            preferences.colorThemeRawValue = theme.rawValue
+        }
+        colorTheme = preferences.colorThemeRawValue.flatMap(AppColorTheme.init(rawValue:)) ?? .wanikani
         if let rawValue = preferences.themeModeRawValue,
            let persistedMode = ThemeMode(rawValue: rawValue) {
             self.themeMode = persistedMode
@@ -93,25 +104,49 @@ public final class ThemeController: ObservableObject {
 
         let storedMode = (userDefaults.object(forKey: "fixtureThemeMode") as? Int)
             .flatMap(ThemeMode.init(rawValue:))
+        let colorTheme: AppColorTheme
+        if let storedValue = userDefaults.object(forKey: "fixtureColorTheme") {
+            // A stored unknown value still takes precedence over launch arguments.
+            colorTheme = (storedValue as? String).flatMap(AppColorTheme.init(rawValue:)) ?? .wanikani
+        } else if let index = arguments.firstIndex(of: "-appColorTheme"),
+                  arguments.indices.contains(index + 1) {
+            colorTheme = AppColorTheme(rawValue: arguments[index + 1]) ?? .wanikani
+        } else {
+            colorTheme = .wanikani
+        }
         return ThemeController(
             initialMode: storedMode ?? argumentMode ?? .system,
+            initialColorTheme: colorTheme,
             saveThemeMode: { mode in
                 userDefaults.set(mode.rawValue, forKey: "fixtureThemeMode")
+            },
+            saveColorTheme: { theme in
+                userDefaults.set(theme.rawValue, forKey: "fixtureColorTheme")
             }
         )
     }
 
     private init(
         initialMode: ThemeMode,
-        saveThemeMode: @escaping @MainActor (ThemeMode) -> Void
+        initialColorTheme: AppColorTheme,
+        saveThemeMode: @escaping @MainActor (ThemeMode) -> Void,
+        saveColorTheme: @escaping @MainActor (AppColorTheme) -> Void
     ) {
         self.themeMode = initialMode
+        self.colorTheme = initialColorTheme
         self.saveThemeModeHandler = saveThemeMode
+        self.saveColorThemeHandler = saveColorTheme
     }
     #endif
 
     private func saveThemeMode() {
         saveThemeModeHandler(themeMode)
+    }
+
+    /// Restores the app's appearance without resetting study or account preferences.
+    public func resetAppearance() {
+        themeMode = .system
+        colorTheme = .wanikani
     }
 
     /// Toggle between light and dark (useful for quick toggle)
@@ -136,6 +171,7 @@ public struct ThemedViewModifier: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .preferredColorScheme(themeController.preferredColorScheme)
+            .environment(\.appColorTheme, themeController.colorTheme)
     }
 }
 
