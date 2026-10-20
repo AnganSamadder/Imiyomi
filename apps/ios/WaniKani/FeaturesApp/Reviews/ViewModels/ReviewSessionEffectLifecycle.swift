@@ -8,6 +8,7 @@ enum ReviewSessionEffectKind: String, CaseIterable, Sendable {
     case submission
     case reconciliation
     case undo
+    case staleRecovery
     case navigationCleanup
     case settings
     case subjectRead

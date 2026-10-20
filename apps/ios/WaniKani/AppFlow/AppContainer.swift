@@ -5681,6 +5681,8 @@ private struct UITestPendingReviewState: Codable, Sendable {
     let incorrectMeaningAnswers: Int
     let incorrectReadingAnswers: Int
     let updatedAt: Date
+    let originalAvailableAt: Date?
+    let originalSRSStage: Int?
 
     init(
         assignmentID: Int? = nil,
@@ -5691,7 +5693,9 @@ private struct UITestPendingReviewState: Codable, Sendable {
         readingCompleted: Bool,
         incorrectMeaningAnswers: Int,
         incorrectReadingAnswers: Int,
-        updatedAt: Date
+        updatedAt: Date,
+        originalAvailableAt: Date? = nil,
+        originalSRSStage: Int? = nil
     ) {
         self.assignmentID = assignmentID
         self.subjectID = subjectID
@@ -5702,6 +5706,8 @@ private struct UITestPendingReviewState: Codable, Sendable {
         self.incorrectMeaningAnswers = incorrectMeaningAnswers
         self.incorrectReadingAnswers = incorrectReadingAnswers
         self.updatedAt = updatedAt
+        self.originalAvailableAt = originalAvailableAt
+        self.originalSRSStage = originalSRSStage
     }
 
     init(_ snapshot: PendingReviewSnapshot) {
@@ -5714,7 +5720,9 @@ private struct UITestPendingReviewState: Codable, Sendable {
             readingCompleted: snapshot.readingCompleted,
             incorrectMeaningAnswers: snapshot.incorrectMeaningAnswers,
             incorrectReadingAnswers: snapshot.incorrectReadingAnswers,
-            updatedAt: snapshot.updatedAt
+            updatedAt: snapshot.updatedAt,
+            originalAvailableAt: snapshot.originalAvailableAt,
+            originalSRSStage: snapshot.originalSRSStage
         )
     }
 
@@ -5735,7 +5743,9 @@ private struct UITestPendingReviewState: Codable, Sendable {
             readingCompleted: readingCompleted,
             incorrectMeaningAnswers: incorrectMeaningAnswers,
             incorrectReadingAnswers: incorrectReadingAnswers,
-            updatedAt: updatedAt
+            updatedAt: updatedAt,
+            originalAvailableAt: originalAvailableAt,
+            originalSRSStage: originalSRSStage
         )
     }
 
@@ -5786,13 +5796,16 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
     var activeQueue: [UITestActiveQueueState]
     var reviewMutations: [ReviewMutationSnapshot]
     var reviewSession: ReviewSessionSnapshot?
+    var reviewQuarantines: [ReviewRecoveryQuarantine]
 
     init(
         pendingReviews: [UITestPendingReviewState],
         activeQueue: [UITestActiveQueueState],
         reviewMutations: [ReviewMutationSnapshot] = [],
-        reviewSession: ReviewSessionSnapshot? = nil
+        reviewSession: ReviewSessionSnapshot? = nil,
+        reviewQuarantines: [ReviewRecoveryQuarantine] = []
     ) {
+        self.reviewQuarantines = reviewQuarantines
         self.pendingReviews = pendingReviews
         self.activeQueue = activeQueue
         self.reviewMutations = reviewMutations
@@ -5804,6 +5817,7 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
         case activeQueue
         case reviewMutations
         case reviewSession
+        case reviewQuarantines
     }
 
     init(from decoder: Decoder) throws {
@@ -5824,6 +5838,57 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
             ReviewSessionSnapshot.self,
             forKey: .reviewSession
         )
+        reviewQuarantines = try container.decodeIfPresent(
+            [ReviewRecoveryQuarantine].self, forKey: .reviewQuarantines
+        ) ?? []
+    }
+
+    func quarantining(
+        _ request: ReviewRecoveryQuarantineRequest, fixture: UITestReviewFixture?
+    ) throws -> Self {
+        let pending = pendingReviews.compactMap { $0.snapshot(fixture: fixture) }
+        guard pending.count == pendingReviews.count else {
+            throw UITestReviewPersistenceStoreError.reviewRecoverySeedMismatch
+        }
+        try request.validateDurableEvidence(
+            session: reviewSession, pendingReviews: pending, mutations: reviewMutations,
+            activeQueue: activeQueue.map(\.snapshot)
+        )
+        let encoder = JSONEncoder()
+        let original = try reviewSession.map {
+            ReviewRecoverySessionEvidence(
+                version: $0.version, snapshotData: try encoder.encode($0), updatedAt: $0.savedAt
+            )
+        }
+        let archive = try ReviewRecoveryQuarantine(
+            request: request, originalSession: original,
+            pendingReviews: pending.map(ReviewRecoveryPendingEvidence.init),
+            mutations: reviewMutations.map {
+                ReviewRecoveryMutationEvidence(
+                    assignmentID: $0.payload.assignmentID, version: $0.version,
+                    payloadData: try encoder.encode($0.payload), phase: $0.phase.rawValue,
+                    acceptedResultData: try $0.acceptedResult.map { try encoder.encode($0) },
+                    statusMessage: $0.statusMessage, retryAvailableAt: $0.retryAvailableAt, updatedAt: $0.updatedAt
+                )
+            },
+            companionQueue: activeQueue.map {
+                ReviewRecoveryCompanionEvidence(
+                    id: "\($0.assignmentID)-\($0.questionType)", assignmentID: $0.assignmentID,
+                    subjectID: $0.subjectID, subjectType: $0.subjectType, questionType: $0.questionType,
+                    addedAt: .distantPast
+                )
+            }
+        )
+        var result = self
+        let selected = request.selectedAssignmentIDs
+        result.pendingReviews = pending.filter { !selected.contains($0.assignmentID) }
+            .map(UITestPendingReviewState.init)
+        result.activeQueue.removeAll { selected.contains($0.assignmentID) }
+        result.reviewMutations.removeAll { selected.contains($0.payload.assignmentID) }
+        if let retained = request.retainedPretransportMutation { result.reviewMutations.append(retained) }
+        result.reviewSession = request.successorSession
+        result.reviewQuarantines.append(archive)
+        return result
     }
 }
 
@@ -6050,6 +6115,13 @@ actor UITestFixtureAccountProjectionStore {
         return envelope
     }
 
+    func replaceReviewStateData(_ data: Data, expected: Data?) throws {
+        var envelope = try load()
+        guard envelope.reviewStateData == expected else { throw ReviewRecoveryQuarantineError.evidenceChanged }
+        envelope.reviewStateData = data
+        try save(envelope)
+    }
+
     private func save(_ envelope: Envelope) throws {
         try Self.validateReviewStatistics(envelope)
         let data = try JSONEncoder().encode(envelope)
@@ -6231,6 +6303,16 @@ private final class UITestReviewPersistenceStore {
     func save(_ state: UITestReviewPersistenceState) throws {
         try Self.reviewRecoverySeedLock.withLock {
             let data = try prepareWrite(state)
+            defaults.set(data, forKey: answerStateStorageKey)
+            recordSuccessfulWrite()
+        }
+    }
+
+    func quarantineStaleWork(_ request: ReviewRecoveryQuarantineRequest, fixture: UITestReviewFixture?) throws {
+        try Self.reviewRecoverySeedLock.withLock {
+            let next = try loadUnlocked().quarantining(request, fixture: fixture)
+            let data = try prepareWrite(next)
+            try Task.checkCancellation()
             defaults.set(data, forKey: answerStateStorageKey)
             recordSuccessfulWrite()
         }
@@ -7377,6 +7459,28 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         } else {
             try persistenceStore.save(state)
         }
+    }
+
+    func quarantineStaleReviewWork(_ request: ReviewRecoveryQuarantineRequest) async throws {
+        try await ensureReviewRecoverySeedInstalled()
+        try Task.checkCancellation()
+        if let accountProjection {
+            let originalData = try await accountProjection.reviewStateData()
+            let state = try originalData.map {
+                try JSONDecoder().decode(UITestReviewPersistenceState.self, from: $0)
+            } ?? persistenceStore.load()
+            let next = try state.quarantining(request, fixture: fixture)
+            let data = try persistenceStore.prepareWrite(next)
+            try Task.checkCancellation()
+            try await accountProjection.replaceReviewStateData(data, expected: originalData)
+            persistenceStore.recordSuccessfulWrite()
+        } else {
+            try persistenceStore.quarantineStaleWork(request, fixture: fixture)
+        }
+    }
+
+    func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine] {
+        try await loadPersistenceState().reviewQuarantines
     }
 
     func saveReviewSession(_ snapshot: ReviewSessionSnapshot) async throws {
@@ -8549,7 +8653,9 @@ enum UITestDashboardFixture {
             arguments: arguments
         )
         let ordinaryAccountFlags: Set<String> = [
-            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario"
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario",
+            // RootAppRuntime disposes only the selected fixture namespace before composition.
+            "-FixtureResetPersistentState"
         ]
         let subjectAdjacentAccountFlags = ordinaryAccountFlags.union([
             FixtureScriptLaunchSelection.argument, "-FixtureManualLoadingControl", "-FixtureSettingsLoadHold"

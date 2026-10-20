@@ -1,0 +1,88 @@
+import SwiftUI
+import WaniKaniCore
+
+/// Evidence is read-only; this screen has no submission or restore action.
+struct ReviewSavedWorkArchiveView: View {
+    let archives: [ReviewRecoveryQuarantine]
+    let errorMessage: String?
+    let retry: () async -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let errorMessage {
+                    Section {
+                        Text(errorMessage)
+                        Button("Retry") { Task { await retry() } }
+                    }
+                } else if archives.isEmpty {
+                    Text("No archived review work.")
+                }
+                ForEach(archives.sorted { $0.quarantinedAt > $1.quarantinedAt }) { archive in
+                    Section {
+                        Text(archive.reason)
+                        Text("Archived assignments: " + archive.selections.map {
+                            String($0.assignmentID)
+                        }.joined(separator: ", "))
+                        Text(
+                            "These records are preserved for reference. " +
+                                "Answers cannot be submitted from this archive. Other saved work may still be active."
+                        )
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        if let original = archive.originalSession {
+                            originalSession(original)
+                        }
+                        ForEach(archive.pendingReviews, id: \.assignmentID) { pending in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Subject \(pending.subjectID) · assignment \(pending.assignmentID)")
+                                Text("Meaning: \(pending.meaningCompleted ? "complete" : "unfinished")")
+                                Text("Reading: " + (pending.hasReadings
+                                    ? (pending.readingCompleted ? "complete" : "unfinished") : "not required"))
+                                Text(
+                                    "Mistakes: \(pending.incorrectMeaningAnswers) meaning, " +
+                                        "\(pending.incorrectReadingAnswers) reading"
+                                )
+                                if let stage = pending.originalSRSStage { Text("Original SRS stage: \(stage)") }
+                                if let available = pending.originalAvailableAt {
+                                    Text("Original interval: \(available.formatted())")
+                                }
+                            }
+                            .font(.subheadline)
+                        }
+                        ForEach(archive.mutations, id: \.assignmentID) { mutation in
+                            Text("Submission record \(mutation.assignmentID): \(mutation.phase)")
+                        }
+                    } header: {
+                        Text(archive.quarantinedAt.formatted())
+                    }
+                }
+            }
+            .navigationTitle("Saved Work")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .accessibilityIdentifier("review-saved-work-list")
+        }
+    }
+
+    @ViewBuilder
+    private func originalSession(_ evidence: ReviewRecoverySessionEvidence) -> some View {
+        if let session = try? JSONDecoder().decode(ReviewSessionSnapshot.self, from: evidence.snapshotData) {
+            if !session.userAnswer.isEmpty {
+                Text("Saved answer or draft: \(session.userAnswer)")
+                    .accessibilityIdentifier("review-archived-draft")
+            }
+            ForEach(session.attemptHistory, id: \.id) { attempt in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(attempt.characters) · \(attempt.questionType)")
+                    Text("Answer: \(attempt.userAnswer)")
+                    Text(attempt.wasCorrect ? "Correct" : "Incorrect")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } else {
+            Text("The original session is preserved, but this version cannot display its answers.")
+        }
+    }
+}

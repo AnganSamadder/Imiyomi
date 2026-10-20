@@ -62,6 +62,8 @@ public protocol ReviewSessionRepositoryProtocol: Sendable {
     func fetchReviewSession() async throws -> ReviewSessionSnapshot?
     func saveReviewSession(_ snapshot: ReviewSessionSnapshot) async throws
     func clearReviewSession() async throws
+    func quarantineStaleReviewWork(_ request: ReviewRecoveryQuarantineRequest) async throws
+    func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine]
 }
 
 public extension ReviewSessionRepositoryProtocol {
@@ -157,6 +159,12 @@ public extension ReviewSessionRepositoryProtocol {
     }
     func clearReviewSession() async throws {
         throw ReviewMutationError.journalUnsupported
+    }
+    func quarantineStaleReviewWork(_: ReviewRecoveryQuarantineRequest) async throws {
+        throw ReviewRecoveryQuarantineError.unsupported
+    }
+    func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine] {
+        throw ReviewRecoveryQuarantineError.unsupported
     }
 }
 

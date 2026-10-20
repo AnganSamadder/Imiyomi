@@ -9,8 +9,18 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public var persistReviewAnswerError: Error?
     public var persistReviewUndoError: Error?
     public var countHalfCompletionsError: Error?
+    public var beforeHalfCompletionCount: (@Sendable () async -> Void)?
     public var saveReviewSessionError: Error?
+    public var saveReviewMutationError: Error?
+    public private(set) var saveReviewMutationAttemptedPhases: [ReviewMutationPhase] = []
+    public private(set) var prepareReviewMutationCallCount = 0
     public var clearReviewSessionError: Error?
+    public var quarantineStaleReviewWorkError: Error?
+    public var beforeQuarantineStaleReviewWork: (@Sendable () async -> Void)?
+    public var reviewQuarantines: [ReviewRecoveryQuarantine] = []
+    public var companionAddedAt: [String: Date] = [:]
+    public private(set) var quarantineStaleReviewWorkRequests: [ReviewRecoveryQuarantineRequest] = []
+    public private(set) var fetchReviewQuarantinesCallCount = 0
     public var terminateAfterAcceptedFinalization = false
     public var terminateBeforeReviewTransport = false
     public var pendingReviews: [Int: PendingReviewSnapshot] = [:]
@@ -189,6 +199,7 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     }
 
     public func countHalfCompletions() async throws -> Int {
+        await beforeHalfCompletionCount?()
         if let countHalfCompletionsError { throw countHalfCompletionsError }
         if let error = error { throw error }
         return pendingReviews.values.filter(\.isHalfComplete).count
@@ -237,6 +248,7 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public func prepareReviewMutation(
         _ payload: ReviewMutationPayload
     ) async throws -> ReviewMutationSnapshot {
+        prepareReviewMutationCallCount += 1
         if let existing = reviewMutations[payload.assignmentID] {
             guard existing.payload == payload else {
                 throw ReviewMutationError.postForbidden(existing.phase)
@@ -433,6 +445,8 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     }
 
     public func saveReviewMutation(_ snapshot: ReviewMutationSnapshot) async throws {
+        saveReviewMutationAttemptedPhases.append(snapshot.phase)
+        if let saveReviewMutationError { throw saveReviewMutationError }
         try persistMutationForTesting(snapshot)
     }
 
@@ -448,6 +462,64 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public func clearReviewSession() async throws {
         if let clearReviewSessionError { throw clearReviewSessionError }
         reviewSessionSnapshot = nil
+    }
+
+    public func quarantineStaleReviewWork(_ request: ReviewRecoveryQuarantineRequest) async throws {
+        try Task.checkCancellation()
+        quarantineStaleReviewWorkRequests.append(request)
+        await beforeQuarantineStaleReviewWork?()
+        try Task.checkCancellation()
+        if let error = error ?? quarantineStaleReviewWorkError { throw error }
+        try request.validateDurableEvidence(
+            session: reviewSessionSnapshot, pendingReviews: Array(pendingReviews.values),
+            mutations: Array(reviewMutations.values), activeQueue: Array(activeQueueItems.values)
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let original = try reviewSessionSnapshot.map {
+            ReviewRecoverySessionEvidence(
+                version: $0.version, snapshotData: try encoder.encode($0), updatedAt: $0.savedAt
+            )
+        }
+        let archive = try ReviewRecoveryQuarantine(
+            request: request, originalSession: original,
+            pendingReviews: pendingReviews.values.map(ReviewRecoveryPendingEvidence.init),
+            mutations: reviewMutations.values.map {
+                ReviewRecoveryMutationEvidence(
+                    assignmentID: $0.payload.assignmentID, version: $0.version,
+                    payloadData: try encoder.encode($0.payload), phase: $0.phase.rawValue,
+                    acceptedResultData: try $0.acceptedResult.map { try encoder.encode($0) },
+                    statusMessage: $0.statusMessage, retryAvailableAt: $0.retryAvailableAt, updatedAt: $0.updatedAt
+                )
+            },
+            companionQueue: activeQueueItems.map { key, item in
+                ReviewRecoveryCompanionEvidence(
+                    id: key, assignmentID: item.assignmentID, subjectID: item.subjectID,
+                    subjectType: item.subjectType, questionType: item.questionType,
+                    addedAt: companionAddedAt[key] ?? .distantPast
+                )
+            }
+        )
+        let selected = request.selectedAssignmentIDs
+        // All fallible work completes before publishing any in-memory change.
+        let nextPending = pendingReviews.filter { !selected.contains($0.key) }
+        var nextMutations = reviewMutations.filter { !selected.contains($0.key) }
+        if let retained = request.retainedPretransportMutation {
+            nextMutations[retained.payload.assignmentID] = retained
+        }
+        let nextActive = activeQueueItems.filter { !selected.contains($0.value.assignmentID) }
+        pendingReviews = nextPending
+        reviewMutations = nextMutations
+        activeQueueItems = nextActive
+        companionAddedAt = companionAddedAt.filter { nextActive[$0.key] != nil }
+        reviewSessionSnapshot = request.successorSession
+        reviewQuarantines.append(archive)
+    }
+
+    public func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine] {
+        fetchReviewQuarantinesCallCount += 1
+        if let error { throw error }
+        return reviewQuarantines
     }
 
     private func persistMutationForTesting(_ snapshot: ReviewMutationSnapshot) throws {

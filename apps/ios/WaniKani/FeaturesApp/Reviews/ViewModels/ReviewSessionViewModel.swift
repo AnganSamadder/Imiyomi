@@ -225,7 +225,8 @@ final class ReviewSessionViewModel: ObservableObject {
                   ),
                   Self.isValidWrapUpBoundary(
                       enabled: snapshot.isWrapUpEnabled,
-                      remainingCount: snapshot.wrapUpRemainingCount
+                      remainingCount: snapshot.wrapUpRemainingCount,
+                      batchSize: snapshot.wrapUpAssignmentIDs?.count ?? 10
                   ) else {
                 return (prompt, nil, lastAnswers)
             }
@@ -268,9 +269,10 @@ final class ReviewSessionViewModel: ObservableObject {
 
         private static func isValidWrapUpBoundary(
             enabled: Bool,
-            remainingCount: Int
+            remainingCount: Int,
+            batchSize: Int
         ) -> Bool {
-            enabled ? (1...10).contains(remainingCount) : remainingCount == 0
+            enabled ? (1...max(10, batchSize)).contains(remainingCount) : remainingCount == 0
         }
     }
 
@@ -386,6 +388,11 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var loadUnavailableReason: String? = nil
     @Published private(set) var isClearingSessionForNavigation = false
     @Published private(set) var currentSubject: SubjectSnapshot?
+    @Published private(set) var isArchivingStaleWork = false
+    @Published private(set) var archivedReviewWork: [ReviewRecoveryQuarantine] = []
+    @Published private(set) var archiveReadError: String?
+    @Published private var staleRecoveryRequest: ReviewRecoveryQuarantineRequest?
+    var staleReviewCount: Int { staleRecoveryRequest?.selectedAssignmentIDs.count ?? 0 }
     private var pendingHalfCompletionCountNotice: String?
     @Published private(set) var pendingHalfCompletionCount: Int = 0
     @Published private(set) var isWrapUpEnabled = false
@@ -411,6 +418,7 @@ final class ReviewSessionViewModel: ObservableObject {
     private var currentItem: QueueItem?
     private var currentItemSource: PromptSource?
     private var sessionItems: [Int: SessionItem] = [:]
+    private var wrapUpAssignmentIDs: Set<Int>?
     private var pendingCommit: PendingReviewSnapshot? = nil
     private var pendingMutation: ReviewMutationSnapshot? = nil
     private var undoCheckpoint: UndoCheckpoint? = nil
@@ -423,9 +431,16 @@ final class ReviewSessionViewModel: ObservableObject {
     private var stepCount: Int = 0
     private var currentQueuePolicy: QueuePolicy = .normal
     private var hasClearedSessionForNavigation = false
-    private var successfullySyncedStudyMaterialSubjectIDs: Set<Int> = []
+    private var syncedStudyMaterialSubjectIDs: Set<Int> = []
     private var vocabularyReadingKanjiByID: [Int: SubjectSnapshot] = [:]
     private var requiresSessionReloadBeforePendingAction = false
+    /// A local-only cooldown restore has not checked the remaining assignment intervals.
+    private var intervalValidationDeadline: Date?
+    private var quarantinedAttemptIDs: Set<UUID> = []
+    private var needsQueueRebuildAfterQuarantine = false
+    private var pendingActionRequiresIntervalCheck: Bool {
+        intervalValidationDeadline != nil && pendingMutation?.phase != .accepted
+    }
 
     // MARK: - Dependencies
 
@@ -649,7 +664,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     func canRetryLoad(at date: Date = Date()) -> Bool {
-        loadUnavailableReason == nil && retrySecondsRemaining(at: date) == 0
+        !isArchivingStaleWork && loadUnavailableReason == nil && retrySecondsRemaining(at: date) == 0
     }
 
     func retryLoad() async {
@@ -659,7 +674,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     func retrySubmission() async {
         guard canPerformPendingSubmissionAction(at: now()) else { return }
-        if requiresSessionReloadBeforePendingAction {
+        if requiresSessionReloadBeforePendingAction || pendingActionRequiresIntervalCheck {
             await load()
         } else if isRetryingUndoPersistence {
             await undo()
@@ -775,6 +790,7 @@ final class ReviewSessionViewModel: ObservableObject {
     ) async {
         // A fresh load re-evaluates dependencies; a prior restriction is not durable state.
         loadUnavailableReason = nil
+        staleRecoveryRequest = nil
         // Close the View-save boundary before clearing visible state. This
         // prevents an older draft save from landing after a relaunch load has
         // restored a cooldown or newer draft.
@@ -803,7 +819,11 @@ final class ReviewSessionViewModel: ObservableObject {
         retryAvailableAt = nil
         isRetryingUndoPersistence = false
         requiresSessionReloadBeforePendingAction = false
+        intervalValidationDeadline = nil
+        quarantinedAttemptIDs = []
+        needsQueueRebuildAfterQuarantine = false
         isWrapUpEnabled = false
+        wrapUpAssignmentIDs = nil
         wrapUpRemainingCount = 0
         undoCheckpoint = nil
         navigateToTab = nil
@@ -812,7 +832,7 @@ final class ReviewSessionViewModel: ObservableObject {
         currentSubject = nil
         prompt = nil
         stepCount = 0
-        successfullySyncedStudyMaterialSubjectIDs = []
+        syncedStudyMaterialSubjectIDs = []
         vocabularyReadingKanjiByID = [:]
         activeMap = [:]
         wakeBuckets = [:]
@@ -845,6 +865,12 @@ final class ReviewSessionViewModel: ObservableObject {
                 return
             }
             let validatedJournals = try await fetchValidatedRecoveryJournals()
+            if let savedSession {
+                try validateWrapUpRecoveryBoundary(
+                    savedSession,
+                    mutationByAssignment: validatedJournals.mutationByAssignment
+                )
+            }
             if let savedSession,
                let savedRetryAt = savedSession.retryAvailableAt,
                savedRetryAt > now() {
@@ -878,7 +904,6 @@ final class ReviewSessionViewModel: ObservableObject {
             try Task.checkCancellation()
             let assignments = try await reviewSessionRepository.startReviewSession()
             let assignmentIDs = Set(assignments.map(\.id))
-            try await reviewSessionRepository.pruneActiveQueue(validAssignmentIDs: assignmentIDs)
 
             // A mode change builds a replacement session while leaving the
             // current recovery snapshot durable. The first successful snapshot
@@ -890,29 +915,57 @@ final class ReviewSessionViewModel: ObservableObject {
             let completedPendingReviews = pendingByAssignment.values
                 .filter(\.isComplete)
                 .sorted { $0.updatedAt < $1.updatedAt }
+            var legacyUnknownMutations: [ReviewMutationSnapshot] = []
             for pending in completedPendingReviews {
                 let belongsToCurrentSession = savedSession?.version == ReviewSessionSnapshot.currentVersion &&
                     savedSession?.pendingCommitAssignmentID == pending.assignmentID
                 if mutationByAssignment[pending.assignmentID] == nil, !belongsToCurrentSession {
-                    let prepared = try await reviewSessionRepository.prepareReviewMutation(
-                        ReviewMutationPayload(
+                    // Historical transport is unknown from the first durable write.
+                    // A crash or save failure must never leave a POSTable prepared row.
+                    let legacyUnknown = ReviewMutationSnapshot(
+                        payload: ReviewMutationPayload(
                             assignmentID: pending.assignmentID,
                             subjectID: pending.subjectID,
                             subjectType: pending.subjectType,
                             incorrectMeaningAnswers: pending.incorrectMeaningAnswers,
                             incorrectReadingAnswers: pending.incorrectReadingAnswers,
                             createdAt: pending.updatedAt
-                        )
-                    )
-                    let legacyUnknown = prepared.transitioning(
-                        to: .reconciliationRequired,
+                        ),
+                        phase: .reconciliationRequired,
                         statusMessage: "This completed review predates safe submission tracking. Its server status must remain uncertain, so it will not be sent automatically.",
                         updatedAt: now()
                     )
-                    try await reviewSessionRepository.saveReviewMutation(legacyUnknown)
+                    legacyUnknownMutations.append(legacyUnknown)
                     mutationByAssignment[pending.assignmentID] = legacyUnknown
                 }
             }
+
+            if let savedSession {
+                try validateWrapUpRecoveryBoundary(savedSession, mutationByAssignment: mutationByAssignment)
+            }
+            let staleIDs = recoveryIntervalMismatches(
+                assignments: assignments,
+                savedSession: savedSession,
+                pendingByAssignment: pendingByAssignment,
+                mutationByAssignment: mutationByAssignment
+            )
+            if let firstStaleID = staleIDs.sorted().first {
+                let active = try await reviewSessionRepository.fetchActiveQueueItems()
+                try Task.checkCancellation()
+                do {
+                    staleRecoveryRequest = try makeStaleRecoveryRequest(
+                        staleIDs: staleIDs, assignments: assignments, savedSession: savedSession,
+                        journals: validatedJournals, active: active
+                    )
+                } catch {
+                    sessionPersistenceNotice = "Saved work cannot be archived safely. \(error.localizedDescription)"
+                }
+                throw ReviewSessionRestorationError.changedAssignmentInterval(firstStaleID)
+            }
+            for mutation in legacyUnknownMutations {
+                try await reviewSessionRepository.saveReviewMutation(mutation)
+            }
+            try await reviewSessionRepository.pruneActiveQueue(validAssignmentIDs: assignmentIDs)
 
             let recoveredMutationPairs = mutationByAssignment.values
                 .sorted(by: { $0.payload.createdAt < $1.payload.createdAt })
@@ -1040,7 +1093,45 @@ final class ReviewSessionViewModel: ObservableObject {
                         pendingByAssignment: pendingByAssignment,
                         mutationByAssignment: mutationByAssignment
                     )
-                    if savedSession.version == ReviewSessionSnapshot.legacyVersion {
+                    if needsQueueRebuildAfterQuarantine {
+                        // Retain compatible prompts. Add fresh intervals through the normal
+                        // priority/shuffle policy, without touching the retained sequence.
+                        let retainedIDs = Set(sessionItems.keys).union(pendingByAssignment.keys)
+                        let closedBatchIDs = (wrapUpAssignmentIDs ?? []).subtracting(retainedIDs)
+                        let newItems = loadedItems.filter {
+                            !retainedIDs.contains($0.assignment.id) && !closedBatchIDs.contains($0.assignment.id)
+                        }
+                        let newIDs = Set(newItems.map { $0.assignment.id })
+                        unseenQueue += orderedReviewItems(newItems)
+                        for (id, item) in loadedSessions where newIDs.contains(id) { sessionItems[id] = item }
+                        needsQueueRebuildAfterQuarantine = false
+                        if isWrapUpEnabled, wrapUpRemainingCount == 0,
+                           pendingCommit == nil, pendingMutation == nil {
+                            guard await refreshPendingHalfCompletionCount() else {
+                                state = .failed(
+                                    "Saved work was archived. Review counts could not be refreshed. Retry to continue."
+                                )
+                                return
+                            }
+                            finishWrapUpBoundary()
+                            await persistVisibleSession()
+                            if let notice = sessionPersistenceNotice {
+                                state = .failed(notice)
+                                return
+                            }
+                            loadFailurePreservesDurableSession = false
+                            navigateToTab = .dashboard
+                            return
+                        }
+                        if currentItem == nil, pendingCommit == nil {
+                            advanceToNextItem()
+                            state = currentItem == nil ? .empty : .ready
+                        }
+                        await persistVisibleSession()
+                    } else if savedSession.isWrapUpEnabled, savedSession.wrapUpRemainingCount > 0,
+                       savedSession.wrapUpAssignmentIDs == nil {
+                        await persistVisibleSession()
+                    } else if savedSession.version == ReviewSessionSnapshot.legacyVersion {
                         await persistVisibleSession()
                     }
                     if isWrapUpEnabled, wrapUpRemainingCount == 0,
@@ -1231,6 +1322,7 @@ final class ReviewSessionViewModel: ObservableObject {
         pendingCommit = pending
         pendingMutation = mutation
         requiresSessionReloadBeforePendingAction = !restoredFullSession
+        intervalValidationDeadline = savedSession.retryAvailableAt
         let cooldownContext = cooldownContextProvider.context(
             from: savedSession,
             pending: pending,
@@ -1266,33 +1358,12 @@ final class ReviewSessionViewModel: ObservableObject {
         from savedSession: ReviewSessionSnapshot,
         journals: ValidatedRecoveryJournals
     ) throws {
-        guard savedSession.version == ReviewSessionSnapshot.currentVersion,
-              savedSession.state == "ready", savedSession.phase == "feedback",
-              savedSession.canUndo, savedSession.lastAnswerCorrect == true,
-              journals.mutationByAssignment.isEmpty,
-              let assignmentID = savedSession.pendingCommitAssignmentID,
-              let pending = journals.pendingByAssignment[assignmentID], pending.isComplete,
-              let current = savedSession.currentItem, current.assignmentID == assignmentID,
-              let questionType = QuestionType(rawValue: current.questionType),
-              let undo = savedSession.undo, undo.wasComplete,
-              undo.previousSessionItem.assignmentID == assignmentID,
-              undo.previousPrompt.key == current.key, undo.restoredQueueItem.key == current.key,
-              let attempt = savedSession.attemptHistory.last, attempt.wasCorrect,
-              attempt.assignmentID == assignmentID, attempt.questionType == current.questionType,
-              attempt.startingSRSStage == nil, attempt.endingSRSStage == nil,
-              attempt.timestamp == pending.updatedAt,
-              undo.previousAttemptCount == savedSession.attemptHistory.count - 1,
-              pending.hasReadings == undo.previousSessionItem.hasReadings,
-              pending.incorrectMeaningAnswers == undo.previousSessionItem.incorrectMeaningAnswers,
-              pending.incorrectReadingAnswers == undo.previousSessionItem.incorrectReadingAnswers,
-              pending.meaningCompleted == (undo.previousSessionItem.meaningCorrect || questionType == .meaning),
-              pending.readingCompleted == (undo.previousSessionItem.readingCorrect || questionType == .reading) else {
+        guard let assignmentID = savedSession.pendingCommitAssignmentID,
+              let pending = journals.pendingByAssignment[assignmentID] else {
             throw ReviewMutationError.journalMismatch
         }
-        try savedSession.validatePendingRecoveryIdentity(
-            assignmentID: pending.assignmentID,
-            subjectID: pending.subjectID,
-            subjectType: pending.subjectType
+        try savedSession.validateLocalFeedbackRecovery(
+            pending: pending, mutations: Array(journals.mutationByAssignment.values)
         )
     }
 
@@ -1334,6 +1405,7 @@ final class ReviewSessionViewModel: ObservableObject {
         canUndo = false
         isRetryingUndoPersistence = false
         isWrapUpEnabled = false
+        wrapUpAssignmentIDs = nil
         wrapUpRemainingCount = 0
         pendingHalfCompletionCount = 0
     }
@@ -1445,6 +1517,17 @@ final class ReviewSessionViewModel: ObservableObject {
         isSubmitting = true
         defer { isSubmitting = false }
         await waitForVisibleSessionPersistence()
+        if let intervalValidationDeadline {
+            guard now() >= intervalValidationDeadline else {
+                submissionError = "The saved Review session must be checked after the retry window clears."
+                return
+            }
+            // Keep the draft while a normal load validates the frozen queue.
+            // This tap never grades or submits an unvalidated restored prompt.
+            guard await persistCurrentAnswerBeforeGrading() else { return }
+            await load()
+            return
+        }
         submissionError = nil
         isRetryingUndoPersistence = false
         guard await persistCurrentAnswerBeforeGrading() else {
@@ -1563,7 +1646,9 @@ final class ReviewSessionViewModel: ObservableObject {
             readingCompleted: sessionItem.readingCorrect,
             incorrectMeaningAnswers: sessionItem.incorrectMeaningAnswers,
             incorrectReadingAnswers: sessionItem.incorrectReadingAnswers,
-            updatedAt: gradedAt
+            updatedAt: gradedAt,
+            originalAvailableAt: activeItem.assignment.availableAt,
+            originalSRSStage: activeItem.assignment.srsStage
         )
         sessionItem.pendingUpdatedAt = gradedAt
         // Wrong answer in normal mode: enqueue both sides with TTL.
@@ -1745,6 +1830,11 @@ final class ReviewSessionViewModel: ObservableObject {
     // MARK: - Next
 
     func next() async {
+        if requiresSessionReloadBeforePendingAction || pendingActionRequiresIntervalCheck {
+            guard retrySecondsRemaining(at: now()) == 0 else { return }
+            await load()
+            return
+        }
         guard let effectLease = effectLifecycle.acquire(.submission) else { return }
         defer { effectLifecycle.release(effectLease) }
         guard !isSubmitting else { return }
@@ -1846,7 +1936,7 @@ final class ReviewSessionViewModel: ObservableObject {
             pendingMutation = nil
         }
         submissionError = nil
-        retryAvailableAt = nil
+        retryAvailableAt = intervalValidationDeadline
 
         undoCheckpoint = nil
         canUndo = false
@@ -1889,6 +1979,11 @@ final class ReviewSessionViewModel: ObservableObject {
         phase = .answering
 
         state = currentItem == nil ? .complete : .ready
+        if currentItem != nil {
+            retryAvailableAt = intervalValidationDeadline
+        } else {
+            intervalValidationDeadline = nil
+        }
         await persistVisibleSession()
     }
 
@@ -1900,7 +1995,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     func checkSubmissionStatus() async {
-        if requiresSessionReloadBeforePendingAction {
+        if requiresSessionReloadBeforePendingAction || pendingActionRequiresIntervalCheck {
             guard retrySecondsRemaining(at: now()) == 0 else { return }
             await load()
             return
@@ -1978,7 +2073,9 @@ final class ReviewSessionViewModel: ObservableObject {
 
         var projectedHistory = attemptHistory
         for index in projectedHistory.indices
-        where projectedHistory[index].assignmentID == review.data.assignmentID {
+        where projectedHistory[index].assignmentID == review.data.assignmentID &&
+            !quarantinedAttemptIDs.contains(projectedHistory[index].id) &&
+            projectedHistory[index].startingSRSStage == nil && projectedHistory[index].endingSRSStage == nil {
             projectedHistory[index].startingSRSStage = review.data.startingSRSStage
             projectedHistory[index].endingSRSStage = review.data.endingSRSStage
         }
@@ -2003,7 +2100,7 @@ final class ReviewSessionViewModel: ObservableObject {
         undoCheckpoint = nil
         canUndo = false
         submissionError = nil
-        retryAvailableAt = nil
+        retryAvailableAt = finalizationSnapshot.retryAvailableAt
         wrapUpRemainingCount = projectedWrapUpRemainingCount
     }
 
@@ -2032,7 +2129,7 @@ final class ReviewSessionViewModel: ObservableObject {
             lastAnswerCorrect: current.lastAnswerCorrect,
             answerFeedbackHint: current.answerFeedbackHint,
             submissionError: nil,
-            retryAvailableAt: nil,
+            retryAvailableAt: intervalValidationDeadline ?? current.retryAvailableAt,
             pendingCommitAssignmentID: nil,
             attemptHistory: projectedHistory.map { record in
                 ReviewAttemptSnapshot(
@@ -2054,21 +2151,25 @@ final class ReviewSessionViewModel: ObservableObject {
             isRetryingUndoPersistence: false,
             isWrapUpEnabled: current.isWrapUpEnabled,
             wrapUpRemainingCount: projectedWrapUpRemainingCount,
+            wrapUpAssignmentIDs: current.wrapUpAssignmentIDs,
             timerModeEnabled: current.timerModeEnabled,
             pendingHalfCompletionCount: current.pendingHalfCompletionCount,
             pronunciationRandomOffset: current.pronunciationRandomOffset,
             queueRandomState: current.queueRandomState,
             localResourceBundle: current.localResourceBundle,
+            quarantinedAttemptIDs: current.quarantinedAttemptIDs,
+            needsQueueRebuildAfterQuarantine: current.needsQueueRebuildAfterQuarantine,
             savedAt: savedAt
         )
     }
 
     private func recordRetryCooldown(for error: Error) {
         guard case let NetworkError.rateLimited(retryAfter) = error else {
-            retryAvailableAt = nil
+            retryAvailableAt = intervalValidationDeadline
             return
         }
-        retryAvailableAt = now().addingTimeInterval(TimeInterval(max(1, retryAfter)))
+        let retryAt = now().addingTimeInterval(TimeInterval(max(1, retryAfter)))
+        retryAvailableAt = max(retryAt, intervalValidationDeadline ?? retryAt)
     }
 
     private func isQueueLoadFailureSnapshot(
@@ -2134,11 +2235,14 @@ final class ReviewSessionViewModel: ObservableObject {
             isRetryingUndoPersistence: snapshot.isRetryingUndoPersistence,
             isWrapUpEnabled: snapshot.isWrapUpEnabled,
             wrapUpRemainingCount: snapshot.wrapUpRemainingCount,
+            wrapUpAssignmentIDs: snapshot.wrapUpAssignmentIDs,
             timerModeEnabled: snapshot.timerModeEnabled,
             pendingHalfCompletionCount: snapshot.pendingHalfCompletionCount,
             pronunciationRandomOffset: snapshot.pronunciationRandomOffset,
             queueRandomState: snapshot.queueRandomState,
             localResourceBundle: snapshot.localResourceBundle,
+            quarantinedAttemptIDs: snapshot.quarantinedAttemptIDs,
+            needsQueueRebuildAfterQuarantine: snapshot.needsQueueRebuildAfterQuarantine,
             savedAt: now()
         )
     }
@@ -2266,7 +2370,9 @@ final class ReviewSessionViewModel: ObservableObject {
                 readingCompleted: sessionItem.readingCorrect,
                 incorrectMeaningAnswers: sessionItem.incorrectMeaningAnswers,
                 incorrectReadingAnswers: sessionItem.incorrectReadingAnswers,
-                updatedAt: sessionItem.pendingUpdatedAt ?? savedAt
+                updatedAt: sessionItem.pendingUpdatedAt ?? savedAt,
+                originalAvailableAt: checkpoint.restoredQueueItem.assignment.availableAt,
+                originalSRSStage: checkpoint.restoredQueueItem.assignment.srsStage
             )
         } else {
             previousPendingReview = nil
@@ -2458,11 +2564,14 @@ final class ReviewSessionViewModel: ObservableObject {
             isRetryingUndoPersistence: false,
             isWrapUpEnabled: isWrapUpEnabled,
             wrapUpRemainingCount: wrapUpRemainingCount,
+            wrapUpAssignmentIDs: wrapUpAssignmentIDs?.sorted(),
             timerModeEnabled: timerModeEnabled,
             pendingHalfCompletionCount: projectedHalfCompletionCount,
             pronunciationRandomOffset: pronunciationRandomOffset,
             queueRandomState: currentSnapshot.queueRandomState,
             localResourceBundle: currentSnapshot.localResourceBundle,
+            quarantinedAttemptIDs: currentSnapshot.quarantinedAttemptIDs,
+            needsQueueRebuildAfterQuarantine: currentSnapshot.needsQueueRebuildAfterQuarantine,
             savedAt: savedAt
         )
 
@@ -2487,6 +2596,7 @@ final class ReviewSessionViewModel: ObservableObject {
     /// current so returning to Reviews resumes it without grading or submission.
     private func finishWrapUpBoundary() {
         isWrapUpEnabled = false
+        wrapUpAssignmentIDs = nil
         if !timerModeEnabled {
             advanceStep()
         }
@@ -2498,37 +2608,91 @@ final class ReviewSessionViewModel: ObservableObject {
         state = currentItem == nil ? .complete : .ready
     }
 
-    /// Matches the website's Wrap Up control: keep the current queue and normal
-    /// retry rules, then leave after at most ten whole reviews are committed.
+    private func startedWrapUpAssignments() -> Set<Int> {
+        var started = Set(sessionItems.values.filter {
+            $0.pendingUpdatedAt != nil || $0.meaningCorrect || $0.readingCorrect ||
+                $0.incorrectMeaningAnswers > 0 || $0.incorrectReadingAnswers > 0
+        }.map(\.assignmentID))
+        started.formUnion(activeMap.keys.map(\.assignmentID))
+        if let pendingCommit { started.insert(pendingCommit.assignmentID) }
+        return started
+    }
+
+    /// Keep the queue, prompt, and retry clock intact. Finish started subjects,
+    /// or select ten whole subjects from the existing order when none have started.
+    private func selectedWrapUpAssignments() -> Set<Int> {
+        var started = startedWrapUpAssignments()
+        if !started.isEmpty {
+            if let currentItem, sessionItems[currentItem.assignment.id] != nil {
+                started.insert(currentItem.assignment.id)
+            }
+            return started
+        }
+        var selected: Set<Int> = []
+        if let currentItem, sessionItems[currentItem.assignment.id] != nil {
+            selected.insert(currentItem.assignment.id)
+        }
+        for item in unseenQueue where selected.count < 10 {
+            selected.insert(item.assignment.id)
+        }
+        return selected
+    }
+
+    /// Older snapshots stored only the remaining boundary, not its members.
+    /// Recover that many subjects without consuming random state or changing queues.
+    private func recoveredLegacyWrapUpAssignments(remainingCount: Int) -> Set<Int> {
+        let started = startedWrapUpAssignments()
+        var candidates: [Int] = []
+        if let pendingCommit { candidates.append(pendingCommit.assignmentID) }
+        if let currentItem, sessionItems[currentItem.assignment.id] != nil {
+            candidates.append(currentItem.assignment.id)
+        }
+        candidates += (readyPool + orderedDelayedKeys()).map(\.assignmentID).filter { started.contains($0) }
+        candidates += unseenQueue.map { $0.assignment.id }.filter { started.contains($0) }
+        candidates += started.sorted()
+        candidates += unseenQueue.map { $0.assignment.id }
+        return Set(uniqueInOrder(candidates).prefix(max(0, remainingCount)))
+    }
+
+    /// Consume one navigation request so a later batch can request the same tab.
+    func consumeNavigationRequest() -> AppRoute? {
+        defer { navigateToTab = nil }
+        return navigateToTab
+    }
+
+    private func isEligibleForWrapUp(_ assignmentID: Int) -> Bool {
+        !isWrapUpEnabled || wrapUpAssignmentIDs?.contains(assignmentID) != false
+    }
+
+    /// Mode changes only update durable batch metadata, never the serving queue.
     func setWrapUpEnabled(_ enabled: Bool) async {
         guard let effectLease = effectLifecycle.acquire(.settings) else { return }
         defer { effectLifecycle.release(effectLease) }
-        guard state == .ready, !isSubmitting else { return }
+        guard state == .ready, !isSubmitting, enabled != isWrapUpEnabled else { return }
 
         isSubmitting = true
         defer { isSubmitting = false }
         await waitForVisibleSessionPersistence()
 
+        let previousAssignments = wrapUpAssignmentIDs
         let previousEnabled = isWrapUpEnabled
         let previousRemainingCount = wrapUpRemainingCount
         if enabled {
-            // A final answer leaves sessionItems before its review is accepted.
-            // Include that pending subject once when enabled from feedback.
-            let pendingReviewCount = pendingCommit.map {
-                sessionItems[$0.assignmentID] == nil ? 1 : 0
-            } ?? 0
-            let remainingReviews = min(10, sessionItems.count + pendingReviewCount)
-            guard remainingReviews > 0 else { return }
+            let selected = selectedWrapUpAssignments()
+            guard !selected.isEmpty else { return }
+            wrapUpAssignmentIDs = selected
             isWrapUpEnabled = true
-            wrapUpRemainingCount = remainingReviews
+            wrapUpRemainingCount = selected.count
         } else {
             isWrapUpEnabled = false
+            wrapUpAssignmentIDs = nil
             wrapUpRemainingCount = 0
         }
         do {
             try await reviewSessionRepository.saveReviewSession(makeSessionSnapshot())
             sessionPersistenceNotice = pendingHalfCompletionCountNotice
         } catch {
+            wrapUpAssignmentIDs = previousAssignments
             isWrapUpEnabled = previousEnabled
             wrapUpRemainingCount = previousRemainingCount
             sessionPersistenceNotice = "Wrap Up couldn’t be saved. \(error.localizedDescription)"
@@ -2775,11 +2939,16 @@ final class ReviewSessionViewModel: ObservableObject {
             isRetryingUndoPersistence: isRetryingUndoPersistence,
             isWrapUpEnabled: isWrapUpEnabled,
             wrapUpRemainingCount: wrapUpRemainingCount,
+            wrapUpAssignmentIDs: wrapUpAssignmentIDs?.sorted(),
             timerModeEnabled: timerModeEnabled,
             pendingHalfCompletionCount: pendingHalfCompletionCount,
             pronunciationRandomOffset: pronunciationRandomOffset,
             queueRandomState: queueRandomGenerator.state,
             localResourceBundle: makeLocalResourceBundle(),
+            quarantinedAttemptIDs: quarantinedAttemptIDs.isEmpty ? nil : quarantinedAttemptIDs.sorted {
+                $0.uuidString < $1.uuidString
+            },
+            needsQueueRebuildAfterQuarantine: needsQueueRebuildAfterQuarantine ? true : nil,
             savedAt: now()
         )
     }
@@ -2817,6 +2986,251 @@ final class ReviewSessionViewModel: ObservableObject {
         )
     }
 
+    private func validateWrapUpRecoveryBoundary(
+        _ snapshot: ReviewSessionSnapshot,
+        mutationByAssignment: [Int: ReviewMutationSnapshot]
+    ) throws {
+        if let assignmentIDs = snapshot.wrapUpAssignmentIDs {
+            // Restoration may adopt the oldest journal when the visible
+            // snapshot predates its pending marker. Validate that effective
+            // recovery assignment before any pruning or durable writes.
+            let effectivePendingID = snapshot.pendingCommitAssignmentID.flatMap {
+                mutationByAssignment[$0]?.payload.assignmentID
+            } ?? mutationByAssignment.values.sorted(by: recoveryMutationOrder).first?.payload.assignmentID
+                ?? snapshot.pendingCommitAssignmentID
+            let selected = Set(assignmentIDs)
+            let unfinished = Set(snapshot.sessionItems.map(\.assignmentID))
+            let known = unfinished.union(snapshot.attemptHistory.map(\.assignmentID))
+                .union(snapshot.pendingCommitAssignmentID.map { [$0] } ?? [])
+            var outstanding = unfinished.intersection(selected)
+            if let pendingID = effectivePendingID, selected.contains(pendingID) {
+                outstanding.insert(pendingID)
+            }
+            guard snapshot.isWrapUpEnabled, !selected.isEmpty,
+                  selected.count == assignmentIDs.count,
+                  selected.isSubset(of: known),
+                  snapshot.pendingCommitAssignmentID.map({ selected.contains($0) }) ?? true,
+                  effectivePendingID.map({ selected.contains($0) }) ?? true,
+                  snapshot.wrapUpRemainingCount == outstanding.count,
+                  snapshot.currentItem.map({
+                      !unfinished.contains($0.assignmentID) || selected.contains($0.assignmentID)
+                  }) ?? true else {
+                throw ReviewSessionRestorationError.invalidWrapUpBoundary
+            }
+        }
+    }
+
+    private func makeStaleRecoveryRequest(
+        staleIDs: Set<Int>, assignments: [AssignmentSnapshot], savedSession: ReviewSessionSnapshot?,
+        journals: ValidatedRecoveryJournals, active: [ActiveQueueItemSnapshot]
+    ) throws -> ReviewRecoveryQuarantineRequest {
+        let pending = Array(journals.pendingByAssignment.values)
+        let mutations = Array(journals.mutationByAssignment.values)
+        let timestamp = now()
+        let assignmentsByID = Dictionary(uniqueKeysWithValues: assignments.map { ($0.id, $0) })
+        return try ReviewRecoveryQuarantineRequest(
+            expectedSession: savedSession, expectedPendingReviews: pending,
+            expectedMutations: mutations, expectedActiveQueue: active,
+            selections: staleIDs.sorted().map { id in
+                ReviewRecoveryQuarantineSelection(
+                    assignmentID: id,
+                    observedReplacement: assignmentsByID[id].map {
+                        ReviewRecoveryIntervalIdentity(
+                            assignmentID: $0.id, subjectID: $0.subjectID,
+                            subjectType: $0.subjectType.rawValue, availableAt: $0.availableAt, srsStage: $0.srsStage
+                        )
+                    }
+                )
+            },
+            reason: "The available review no longer matches the saved assignment interval.",
+            quarantinedAt: timestamp,
+            successorSession: savedSession.map {
+                ReviewRecoveryQuarantineRequest.successor(
+                    from: $0, removing: staleIDs, pendingReviews: pending, savedAt: timestamp
+                )
+            }
+        )
+    }
+
+    func archiveStaleWorkAndReload() async {
+        guard !isArchivingStaleWork, let request = staleRecoveryRequest,
+              let lease = effectLifecycle.acquire(.staleRecovery) else { return }
+        isArchivingStaleWork = true
+        defer {
+            isArchivingStaleWork = false
+            effectLifecycle.release(lease)
+        }
+        await waitForVisibleSessionPersistence()
+        do {
+            try Task.checkCancellation()
+            try await reviewSessionRepository.quarantineStaleReviewWork(request)
+            staleRecoveryRequest = nil
+            await loadArchivedReviewWork()
+            await load()
+        } catch {
+            sessionPersistenceNotice = "Saved work was not archived. \(error.localizedDescription) " +
+                "Reload before trying again if the saved work changed."
+        }
+    }
+
+    func loadArchivedReviewWork() async {
+        guard let lease = effectLifecycle.acquire(.staleRecovery) else { return }
+        defer { effectLifecycle.release(lease) }
+        do {
+            let archives = try await reviewSessionRepository.fetchReviewQuarantines()
+            try Task.checkCancellation()
+            archivedReviewWork = archives
+            archiveReadError = nil
+        } catch {
+            archiveReadError = "Saved review archives could not be read. \(error.localizedDescription)"
+        }
+    }
+
+    /// Assignment IDs outlive individual review intervals. Recovery may only
+    /// reuse answers when the original interval still matches the refreshed cache.
+    private func recoveryIntervalMismatches(
+        assignments: [AssignmentSnapshot],
+        savedSession: ReviewSessionSnapshot?,
+        pendingByAssignment: [Int: PendingReviewSnapshot],
+        mutationByAssignment: [Int: ReviewMutationSnapshot]
+    ) -> Set<Int> {
+        let assignmentsByID = Dictionary(uniqueKeysWithValues: assignments.map { ($0.id, $0) })
+        var staleIDs: Set<Int> = []
+        var frozenEntries: [ReviewSessionQueueEntrySnapshot] = []
+        if let savedSession {
+            frozenEntries = savedSession.unseenQueue + savedSession.activeQueue
+            if let current = savedSession.currentItem,
+               !isFinalizedFeedbackHistory(
+                   current,
+                   in: savedSession,
+                   pendingByAssignment: pendingByAssignment,
+                   mutationByAssignment: mutationByAssignment
+               ) {
+                frozenEntries.append(current)
+            }
+            if let undo = savedSession.undo {
+                frozenEntries += [undo.previousPrompt, undo.restoredQueueItem]
+                frozenEntries += undo.removedUnseenItems
+                frozenEntries += undo.removedUnseenPositions?.map(\.item) ?? []
+                frozenEntries += undo.activeMutations.compactMap(\.previousItem)
+            }
+        }
+        for stored in frozenEntries {
+            // Movement cannot prove that a particular uncertain POST was accepted.
+            // Keep its original prompt solely for the non-POSTable recovery card.
+            if hasNonPostableCompletion(stored.assignmentID, pendingByAssignment, mutationByAssignment) { continue }
+            guard let current = assignmentsByID[stored.assignmentID],
+                  matchesReviewInterval(stored, current) else {
+                staleIDs.insert(stored.assignmentID)
+                continue
+            }
+        }
+
+        let frozenByAssignment = Dictionary(grouping: frozenEntries, by: \.assignmentID)
+        for pending in pendingByAssignment.values {
+            if hasNonPostableCompletion(pending.assignmentID, pendingByAssignment, mutationByAssignment) { continue }
+            do {
+                try validatePendingInterval(
+                    pending,
+                    currentAssignment: assignmentsByID[pending.assignmentID],
+                    frozen: frozenByAssignment[pending.assignmentID]
+                )
+            } catch {
+                staleIDs.insert(pending.assignmentID)
+            }
+        }
+        return staleIDs
+    }
+
+    private func hasNonPostableCompletion(
+        _ assignmentID: Int,
+        _ pending: [Int: PendingReviewSnapshot],
+        _ mutations: [Int: ReviewMutationSnapshot]
+    ) -> Bool {
+        guard pending[assignmentID]?.isComplete == true,
+              let mutation = mutations[assignmentID] else { return false }
+        return mutation.phase == .reconciliationRequired || mutation.phase == .accepted
+    }
+
+    private func matchesReviewInterval(
+        _ stored: ReviewSessionQueueEntrySnapshot,
+        _ current: AssignmentSnapshot
+    ) -> Bool {
+        stored.assignmentID == current.id && stored.subjectID == current.subjectID &&
+            stored.subjectType == current.subjectType.rawValue &&
+            stored.availableAt == current.availableAt && stored.srsStage == current.srsStage
+    }
+
+    private func validatePendingInterval(
+        _ pending: PendingReviewSnapshot,
+        currentAssignment: AssignmentSnapshot?,
+        frozen: [ReviewSessionQueueEntrySnapshot]?
+    ) throws {
+        guard let current = currentAssignment,
+              pending.subjectID == current.subjectID,
+              pending.subjectType == current.subjectType.rawValue else {
+            throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+        }
+        if let originalStage = pending.originalSRSStage {
+            guard originalStage == current.srsStage,
+                  pending.originalAvailableAt == current.availableAt else {
+                throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+            }
+        } else if pending.originalAvailableAt != nil {
+            // A partial explicit identity is damaged data, not a legacy row.
+            throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+        } else if let frozen = frozen, !frozen.isEmpty {
+            guard frozen.allSatisfy({ matchesReviewInterval($0, current) }) else {
+                throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+            }
+        } else {
+            // Legacy rows have no interval fields. The current interval must
+            // already have existed when the saved answer was graded.
+            guard let availableAt = current.availableAt, availableAt <= pending.updatedAt else {
+                throw ReviewSessionRestorationError.changedAssignmentInterval(pending.assignmentID)
+            }
+        }
+    }
+
+    /// Atomic accepted finalization removes the journal but retains the last
+    /// prompt as non-actionable feedback. Its original interval is history,
+    /// even if the same assignment is now due for another review.
+    private func isFinalizedFeedbackHistory(
+        _ current: ReviewSessionQueueEntrySnapshot,
+        in snapshot: ReviewSessionSnapshot,
+        pendingByAssignment: [Int: PendingReviewSnapshot],
+        mutationByAssignment: [Int: ReviewMutationSnapshot]
+    ) -> Bool {
+        guard snapshot.state == "ready", snapshot.phase == "feedback",
+              snapshot.pendingCommitAssignmentID == nil,
+              !snapshot.canUndo, snapshot.undo == nil,
+              snapshot.lastAnswerCorrect == true,
+              pendingByAssignment[current.assignmentID] == nil,
+              mutationByAssignment[current.assignmentID] == nil,
+              !snapshot.sessionItems.contains(where: { $0.assignmentID == current.assignmentID }) ||
+                hasReplacementQueued(for: current, in: snapshot),
+              !snapshot.isRetryingUndoPersistence, snapshot.submissionError == nil,
+              let attempt = snapshot.attemptHistory.last,
+              attempt.assignmentID == current.assignmentID, attempt.subjectID == current.subjectID,
+              attempt.questionType == current.questionType, attempt.wasCorrect,
+              attempt.userAnswer == snapshot.userAnswer,
+              attempt.startingSRSStage == current.srsStage, attempt.endingSRSStage != nil else {
+            return false
+        }
+        return true
+    }
+
+    private func hasReplacementQueued(
+        for history: ReviewSessionQueueEntrySnapshot, in snapshot: ReviewSessionSnapshot
+    ) -> Bool {
+        let replacements = (snapshot.unseenQueue + snapshot.activeQueue).filter {
+            $0.assignmentID == history.assignmentID
+        }
+        return !replacements.isEmpty && replacements.allSatisfy {
+            $0.availableAt != history.availableAt || $0.srsStage != history.srsStage
+        }
+    }
+
     private func restoreSession(
         _ snapshot: ReviewSessionSnapshot,
         assignmentsByID: [Int: AssignmentSnapshot],
@@ -2827,9 +3241,12 @@ final class ReviewSessionViewModel: ObservableObject {
         guard ReviewSessionSnapshot.isKnownVersion(snapshot.version) else {
             throw ReviewMutationError.unsupportedVersion(snapshot.version)
         }
+        try validateWrapUpRecoveryBoundary(snapshot, mutationByAssignment: mutationByAssignment)
 
         func queueItem(_ stored: ReviewSessionQueueEntrySnapshot) throws -> QueueItem {
-            let assignment = assignmentsByID[stored.assignmentID] ?? AssignmentSnapshot(
+            // Keep the original interval with its frozen answers and Undo state.
+            // Refreshed assignment identity was checked before restoration.
+            let assignment = AssignmentSnapshot(
                 id: stored.assignmentID,
                 subjectID: stored.subjectID,
                 subjectType: SubjectType(rawValue: stored.subjectType) ?? .radical,
@@ -2854,6 +3271,8 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         currentQueuePolicy = QueuePolicy(rawValue: snapshot.queuePolicy) ?? .normal
+        quarantinedAttemptIDs = Set(snapshot.quarantinedAttemptIDs ?? [])
+        needsQueueRebuildAfterQuarantine = snapshot.needsQueueRebuildAfterQuarantine == true
         timerModeEnabled = snapshot.timerModeEnabled
         stepCount = snapshot.stepCount
         // Legacy sessions keep their visible prompt and queue order. A stable
@@ -2968,6 +3387,7 @@ final class ReviewSessionViewModel: ObservableObject {
         isRetryingUndoPersistence = snapshot.isRetryingUndoPersistence
         isWrapUpEnabled = snapshot.isWrapUpEnabled
         wrapUpRemainingCount = snapshot.wrapUpRemainingCount
+        wrapUpAssignmentIDs = snapshot.wrapUpAssignmentIDs.map(Set.init)
         pendingHalfCompletionCount = snapshot.pendingHalfCompletionCount
         pronunciationRandomOffset = snapshot.pronunciationRandomOffset
 
@@ -3074,7 +3494,7 @@ final class ReviewSessionViewModel: ObservableObject {
         // behind an older feedback snapshot.
         if pendingMutation == nil {
             let recoveredPair = mutationByAssignment.values
-                .sorted { $0.payload.createdAt < $1.payload.createdAt }
+                .sorted(by: recoveryMutationOrder)
                 .compactMap { mutation -> (ReviewMutationSnapshot, PendingReviewSnapshot)? in
                     guard let pending = pendingByAssignment[mutation.payload.assignmentID] else {
                         return nil
@@ -3117,6 +3537,12 @@ final class ReviewSessionViewModel: ObservableObject {
             case .prepared:
                 break
             }
+        }
+        if isWrapUpEnabled, wrapUpRemainingCount > 0, wrapUpAssignmentIDs == nil {
+            let selected = recoveredLegacyWrapUpAssignments(remainingCount: wrapUpRemainingCount)
+            guard !selected.isEmpty else { throw ReviewSessionRestorationError.invalidWrapUpBoundary }
+            wrapUpAssignmentIDs = selected
+            wrapUpRemainingCount = selected.count
         }
     }
 
@@ -3206,6 +3632,8 @@ final class ReviewSessionViewModel: ObservableObject {
         case missingHistoryResource(Int)
         case invalidQuestionType(String)
         case invalidPendingMutation(Int)
+        case invalidWrapUpBoundary
+        case changedAssignmentInterval(Int)
 
         var errorDescription: String? {
             switch self {
@@ -3215,6 +3643,11 @@ final class ReviewSessionViewModel: ObservableObject {
                 "Review subject \(subjectID) is unavailable; Last Answers was preserved."
             case .invalidQuestionType(let value):
                 "The saved Review question type “\(value)” is unsupported."
+            case .invalidWrapUpBoundary:
+                "The saved Wrap Up batch could not be validated. Your review progress was preserved."
+            case .changedAssignmentInterval(let assignmentID):
+                "The review interval for assignment \(assignmentID) changed or could not be verified. " +
+                    "Saved answers and submission records were preserved; they will not be applied to another interval."
             case .invalidPendingMutation(let assignmentID):
                 "Review recovery for assignment \(assignmentID) could not be validated. No new review was sent; the existing journal was preserved."
             }
@@ -3278,7 +3711,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     private func fetchMeaningSynonyms(for subjectID: Int) async throws -> [String] {
-        if !successfullySyncedStudyMaterialSubjectIDs.contains(subjectID) {
+        if !syncedStudyMaterialSubjectIDs.contains(subjectID) {
             try await syncStudyMaterialsAndRecord(subjectIDs: [subjectID])
         }
 
@@ -3289,7 +3722,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     private func syncStudyMaterialsAndRecord(subjectIDs: [Int]) async throws {
         try await studyMaterialRepository.syncStudyMaterials(subjectIDs: subjectIDs)
-        successfullySyncedStudyMaterialSubjectIDs.formUnion(subjectIDs)
+        syncedStudyMaterialSubjectIDs.formUnion(subjectIDs)
     }
 
     private func publishAnswerLookupFailure(_ error: Error) async {
@@ -3423,14 +3856,18 @@ final class ReviewSessionViewModel: ObservableObject {
     /// Choose fairly between eligible new/retry pools, then randomize retries.
     /// Prefer a different subject across both pools before flipping the coin.
     private func pickNormalItem(avoiding previousSubjectID: Int?) {
-        let differentUnseenIndex = unseenQueue.firstIndex { $0.subject.id != previousSubjectID }
-        let differentReadyKeys = readyPool.filter { key in
+        let eligibleUnseenIndex = unseenQueue.firstIndex { isEligibleForWrapUp($0.assignment.id) }
+        let eligibleReadyKeys = readyPool.filter { isEligibleForWrapUp($0.assignmentID) }
+        let differentUnseenIndex = unseenQueue.firstIndex {
+            isEligibleForWrapUp($0.assignment.id) && $0.subject.id != previousSubjectID
+        }
+        let differentReadyKeys = eligibleReadyKeys.filter { key in
             guard let item = activeMap[key] else { return false }
             return item.subject.id != previousSubjectID
         }
         let hasDifferentSubject = differentUnseenIndex != nil || !differentReadyKeys.isEmpty
-        let unseenIndex = differentUnseenIndex ?? (hasDifferentSubject ? nil : unseenQueue.indices.first)
-        let readyKeys = hasDifferentSubject ? differentReadyKeys : readyPool
+        let unseenIndex = differentUnseenIndex ?? (hasDifferentSubject ? nil : eligibleUnseenIndex)
+        let readyKeys = hasDifferentSubject ? differentReadyKeys : eligibleReadyKeys
 
         if !readyKeys.isEmpty &&
             (unseenIndex == nil || queueRandomGenerator.index(upperBound: 2) == 0) {
@@ -3468,11 +3905,13 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         // Normal mode: Next has already advanced the completed-question clock.
-        if unseenQueue.isEmpty && readyPool.isEmpty {
+        if !unseenQueue.contains(where: { isEligibleForWrapUp($0.assignment.id) }) &&
+            !readyPool.contains(where: { isEligibleForWrapUp($0.assignmentID) }) {
             // A short queue can exhaust its unseen items before an incorrect answer's
             // retry TTL expires. With no filler work available, advance directly to the
             // next wake step instead of incorrectly declaring the session complete.
-            guard let nextWakeStep = activeMap.values.map(\.readyAtStep).min() else { return }
+            guard let nextWakeStep = activeMap.values.filter({ isEligibleForWrapUp($0.assignment.id) })
+                .map(\.readyAtStep).min() else { return }
             stepCount = max(stepCount, nextWakeStep)
 
             let dueWakeSteps = wakeBuckets.keys.filter { $0 <= stepCount }.sorted()

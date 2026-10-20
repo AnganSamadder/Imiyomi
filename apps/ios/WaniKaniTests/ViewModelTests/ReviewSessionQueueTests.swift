@@ -670,7 +670,7 @@ final class ReviewSessionQueueTests: XCTestCase {
             readingCompleted: false,
             incorrectMeaningAnswers: 2,
             incorrectReadingAnswers: 1,
-            updatedAt: Date(timeIntervalSince1970: 1_700_000_000)
+            updatedAt: assignment.availableAt ?? Date()
         )
         reviewRepository.mockAssignments = [assignment]
         reviewRepository.pendingReviews[assignment.id] = priorPending

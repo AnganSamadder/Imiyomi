@@ -364,6 +364,15 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         try persistMutation(snapshot)
     }
 
+    public func quarantineStaleReviewWork(_ request: ReviewRecoveryQuarantineRequest) async throws {
+        try Task.checkCancellation()
+        try persistenceManager.quarantineStaleReviewWork(request)
+    }
+
+    public func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine] {
+        try persistenceManager.fetchReviewQuarantines()
+    }
+
     public func fetchReviewSession() async throws -> ReviewSessionSnapshot? {
         try persistenceManager.fetchReviewSession()
     }

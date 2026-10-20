@@ -115,6 +115,8 @@ struct ReviewSessionView: View {
     private let presentationEffects: ReviewPresentationEffects
     private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
     @State private var showingHistory = false
+    @State private var showingSavedWork = false
+    @State private var confirmingStaleArchive = false
     @State private var showingKanaChart = false
     @State private var enrichmentBySubjectID: [Int: EnrichedDetail] = [:]
     @State private var enrichmentInFlight: Set<Int> = []
@@ -253,6 +255,14 @@ struct ReviewSessionView: View {
                         }
                         .disabled(!viewModel.canRetryLoad(at: context.date))
                         .accessibilityHint(viewModel.loadUnavailableReason ?? "")
+                        if viewModel.staleReviewCount > 0 {
+                            Button("Archive stale work and continue") {
+                                confirmingStaleArchive = true
+                            }
+                            .disabled(viewModel.isArchivingStaleWork)
+                            .accessibilityIdentifier("review-archive-stale-work-button")
+                        }
+                        sessionPersistenceNotice
                     }
                 }
             }
@@ -285,6 +295,28 @@ struct ReviewSessionView: View {
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar { toolbarContent }
         .toolbar(viewModel.state == .complete ? .hidden : .visible, for: .tabBar)
+        .confirmationDialog(
+            "Archive stale review work?", isPresented: $confirmingStaleArchive, titleVisibility: .visible
+        ) {
+            Button("Archive and rebuild queue") {
+                Task { await viewModel.archiveStaleWorkAndReload() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            let noun = viewModel.staleReviewCount == 1 ? "review" : "reviews"
+            Text(
+                "Saved work for \(viewModel.staleReviewCount) \(noun) no longer matches WaniKani. " +
+                    "Keep the answers and original session in Saved Work, rebuild the active queue, and reset Undo. " +
+                    "Compatible work stays saved. Uncertain submissions keep their existing recovery actions."
+            )
+        }
+        .sheet(isPresented: $showingSavedWork) {
+            ReviewSavedWorkArchiveView(
+                archives: viewModel.archivedReviewWork,
+                errorMessage: viewModel.archiveReadError,
+                retry: { await viewModel.loadArchivedReviewWork() }
+            )
+        }
         .sheet(isPresented: $showingHistory) {
             SessionHistoryPanel(
                 records: viewModel.attemptHistory,
@@ -313,7 +345,7 @@ struct ReviewSessionView: View {
             await prefetchEnrichmentIfNeeded(for: viewModel.currentSubject)
         }
         .onChange(of: viewModel.navigateToTab) { _, newRoute in
-            if let route = newRoute {
+            if newRoute != nil, let route = viewModel.consumeNavigationRequest() {
                 onNavigateToTab?(route)
             }
         }
@@ -499,10 +531,10 @@ struct ReviewSessionView: View {
 
     private var completionContent: some View {
         AppCard {
-            Label("Reviews cleared", systemImage: "checkmark.seal.fill")
+            Label("Review session complete", systemImage: "checkmark.seal.fill")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(AppTheme.successText(for: colorScheme))
-            Text("You finished every available review. Your next reviews will appear on Today when they are ready.")
+            Text("Your progress is saved. Check Today for remaining and upcoming reviews.")
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
@@ -598,11 +630,16 @@ struct ReviewSessionView: View {
                     await viewModel.setWrapUpEnabled(!viewModel.isWrapUpEnabled)
                 }
             } label: {
-                Image(
-                    systemName: viewModel.isWrapUpEnabled
-                        ? "\(viewModel.wrapUpRemainingCount).circle.fill"
-                        : "clock"
-                )
+                Group {
+                    if viewModel.isWrapUpEnabled {
+                        Text("\(viewModel.wrapUpRemainingCount)")
+                            .font(.body.monospacedDigit().weight(.semibold))
+                            .padding(6)
+                            .background(Color.primary.opacity(0.1), in: Circle())
+                    } else {
+                        Image(systemName: "clock")
+                    }
+                }
                 .foregroundStyle(Color.primary)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
@@ -616,8 +653,18 @@ struct ReviewSessionView: View {
             .accessibilityHint(
                 viewModel.isWrapUpEnabled
                     ? "Continue the full review session"
-                    : "Finish up to the next ten reviews, then return to Today"
+                    : "Finish started reviews, or the next ten full reviews, then return to Today"
             )
+
+            Button {
+                showingSavedWork = true
+                Task { await viewModel.loadArchivedReviewWork() }
+            } label: {
+                Image(systemName: "archivebox")
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityLabel("Saved Work")
+            .accessibilityIdentifier("review-saved-work-button")
 
             // Session history
             Button {

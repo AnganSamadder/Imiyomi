@@ -13,6 +13,9 @@ public struct PendingReviewSnapshot: Sendable, Hashable, Identifiable {
     public let incorrectMeaningAnswers: Int
     public let incorrectReadingAnswers: Int
     public let updatedAt: Date
+    /// Optional for legacy rows. Together these freeze the interval being answered.
+    public let originalAvailableAt: Date?
+    public let originalSRSStage: Int?
 
     public var id: Int { assignmentID }
 
@@ -25,7 +28,9 @@ public struct PendingReviewSnapshot: Sendable, Hashable, Identifiable {
         readingCompleted: Bool,
         incorrectMeaningAnswers: Int,
         incorrectReadingAnswers: Int,
-        updatedAt: Date
+        updatedAt: Date,
+        originalAvailableAt: Date? = nil,
+        originalSRSStage: Int? = nil
     ) {
         self.assignmentID = assignmentID
         self.subjectID = subjectID
@@ -36,6 +41,8 @@ public struct PendingReviewSnapshot: Sendable, Hashable, Identifiable {
         self.incorrectMeaningAnswers = incorrectMeaningAnswers
         self.incorrectReadingAnswers = incorrectReadingAnswers
         self.updatedAt = updatedAt
+        self.originalAvailableAt = originalAvailableAt
+        self.originalSRSStage = originalSRSStage
     }
 
     public var isHalfComplete: Bool {
@@ -331,6 +338,8 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
     public let isRetryingUndoPersistence: Bool
     public let isWrapUpEnabled: Bool
     public let wrapUpRemainingCount: Int
+    /// Stable whole-subject batch membership. Missing in older counter-only sessions.
+    public let wrapUpAssignmentIDs: [Int]?
     public let timerModeEnabled: Bool
     public let pendingHalfCompletionCount: Int
     public let pronunciationRandomOffset: Int
@@ -339,6 +348,10 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
     /// Complete local-only resources for future-deadline restoration. Optional
     /// so legacy snapshots still decode and can be rejected by version.
     public let localResourceBundle: ReviewSessionLocalResourceBundle?
+    /// Preserved historical attempts must never receive a replacement interval's result.
+    public let quarantinedAttemptIDs: [UUID]?
+    /// Durable across a crash between archiving and rebuilding the available queue.
+    public let needsQueueRebuildAfterQuarantine: Bool?
     public let savedAt: Date
 
     public init(
@@ -367,11 +380,14 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         isRetryingUndoPersistence: Bool,
         isWrapUpEnabled: Bool,
         wrapUpRemainingCount: Int,
+        wrapUpAssignmentIDs: [Int]? = nil,
         timerModeEnabled: Bool,
         pendingHalfCompletionCount: Int,
         pronunciationRandomOffset: Int,
         queueRandomState: UInt64? = nil,
         localResourceBundle: ReviewSessionLocalResourceBundle? = nil,
+        quarantinedAttemptIDs: [UUID]? = nil,
+        needsQueueRebuildAfterQuarantine: Bool? = nil,
         savedAt: Date
     ) {
         self.version = version
@@ -399,11 +415,14 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         self.isRetryingUndoPersistence = isRetryingUndoPersistence
         self.isWrapUpEnabled = isWrapUpEnabled
         self.wrapUpRemainingCount = wrapUpRemainingCount
+        self.wrapUpAssignmentIDs = wrapUpAssignmentIDs
         self.timerModeEnabled = timerModeEnabled
         self.pendingHalfCompletionCount = pendingHalfCompletionCount
         self.pronunciationRandomOffset = pronunciationRandomOffset
         self.queueRandomState = queueRandomState
         self.localResourceBundle = localResourceBundle
+        self.quarantinedAttemptIDs = quarantinedAttemptIDs
+        self.needsQueueRebuildAfterQuarantine = needsQueueRebuildAfterQuarantine
         self.savedAt = savedAt
     }
 
@@ -997,6 +1016,8 @@ extension PendingReviewSnapshot {
         self.incorrectMeaningAnswers = persistent.incorrectMeaningAnswers
         self.incorrectReadingAnswers = persistent.incorrectReadingAnswers
         self.updatedAt = persistent.updatedAt
+        self.originalAvailableAt = persistent.originalAvailableAt
+        self.originalSRSStage = persistent.originalSRSStage
     }
 }
 
