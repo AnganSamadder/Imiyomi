@@ -12,7 +12,7 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .wanikani: return "WaniKani default"
+        case .wanikani: return "WaniKani"
         case .matcha: return "Matcha"
         case .sakura: return "Sakura"
         case .ink: return "Ink"

@@ -40,6 +40,7 @@ enum UITestApplicationFactory {
         scenario: String? = nil,
         authenticationState: String? = nil,
         automaticallyReleaseAuthenticationGate: Bool = false,
+        colorTheme: String? = nil,
         appearance: UITestAppearance = .light
     ) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
@@ -50,6 +51,7 @@ enum UITestApplicationFactory {
             "-UITesting",
             "-darkModeEnabled", appearance.darkModePreferenceArgument
         ]
+        if let colorTheme { app.launchArguments += ["-appColorTheme", colorTheme] }
         app.launchEnvironment["WANIKANI_UI_TESTING"] = "1"
         let runID = ProcessInfo.processInfo.environment["IOS_UI_TEST_RUN_ID"] ??
             "local-\(ProcessInfo.processInfo.processIdentifier)"
@@ -746,7 +748,8 @@ final class WaniKaniUITests: XCTestCase {
     func test_lessonsFixture_completesQuizWithoutExternalTraffic() throws {
         let app = UITestApplicationFactory.make(
             authenticated: true,
-            scenario: "activeMidLevel"
+            scenario: "activeMidLevel",
+            colorTheme: "matcha"
         )
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] =
             "lesson-completion-retry-\(UUID().uuidString)"
@@ -1575,7 +1578,8 @@ final class WaniKaniUITests: XCTestCase {
     func test_reviewsFixture_submitsReviewWithoutExternalTraffic() throws {
         let app = UITestApplicationFactory.make(
             authenticated: true,
-            scenario: "activeMidLevel"
+            scenario: "activeMidLevel",
+            colorTheme: "ink"
         )
         app.launchArguments += ["-FixtureReviewSingleRadical"]
         app.launch()
@@ -2841,7 +2845,8 @@ final class WaniKaniUITests: XCTestCase {
         let app = UITestApplicationFactory.make(
             authenticated: true,
             initialSettings: true,
-            scenario: "activeMidLevel"
+            scenario: "activeMidLevel",
+            colorTheme: "sakura"
         )
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-study-keyboard-\(UUID().uuidString)"
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityMedium.rawValue]

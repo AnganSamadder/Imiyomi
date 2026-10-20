@@ -79,6 +79,7 @@ final class AppearanceUITests: XCTestCase {
 
     @MainActor
     func test_systemModeUpdatesRenderedThemeAndExplicitModeOverridesDevice() throws {
+        defer { XCUIDevice.shared.appearance = .light }
         let app = UITestApplicationFactory.make(
             authenticated: true, initialSettings: true, scenario: "activeMidLevel"
         )
@@ -105,6 +106,36 @@ final class AppearanceUITests: XCTestCase {
         assertSurface([239, 243, 232], in: app)
         restoreDefaults(app)
         XCUIDevice.shared.appearance = .light
+    }
+
+    @MainActor
+    func test_darkThemeReachesProgressTodaySheetsAndCommunity() throws {
+        let app = UITestApplicationFactory.make(
+            authenticated: true, initialSettings: true, scenario: "activeMidLevel",
+            colorTheme: "ink", appearance: .dark
+        )
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID", default: "appearance"] += "-surfaces"
+        app.launch()
+        for tab in ["Progress", "Today"] {
+            app.tabBars.buttons[tab].tap()
+            XCTAssertTrue(app.staticTexts["app-screen-title"].waitForExistence(timeout: 5))
+            assertSurface([18, 23, 31], in: app)
+            capture("appearance-ink-dark-\(tab.lowercased())", in: app)
+            XCTAssertFalse(app.staticTexts["Blood and Matcha"].exists)
+        }
+        app.buttons["dashboard-open-widget-customization"].tap()
+        XCTAssertTrue(app.navigationBars["Customize Today"].waitForExistence(timeout: 5))
+        capture("appearance-ink-dark-customize-sheet", in: app)
+        app.buttons["Done"].firstMatch.tap()
+        app.tabBars.buttons["Settings"].tap()
+        let community = app.buttons["Community"]
+        reveal(community, in: app)
+        community.tap()
+        let done = app.buttons["presented-route-dismiss"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        capture("appearance-ink-dark-community", in: app)
+        done.tap()
+        XCTAssertTrue(app.buttons["settings-appearance"].exists)
     }
 
     @MainActor
