@@ -90,6 +90,22 @@ final class AppColorThemeTests: XCTestCase {
         }
     }
 
+    func test_filledControlForegrounds_meetContrastForAccentsAndDecorations() {
+        for theme in AppColorTheme.allCases {
+            for scheme in schemes {
+                for contrast in contrasts {
+                    let palette = theme.palette(for: scheme, contrast: contrast)
+                    for fill in [palette.accent, palette.decoration] {
+                        XCTAssertGreaterThanOrEqual(contrastRatio(fill.legibleForeground, fill), 4.5)
+                    }
+                }
+            }
+        }
+        for fill in [WKColor.radical, WKColor.kanji, WKColor.vocabulary, WKColor.error] {
+            XCTAssertGreaterThanOrEqual(contrastRatio(fill.legibleForeground, fill), 4.5)
+        }
+    }
+
     private func luminance(_ color: Color) -> Double {
         let resolved = color.resolve(in: EnvironmentValues())
         return 0.2126 * Double(resolved.linearRed)

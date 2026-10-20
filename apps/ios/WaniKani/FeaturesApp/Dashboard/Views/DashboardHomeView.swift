@@ -627,6 +627,7 @@ struct DashboardHomeView: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(palette.decoration.legibleForeground)
             .background(palette.decoration)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .accessibilityIdentifier("dashboard-forecast-theme-header-\(period.rawValue)")
@@ -1374,8 +1375,8 @@ private struct DashboardRecentMistakesFlashcard: View {
                 Text(state.isAnswerRevealed ? "Next Mistake" : "Reveal Answer")
                     .font(.headline.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(palette.accent)
-                    .background(palette.decoration, in: .rect(cornerRadius: 10))
+                    .foregroundStyle(palette.accent.legibleForeground)
+                    .background(palette.accent, in: .rect(cornerRadius: 10))
             }
             .padding(12)
             .background(palette.cardBackground, in: .rect(cornerRadius: 14))

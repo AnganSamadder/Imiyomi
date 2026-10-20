@@ -79,7 +79,6 @@ struct ProgressOverviewView: View {
         AppScreen(
             title: "Progress",
             subtitle: "Read-only account trends from WaniKani",
-            headerTint: palette.accent,
             scrollRequest: scrollRequest,
             onRefresh: { await viewModel.loadForRouteEntry() }
         ) {

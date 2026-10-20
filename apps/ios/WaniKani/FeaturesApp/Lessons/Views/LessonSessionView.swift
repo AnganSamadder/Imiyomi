@@ -1186,7 +1186,7 @@ struct LessonSessionView: View {
                                 tint: WKColor.forSubjectType(subject.object),
                                 foreground: .primary
                             )
-                            AppTagPill(title: "Level \(subject.level)", tint: WKColor.kanji, foreground: .primary)
+                            AppTagPill(title: "Level \(subject.level)", tint: appearance.accent, foreground: .primary)
                             if usesCompactQuizLayout {
                                 Text(viewModel.progressText)
                                     .font(.caption.weight(.semibold))
@@ -1252,7 +1252,7 @@ struct LessonSessionView: View {
                 )
                 AppTagPill(
                     title: "Level \(subject.level)",
-                    tint: WKColor.kanji,
+                    tint: appearance.accent,
                     foreground: AppTheme.primaryText(for: colorScheme)
                 )
             }
@@ -1729,7 +1729,7 @@ struct LessonSessionView: View {
             } label: {
                 Text(pattern.name)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? Color.white : AppTheme.primaryText(for: colorScheme))
+                    .foregroundStyle(isSelected ? appearance.accent.legibleForeground : AppTheme.primaryText(for: colorScheme))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(
                         maxWidth: fillAvailableWidth ? .infinity : nil,
@@ -1737,7 +1737,7 @@ struct LessonSessionView: View {
                     )
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(isSelected ? WKColor.vocabulary : WKColor.vocabulary.opacity(0.12))
+                    .background(isSelected ? appearance.accent : appearance.accent.opacity(0.12))
                     .clipShape(Capsule())
             }
             .buttonStyle(.plain)

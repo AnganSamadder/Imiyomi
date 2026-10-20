@@ -6119,15 +6119,15 @@ struct CommunityHubView: View {
                     Button(action: onDismiss) {
                         Text("Done")
                             .font(.body)
-                            .foregroundStyle(.black)
+                            .foregroundStyle(appearance.accent.legibleForeground)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 32)
-                            .background(WKColor.kanji, in: Capsule())
+                            .background(appearance.accent, in: Capsule())
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .tint(.black)
+                    .tint(appearance.accent.legibleForeground)
                     .accessibilityIdentifier("presented-route-dismiss")
                 }
             }
@@ -7503,6 +7503,7 @@ enum CommunitySectionLayoutPolicy {
 }
 
 private struct CommunitySectionControl: View {
+    @AppAppearance private var appearance
     let selectedSection: CommunityHubViewModel.Section
     let select: (CommunityHubViewModel.Section) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -7534,7 +7535,7 @@ private struct CommunitySectionControl: View {
                 Label(section.rawValue, systemImage: section.icon)
                     .font(.subheadline.weight(.semibold))
                     .fixedSize(horizontal: !expandsHorizontally, vertical: false)
-                    .foregroundStyle(section == selectedSection ? Color.white : Color.primary)
+                    .foregroundStyle(section == selectedSection ? appearance.accent.legibleForeground : Color.primary)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 10)
                     .frame(
@@ -7542,10 +7543,10 @@ private struct CommunitySectionControl: View {
                         minHeight: 44,
                         alignment: .leading
                     )
-                    .background(section == selectedSection ? WKColor.kanji : Color.clear)
+                    .background(section == selectedSection ? appearance.accent : Color.clear)
                     .overlay {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .stroke(WKColor.kanji, lineWidth: 1)
+                            .stroke(appearance.accent, lineWidth: 1)
                     }
                     .clipShape(.rect(cornerRadius: 8))
                     .contentShape(Rectangle())
@@ -7743,13 +7744,14 @@ private struct CommunityUserSearchResultView: View {
 }
 
 private struct CommunitySearchAvatar: View {
+    @AppAppearance private var appearance
     let username: String
     let accessibilityLabel: String
     var size: CGFloat = 40
 
     var body: some View {
         ZStack {
-            Circle().fill(WKColor.kanji.opacity(0.18))
+            Circle().fill(appearance.decoration.opacity(0.18))
             Text(initials)
                 .font(.caption.weight(.bold))
                 .foregroundStyle(WKColor.textPrimary)
@@ -8193,6 +8195,7 @@ enum CommunityTopicRowParticipantSelection {
 }
 
 private struct CommunityTopicParticipantsView: View {
+    @AppAppearance private var appearance
     let participants: [CommunityTopicParticipant]
     let visibleCount: Int
 
@@ -8222,7 +8225,7 @@ private struct CommunityTopicParticipantsView: View {
                 Text("+\(remainingCount)")
                     .font(.caption2.weight(.semibold))
                     .frame(minWidth: avatarSize, minHeight: avatarSize)
-                    .background(WKColor.kanji.opacity(0.12), in: Circle())
+                    .background(appearance.decoration.opacity(0.12), in: Circle())
             }
         }
         .accessibilityElement(children: .ignore)

@@ -864,10 +864,10 @@ struct SubjectDetailView: View {
                             } label: {
                                 Text(pattern.name)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(isSelected ? Color.white : WKColor.vocabulary)
+                                    .foregroundStyle(isSelected ? appearance.accent.legibleForeground : appearance.accent)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
-                                    .background(isSelected ? WKColor.vocabulary : WKColor.vocabulary.opacity(0.12))
+                                    .background(isSelected ? appearance.accent : appearance.accent.opacity(0.12))
                                     .clipShape(Capsule())
                             }
                             .buttonStyle(.plain)
