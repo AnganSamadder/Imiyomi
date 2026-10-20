@@ -611,6 +611,7 @@ private struct LessonPronunciationStatusView: View {
 }
 
 struct LessonSessionView: View {
+    @AppAppearance private var appearance
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -842,7 +843,7 @@ struct LessonSessionView: View {
         lessonScreen
         .toolbar(viewModel.state == .quizzing ? .visible : .hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar {
@@ -1932,10 +1933,9 @@ struct LessonSessionView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 14)
                 .foregroundStyle(
-                    colorScheme == .dark && viewModel.isStudyNavigationInFlight
-                        ? Color.white : Color.black
+                    appearance.accent.legibleForeground
                 )
-                .background(AppTheme.accent)
+                .background(appearance.accent)
                 .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
             }
             .buttonStyle(.plain)

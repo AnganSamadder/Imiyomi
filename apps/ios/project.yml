@@ -36,6 +36,7 @@ targets:
       - WaniKani/Shared/Extensions/View+KeyboardDoneButton.swift
       - WaniKani/AppFlow/Routing/AppRoute.swift
       - WaniKani/Shared/Theme/ThemeController.swift
+      - WaniKani/Shared/Theme/AppColorTheme.swift
       - WaniKani/Shared/Theme/WKDesignTokens+Generated.swift
       - WaniKani/Generated/Assets+Generated.swift
       - WaniKani/Assets.xcassets

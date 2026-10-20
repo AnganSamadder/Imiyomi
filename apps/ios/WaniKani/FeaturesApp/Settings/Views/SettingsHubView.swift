@@ -217,19 +217,31 @@ struct SettingsHubView: View {
 
             AppSectionTitle(icon: "paintbrush.fill", text: "Appearance")
             AppCard {
-                Picker("Theme", selection: $themeController.themeMode) {
-                    ForEach(ThemeMode.allCases, id: \.self) { mode in
-                        Label(mode.displayName, systemImage: mode.icon)
-                            .tag(mode)
+                NavigationLink {
+                    AppearanceSettingsView(themeController: themeController)
+                } label: {
+                    HStack(alignment: .center, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Appearance")
+                                .font(.headline)
+                            Text("\(themeController.colorTheme.displayName) · \(themeController.themeMode.displayName)")
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
                     }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
-                .accessibilityIdentifier("settings-theme-mode")
-                .accessibilityLabel("Theme")
-                .accessibilityValue(themeController.themeMode.displayName)
-
-                Text("System follows your iPhone. This native preference does not change WaniKani.com.")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .buttonStyle(.plain)
+                .accessibilityLabel("Appearance")
+                .accessibilityValue("\(themeController.colorTheme.displayName), \(themeController.themeMode.displayName)")
+                .accessibilityHint("Choose display mode and an app-wide color theme")
+                .accessibilityIdentifier("settings-appearance")
             }
 
             AppSectionTitle(icon: "bell.fill", text: "Notifications")

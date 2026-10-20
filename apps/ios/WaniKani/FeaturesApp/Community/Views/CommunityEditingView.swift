@@ -3,6 +3,7 @@ import SwiftUI
 import WaniKaniCore
 
 struct CommunityEditingView: View {
+    @AppAppearance private var appearance
     private enum Field: Hashable {
         case title
     }
@@ -34,7 +35,7 @@ struct CommunityEditingView: View {
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(AppTheme.screenBackground(for: colorScheme))
+            .background(appearance.screenBackground)
             .navigationTitle(editorTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -75,7 +76,7 @@ struct CommunityEditingView: View {
                         .padding(.horizontal)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(AppTheme.screenBackground(for: colorScheme))
+                        .background(appearance.screenBackground)
                         .accessibilityIdentifier("community-edit-discard")
                 }
             }
@@ -160,7 +161,7 @@ struct CommunityEditingView: View {
                     insertionIdentifier: "community-edit-insert-spoiler"
                 )
                 .padding(8)
-                .background(AppTheme.screenBackground(for: colorScheme))
+                .background(appearance.screenBackground)
                 .clipShape(.rect(cornerRadius: 8))
             case .topicMetadata(let title, let categoryID):
                 TextField(

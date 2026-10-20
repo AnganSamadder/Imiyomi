@@ -5985,6 +5985,7 @@ enum CommunityGoogleSearchPolicy {
 }
 
 struct CommunityHubView: View {
+    @AppAppearance private var appearance
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject private var viewModel: CommunityHubViewModel
@@ -6057,7 +6058,7 @@ struct CommunityHubView: View {
         }
         .navigationTitle("Community")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar { sheetDismissalToolbar }
@@ -8397,6 +8398,7 @@ private struct CommunityNavigationPersistenceNotice: View {
 }
 
 private struct CommunityTopicDetailView: View {
+    @AppAppearance private var appearance
     let destination: CommunityTopicNavigationDestination
     @ObservedObject var viewModel: CommunityHubViewModel
     @ObservedObject var editingViewModel: CommunityEditingViewModel
@@ -8422,7 +8424,7 @@ private struct CommunityTopicDetailView: View {
         }
         .navigationTitle("Topic")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .task(id: destination) {
@@ -9724,6 +9726,7 @@ private struct CommunityTopicDetailView: View {
 }
 
 private struct CommunityReplyComposerView: View {
+    @AppAppearance private var appearance
     let topic: CommunityTopic
     @ObservedObject var viewModel: CommunityHubViewModel
     @Environment(\.colorScheme) private var colorScheme
@@ -9778,11 +9781,11 @@ private struct CommunityReplyComposerView: View {
                         .padding(8)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(AppTheme.cardBackground(for: colorScheme))
+                                .fill(appearance.cardBackground)
                         )
                         .overlay {
                             RoundedRectangle(cornerRadius: 12)
-                                .stroke(AppTheme.cardBorder(for: colorScheme), lineWidth: 1)
+                                .stroke(appearance.cardBorder, lineWidth: 1)
                         }
 
                     replyStatus
@@ -9879,6 +9882,7 @@ private struct CommunityReplyComposerView: View {
     }
 
     private struct DiscardConfirmationButtonStyle: ButtonStyle {
+        @AppAppearance private var appearance
         @Environment(\.colorScheme) private var colorScheme
 
         func makeBody(configuration: Configuration) -> some View {
@@ -9896,12 +9900,12 @@ private struct CommunityReplyComposerView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(shape.fill(isDestructive ? destructiveFill : AppTheme.cardBackground(for: colorScheme)))
+                .background(shape.fill(isDestructive ? destructiveFill : appearance.cardBackground))
                 .overlay {
                     shape.strokeBorder(
                         configuration.isPressed
                             ? AppTheme.primaryText(for: colorScheme)
-                            : AppTheme.cardBorder(for: colorScheme),
+                            : appearance.cardBorder,
                         lineWidth: configuration.isPressed ? 2 : 1
                     )
                 }

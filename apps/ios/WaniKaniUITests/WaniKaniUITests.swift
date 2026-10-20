@@ -300,7 +300,7 @@ final class WaniKaniUITests: XCTestCase {
         let settings = app.tabBars.buttons["Settings"]
         XCTAssertTrue(settings.isHittable)
         settings.tap()
-        XCTAssertTrue(app.buttons["settings-theme-mode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings-appearance"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -2403,6 +2403,7 @@ final class WaniKaniUITests: XCTestCase {
         )
         app.launch()
 
+        app.buttons["settings-appearance"].tap()
         let appearance = app.buttons["settings-theme-mode"]
         XCTAssertTrue(appearance.waitForExistence(timeout: 5))
         appearance.tap()
@@ -2417,6 +2418,7 @@ final class WaniKaniUITests: XCTestCase {
 
         app.terminate()
         app.launch()
+        app.buttons["settings-appearance"].tap()
 
         XCTAssertEqual(app.buttons["settings-theme-mode"].value as? String, "Dark")
 
@@ -3109,13 +3111,13 @@ final class WaniKaniUITests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Configure ")).element
         XCTAssertTrue(primary.waitForExistence(timeout: 5))
         XCTAssertEqual(primary.label, "Configure Critical Items")
-        XCTAssertEqual(primary.value as? String, "Empty theme Blood and Matcha")
+        XCTAssertFalse((primary.value as? String ?? "").contains("theme"))
         for _ in 0..<16 where !secondary.isHittable {
             app.swipeUp()
         }
         XCTAssertTrue(secondary.isHittable)
         XCTAssertEqual(secondary.label, "Configure Critical Items")
-        XCTAssertEqual(secondary.value as? String, "Empty theme Pastel Prophecy")
+        XCTAssertFalse((secondary.value as? String ?? "").contains("theme"))
         secondary.tap()
         let recentUnlocks = app.buttons["Recent Unlocks"]
         XCTAssertTrue(recentUnlocks.waitForExistence(timeout: 3))
@@ -3164,9 +3166,9 @@ final class WaniKaniUITests: XCTestCase {
         wait(for: [retryCompleted], timeout: 5)
         XCTAssertFalse(error.exists)
         XCTAssertEqual(primary.label, "Configure Critical Items")
-        XCTAssertEqual(primary.value as? String, "Empty theme Blood and Matcha")
+        XCTAssertFalse((primary.value as? String ?? "").contains("theme"))
         XCTAssertEqual(secondary.label, "Configure Recent Unlocks")
-        XCTAssertEqual(secondary.value as? String, "Empty theme Pastel Prophecy")
+        XCTAssertFalse((secondary.value as? String ?? "").contains("theme"))
     }
 
     @MainActor

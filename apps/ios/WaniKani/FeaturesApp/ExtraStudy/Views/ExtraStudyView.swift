@@ -26,6 +26,7 @@ struct ExtraStudyLessonReplayRouting {
 }
 
 struct ExtraStudyView: View {
+    @AppAppearance private var appearance
     private struct LessonReplayPresentation: Identifiable {
         let id = UUID()
         let orderedSubjectIDs: [Int]
@@ -120,7 +121,7 @@ struct ExtraStudyView: View {
         }
         .navigationTitle("Extra Study")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar {
@@ -711,8 +712,8 @@ struct ExtraStudyView: View {
                 // Keep the inline label inside its painted, tappable button bounds.
                 .padding(.horizontal, 12)
                 .padding(.vertical, 14)
-                .foregroundStyle(colorScheme == .dark && (isDisabled || !isEnabled) ? Color.white : Color.black)
-                .background(AppTheme.accent)
+                .foregroundStyle(appearance.accent.legibleForeground)
+                .background(appearance.accent)
                 .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
         }
         .buttonStyle(.plain)
@@ -961,6 +962,7 @@ struct ExtraStudyView: View {
 }
 
 private struct ExtraStudySubjectDetailView: View {
+    @AppAppearance private var appearance
     let subject: SubjectSnapshot
 
     @EnvironmentObject private var audioService: AudioPlaybackService
@@ -985,7 +987,7 @@ private struct ExtraStudySubjectDetailView: View {
         }
         .navigationTitle("Subject Details")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .onDisappear {
@@ -1266,7 +1268,7 @@ private extension ExtraStudyView {
             .padding(.top, 12)
         }
         .foregroundStyle(Color.primary)
-        .background(AppTheme.screenBackground(for: colorScheme))
+        .background(appearance.screenBackground)
         .accessibilityIdentifier("extra-study-corruption-reset-confirmation")
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -1305,7 +1307,7 @@ private extension ExtraStudyView {
             .padding(.top, 12)
         }
         .foregroundStyle(Color.primary)
-        .background(AppTheme.screenBackground(for: colorScheme))
+        .background(appearance.screenBackground)
         .accessibilityIdentifier("extra-study-legacy-discard-confirmation")
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -1347,7 +1349,7 @@ private extension ExtraStudyView {
             .padding(.top, 12)
         }
         .foregroundStyle(Color.primary)
-        .background(AppTheme.screenBackground(for: colorScheme))
+        .background(appearance.screenBackground)
         .accessibilityIdentifier("extra-study-end-confirmation")
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)

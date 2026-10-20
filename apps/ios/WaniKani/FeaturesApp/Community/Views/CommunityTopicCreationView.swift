@@ -83,6 +83,7 @@ struct CommunityTopicCreationEntryView: View {
 }
 
 private struct CommunityTopicComposerView: View {
+    @AppAppearance private var appearance
     @ObservedObject var viewModel: CommunityTopicCreationViewModel
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var focusedField: Field?
@@ -152,10 +153,10 @@ private struct CommunityTopicComposerView: View {
             }
             .padding(12)
             .frame(minHeight: 44)
-            .background(AppTheme.cardBackground(for: colorScheme))
+            .background(appearance.cardBackground)
             .overlay {
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(AppTheme.cardBorder(for: colorScheme), lineWidth: 1)
+                    .stroke(appearance.cardBorder, lineWidth: 1)
             }
             .compositingGroup()
             .clipShape(.rect(cornerRadius: 12))
@@ -180,10 +181,10 @@ private struct CommunityTopicComposerView: View {
                 insertionIdentifier: "community-topic-insert-spoiler"
             )
                 .padding(8)
-                .background(AppTheme.cardBackground(for: colorScheme))
+                .background(appearance.cardBackground)
                 .overlay {
                     RoundedRectangle(cornerRadius: 12)
-                        .stroke(AppTheme.cardBorder(for: colorScheme), lineWidth: 1)
+                        .stroke(appearance.cardBorder, lineWidth: 1)
                 }
                 .compositingGroup()
                 .clipShape(.rect(cornerRadius: 12))

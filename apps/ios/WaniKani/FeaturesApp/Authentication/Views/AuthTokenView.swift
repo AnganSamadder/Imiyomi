@@ -59,6 +59,7 @@ private struct NativeAuthenticationForm: View {
 
 @MainActor
 private struct AuthTokenForm: View {
+    @AppAppearance private var appearance
     let isAuthenticated: Bool
     @ObservedObject var coordinator: AuthenticationSignInCoordinator
     var focusTokenFieldOnAppear = false
@@ -188,7 +189,7 @@ private struct AuthTokenForm: View {
         }
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .alert("Sign out of WaniKani?", isPresented: $confirmsSignOut) {

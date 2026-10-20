@@ -110,6 +110,7 @@ enum ReviewAnswerInputFocusPolicy {
 
 @MainActor
 struct ReviewSessionView: View {
+    @AppAppearance private var appearance
     @StateObject private var viewModel: ReviewSessionViewModel
     @StateObject private var audioService: AudioPlaybackService
     private let presentationEffects: ReviewPresentationEffects
@@ -161,7 +162,7 @@ struct ReviewSessionView: View {
     }
 
     private var actionTint: Color {
-        WKColor.kanji
+        appearance.accent
     }
 
     private var isAnswerRecoveryPresented: Bool {
@@ -289,7 +290,7 @@ struct ReviewSessionView: View {
         }
         .scrollDismissesKeyboard(isAnswerRecoveryPresented ? .never : .immediately)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar { toolbarContent }
@@ -611,7 +612,7 @@ struct ReviewSessionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(
-            AppTheme.cardBorder(for: colorScheme).opacity(0.45),
+            appearance.cardBorder.opacity(0.45),
             in: RoundedRectangle(cornerRadius: 12)
         )
         .accessibilityElement(children: .combine)

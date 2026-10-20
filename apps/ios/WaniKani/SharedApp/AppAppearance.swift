@@ -1,0 +1,33 @@
+import SwiftUI
+import UIKit
+
+/// Resolves the current palette from the same environment as the rendered view.
+@propertyWrapper
+struct AppAppearance: DynamicProperty {
+    @Environment(\.appColorTheme) private var theme
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var wrappedValue: AppPalette {
+        theme.palette(for: scheme, contrast: contrast)
+    }
+}
+
+extension Color {
+    /// Chooses the higher-contrast label color for filled controls, including semantic tints.
+    var legibleForeground: Color {
+        let resolved = UIColor(self)
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        guard resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else {
+            return .primary
+        }
+        func linear(_ component: CGFloat) -> CGFloat {
+            component <= 0.04045 ? component / 12.92 : pow((component + 0.055) / 1.055, 2.4)
+        }
+        let luminance = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        return luminance > 0.179 ? .black : .white
+    }
+}

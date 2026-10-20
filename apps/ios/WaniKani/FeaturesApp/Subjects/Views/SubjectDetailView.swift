@@ -86,6 +86,7 @@ struct SubjectResurrectionAccessibilityPolicy {
 }
 
 struct SubjectDetailView: View {
+    @AppAppearance private var appearance
     @StateObject private var viewModel: SubjectDetailViewModel
     @EnvironmentObject private var audioService: AudioPlaybackService
     @State private var isStudyMaterialPresented = false
@@ -118,7 +119,7 @@ struct SubjectDetailView: View {
         }
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .task { await viewModel.load(includesAdjacentSubjects: showsAdjacentNavigation) }
