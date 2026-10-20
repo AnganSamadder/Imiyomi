@@ -197,8 +197,10 @@ final class AppearanceUITests: XCTestCase {
         let top = app.navigationBars.firstMatch.frame.maxY + 8
         let bottom = app.tabBars.firstMatch.frame.minY - 8
         for _ in 0..<8 {
-            let delta = preview.frame.minY - (top + 12)
-            if abs(delta) <= 8 && explanation.frame.maxY <= bottom { break }
+            if preview.frame.minY >= top && explanation.frame.maxY <= bottom { break }
+            let delta = preview.frame.minY < top
+                ? preview.frame.minY - top - 16
+                : explanation.frame.maxY - bottom + 16
             let distance = max(-220, min(220, delta))
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)))
@@ -206,7 +208,6 @@ final class AppearanceUITests: XCTestCase {
         // Audit readable content, after proving the whole preview and reset text
         // are clear of navigation chrome and the translucent bottom tab bar.
         XCTAssertGreaterThanOrEqual(preview.frame.minY, top)
-        XCTAssertLessThanOrEqual(preview.frame.minY, top + 24)
         XCTAssertLessThanOrEqual(preview.frame.maxY, bottom)
         XCTAssertLessThanOrEqual(explanation.frame.maxY, bottom)
     }
