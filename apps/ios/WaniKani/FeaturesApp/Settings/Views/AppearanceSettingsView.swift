@@ -125,6 +125,7 @@ private struct AppearancePreview: View {
                 .font(.subheadline.weight(.semibold))
                 .accessibilityIdentifier("appearance-current-theme")
             AppHeroHeader(title: "Today", subtitle: "Your next step", tint: nil, trailingText: nil)
+                .compositingGroup()
             metricLayout {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("24").font(.title.bold())
