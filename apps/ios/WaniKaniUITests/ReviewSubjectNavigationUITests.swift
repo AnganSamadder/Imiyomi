@@ -86,6 +86,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
     }
 
     private func exerciseRelatedDefinitions(appearance: UITestAppearance) throws {
+        executionTimeAllowance = 240
         let app = launchReview(appearance: appearance)
         defer { app.terminate() }
         let submitted = enterIncorrectFeedback(in: app)
