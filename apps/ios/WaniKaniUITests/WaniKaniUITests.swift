@@ -445,6 +445,9 @@ final class WaniKaniUITests: XCTestCase {
             authenticated: true,
             scenario: "activeMidLevel"
         )
+        app.launchArguments += [
+            "-FixtureProgressCorrectPercentage", "-FixtureResetPersistentState"
+        ]
         app.launch()
 
         let destinations = [
@@ -609,16 +612,15 @@ final class WaniKaniUITests: XCTestCase {
     }
 
     @MainActor
-    func test_todayRecovery_retriesInitialFailureAndRetainsContentWhileRefreshing() {
+    func test_todayRecovery_retriesInitialFailureAndRetainsContentWhileRefreshing() throws {
         let app = UITestApplicationFactory.make()
         app.launchArguments += [
             "-FixtureAccount",
             "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "activeMidLevel",
-            "-UITestDashboardRecovery"
+            "-UITestDashboardRecovery", "-FixtureResetPersistentState", "-FixtureDashboardRenderedCheckpoint"
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "today-recovery-\(UUID().uuidString)"
         app.launch()
 
         let loading = app.descendants(matching: .any)["dashboard-loading"]
@@ -630,14 +632,20 @@ final class WaniKaniUITests: XCTestCase {
         retry.tap()
         XCTAssertTrue(loading.waitForExistence(timeout: 5))
 
-        let refresh = app.buttons["dashboard-refresh"]
-        XCTAssertTrue(refresh.waitForExistence(timeout: 12))
-        XCTAssertEqual(app.scrollViews.buttons["Today’s Lessons"].value as? String, "3 available")
+        let lessons = app.scrollViews.buttons["Today’s Lessons"]
+        wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND value == %@", "3 available"),
+            object: lessons
+        )], timeout: 12)
         XCTAssertEqual(app.scrollViews.buttons["Reviews"].value as? String, "12 available")
+        XCTAssertFalse(app.buttons["dashboard-refresh"].exists)
 
-        refresh.tap()
+        let generation = try DashboardRenderedCheckpointAssertions.generation(in: app)
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.16))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        start.press(forDuration: 0.1, thenDragTo: end)
+        try DashboardRenderedCheckpointAssertions.assertRetainedContent(in: app, after: generation)
         let refreshing = app.descendants(matching: .any)["dashboard-refreshing"]
-        XCTAssertTrue(refreshing.waitForExistence(timeout: 5))
         XCTAssertEqual(app.scrollViews.buttons["Today’s Lessons"].value as? String, "3 available")
         XCTAssertEqual(app.scrollViews.buttons["Reviews"].value as? String, "12 available")
         XCTAssertTrue(refreshing.waitForNonExistence(timeout: 12))

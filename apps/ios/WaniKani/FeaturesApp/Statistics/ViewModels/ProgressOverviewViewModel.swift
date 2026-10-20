@@ -1363,6 +1363,7 @@ final class ProgressOverviewViewModel: ObservableObject {
     @Published private(set) var showsBestStudyStreak: Bool
     @Published private(set) var studyStreakPreferenceErrorMessage: String?
     @Published private(set) var isRefreshing = false
+    @Published private(set) var isFetching = false
     @Published private(set) var reviewComparisons: [ProgressReviewComparison]
     @Published private(set) var itemListConfigurations: [ProgressItemListConfiguration]
     @Published private(set) var itemListConfigurationErrorMessage: String?
@@ -1690,13 +1691,18 @@ final class ProgressOverviewViewModel: ObservableObject {
         period != .allTime
     }
 
+    /// A read-only diagnostic for observing clients waiting on the current owner.
+    var pendingFetchWaiterCount: Int {
+        get async { await activeFetchCompletion?.waiterCount ?? 0 }
+    }
+
     func loadForRouteEntry() async {
         guard !Task.isCancelled else { return }
         while let completion = activeFetchCompletion {
             // A concurrent entry uses the current result, unless its owner was cancelled.
             guard await completion.wait() == true, !Task.isCancelled else { return }
         }
-        if snapshot == nil {
+        if snapshot == nil, state == .idle {
             await load()
         } else {
             await refresh()
@@ -1708,7 +1714,10 @@ final class ProgressOverviewViewModel: ObservableObject {
         let (generation, completion) = beginFetch()
         state = .loading
         let wasCancelled = await fetch(retainingSnapshotOnFailure: false, generation: generation)
-        if generation == fetchGeneration { activeFetchCompletion = nil }
+        if generation == fetchGeneration {
+            activeFetchCompletion = nil
+            isFetching = false
+        }
         await completion.finish(wasCancelled: wasCancelled)
     }
 
@@ -1723,6 +1732,7 @@ final class ProgressOverviewViewModel: ObservableObject {
         if generation == fetchGeneration {
             isRefreshing = false
             activeFetchCompletion = nil
+            isFetching = false
         }
         await completion.finish(wasCancelled: wasCancelled)
     }
@@ -1799,6 +1809,7 @@ final class ProgressOverviewViewModel: ObservableObject {
         fetchGeneration += 1
         let completion = ProgressFetchCompletion()
         activeFetchCompletion = completion
+        isFetching = true
         return (fetchGeneration, completion)
     }
 
@@ -1968,6 +1979,8 @@ final class ProgressOverviewViewModel: ObservableObject {
 private actor ProgressFetchCompletion {
     private var wasCancelled: Bool?
     private var waiters: [UUID: CheckedContinuation<Bool?, Never>] = [:]
+
+    var waiterCount: Int { waiters.count }
 
     func wait() async -> Bool? {
         let id = UUID()

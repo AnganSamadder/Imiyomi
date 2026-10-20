@@ -665,45 +665,58 @@ final class DashboardHomeViewModelTests: XCTestCase {
         XCTAssertEqual(sut.availablePriorityReviewsCount, 0)
     }
 
-    func test_load_whileInitialRequestIsPending_doesNotStartDuplicateRepositoryWork() async {
+    func test_load_whileInitialRequestIsPending_joinsOwnerAndCancelsWaiterIndependently() async {
         let gate = DashboardTestGate()
         let invocationProbe = DashboardRepositoryInvocationProbe()
-        let gatedRepository = GatedDashboardRepository(
-            gate: gate,
-            invocationProbe: invocationProbe
-        )
         sut = DashboardHomeViewModel(
-            repository: gatedRepository,
+            repository: GatedDashboardRepository(gate: gate, invocationProbe: invocationProbe),
             clock: TestDashboardClock(now: now)
         )
-
         let initialLoad = Task { await sut.load() }
         await waitForGate(gate, waiterCount: 3)
-
         let duplicateLoad = Task {
             await sut.load()
             await invocationProbe.recordDuplicateLoadCompletion()
         }
-        let release = Task {
-            let observedDuplicateOutcome = await invocationProbe
-                .waitUntilDuplicateCompletesOrAnyInvocationRepeats(timeout: .seconds(5))
-            await gate.release()
-            return observedDuplicateOutcome
+        await waitForFetchWaiters(1)
+        let cancelledWaiterFinished = expectation(description: "Cancelled waiter finishes before owner release")
+        let cancelledWaiter = Task {
+            await sut.load()
+            cancelledWaiterFinished.fulfill()
         }
+        await waitForFetchWaiters(2)
+        cancelledWaiter.cancel()
+        await fulfillment(of: [cancelledWaiterFinished], timeout: 2)
 
-        let observedDuplicateOutcome = await release.value
+        let duplicateFinishedEarly = await invocationProbe.hasDuplicateLoadCompleted()
+        XCTAssertFalse(duplicateFinishedEarly, "An active joiner must wait for the owner")
+        XCTAssertEqual(sut.state, .loading)
+        var counts = await invocationProbe.snapshot()
+        XCTAssertEqual(counts.summary, 1)
+        XCTAssertEqual(counts.assignments, 1)
+        XCTAssertEqual(counts.progress, 1)
+        await gate.release()
         await initialLoad.value
         await duplicateLoad.value
+        await cancelledWaiter.value
 
-        XCTAssertTrue(
-            observedDuplicateOutcome,
-            "The test must observe duplicate completion or a repeated repository invocation before release"
-        )
-        let invocationCounts = await invocationProbe.snapshot()
-        XCTAssertEqual(invocationCounts.summary, 1)
-        XCTAssertEqual(invocationCounts.assignments, 1)
-        XCTAssertEqual(invocationCounts.progress, 1)
+        counts = await invocationProbe.snapshot()
+        XCTAssertEqual(counts.summary, 1)
+        XCTAssertEqual(counts.assignments, 1)
+        XCTAssertEqual(counts.progress, 1)
         XCTAssertEqual(sut.state, .loaded)
+        let duplicateFinished = await invocationProbe.hasDuplicateLoadCompleted()
+        XCTAssertTrue(duplicateFinished)
+    }
+
+    private func waitForFetchWaiters(_ count: Int) async {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(2))
+        while await sut.pendingFetchWaiterCount != count, clock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        let registered = await sut.pendingFetchWaiterCount
+        XCTAssertEqual(registered, count, "Joiners must register before cancellation or owner release")
     }
 
     func test_load_whenAssignmentsSpan24HourHorizon_buildsHourlyApprenticeArrivals() async throws {
@@ -1767,9 +1780,6 @@ private struct DashboardRepositoryInvocationCounts: Equatable, Sendable {
     var assignments = 0
     var progress = 0
 
-    var containsRepeat: Bool {
-        summary > 1 || assignments > 1 || progress > 1
-    }
 }
 
 private actor DashboardRepositoryInvocationProbe {
@@ -1791,16 +1801,7 @@ private actor DashboardRepositoryInvocationProbe {
         duplicateLoadCompleted = true
     }
 
-    func waitUntilDuplicateCompletesOrAnyInvocationRepeats(
-        timeout: Duration
-    ) async -> Bool {
-        let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: timeout)
-        while !duplicateLoadCompleted && !counts.containsRepeat && clock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(1))
-        }
-        return duplicateLoadCompleted || counts.containsRepeat
-    }
+    func hasDuplicateLoadCompleted() -> Bool { duplicateLoadCompleted }
 
     func snapshot() -> DashboardRepositoryInvocationCounts {
         counts

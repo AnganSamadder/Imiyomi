@@ -840,6 +840,7 @@ struct LessonSessionView: View {
 
     private var navigationLessonScreen: some View {
         lessonScreen
+        .toolbar(viewModel.state == .quizzing ? .visible : .hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
