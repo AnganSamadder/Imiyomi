@@ -3145,8 +3145,11 @@ final class WaniKaniUITests: XCTestCase {
                         : (statusBar.exists ? statusBar.frame.maxY : scrollView.frame.minY)
                     let top = max(scrollView.frame.minY, chromeBottom)
                     let bottom = min(scrollView.frame.maxY, app.tabBars.firstMatch.frame.minY)
-                    return error.frame.minY >= top && error.frame.maxY <= bottom
-                        && retry.frame.minY >= top && retry.frame.maxY <= bottom
+                    // Rotation can produce coordinates infinitesimally below zero.
+                    // Half a point accommodates rounding, not clipped recovery content.
+                    let tolerance: CGFloat = 0.5
+                    return error.frame.minY >= top - tolerance && error.frame.maxY <= bottom + tolerance
+                        && retry.frame.minY >= top - tolerance && retry.frame.maxY <= bottom + tolerance
                 },
                 object: app
             )
