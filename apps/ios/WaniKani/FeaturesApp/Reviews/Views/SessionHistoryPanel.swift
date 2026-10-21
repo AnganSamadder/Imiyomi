@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SessionHistoryPanel: View {
+    @State private var showingSavedWork = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     let records: [ReviewSessionViewModel.ReviewAttemptRecord]
@@ -78,6 +79,13 @@ struct SessionHistoryPanel: View {
                         )
                     }
                 }
+                Section {
+                    Button("Saved Work") {
+                        showingSavedWork = true
+                        Task { await reviewViewModel.loadArchivedReviewWork() }
+                    }
+                    .accessibilityIdentifier("review-saved-work-button")
+                }
             }
             .navigationTitle("Last Answers")
             .navigationBarTitleDisplayMode(.inline)
@@ -89,6 +97,13 @@ struct SessionHistoryPanel: View {
                     .accessibilityIdentifier("review-history-done")
                 }
             }
+        }
+        .sheet(isPresented: $showingSavedWork) {
+            ReviewSavedWorkArchiveView(
+                archives: reviewViewModel.archivedReviewWork,
+                errorMessage: reviewViewModel.archiveReadError,
+                retry: { await reviewViewModel.loadArchivedReviewWork() }
+            )
         }
     }
 }

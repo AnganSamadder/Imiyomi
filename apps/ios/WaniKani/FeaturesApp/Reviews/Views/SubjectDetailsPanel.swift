@@ -653,20 +653,20 @@ struct SubjectDetailsPanel: View {
                                 showsAdjacentNavigation: false
                             )
                         } label: {
-                            relatedSubjectTile(related, showsArrow: true)
+                            relatedSubjectTile(related)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("review-related-subject-\(related.id)")
                         .accessibilityHint("Opens the native subject definition. Swipe back to return to this review.")
                     } else {
-                        relatedSubjectTile(related, showsArrow: false)
+                        relatedSubjectTile(related)
                     }
                 }
             }
         }
     }
 
-    private func relatedSubjectTile(_ related: SubjectSnapshot, showsArrow: Bool) -> some View {
+    private func relatedSubjectTile(_ related: SubjectSnapshot) -> some View {
         VStack(spacing: 2) {
             if let reading = SubjectRelatedCardPresentation.vocabularyReading(for: related) {
                 Text(verbatim: reading)
@@ -674,22 +674,14 @@ struct SubjectDetailsPanel: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("review-related-reading-\(related.id)")
             }
-            SubjectGlyphView(subject: related, font: .headline, foregroundColor: .white)
+            Text(related.characters ?? related.slug)
+                .font(.headline)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 4)
-                .background(WKColor.forSubjectType(related.object))
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-            HStack(spacing: 4) {
-                Text(related.primaryMeaning ?? related.slug)
-                    .font(.caption2)
-                if showsArrow {
-                    Image(systemName: "chevron.right").font(.caption2)
-                }
-            }
-            .foregroundStyle(.secondary)
+            Text(related.primaryMeaning ?? related.slug)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
         .padding(8)
-        .frame(maxWidth: .infinity, minHeight: 60)
         .background(WKColor.backgroundForSubjectType(related.object))
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .accessibilityElement(children: .ignore)

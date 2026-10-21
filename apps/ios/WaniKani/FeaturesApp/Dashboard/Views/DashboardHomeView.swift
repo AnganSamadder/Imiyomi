@@ -53,7 +53,6 @@ struct DashboardHomeView: View {
                 accessibilityHint: "Opens visibility, ordering, and restore-default controls",
                 perform: { isShowingDashboardCustomization = true }
             ),
-            protectsBottomSafeArea: true,
             onRefresh: { await refreshDashboard() }
         ) {
             if let errorMessage = viewModel.dashboardConfigurationErrorMessage {
