@@ -3150,7 +3150,16 @@ final class WaniKaniUITests: XCTestCase {
                 },
                 object: app
             )
-            wait(for: [recoveryIsVisible], timeout: 5)
+            let result = XCTWaiter.wait(for: [recoveryIsVisible], timeout: 5)
+            if result != .completed {
+                let capture = XCTAttachment(screenshot: app.screenshot())
+                capture.name = "item-list-recovery-viewport-failure"
+                capture.lifetime = .keepAlways
+                add(capture)
+                print("Recovery viewport: app=\(app.frame); scroll=\(app.scrollViews.firstMatch.frame); "
+                    + "tabs=\(app.tabBars.firstMatch.frame); error=\(error.frame); retry=\(retry.frame)")
+            }
+            XCTAssertEqual(result, .completed)
         }
         assertRecoveryVisible()
         XCTAssertTrue(error.label.contains("No changes were applied"))
