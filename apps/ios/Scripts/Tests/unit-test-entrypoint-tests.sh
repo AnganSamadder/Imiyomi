@@ -1,0 +1,80 @@
+#!/bin/bash
+set -euo pipefail
+
+scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+temporary_directory="$(cd "$(mktemp -d)" && pwd -P)"
+trap 'find "${temporary_directory}" -depth -delete' EXIT
+mkdir -p "${temporary_directory}/bin"
+
+# Exercise the real unit wrapper, supervisors and result validator without Xcode.
+cat >"${temporary_directory}/bin/xcodebuild" <<'SH'
+#!/bin/bash
+set -euo pipefail
+if [[ "$1" == build-for-testing ]]; then
+  mkdir -p "${IOS_DERIVED_DATA_PATH}/Build/Products"
+  touch "${IOS_DERIVED_DATA_PATH}/Build/Products/WaniKani-Unit_iphonesimulator-stub.xctestrun"
+else
+  mkdir -p "${IOS_RESULT_BUNDLE}"
+  exit "${UNIT_STUB_TEST_STATUS:-0}"
+fi
+SH
+cat >"${temporary_directory}/bin/xcrun" <<'SH'
+#!/bin/bash
+set -euo pipefail
+if [[ "$1 $2 $3" == 'xcresulttool get build-results' ]]; then
+  if [[ "${UNIT_STUB_RUNTIME_WARNING:-0}" == 1 ]]; then
+    printf '%s' '{"analyzerWarnings":[],"warnings":[{"issueType":"Runtime Warning","message":"Synthetic runtime warning"}]}'
+  else
+    printf '%s' '{"analyzerWarnings":[],"warnings":[]}'
+  fi
+elif [[ "$1 $2 $3 $4" == 'xcresulttool get test-results tests' ]]; then
+  python3 - <<'PY'
+import json
+import os
+print(json.dumps({"testNodes": [{"name": "WaniKaniTests", "nodeType": "Unit test bundle", "children": [
+    {"nodeType": "Test Case", "result": os.environ.get("UNIT_STUB_RESULT", "Passed")}
+    for _ in range(int(os.environ.get("UNIT_STUB_COUNT", "205")))
+]}]}))
+PY
+else
+  exit 64
+fi
+SH
+chmod +x "${temporary_directory}/bin/"*
+
+check_unit_wrapper() {
+  local expected_status="$1"
+  local description="$2"
+  shift 2
+  local actual_status=0
+  (
+    cd "${scripts_dir}/.."
+    env -u IOS_FOCUSED_MINIMUM_UNIT_TESTS -u IOS_FOCUSED_MINIMUM_UI_TESTS \
+      -u WANIKANI_ARTIFACT_UNSAFE_LATCH_FD -u IOS_ARTIFACT_SAFETY_STATE \
+      -u IOS_SIMULATOR_UDID -u IOS_SCHEME \
+      PATH="${temporary_directory}/bin:${PATH}" \
+      IOS_DESTINATION='platform=iOS Simulator,name=Stub' \
+      IOS_DERIVED_DATA_PATH="${temporary_directory}/derived" \
+      IOS_RESULT_BUNDLE="${temporary_directory}/unit.xcresult" \
+      IOS_TEST_OUTPUT_LOG="${temporary_directory}/unit.log" \
+      IOS_BUILD_OUTPUT_LOG="${temporary_directory}/build.log" \
+      IOS_FIXTURE_STORE_PATH="${temporary_directory}/fixtures" \
+      "$@" "${scripts_dir}/test-unit.sh" -quiet
+  ) >"${temporary_directory}/output.log" 2>&1 || actual_status=$?
+  if [[ "${actual_status}" -ne "${expected_status}" ]]; then
+    cat "${temporary_directory}/output.log" >&2
+    echo "FAIL: ${description}: expected ${expected_status}, got ${actual_status}" >&2
+    exit 1
+  fi
+}
+
+check_unit_wrapper 0 'ordinary unit minimum'
+check_unit_wrapper 2 'below ordinary unit minimum' UNIT_STUB_COUNT=204
+check_unit_wrapper 2 'zero-start tests' UNIT_STUB_COUNT=0
+check_unit_wrapper 2 'skipped cases do not count' UNIT_STUB_RESULT=Skipped
+check_unit_wrapper 1 'runtime warning' UNIT_STUB_RUNTIME_WARNING=1
+check_unit_wrapper 42 'test failure status propagates' UNIT_STUB_TEST_STATUS=42
+check_unit_wrapper 0 'explicit focused unit minimum' UNIT_STUB_COUNT=1 \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+check_unit_wrapper 64 'incomplete focused expectations' IOS_FOCUSED_MINIMUM_UNIT_TESTS=1
+echo 'Unit entry-point regression tests passed.'

@@ -342,7 +342,7 @@ schemes:
     build:
       targets:
         WaniKani: all
-    test:
+    test: &hermeticTests
       config: Debug
       testPlans:
         - path: WaniKani.xctestplan
@@ -353,3 +353,8 @@ schemes:
         - name: WaniKaniTests
           skippedTests: [CatalogResponsivenessTests, ReviewDraftResponsivenessTests, TokenVerificationTests, SubjectReadTests, SubjectReadTransportTests, OfficialUsageLoaderTests, SubjectSearchRepositoryTests, SummaryReadTests, OfficialReadTests, OfficialReadGuardTests, PersistenceManagerTests, SessionManagerCompositionTests, SyncPersistenceTests, SyncManagerTests, SummaryRepositoryTests, SubjectBrowserRepositoryTests, SubjectRepositoryTests, SubjectCachedReadingContextTests, LessonSessionRepositoryTests, StudyMaterialRepositoryTests, StudyMaterialUpsertAPITests, StudyMaterialPreflightAccountTests, AuthenticationManagerTests, KeychainWrapperTests, AudioPlaybackServiceTests/test_play_whenPolicyAllows_constructsAndStartsPlayer(), AudioPlaybackServiceTests/test_play_whenPlayerFails_resetsPlaybackStateAndExposesRetryableError(), AudioPlaybackServiceTests/test_play_whenOldPlayerFinishesAfterNewPlayerStarts_keepsNewPlaybackActive(), AudioPlaybackServiceTests/test_stop_whenRequestedOwnerDoesNotMatch_preservesCurrentPlayback(), AudioPlaybackServiceTests/test_toggle_whenSameURLBelongsToAnotherOwner_takesOwnershipInsteadOfStoppingIt(), ReviewSubmissionAPITests, ReviewSessionRepositoryTests, ReviewMutationRepositoryTests, ReviewAnswerPersistenceRepositoryTests, ExtraStudyRepositoryTests, NetworkClientTests, WaniKaniAPITests, ReviewHistoryRepositoryTests, NotificationManagerTests]
         - WaniKaniUITests
+  WaniKani-Unit:
+    build:
+      targets:
+        WaniKani: all
+    test: *hermeticTests

@@ -47,7 +47,6 @@ let package = Package(
                 "ViewModelTests/ExtraStudyDisplayValueTests.swift",
                 "ViewModelTests/ExtraStudySavedSessionProjectionTests.swift",
                 "ViewModelTests/OnboardingFlowViewModelTests.swift",
-                "ViewModelTests/ReviewsViewModelTests.swift",
                 "ViewModelTests/RootReviewAccountEffectScopeTests.swift",
                 "ViewModelTests/SettingsHubSaveStateTests.swift",
                 "ViewModelTests/StudyHubViewModelTests.swift",

@@ -171,5 +171,11 @@ echo "Step 2/2: test-without-building using ${XCTESTRUN_PATH}"
     -only-testing:WaniKaniTests \
     "$@"
 
-python3 ./Scripts/session_supervisor.py --validate-result-bundle "${RESULT_BUNDLE}"
+# Unit-only runs retain the ordinary unit minimum and require no UI cases.
+# A focused run must still supply both explicit minima to the shared validator.
+if [[ -z "${IOS_FOCUSED_MINIMUM_UNIT_TESTS+x}${IOS_FOCUSED_MINIMUM_UI_TESTS+x}" ]]; then
+  export IOS_FOCUSED_MINIMUM_UNIT_TESTS=205
+  export IOS_FOCUSED_MINIMUM_UI_TESTS=0
+fi
+./Scripts/check-xcresult-runtime-warnings.sh "${RESULT_BUNDLE}"
 echo "Unit tests complete. Results: ${RESULT_BUNDLE}"

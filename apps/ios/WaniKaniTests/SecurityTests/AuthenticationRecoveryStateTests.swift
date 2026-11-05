@@ -3,7 +3,7 @@ import Testing
 @testable import WaniKaniCore
 
 @MainActor
-struct AuthenticationRecoveryViewModelTests {
+struct AuthenticationRecoveryStateTests {
     @Test
     func test_tokenDraft_prepareWhitespaceThenEdit_clearsStaleErrorAndNormalizesReplacement() {
         var draft = AuthenticationTokenDraftState()
