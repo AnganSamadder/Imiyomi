@@ -2632,6 +2632,7 @@ private struct LessonQuizReferenceSheet: View {
                             .foregroundStyle(Color.primary)
                     }
                     .tint(Color.primary)
+                    .accessibilityIdentifier("lesson-quiz-reference-dismiss")
                 }
             }
         }

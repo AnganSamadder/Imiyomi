@@ -244,6 +244,7 @@ final class AppearanceUITests: XCTestCase {
 
     @MainActor
     func test_lessonReferenceUsesGlobalThemeAndAccessibleDismissal() throws {
+        LessonReferenceAccessibilityAudit.assertClassifierBoundaries()
         let app = UITestApplicationFactory.make(
             authenticated: true, scenario: "activeMidLevel", colorTheme: "matcha"
         )
@@ -268,14 +269,7 @@ final class AppearanceUITests: XCTestCase {
         hierarchy.name = "lesson-reference-accessibility-hierarchy"
         hierarchy.lifetime = .keepAlways
         add(hierarchy)
-        try app.performAccessibilityAudit { issue in
-            let detail = "\(issue.detailedDescription)\n\(issue.element?.debugDescription ?? "No element supplied")"
-            let attachment = XCTAttachment(string: detail)
-            attachment.name = "lesson-reference-accessibility-issue"
-            attachment.lifetime = .keepAlways
-            self.add(attachment)
-            return false
-        }
+        try LessonReferenceAccessibilityAudit.perform(in: app, test: self)
         reference.buttons["Done"].tap()
         XCTAssertTrue(reference.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["lesson-quiz-feedback"].exists)
