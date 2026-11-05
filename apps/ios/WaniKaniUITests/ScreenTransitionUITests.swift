@@ -9,7 +9,10 @@ final class ScreenTransitionUITests: XCTestCase {
     private func exercise(appearance: UITestAppearance, largerText: Bool = false) {
         continueAfterFailure = false
         let app = UITestApplicationFactory.make(authenticated: true, scenario: "highWorkload", appearance: appearance)
-        app.launchArguments += ["-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureResetPersistentState"]
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "highWorkload",
+            "-FixtureResetPersistentState"
+        ]
         if largerText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
@@ -21,6 +24,7 @@ final class ScreenTransitionUITests: XCTestCase {
         tabs.buttons["Reviews"].tap()
         let field = app.textFields["review-answer-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["200 questions left"].waitForExistence(timeout: 5))
         field.tap()
         field.typeText("draft")
         let draft = field.value as? String
