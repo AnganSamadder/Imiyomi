@@ -26,6 +26,22 @@ public struct RetainedReviewActivity: Sendable, Hashable {
     }
 }
 
+extension RetainedReviewActivity {
+    init(persistent review: PersistentReview) throws {
+        guard let completedAt = review.createdAt else {
+            throw RetainedReviewActivityReadError.missingCompletionDate
+        }
+        guard review.incorrectMeaningAnswers >= 0, review.incorrectReadingAnswers >= 0 else {
+            throw RetainedReviewActivityReadError.invalidAnswerCounts
+        }
+        self.init(
+            assignmentID: review.assignmentID, subjectID: review.subjectID,
+            completedAt: completedAt, incorrectMeaningAnswers: review.incorrectMeaningAnswers,
+            incorrectReadingAnswers: review.incorrectReadingAnswers
+        )
+    }
+}
+
 /// The limits of the dated activity inputs, independent of core sync freshness.
 public enum ProgressActivityCoverage: Sendable, Hashable {
     /// Retained reviews and available assignment lesson-start dates only.

@@ -20,18 +20,9 @@ public final class ProgressRepository: ProgressRepositoryProtocol {
 
     public func fetchProgress(now: Date) async throws -> ProgressSnapshot {
         let statistics = try await api.getReviewStatistics()
-        let activity = try persistenceManager.fetchRetainedReviewActivityChecked()
-
-        let user = persistenceManager.fetchUser()
-        return ProgressSnapshot(
-            currentLevel: user?.level,
-            accountStartedAt: user?.startedAt,
-            subjects: persistenceManager.fetchSubjectSnapshots(),
-            assignments: persistenceManager.fetchAssignmentSnapshots(),
-            retainedReviewActivity: activity,
-            reviewStatistics: statistics.map(\.data),
-            lastSyncDate: preferencesManager.lastSyncDate,
-            now: now
+        try Task.checkCancellation()
+        return try await persistenceManager.fetchProgressSnapshot(
+            reviewStatistics: statistics.map(\.data), lastSyncDate: preferencesManager.lastSyncDate, now: now
         )
     }
 }

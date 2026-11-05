@@ -7,6 +7,23 @@ import UIKit
 
 @MainActor
 final class RomajiTextFieldCompositionTests: XCTestCase {
+    func test_disabledEditorRejectsLateKeyboardEdits() {
+        var draft = "か"
+        let bridge = RomajiTextField(
+            text: Binding(get: { draft }, set: { draft = $0 }), placeholder: "Reading",
+            targetScript: .hiragana, onDismiss: {}
+        )
+        let field = UITextField()
+        field.text = draft
+        field.isEnabled = false
+        let accepted = bridge.makeCoordinator().textField(
+            field, shouldChangeCharactersIn: NSRange(location: 1, length: 0), replacementString: "n"
+        )
+        XCTAssertFalse(accepted)
+        XCTAssertEqual(draft, "か")
+        XCTAssertEqual(field.text, "か")
+    }
+
     func test_longDraft_keepsNativeEditorWithinAvailableWidth() {
         let draft = "コウっ" + String(repeating: "カ", count: 20)
         let content = VStack(alignment: .leading, spacing: 10) {

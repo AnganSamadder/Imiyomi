@@ -24,7 +24,7 @@ public struct ReviewStatistic: Codable, Equatable, Identifiable {
     }
 }
 
-public struct ReviewStatisticData: Codable, Equatable {
+public struct ReviewStatisticData: Codable, Equatable, Sendable {
     public let createdAt: Date
     public let subjectID: Int
     public let subjectType: SubjectType

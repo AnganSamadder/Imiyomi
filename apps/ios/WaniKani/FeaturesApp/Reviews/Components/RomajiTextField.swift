@@ -41,6 +41,7 @@ struct RomajiTextField: UIViewRepresentable {
 
     func updateUIView(_ textField: UITextField, context: Context) {
         context.coordinator.parent = self
+        textField.isEnabled = context.environment.isEnabled
         textField.attributedPlaceholder = NSAttributedString(
             string: placeholder,
             attributes: [.foregroundColor: UIColor.label]
@@ -68,6 +69,7 @@ struct RomajiTextField: UIViewRepresentable {
             shouldChangeCharactersIn range: NSRange,
             replacementString string: String
         ) -> Bool {
+            guard textField.isEnabled else { return false }
             let currentText = textField.text ?? ""
             guard let swiftRange = Range(range, in: currentText) else { return false }
 

@@ -8,6 +8,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     private let persistSubmission: (ReviewSubmission) throws -> Void
     private let persistMutation: (ReviewMutationSnapshot) throws -> Void
     private let now: () -> Date
+    private let sessionEncoder = ReviewSessionEncoder()
 
     public init(
         assignmentRepository: AssignmentRepositoryProtocol,
@@ -378,7 +379,9 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     }
 
     public func saveReviewSession(_ snapshot: ReviewSessionSnapshot) async throws {
-        try persistenceManager.saveReviewSession(snapshot)
+        let encoded = try await sessionEncoder.encode(snapshot)
+        try Task.checkCancellation()
+        try persistenceManager.saveEncodedReviewSession(encoded)
     }
 
     public func clearReviewSession() async throws {

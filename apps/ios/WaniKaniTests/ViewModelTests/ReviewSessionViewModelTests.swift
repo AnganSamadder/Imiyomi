@@ -3264,6 +3264,32 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertEqual(finalSession.attemptHistory.count, 1)
     }
 
+    func test_submitCurrentAnswer_whenDraftChangesDuringEncoding_requiresAnotherSubmit() async throws {
+        let context = makeControlledPersistenceContext(assignmentID: 5_019, subjectID: 50_019)
+        await context.viewModel.load()
+        context.viewModel.userAnswer = "Enter"
+        await context.repository.blockNextSessionSave()
+        let submit = Task { await context.viewModel.submitCurrentAnswer() }
+        await context.repository.waitUntilSessionSaveIsBlocked()
+        XCTAssertTrue(context.viewModel.isSubmitting)
+        // A late input/composition update must not grade text different from the saved draft.
+        context.viewModel.userAnswer = "changed draft"
+        await context.repository.releaseBlockedSessionSave()
+        await submit.value
+
+        let attempts = await context.repository.answerPersistenceAttemptCount()
+        XCTAssertEqual(attempts, 0)
+        XCTAssertEqual(context.viewModel.phase, .answering)
+        XCTAssertEqual(context.viewModel.userAnswer, "changed draft")
+        XCTAssertNotNil(context.viewModel.submissionError)
+        let retained = await context.repository.persistedSession()
+        XCTAssertEqual(retained?.userAnswer, "changed draft")
+        context.viewModel.userAnswer = "Enter"
+        await context.viewModel.submitCurrentAnswer()
+        XCTAssertEqual(context.viewModel.phase, .feedback)
+        XCTAssertEqual(context.viewModel.attemptHistory.last?.userAnswer, "Enter")
+    }
+
     func test_undo_whenScenePhaseSaveIsInFlight_waitsBeforeAtomicRollback() async throws {
         let context = makeControlledPersistenceContext(
             assignmentID: 5_014,
