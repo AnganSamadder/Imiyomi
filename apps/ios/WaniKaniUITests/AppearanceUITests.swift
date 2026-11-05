@@ -341,8 +341,11 @@ final class AppearanceUITests: XCTestCase {
         add(attachment)
     }
 
+}
+
+private extension AppearanceUITests {
     @MainActor
-    private func assertSurface(_ expected: [Int], in app: XCUIApplication) {
+    func assertSurface(_ expected: [Int], in app: XCUIApplication) {
         // Sample the screen's left margin, outside cards and text, to prove actual
         // root palette propagation rather than only the selected setting's label.
         let deadline = Date().addingTimeInterval(5)
@@ -356,7 +359,7 @@ final class AppearanceUITests: XCTestCase {
     }
 
     @MainActor
-    private func surfacePixel(in app: XCUIApplication) -> [Int] {
+    func surfacePixel(in app: XCUIApplication) -> [Int] {
         guard let source = app.screenshot().image.cgImage,
               let pixel = source.cropping(to: CGRect(
                 x: Int(Double(source.width) * 0.01), y: source.height / 2, width: 1, height: 1
