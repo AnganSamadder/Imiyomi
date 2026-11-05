@@ -625,6 +625,7 @@ struct LessonSessionView: View {
     @State private var studyAccessibilityFocusIntent = LessonStudyAccessibilityFocusIntent()
     @State private var pronunciationVerificationScenario: LessonPronunciationVerificationScenario
     @State private var studyNavigationHeight: CGFloat = 0
+    @State private var studyMaterialCardHeight: (subjectID: Int, height: CGFloat)?
     @FocusState private var isAnswerFocused: Bool
     @AccessibilityFocusState private var isStudySubjectAccessibilityFocused: Bool
     @AccessibilityFocusState private var isAnswerAccessibilityFocused: Bool
@@ -635,6 +636,7 @@ struct LessonSessionView: View {
     private let onReturnToToday: (() -> Void)?
     private let onContentReplayPositionChanged: ((Int?) -> Void)?
     private let isRouteActive: Bool
+    private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
 
     private var isLessonPickerPresented: Bool {
         lessonPickerPresentation != nil
@@ -688,6 +690,7 @@ struct LessonSessionView: View {
         onReturnToToday: (() -> Void)? = nil,
         onContentReplayPositionChanged: ((Int?) -> Void)? = nil,
         isRouteActive: Bool = true,
+        makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil,
         pronunciationVerificationScenario: LessonPronunciationVerificationScenario = .live
     ) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -695,6 +698,7 @@ struct LessonSessionView: View {
         self.onReturnToToday = onReturnToToday
         self.onContentReplayPositionChanged = onContentReplayPositionChanged
         self.isRouteActive = isRouteActive
+        self.makeSubjectDetailViewModel = makeSubjectDetailViewModel
     }
 
     private var lessonScreen: some View {
@@ -1797,6 +1801,18 @@ struct LessonSessionView: View {
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            guard !viewModel.isStudyMaterialLoading else { return }
+            studyMaterialCardHeight = (subject.id, height)
+        }
+        // Refresh on return without collapsing the notes card and clamping
+        // the lesson's scroll offset while the existing material reloads.
+        .frame(
+            minHeight: viewModel.isStudyMaterialLoading && studyMaterialCardHeight?.subjectID == subject.id
+                ? studyMaterialCardHeight?.height : nil,
+            alignment: .top
+        )
+        .id(subject.id)
     }
 
     private func studyMaterialValue(title: String, value: String) -> some View {
@@ -1825,6 +1841,7 @@ struct LessonSessionView: View {
             sectionIdentifier: identifier,
             retryIdentifier: retryIdentifier,
             state: state,
+            makeSubjectDetailViewModel: makeSubjectDetailViewModel,
             onRetry: {
                 Task { await viewModel.retryRelatedContent(family) }
             }
@@ -2374,6 +2391,7 @@ private struct LessonRelatedSubjectsView: View {
     let sectionIdentifier: String
     let retryIdentifier: String
     let state: LessonRelatedContentState
+    let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
     let onRetry: () -> Void
 
     private var columns: [GridItem] {
@@ -2388,7 +2406,25 @@ private struct LessonRelatedSubjectsView: View {
             if !state.subjects.isEmpty {
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(state.subjects) { subject in
-                        LessonRelatedSubjectCard(subject: subject)
+                        if let makeSubjectDetailViewModel {
+                            NavigationLink {
+                                SubjectDetailView(
+                                    viewModel: makeSubjectDetailViewModel(subject.id),
+                                    makeDetailViewModel: makeSubjectDetailViewModel,
+                                    showsAdjacentNavigation: false
+                                )
+                                .toolbar(.visible, for: .navigationBar)
+                            } label: {
+                                LessonRelatedSubjectCard(subject: subject)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("lesson-related-subject-\(subject.id)")
+                            .accessibilityHint(
+                                "Opens the native subject definition. Swipe back to return to this lesson."
+                            )
+                        } else {
+                            LessonRelatedSubjectCard(subject: subject)
+                        }
                     }
                 }
                 .accessibilityIdentifier("\(sectionIdentifier)-items")

@@ -23,6 +23,7 @@ struct ExtraStudyLessonReplayRouting {
     let restoredSubjectID: ([Int]) -> Int?
     let savePosition: (Int?, [Int]) -> Void
     let onReturnToToday: () -> Void
+    var makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
 }
 
 struct ExtraStudyView: View {
@@ -282,7 +283,8 @@ struct ExtraStudyView: View {
                             subjectID,
                             presentation.orderedSubjectIDs
                         )
-                    }
+                    },
+                    makeSubjectDetailViewModel: lessonReplayRouting?.makeSubjectDetailViewModel
                 )
             }
             .presentationDetents([.large])
