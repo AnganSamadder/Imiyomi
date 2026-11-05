@@ -43,9 +43,10 @@ final class AdaptiveForegroundTests: XCTestCase {
         }
     }
 
-    func test_primaryButtonHasReadableThemeLabelsForEnabledAndDisabledStatesAtLargerText() throws {
+    func test_primaryButtonLabelsAcrossThemesAndEnabledStatesAtLargerText() throws {
         for theme in AppColorTheme.allCases {
             for scheme in [ColorScheme.light, .dark] {
+                var enabledCapture: Data?
                 for enabled in [true, false] {
                     let image = try render(
                         AppPrimaryButton(title: "Next Subject") {}
@@ -59,13 +60,21 @@ final class AdaptiveForegroundTests: XCTestCase {
                     capture.name = "Primary button \(theme) \(scheme) enabled \(enabled)"
                     capture.lifetime = .keepAlways
                     add(capture)
-                    try assertFilledControlContrast(in: image)
+                    if enabled {
+                        enabledCapture = image.pngData()
+                    } else {
+                        XCTAssertNotEqual(
+                            image.pngData(), enabledCapture, "Native inactive dimming must remain visible"
+                        )
+                    }
+                    // Inactive controls are contrast-exempt; their ink must still be visible.
+                    try assertFilledControlInk(in: image, minimumContrast: enabled ? 3 : 1.2)
                 }
             }
         }
     }
 
-    private func assertFilledControlContrast(in image: UIImage) throws {
+    private func assertFilledControlInk(in image: UIImage, minimumContrast: Double) throws {
         let cgImage = try XCTUnwrap(image.cgImage)
         var pixels = [UInt8](repeating: 0, count: cgImage.width * cgImage.height * 4)
         let context = try XCTUnwrap(CGContext(
@@ -84,7 +93,7 @@ final class AdaptiveForegroundTests: XCTestCase {
         }
         let fillOffset = (cgImage.width * (cgImage.height / 2) + cgImage.width / 20) * 4
         let fillLuminance = luminance(at: fillOffset)
-        var readableInk = 0
+        var visibleInk = 0
         // Inspect the centered label, excluding rounded edges and the outside background.
         for row in (cgImage.height / 5)..<(cgImage.height * 4 / 5) {
             for column in (cgImage.width / 5)..<(cgImage.width * 4 / 5) {
@@ -92,10 +101,10 @@ final class AdaptiveForegroundTests: XCTestCase {
                 guard pixels[offset + 3] > 240 else { continue }
                 let ink = luminance(at: offset)
                 let contrast = (max(ink, fillLuminance) + 0.05) / (min(ink, fillLuminance) + 0.05)
-                if contrast >= 3 { readableInk += 1 }
+                if contrast >= minimumContrast { visibleInk += 1 }
             }
         }
-        XCTAssertGreaterThan(readableInk, 100, "Large button-label ink must contrast at least 3:1 with its fill")
+        XCTAssertGreaterThan(visibleInk, 100, "Expected visible label ink with at least \(minimumContrast):1 contrast")
     }
 
     private func makeSubject(characters: String?, images: [CharacterImage] = []) -> SubjectSnapshot {
