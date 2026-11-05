@@ -39,7 +39,7 @@ enum LessonReferenceAccessibilityAudit {
     }
 
     private static func validRectangle(_ frame: CGRect) -> Bool {
-        frame.size.width > 0 && frame.size.height > 0 &&
+        !frame.isNull && !frame.isInfinite && frame.size.width > 0 && frame.size.height > 0 &&
             [frame.origin.x, frame.origin.y, frame.size.width, frame.size.height].allSatisfy { $0.isFinite }
     }
 
