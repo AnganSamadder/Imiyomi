@@ -24,6 +24,14 @@ def main():
                 continue
             if "UIColor.black.setFill()" in line and relative == "AppFlow/AppContainer.swift":
                 continue
+            # These contrast policies choose label ink from the actual colored fill.
+            # Keep the exception expression-scoped; fixed black view text still fails.
+            contrast_policies = {
+                "Shared/Theme/AppColorTheme.swift": "return blackContrast >= whiteContrast ? .black : .white",
+                "SharedApp/AppAppearance.swift": "return luminance > 0.179 ? .black : .white",
+            }
+            if line.strip() == contrast_policies.get(relative):
+                continue
             if re.search(r"\.black\b|(?:primary|secondary)Text\(for:\s*\.light\)", line):
                 failures.append(f"{path}:{number}: use an adaptive semantic foreground: {line.strip()}")
     for failure in failures:

@@ -81,6 +81,7 @@ tests = [
     "ViewModelTests/AppColorThemeTests.swift",
     "ViewModelTests/ForecastPresentationTests.swift",
     "ModelsTests/ProgressSnapshotTests.swift",
+    "PresentationTests/AdaptiveForegroundTests.swift",
 ]
 replacement = "    sources:\n" + "".join(f"      - WaniKaniTests/{test}\n" for test in tests)
 Path(sys.argv[2]).write_text(source.replace(old, replacement))
@@ -95,9 +96,10 @@ if [[ "$#" -eq 0 ]]; then
     -only-testing:WaniKaniTests/AppColorThemeTests \
     -only-testing:WaniKaniTests/ForecastPresentationTests \
     -only-testing:WaniKaniTests/ProgressSnapshotTests \
+    -only-testing:WaniKaniTests/AdaptiveForegroundTests \
     -only-testing:WaniKaniUITests/AppearanceUITests \
     -only-testing:WaniKaniUITests/WaniKaniUITests/test_settingsThemePicker_persistsAcrossRelaunch
 fi
-run_owned_command env IOS_FOCUSED_MINIMUM_UNIT_TESTS="${IOS_FOCUSED_MINIMUM_UNIT_TESTS:-29}" \
+run_owned_command env IOS_FOCUSED_MINIMUM_UNIT_TESTS="${IOS_FOCUSED_MINIMUM_UNIT_TESTS:-32}" \
 IOS_FOCUSED_MINIMUM_UI_TESTS="${IOS_FOCUSED_MINIMUM_UI_TESTS:-7}" \
   ./Scripts/test.sh "$@"

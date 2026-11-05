@@ -43,23 +43,59 @@ final class AdaptiveForegroundTests: XCTestCase {
         }
     }
 
-    func test_primaryButtonFollowsAppearanceForEnabledAndDisabledStatesAtLargerText() throws {
-        for scheme in [ColorScheme.light, .dark] {
-            for enabled in [true, false] {
-                let image = try render(
-                    AppPrimaryButton(title: "Next Subject") {}
-                        .disabled(!enabled)
-                        .dynamicTypeSize(.accessibility1)
-                        .frame(width: 340),
-                    scheme: scheme
-                )
-                let capture = XCTAttachment(image: image)
-                capture.name = "Primary button \(scheme) enabled \(enabled)"
-                capture.lifetime = .keepAlways
-                add(capture)
-                try assertForeground(in: image, scheme: scheme)
+    func test_primaryButtonHasReadableThemeLabelsForEnabledAndDisabledStatesAtLargerText() throws {
+        for theme in AppColorTheme.allCases {
+            for scheme in [ColorScheme.light, .dark] {
+                for enabled in [true, false] {
+                    let image = try render(
+                        AppPrimaryButton(title: "Next Subject") {}
+                            .environment(\.appColorTheme, theme)
+                            .disabled(!enabled)
+                            .dynamicTypeSize(.accessibility1)
+                            .frame(width: 340),
+                        scheme: scheme
+                    )
+                    let capture = XCTAttachment(image: image)
+                    capture.name = "Primary button \(theme) \(scheme) enabled \(enabled)"
+                    capture.lifetime = .keepAlways
+                    add(capture)
+                    try assertFilledControlContrast(in: image)
+                }
             }
         }
+    }
+
+    private func assertFilledControlContrast(in image: UIImage) throws {
+        let cgImage = try XCTUnwrap(image.cgImage)
+        var pixels = [UInt8](repeating: 0, count: cgImage.width * cgImage.height * 4)
+        let context = try XCTUnwrap(CGContext(
+            data: &pixels, width: cgImage.width, height: cgImage.height,
+            bitsPerComponent: 8, bytesPerRow: cgImage.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height))
+        func luminance(at offset: Int) -> Double {
+            func linear(_ byte: UInt8) -> Double {
+                let channel = Double(byte) / 255
+                return channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear(pixels[offset]) + 0.7152 * linear(pixels[offset + 1])
+                + 0.0722 * linear(pixels[offset + 2])
+        }
+        let fillOffset = (cgImage.width * (cgImage.height / 2) + cgImage.width / 20) * 4
+        let fillLuminance = luminance(at: fillOffset)
+        var readableInk = 0
+        // Inspect the centered label, excluding rounded edges and the outside background.
+        for row in (cgImage.height / 5)..<(cgImage.height * 4 / 5) {
+            for column in (cgImage.width / 5)..<(cgImage.width * 4 / 5) {
+                let offset = (row * cgImage.width + column) * 4
+                guard pixels[offset + 3] > 240 else { continue }
+                let ink = luminance(at: offset)
+                let contrast = (max(ink, fillLuminance) + 0.05) / (min(ink, fillLuminance) + 0.05)
+                if contrast >= 3 { readableInk += 1 }
+            }
+        }
+        XCTAssertGreaterThan(readableInk, 100, "Large button-label ink must contrast at least 3:1 with its fill")
     }
 
     private func makeSubject(characters: String?, images: [CharacterImage] = []) -> SubjectSnapshot {
