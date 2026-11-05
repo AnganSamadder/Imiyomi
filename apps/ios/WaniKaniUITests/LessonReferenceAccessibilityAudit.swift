@@ -16,7 +16,7 @@ enum LessonReferenceAccessibilityAudit {
     }
 
     private struct Navigation {
-        var identifier = "Meaning Details"
+        var identifier = "Name"
         var frame = CGRect(x: 0, y: 78, width: 402, height: 54)
         var viewport = CGRect(x: 0, y: 0, width: 402, height: 874)
         var barMatches = 1
@@ -28,7 +28,7 @@ enum LessonReferenceAccessibilityAudit {
     ) -> Bool {
         guard type == .dynamicType, let reported, let owned,
               navigation.barMatches == 1, navigation.controlMatches == 1,
-              ["Meaning Details", "Reading Details"].contains(navigation.identifier),
+              ["Name", "Meaning", "Reading"].contains(navigation.identifier),
               reported == owned, reported.type == .button,
               reported.identifier == dismissalIdentifier, reported.label == "Done",
               reported.enabled, reported.hittable,

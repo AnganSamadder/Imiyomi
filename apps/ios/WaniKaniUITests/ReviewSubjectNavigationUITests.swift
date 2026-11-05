@@ -38,6 +38,38 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         XCTAssertTrue(toolbar.buttons["review-last-answers-button"].exists)
     }
 
+    func test_reviewDetailsUseOneHeadingPerFamily_inLightAndDarkLargerText() {
+        for appearance in [UITestAppearance.light, .dark] {
+            let app = launchReview(appearance: appearance, extraArguments: [
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
+            ])
+            let submitted = enterIncorrectFeedback(in: app)
+            openReviewDetails(in: app)
+            let otherFamily = submitted.isMeaning ? "review-reading-details" : "review-meaning-details"
+            let other = disclosure(otherFamily, in: app)
+            bringIntoView(other, in: app)
+            other.tap()
+            let readingMnemonic = app.descendants(matching: .any)
+                .matching(identifier: "review-reading-mnemonic").firstMatch
+            bringIntoView(readingMnemonic, in: app)
+            XCTAssertTrue(readingMnemonic.exists)
+            XCTAssertTrue(app.descendants(matching: .any)
+                .matching(identifier: "review-meaning-mnemonic").firstMatch.exists)
+            XCTAssertFalse(app.staticTexts["Readings"].exists, "A Reading disclosure already names this content.")
+            XCTAssertFalse(app.staticTexts["Reading Mnemonic"].exists)
+            XCTAssertFalse(app.staticTexts["Meaning Mnemonic"].exists)
+            let checkpoint = XCTAttachment(screenshot: app.screenshot())
+            checkpoint.name = "Study headings - \(appearance) - larger text"
+            checkpoint.lifetime = .keepAlways
+            add(checkpoint)
+            let undo = app.buttons["review-undo-button"]
+            bringIntoView(undo, in: app, scrollDown: true)
+            undo.tap()
+            XCTAssertTrue(app.textFields["review-answer-field"].waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
     func test_frozenSaveRecoveryPersistsAtAccessibilitySize_withoutAudit() {
         executionTimeAllowance = 240
         let app = launchReview(appearance: .dark, extraArguments: ["-FixtureSubjectStudyMaterialOfflineOnce",

@@ -261,7 +261,7 @@ final class AppearanceUITests: XCTestCase {
         field.tap()
         field.typeText("wrong")
         app.buttons["lesson-submit-button"].tap()
-        let reference = app.navigationBars["Meaning Details"]
+        let reference = app.navigationBars["Name"]
         XCTAssertTrue(reference.waitForExistence(timeout: 5))
         assertSurface([239, 243, 232], in: app)
         capture("appearance-matcha-lesson-reference", in: app)
