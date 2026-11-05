@@ -687,6 +687,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     func appendKana(_ kana: String) {
         guard state == .ready,
+              !isSubmitting,
               phase == .answering,
               prompt?.questionType == .reading else {
             return
@@ -698,6 +699,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     func deleteLastKana() {
         guard state == .ready,
+              !isSubmitting,
               phase == .answering,
               prompt?.questionType == .reading,
               !userAnswer.isEmpty else {
@@ -1514,6 +1516,7 @@ final class ReviewSessionViewModel: ObservableObject {
             return
         }
 
+        let answer = userAnswer
         isSubmitting = true
         defer { isSubmitting = false }
         await waitForVisibleSessionPersistence()
@@ -1524,17 +1527,16 @@ final class ReviewSessionViewModel: ObservableObject {
             }
             // Keep the draft while a normal load validates the frozen queue.
             // This tap never grades or submits an unvalidated restored prompt.
-            guard await persistCurrentAnswerBeforeGrading() else { return }
+            guard await persistCurrentAnswerBeforeGrading(answer) else { return }
             await load()
             return
         }
         submissionError = nil
         isRetryingUndoPersistence = false
-        guard await persistCurrentAnswerBeforeGrading() else {
+        guard await persistCurrentAnswerBeforeGrading(answer) else {
             return
         }
 
-        let answer = userAnswer
         guard var sessionItem = sessionItems[activeItem.assignment.id] else {
             state = .failed("Missing session state")
             return
@@ -2795,9 +2797,20 @@ final class ReviewSessionViewModel: ObservableObject {
         _ = await visibleSessionPersistenceTail?.value
     }
 
-    private func persistCurrentAnswerBeforeGrading() async -> Bool {
+    private func preserveChangedSubmissionDraft(comparedTo answer: String) async -> Bool {
+        guard userAnswer != answer else { return false }
+        submissionError = "Your answer changed while saving. Check it and submit again."
+        // View-triggered draft saves are suppressed during submission. Explicitly
+        // retain any queued input update before returning to editable input.
+        await persistVisibleSession()
+        return true
+    }
+
+    private func persistCurrentAnswerBeforeGrading(_ answer: String) async -> Bool {
+        if await preserveChangedSubmissionDraft(comparedTo: answer) { return false }
         do {
             try await reviewSessionRepository.saveReviewSession(makeSessionSnapshot())
+            if await preserveChangedSubmissionDraft(comparedTo: answer) { return false }
             sessionPersistenceNotice = pendingHalfCompletionCountNotice
             return true
         } catch {
@@ -2957,10 +2970,11 @@ final class ReviewSessionViewModel: ObservableObject {
     /// transport work is permitted on the session-save path.
     private func makeLocalResourceBundle() -> ReviewSessionLocalResourceBundle {
         var orderedSubjects: [SubjectSnapshot] = []
+        var firstSubjectByID: [Int: SubjectSnapshot] = [:]
 
         func append(_ subject: SubjectSnapshot?) {
             guard let subject else { return }
-            if let existing = orderedSubjects.first(where: { $0.id == subject.id }) {
+            if let existing = firstSubjectByID[subject.id] {
                 // Keep conflicting values visible as a duplicate so restoration
                 // fails closed instead of silently choosing one resource.
                 if existing != subject {
@@ -2968,6 +2982,7 @@ final class ReviewSessionViewModel: ObservableObject {
                 }
                 return
             }
+            firstSubjectByID[subject.id] = subject
             orderedSubjects.append(subject)
         }
 

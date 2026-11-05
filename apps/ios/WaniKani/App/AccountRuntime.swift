@@ -235,12 +235,12 @@ final class AccountRuntime: ObservableObject {
         return try persistenceManager.accountModelReadback()
     }
 
-    private func persistedInspection() throws -> CachedAccountPersistenceInspection {
+    private func persistedInspection(includeDisplaySubjects: Bool = true) throws -> CachedAccountPersistenceInspection {
         #if DEBUG
         if let lessonFixture { return lessonFixture.inspection }
         #endif
         guard let persistenceManager else { throw OwnershipError.unidentifiedStorage }
-        return try persistenceManager.inspectCachedAccount()
+        return try persistenceManager.inspectCachedAccount(includeDisplaySubjects: includeDisplaySubjects)
     }
 
     private func verifyUserID(token: String) async throws -> String {
@@ -613,7 +613,7 @@ final class AccountRuntime: ObservableObject {
 
     @MainActor
     func recordSuccessfulCacheManifest(accountScope: String) throws {
-        let inspection = try cachedAccountInspection()
+        let inspection = try cachedAccountInspection(includeDisplaySubjects: true)
         guard !accountScope.isEmpty,
               !inspection.subjects.isEmpty,
               let successfulSyncAt = accountDefaults.object(forKey: "lastSyncDate") as? Date else {
@@ -625,7 +625,7 @@ final class AccountRuntime: ObservableObject {
             successfulSyncAt: successfulSyncAt,
             displaySnapshot: CachedAccountManifestDisplaySnapshot(
                 currentLevel: inspection.currentLevel,
-                subjectCount: inspection.subjects.count,
+                subjectCount: inspection.subjectCount,
                 assignmentCount: inspection.assignmentCount,
                 subjects: inspection.subjects
                     .sorted { $0.id < $1.id }
@@ -663,8 +663,8 @@ final class AccountRuntime: ObservableObject {
     }
 
     @MainActor
-    private func cachedAccountInspection() throws -> CachedAccountInspection {
-        let persisted = try persistedInspection()
+    private func cachedAccountInspection(includeDisplaySubjects: Bool = false) throws -> CachedAccountInspection {
+        let persisted = try persistedInspection(includeDisplaySubjects: includeDisplaySubjects)
         guard persisted.userIDs.count == 1,
               persisted.currentLevels.count == 1,
               let userID = persisted.userIDs.first,
@@ -678,7 +678,8 @@ final class AccountRuntime: ObservableObject {
             assignmentCount: persisted.assignmentCount,
             pendingMutationCount: persisted.pendingReviewCount
                 + persisted.reviewMutationCount
-                + accountScopedPendingMutationCount()
+                + accountScopedPendingMutationCount(),
+            totalSubjectCount: persisted.subjectCount
         )
     }
 

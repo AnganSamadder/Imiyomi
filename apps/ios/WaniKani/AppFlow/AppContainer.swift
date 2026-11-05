@@ -1267,7 +1267,7 @@ struct AppContainer: AppContainerProtocol {
 
     @MainActor
     func recordSuccessfulCacheManifest(accountScope: String) throws {
-        let inspection = try cachedAccountInspection()
+        let inspection = try cachedAccountInspection(includeDisplaySubjects: true)
         let preferences = PreferencesManager()
         guard !accountScope.isEmpty,
               !inspection.subjects.isEmpty,
@@ -1280,7 +1280,7 @@ struct AppContainer: AppContainerProtocol {
             successfulSyncAt: successfulSyncAt,
             displaySnapshot: CachedAccountManifestDisplaySnapshot(
                 currentLevel: inspection.currentLevel,
-                subjectCount: inspection.subjects.count,
+                subjectCount: inspection.subjectCount,
                 assignmentCount: inspection.assignmentCount,
                 subjects: inspection.subjects
                     .sorted { $0.id < $1.id }
@@ -1320,8 +1320,8 @@ struct AppContainer: AppContainerProtocol {
     }
 
     @MainActor
-    private func cachedAccountInspection() throws -> CachedAccountInspection {
-        let persisted = try persistenceManager.inspectCachedAccount()
+    private func cachedAccountInspection(includeDisplaySubjects: Bool = false) throws -> CachedAccountInspection {
+        let persisted = try persistenceManager.inspectCachedAccount(includeDisplaySubjects: includeDisplaySubjects)
         guard persisted.userIDs.count == 1,
               persisted.currentLevels.count == 1,
               let userID = persisted.userIDs.first,
@@ -1335,7 +1335,8 @@ struct AppContainer: AppContainerProtocol {
             assignmentCount: persisted.assignmentCount,
             pendingMutationCount: persisted.pendingReviewCount
                 + persisted.reviewMutationCount
-                + accountScopedPendingMutationCount()
+                + accountScopedPendingMutationCount(),
+            totalSubjectCount: persisted.subjectCount
         )
     }
 
@@ -1365,7 +1366,7 @@ struct AppContainer: AppContainerProtocol {
 
     @MainActor
     func makeSubjectNavigationCandidates() -> [SubjectNavigationCandidate] {
-        persistenceManager.fetchSubjectSnapshots().compactMap {
+        persistenceManager.fetchSubjectIdentities().compactMap {
             SubjectNavigationCandidate(id: $0.id, object: $0.object, slug: $0.slug)
         }
     }

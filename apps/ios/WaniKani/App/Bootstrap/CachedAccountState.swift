@@ -115,6 +115,9 @@ struct CachedAccountInspection: Sendable {
     let subjects: [SubjectSnapshot]
     let assignmentCount: Int
     let pendingMutationCount: Int
+    var totalSubjectCount: Int? = nil
+
+    var subjectCount: Int { totalSubjectCount ?? subjects.count }
 }
 
 enum CachedAccountInspectionFailure: Error, Equatable, Sendable {

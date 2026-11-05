@@ -151,6 +151,8 @@ public struct CachedAccountPersistenceInspection: Sendable {
     public let userIDs: [String]
     public let currentLevels: [Int]
     public let subjects: [SubjectSnapshot]
+    /// Total catalog size, independent of the bounded display sample.
+    public let subjectCount: Int
     public let assignmentCount: Int
     public let pendingReviewCount: Int
     public let reviewMutationCount: Int
@@ -161,11 +163,13 @@ public struct CachedAccountPersistenceInspection: Sendable {
         subjects: [SubjectSnapshot],
         assignmentCount: Int,
         pendingReviewCount: Int,
-        reviewMutationCount: Int
+        reviewMutationCount: Int,
+        subjectCount: Int? = nil
     ) {
         self.userIDs = userIDs
         self.currentLevels = currentLevels
         self.subjects = subjects
+        self.subjectCount = subjectCount ?? subjects.count
         self.assignmentCount = assignmentCount
         self.pendingReviewCount = pendingReviewCount
         self.reviewMutationCount = reviewMutationCount
@@ -190,7 +194,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     private let saveChanges: @MainActor (ModelContext) throws -> Void
     private let assignmentFetcher: @MainActor (ModelContext, FetchDescriptor<PersistentAssignment>) throws -> [PersistentAssignment]
     private let recentMistakeReviewFetcher: @MainActor (ModelContext) throws -> [PersistentReview]
-    private let retainedReviewActivityFetcher: @MainActor (ModelContext) throws -> [PersistentReview]
+    private let retainedReviewActivityFetcher: @Sendable (ModelContext) throws -> [PersistentReview]
 
     /// Test-visible projection of the same registry used to construct the store.
     static var configuredAccountSchemaFamilies: [AccountPersistenceSchemaFamily] {
@@ -230,7 +234,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         recentMistakeReviewFetcher: @escaping @MainActor (ModelContext) throws -> [PersistentReview],
         saveChanges: @escaping @MainActor (ModelContext) throws -> Void = { try $0.save() },
         assignmentFetcher: @escaping @MainActor (ModelContext, FetchDescriptor<PersistentAssignment>) throws -> [PersistentAssignment] = { try $0.fetch($1) },
-        retainedReviewActivityFetcher: @escaping @MainActor (ModelContext) throws -> [PersistentReview] = { try $0.fetch(FetchDescriptor<PersistentReview>()) }
+        retainedReviewActivityFetcher: @escaping @Sendable (ModelContext) throws -> [PersistentReview] = { try $0.fetch(FetchDescriptor<PersistentReview>()) }
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.persistenceManager)
         self.saveChanges = saveChanges
@@ -349,20 +353,22 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         return users?.first?.toDomain()
     }
 
-    /// Reads every required cache family without swallowing persistence errors.
-    public func inspectCachedAccount() throws -> CachedAccountPersistenceInspection {
+    /// Checks every required cache family, decoding only the manifest's first 20 subjects.
+    /// Eligibility checks must not hydrate the entire study catalog on the UI actor.
+    public func inspectCachedAccount(includeDisplaySubjects: Bool = true) throws -> CachedAccountPersistenceInspection {
         let users = try context.fetch(FetchDescriptor<PersistentUser>())
-        let subjects = try context.fetch(FetchDescriptor<PersistentSubject>())
-        let assignments = try context.fetch(FetchDescriptor<PersistentAssignment>())
-        let pendingReviews = try context.fetch(FetchDescriptor<PersistentPendingReview>())
-        let reviewMutations = try context.fetch(FetchDescriptor<PersistentReviewMutation>())
+        let subjectCount = try context.fetchCount(FetchDescriptor<PersistentSubject>())
+        var displaySubjects = FetchDescriptor<PersistentSubject>(sortBy: [SortDescriptor(\.id)])
+        displaySubjects.fetchLimit = 20
+        let subjects = includeDisplaySubjects ? try context.fetch(displaySubjects) : []
         return CachedAccountPersistenceInspection(
             userIDs: users.map(\.id),
             currentLevels: users.map(\.level),
             subjects: subjects.map { SubjectSnapshot(from: $0) },
-            assignmentCount: assignments.count,
-            pendingReviewCount: pendingReviews.count,
-            reviewMutationCount: reviewMutations.count
+            assignmentCount: try context.fetchCount(FetchDescriptor<PersistentAssignment>()),
+            pendingReviewCount: try context.fetchCount(FetchDescriptor<PersistentPendingReview>()),
+            reviewMutationCount: try context.fetchCount(FetchDescriptor<PersistentReviewMutation>()),
+            subjectCount: subjectCount
         )
     }
 
@@ -549,12 +555,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     }
 
     public func fetchSubjectSnapshots(ids: [Int]) -> [SubjectSnapshot] {
-        let idSet = Set(ids)
-        let descriptor = FetchDescriptor<PersistentSubject>()
-        let persistents = (try? context.fetch(descriptor)) ?? []
-        return persistents
-            .filter { idSet.contains($0.id) }
-            .map { SubjectSnapshot(from: $0) }
+        (try? fetchCachedSubjectSnapshots(ids: ids)) ?? []
     }
 
     /// Fetches only requested cached rows, preserving storage errors for the caller.
@@ -567,10 +568,29 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     }
 
     public func fetchSubjectSnapshots(level: Int? = nil) -> [SubjectSnapshot] {
-        let persistents = (try? context.fetch(FetchDescriptor<PersistentSubject>())) ?? []
-        return persistents
-            .filter { level == nil || $0.level == level }
-            .map { SubjectSnapshot(from: $0) }
+        let descriptor: FetchDescriptor<PersistentSubject>
+        if let level {
+            descriptor = FetchDescriptor(predicate: #Predicate<PersistentSubject> { $0.level == level })
+        } else {
+            descriptor = FetchDescriptor<PersistentSubject>()
+        }
+        return ((try? context.fetch(descriptor)) ?? []).map { SubjectSnapshot(from: $0) }
+    }
+
+    /// Navigation needs identities, not mnemonics, audio, or example payloads.
+    public func fetchSubjectIdentities() -> [(id: Int, object: String, slug: String)] {
+        var descriptor = FetchDescriptor<PersistentSubject>()
+        descriptor.propertiesToFetch = [\.id, \.object, \.slug]
+        return ((try? context.fetch(descriptor)) ?? []).map {
+            (id: $0.id, object: $0.object, slug: $0.slug)
+        }
+    }
+
+    public func fetchProgressSnapshot(
+        reviewStatistics: [ReviewStatisticData], lastSyncDate: Date?, now: Date
+    ) async throws -> ProgressSnapshot {
+        let reader = ProgressStoreReader(container: container, historyFetcher: retainedReviewActivityFetcher)
+        return try await reader.fetch(reviewStatistics: reviewStatistics, lastSyncDate: lastSyncDate, now: now)
     }
 
     public func fetchAssignmentSnapshot(id: Int) -> AssignmentSnapshot? {
@@ -666,21 +686,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         // back unrelated account work in the original context.
         let committedReadContext = ModelContext(container)
         committedReadContext.autosaveEnabled = false
-        return try retainedReviewActivityFetcher(committedReadContext).map { review in
-            guard let completedAt = review.createdAt else {
-                throw RetainedReviewActivityReadError.missingCompletionDate
-            }
-            guard review.incorrectMeaningAnswers >= 0, review.incorrectReadingAnswers >= 0 else {
-                throw RetainedReviewActivityReadError.invalidAnswerCounts
-            }
-            return RetainedReviewActivity(
-                assignmentID: review.assignmentID,
-                subjectID: review.subjectID,
-                completedAt: completedAt,
-                incorrectMeaningAnswers: review.incorrectMeaningAnswers,
-                incorrectReadingAnswers: review.incorrectReadingAnswers
-            )
-        }
+        return try retainedReviewActivityFetcher(committedReadContext).map { try RetainedReviewActivity(persistent: $0) }
     }
 
     public func fetchDailyReviewCounts(from startDate: Date, to endDate: Date) -> [Date: Int] {
@@ -1032,28 +1038,33 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         try save()
     }
 
+    func saveEncodedReviewSession(_ encoded: EncodedReviewSession) throws {
+        guard encoded.version == ReviewSessionSnapshot.currentVersion else {
+            throw ReviewMutationError.unsupportedVersion(encoded.version)
+        }
+        try applyEncodedReviewSession(encoded)
+        try save()
+    }
+
     private func applyReviewSession(
         _ snapshot: ReviewSessionSnapshot, permitsKnownLegacy: Bool = false
     ) throws {
-        guard snapshot.version == ReviewSessionSnapshot.currentVersion ||
-                (permitsKnownLegacy && ReviewSessionSnapshot.isKnownVersion(snapshot.version)) else {
-            throw ReviewMutationError.unsupportedVersion(snapshot.version)
-        }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        let data = try encoder.encode(snapshot)
+        try applyEncodedReviewSession(EncodedReviewSession(snapshot, permitsKnownLegacy: permitsKnownLegacy))
+    }
+
+    private func applyEncodedReviewSession(_ encoded: EncodedReviewSession) throws {
         let descriptor = FetchDescriptor<PersistentReviewSession>(
             predicate: #Predicate<PersistentReviewSession> { $0.id == "active" }
         )
         if let existing = try context.fetch(descriptor).first {
-            existing.version = snapshot.version
-            existing.snapshotData = data
-            existing.updatedAt = snapshot.savedAt
+            existing.version = encoded.version
+            existing.snapshotData = encoded.data
+            existing.updatedAt = encoded.savedAt
         } else {
             context.insert(PersistentReviewSession(
-                version: snapshot.version,
-                snapshotData: data,
-                updatedAt: snapshot.savedAt
+                version: encoded.version,
+                snapshotData: encoded.data,
+                updatedAt: encoded.savedAt
             ))
         }
     }

@@ -729,6 +729,7 @@ struct ReviewSessionView: View {
             .buttonStyle(.bordered)
             .tint(subjectTint)
             .accessibilityIdentifier("review-kana-chart-button")
+            .disabled(viewModel.isSubmitting)
             .accessibilityHint("Opens a tappable hiragana reference for this answer")
         } else if viewModel.isPronunciationAudioAvailable,
                   let url = viewModel.pronunciationAudioURL {
@@ -793,6 +794,7 @@ struct ReviewSessionView: View {
                 }
             }
             .accessibilityIdentifier("review-answer-field")
+            .disabled(viewModel.isSubmitting)
             .font(.title3)
             .padding(.vertical, 10)
             .padding(.horizontal, 12)
