@@ -377,6 +377,7 @@ struct RootAppFlowView: View {
                             orderedSubjectIDs: presentation.orderedSubjectIDs
                         )
                     },
+                    makeSubjectDetailViewModel: container.makeSubjectDetailViewModel,
                     pronunciationVerificationScenario:
                         presentation.pronunciationVerificationScenario
                 )
@@ -503,7 +504,8 @@ struct RootAppFlowView: View {
             LessonSessionView(
                 viewModel: lessonsViewModel,
                 onReturnToToday: { navigate(to: .dashboard) },
-                isRouteActive: selectedTab == .lessons
+                isRouteActive: selectedTab == .lessons,
+                makeSubjectDetailViewModel: container.makeSubjectDetailViewModel
             )
         case .statistics:
             ProgressOverviewView(
@@ -589,7 +591,8 @@ struct RootAppFlowView: View {
                     orderedSubjectIDs: orderedSubjectIDs
                 )
             },
-            onReturnToToday: returnToToday
+            onReturnToToday: returnToToday,
+            makeSubjectDetailViewModel: container.makeSubjectDetailViewModel
         )
     }
 
