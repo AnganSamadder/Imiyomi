@@ -6118,7 +6118,7 @@ struct CommunityHubView: View {
                     Button(action: onDismiss) {
                         Text("Done")
                             .font(.body)
-                            .foregroundStyle(.black)
+                            .foregroundStyle(WKColor.textPrimary)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 32)
                             .background(WKColor.kanji, in: Capsule())
@@ -6126,7 +6126,7 @@ struct CommunityHubView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .tint(.black)
+                    .tint(WKColor.textPrimary)
                     .accessibilityIdentifier("presented-route-dismiss")
                 }
             }

@@ -765,7 +765,7 @@ struct SettingsHubView: View {
                             }
                         }
                         .buttonStyle(.borderedProminent)
-                        .foregroundStyle(AppTheme.primaryText(for: .light))
+                        .foregroundStyle(WKColor.textPrimary)
                         .accessibilityIdentifier("settings-save-retry")
                         .accessibilityHint("Attempts to save every listed unsaved preference again")
 
