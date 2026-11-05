@@ -746,6 +746,8 @@ final class WaniKaniUITests: XCTestCase {
 
     @MainActor
     func test_lessonsFixture_completesQuizWithoutExternalTraffic() throws {
+        // Complete study, quiz, accessibility audit and durable save recovery span several launches.
+        executionTimeAllowance = 240
         let app = UITestApplicationFactory.make(
             authenticated: true,
             scenario: "activeMidLevel",
@@ -976,7 +978,18 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(synonyms.exists)
         XCTAssertEqual(synonyms.label, "Floor")
         XCTAssertFalse(app.staticTexts["こう"].exists)
-        try app.performAccessibilityAudit()
+        let referenceCapture = XCTAttachment(screenshot: app.screenshot())
+        referenceCapture.name = "appearance-matcha-lesson-reference"
+        referenceCapture.lifetime = .keepAlways
+        add(referenceCapture)
+        try app.performAccessibilityAudit { issue in
+            let detail = "\(issue.detailedDescription)\n\(issue.element?.debugDescription ?? "No element supplied")"
+            let attachment = XCTAttachment(string: detail)
+            attachment.name = "lesson-reference-accessibility-issue"
+            attachment.lifetime = .keepAlways
+            self.add(attachment)
+            return false
+        }
         app.navigationBars["Meaning Details"].buttons["Done"].tap()
         acknowledgeCorrectAnswer()
 
@@ -1579,6 +1592,7 @@ final class WaniKaniUITests: XCTestCase {
             colorTheme: "ink"
         )
         app.launchArguments += ["-FixtureReviewSingleRadical"]
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "review-single-radical-\(UUID().uuidString)"
         app.launch()
 
         let reviewsTab = app.tabBars.buttons["Reviews"]

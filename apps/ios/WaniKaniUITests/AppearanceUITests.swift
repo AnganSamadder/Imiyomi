@@ -243,6 +243,45 @@ final class AppearanceUITests: XCTestCase {
     }
 
     @MainActor
+    func test_lessonReferenceUsesGlobalThemeAndAccessibleDismissal() throws {
+        let app = UITestApplicationFactory.make(
+            authenticated: true, scenario: "activeMidLevel", colorTheme: "matcha"
+        )
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID", default: "appearance"] += "-reference"
+        app.launchArguments += ["-UITestingInitialLessons"]
+        app.launch()
+        let next = app.buttons["lesson-next-subject-button"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        next.tap()
+        next.tap()
+        app.buttons["lesson-start-quiz-button"].tap()
+        let field = app.textFields["lesson-answer-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("wrong")
+        app.buttons["lesson-submit-button"].tap()
+        let reference = app.navigationBars["Meaning Details"]
+        XCTAssertTrue(reference.waitForExistence(timeout: 5))
+        assertSurface([239, 243, 232], in: app)
+        capture("appearance-matcha-lesson-reference", in: app)
+        let hierarchy = XCTAttachment(string: app.debugDescription)
+        hierarchy.name = "lesson-reference-accessibility-hierarchy"
+        hierarchy.lifetime = .keepAlways
+        add(hierarchy)
+        try app.performAccessibilityAudit { issue in
+            let detail = "\(issue.detailedDescription)\n\(issue.element?.debugDescription ?? "No element supplied")"
+            let attachment = XCTAttachment(string: detail)
+            attachment.name = "lesson-reference-accessibility-issue"
+            attachment.lifetime = .keepAlways
+            self.add(attachment)
+            return false
+        }
+        reference.buttons["Done"].tap()
+        XCTAssertTrue(reference.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["lesson-quiz-feedback"].exists)
+    }
+
+    @MainActor
     private func openAppearance(_ app: XCUIApplication) {
         let entry = app.buttons["settings-appearance"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5))

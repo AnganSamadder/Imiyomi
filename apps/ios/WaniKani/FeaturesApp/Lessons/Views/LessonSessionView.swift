@@ -2585,6 +2585,8 @@ private struct LessonReadingRow: View {
 
 private struct LessonQuizReferenceSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @AppAppearance private var appearance
 
     let subject: SubjectSnapshot
     let questionType: LessonSessionViewModel.QuestionType
@@ -2603,7 +2605,7 @@ private struct LessonQuizReferenceSheet: View {
                             .font(.largeTitle.weight(.bold))
                         Text(subject.primaryMeaning ?? subject.slug)
                             .font(.headline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
 
                     if questionType == .meaning {
@@ -2614,9 +2616,12 @@ private struct LessonQuizReferenceSheet: View {
                 }
                 .padding(AppTheme.screenPadding)
             }
-            .background(WKColor.surfacePrimary)
+            .background(appearance.screenBackground)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(appearance.screenBackground, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(colorScheme, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
@@ -2630,6 +2635,7 @@ private struct LessonQuizReferenceSheet: View {
                 }
             }
         }
+        .tint(appearance.accent)
     }
 
     @ViewBuilder
