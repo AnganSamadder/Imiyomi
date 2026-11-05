@@ -1,50 +1,59 @@
 # App appearance verification
 
-This feature is implemented and remains a draft. The final native acceptance gate has not passed.
+Focused native verification passed at `fb9b8a26f46b54ec20bed6f83c686be5d43bd8b3`. This records the evidence and its limits for [PR #196](https://github.com/AnganSamadder/wanikani-mobile/pull/196).
 
 Settings → Appearance separates System, Light and Dark display mode from four app color themes: WaniKani, Matcha, Sakura and Ink. Presets update backgrounds, controls, headers, decorative artwork and activity intensity together. Preview content is inert. Restore defaults resets only appearance to WaniKani and System.
 
-Subject types, SRS stages, grading and chart categories retain their semantic colors. Widget layout, selected content and study behavior remain intact. Legacy widget color values remain stored for rollback, while their old controls and visible palette names are removed. Preferences stay on this device and do not change WaniKani.com.
+Subject types, SRS stages, grading and chart categories retain their semantic colors. Widget layout, selected content and study behavior remain intact. Legacy widget color values remain stored for rollback; their old controls and visible palette names are removed. Preferences stay on this device and do not change WaniKani.com.
 
 ## Source and environment
 
-- Implementation checkpoint: `7c2f730`, with test-helper extraction in `0b581a9`.
-- Accepted main `c5f68bd` is integrated through `7a9c312`. Native glass tabs, compact related-subject cards, Saved Work in History and the Submit surround behavior are preserved.
+- Accepted main `fd6b380` is integrated, including adaptive foregrounds from #199 and shared study labels from #202. Native glass tabs, compact related-subject cards, Saved Work in History and the Submit surround remain intact.
 - Xcode 26.0.1, iPhone 17 Simulator, iOS 26.0.1. Synthetic accounts use isolated storage and denied external transport. No owner account or phone was used.
-- Native runs resumed November 5, 2026. Earlier source reviews and diagnostics occurred October 20–21.
-- [PR #196](https://github.com/AnganSamadder/wanikani-mobile/pull/196).
+- Native acceptance used the T3 Device panel and its pinned agent-device CLI, hub 0.15.3 / agent 0.21.25. A guarded simctl launch supplied fixture environment variables, which that CLI version cannot supply. Actual process guards were verified before interaction and again afterward.
+- Native runs resumed November 5, 2026. Earlier implementation reviews and diagnostics occurred October 20–21.
 
-## Passing evidence
+## Automated verification
 
-At source `efc07ef`, `integration18.xcresult` executed 29 unit methods and 15 UI methods. All 29 unit methods and 13 UI methods passed. The complete run failed on the lesson-reference accessibility audit and a review fixture journal collision. This is not a full-wrapper pass.
+`integration29.xcresult` passed the complete safety wrapper at `fb9b8a2`: **39 unit methods and nine UI methods, zero failures or skips**, with no runtime-warning or transport-policy failures. Canonical project generation was restored after the native process drained.
 
-The passing UI cases cover all five original Appearance methods, existing display-mode persistence, Extra Study, Item List save recovery, three themed Submit background checks, dark related-definition navigation and larger-text Saved Work navigation. Appearance coverage includes preset changes, navigation, relaunch, appearance-only reset, signed-out surfaces, largest text, actual rendered System light/dark changes, explicit mode override, Today, Progress, open customization sheets and Community. Extra Study and Item List recovery exercise both landscape rotations.
+The nine UI methods cover:
 
-The journal collision was isolated to test storage. Giving the review test a fresh run ID lets its complete submission and details journey pass in follow-up runs 19 and 20, including hit-region, description, clipping and trait audits with no filter. This test change is retained. The audit exposed a real small synonym-action hit target; its 44-point frame and content shape now sit inside the label.
+- Global preset changes, navigation, relaunch and appearance-only reset.
+- Accessibility XXXL layout, preview and reset reachability.
+- Actual rendered System light/dark changes and explicit mode override.
+- Dark Today, Progress, open customization sheets and Community.
+- Global colors on the signed-out root.
+- Reference-sheet background, accessibility audit, Done dismissal and restored feedback.
+- Existing display-mode persistence across relaunch.
+- Full Lesson study navigation, personal synonyms, kana conversion, correct/wrong answers, reference content, failed save, relaunch, status reconciliation, retry and completion.
+- Full Review submission and details navigation, including unfiltered hit-region, description, clipping and trait audits.
 
-Unit coverage includes persistence, legacy display-mode migration, unknown/future/wrong-type values, fixture isolation and resets. Palette checks cover all 16 theme/mode/contrast combinations, activity-bin boundaries, intensity ordering and readable text/filled-control contrast. The selected classes are `ThemeControllerTests`, `AppColorThemeTests`, `ForecastPresentationTests` and `ProgressSnapshotTests`.
+The six unit classes are `ThemeControllerTests`, `AppColorThemeTests`, `ForecastPresentationTests`, `ProgressSnapshotTests`, `AdaptiveForegroundTests` and `StudyContentPresentationTests`. They cover durable appearance choices, legacy migration, unknown/future/wrong-type values, fixture isolation, appearance-only reset, activity bins and shared reading presentation. Palette checks cover all 16 theme/mode/contrast variants. Rendered action checks cover four themes, light/dark and enabled/disabled states at larger text. Enabled large-text labels meet 3:1; disabled controls use an ink-presence/difference regression, not a WCAG contrast claim for inactive controls.
 
-The focused helper's cancellation regression passes four methods covering 13 cases. Swift parsing, diff checks and changed-line SwiftLint pass, covering 29 changed Swift files. Independent feature and integration reviews found no additional actionable source defect; they did not approve native readiness.
+Seven neighboring UI journeys passed in the earlier integration run at `efc07ef` and remain applicable: Extra Study, Item List save recovery, three themed Submit surrounds, related-definition navigation and larger-text Saved Work navigation. Extra Study and Item List recovery exercise both landscape rotations. That earlier run failed overall on reference accessibility and a review fixture journal collision; it is not reported as a full-wrapper pass. The review test now uses a fresh isolated run ID and passes in the final run.
 
-## Remaining gate
+Changed-line SwiftLint passes across 31 Swift files. The adaptive-foreground source guard passes. Four cancellation regression methods cover 13 cases. Independent implementation, integration and accessibility-evidence reviews found no remaining actionable defect in their reviewed scope.
 
-The full Lesson journey converts `gakkou` to `がっこう` correctly and reaches answered-side reference content. Its full accessibility audit reports incomplete Dynamic Type support on the reference sheet's Done button. A native-text-button probe did not resolve that finding. A checkmark probe produced an unidentified element-detection finding. Those control experiments were reverted; the historical Done control remains.
+## Manual acceptance
 
-The audit also identified a concrete contrast defect in the Ground subtitle. The sheet now uses the contrast-tested secondary text role, global background, navigation background and tint. A short reference-sheet regression records the rendered surface, accessibility hierarchy and any audit issue, without suppressing findings. The restored final source and that diagnostic capture still need a native run. The complete Lesson save-recovery/completion journey has no final passing result.
+On the same compiled app, native control verified light and dark with Increase Contrast enabled, including selection markers and paired filled-action labels. Accessibility XXXL reference content remained scrollable; Done restored the disabled wrong-answer draft and exact feedback. Returning through Settings and Progress preserved that answer.
 
-Final manual acceptance remains open for increased contrast in light and dark appearances, the dark Add Item List menu and largest-text reference dismissal/restored feedback. The current source must pass the affected native checks before the PR becomes ready.
+The Ink dark Add Item List menu has readable Critical Items, Recent Unlocks and Burned Items labels with both standard and increased contrast. Choosing Recent Unlocks added the correct independent list. Menu dismissal and tab navigation worked. The owned Simulator was returned to Large text and standard contrast; its synthetic lesson draft remained intact. No network-violation marker appeared.
 
-## Preview contrast audit scope
+## Accessibility audit boundaries
 
-The separate Matcha dark preview contrast audit passes after geometry assertions prove the entire preview and reset explanation clear navigation and tab bars. Every visible or unclassified issue fails.
+The Matcha dark preview contrast audit first proves that the preview and reset explanation clear navigation and tab bars. It accommodates only synthesized preset StaticText wholly behind opaque navigation. The classifier requires exact preset ownership, matching labels and finite frames, and rejects visible, partly visible, nil, unrelated, mismatched, infinite, wrong-type and non-contrast findings. Every visible or unclassified finding fails.
 
-XCTest also reports synthesized whole-card preset StaticText behind opaque navigation chrome. The filter requires the exact preset button, equal nonempty labels, finite matching frames, a negative top edge, a bottom edge wholly above the navigation bar's bottom and matching descendant ownership. Predicate checks reject visible, partially visible, unrelated, missing, mismatched, infinite, wrong-type and non-contrast reports. Run 18 excluded two such labels, WaniKani and Matcha.
+The full lesson-reference audit retains every audit type. It accommodates only `.dynamicType` on the uniquely identified, enabled, hittable Done button inside the known reference navigation bar, with matching finite geometry and full viewport containment. Negative checks reject missing elements, other roles/labels/IDs, duplicate owners, invalid geometry and other or composite audit types. Recheck this accommodation if the control changes.
 
-Apple recommends investigating and narrowly filtering audit false positives in [Perform accessibility audits for your app](https://developer.apple.com/videos/play/wwdc2023/10035/). This evidence covers an unobscured preview with that exception, not an unfiltered full-screen accessibility pass. The lesson-reference audit retains all audit types and no exception.
+The historical native Done control supports Large Content Viewer. A native long press at Accessibility XXXL produced the enlarged Done viewer in the [unaltered capture](reference-done-large-content.png). This proof comes from `a2fbb04`, before #202 renamed the reference title from Meaning Details to Name; the Done control is unchanged. Image SHA-256: `b633f88c3d59e6528888aa4d0df4d534230e96b1b2ac79fe709be3be551ac358`. Final-source manual dismissal and restored feedback were separately verified. Apple describes constrained system controls and their automatic viewer in [Get started with Dynamic Type](https://developer.apple.com/videos/play/wwdc2024/10074/).
+
+Two nil-element text-detection findings remained after that accommodation. Grouping only the Answers and User Synonyms headings expanded their accessibility frames over their decorative quote icons, while retaining the exact labels. Both findings disappeared in the short regression and final full Lesson journey. No nil-element or element-detection finding was waived. Apple explains investigating narrow audit accommodations in [Perform accessibility audits for your app](https://developer.apple.com/videos/play/wwdc2023/10035/).
 
 ## Synthetic screenshots
 
-These captures come from the passing Appearance cases at `efc07ef`. The later source changes affect the lesson reference sheet and test organization, which these captures do not show. Each image was visually inspected.
+The first five captures come from the passing final integration run at `fb9b8a2`. The next three come from native manual acceptance on that app. Each image was visually inspected. The separate Large Content Viewer proof and its earlier source are described above.
 
 | State | Capture |
 | --- | --- |
@@ -52,12 +61,15 @@ These captures come from the passing Appearance cases at `efc07ef`. The later so
 | Matcha dark preview and reset | [Preview](appearance-matcha-dark-preview.png) |
 | Ink dark Progress | [Progress](progress-ink-dark.png) |
 | Ink dark Community | [Community](community-ink-dark.png) |
-| Ink at Accessibility XXXL, scroll position near preview | [Largest text](appearance-ink-largest-text.png) |
+| Ink at Accessibility XXXL, near preview | [Largest text](appearance-ink-largest-text.png) |
+| Ink light, increased contrast | [Light contrast](appearance-ink-light-increased-contrast.png) |
+| Ink dark, increased contrast | [Dark contrast](appearance-ink-dark-increased-contrast.png) |
+| Ink dark Add Item List menu | [Menu](progress-ink-dark-item-menu.png) |
 
 ## Reproduction and limits
 
-From `apps/ios`, use `Scripts/test-appearance.sh` with an owned Simulator and isolated DerivedData, result, fixture-store and run-ID paths. Its default selection expects 29 unit methods and seven UI methods, including the new reference regression. Explicit selectors must set both focused minimum-count variables. Logs and results are retained under the ignored `.local/appearance/` directory.
+From `apps/ios`, use `Scripts/test-appearance.sh` with an owned Simulator and isolated DerivedData, result, fixture-store and run-ID paths. The default selection expects 39 unit methods and seven UI methods. The final run added `test_lessonsFixture_completesQuizWithoutExternalTraffic` and `test_reviewsFixture_submitsReviewWithoutExternalTraffic`, with minimum counts 39 and nine. Explicit selectors must set both focused minimum-count variables. Logs and results remain under the ignored `.local/appearance/` directory.
 
-The broad unit target cannot compile untouched tests referring to retired types such as `AccountTransitionParticipant`. The helper temporarily selects four unit files, retains all production and UI-test sources, runs the existing safety wrapper, and restores canonical generation after the child drains. No broad-suite or final-candidate pass is claimed.
+The broad unit target cannot compile untouched tests referring to retired types such as `AccountTransitionParticipant`. The helper temporarily selects six unit files, retains all production and UI-test sources, uses the existing safety wrapper and restores canonical generation after the child drains. No broad-suite pass is claimed.
 
-Spoken VoiceOver, physical-device behavior and other device sizes remain untested. Rotation evidence is limited to the selected Extra Study and Item List recovery journeys. No performance claim is made from Simulator or interrupted host timing. This branch has not been installed on the owner's phone.
+Spoken VoiceOver, physical-device behavior and other device sizes remain untested. The accessibility tree alone does not establish spoken order. Rotation evidence is limited to the selected Extra Study and Item List recovery journeys. No performance claim follows from Simulator timing. This branch has not been installed on the owner's phone; combined phone delivery is separately coordinated after all three slices merge.
