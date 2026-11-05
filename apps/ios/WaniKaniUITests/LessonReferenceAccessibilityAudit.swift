@@ -64,7 +64,17 @@ enum LessonReferenceAccessibilityAudit {
 
     @MainActor
     static func perform(in app: XCUIApplication, test: XCTestCase) throws {
+        let previousFailurePolicy = test.continueAfterFailure
+        test.continueAfterFailure = true
+        let observer = RecoveryAuditIssueObserver(testCase: test)
+        XCTestObservationCenter.shared.addTestObserver(observer)
+        defer {
+            XCTestObservationCenter.shared.removeTestObserver(observer)
+            observer.attachRecordedIssues()
+            test.continueAfterFailure = previousFailurePolicy
+        }
         try app.performAccessibilityAudit { issue in
+            observer.captureAuditMetadata(issue)
             let detail = "Type: \(issue.auditType.rawValue)\n\(issue.detailedDescription)\n"
                 + (issue.element?.debugDescription ?? "No element supplied")
             let attachment = XCTAttachment(string: detail)
