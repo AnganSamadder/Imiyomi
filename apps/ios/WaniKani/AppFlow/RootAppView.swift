@@ -293,8 +293,8 @@ struct RootAppFlowView: View {
                         }
                     }
                 }
-                .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar, .tabBar)
-                .toolbarBackground(.visible, for: .navigationBar, .tabBar)
+                .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
                 .toolbarColorScheme(colorScheme, for: .navigationBar)
                 .tabItem {
                     Label(descriptor.label, systemImage: descriptor.systemImage)
