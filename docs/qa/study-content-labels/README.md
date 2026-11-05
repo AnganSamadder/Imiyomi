@@ -21,6 +21,8 @@ Nested sections use Mnemonic or Explanation. Flat pages keep Meaning/Reading qua
 
 ## Automated checks
 
+Label acceptance and screenshots use commit `767d20f`, based on accepted main `c5f68bd`. The later integration merge `8e001ef` retains PR #199’s accepted semantic-foreground changes. Its overlapping edits were limited to glyph/action foregrounds, were reviewed directly, and passed the foreground guard, parsing and added-line lint. Native label journeys were not repeated for that color-only merge. The final combined app/phone build belongs to the integration owner.
+
 All verification used an isolated iPhone 17 Simulator on iOS 26.0, synthetic accounts, distinct fixture storage and denied external transport. Device interaction used the native T3 Device panel and its pinned agent-device CLI. Simulator launches supplied `WANIKANI_UI_TESTING=1`, `WANIKANI_NETWORK_DENY_ALL=1`, an isolated run ID and `-UITesting`; process guards were checked after CLI attachment.
 
 - 35 unit tests passed: seven new presentation cases, three existing quiz-reference policies and 25 pitch-presentation neighbors.
