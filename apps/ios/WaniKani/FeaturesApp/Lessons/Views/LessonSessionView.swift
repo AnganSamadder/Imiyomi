@@ -78,13 +78,10 @@ enum LessonMnemonicSectionPresentation {
         for family: LessonHintFamily,
         subjectObject: String
     ) -> String {
-        let familyTitle = family == .meaning ? "Meaning" : "Reading"
-        switch subjectObject {
-        case "vocabulary", "kana_vocabulary":
-            return "\(familyTitle) Explanation"
-        default:
-            return "\(familyTitle) Mnemonic"
-        }
+        StudyContentLabels.mnemonicTitle(
+            for: family == .meaning ? .meaning : .reading,
+            subjectObject: subjectObject
+        )
     }
 }
 
@@ -1279,7 +1276,7 @@ struct LessonSessionView: View {
         lessonSectionAnchor("lesson-tab-meaning")
         lessonSectionTitle(
             icon: "quote.bubble.fill",
-            text: subject.object == "radical" ? "Name" : "Meaning",
+            text: StudyContentLabels.title(for: .meaning, subjectObject: subject.object),
             identifier: "lesson-meanings-section"
         )
         AppCard {
@@ -1351,13 +1348,11 @@ struct LessonSessionView: View {
             lessonSectionAnchor("lesson-tab-reading")
             lessonSectionTitle(
                 icon: "book.closed.fill",
-                text: "Readings",
+                text: "Reading",
                 identifier: "lesson-readings-section"
             )
             AppCard {
-                ForEach(readingPresentations(for: subject)) { presentation in
-                    LessonReadingRow(presentation: presentation)
-                }
+                StudyReadingsContent(readings: subject.readings, identifierPrefix: "lesson-reading-row")
             }
         }
 
@@ -1500,10 +1495,10 @@ struct LessonSessionView: View {
             let category: String
             if meaning.primary {
                 identifier = "primary-\(index)"
-                category = "Primary Meaning"
+                category = StudyContentLabels.answerRole(primary: meaning.primary, accepted: meaning.acceptedAnswer)
             } else if meaning.acceptedAnswer {
                 identifier = "accepted-\(index)"
-                category = "Other Meaning"
+                category = StudyContentLabels.answerRole(primary: meaning.primary, accepted: meaning.acceptedAnswer)
             } else {
                 identifier = "rejected-\(index)"
                 category = "Not Accepted"
@@ -1521,16 +1516,12 @@ struct LessonSessionView: View {
             return LessonMeaningPresentation(
                 id: "\(accepted ? "whitelist" : "blacklist")-\(index)",
                 meaning: meaning.meaning,
-                category: accepted ? "Other Meaning" : "Not Accepted",
+                category: StudyContentLabels.answerRole(primary: false, accepted: accepted),
                 accepted: accepted,
                 primary: false
             )
         }
         return meanings + auxiliaryMeanings
-    }
-
-    private func readingPresentations(for subject: SubjectSnapshot) -> [LessonReadingPresentation] {
-        subject.readings.map(LessonReadingPresentation.init)
     }
 
     @ViewBuilder
@@ -2505,79 +2496,6 @@ private struct LessonSubjectIdentityView: View {
     }
 }
 
-private struct LessonReadingPresentation: Identifiable {
-    let reading: String
-    let category: String
-    let typeLabel: String
-    let isAccepted: Bool
-    let isPrimary: Bool
-    let statusIdentifier: String
-
-    init(reading: ReadingSnapshot) {
-        self.reading = reading.reading
-        self.isAccepted = reading.acceptedAnswer
-        self.isPrimary = reading.primary
-        if reading.primary {
-            category = "Primary Reading"
-            statusIdentifier = "primary"
-        } else if reading.acceptedAnswer {
-            category = "Accepted Reading"
-            statusIdentifier = "accepted"
-        } else {
-            category = "Not Accepted"
-            statusIdentifier = "rejected"
-        }
-
-        switch reading.type?.lowercased() {
-        case "onyomi": typeLabel = "On’yomi"
-        case "kunyomi": typeLabel = "Kun’yomi"
-        case "nanori": typeLabel = "Nanori"
-        case .some(let value):
-            typeLabel = value.replacingOccurrences(of: "_", with: " ").capitalized
-        case .none:
-            typeLabel = "Reading"
-        }
-    }
-
-    var id: String {
-        "\(statusIdentifier)-\(reading)-\(typeLabel)"
-    }
-
-    var accessibilityIdentifier: String {
-        "lesson-reading-row-\(statusIdentifier)-\(reading)"
-    }
-}
-
-private struct LessonReadingRow: View {
-    @Environment(\.colorScheme) private var colorScheme
-    let presentation: LessonReadingPresentation
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(presentation.reading)
-                    .font(.title3.weight(presentation.isPrimary ? .bold : .regular))
-                Text(presentation.category)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(
-                        presentation.isAccepted
-                            ? AppTheme.secondaryText(for: colorScheme)
-                            : WKColor.warning
-                    )
-            }
-            Spacer()
-            Text(presentation.typeLabel)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(presentation.reading), \(presentation.category), \(presentation.typeLabel)"
-        )
-        .accessibilityIdentifier(presentation.accessibilityIdentifier)
-    }
-}
-
 private struct LessonQuizReferenceSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -2586,7 +2504,9 @@ private struct LessonQuizReferenceSheet: View {
     let studyMaterial: StudyMaterialSnapshot?
 
     private var title: String {
-        questionType == .meaning ? "Meaning Details" : "Reading Details"
+        StudyContentLabels.title(
+            for: questionType == .meaning ? .meaning : .reading, subjectObject: subject.object
+        )
     }
 
     var body: some View {
@@ -2629,16 +2549,25 @@ private struct LessonQuizReferenceSheet: View {
 
     @ViewBuilder
     private var meaningDetails: some View {
-        AppSectionTitle(icon: "quote.bubble.fill", text: "Accepted Meanings")
+        AppSectionTitle(icon: "quote.bubble.fill", text: "Answers")
         AppCard {
             ForEach(Array(subject.meanings.enumerated()), id: \.offset) { _, meaning in
-                Text(meaning.meaning)
-                    .font(meaning.primary ? .headline.weight(.semibold) : .body)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(meaning.meaning)
+                        .font(meaning.primary ? .headline.weight(.semibold) : .body)
+                    if subject.meanings.count > 1 || !meaning.acceptedAnswer {
+                        Text(StudyContentLabels.answerRole(primary: meaning.primary, accepted: meaning.acceptedAnswer))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
         }
 
         if let mnemonic = subject.meaningMnemonic, !mnemonic.isEmpty {
-            AppSectionTitle(icon: "brain.head.profile", text: "Meaning Mnemonic")
+            AppSectionTitle(icon: "brain.head.profile", text: StudyContentLabels.mnemonicTitle(
+                for: .meaning, subjectObject: subject.object, nested: true
+            ))
             AppCard {
                 WKMarkupText(text: mnemonic)
                     .accessibilityIdentifier("lesson-quiz-reference-mnemonic")
@@ -2652,7 +2581,7 @@ private struct LessonQuizReferenceSheet: View {
         }
 
         if let note = studyMaterial?.meaningNote, !note.isEmpty {
-            AppSectionTitle(icon: "note.text", text: "Your Meaning Note")
+            AppSectionTitle(icon: "note.text", text: "Your Note")
             AppCard { Text(note) }
         }
 
@@ -2673,24 +2602,15 @@ private struct LessonQuizReferenceSheet: View {
 
     @ViewBuilder
     private var readingDetails: some View {
-        AppSectionTitle(icon: "book.closed.fill", text: "Accepted Readings")
+        AppSectionTitle(icon: "book.closed.fill", text: "Answers")
         AppCard {
-            ForEach(Array(subject.readings.enumerated()), id: \.offset) { _, reading in
-                HStack {
-                    Text(reading.reading)
-                        .font(.headline.weight(reading.primary ? .semibold : .regular))
-                    if let type = reading.type {
-                        Spacer()
-                        Text(type.replacingOccurrences(of: "_", with: " ").capitalized)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
+            StudyReadingsContent(readings: subject.readings)
         }
 
         if let mnemonic = subject.readingMnemonic, !mnemonic.isEmpty {
-            AppSectionTitle(icon: "waveform", text: "Reading Mnemonic")
+            AppSectionTitle(icon: "waveform", text: StudyContentLabels.mnemonicTitle(
+                for: .reading, subjectObject: subject.object, nested: true
+            ))
             AppCard {
                 WKMarkupText(text: mnemonic)
                     .accessibilityIdentifier("lesson-quiz-reference-mnemonic")
@@ -2704,7 +2624,7 @@ private struct LessonQuizReferenceSheet: View {
         }
 
         if let note = studyMaterial?.readingNote, !note.isEmpty {
-            AppSectionTitle(icon: "note.text", text: "Your Reading Note")
+            AppSectionTitle(icon: "note.text", text: "Your Note")
             AppCard { Text(note) }
         }
     }

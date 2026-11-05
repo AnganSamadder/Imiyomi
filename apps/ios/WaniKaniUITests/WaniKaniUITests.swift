@@ -879,7 +879,7 @@ final class WaniKaniUITests: XCTestCase {
         submitButton.tap()
 
         // Wrong answers automatically present their reference before retry.
-        XCTAssertTrue(app.navigationBars["Meaning Details"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.navigationBars["Name"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["Picture a line resting on the ground."].exists)
         XCTAssertFalse(app.staticTexts["こう"].exists)
         app.buttons["Done"].tap()
@@ -898,7 +898,7 @@ final class WaniKaniUITests: XCTestCase {
         let referenceButton = app.buttons["lesson-quiz-reference-button"]
         XCTAssertLessThan(referenceButton.frame.maxY, submitButton.frame.minY)
         referenceButton.tap()
-        XCTAssertTrue(app.navigationBars["Meaning Details"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.navigationBars["Name"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["Picture a line resting on the ground."].exists)
         XCTAssertFalse(app.staticTexts["こう"].exists)
         app.buttons["Done"].tap()
@@ -968,8 +968,8 @@ final class WaniKaniUITests: XCTestCase {
         }
         XCTAssertTrue(referenceButton.isHittable)
         referenceButton.tap()
-        XCTAssertTrue(app.navigationBars["Meaning Details"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.staticTexts["Accepted Meanings"].exists)
+        XCTAssertTrue(app.navigationBars["Name"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["Answers"].exists)
         let synonymsTitle = app.staticTexts["User Synonyms"]
         XCTAssertTrue(synonymsTitle.waitForExistence(timeout: 2))
         let synonyms = app.staticTexts["lesson-quiz-reference-user-synonyms"]
@@ -977,7 +977,7 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertEqual(synonyms.label, "Floor")
         XCTAssertFalse(app.staticTexts["こう"].exists)
         try app.performAccessibilityAudit()
-        app.navigationBars["Meaning Details"].buttons["Done"].tap()
+        app.navigationBars["Name"].buttons["Done"].tap()
         acknowledgeCorrectAnswer()
 
         let saveFailure = app.descendants(matching: .any)["lesson-quiz-feedback"]
@@ -1054,7 +1054,7 @@ final class WaniKaniUITests: XCTestCase {
         kanjiReadingsButton.tap()
         let primaryReading = app.descendants(matching: .any)["lesson-reading-row-primary-こう"]
         XCTAssertTrue(primaryReading.waitForExistence(timeout: 5))
-        XCTAssertEqual(primaryReading.label, "こう, Primary Reading, On’yomi")
+        XCTAssertEqual(primaryReading.label, "こう, On’yomi, Primary")
         kanjiExamplesButton.tap()
 
         nextSubjectButton.tap()
@@ -1103,15 +1103,15 @@ final class WaniKaniUITests: XCTestCase {
 
         let primaryReading = app.descendants(matching: .any)["lesson-reading-row-primary-ぶ"]
         XCTAssertTrue(primaryReading.waitForExistence(timeout: 5))
-        XCTAssertEqual(primaryReading.label, "ぶ, Primary Reading, On’yomi")
+        XCTAssertEqual(primaryReading.label, "ぶ, On’yomi, Primary")
 
         let acceptedReading = app.descendants(matching: .any)["lesson-reading-row-accepted-へ"]
         XCTAssertTrue(acceptedReading.exists)
-        XCTAssertEqual(acceptedReading.label, "へ, Accepted Reading, Kun’yomi")
+        XCTAssertEqual(acceptedReading.label, "へ, Kun’yomi, Also Accepted")
 
         let rejectedReading = app.descendants(matching: .any)["lesson-reading-row-rejected-None"]
         XCTAssertTrue(rejectedReading.exists)
-        XCTAssertEqual(rejectedReading.label, "None, Not Accepted, Nanori")
+        XCTAssertEqual(rejectedReading.label, "None, Nanori, Not Accepted")
 
         try app.performAccessibilityAudit(
             for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait]
@@ -1502,21 +1502,19 @@ final class WaniKaniUITests: XCTestCase {
         let answerField = app.textFields["lesson-answer-field"]
         XCTAssertTrue(answerField.waitForExistence(timeout: 5))
         answerField.tap()
-        answerField.typeText("whole")
-        app.toolbars.buttons["Done"].tap()
-        app.buttons["lesson-submit-button"].tap()
+        answerField.typeText("whole\n")
 
-        XCTAssertTrue(app.navigationBars["Meaning Details"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.navigationBars["Meaning"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["Part"].exists)
         XCTAssertTrue(app.staticTexts["Department"].exists)
         XCTAssertTrue(app.staticTexts["The clown building is in that part of town."].exists)
         XCTAssertFalse(app.staticTexts["ぶ"].exists)
         app.buttons["Done"].tap()
 
-        XCTAssertTrue(
-            app.staticTexts["Incorrect. Expected: Part. This question will return."]
-                .waitForExistence(timeout: 2)
-        )
+        let feedback = app.descendants(matching: .any)
+            .matching(identifier: "lesson-quiz-feedback").firstMatch
+        XCTAssertTrue(feedback.waitForExistence(timeout: 2))
+        XCTAssertEqual(feedback.label, "Incorrect. Expected: Part. This question will return.")
         XCTAssertTrue(app.buttons["lesson-quiz-reference-button"].exists)
         XCTAssertEqual(app.buttons["lesson-submit-button"].label, "Continue")
     }
@@ -2185,19 +2183,19 @@ final class WaniKaniUITests: XCTestCase {
         let meanings = app.staticTexts["subject-detail-meanings"]
         XCTAssertTrue(meanings.exists)
         XCTAssertEqual(meanings.label, "Room")
-        let readings = app.staticTexts["subject-detail-readings"]
+        let readings = app.descendants(matching: .any).matching(identifier: "subject-detail-readings").firstMatch
         XCTAssertTrue(readings.exists)
-        XCTAssertEqual(readings.label, "へや")
+        XCTAssertEqual(readings.label, "へや, Primary")
         let contextJump = app.buttons["subject-detail-jump-context"]
         XCTAssertTrue(contextJump.exists)
         contextJump.tap()
         XCTAssertTrue(app.staticTexts["This is my room."].isHittable)
         for expectedText in [
             "Meanings",
-            "Readings",
-            "Meaning Mnemonic",
+            "Reading",
+            "Meaning Explanation",
             "A room has distinct parts and a roof.",
-            "Reading Mnemonic",
+            "Reading Explanation",
             "Remember the reading へや.",
             "Your Study Material",
             "Patterns of Use",
@@ -2251,7 +2249,8 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["On’yomi"].exists)
         XCTAssertTrue(app.staticTexts["Kun’yomi"].exists)
         XCTAssertTrue(app.staticTexts["Nanori"].exists)
-        XCTAssertTrue(app.staticTexts["subject-detail-readings"].label.contains("None"))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "subject-detail-readings")
+            .firstMatch.label.contains("None"))
         XCTAssertTrue(app.staticTexts["Visually Similar"].exists)
         XCTAssertTrue(app.staticTexts["Found In Vocabulary"].exists)
         let partRelatedJump = app.buttons["subject-detail-jump-related"]

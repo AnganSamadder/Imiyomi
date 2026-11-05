@@ -1015,14 +1015,17 @@ private struct ExtraStudySubjectDetailView: View {
 
     private var meaningSection: some View {
         Group {
-            AppSectionTitle(icon: "quote.bubble.fill", text: "Meanings")
+            AppSectionTitle(
+                icon: "quote.bubble.fill",
+                text: StudyContentLabels.title(for: .meaning, subjectObject: subject.object)
+            )
             AppCard {
                 LabeledContent("Primary", value: presentation.primaryMeaning)
                     .accessibilityElement(children: .combine)
 
                 if !presentation.acceptedAlternativeMeanings.isEmpty {
                     Divider()
-                    Text("Accepted Answers")
+                    Text("Also Accepted")
                         .font(.subheadline.weight(.semibold))
                     Text(presentation.acceptedAlternativeMeanings.joined(separator: " • "))
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1046,19 +1049,19 @@ private struct ExtraStudySubjectDetailView: View {
     @ViewBuilder
     private var readingSection: some View {
         if let primaryReading = presentation.primaryReading {
-            AppSectionTitle(icon: "book.closed.fill", text: "Readings")
+            AppSectionTitle(icon: "book.closed.fill", text: "Reading")
             AppCard {
                 readingRow(
-                    primaryReading.typeLabel.map { "Primary \($0)" } ?? "Primary",
+                    primaryReadingLabel(primaryReading),
                     answer: primaryReading
                 )
 
                 if !presentation.acceptedAlternativeReadings.isEmpty {
                     Divider()
-                    Text("Accepted Answers")
+                    Text("Also Accepted")
                         .font(.subheadline.weight(.semibold))
                     ForEach(presentation.acceptedAlternativeReadings, id: \.self) { reading in
-                        readingRow(reading.typeLabel ?? "Reading", answer: reading)
+                        readingRow(reading.typeLabel, answer: reading)
                     }
                 }
 
@@ -1066,7 +1069,7 @@ private struct ExtraStudySubjectDetailView: View {
                     Divider()
                     notAcceptedHeading
                     ForEach(presentation.notAcceptedReadings, id: \.self) { reading in
-                        readingRow(reading.typeLabel ?? "Reading", answer: reading)
+                        readingRow(reading.typeLabel, answer: reading)
                     }
                 }
             }
@@ -1085,18 +1088,33 @@ private struct ExtraStudySubjectDetailView: View {
         .font(.subheadline.weight(.semibold))
     }
 
+    @ViewBuilder
     private func readingRow(
-        _ label: String,
+        _ label: String?,
         answer: ExtraStudySubjectPresentation.ReadingAnswer
     ) -> some View {
-        LabeledContent(label, value: answer.text)
-            .accessibilityElement(children: .combine)
+        if let label {
+            LabeledContent(label, value: answer.text)
+                .accessibilityElement(children: .combine)
+        } else {
+            Text(answer.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func primaryReadingLabel(_ reading: ExtraStudySubjectPresentation.ReadingAnswer) -> String? {
+        let hasAlternatives = !presentation.acceptedAlternativeReadings.isEmpty
+            || !presentation.notAcceptedReadings.isEmpty
+        return [hasAlternatives ? "Primary" : nil, reading.typeLabel]
+            .compactMap { $0 }.joined(separator: " ").nonEmptyExtraStudyText
     }
 
     @ViewBuilder
     private var mnemonicSections: some View {
         if let mnemonic = subject.meaningMnemonic?.nonEmptyExtraStudyText {
-            AppSectionTitle(icon: "brain.head.profile", text: "Meaning Mnemonic")
+            AppSectionTitle(icon: "brain.head.profile", text: StudyContentLabels.mnemonicTitle(
+                for: .meaning, subjectObject: subject.object
+            ))
             AppCard {
                 WKMarkupText(text: mnemonic)
                     .accessibilityIdentifier("extra-study-detail-meaning-mnemonic")
@@ -1110,7 +1128,9 @@ private struct ExtraStudySubjectDetailView: View {
         }
 
         if let mnemonic = subject.readingMnemonic?.nonEmptyExtraStudyText {
-            AppSectionTitle(icon: "waveform", text: "Reading Mnemonic")
+            AppSectionTitle(icon: "waveform", text: StudyContentLabels.mnemonicTitle(
+                for: .reading, subjectObject: subject.object
+            ))
             AppCard {
                 WKMarkupText(text: mnemonic)
                     .accessibilityIdentifier("extra-study-detail-reading-mnemonic")

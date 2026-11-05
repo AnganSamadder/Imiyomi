@@ -185,10 +185,10 @@ struct SubjectDetailsPanel: View {
                     }
 
                     if let mnemonic = displaySubject.meaningMnemonic {
-                        mnemonicSection(title: "Meaning Mnemonic", text: mnemonic, hint: displaySubject.meaningHint)
+                        mnemonicSection(family: .meaning, text: mnemonic, hint: displaySubject.meaningHint)
                     }
                     if let mnemonic = displaySubject.readingMnemonic {
-                        mnemonicSection(title: "Reading Mnemonic", text: mnemonic, hint: displaySubject.readingHint)
+                        mnemonicSection(family: .reading, text: mnemonic, hint: displaySubject.readingHint)
                     }
 
                     if effectPolicy.isAllowed {
@@ -267,14 +267,15 @@ struct SubjectDetailsPanel: View {
     private var meaningDetailsGroup: some View {
         DisclosureGroup(isExpanded: $isMeaningDetailsExpanded) {
             VStack(alignment: .leading, spacing: 12) {
-                meaningsSection
+                meaningsSection(showsHeading: false)
                 if effectPolicy.isAllowed { synonymSection }
                 if !displaySubject.partsOfSpeech.isEmpty {
                     partsOfSpeechSection
                 }
                 if let mnemonic = displaySubject.meaningMnemonic {
                     mnemonicSection(
-                        title: "Meaning Mnemonic",
+                        family: .meaning,
+                        nested: true,
                         text: mnemonic,
                         hint: displaySubject.meaningHint
                     )
@@ -282,7 +283,7 @@ struct SubjectDetailsPanel: View {
             }
             .padding(.top, 8)
         } label: {
-            Text("Meaning")
+            Text(StudyContentLabels.title(for: .meaning, subjectObject: displaySubject.object))
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
@@ -293,7 +294,7 @@ struct SubjectDetailsPanel: View {
     private var readingDetailsGroup: some View {
         DisclosureGroup(isExpanded: $isReadingDetailsExpanded) {
             VStack(alignment: .leading, spacing: 12) {
-                readingsSection
+                readingsSection(showsHeading: false)
                 if effectPolicy.isAllowed,
                    showsPronunciationAudio,
                    !pronunciationRecordings.isEmpty {
@@ -301,7 +302,8 @@ struct SubjectDetailsPanel: View {
                 }
                 if let mnemonic = displaySubject.readingMnemonic {
                     mnemonicSection(
-                        title: "Reading Mnemonic",
+                        family: .reading,
+                        nested: true,
                         text: mnemonic,
                         hint: displaySubject.readingHint
                     )
@@ -322,7 +324,7 @@ struct SubjectDetailsPanel: View {
     @ViewBuilder
     private var overviewSection: some View {
         if displaySubject.object == "radical" {
-            meaningsSection
+            meaningsSection()
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             ViewThatFits(in: .horizontal) {
@@ -340,12 +342,12 @@ struct SubjectDetailsPanel: View {
     }
 
     private var leftColumnSection: some View {
-        meaningsSection
+        meaningsSection()
     }
 
     private var rightColumnSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            readingsSection
+            if displaySubject.hasReadings { readingsSection() }
             if effectPolicy.isAllowed,
                showsPronunciationAudio,
                !pronunciationRecordings.isEmpty {
@@ -357,15 +359,24 @@ struct SubjectDetailsPanel: View {
         }
     }
 
-    private var meaningsSection: some View {
+    private func meaningsSection(showsHeading: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Meaning")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+            if showsHeading {
+                Text(StudyContentLabels.title(for: .meaning, subjectObject: displaySubject.object))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
 
             ForEach(displaySubject.meanings.sorted { $0.primary && !$1.primary }, id: \.meaning) { meaning in
-                Text(meaning.meaning)
-                    .font(meaning.primary ? .body.weight(.semibold) : .body)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(meaning.meaning)
+                        .font(meaning.primary ? .body.weight(.semibold) : .body)
+                    if displaySubject.meanings.count > 1 || !meaning.acceptedAnswer {
+                        Text(StudyContentLabels.answerRole(primary: meaning.primary, accepted: meaning.acceptedAnswer))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
 
             if !displaySubject.auxiliaryMeanings.isEmpty {
@@ -421,68 +432,36 @@ struct SubjectDetailsPanel: View {
 
     // MARK: - Readings
 
-    private var readingsSection: some View {
+    private func readingsSection(showsHeading: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Readings")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-
-            if !onyomiReadings.isEmpty {
-                readingCategory(title: "On’yomi", readings: onyomiReadings)
-            }
-
-            if !kunyomiReadings.isEmpty {
-                readingCategory(title: "Kun’yomi", readings: kunyomiReadings)
-            }
-
-            if !otherReadings.isEmpty {
-                readingCategory(
-                    title: (onyomiReadings.isEmpty && kunyomiReadings.isEmpty) ? "Reading" : "Other",
-                    readings: otherReadings
-                )
-            }
-
-            if !displaySubject.hasReadings {
-                Text("No readings for this subject.")
-                    .font(.caption)
+            if showsHeading {
+                Text("Reading")
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
+            ForEach(StudyReadingGroup.make(from: displaySubject.readings)) { group in
+                readingCategory(group: group)
+            }
         }
-    }
-
-    private var onyomiReadings: [ReadingSnapshot] {
-        displaySubject.readings.filter { $0.type?.lowercased() == "onyomi" }
-            .sorted { $0.primary && !$1.primary }
-    }
-
-    private var kunyomiReadings: [ReadingSnapshot] {
-        displaySubject.readings.filter { $0.type?.lowercased() == "kunyomi" }
-            .sorted { $0.primary && !$1.primary }
-    }
-
-    private var otherReadings: [ReadingSnapshot] {
-        displaySubject.readings.filter {
-            guard let type = $0.type?.lowercased() else { return true }
-            return type != "onyomi" && type != "kunyomi"
-        }
-        .sorted { $0.primary && !$1.primary }
     }
 
     @ViewBuilder
-    private func readingCategory(title: String, readings: [ReadingSnapshot]) -> some View {
+    private func readingCategory(group: StudyReadingGroup) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
-            let hasPrimary = readings.contains { $0.primary }
-            ForEach(Array(readings.enumerated()), id: \.offset) { index, reading in
+            if let title = group.title {
+                Text(title)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(group.readings.sorted { $0.reading.primary && !$1.reading.primary }) { presentation in
+                let reading = presentation.reading
                 let readingText = formattedReading(reading.reading, type: reading.type)
                 let displayAccents = SubjectReadingPitchPresentation.accents(
                     for: reading.reading,
                     primaryReading: displaySubject.primaryReading,
                     patterns: effectiveEnrichment.pitchPatterns
                 )
-                let isBold = reading.primary || (!hasPrimary && index == 0)
+                let isBold = reading.primary
                 let readingLabel = Text(readingText)
                     .font(isBold ? .body.weight(.semibold) : .body)
                 Group {
@@ -512,6 +491,11 @@ struct SubjectDetailsPanel: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                if let status = presentation.statusLabel {
+                    Text(status)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
             }
         }
     }
@@ -546,9 +530,13 @@ struct SubjectDetailsPanel: View {
 
     // MARK: - Mnemonics
 
-    private func mnemonicSection(title: String, text: String, hint: String?) -> some View {
+    private func mnemonicSection(
+        family: StudyContentFamily, nested: Bool = false, text: String, hint: String?
+    ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            Text(StudyContentLabels.mnemonicTitle(
+                for: family, subjectObject: displaySubject.object, nested: nested
+            ))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             WKMarkupText(text: text)
@@ -561,7 +549,7 @@ struct SubjectDetailsPanel: View {
             }
         }
         .accessibilityIdentifier(
-            title == "Meaning Mnemonic" ? "review-meaning-mnemonic" : "review-reading-mnemonic"
+            family == .meaning ? "review-meaning-mnemonic" : "review-reading-mnemonic"
         )
     }
 
