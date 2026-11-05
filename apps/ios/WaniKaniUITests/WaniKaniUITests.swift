@@ -2183,19 +2183,19 @@ final class WaniKaniUITests: XCTestCase {
         let meanings = app.staticTexts["subject-detail-meanings"]
         XCTAssertTrue(meanings.exists)
         XCTAssertEqual(meanings.label, "Room")
-        let readings = app.staticTexts["subject-detail-readings"]
+        let readings = app.descendants(matching: .any).matching(identifier: "subject-detail-readings").firstMatch
         XCTAssertTrue(readings.exists)
-        XCTAssertEqual(readings.label, "へや")
+        XCTAssertEqual(readings.label, "へや, Primary")
         let contextJump = app.buttons["subject-detail-jump-context"]
         XCTAssertTrue(contextJump.exists)
         contextJump.tap()
         XCTAssertTrue(app.staticTexts["This is my room."].isHittable)
         for expectedText in [
             "Meanings",
-            "Readings",
-            "Meaning Mnemonic",
+            "Reading",
+            "Meaning Explanation",
             "A room has distinct parts and a roof.",
-            "Reading Mnemonic",
+            "Reading Explanation",
             "Remember the reading へや.",
             "Your Study Material",
             "Patterns of Use",
@@ -2249,7 +2249,8 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["On’yomi"].exists)
         XCTAssertTrue(app.staticTexts["Kun’yomi"].exists)
         XCTAssertTrue(app.staticTexts["Nanori"].exists)
-        XCTAssertTrue(app.staticTexts["subject-detail-readings"].label.contains("None"))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "subject-detail-readings")
+            .firstMatch.label.contains("None"))
         XCTAssertTrue(app.staticTexts["Visually Similar"].exists)
         XCTAssertTrue(app.staticTexts["Found In Vocabulary"].exists)
         let partRelatedJump = app.buttons["subject-detail-jump-related"]
