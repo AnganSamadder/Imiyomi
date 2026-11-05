@@ -5985,6 +5985,7 @@ enum CommunityGoogleSearchPolicy {
 }
 
 struct CommunityHubView: View {
+    @AppAppearance private var appearance
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject private var viewModel: CommunityHubViewModel
@@ -6057,7 +6058,7 @@ struct CommunityHubView: View {
         }
         .navigationTitle("Community")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar { sheetDismissalToolbar }
@@ -6118,15 +6119,15 @@ struct CommunityHubView: View {
                     Button(action: onDismiss) {
                         Text("Done")
                             .font(.body)
-                            .foregroundStyle(WKColor.textPrimary)
+                            .foregroundStyle(appearance.accent.legibleForeground)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 32)
-                            .background(WKColor.kanji, in: Capsule())
+                            .background(appearance.accent, in: Capsule())
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .tint(WKColor.textPrimary)
+                    .tint(appearance.accent.legibleForeground)
                     .accessibilityIdentifier("presented-route-dismiss")
                 }
             }
@@ -6474,7 +6475,7 @@ struct CommunityHubView: View {
             }
 
             Button("Search") { Task { await viewModel.search() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(maxWidth: .infinity)
                 .disabled(
                     viewModel.searchQuery
@@ -6541,7 +6542,7 @@ struct CommunityHubView: View {
                 Button("Load More Results") {
                     Task { await viewModel.loadMoreSearchResults() }
                 }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 44)
                 .accessibilityHint("Loads the next server-authored Community search page")
@@ -6671,7 +6672,7 @@ struct CommunityHubView: View {
             .frame(maxWidth: .infinity)
             .disabled(viewModel.searchQuery.isEmpty)
         Button("Search") { Task { await viewModel.search() } }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .frame(maxWidth: .infinity)
             .disabled(viewModel.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .accessibilityIdentifier("community-search-submit")
@@ -6794,7 +6795,7 @@ struct CommunityHubView: View {
                 Button("Browse Categories") {
                     viewModel.dismissPromotedCategoryUnavailable()
                 }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("community-promoted-category-unavailable-dismiss")
             }
@@ -7076,7 +7077,7 @@ struct CommunityHubView: View {
             .onSubmit(prepareGoogleSearch)
             .accessibilityIdentifier("community-google-search-field")
         Button("Google", action: prepareGoogleSearch)
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .disabled(viewModel.googleFallbackQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .accessibilityHint("Asks before opening an allowlisted Google search in your browser")
             .accessibilityIdentifier("community-google-search-submit")
@@ -7130,7 +7131,7 @@ struct CommunityHubView: View {
             }
             if viewModel.hasMoreTopics, viewModel.topicPaginationState == .idle {
                 Button("Load More Topics") { Task { await viewModel.loadMoreTopics() } }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)
                     .accessibilityLabel("Load more Community topics")
@@ -7178,7 +7179,7 @@ struct CommunityHubView: View {
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 Button("Retry More Topics") { Task { await viewModel.retryMoreTopics() } }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(minHeight: 44)
                     .disabled(!viewModel.canRetryMoreTopics(at: context.date))
                     .accessibilityHint(
@@ -7276,7 +7277,7 @@ struct CommunityHubView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             Button("Retry") { Task { await viewModel.retry() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("community-retry")
         }
@@ -7309,7 +7310,7 @@ struct CommunityHubView: View {
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                         .accessibilityIdentifier("community-saved-content-status")
                     Button("Retry") { Task { await viewModel.retry() } }
-                        .buttonStyle(.borderedProminent)
+                        .appProminentButtonStyle()
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("community-retry")
                 }
@@ -7338,7 +7339,7 @@ struct CommunityHubView: View {
                 Button(canRetry ? "Retry" : "Retry in \(secondsRemaining)s") {
                     Task { await viewModel.retry() }
                 }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(minHeight: 44)
                     .disabled(!canRetry)
                     .accessibilityHint(
@@ -7368,7 +7369,7 @@ struct CommunityHubView: View {
                 VStack(alignment: .leading, spacing: 8) { unavailableDestinations }
             }
             Button("Retry") { Task { await viewModel.retry() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("community-retry")
         }
@@ -7443,7 +7444,7 @@ private struct CommunityGoogleSearchConfirmationSheet: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 10) {
                     Button("Continue in Browser", action: continueInBrowser)
-                        .buttonStyle(.borderedProminent)
+                        .appProminentButtonStyle()
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 44)
                         .disabled(result != nil)
@@ -7502,6 +7503,7 @@ enum CommunitySectionLayoutPolicy {
 }
 
 private struct CommunitySectionControl: View {
+    @AppAppearance private var appearance
     let selectedSection: CommunityHubViewModel.Section
     let select: (CommunityHubViewModel.Section) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -7533,7 +7535,7 @@ private struct CommunitySectionControl: View {
                 Label(section.rawValue, systemImage: section.icon)
                     .font(.subheadline.weight(.semibold))
                     .fixedSize(horizontal: !expandsHorizontally, vertical: false)
-                    .foregroundStyle(section == selectedSection ? Color.white : Color.primary)
+                    .foregroundStyle(section == selectedSection ? appearance.accent.legibleForeground : Color.primary)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 10)
                     .frame(
@@ -7541,10 +7543,10 @@ private struct CommunitySectionControl: View {
                         minHeight: 44,
                         alignment: .leading
                     )
-                    .background(section == selectedSection ? WKColor.kanji : Color.clear)
+                    .background(section == selectedSection ? appearance.accent : Color.clear)
                     .overlay {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .stroke(WKColor.kanji, lineWidth: 1)
+                            .stroke(appearance.accent, lineWidth: 1)
                     }
                     .clipShape(.rect(cornerRadius: 8))
                     .contentShape(Rectangle())
@@ -7742,13 +7744,14 @@ private struct CommunityUserSearchResultView: View {
 }
 
 private struct CommunitySearchAvatar: View {
+    @AppAppearance private var appearance
     let username: String
     let accessibilityLabel: String
     var size: CGFloat = 40
 
     var body: some View {
         ZStack {
-            Circle().fill(WKColor.kanji.opacity(0.18))
+            Circle().fill(appearance.decoration.opacity(0.18))
             Text(initials)
                 .font(.caption.weight(.bold))
                 .foregroundStyle(WKColor.textPrimary)
@@ -8192,6 +8195,7 @@ enum CommunityTopicRowParticipantSelection {
 }
 
 private struct CommunityTopicParticipantsView: View {
+    @AppAppearance private var appearance
     let participants: [CommunityTopicParticipant]
     let visibleCount: Int
 
@@ -8221,7 +8225,7 @@ private struct CommunityTopicParticipantsView: View {
                 Text("+\(remainingCount)")
                     .font(.caption2.weight(.semibold))
                     .frame(minWidth: avatarSize, minHeight: avatarSize)
-                    .background(WKColor.kanji.opacity(0.12), in: Circle())
+                    .background(appearance.decoration.opacity(0.12), in: Circle())
             }
         }
         .accessibilityElement(children: .ignore)
@@ -8397,6 +8401,7 @@ private struct CommunityNavigationPersistenceNotice: View {
 }
 
 private struct CommunityTopicDetailView: View {
+    @AppAppearance private var appearance
     let destination: CommunityTopicNavigationDestination
     @ObservedObject var viewModel: CommunityHubViewModel
     @ObservedObject var editingViewModel: CommunityEditingViewModel
@@ -8422,7 +8427,7 @@ private struct CommunityTopicDetailView: View {
         }
         .navigationTitle("Topic")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .task(id: destination) {
@@ -8756,7 +8761,7 @@ private struct CommunityTopicDetailView: View {
             Button("Retry Post #\(postNumber)") {
                 Task { await prepareRequestedPostNavigation() }
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .frame(minHeight: 44)
             .disabled(
                 wallClockDate.map {
@@ -8831,7 +8836,7 @@ private struct CommunityTopicDetailView: View {
                         viewModel.setNavigationFilter(.all, for: destination)
                         Task { await loadDestination() }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .accessibilityHint("Reloads the complete post stream for this topic")
                     .accessibilityIdentifier("community-topic-show-all-posts")
@@ -9104,7 +9109,7 @@ private struct CommunityTopicDetailView: View {
         } label: {
             Label("Reply", systemImage: "arrowshape.turn.up.left.fill")
         }
-        .buttonStyle(.borderedProminent)
+        .appProminentButtonStyle()
         .frame(minHeight: 44)
         .disabled(
             post.postNumber == nil ||
@@ -9414,7 +9419,7 @@ private struct CommunityTopicDetailView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             Button("Retry Topic") { Task { await loadDestination() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("community-topic-retry")
         }
@@ -9446,7 +9451,7 @@ private struct CommunityTopicDetailView: View {
             Button(canRetry ? "Retry Topic" : "Retry in \(secondsRemaining)s") {
                 Task { await loadDestination() }
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .frame(minHeight: 44)
             .disabled(!canRetry)
             .accessibilityIdentifier("community-topic-retry")
@@ -9466,7 +9471,7 @@ private struct CommunityTopicDetailView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             Button("Retry Topic") { Task { await loadDestination() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("community-topic-retry")
             ViewThatFits(in: .horizontal) {
@@ -9628,7 +9633,7 @@ private struct CommunityTopicDetailView: View {
         switch viewModel.postPaginationState {
         case .idle where viewModel.hasMorePosts:
             Button("Load More Posts") { Task { await viewModel.loadMorePosts() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 44)
                 .accessibilityHint("Loads the next posts without changing discussion order")
@@ -9694,7 +9699,7 @@ private struct CommunityTopicDetailView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             Button("Retry More Posts") { Task { await viewModel.retryMorePosts() } }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .frame(minHeight: 44)
                 .disabled(!viewModel.canRetryMorePostsNow)
                 .accessibilityIdentifier("community-post-pagination-retry")
@@ -9714,7 +9719,7 @@ private struct CommunityTopicDetailView: View {
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 Button("Retry More Posts") { Task { await viewModel.retryMorePosts() } }
-                    .buttonStyle(.borderedProminent)
+                    .appProminentButtonStyle()
                     .frame(minHeight: 44)
                     .disabled(!viewModel.canRetryMorePosts(atWallClockDate: context.date))
                     .accessibilityIdentifier("community-post-pagination-retry")
@@ -9724,6 +9729,7 @@ private struct CommunityTopicDetailView: View {
 }
 
 private struct CommunityReplyComposerView: View {
+    @AppAppearance private var appearance
     let topic: CommunityTopic
     @ObservedObject var viewModel: CommunityHubViewModel
     @Environment(\.colorScheme) private var colorScheme
@@ -9778,11 +9784,11 @@ private struct CommunityReplyComposerView: View {
                         .padding(8)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(AppTheme.cardBackground(for: colorScheme))
+                                .fill(appearance.cardBackground)
                         )
                         .overlay {
                             RoundedRectangle(cornerRadius: 12)
-                                .stroke(AppTheme.cardBorder(for: colorScheme), lineWidth: 1)
+                                .stroke(appearance.cardBorder, lineWidth: 1)
                         }
 
                     replyStatus
@@ -9879,6 +9885,7 @@ private struct CommunityReplyComposerView: View {
     }
 
     private struct DiscardConfirmationButtonStyle: ButtonStyle {
+        @AppAppearance private var appearance
         @Environment(\.colorScheme) private var colorScheme
 
         func makeBody(configuration: Configuration) -> some View {
@@ -9896,12 +9903,12 @@ private struct CommunityReplyComposerView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(shape.fill(isDestructive ? destructiveFill : AppTheme.cardBackground(for: colorScheme)))
+                .background(shape.fill(isDestructive ? destructiveFill : appearance.cardBackground))
                 .overlay {
                     shape.strokeBorder(
                         configuration.isPressed
                             ? AppTheme.primaryText(for: colorScheme)
-                            : AppTheme.cardBorder(for: colorScheme),
+                            : appearance.cardBorder,
                         lineWidth: configuration.isPressed ? 2 : 1
                     )
                 }

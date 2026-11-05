@@ -608,6 +608,7 @@ private struct LessonPronunciationStatusView: View {
 }
 
 struct LessonSessionView: View {
+    @AppAppearance private var appearance
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -839,7 +840,7 @@ struct LessonSessionView: View {
         lessonScreen
         .toolbar(viewModel.state == .quizzing ? .visible : .hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar {
@@ -1182,7 +1183,7 @@ struct LessonSessionView: View {
                                 tint: WKColor.forSubjectType(subject.object),
                                 foreground: .primary
                             )
-                            AppTagPill(title: "Level \(subject.level)", tint: WKColor.kanji, foreground: .primary)
+                            AppTagPill(title: "Level \(subject.level)", tint: appearance.accent, foreground: .primary)
                             if usesCompactQuizLayout {
                                 Text(viewModel.progressText)
                                     .font(.caption.weight(.semibold))
@@ -1248,7 +1249,7 @@ struct LessonSessionView: View {
                 )
                 AppTagPill(
                     title: "Level \(subject.level)",
-                    tint: WKColor.kanji,
+                    tint: appearance.accent,
                     foreground: AppTheme.primaryText(for: colorScheme)
                 )
             }
@@ -1719,7 +1720,9 @@ struct LessonSessionView: View {
             } label: {
                 Text(pattern.name)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? Color.white : AppTheme.primaryText(for: colorScheme))
+                    .foregroundStyle(
+                        isSelected ? appearance.accent.legibleForeground : AppTheme.primaryText(for: colorScheme)
+                    )
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(
                         maxWidth: fillAvailableWidth ? .infinity : nil,
@@ -1727,7 +1730,7 @@ struct LessonSessionView: View {
                     )
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(isSelected ? WKColor.vocabulary : WKColor.vocabulary.opacity(0.12))
+                    .background(isSelected ? appearance.accent : appearance.accent.opacity(0.12))
                     .clipShape(Capsule())
             }
             .buttonStyle(.plain)
@@ -1922,8 +1925,10 @@ struct LessonSessionView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 14)
-                .foregroundStyle(WKColor.textPrimary)
-                .background(AppTheme.accent)
+                .foregroundStyle(
+                    appearance.accent.legibleForeground
+                )
+                .background(appearance.accent)
                 .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
             }
             .buttonStyle(.plain)
@@ -2498,6 +2503,8 @@ private struct LessonSubjectIdentityView: View {
 
 private struct LessonQuizReferenceSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @AppAppearance private var appearance
 
     let subject: SubjectSnapshot
     let questionType: LessonSessionViewModel.QuestionType
@@ -2518,7 +2525,7 @@ private struct LessonQuizReferenceSheet: View {
                             .font(.largeTitle.weight(.bold))
                         Text(subject.primaryMeaning ?? subject.slug)
                             .font(.headline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
 
                     if questionType == .meaning {
@@ -2529,9 +2536,12 @@ private struct LessonQuizReferenceSheet: View {
                 }
                 .padding(AppTheme.screenPadding)
             }
-            .background(WKColor.surfacePrimary)
+            .background(appearance.screenBackground)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(appearance.screenBackground, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(colorScheme, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
@@ -2542,14 +2552,17 @@ private struct LessonQuizReferenceSheet: View {
                             .foregroundStyle(Color.primary)
                     }
                     .tint(Color.primary)
+                    .accessibilityIdentifier("lesson-quiz-reference-dismiss")
                 }
             }
         }
+        .tint(appearance.accent)
     }
 
     @ViewBuilder
     private var meaningDetails: some View {
         AppSectionTitle(icon: "quote.bubble.fill", text: "Answers")
+            .accessibilityElement(children: .combine)
         AppCard {
             ForEach(Array(subject.meanings.enumerated()), id: \.offset) { _, meaning in
                 VStack(alignment: .leading, spacing: 3) {
@@ -2588,6 +2601,7 @@ private struct LessonQuizReferenceSheet: View {
         // Missing or foreign-subject material does not establish an empty list.
         if let material = studyMaterial, material.subjectID == subject.id {
             AppSectionTitle(icon: "quote.bubble.fill", text: "User Synonyms")
+                .accessibilityElement(children: .combine)
             AppCard {
                 Text(
                     material.meaningSynonyms.isEmpty

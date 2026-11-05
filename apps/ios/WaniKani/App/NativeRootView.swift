@@ -10,6 +10,8 @@ struct NativeRootView: View {
     @ObservedObject private var authSession: AppAuthenticationSession
     @StateObject private var signOutRecoveryController: RootSignOutRecoveryController
     @StateObject private var reviewEffectCoordinator: RootReviewAccountEffectCoordinator
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @ObservedObject private var themeController: ThemeController
     @ObservedObject private var subjectNavigationCoordinator: SubjectNavigationRestorationCoordinator
     private let runtime: RootAppRuntime
@@ -67,6 +69,11 @@ struct NativeRootView: View {
             }
         }
         .preferredColorScheme(themeController.preferredColorScheme)
+        .environment(\.appColorTheme, themeController.colorTheme)
+        .tint(themeController.colorTheme.palette(
+            for: themeController.preferredColorScheme ?? colorScheme,
+            contrast: colorSchemeContrast
+        ).accent)
         .transformEnvironment(\.secureExternalHandoffURLResolver) { resolveURL in
             guard runtime.fixtureExternalHandoffDisposition == .rejected else { return }
             resolveURL = { _ in URL(string: "https://rejected.invalid/") }
@@ -488,7 +495,7 @@ struct FixtureManualLoadingControlView: View {
         Button(controller.didRelease ? "Release Next Fixture Load" : "Release Fixture Loads") {
             Task { await controller.releaseHeldLoads() }
         }
-        .buttonStyle(.borderedProminent)
+        .appProminentButtonStyle()
         .padding()
         .accessibilityIdentifier("fixture-release-held-loads")
     }

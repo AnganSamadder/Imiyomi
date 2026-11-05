@@ -72,7 +72,7 @@ struct CommunityExternalLinkConfirmationSheet: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 10) {
                     Button("Continue in Browser", action: continueInBrowser)
-                        .buttonStyle(.borderedProminent)
+                        .appProminentButtonStyle()
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .disabled(result != nil || isOpening)
                         .accessibilityHint(linkActions.isIsolated

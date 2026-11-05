@@ -10,6 +10,8 @@ struct DashboardHomeView: View {
     @State private var isScreenVisible = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.appColorTheme) private var appColorTheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let onNavigateToTab: (AppRoute) -> Void
     private let onNavigateToProgress: (ProgressDestination) -> Void
@@ -36,6 +38,10 @@ struct DashboardHomeView: View {
         self.onNavigateToCommunity = onNavigateToCommunity
     }
 
+    private var palette: AppPalette {
+        appColorTheme.palette(for: colorScheme, contrast: colorSchemeContrast)
+    }
+
     var body: some View {
         AppScreen(
             title: "Today",
@@ -57,6 +63,7 @@ struct DashboardHomeView: View {
                 dashboardLayoutItem(item)
             }
         }
+        .tint(palette.accent)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         #if DEBUG
@@ -184,7 +191,7 @@ struct DashboardHomeView: View {
         Button("Try Again") {
             viewModel.retryDashboardConfigurationSave()
         }
-        .buttonStyle(.borderedProminent)
+        .appProminentButtonStyle()
         .accessibilityIdentifier("dashboard-configuration-save-retry")
     }
 
@@ -239,7 +246,7 @@ struct DashboardHomeView: View {
                 AppMetricTile(
                     label: "Today’s Lessons",
                     value: viewModel.lessonsMetricPresentation.displayValue,
-                    tint: WKColor.warning
+                    tint: palette.accent
                 )
             }
             .buttonStyle(.plain)
@@ -258,7 +265,7 @@ struct DashboardHomeView: View {
                 AppMetricTile(
                     label: "Reviews",
                     value: viewModel.reviewsMetricPresentation.displayValue,
-                    tint: WKColor.kanji
+                    tint: palette.accent
                 )
             }
             .buttonStyle(.plain)
@@ -364,7 +371,7 @@ struct DashboardHomeView: View {
 
         if viewModel.isForecastPeriodVisible(.next24Hours) {
             AppCard {
-                forecastThemeHeader(for: .next24Hours, title: "Next 24 Hours")
+                forecastHeader(for: .next24Hours, title: "Next 24 Hours")
 
                 if let forecast = viewModel.forecast {
                     if forecast.reviewWorkloadAtHorizon == 0 {
@@ -390,7 +397,7 @@ struct DashboardHomeView: View {
 
         if viewModel.isForecastPeriodVisible(.next5Days) {
             AppCard {
-                forecastThemeHeader(for: .next5Days, title: "Next 5 Days")
+                forecastHeader(for: .next5Days, title: "Next 5 Days")
 
                 if let assignmentForecast = viewModel.assignmentForecast {
                     if viewModel.isPriorityReviewsVisible(.next5Days) {
@@ -489,7 +496,7 @@ struct DashboardHomeView: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .buttonStyle(.bordered)
-        .tint(WKColor.kanji)
+        .tint(palette.accent)
         .disabled(isAvailable == false)
         .accessibilityLabel(destination.displayName)
         .accessibilityHint(communityDestinationHint(destination, isAvailable: isAvailable))
@@ -558,7 +565,6 @@ struct DashboardHomeView: View {
                     period: .next24Hours,
                     accessibilityIdentifier: "dashboard-priority-toggle-next-24-hours"
                 )
-                forecastThemeMenu(for: .next24Hours)
             }
             Section("Next 5 Days") {
                 forecastPeriodToggle(
@@ -571,7 +577,6 @@ struct DashboardHomeView: View {
                     period: .next5Days,
                     accessibilityIdentifier: "dashboard-priority-toggle-next-5-days"
                 )
-                forecastThemeMenu(for: .next5Days)
             }
         } label: {
             Label("Customize forecasts", systemImage: "slider.horizontal.3")
@@ -612,69 +617,19 @@ struct DashboardHomeView: View {
             .accessibilityIdentifier(accessibilityIdentifier)
     }
 
-    private func forecastThemeMenu(for period: DashboardForecastPeriod) -> some View {
-        let selectedTheme = viewModel.forecastTheme(for: period)
-        return Menu("Theme: \(selectedTheme.displayName)") {
-            ForEach(DashboardForecastTheme.allCases, id: \.self) { theme in
-                Button {
-                    viewModel.setForecastTheme(theme, for: period)
-                } label: {
-                    if theme == selectedTheme {
-                        Label(theme.displayName, systemImage: "checkmark")
-                    } else {
-                        Text(theme.displayName)
-                    }
-                }
-                .accessibilityLabel(
-                    theme == selectedTheme
-                        ? "\(theme.displayName) theme, selected"
-                        : "\(theme.displayName) theme"
-                )
-            }
-        }
-        .accessibilityLabel("Forecast theme")
-        .accessibilityValue(selectedTheme.displayName)
-        .accessibilityIdentifier("dashboard-forecast-theme-\(period.rawValue)")
-    }
-
-    private func forecastThemeHeader(
+    private func forecastHeader(
         for period: DashboardForecastPeriod,
         title: String
     ) -> some View {
-        let theme = viewModel.forecastTheme(for: period)
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 10) {
-                Text(title)
-                    .font(.headline.weight(.semibold))
-                Spacer(minLength: 8)
-                forecastThemeLabel(theme)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                Text(title)
-                    .font(.headline.weight(.semibold))
-                forecastThemeLabel(theme)
-            }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.tint.opacity(colorScheme == .dark ? 0.22 : 0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(theme.displayName) theme")
-        .accessibilityIdentifier("dashboard-forecast-theme-header-\(period.rawValue)")
-    }
-
-    private func forecastThemeLabel(_ theme: DashboardForecastTheme) -> some View {
-        Label {
-            Text(theme.displayName)
-                .font(.caption.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Circle()
-                .fill(theme.tint)
-                .frame(width: 10, height: 10)
-                .accessibilityHidden(true)
-        }
+        Text(title)
+            .font(.headline.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(palette.decoration.legibleForeground)
+            .background(palette.decoration)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .accessibilityIdentifier("dashboard-forecast-theme-header-\(period.rawValue)")
     }
 
     @ViewBuilder
@@ -1040,7 +995,7 @@ struct DashboardHomeView: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .buttonStyle(.bordered)
-        .tint(WKColor.kanji)
+        .tint(palette.accent)
         .accessibilityIdentifier(accessibilityIdentifier)
     }
 
@@ -1062,7 +1017,7 @@ struct DashboardHomeView: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .buttonStyle(.bordered)
-        .tint(WKColor.kanji)
+        .tint(palette.accent)
         .accessibilityIdentifier(accessibilityIdentifier)
     }
 
@@ -1098,7 +1053,7 @@ struct DashboardHomeView: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .buttonStyle(.bordered)
-        .tint(WKColor.kanji)
+        .tint(palette.accent)
         .accessibilityLabel("\(title), \(countDescription)")
         .accessibilityHint(
             isAvailable
@@ -1110,7 +1065,7 @@ struct DashboardHomeView: View {
 
     @ViewBuilder
     private func completedReviewMetric(label: String, value: Int) -> some View {
-        AppMetricTile(label: label, value: "\(value)", tint: WKColor.kanji)
+        AppMetricTile(label: label, value: "\(value)", tint: palette.accent)
     }
 
     private func reviewComparisonText(difference: Int) -> String {
@@ -1125,7 +1080,6 @@ struct DashboardHomeView: View {
 
     @ViewBuilder
     private func forecastRows(_ forecast: DashboardForecast) -> some View {
-        let theme = viewModel.forecastTheme(for: .next24Hours)
         let barScale = DashboardForecastBarScale(
             buckets: viewModel.next24HourForecastHours
         )
@@ -1154,7 +1108,7 @@ struct DashboardHomeView: View {
                     value: barScale.fraction(for: hour),
                     total: 1
                 )
-                    .tint(theme.tint)
+                    .tint(palette.accent)
                     .accessibilityHidden(true)
             }
             .accessibilityElement(children: .ignore)
@@ -1193,7 +1147,6 @@ struct DashboardHomeView: View {
         _ forecast: AssignmentReviewForecast,
         showPriorityReviews: Bool
     ) -> some View {
-        let theme = viewModel.forecastTheme(for: .next5Days)
         let barScale = DashboardForecastBarScale(
             buckets: forecast.dailyReviews
         )
@@ -1221,7 +1174,7 @@ struct DashboardHomeView: View {
                             value: barScale.fraction(for: day),
                             total: 1
                         )
-                            .tint(theme.tint)
+                            .tint(palette.accent)
                             .accessibilityHidden(true)
                     }
                     Spacer(minLength: 8)
@@ -1347,6 +1300,12 @@ private struct DashboardRecentMistakesFlashcard: View {
     let onOpenExtraStudy: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.appColorTheme) private var appColorTheme
+
+    private var palette: AppPalette {
+        appColorTheme.palette(for: colorScheme, contrast: colorSchemeContrast)
+    }
 
     private var subjectIDs: [Int] {
         subjects.map(\.id)
@@ -1415,11 +1374,15 @@ private struct DashboardRecentMistakesFlashcard: View {
                 Text(state.isAnswerRevealed ? "Next Mistake" : "Reveal Answer")
                     .font(.headline.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(.white)
-                    .background(WKColor.kanji, in: .rect(cornerRadius: 10))
+                    .foregroundStyle(palette.accent.legibleForeground)
+                    .background(palette.accent, in: .rect(cornerRadius: 10))
             }
             .padding(12)
-            .background(Color(.tertiarySystemBackground), in: .rect(cornerRadius: 14))
+            .background(palette.cardBackground, in: .rect(cornerRadius: 14))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14)
+                    .strokeBorder(palette.cardBorder, lineWidth: 1)
+            }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -1504,7 +1467,7 @@ private struct DashboardRecentMistakesFlashcard: View {
             Label("Extra Study", systemImage: "bolt.fill")
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent)
+        .appProminentButtonStyle()
         .accessibilityIdentifier("dashboard-recent-mistakes-flashcard-extra-study")
     }
 
@@ -1610,8 +1573,15 @@ private enum DashboardLayoutItem: Identifiable {
 private struct DashboardCustomizationView: View {
     @ObservedObject var viewModel: DashboardHomeViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.appColorTheme) private var appColorTheme
     @State private var isConfirmingRestore = false
     @State private var pendingGroupRemovalID: String?
+
+    private var palette: AppPalette {
+        appColorTheme.palette(for: colorScheme, contrast: colorSchemeContrast)
+    }
 
     var body: some View {
         NavigationStack {
@@ -1740,9 +1710,12 @@ private struct DashboardCustomizationView: View {
                     .accessibilityHint("Requires confirmation before resetting Today sections")
                     .accessibilityIdentifier("dashboard-widget-restore-default")
                 } footer: {
-                    Text("Forecast periods, themes, and Priority Reviews choices are not changed.")
+                    Text("Forecast periods and Priority Reviews choices are not changed.")
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(palette.screenBackground)
+            .toolbarBackground(palette.screenBackground, for: .navigationBar)
             .navigationTitle("Customize Today")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1782,6 +1755,7 @@ private struct DashboardCustomizationView: View {
                 Text("Removed widgets remain available in Gallery and Widget List.")
             }
         }
+        .tint(palette.accent)
         .presentationDetents([.medium, .large])
         .accessibilityIdentifier("dashboard-widget-customization-sheet")
     }
@@ -2004,6 +1978,13 @@ private struct DashboardWidgetPickerView: View {
     let groupID: String
     let style: DashboardWidgetPickerStyle
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.appColorTheme) private var appColorTheme
+
+    private var palette: AppPalette {
+        appColorTheme.palette(for: colorScheme, contrast: colorSchemeContrast)
+    }
 
     var body: some View {
         Group {
@@ -2046,6 +2027,10 @@ private struct DashboardWidgetPickerView: View {
                 }
             }
         }
+        .tint(palette.accent)
+        .scrollContentBackground(.hidden)
+        .background(palette.screenBackground)
+        .toolbarBackground(palette.screenBackground, for: .navigationBar)
         .navigationTitle(style == .gallery ? "Widget Gallery" : "Widget List")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -2106,20 +2091,5 @@ private struct DashboardAvailablePriorityReviewsMetric: View {
         .accessibilityValue(accessibilityValue)
         .accessibilityHint("This is the Apprentice-stage subset of all currently available Reviews.")
         .accessibilityIdentifier("dashboard-available-priority-reviews")
-    }
-}
-
-private extension DashboardForecastTheme {
-    var tint: Color {
-        switch self {
-        case .bloodAndMatcha:
-            Color(red: 0.08, green: 0.56, blue: 0.30)
-        case .pastelProphecy:
-            Color(red: 0.73, green: 0.42, blue: 0.76)
-        case .crabCandy:
-            Color(red: 0.93, green: 0.28, blue: 0.53)
-        case .vintageCult:
-            Color(red: 0.69, green: 0.45, blue: 0.20)
-        }
     }
 }

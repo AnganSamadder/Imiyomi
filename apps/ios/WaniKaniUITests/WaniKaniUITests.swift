@@ -40,6 +40,7 @@ enum UITestApplicationFactory {
         scenario: String? = nil,
         authenticationState: String? = nil,
         automaticallyReleaseAuthenticationGate: Bool = false,
+        colorTheme: String? = nil,
         appearance: UITestAppearance = .light
     ) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
@@ -50,6 +51,7 @@ enum UITestApplicationFactory {
             "-UITesting",
             "-darkModeEnabled", appearance.darkModePreferenceArgument
         ]
+        if let colorTheme { app.launchArguments += ["-appColorTheme", colorTheme] }
         app.launchEnvironment["WANIKANI_UI_TESTING"] = "1"
         let runID = ProcessInfo.processInfo.environment["IOS_UI_TEST_RUN_ID"] ??
             "local-\(ProcessInfo.processInfo.processIdentifier)"
@@ -300,7 +302,7 @@ final class WaniKaniUITests: XCTestCase {
         let settings = app.tabBars.buttons["Settings"]
         XCTAssertTrue(settings.isHittable)
         settings.tap()
-        XCTAssertTrue(app.buttons["settings-theme-mode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings-appearance"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -744,9 +746,12 @@ final class WaniKaniUITests: XCTestCase {
 
     @MainActor
     func test_lessonsFixture_completesQuizWithoutExternalTraffic() throws {
+        // Complete study, quiz, accessibility audit and durable save recovery span several launches.
+        executionTimeAllowance = 240
         let app = UITestApplicationFactory.make(
             authenticated: true,
-            scenario: "activeMidLevel"
+            scenario: "activeMidLevel",
+            colorTheme: "matcha"
         )
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] =
             "lesson-completion-retry-\(UUID().uuidString)"
@@ -859,7 +864,6 @@ final class WaniKaniUITests: XCTestCase {
         let answerField = app.textFields["lesson-answer-field"]
         XCTAssertTrue(answerField.waitForExistence(timeout: 5))
         answerField.tap()
-        let keyboardDoneButton = app.toolbars.buttons["Done"]
         let submitButton = app.buttons["lesson-submit-button"]
         @MainActor
         func acknowledgeCorrectAnswer() {
@@ -873,9 +877,7 @@ final class WaniKaniUITests: XCTestCase {
             submitButton.tap()
         }
         answerField.typeText("sky")
-        XCTAssertTrue(keyboardDoneButton.waitForExistence(timeout: 2))
-        keyboardDoneButton.tap()
-        XCTAssertTrue(submitButton.exists)
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
 
         // Wrong answers automatically present their reference before retry.
@@ -910,7 +912,7 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(answerField.waitForExistence(timeout: 5))
         answerField.tap()
         answerField.typeText("School")
-        keyboardDoneButton.tap()
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
         acknowledgeCorrectAnswer()
 
@@ -918,14 +920,14 @@ final class WaniKaniUITests: XCTestCase {
         answerField.tap()
         answerField.typeText("kou")
         XCTAssertEqual(answerField.value as? String, "コウ")
-        keyboardDoneButton.tap()
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
         acknowledgeCorrectAnswer()
 
         XCTAssertTrue(answerField.waitForExistence(timeout: 5))
         answerField.tap()
         answerField.typeText("Educational Institution")
-        keyboardDoneButton.tap()
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
         acknowledgeCorrectAnswer()
 
@@ -937,7 +939,7 @@ final class WaniKaniUITests: XCTestCase {
             object: answerField
         )
         XCTAssertEqual(XCTWaiter.wait(for: [vocabularyReadingConverted], timeout: 2), .completed)
-        keyboardDoneButton.tap()
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
         acknowledgeCorrectAnswer()
 
@@ -950,7 +952,7 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Ground"].exists)
         answerField.tap()
         answerField.typeText("floor")
-        keyboardDoneButton.tap()
+        XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
 
         // An accepted personal synonym must remain visible in the answered-side
@@ -976,7 +978,11 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(synonyms.exists)
         XCTAssertEqual(synonyms.label, "Floor")
         XCTAssertFalse(app.staticTexts["こう"].exists)
-        try app.performAccessibilityAudit()
+        let referenceCapture = XCTAttachment(screenshot: app.screenshot())
+        referenceCapture.name = "appearance-matcha-lesson-reference"
+        referenceCapture.lifetime = .keepAlways
+        add(referenceCapture)
+        try LessonReferenceAccessibilityAudit.perform(in: app, test: self)
         app.navigationBars["Name"].buttons["Done"].tap()
         acknowledgeCorrectAnswer()
 
@@ -1573,9 +1579,11 @@ final class WaniKaniUITests: XCTestCase {
     func test_reviewsFixture_submitsReviewWithoutExternalTraffic() throws {
         let app = UITestApplicationFactory.make(
             authenticated: true,
-            scenario: "activeMidLevel"
+            scenario: "activeMidLevel",
+            colorTheme: "ink"
         )
         app.launchArguments += ["-FixtureReviewSingleRadical"]
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "review-single-radical-\(UUID().uuidString)"
         app.launch()
 
         let reviewsTab = app.tabBars.buttons["Reviews"]
@@ -2402,6 +2410,7 @@ final class WaniKaniUITests: XCTestCase {
         )
         app.launch()
 
+        app.buttons["settings-appearance"].tap()
         let appearance = app.buttons["settings-theme-mode"]
         XCTAssertTrue(appearance.waitForExistence(timeout: 5))
         appearance.tap()
@@ -2416,6 +2425,7 @@ final class WaniKaniUITests: XCTestCase {
 
         app.terminate()
         app.launch()
+        app.buttons["settings-appearance"].tap()
 
         XCTAssertEqual(app.buttons["settings-theme-mode"].value as? String, "Dark")
 
@@ -2838,11 +2848,13 @@ final class WaniKaniUITests: XCTestCase {
         let app = UITestApplicationFactory.make(
             authenticated: true,
             initialSettings: true,
-            scenario: "activeMidLevel"
+            scenario: "activeMidLevel",
+            colorTheme: "sakura"
         )
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-study-keyboard-\(UUID().uuidString)"
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityMedium.rawValue]
         app.launch()
+        defer { XCUIDevice.shared.orientation = .portrait }
 
         XCTAssertTrue(app.switches["settings-lesson-audio-autoplay"].waitForExistence(timeout: 5))
 
@@ -2863,7 +2875,6 @@ final class WaniKaniUITests: XCTestCase {
         let meaningAnswer = app.textFields["extra-study-answer"]
         let primaryAction = app.buttons["extra-study-primary-action"]
         let keyboard = app.keyboards.firstMatch
-        let keyboardDismiss = app.buttons["reading-keyboard-dismiss"]
         let studySubject = app.descendants(matching: .any)["extra-study-prompt"]
         let studyQuestion = app.staticTexts["extra-study-question"]
         func assertStudyControlsClearBeforeRefocusing(orientation: UIDeviceOrientation = .portrait) {
@@ -2872,9 +2883,8 @@ final class WaniKaniUITests: XCTestCase {
             let controlsAreClear = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in
                     let appFrame = app.frame
-                    guard keyboardDismiss.exists,
-                          (appFrame.width > appFrame.height) == orientation.isLandscape else { return false }
-                    let bottom = min(keyboard.frame.minY, keyboardDismiss.frame.minY)
+                    guard (appFrame.width > appFrame.height) == orientation.isLandscape else { return false }
+                    let bottom = keyboard.frame.minY
                     let controls = [studySubject, studyQuestion, meaningAnswer, primaryAction]
                     // Read each remote frame once, then compare that observation locally.
                     // Repeated frame queries can exhaust the rotation wait itself.
@@ -2892,7 +2902,11 @@ final class WaniKaniUITests: XCTestCase {
             )
             XCTAssertEqual(
                 XCTWaiter.wait(for: [controlsAreClear], timeout: 5), .completed,
-                "Extra Study must show subject, question, full field and primary action above the keyboard/Done without refocusing. Orientation: \(orientation.rawValue); app: \(app.frame); subject: \(studySubject.frame); question: \(studyQuestion.frame); field: \(meaningAnswer.frame); action: \(primaryAction.frame); keyboard: \(keyboard.frame); Done: \(keyboardDismiss.frame)."
+                "Extra Study must show subject, question, full field and primary action "
+                    + "above the keyboard without refocusing. "
+                    + "Orientation: \(orientation.rawValue); app: \(app.frame); subject: \(studySubject.frame); "
+                    + "question: \(studyQuestion.frame); field: \(meaningAnswer.frame); "
+                    + "action: \(primaryAction.frame); keyboard: \(keyboard.frame)."
             )
         }
         XCTAssertTrue(meaningAnswer.waitForExistence(timeout: 5))
@@ -2903,7 +2917,7 @@ final class WaniKaniUITests: XCTestCase {
         assertStudyControlsClearBeforeRefocusing(orientation: .landscapeRight)
         app.typeText("Room")
         assertStudyControlsClearBeforeRefocusing(orientation: .landscapeRight)
-        app.keyboards.buttons["Done"].tap()
+        app.keyboards.buttons["Go"].tap()
         XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
         app.buttons["extra-study-primary-action"].tap()
 
@@ -2924,7 +2938,7 @@ final class WaniKaniUITests: XCTestCase {
                 assertStudyControlsClearBeforeRefocusing(orientation: orientation)
             }
         }
-        app.keyboards.buttons["Done"].tap()
+        app.keyboards.buttons["Go"].tap()
         XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
 
         let voice = app.staticTexts["extra-study-pronunciation-voice"]
@@ -3088,7 +3102,9 @@ final class WaniKaniUITests: XCTestCase {
 
     @MainActor
     func test_progressItemListSaveFailure_revealsRecoveryAndRetriesOnlySecondary() throws {
-        let app = UITestApplicationFactory.make(authenticated: true, initialProgress: true)
+        let app = UITestApplicationFactory.make(
+            authenticated: true, initialProgress: true, colorTheme: "ink", appearance: .dark
+        )
         // Establish the hermetic app boundary before launch, including a fresh fail-once store.
         app.launchEnvironment["WANIKANI_UI_TESTING"] = "1"
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
@@ -3108,13 +3124,13 @@ final class WaniKaniUITests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Configure ")).element
         XCTAssertTrue(primary.waitForExistence(timeout: 5))
         XCTAssertEqual(primary.label, "Configure Critical Items")
-        XCTAssertEqual(primary.value as? String, "Empty theme Blood and Matcha")
+        XCTAssertFalse((primary.value as? String ?? "").contains("theme"))
         for _ in 0..<16 where !secondary.isHittable {
             app.swipeUp()
         }
         XCTAssertTrue(secondary.isHittable)
         XCTAssertEqual(secondary.label, "Configure Critical Items")
-        XCTAssertEqual(secondary.value as? String, "Empty theme Pastel Prophecy")
+        XCTAssertFalse((secondary.value as? String ?? "").contains("theme"))
         secondary.tap()
         let recentUnlocks = app.buttons["Recent Unlocks"]
         XCTAssertTrue(recentUnlocks.waitForExistence(timeout: 3))
@@ -3127,15 +3143,32 @@ final class WaniKaniUITests: XCTestCase {
         func assertRecoveryVisible() {
             let recoveryIsVisible = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in
-                    guard error.exists, retry.isHittable else { return false }
-                    let top = app.navigationBars.firstMatch.frame.maxY
-                    let bottom = app.tabBars.firstMatch.frame.minY
-                    return error.frame.minY >= top && error.frame.maxY <= bottom
-                        && retry.frame.minY >= top && retry.frame.maxY <= bottom
+                    let scrollView = app.scrollViews.firstMatch
+                    guard error.exists, retry.isHittable, scrollView.exists else { return false }
+                    let navigationBar = app.navigationBars.firstMatch
+                    let statusBar = app.statusBars.firstMatch
+                    let chromeBottom = navigationBar.exists ? navigationBar.frame.maxY
+                        : (statusBar.exists ? statusBar.frame.maxY : scrollView.frame.minY)
+                    let top = max(scrollView.frame.minY, chromeBottom)
+                    let bottom = min(scrollView.frame.maxY, app.tabBars.firstMatch.frame.minY)
+                    // Rotation can produce coordinates infinitesimally below zero.
+                    // Half a point accommodates rounding, not clipped recovery content.
+                    let tolerance: CGFloat = 0.5
+                    return error.frame.minY >= top - tolerance && error.frame.maxY <= bottom + tolerance
+                        && retry.frame.minY >= top - tolerance && retry.frame.maxY <= bottom + tolerance
                 },
                 object: app
             )
-            wait(for: [recoveryIsVisible], timeout: 5)
+            let result = XCTWaiter.wait(for: [recoveryIsVisible], timeout: 5)
+            if result != .completed {
+                let capture = XCTAttachment(screenshot: app.screenshot())
+                capture.name = "item-list-recovery-viewport-failure"
+                capture.lifetime = .keepAlways
+                add(capture)
+                print("Recovery viewport: app=\(app.frame); scroll=\(app.scrollViews.firstMatch.frame); "
+                    + "tabs=\(app.tabBars.firstMatch.frame); error=\(error.frame); retry=\(retry.frame)")
+            }
+            XCTAssertEqual(result, .completed)
         }
         assertRecoveryVisible()
         XCTAssertTrue(error.label.contains("No changes were applied"))
@@ -3163,9 +3196,9 @@ final class WaniKaniUITests: XCTestCase {
         wait(for: [retryCompleted], timeout: 5)
         XCTAssertFalse(error.exists)
         XCTAssertEqual(primary.label, "Configure Critical Items")
-        XCTAssertEqual(primary.value as? String, "Empty theme Blood and Matcha")
+        XCTAssertFalse((primary.value as? String ?? "").contains("theme"))
         XCTAssertEqual(secondary.label, "Configure Recent Unlocks")
-        XCTAssertEqual(secondary.value as? String, "Empty theme Pastel Prophecy")
+        XCTAssertFalse((secondary.value as? String ?? "").contains("theme"))
     }
 
     @MainActor

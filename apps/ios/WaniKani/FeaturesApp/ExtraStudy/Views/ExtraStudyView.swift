@@ -26,6 +26,7 @@ struct ExtraStudyLessonReplayRouting {
 }
 
 struct ExtraStudyView: View {
+    @AppAppearance private var appearance
     private struct LessonReplayPresentation: Identifiable {
         let id = UUID()
         let orderedSubjectIDs: [Int]
@@ -119,7 +120,7 @@ struct ExtraStudyView: View {
         }
         .navigationTitle("Extra Study")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar {
@@ -303,7 +304,7 @@ struct ExtraStudyView: View {
                 Button("Retry Save") {
                     viewModel.retrySessionPersistence()
                 }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .accessibilityHint("Retries the exact latest local Extra Study snapshot")
                 .accessibilityIdentifier("extra-study-session-save-retry")
             case .corrupt:
@@ -376,7 +377,7 @@ struct ExtraStudyView: View {
                 Button("Refresh Recent Mistakes") {
                     Task { await viewModel.refreshRecentMistakes() }
                 }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .accessibilityHint("Refreshes the rolling 24-hour mistake count")
                 .accessibilityIdentifier("extra-study-recent-mistakes-refresh")
             }
@@ -494,7 +495,7 @@ struct ExtraStudyView: View {
                 Button(title) {
                     Task { await viewModel.retryLoad() }
                 }
-                .buttonStyle(.borderedProminent)
+                .appProminentButtonStyle()
                 .disabled(!viewModel.canRetryLoad)
                 .accessibilityIdentifier(identifier)
                 .accessibilityHint("Refreshes Extra Study queue availability")
@@ -710,8 +711,8 @@ struct ExtraStudyView: View {
                 // Keep the inline label inside its painted, tappable button bounds.
                 .padding(.horizontal, 12)
                 .padding(.vertical, 14)
-                .foregroundStyle(WKColor.textPrimary)
-                .background(AppTheme.accent)
+                .foregroundStyle(appearance.accent.legibleForeground)
+                .background(appearance.accent)
                 .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
         }
         .buttonStyle(.plain)
@@ -960,6 +961,7 @@ struct ExtraStudyView: View {
 }
 
 private struct ExtraStudySubjectDetailView: View {
+    @AppAppearance private var appearance
     let subject: SubjectSnapshot
 
     @EnvironmentObject private var audioService: AudioPlaybackService
@@ -984,7 +986,7 @@ private struct ExtraStudySubjectDetailView: View {
         }
         .navigationTitle("Subject Details")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .onDisappear {
@@ -1285,7 +1287,7 @@ private extension ExtraStudyView {
             .padding(.top, 12)
         }
         .foregroundStyle(Color.primary)
-        .background(AppTheme.screenBackground(for: colorScheme))
+        .background(appearance.screenBackground)
         .accessibilityIdentifier("extra-study-corruption-reset-confirmation")
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -1324,7 +1326,7 @@ private extension ExtraStudyView {
             .padding(.top, 12)
         }
         .foregroundStyle(Color.primary)
-        .background(AppTheme.screenBackground(for: colorScheme))
+        .background(appearance.screenBackground)
         .accessibilityIdentifier("extra-study-legacy-discard-confirmation")
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -1366,7 +1368,7 @@ private extension ExtraStudyView {
             .padding(.top, 12)
         }
         .foregroundStyle(Color.primary)
-        .background(AppTheme.screenBackground(for: colorScheme))
+        .background(appearance.screenBackground)
         .accessibilityIdentifier("extra-study-end-confirmation")
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)

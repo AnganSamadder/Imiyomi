@@ -17,7 +17,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
 
     private func exerciseSubmitBackground(appearance: UITestAppearance, largerText: Bool = false) throws {
         let app = UITestApplicationFactory.make(
-            authenticated: true, scenario: "reviewVocabulary", appearance: appearance
+            authenticated: true, scenario: "reviewVocabulary", colorTheme: "matcha", appearance: appearance
         )
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",

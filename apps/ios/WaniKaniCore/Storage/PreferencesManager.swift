@@ -325,6 +325,7 @@ public final class PreferencesManager {
     private enum Keys {
         static let darkModeEnabled = "darkModeEnabled"
         static let themeModeRawValue = "themeModeRawValue"
+        static let colorThemeRawValue = "colorThemeRawValue"
         static let notificationsEnabled = "notificationsEnabled"
         static let lessonsBatchSize = "lessonsBatchSize"
         static let autoplayAudio = "autoplayAudio"
@@ -361,6 +362,18 @@ public final class PreferencesManager {
                 userDefaults.set(newValue, forKey: Keys.themeModeRawValue)
             } else {
                 userDefaults.removeObject(forKey: Keys.themeModeRawValue)
+            }
+        }
+    }
+
+    /// Local app color preset. Unknown raw values are retained for forward compatibility.
+    public var colorThemeRawValue: String? {
+        get { userDefaults.object(forKey: Keys.colorThemeRawValue) as? String }
+        set {
+            if let newValue {
+                userDefaults.set(newValue, forKey: Keys.colorThemeRawValue)
+            } else {
+                userDefaults.removeObject(forKey: Keys.colorThemeRawValue)
             }
         }
     }
@@ -736,6 +749,7 @@ public final class PreferencesManager {
         let keys = [
             Keys.darkModeEnabled,
             Keys.themeModeRawValue,
+            Keys.colorThemeRawValue,
             Keys.notificationsEnabled,
             Keys.lessonsBatchSize,
             Keys.autoplayAudio,

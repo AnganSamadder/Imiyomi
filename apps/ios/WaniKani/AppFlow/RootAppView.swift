@@ -155,6 +155,7 @@ enum RootLessonPronunciationPresentationPolicy {
 
 @MainActor
 struct RootAppFlowView: View {
+    @AppAppearance private var appearance
     private struct PresentedRoute: Identifiable {
         let route: AppRoute
 
@@ -293,7 +294,7 @@ struct RootAppFlowView: View {
                         }
                     }
                 }
-                .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+                .toolbarBackground(appearance.screenBackground, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
                 .toolbarColorScheme(colorScheme, for: .navigationBar)
                 .tabItem {
@@ -302,7 +303,7 @@ struct RootAppFlowView: View {
                 .tag(descriptor.route)
             }
         }
-        .tint(WKColor.kanji)
+        .tint(appearance.accent)
         .environmentObject(sharedAudioService)
         .task(id: subjectNavigationCoordinator.state) {
             guard let state = subjectNavigationCoordinator.state,

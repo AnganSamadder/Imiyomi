@@ -1,21 +1,6 @@
 import Foundation
 import SwiftUI
 
-private extension DashboardForecastTheme {
-    var tint: Color {
-        switch self {
-        case .bloodAndMatcha:
-            Color(red: 0.08, green: 0.56, blue: 0.30)
-        case .pastelProphecy:
-            Color(red: 0.73, green: 0.42, blue: 0.76)
-        case .crabCandy:
-            Color(red: 0.93, green: 0.28, blue: 0.53)
-        case .vintageCult:
-            Color(red: 0.69, green: 0.45, blue: 0.20)
-        }
-    }
-}
-
 struct ForecastDayDetailView: View {
     let detail: DashboardForecastDayDetail
     let dayLabel: String
@@ -24,7 +9,13 @@ struct ForecastDayDetailView: View {
     let onDismiss: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.appColorTheme) private var appColorTheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var palette: AppPalette {
+        appColorTheme.palette(for: colorScheme, contrast: colorSchemeContrast)
+    }
 
     private var metricLayout: AnyLayout {
         if dynamicTypeSize.isAccessibilitySize {
@@ -45,7 +36,7 @@ struct ForecastDayDetailView: View {
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
                     metricLayout {
-                        AppMetricTile(label: "New", value: "\(detail.incomingCount)", tint: WKColor.kanji)
+                        AppMetricTile(label: "New", value: "\(detail.incomingCount)", tint: palette.accent)
                         if showPriorityReviews {
                             AppMetricTile(
                                 label: "Priority",
@@ -53,7 +44,7 @@ struct ForecastDayDetailView: View {
                                 tint: WKColor.warning
                             )
                         }
-                        AppMetricTile(label: "Total", value: "\(detail.cumulativeCount)", tint: WKColor.radical)
+                        AppMetricTile(label: "Total", value: "\(detail.cumulativeCount)", tint: palette.accent)
                     }
 
                     if detail.hours.isEmpty {
@@ -93,7 +84,7 @@ struct ForecastDayDetailView: View {
                                         value: barScale.fraction(for: hour),
                                         total: 1
                                     )
-                                    .tint(theme.tint)
+                                    .tint(palette.accent)
                                     .accessibilityHidden(true)
                                 }
                                 .padding(.vertical, 4)
@@ -106,7 +97,8 @@ struct ForecastDayDetailView: View {
                 }
                 .padding(16)
             }
-            .background(AppTheme.screenBackground(for: colorScheme))
+            .background(palette.screenBackground)
+            .toolbarBackground(palette.screenBackground, for: .navigationBar)
             .navigationTitle("\(dayLabel) Forecast")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -115,6 +107,7 @@ struct ForecastDayDetailView: View {
                 }
             }
         }
+        .tint(palette.accent)
         .presentationDetents([.medium, .large])
         .accessibilityIdentifier("dashboard-day-forecast-detail")
     }

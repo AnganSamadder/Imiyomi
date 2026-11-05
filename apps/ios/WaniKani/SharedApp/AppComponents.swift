@@ -20,6 +20,7 @@ enum AppScreenScrollAnchor {
 
 @MainActor
 struct AppScreen<Content: View>: View {
+    @AppAppearance private var appearance
     let title: String
     let subtitle: String?
     let headerTint: Color?
@@ -102,15 +103,15 @@ struct AppScreen<Content: View>: View {
             }
             .appTopScrollEdgeProtection()
         }
-        .background(AppTheme.screenBackground(for: colorScheme).ignoresSafeArea())
+        .background(appearance.screenBackground.ignoresSafeArea())
         .overlay {
             GeometryReader { geometry in
                 VStack(spacing: 0) {
-                    AppTheme.screenBackground(for: colorScheme)
+                    appearance.screenBackground
                         .frame(height: geometry.safeAreaInsets.top)
                     Spacer(minLength: 0)
                     if protectsBottomSafeArea {
-                        AppTheme.screenBackground(for: colorScheme)
+                        appearance.screenBackground
                             .frame(height: geometry.safeAreaInsets.bottom)
                     }
                 }
@@ -235,6 +236,7 @@ private struct AppRefreshControl: UIViewRepresentable {
 }
 
 struct AppHeroHeader: View {
+    @AppAppearance private var appearance
     struct Action {
         let title: String
         let systemImage: String
@@ -257,7 +259,7 @@ struct AppHeroHeader: View {
                 endPoint: .bottomTrailing
             )
         }
-        return AppTheme.topGradient
+        return appearance.headerGradient
     }
 
     var body: some View {
@@ -313,6 +315,7 @@ struct AppHeroHeader: View {
 }
 
 struct AppCard<Content: View>: View {
+    @AppAppearance private var appearance
     @ViewBuilder let content: () -> Content
     @Environment(\.colorScheme) private var colorScheme
 
@@ -326,10 +329,10 @@ struct AppCard<Content: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(AppTheme.cardBackground(for: colorScheme))
+        .background(appearance.cardBackground)
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
-                .stroke(AppTheme.cardBorder(for: colorScheme), lineWidth: AppTheme.strokeWidth)
+                .stroke(appearance.cardBorder, lineWidth: AppTheme.strokeWidth)
         )
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous))
     }
@@ -366,11 +369,12 @@ struct AppSectionTitle: View {
 }
 
 struct AppPrimaryButton: View {
+    @AppAppearance private var appearance
     let title: String
-    let tint: Color
+    let tint: Color?
     let action: () -> Void
 
-    init(title: String, tint: Color = AppTheme.accent, action: @escaping () -> Void) {
+    init(title: String, tint: Color? = nil, action: @escaping () -> Void) {
         self.title = title
         self.tint = tint
         self.action = action
@@ -382,10 +386,14 @@ struct AppPrimaryButton: View {
                 .font(.headline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
-                .foregroundStyle(WKColor.textPrimary)
-                .background(tint)
+                .foregroundStyle(foregroundStyle)
+                .background(tint ?? appearance.accent)
                 .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
         }
         .buttonStyle(.plain)
+    }
+
+    private var foregroundStyle: Color {
+        (tint ?? appearance.accent).legibleForeground
     }
 }

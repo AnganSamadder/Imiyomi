@@ -86,6 +86,7 @@ struct SubjectResurrectionAccessibilityPolicy {
 }
 
 struct SubjectDetailView: View {
+    @AppAppearance private var appearance
     @StateObject private var viewModel: SubjectDetailViewModel
     @EnvironmentObject private var audioService: AudioPlaybackService
     @State private var isStudyMaterialPresented = false
@@ -118,7 +119,7 @@ struct SubjectDetailView: View {
         }
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(AppTheme.screenBackground(for: colorScheme), for: .navigationBar)
+        .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .task { await viewModel.load(includesAdjacentSubjects: showsAdjacentNavigation) }
@@ -862,10 +863,12 @@ struct SubjectDetailView: View {
                             } label: {
                                 Text(pattern.name)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(isSelected ? Color.white : WKColor.vocabulary)
+                                    .foregroundStyle(
+                                        isSelected ? appearance.accent.legibleForeground : appearance.accent
+                                    )
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
-                                    .background(isSelected ? WKColor.vocabulary : WKColor.vocabulary.opacity(0.12))
+                                    .background(isSelected ? appearance.accent : appearance.accent.opacity(0.12))
                                     .clipShape(Capsule())
                             }
                             .buttonStyle(.plain)
@@ -1298,7 +1301,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 Text(retryTitle)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .accessibilityIdentifier("subject-detail-study-material-mutation-retry")
         }
 
@@ -1309,7 +1312,7 @@ private struct SubjectStudyMaterialMutationStatusView: View {
                 Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .appProminentButtonStyle()
             .disabled(viewModel.isStudyMaterialReconciling)
             .accessibilityIdentifier("subject-detail-study-material-mutation-reconcile")
         }

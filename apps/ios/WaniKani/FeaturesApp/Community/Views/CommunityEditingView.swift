@@ -3,6 +3,7 @@ import SwiftUI
 import WaniKaniCore
 
 struct CommunityEditingView: View {
+    @AppAppearance private var appearance
     private enum Field: Hashable {
         case title
     }
@@ -34,7 +35,7 @@ struct CommunityEditingView: View {
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(AppTheme.screenBackground(for: colorScheme))
+            .background(appearance.screenBackground)
             .navigationTitle(editorTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -75,7 +76,7 @@ struct CommunityEditingView: View {
                         .padding(.horizontal)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(AppTheme.screenBackground(for: colorScheme))
+                        .background(appearance.screenBackground)
                         .accessibilityIdentifier("community-edit-discard")
                 }
             }
@@ -160,7 +161,7 @@ struct CommunityEditingView: View {
                     insertionIdentifier: "community-edit-insert-spoiler"
                 )
                 .padding(8)
-                .background(AppTheme.screenBackground(for: colorScheme))
+                .background(appearance.screenBackground)
                 .clipShape(.rect(cornerRadius: 8))
             case .topicMetadata(let title, let categoryID):
                 TextField(
@@ -260,9 +261,9 @@ struct CommunityEditingView: View {
 
     private func retryButton(date: Date?) -> some View {
         Button("Retry Same Frozen Edit") { Task { await viewModel.submit() } }
-            .buttonStyle(.borderedProminent)
-            .tint(Color(red: 0, green: 0.32, blue: 0.72))
-            .foregroundStyle(.white)
+            .appProminentButtonStyle()
+            .tint(appearance.accent)
+            .foregroundStyle(appearance.accent.legibleForeground)
             .frame(minHeight: 44)
             .disabled(!viewModel.canSubmit(at: date))
             .accessibilityIdentifier("community-edit-retry")
@@ -270,9 +271,9 @@ struct CommunityEditingView: View {
 
     private func reconcileButton(date: Date?) -> some View {
         Button("Reconcile Edit Result") { Task { await viewModel.reconcile() } }
-            .buttonStyle(.borderedProminent)
-            .tint(Color(red: 0, green: 0.32, blue: 0.72))
-            .foregroundStyle(.white)
+            .appProminentButtonStyle()
+            .tint(appearance.accent)
+            .foregroundStyle(appearance.accent.legibleForeground)
             .frame(minHeight: 44)
             .disabled(!viewModel.canReconcile(at: date))
             .accessibilityIdentifier("community-edit-reconcile")
