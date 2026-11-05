@@ -44,7 +44,18 @@ final class AdaptiveForegroundUITests: XCTestCase {
     }
 
     private func assertAdaptiveInk(_ element: XCUIElement, dark: Bool) throws {
-        let cgImage = try XCTUnwrap(element.screenshot().image.cgImage)
+        let ink = try adaptiveInkCounts(element, dark: dark)
+        XCTAssertGreaterThan(ink.matching, 100, "The subject/action must use visible adaptive ink")
+        XCTAssertLessThan(ink.opposite, 100, "Fixed ink from the opposite appearance must be absent")
+    }
+
+    private func adaptiveInkCounts(_ element: XCUIElement, dark: Bool) throws -> (matching: Int, opposite: Int) {
+        let screenshot = try XCTUnwrap(element.screenshot().image.cgImage)
+        // Rounded corners and surrounding surfaces must not count as label ink.
+        let bounds = CGRect(x: 0, y: 0, width: screenshot.width, height: screenshot.height)
+        let cgImage = try XCTUnwrap(screenshot.cropping(to: bounds.insetBy(
+            dx: bounds.width * 0.12, dy: bounds.height * 0.15
+        )))
         var pixels = [UInt8](repeating: 0, count: cgImage.width * cgImage.height * 4)
         let context = try XCTUnwrap(CGContext(
             data: &pixels, width: cgImage.width, height: cgImage.height,
@@ -57,7 +68,11 @@ final class AdaptiveForegroundUITests: XCTestCase {
             let channels = [pixels[offset], pixels[offset + 1], pixels[offset + 2]]
             return dark ? channels.allSatisfy { $0 > 210 } : channels.allSatisfy { $0 < 65 }
         }.count
-        XCTAssertGreaterThan(matches, 100, "The subject/action must use visible adaptive ink")
+        let oppositeInk = stride(from: 0, to: pixels.count, by: 4).filter { offset in
+            let channels = [pixels[offset], pixels[offset + 1], pixels[offset + 2]]
+            return dark ? channels.allSatisfy { $0 < 65 } : channels.allSatisfy { $0 > 210 }
+        }.count
+        return (matches, oppositeInk)
     }
 
     private func launch(appearance: UITestAppearance, arguments: [String]) -> XCUIApplication {

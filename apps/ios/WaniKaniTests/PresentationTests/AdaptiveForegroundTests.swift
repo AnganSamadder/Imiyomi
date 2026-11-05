@@ -53,6 +53,10 @@ final class AdaptiveForegroundTests: XCTestCase {
                         .frame(width: 340),
                     scheme: scheme
                 )
+                let capture = XCTAttachment(image: image)
+                capture.name = "Primary button \(scheme) enabled \(enabled)"
+                capture.lifetime = .keepAlways
+                add(capture)
                 try assertForeground(in: image, scheme: scheme)
             }
         }
@@ -67,7 +71,10 @@ final class AdaptiveForegroundTests: XCTestCase {
     }
 
     private func render<Content: View>(_ content: Content, scheme: ColorScheme) throws -> UIImage {
-        let renderer = ImageRenderer(content: content.environment(\.colorScheme, scheme))
+        // Disabled controls render translucent layers; inspect their displayed composite.
+        let renderer = ImageRenderer(content: content
+            .background(WKColor.surfacePrimary)
+            .environment(\.colorScheme, scheme))
         renderer.scale = 2
         return try XCTUnwrap(renderer.uiImage)
     }
@@ -82,13 +89,22 @@ final class AdaptiveForegroundTests: XCTestCase {
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ))
         context.draw(cgImage, in: CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height))
+        // The left midpoint lies inside the colored fill, clear of centered label ink.
+        let fillOffset = (cgImage.width * (cgImage.height / 2) + cgImage.width / 20) * 4
+        let fillBrightness = (Double(pixels[fillOffset]) + Double(pixels[fillOffset + 1])
+            + Double(pixels[fillOffset + 2])) / 3
         var matchingPixels = 0
         for offset in stride(from: 0, to: pixels.count, by: 4) where pixels[offset + 3] > 240 {
-            let channels = [pixels[offset], pixels[offset + 1], pixels[offset + 2]]
-            if scheme == .dark ? channels.allSatisfy({ $0 > 210 }) : channels.allSatisfy({ $0 < 65 }) {
+            let brightness = (Double(pixels[offset]) + Double(pixels[offset + 1])
+                + Double(pixels[offset + 2])) / 3
+            let difference = brightness - fillBrightness
+            if scheme == .dark ? difference > 45 : difference < -45 {
                 matchingPixels += 1
             }
         }
-        XCTAssertGreaterThan(matchingPixels, 100, "Expected visible \(scheme == .dark ? "light" : "dark") foreground")
+        XCTAssertGreaterThan(
+            matchingPixels, 100,
+            "Expected \(scheme == .dark ? "lighter" : "darker") foreground than the colored fill"
+        )
     }
 }
