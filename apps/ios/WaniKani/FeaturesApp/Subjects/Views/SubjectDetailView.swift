@@ -37,7 +37,7 @@ struct SubjectDetailPrimaryContentPresentation: Equatable {
         let isRadical = subject.object == "radical"
         sectionTitle = isRadical ? "Name" : "Meanings"
         primaryRoleLabel = isRadical ? "Primary" : nil
-        mnemonicTitle = isRadical ? "Mnemonic" : "Meaning Mnemonic"
+        mnemonicTitle = StudyContentLabels.mnemonicTitle(for: .meaning, subjectObject: subject.object)
         embedsMnemonicInPrimarySection = isRadical
     }
 }
@@ -263,17 +263,14 @@ struct SubjectDetailView: View {
         }
 
         if !subject.readings.isEmpty {
-            AppSectionTitle(icon: "book.closed.fill", text: "Readings")
+            AppSectionTitle(icon: "book.closed.fill", text: "Reading")
                 .id(DetailSection.reading.rawValue)
             AppCard {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(Array(groupedReadings(subject).enumerated()), id: \.offset) { _, group in
-                        LabeledContent(group.label, value: group.values.joined(separator: " • "))
-                    }
-                }
+                StudyReadingsContent(readings: subject.readings)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(subject.readings.map(\.reading).joined(separator: ", "))
+                .accessibilityLabel(StudyReadingGroup.make(from: subject.readings)
+                    .flatMap(\.readings).map(\.accessibilityLabel).joined(separator: ", "))
                 .accessibilityIdentifier("subject-detail-readings")
             }
         }
@@ -295,7 +292,9 @@ struct SubjectDetailView: View {
         }
 
         if let readingMnemonic = subject.readingMnemonic, !readingMnemonic.isEmpty {
-            AppSectionTitle(icon: "waveform", text: "Reading Mnemonic")
+            AppSectionTitle(icon: "waveform", text: StudyContentLabels.mnemonicTitle(
+                for: .reading, subjectObject: subject.object
+            ))
             AppCard {
                 WKMarkupText(text: readingMnemonic)
                     .accessibilityIdentifier("subject-detail-reading-mnemonic")
@@ -1016,27 +1015,6 @@ struct SubjectDetailView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("\(identifier)-unavailable-\(item.id)")
-    }
-
-    private func groupedReadings(_ subject: SubjectSnapshot) -> [(label: String, values: [String])] {
-        var order: [String] = []
-        var valuesByLabel: [String: [String]] = [:]
-        for reading in subject.readings {
-            let label = readingTypeLabel(reading.type, object: subject.object)
-            if valuesByLabel[label] == nil { order.append(label) }
-            valuesByLabel[label, default: []].append(reading.reading)
-        }
-        return order.map { ($0, valuesByLabel[$0] ?? []) }
-    }
-
-    private func readingTypeLabel(_ type: String?, object: String) -> String {
-        guard object == "kanji", let type else { return "Primary" }
-        switch type.lowercased() {
-        case "onyomi": return "On’yomi"
-        case "kunyomi": return "Kun’yomi"
-        case "nanori": return "Nanori"
-        default: return type.replacingOccurrences(of: "_", with: " ").capitalized
-        }
     }
 
     private func auxiliaryMeaningLabel(_ type: String) -> String {

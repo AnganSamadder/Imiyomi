@@ -93,7 +93,7 @@ struct ExtraStudySubjectPresentation: Equatable {
     private static func readingAnswer(_ reading: ReadingSnapshot) -> ReadingAnswer {
         ReadingAnswer(
             text: reading.reading,
-            typeLabel: reading.type.map { label(for: $0) }
+            typeLabel: StudyContentLabels.readingType(reading.type)
         )
     }
 
