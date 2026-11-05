@@ -2562,6 +2562,7 @@ private struct LessonQuizReferenceSheet: View {
     @ViewBuilder
     private var meaningDetails: some View {
         AppSectionTitle(icon: "quote.bubble.fill", text: "Answers")
+            .accessibilityElement(children: .combine)
         AppCard {
             ForEach(Array(subject.meanings.enumerated()), id: \.offset) { _, meaning in
                 VStack(alignment: .leading, spacing: 3) {
@@ -2600,6 +2601,7 @@ private struct LessonQuizReferenceSheet: View {
         // Missing or foreign-subject material does not establish an empty list.
         if let material = studyMaterial, material.subjectID == subject.id {
             AppSectionTitle(icon: "quote.bubble.fill", text: "User Synonyms")
+                .accessibilityElement(children: .combine)
             AppCard {
                 Text(
                     material.meaningSynonyms.isEmpty
