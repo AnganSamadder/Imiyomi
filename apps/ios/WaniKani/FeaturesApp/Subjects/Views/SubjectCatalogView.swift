@@ -241,15 +241,11 @@ struct SubjectResultCard: View {
     let subject: SubjectSnapshot
     var showsCatalogState = false
     var displayedReading: String? = nil
-    var usesDefinitionGlyphColor = false
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: 6) {
-            SubjectGlyphView(
-                subject: subject,
-                foregroundColor: usesDefinitionGlyphColor && colorScheme == .dark ? .white : .black
-            )
+            SubjectGlyphView(subject: subject)
                 .frame(maxWidth: .infinity)
                 .frame(height: 30)
                 .padding(.vertical, 8)

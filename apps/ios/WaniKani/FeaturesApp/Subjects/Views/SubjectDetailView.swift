@@ -952,8 +952,7 @@ struct SubjectDetailView: View {
                             } label: {
                                 SubjectResultCard(
                                     subject: related,
-                                    displayedReading: related.primaryReading,
-                                    usesDefinitionGlyphColor: true
+                                    displayedReading: related.primaryReading
                                 )
                             }
                             .buttonStyle(.plain)
@@ -961,8 +960,7 @@ struct SubjectDetailView: View {
                         } else {
                             SubjectResultCard(
                                 subject: related,
-                                displayedReading: related.primaryReading,
-                                usesDefinitionGlyphColor: true
+                                displayedReading: related.primaryReading
                             )
                         }
                     } else {

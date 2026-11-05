@@ -1949,7 +1949,7 @@ struct LessonSessionView: View {
     }
 
     private var primaryNavigationIndicatorTint: Color {
-        colorScheme == .dark ? .white : .black
+        WKColor.textPrimary
     }
 
     private func lessonSectionTitle(
@@ -2505,7 +2505,7 @@ private struct LessonSubjectIdentityView: View {
                     .minimumScaleFactor(0.6)
             }
         }
-        .foregroundStyle(.black)
+        .foregroundStyle(WKColor.textPrimary)
         .accessibilityHidden(true)
     }
 }

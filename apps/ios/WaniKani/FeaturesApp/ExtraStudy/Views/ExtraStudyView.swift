@@ -41,7 +41,6 @@ struct ExtraStudyView: View {
     @ObservedObject var viewModel: ExtraStudyViewModel
     @EnvironmentObject private var audioService: AudioPlaybackService
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass

@@ -5,7 +5,8 @@ import WaniKaniCore
 struct SubjectGlyphView: View {
     let subject: SubjectSnapshot
     var font: Font = .title2.weight(.bold)
-    var foregroundColor: Color = .black
+    /// Semantic by default for text, template artwork, placeholders and loading states.
+    var foregroundColor: Color = WKColor.textPrimary
 
     var body: some View {
         Group {
