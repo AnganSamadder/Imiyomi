@@ -21,7 +21,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let isMeaning = field.placeholderValue == "Enter meaning"
         let count = questionCount(in: app)
-        app.typeText(isMeaning ? "unrelated" : "hoka")
+        enterAnswer(isMeaning ? "unrelated" : "hoka", in: app)
         let answer = isMeaning ? "unrelated" : "ほか"
         XCTAssertEqual(field.value as? String, answer)
         app.buttons["review-submit-button"].tap()
@@ -57,7 +57,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         gradeThreeUniqueSubjects(in: app)
         let field = app.textFields["review-answer-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        app.typeText(field.placeholderValue == "Enter meaning" ? "unsubmitted draft" : "mitoukou")
+        enterAnswer(field.placeholderValue == "Enter meaning" ? "unsubmitted draft" : "mitoukou", in: app)
         let draft = field.value as? String
         let prompt = app.staticTexts["app-screen-title"].label
         let count = questionCount(in: app)
@@ -106,7 +106,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
             if subjects.count == 3 { break }
             let glyph = app.staticTexts["app-screen-title"].label
             guard let answer = answers[glyph] else { XCTFail("Unexpected fixture subject: \(glyph)"); return }
-            app.typeText(field.placeholderValue == "Enter meaning" ? answer.0 : answer.1)
+            enterAnswer(field.placeholderValue == "Enter meaning" ? answer.0 : answer.1, in: app)
             app.buttons["review-submit-button"].tap()
             let result = app.staticTexts["review-answer-result"]
             XCTAssertTrue(result.waitForExistence(timeout: 5))
@@ -179,6 +179,22 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertTrue(app.tabBars.buttons["Reviews"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Reviews"].tap()
         return app
+    }
+
+    private func enterAnswer(_ answer: String, in app: XCUIApplication) {
+        let field = app.textFields["review-answer-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let keyboard = app.keyboards.firstMatch
+        if !keyboard.exists { field.tap() }
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let submit = app.buttons["review-submit-button"]
+        let clear = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                field.frame.maxY <= keyboard.frame.minY && submit.frame.maxY <= keyboard.frame.minY
+            }, object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [clear], timeout: 5), .completed)
+        app.typeText(answer)
     }
 
     private func questionCount(in app: XCUIApplication) -> String {
