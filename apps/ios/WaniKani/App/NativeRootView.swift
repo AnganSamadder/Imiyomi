@@ -498,7 +498,7 @@ struct FixtureManualLoadingControlView: View {
             }
             .appProminentButtonStyle()
             .accessibilityIdentifier("fixture-release-held-loads")
-            FixtureNotificationPermissionControlButton(controller: controller)
+            FixturePermissionControlButton(controller: controller)
         }
         .frame(maxWidth: 280)
         .padding()

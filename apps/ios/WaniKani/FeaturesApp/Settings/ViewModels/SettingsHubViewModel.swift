@@ -57,7 +57,10 @@ struct WebsiteEmailPreferencesPresentation: Equatable, Sendable {
 enum WebsiteEmailPreferencesMapping {
     static let presentation = WebsiteEmailPreferencesPresentation(
         title: "Website Email Preferences",
-        introduction: "WaniKani.com offers these email update choices in Account Settings.",
+        introduction: "Email preferences are managed on WaniKani.com. "
+            + "This app cannot read or change your current website email choices. "
+            + "Study reminders are local to this iPhone. Continuing opens the official account settings page "
+            + "without sending your API token or app session; you may need to sign in there.",
         ownershipExplanation: "Website email updates come from WaniKani and go to the email on your website account. Study reminders above are created by this app on this iPhone.",
         privacyExplanation: "Reference only. The app does not read or display your current website choices, and nothing here changes them.",
         handoffExplanation: "To view or change the website choices, continue to official WaniKani Account Settings in your browser.",

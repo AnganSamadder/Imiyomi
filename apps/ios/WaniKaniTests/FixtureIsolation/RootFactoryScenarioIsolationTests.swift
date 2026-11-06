@@ -2542,28 +2542,38 @@ struct RootFactoryScenarioIsolationTests {
         await saveTask.value
         // Successful transport completion still cannot commit a retired generation.
         #expect(original.saveFailure == (failsAfterHold ? .storageUnavailable : .unknown))
+        await assertReplacementSettingsUnchanged(
+            container: container, replacement: replacement,
+            expectedAccess: replacementAccess, expectedFreshness: replacementFreshness
+        )
+        #expect(defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("StudySettings.") } == false)
+        #expect(productionRuntimeBuildCount == 0)
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+    }
+
+    private func assertReplacementSettingsUnchanged(
+        container: UITestDashboardAppContainer, replacement: SettingsHubViewModel,
+        expectedAccess: WaniKaniAccessInformation?, expectedFreshness: SettingsSyncFreshnessPresentation?
+    ) async {
         #expect(replacement.lessonBatchSize == 5)
         #expect(replacement.saveState == .idle)
         #expect(replacement.saveFailure == nil)
         #expect(replacement.activeSaveFamily == nil)
         #expect(replacement.hasUnsavedPreference == false)
         #expect(replacement.preferenceControlsDisabled == false)
-        #expect(replacement.accessInformation == replacementAccess)
-        #expect(replacement.syncFreshnessPresentation == replacementFreshness)
-        #expect(defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("StudySettings.") } == false)
+        #expect(replacement.accessInformation == expectedAccess)
+        #expect(replacement.syncFreshnessPresentation == expectedFreshness)
 
         let freshReader = container.makeSettingsHubViewModel()
         await freshReader.load()
         #expect(freshReader.lessonBatchSize == 5)
         #expect(freshReader.saveState == .idle)
         #expect(freshReader.saveFailure == nil)
-        #expect(freshReader.accessInformation == replacementAccess)
-        #expect(freshReader.syncFreshnessPresentation == replacementFreshness)
+        #expect(freshReader.accessInformation == expectedAccess)
+        #expect(freshReader.syncFreshnessPresentation == expectedFreshness)
         #expect(container.isolation.snapshot().records.contains {
             $0.kind == .settingsSave && $0.result == .succeeded
         } == false)
-        #expect(productionRuntimeBuildCount == 0)
-        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
     }
 
     @Test("Fixture credential transactions fail locally, stay redacted, and recover by retry")

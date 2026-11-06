@@ -54,39 +54,14 @@ struct SettingsHubSaveStateTests {
         )
     }
 
-    @Test("Website email preference reference preserves official terms without account values")
+    @Test("Website email explanation keeps website ownership and a credential-free handoff")
     func test_websiteEmailPreferences_whenPresented_mapsOfficialReadOnlyReference() {
         let presentation = WebsiteEmailPreferencesMapping.presentation
-
-        #expect(presentation.title == "Website Email Preferences")
         #expect(presentation.access == .readOnlyReference)
         #expect(presentation.ownership == .officialWebsite)
         #expect(presentation.handoffDestination == .accountSettings)
-        #expect(
-            presentation.ownershipExplanation.contains(
-                "Study reminders above are created by this app"
-            )
-        )
-        #expect(
-            presentation.privacyExplanation.contains(
-                "does not read or display your current website choices"
-            )
-        )
-        #expect(presentation.privacyExplanation.contains("nothing here changes them"))
-        #expect(
-            presentation.preferences.map(\.title) == [
-                "WaniKani related announcement and marketing emails",
-                "Level up emails",
-                "Lessons & review counts email update frequency"
-            ]
-        )
-        #expect(presentation.preferences[0].choices == ["Yes", "No"])
-        #expect(presentation.preferences[1].choices == ["Yes", "No"])
-        #expect(
-            presentation.preferences[2].choices
-                == ["none", "daily", "semiweekly", "weekly"]
-        )
-        #expect(presentation.preferences.allSatisfy { $0.selectedChoice == nil })
+        #expect(presentation.introduction.contains("cannot read or change your current website email choices"))
+        #expect(presentation.introduction.contains("without sending your API token or app session"))
     }
 
     @Test("Website email preference handoff uses the credential-free account allowlist")

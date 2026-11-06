@@ -250,7 +250,10 @@ struct SettingsHubView: View {
             NavigationLink {
                 dataAccountDestination
             } label: {
-                destinationLabel("Data and Account", detail: "Sync, access, and account tools", icon: "person.crop.circle")
+                destinationLabel(
+                    "Data and Account", detail: "Sync, access, and account tools",
+                    icon: "person.crop.circle"
+                )
             }
             .accessibilityIdentifier("settings-data-account")
             Divider()
@@ -572,7 +575,10 @@ struct SettingsHubView: View {
                             .accessibilityIdentifier("settings-notification-permission")
                     }
 
-                    Text("After Today refreshes, the app schedules your next review alert and a 9 AM lesson reminder. This native preference does not change WaniKani.com.")
+                    Text(
+                        "After Today refreshes, the app schedules your next review alert and a 9 AM lesson reminder. "
+                            + "This native preference does not change WaniKani.com."
+                    )
                         .font(.caption)
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
@@ -745,7 +751,10 @@ struct SettingsHubView: View {
                     .font(.headline.weight(.semibold))
                     .foregroundStyle(.orange)
 
-                    Text("\(failure.recoveryMessage) Your last loaded values remain visible, and no setting was changed.")
+                    Text(
+                        "\(failure.recoveryMessage) Your last loaded values remain visible, "
+                            + "and no setting was changed."
+                    )
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
@@ -787,7 +796,7 @@ struct SettingsHubView: View {
         _ page: Page,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        content()
+        notificationRecoveryPresentation(content(), on: page)
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 visiblePage = page
@@ -821,6 +830,30 @@ struct SettingsHubView: View {
                     await viewModel.refreshNotificationPermission()
                 }
             }
+            .onChange(of: viewModel.saveState) { _, _ in
+                guard visiblePage == page else { return }
+                focusFailures(on: page)
+            }
+            .onChange(of: viewModel.loadState) { _, _ in
+                guard visiblePage == page else { return }
+                focusFailures(on: page)
+            }
+            .onDisappear {
+                if visiblePage == page {
+                    visiblePage = nil
+                }
+                // Pushing from the hub must not cancel its initial load or retry.
+                // A destination relinquishes a held retry when it leaves the screen.
+                if page != .hub {
+                    loadTaskOwner.cancel()
+                }
+            }
+    }
+
+    private func notificationRecoveryPresentation<Content: View>(
+        _ content: Content, on page: Page
+    ) -> some View {
+        content
             .confirmationDialog(
                 "Open iOS notification settings?",
                 isPresented: Binding(
@@ -840,7 +873,10 @@ struct SettingsHubView: View {
                     notificationRecoveryState = .idle
                 }
             } message: {
-                Text("You can allow notifications in iOS Settings, then return here to refresh permission. No WaniKani.com setting will change.")
+                Text(
+                    "You can allow notifications in iOS Settings, then return here to refresh permission. "
+                        + "No WaniKani.com setting will change."
+                )
             }
             .alert(
                 "Couldn’t Open iOS Settings",
@@ -863,24 +899,6 @@ struct SettingsHubView: View {
                 }
             } message: {
                 Text("iOS Settings did not open. Try again or cancel and keep notifications blocked.")
-            }
-            .onChange(of: viewModel.saveState) { _, _ in
-                guard visiblePage == page else { return }
-                focusFailures(on: page)
-            }
-            .onChange(of: viewModel.loadState) { _, _ in
-                guard visiblePage == page else { return }
-                focusFailures(on: page)
-            }
-            .onDisappear {
-                if visiblePage == page {
-                    visiblePage = nil
-                }
-                // Pushing from the hub must not cancel its initial load or retry.
-                // A destination relinquishes a held retry when it leaves the screen.
-                if page != .hub {
-                    loadTaskOwner.cancel()
-                }
             }
     }
 
@@ -921,7 +939,7 @@ struct SettingsHubView: View {
 
     @ViewBuilder
     private func settingsSaveStatus(for page: Page) -> some View {
-        if let activeFamily = viewModel.activeSaveFamily {
+        if viewModel.activeSaveFamily != nil {
             Group {
                 switch viewModel.saveState {
                 case .idle:
@@ -941,48 +959,53 @@ struct SettingsHubView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("settings-save-in-progress")
                 case .failed:
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label(
-                            viewModel.saveStatusTitle ?? "Setting not saved",
-                            systemImage: "exclamationmark.triangle.fill"
-                        )
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(
-                            colorScheme == .dark
-                                ? AppTheme.primaryText(for: colorScheme)
-                                : AppTheme.errorText(for: colorScheme)
-                        )
+                    failedSaveStatus(for: page)
+                }
+            }
+        }
+    }
 
-                        Text(viewModel.saveStatusMessage ?? "Retry the same preference value.")
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityFocused($saveFailureFocusPage, equals: page)
+    @ViewBuilder
+    private func failedSaveStatus(for page: Page) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(
+                viewModel.saveStatusTitle ?? "Setting not saved",
+                systemImage: "exclamationmark.triangle.fill"
+            )
+            .font(.headline.weight(.semibold))
+            .foregroundStyle(
+                colorScheme == .dark
+                    ? AppTheme.primaryText(for: colorScheme)
+                    : AppTheme.errorText(for: colorScheme)
+            )
 
-                    HStack(spacing: 12) {
-                        Button("Retry") {
-                            Task { @MainActor in
-                                await viewModel.retryFailedSave()
-                            }
-                        }
-                        .appProminentButtonStyle()
-                        .accessibilityIdentifier("settings-save-retry")
-                        .accessibilityHint("Attempts to save every listed unsaved preference again")
+            Text(viewModel.saveStatusMessage ?? "Retry the same preference value.")
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityFocused($saveFailureFocusPage, equals: page)
 
-                        if viewModel.canRevertFailedSave {
-                            Button("Revert") {
-                                Task { @MainActor in
-                                    await viewModel.revertFailedSave()
-                                }
-                            }
-                            .buttonStyle(.bordered)
-                            .foregroundStyle(AppTheme.primaryText(for: colorScheme))
-                            .accessibilityIdentifier("settings-save-revert")
-                            .accessibilityHint("Restores only this preference to its last saved value")
-                        }
+        HStack(spacing: 12) {
+            Button("Retry") {
+                Task { @MainActor in
+                    await viewModel.retryFailedSave()
+                }
+            }
+            .appProminentButtonStyle()
+            .accessibilityIdentifier("settings-save-retry")
+            .accessibilityHint("Attempts to save every listed unsaved preference again")
+
+            if viewModel.canRevertFailedSave {
+                Button("Revert") {
+                    Task { @MainActor in
+                        await viewModel.revertFailedSave()
                     }
                 }
+                .buttonStyle(.bordered)
+                .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+                .accessibilityIdentifier("settings-save-revert")
+                .accessibilityHint("Restores only this preference to its last saved value")
             }
         }
     }
@@ -1049,20 +1072,20 @@ struct SettingsHubView: View {
 }
 
 private struct WebsiteEmailPreferencesSection: View {
+    private let presentation = WebsiteEmailPreferencesMapping.presentation
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         AppSectionTitle(icon: "envelope.badge.fill", text: "Website email preferences")
         AppCard {
-            Text("Email preferences are managed on WaniKani.com. This app cannot read or change your current website email choices. Study reminders are local to this iPhone. Continuing opens the official account settings page without sending your API token or app session; you may need to sign in there.")
+            Text(presentation.introduction)
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("settings-website-email-preferences-introduction")
 
-            SecureExternalHandoffButton(destination: .accountSettings)
+            SecureExternalHandoffButton(destination: presentation.handoffDestination)
         }
-        .accessibilityIdentifier("settings-website-email-preferences")
     }
 }
 

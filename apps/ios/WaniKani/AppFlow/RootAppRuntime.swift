@@ -751,7 +751,7 @@ final class FixtureManualLoadingController: ObservableObject {
 #if DEBUG
 /// Mount beside the existing fixture release button. It mutates the fake
 /// permission source only; entering Notifications still drives the VM refresh.
-struct FixtureNotificationPermissionControlButton: View {
+struct FixturePermissionControlButton: View {
     @ObservedObject var controller: FixtureManualLoadingController
 
     var body: some View {
