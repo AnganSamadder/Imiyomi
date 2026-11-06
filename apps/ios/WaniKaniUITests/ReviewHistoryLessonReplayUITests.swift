@@ -96,7 +96,10 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         closeHistoryAndCheckDraft(draft, prompt: prompt, count: count, in: app)
     }
 
-    private func gradeThreeUniqueSubjects(in app: XCUIApplication) {
+}
+
+private extension ReviewHistoryLessonReplayUITests {
+    func gradeThreeUniqueSubjects(in app: XCUIApplication) {
         var subjects: Set<String> = []
         let answers = ["部屋": ("room", "heya"), "部": ("part", "bu"),
                        "屋": ("roof", "oku"), "言": ("speech", "")]
@@ -118,7 +121,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertTrue(subjects.contains("部屋"), "The route must retain a real related-card subject")
     }
 
-    private func checkRetainedSubjects(in app: XCUIApplication) {
+    func checkRetainedSubjects(in app: XCUIApplication) {
         var sawRoom = false
         for index in 1...3 {
             assertSubject("\(index)/3", in: app)
@@ -131,7 +134,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertTrue(sawRoom)
     }
 
-    private func closeHistoryAndCheckDraft(
+    func closeHistoryAndCheckDraft(
         _ draft: String?, prompt: String, count: String, in app: XCUIApplication
     ) {
         app.buttons["review-history-done"].tap()
@@ -143,7 +146,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
     }
 
-    private func checkHistoryNeighbors(in app: XCUIApplication) {
+    func checkHistoryNeighbors(in app: XCUIApplication) {
         let row = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH %@", "review-history-item-52-"
         )).firstMatch
@@ -161,7 +164,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertTrue(app.buttons["review-history-redo-lessons"].waitForExistence(timeout: 5))
     }
 
-    private func launch(appearance: UITestAppearance, dedicated: Bool, largerText: Bool = false) -> XCUIApplication {
+    func launch(appearance: UITestAppearance, dedicated: Bool, largerText: Bool = false) -> XCUIApplication {
         let app = UITestApplicationFactory.make(appearance: appearance)
         app.launchArguments += ["-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureResetPersistentState"]
         if dedicated {
@@ -181,7 +184,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         return app
     }
 
-    private func enterAnswer(_ answer: String, in app: XCUIApplication) {
+    func enterAnswer(_ answer: String, in app: XCUIApplication) {
         let field = app.textFields["review-answer-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let keyboard = app.keyboards.firstMatch
@@ -197,18 +200,18 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         app.typeText(answer)
     }
 
-    private func questionCount(in app: XCUIApplication) -> String {
+    func questionCount(in app: XCUIApplication) -> String {
         app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+ questions? left")).firstMatch.label
     }
 
-    private func openHistory(in app: XCUIApplication) {
+    func openHistory(in app: XCUIApplication) {
         let history = app.buttons["review-last-answers-button"]
         XCTAssertTrue(history.waitForExistence(timeout: 5))
         history.tap()
         XCTAssertTrue(app.navigationBars["Last Answers"].waitForExistence(timeout: 5))
     }
 
-    private func openReplay(in app: XCUIApplication) {
+    func openReplay(in app: XCUIApplication) {
         let replay = app.buttons["review-history-redo-lessons"]
         XCTAssertTrue(replay.waitForExistence(timeout: 5))
         XCTAssertTrue(replay.isHittable)
@@ -218,17 +221,17 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertTrue(app.buttons["review-history-replay-done"].isHittable)
     }
 
-    private func identity(in app: XCUIApplication) -> XCUIElement {
+    func identity(in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "lesson-subject-identity").firstMatch
     }
 
-    private func assertSubject(_ progress: String, in app: XCUIApplication) {
+    func assertSubject(_ progress: String, in app: XCUIApplication) {
         let subject = identity(in: app)
         XCTAssertTrue(subject.waitForExistence(timeout: 5))
         XCTAssertTrue(subject.label.contains("Subject \(progress)"), subject.label)
     }
 
-    private func checkCard(_ id: String, meaning: String, nestedID: String? = nil, in app: XCUIApplication) {
+    func checkCard(_ id: String, meaning: String, nestedID: String? = nil, in app: XCUIApplication) {
         let card = app.buttons["lesson-related-subject-\(id)"]
         LessonUITestViewport.reveal(card, in: app)
         let originalY = card.frame.minY
@@ -248,7 +251,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertEqual(card.frame.minY, originalY, accuracy: 5)
     }
 
-    private func assertDefinition(_ meaning: String, in app: XCUIApplication) {
+    func assertDefinition(_ meaning: String, in app: XCUIApplication) {
         let detail = app.descendants(matching: .any).matching(identifier: "subject-detail-identity").firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         XCTAssertTrue(detail.label.contains(meaning), detail.label)
@@ -256,7 +259,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertFalse(app.buttons["subject-detail-previous"].exists)
     }
 
-    private func back(in app: XCUIApplication) {
+    func back(in app: XCUIApplication) {
         guard let back = app.navigationBars.buttons.matching(identifier: "BackButton")
             .allElementsBoundByIndex.first(where: { $0.isHittable }) else {
             XCTFail("Visible definition needs native Back")
@@ -265,7 +268,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         back.tap()
     }
 
-    private func finishReplay(in app: XCUIApplication) {
+    func finishReplay(in app: XCUIApplication) {
         let finish = app.buttons["lesson-finish-content-replay-button"]
         XCTAssertTrue(finish.isHittable)
         finish.tap()
@@ -273,7 +276,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertFalse(app.buttons["lesson-replay-return-to-today"].exists)
     }
 
-    private func doneReplay(in app: XCUIApplication) {
+    func doneReplay(in app: XCUIApplication) {
         app.buttons["review-history-replay-done"].tap()
         XCTAssertTrue(app.buttons["review-history-redo-lessons"].waitForExistence(timeout: 5))
         XCTAssertFalse(identity(in: app).exists)
