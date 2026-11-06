@@ -205,7 +205,7 @@ struct ReviewSessionView: View {
             title: viewModel.prompt?.subjectCharacters ?? "Reviews",
             subtitle: viewModel.prompt?.title ?? "Session",
             headerTint: headerTint,
-            headerTrailingText: headerTrailingText,
+            headerTrailingText: dynamicTypeSize.isAccessibilitySize ? nil : headerTrailingText,
             showsHeader: viewModel.state != .complete
         ) {
             switch viewModel.state {
@@ -704,6 +704,15 @@ struct ReviewSessionView: View {
 
     @ViewBuilder
     private var readyContent: some View {
+        if dynamicTypeSize.isAccessibilitySize, let count = headerTrailingText {
+            Text(count)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("review-question-count")
+        }
+
         if viewModel.sessionPersistenceNotice != nil {
             AppCard {
                 sessionPersistenceNotice

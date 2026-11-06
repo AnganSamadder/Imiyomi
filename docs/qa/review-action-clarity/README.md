@@ -32,4 +32,4 @@ Both show the canonical Part Meaning prompt, 24 questions left and normal Light 
 
 ![Submit above the keyboard at Accessibility XXXL](keyboard-small-dark-largest.png)
 
-An inherited question-count header badge clips at 375-point Accessibility XXXL. Its shared renderer is unchanged here, and a separate S04 follow-up is recorded. This PR accepts the changed actions and help, not the entire largest-text study layout. Spoken VoiceOver, orientation, physical audio and phone performance were not tested. [Known broad-suite failures](../test-foundation/known-broad-failures.md) remain separate from these focused results.
+An inherited question-count header badge clips at 375-point Accessibility XXXL. Its shared renderer is unchanged in that candidate. The [question-count follow-up](../review-question-count/README.md) fixes Review presentation locally at accessibility sizes. This PR accepts the changed actions and help, not the entire largest-text study layout. Spoken VoiceOver, orientation, physical audio and phone performance were not tested. [Known broad-suite failures](../test-foundation/known-broad-failures.md) remain separate from these focused results.
