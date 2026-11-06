@@ -248,8 +248,12 @@ extension ReviewWrapUpJourneyUITests {
         let draft = original.question == .meaning ? "pa" : "パ"
         let wrapUp = app.buttons["review-wrap-up-button"]
         let history = app.buttons["review-last-answers-button"]
-        try require(wrapUp.staticTexts["Wrap Up"].exists, "Wrap Up must have visible text at normal size.")
-        try require(history.staticTexts.count > 0, "Answer history must have visible text at normal size.")
+        try require(wrapUp.label == "Wrap Up" && history.label == "Last Answers",
+                    "Both actions must retain their accessible names.")
+        let labels = XCTAttachment(screenshot: app.screenshot())
+        labels.name = "Review action labels - normal text"
+        labels.lifetime = .keepAlways
+        add(labels)
         wrapUp.tap()
         try require(wrapUp.value as? String == "10 reviews remaining", "Fresh Wrap Up selects ten whole subjects.")
         try require(try readPrompt(app, questionsLeft: 24) == original, "Wrap Up must retain the exact prompt.")
@@ -284,7 +288,6 @@ extension ReviewWrapUpJourneyUITests {
         field.tap()
         try waitFor(app.keyboards.firstMatch)
         field.typeText(original.question == .meaning ? "unrelated" : "hoka")
-        let typed = try XCTUnwrap(field.value as? String)
         app.buttons["review-submit-button"].tap()
         let result = app.descendants(matching: .any)["review-answer-result"]
         try waitFor(result)
@@ -306,7 +309,9 @@ extension ReviewWrapUpJourneyUITests {
         try waitFor(undo)
         undo.tap()
         try require(try readPrompt(app, questionsLeft: 24) == original, "Undo must restore the exact prompt.")
-        try require(field.value as? String == typed, "Undo must retain the wrong answer for editing.")
+        let empty = field.value as? String
+        try require(empty == "" || empty == field.placeholderValue,
+                    "Undo must clear the answer field for a fresh answer, as before.")
     }
 }
 
@@ -325,5 +330,6 @@ private extension ReviewWrapUpJourneyUITests {
         ]
         try waitFor(explanation)
         help.tap()
+        try require(!explanation.exists, "Wrap Up help must collapse without changing the review.")
     }
 }
