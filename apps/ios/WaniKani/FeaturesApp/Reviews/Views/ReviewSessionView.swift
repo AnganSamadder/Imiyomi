@@ -630,13 +630,9 @@ struct ReviewSessionView: View {
             } label: {
                 Group {
                     if !dynamicTypeSize.isAccessibilitySize {
-                        HStack(spacing: 6) {
-                            Text("Wrap Up")
-                            if viewModel.isWrapUpEnabled {
-                                Text(viewModel.wrapUpRemainingCount, format: .number)
-                                    .monospacedDigit()
-                            }
-                        }
+                        Text(viewModel.isWrapUpEnabled ? "Wrap Up \(viewModel.wrapUpRemainingCount)" : "Wrap Up")
+                            .monospacedDigit()
+                            .fixedSize(horizontal: true, vertical: false)
                     } else if viewModel.isWrapUpEnabled {
                         Text("\(viewModel.wrapUpRemainingCount)")
                             .font(.body.monospacedDigit().weight(.semibold))
