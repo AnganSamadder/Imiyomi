@@ -492,12 +492,17 @@ struct FixtureManualLoadingControlView: View {
     @ObservedObject var controller: FixtureManualLoadingController
 
     var body: some View {
-        Button(controller.didRelease ? "Release Next Fixture Load" : "Release Fixture Loads") {
-            Task { await controller.releaseHeldLoads() }
+        VStack(alignment: .trailing, spacing: 8) {
+            Button(controller.didRelease ? "Release Next Fixture Load" : "Release Fixture Loads") {
+                Task { await controller.releaseHeldLoads() }
+            }
+            .appProminentButtonStyle()
+            .accessibilityIdentifier("fixture-release-held-loads")
+            FixtureNotificationPermissionControlButton(controller: controller)
         }
-        .appProminentButtonStyle()
+        .frame(maxWidth: 280)
         .padding()
-        .accessibilityIdentifier("fixture-release-held-loads")
+        .padding(.bottom, 80)
     }
 }
 #endif

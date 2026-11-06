@@ -53,6 +53,90 @@ final class SettingsDestinationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Audio"].exists)
     }
 
+    func testPermissionRefreshesWhenNotificationsReopens() {
+        let app = launchControlledSettings(extraArguments: ["-FixtureNotificationPermissionControl"])
+        openPage("notifications", in: app)
+        let permission = app.staticTexts["settings-notification-permission"]
+        XCTAssertTrue(permission.waitForExistence(timeout: 5))
+        XCTAssertEqual(permission.label, "Allowed")
+        let reminders = app.switches["settings-study-notifications"]
+        UITestNativeControl.toggle(reminders)
+        XCTAssertEqual(reminders.value as? String, "1")
+        app.tabBars.buttons["Today"].tap()
+        let change = app.buttons["fixture-toggle-notification-permission"]
+        XCTAssertTrue(change.waitForExistence(timeout: 5))
+        change.tap()
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(permission.waitForExistence(timeout: 5))
+        XCTAssertEqual(permission.label, "Blocked in iOS Settings")
+        XCTAssertFalse(reminders.isEnabled)
+        XCTAssertEqual(reminders.value as? String, "0")
+        app.tabBars.buttons["Today"].tap()
+        change.tap()
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertEqual(permission.label, "Allowed")
+        XCTAssertTrue(reminders.isEnabled)
+        XCTAssertEqual(reminders.value as? String, "0", "Allowing permission must not manufacture reminder consent.")
+    }
+
+    func testAccountReplacementIsolatesHeldSaveSuccess() {
+        exerciseHeldSaveAccountReplacement(fails: false)
+    }
+
+    func testAccountReplacementIsolatesHeldSaveFailure() {
+        exerciseHeldSaveAccountReplacement(fails: true)
+    }
+
+    private func exerciseHeldSaveAccountReplacement(fails: Bool) {
+        let app = launchControlledSettings(extraArguments: [
+            fails ? "-FixtureSettingsSaveFailureAfterHold" : "-FixtureSettingsSaveHold"
+        ])
+        openPage("audio", in: app)
+        let reviewAudio = app.switches["settings-review-audio-autoplay"]
+        reveal(reviewAudio, in: app)
+        UITestNativeControl.toggle(reviewAudio)
+        XCTAssertTrue(app.descendants(matching: .any)["settings-save-in-progress"].waitForExistence(timeout: 5))
+        goBack(in: app)
+        openPage("data-account", in: app)
+        let authentication = app.buttons["Authentication"]
+        reveal(authentication, in: app)
+        authentication.tap()
+        let token = app.secureTextFields["wanikani-api-token-field"]
+        reveal(token, in: app)
+        token.tap()
+        token.typeText("fixture-replacement-token")
+        let submit = app.keyboards.buttons["Go"]
+        XCTAssertTrue(submit.waitForExistence(timeout: 5))
+        submit.tap()
+        XCTAssertTrue(token.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["settings-audio"].waitForExistence(timeout: 10))
+        let release = app.buttons["fixture-release-held-loads"]
+        XCTAssertTrue(release.waitForExistence(timeout: 5))
+        release.tap()
+        openPage("audio", in: app)
+        reveal(reviewAudio, in: app)
+        XCTAssertTrue(reviewAudio.isEnabled)
+        XCTAssertEqual(reviewAudio.value as? String, "0")
+        XCTAssertFalse(app.buttons["settings-save-retry"].exists)
+        goBack(in: app)
+        openPage("data-account", in: app)
+        XCTAssertFalse(app.buttons["settings-save-retry"].exists)
+        XCTAssertTrue(app.buttons["Authentication"].exists)
+    }
+
+    private func launchControlledSettings(extraArguments: [String]) -> XCUIApplication {
+        let app = UITestApplicationFactory.make(initialSettings: true)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "activeMidLevel",
+            "-FixtureResetPersistentState", "-FixtureManualLoadingControl"
+        ] + extraArguments
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        application = app
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 5))
+        return app
+    }
+
     private func exerciseFailedSave(appearance: UITestAppearance, largerText: Bool = false) {
         let app = launchSettings(appearance: appearance, largerText: largerText)
         capture("settings-hub-\(appearance.rawValue)-\(largerText)", in: app)
