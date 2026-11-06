@@ -2272,14 +2272,23 @@ final class ReviewSessionViewModelTests: XCTestCase {
     }
 
     func test_load_andSubmitCorrectAnswers_completesSession() async {
+        let now = Date(timeIntervalSince1970: 1_777_000_000)
+        sut = ReviewSessionViewModel(
+            reviewSessionRepository: reviewRepository,
+            subjectDetailRepository: subjectRepository,
+            subjectRelationsRepository: subjectRelationsRepository,
+            studyMaterialRepository: studyMaterialRepository,
+            reviewTTL: 0,
+            now: { now }
+        )
         let assignment = AssignmentSnapshot(
             id: 1,
             subjectID: 100,
             subjectType: .kanji,
             srsStage: 1,
-            availableAt: Date(),
-            unlockedAt: Date(),
-            startedAt: Date(),
+            availableAt: now,
+            unlockedAt: now,
+            startedAt: now,
             passedAt: nil,
             burnedAt: nil,
             hidden: false
@@ -2303,7 +2312,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
             url: "",
             dataUpdatedAt: nil,
             data: ReviewData(
-                createdAt: Date(),
+                createdAt: now,
                 assignmentID: 1,
                 subjectID: 100,
                 spacedRepetitionSystemID: 1,
@@ -2343,6 +2352,8 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertEqual(sut.state, .complete)
         XCTAssertEqual(sut.remainingCount, 0)
         XCTAssertNil(sut.prompt)
+        XCTAssertEqual(reviewRepository.submitReviewCalls.count, 1)
+        XCTAssertEqual(reviewRepository.submitReviewCalls.first?.createdAt, now)
     }
 
     func test_submitFirstSide_persistsHalfCompletion() async {

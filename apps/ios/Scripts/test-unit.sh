@@ -131,6 +131,8 @@ fi
 
 echo "Running unit tests for scheme: ${SCHEME}"
 echo "Step 1/2: build-for-testing"
+build_sentinel="$(mktemp "${BUILD_LOG}.started.XXXXXX")"
+trap 'rm -f "${build_sentinel}"' EXIT
 ./Scripts/run-with-timeout.sh \
   "${BUILD_FOR_TESTING_TIMEOUT_SECONDS}" \
   "${BUILD_LOG}" \
@@ -145,31 +147,48 @@ echo "Step 1/2: build-for-testing"
   -parallel-testing-enabled NO \
   "$@"
 
-XCTESTRUN_PATH="$(find "${DERIVED_DATA_PATH}/Build/Products" -maxdepth 1 -name "${SCHEME}_iphonesimulator*.xctestrun" | head -n 1)"
-if [[ -z "${XCTESTRUN_PATH}" ]]; then
-  XCTESTRUN_PATH="$(find "${DERIVED_DATA_PATH}/Build/Products" -maxdepth 1 -name "*.xctestrun" | head -n 1)"
-fi
-
-if [[ -z "${XCTESTRUN_PATH}" ]]; then
-  echo "Unable to locate .xctestrun file under ${DERIVED_DATA_PATH}/Build/Products." >&2
+test_run_paths=()
+while IFS= read -r test_run_path; do
+  test_run_paths+=("${test_run_path}")
+done < <(find "${DERIVED_DATA_PATH}/Build/Products" -maxdepth 1 \
+  -name "${SCHEME}_*iphonesimulator*.xctestrun" -newer "${build_sentinel}")
+if [[ "${#test_run_paths[@]}" -ne 1 ]]; then
+  echo "Expected one fresh .xctestrun for ${SCHEME}; found ${#test_run_paths[@]}." >&2
   exit 1
 fi
+XCTESTRUN_PATH="${test_run_paths[0]}"
 
 echo "Step 2/2: test-without-building using ${XCTESTRUN_PATH}"
+test_arguments=(
+  test-without-building
+  -xctestrun "${XCTESTRUN_PATH}"
+  -destination "${DESTINATION}"
+  -resultBundlePath "${RESULT_BUNDLE}"
+  -parallel-testing-enabled NO
+  -test-timeouts-enabled YES
+  -default-test-execution-time-allowance 60
+  -maximum-test-execution-time-allowance 180
+  -only-testing:WaniKaniTests
+)
+# Xcode 26 does not reliably apply method-level Swift Testing plan exclusions.
+# Keep the plan authoritative and enforce the same exclusions on the command.
+if [[ "${SCHEME}" == WaniKani || "${SCHEME}" == WaniKani-Unit ]]; then
+  fixture_skips="$(python3 "${scripts_directory}/test-plan-skips.py" "${scripts_directory}/../WaniKani.xctestplan")"
+  while IFS= read -r identifier; do
+    if [[ -n "${identifier}" ]]; then test_arguments+=("${identifier}"); fi
+  done <<<"${fixture_skips}"
+fi
 ./Scripts/run-with-timeout.sh \
   "${TEST_TIMEOUT_SECONDS}" \
   "${OUTPUT_LOG}" \
   "xcodebuild for ${SCHEME}" \
-  xcodebuild test-without-building \
-    -xctestrun "${XCTESTRUN_PATH}" \
-    -destination "${DESTINATION}" \
-    -resultBundlePath "${RESULT_BUNDLE}" \
-    -parallel-testing-enabled NO \
-    -test-timeouts-enabled YES \
-    -default-test-execution-time-allowance 60 \
-    -maximum-test-execution-time-allowance 180 \
-    -only-testing:WaniKaniTests \
-    "$@"
+  xcodebuild "${test_arguments[@]}" "$@"
 
-python3 ./Scripts/session_supervisor.py --validate-result-bundle "${RESULT_BUNDLE}"
+# Unit-only runs retain the ordinary unit minimum and require no UI cases.
+# A focused run must still supply both explicit minima to the shared validator.
+if [[ -z "${IOS_FOCUSED_MINIMUM_UNIT_TESTS+x}${IOS_FOCUSED_MINIMUM_UI_TESTS+x}" ]]; then
+  export IOS_FOCUSED_MINIMUM_UNIT_TESTS=205
+  export IOS_FOCUSED_MINIMUM_UI_TESTS=0
+fi
+./Scripts/check-xcresult-runtime-warnings.sh "${RESULT_BUNDLE}"
 echo "Unit tests complete. Results: ${RESULT_BUNDLE}"

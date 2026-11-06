@@ -13,6 +13,11 @@ RESULT_BUNDLE="${IOS_RESULT_BUNDLE:-build/TestResults.xcresult}"
 OUTPUT_LOG="${IOS_TEST_OUTPUT_LOG:-build/test-output.txt}"
 FIXTURE_STORE_PATH="${IOS_FIXTURE_STORE_PATH:-build/fixtures/default}"
 UI_TEST_RUN_ID="${IOS_UI_TEST_RUN_ID:-$(basename "${FIXTURE_STORE_PATH}")}"
+APP_BUNDLE_ID="${IOS_TEST_APP_BUNDLE_ID:-com.angansamadder.wanikani}"
+if [[ ! "${APP_BUNDLE_ID}" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]]; then
+  echo "IOS_TEST_APP_BUNDLE_ID must be a bundle identifier." >&2
+  exit 64
+fi
 
 if [[ ! "${UI_TEST_RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || [[ "${#UI_TEST_RUN_ID}" -gt 128 ]]; then
   echo "IOS_UI_TEST_RUN_ID must use 1-128 letters, numbers, dots, underscores, or hyphens." >&2
@@ -197,30 +202,38 @@ if capture_app_container \
     "${preflight_container_result}" \
     xcrun simctl get_app_container \
     "${SIMULATOR_UDID}" \
-    com.angansamadder.wanikani \
+    "${APP_BUNDLE_ID}" \
     data &&
   app_container_before="$(read_validated_container_path "${preflight_container_result}")"; then
   rm -f "${app_container_before}/${marker_relative_path}"
 fi
 
 echo "Running tests for scheme: ${SCHEME}"
+test_arguments=(
+  test
+  -project WaniKani.xcodeproj
+  -scheme "${SCHEME}"
+  -destination "${DESTINATION}"
+  -destination-timeout 120
+  -derivedDataPath "${DERIVED_DATA_PATH}"
+  -resultBundlePath "${RESULT_BUNDLE}"
+  -parallel-testing-enabled NO
+  -test-timeouts-enabled YES
+  -default-test-execution-time-allowance 90
+  -maximum-test-execution-time-allowance 240
+)
+if [[ "${SCHEME}" == WaniKani || "${SCHEME}" == WaniKani-Unit ]]; then
+  fixture_skips="$(python3 "${scripts_directory}/test-plan-skips.py" "${scripts_directory}/../WaniKani.xctestplan")"
+  while IFS= read -r identifier; do
+    if [[ -n "${identifier}" ]]; then test_arguments+=("${identifier}"); fi
+  done <<<"${fixture_skips}"
+fi
 set +e
 ./Scripts/run-with-timeout.sh \
   "${TEST_TIMEOUT_SECONDS}" \
   "${OUTPUT_LOG}" \
   "xcodebuild for ${SCHEME}" \
-  xcodebuild test \
-    -project WaniKani.xcodeproj \
-    -scheme "${SCHEME}" \
-    -destination "${DESTINATION}" \
-    -destination-timeout 120 \
-    -derivedDataPath "${DERIVED_DATA_PATH}" \
-    -resultBundlePath "${RESULT_BUNDLE}" \
-    -parallel-testing-enabled NO \
-    -test-timeouts-enabled YES \
-    -default-test-execution-time-allowance 90 \
-    -maximum-test-execution-time-allowance 240 \
-    "$@"
+  xcodebuild "${test_arguments[@]}" "$@"
 test_status=$?
 set -e
 
@@ -232,7 +245,7 @@ if ! capture_app_container \
     "${postflight_container_result}" \
     xcrun simctl get_app_container \
     "${SIMULATOR_UDID}" \
-    com.angansamadder.wanikani \
+    "${APP_BUNDLE_ID}" \
     data; then
   if [[ "${test_status}" -eq 0 ]]; then
     record_test_diagnostic \

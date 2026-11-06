@@ -167,7 +167,7 @@ check_wrapper() {
   set +e
   # Deliberately invalid identity fixtures must not deny a caller's artifact latch.
   output="$(env -u IOS_FOCUSED_MINIMUM_UNIT_TESTS -u IOS_FOCUSED_MINIMUM_UI_TESTS \
-    -u WANIKANI_ARTIFACT_UNSAFE_LATCH_FD \
+    -u WANIKANI_ARTIFACT_UNSAFE_LATCH_FD -u IOS_EXPECTED_UNIT_TEST_BUNDLE \
     PATH="${temporary_directory}/bin:${PATH}" \
     XCRESULT_STUB_CALLS="${temporary_directory}/xcresult-calls" \
     "$@" "${scripts_dir}/check-xcresult-runtime-warnings.sh" "${result_bundle}" 2>&1)"
@@ -177,6 +177,15 @@ check_wrapper() {
     fail "${description}: expected ${expected_status}, got ${actual_status}: ${output}"
 }
 
+integration_result="${missing_ui_result//WaniKaniTests/WaniKaniIntegrationTests}"
+check_wrapper 0 'explicit integration target' "${integration_result}" "${clean_build_results}" \
+  IOS_EXPECTED_UNIT_TEST_BUNDLE=WaniKaniIntegrationTests \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+check_wrapper 2 'integration cannot satisfy the ordinary unit target' "${integration_result}" "${clean_build_results}" \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+check_wrapper 2 'unit cannot satisfy the integration target' "${missing_ui_result}" "${clean_build_results}" \
+  IOS_EXPECTED_UNIT_TEST_BUNDLE=WaniKaniIntegrationTests \
+  IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
 check_wrapper 0 'focused unit-only exact minimum' "${missing_ui_result}" "${clean_build_results}" \
   IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
 unit_only_result="$(make_result 3 0)"
