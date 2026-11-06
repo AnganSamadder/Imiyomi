@@ -254,6 +254,7 @@ extension ReviewWrapUpJourneyUITests {
         try require(wrapUp.value as? String == "10 reviews remaining", "Fresh Wrap Up selects ten whole subjects.")
         try require(try readPrompt(app, questionsLeft: 24) == original, "Wrap Up must retain the exact prompt.")
         try require(field.value as? String == draft, "Wrap Up must retain the typed draft.")
+        try inspectWrapUpHelp(app)
         history.tap()
         try waitFor(app.navigationBars["Last Answers"])
         try require(app.staticTexts["No attempts yet."].exists, "A draft must not become a graded answer.")
@@ -294,6 +295,7 @@ extension ReviewWrapUpJourneyUITests {
         wrapUp.tap()
         try require(wrapUp.value as? String == "1 review remaining", "Started work must finish as a whole subject.")
         try require(result.label == "Incorrect", "Toggling must retain feedback.")
+        try inspectWrapUpHelp(app)
         history.tap()
         try waitFor(app.navigationBars["Last Answers"])
         app.buttons["review-history-done"].tap()
@@ -305,5 +307,23 @@ extension ReviewWrapUpJourneyUITests {
         undo.tap()
         try require(try readPrompt(app, questionsLeft: 24) == original, "Undo must restore the exact prompt.")
         try require(field.value as? String == typed, "Undo must retain the wrong answer for editing.")
+    }
+}
+
+private extension ReviewWrapUpJourneyUITests {
+    func inspectWrapUpHelp(_ app: XCUIApplication) throws {
+        let help = app.descendants(matching: .any).matching(identifier: "review-wrap-up-help").firstMatch
+        for _ in 0..<4 {
+            if help.exists && help.isHittable { break }
+            app.scrollViews.firstMatch.swipeUp()
+        }
+        try require(help.exists && help.isHittable, "Wrap Up help must be reachable by natural scrolling.")
+        help.tap()
+        let explanation = app.staticTexts[
+            "Finish subjects you’ve already started, plus the current subject. " +
+            "If none are started, Wrap Up selects up to ten whole subjects."
+        ]
+        try waitFor(explanation)
+        help.tap()
     }
 }
