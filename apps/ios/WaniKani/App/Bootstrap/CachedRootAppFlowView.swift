@@ -71,7 +71,12 @@ struct CachedRootAppFlowView: View {
                 }
 
                 AppCard {
-                    AppPrimaryButton(title: "Sign Out") { onSignOut() }
+                    ConfirmedSignOutButton(
+                        accessibilityIdentifier: "cached-sign-out",
+                        onConfirm: onSignOut
+                    )
+                    .buttonStyle(.bordered)
+                    .accessibilityHint("Asks before signing out and clearing account data on this device.")
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
