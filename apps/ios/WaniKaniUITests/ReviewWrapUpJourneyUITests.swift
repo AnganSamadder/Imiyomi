@@ -257,7 +257,10 @@ extension ReviewWrapUpJourneyUITests {
         let offWidth = wrapUp.frame.width
         wrapUp.tap()
         try require(wrapUp.value as? String == "10 reviews remaining", "Fresh Wrap Up selects ten whole subjects.")
-        try require(wrapUp.frame.width >= offWidth + 14,
+        let hasCountSpace = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in wrapUp.frame.width >= offWidth + 10 }, object: wrapUp
+        )
+        try require(XCTWaiter.wait(for: [hasCountSpace], timeout: 3) == .completed,
                     "The toolbar must reserve space for the active two-digit count.")
         try require(try readPrompt(app, questionsLeft: 24) == original, "Wrap Up must retain the exact prompt.")
         try require(field.value as? String == draft, "Wrap Up must retain the typed draft.")

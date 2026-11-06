@@ -622,14 +622,10 @@ struct ReviewSessionView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        // Distinct toolbar items refresh the native host's width when the
-        // normal-size label gains its count. Replacing the button is insufficient.
-        if viewModel.isWrapUpEnabled && !dynamicTypeSize.isAccessibilitySize {
-            ToolbarItem(placement: .topBarTrailing) { wrapUpButton }
-        } else {
-            ToolbarItem(placement: .topBarTrailing) { wrapUpButton }
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            wrapUpButton
+            historyButton
         }
-        ToolbarItem(placement: .topBarTrailing) { historyButton }
     }
 
     private var wrapUpButton: some View {
@@ -643,6 +639,7 @@ struct ReviewSessionView: View {
                     Text(viewModel.isWrapUpEnabled ? "Wrap Up \(viewModel.wrapUpRemainingCount)" : "Wrap Up")
                         .monospacedDigit()
                         .fixedSize(horizontal: true, vertical: false)
+                        .padding(.horizontal, 4)
                 } else if viewModel.isWrapUpEnabled {
                     Text("\(viewModel.wrapUpRemainingCount)")
                         .font(.body.monospacedDigit().weight(.semibold))
