@@ -622,67 +622,75 @@ struct ReviewSessionView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .navigationBarTrailing) {
-            Button {
-                Task {
-                    await viewModel.setWrapUpEnabled(!viewModel.isWrapUpEnabled)
-                }
-            } label: {
-                Group {
-                    if !dynamicTypeSize.isAccessibilitySize {
-                        Text(viewModel.isWrapUpEnabled ? "Wrap Up \(viewModel.wrapUpRemainingCount)" : "Wrap Up")
-                            .monospacedDigit()
-                            .fixedSize(horizontal: true, vertical: false)
-                    } else if viewModel.isWrapUpEnabled {
-                        Text("\(viewModel.wrapUpRemainingCount)")
-                            .font(.body.monospacedDigit().weight(.semibold))
-                            .padding(6)
-                            .background(Color.primary.opacity(0.1), in: Circle())
-                    } else {
-                        Image(systemName: "clock")
-                    }
-                }
-                .foregroundStyle(Color.primary)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            // The native toolbar caches its host width across a label change.
-            // Refresh normal-size content when the count appears or disappears.
-            .id(dynamicTypeSize.isAccessibilitySize ? false : viewModel.isWrapUpEnabled)
-            .disabled(viewModel.state != .ready || viewModel.isSubmitting)
-            .accessibilityIdentifier("review-wrap-up-button")
-            .accessibilityLabel(viewModel.isWrapUpEnabled ? "Cancel Wrap Up" : "Wrap Up")
-            .accessibilityValue(wrapUpAccessibilityValue)
-            .accessibilityHint(
-                viewModel.isWrapUpEnabled
-                    ? "Continue the full review session"
-                    : "Finish started subjects and the current subject, or up to ten whole subjects, " +
-                        "then return to Today"
-            )
-
-            // Session history
-            Button {
-                showingHistory = true
-            } label: {
-                Group {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        Image(systemName: "checkmark.circle")
-                    } else {
-                        Text("History")
-                    }
-                }
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            .foregroundStyle(actionTint)
-            .accessibilityIdentifier("review-last-answers-button")
-            .accessibilityLabel("Last Answers")
-            .accessibilityHint(lastAnswersAccessibilityHint)
+        // Distinct toolbar items refresh the native host's width when the
+        // normal-size label gains its count. Replacing the button is insufficient.
+        if viewModel.isWrapUpEnabled && !dynamicTypeSize.isAccessibilitySize {
+            ToolbarItem(placement: .topBarTrailing) { wrapUpButton }
+        } else {
+            ToolbarItem(placement: .topBarTrailing) { wrapUpButton }
         }
+        ToolbarItem(placement: .topBarTrailing) { historyButton }
+    }
+
+    private var wrapUpButton: some View {
+        Button {
+            Task {
+                await viewModel.setWrapUpEnabled(!viewModel.isWrapUpEnabled)
+            }
+        } label: {
+            Group {
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Text(viewModel.isWrapUpEnabled ? "Wrap Up \(viewModel.wrapUpRemainingCount)" : "Wrap Up")
+                        .monospacedDigit()
+                        .fixedSize(horizontal: true, vertical: false)
+                } else if viewModel.isWrapUpEnabled {
+                    Text("\(viewModel.wrapUpRemainingCount)")
+                        .font(.body.monospacedDigit().weight(.semibold))
+                        .padding(6)
+                        .background(Color.primary.opacity(0.1), in: Circle())
+                } else {
+                    Image(systemName: "clock")
+                }
+            }
+            .foregroundStyle(Color.primary)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+        .disabled(viewModel.state != .ready || viewModel.isSubmitting)
+        .accessibilityIdentifier("review-wrap-up-button")
+        .accessibilityLabel(viewModel.isWrapUpEnabled ? "Cancel Wrap Up" : "Wrap Up")
+        .accessibilityValue(wrapUpAccessibilityValue)
+        .accessibilityHint(
+            viewModel.isWrapUpEnabled
+                ? "Continue the full review session"
+                : "Finish started subjects and the current subject, or up to ten whole subjects, " +
+                    "then return to Today"
+        )
+    }
+
+    private var historyButton: some View {
+        // Session history
+        Button {
+            showingHistory = true
+        } label: {
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    Image(systemName: "checkmark.circle")
+                } else {
+                    Text("History")
+                }
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+        .foregroundStyle(actionTint)
+        .accessibilityIdentifier("review-last-answers-button")
+        .accessibilityLabel("Last Answers")
+        .accessibilityHint(lastAnswersAccessibilityHint)
     }
 
     private var lastAnswersAccessibilityHint: String {
