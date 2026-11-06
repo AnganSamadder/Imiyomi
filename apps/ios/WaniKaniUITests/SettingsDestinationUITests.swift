@@ -84,7 +84,9 @@ final class SettingsDestinationUITests: XCTestCase {
         reveal(website, in: app)
         website.tap()
         XCTAssertTrue(app.buttons["Continue in Browser"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["This opens your default browser. Your API token and app session are never shared."].exists)
+        XCTAssertTrue(app.staticTexts[
+            "This opens your default browser. Your API token and app session are never shared."
+        ].exists)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.navigationBars["Notifications"].exists)
     }
