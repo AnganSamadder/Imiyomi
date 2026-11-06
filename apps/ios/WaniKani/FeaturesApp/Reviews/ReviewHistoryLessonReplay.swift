@@ -96,6 +96,7 @@ final class ReviewHistoryLessonReplayPresentation: Identifiable {
     let viewModel: LessonSessionViewModel
     let generation: ReviewSessionEffectGeneration
     private let routing: ReviewHistoryLessonReplayRouting
+    private var definitions: [WeakDefinition] = []
     private var closureObservation: AnyCancellable?
     private var onGenerationClosed: (@MainActor () -> Void)?
     private(set) var isRetired = false
@@ -138,7 +139,15 @@ final class ReviewHistoryLessonReplayPresentation: Identifiable {
             // unavailable content, never a factory bound to a replacement account.
             return HistoryReplayUnavailableContent.makeViewModel(subjectID: subjectID)
         }
-        return routing.makeSubjectDetailViewModel(subjectID)
+        let definition = routing.makeSubjectDetailViewModel(subjectID)
+        // The factory can synchronously close the lifecycle before returning.
+        guard isActive else {
+            definition.retire()
+            return definition
+        }
+        definitions.removeAll { $0.value == nil }
+        definitions.append(WeakDefinition(value: definition))
+        return definition
     }
 
     func retire() {
@@ -148,6 +157,13 @@ final class ReviewHistoryLessonReplayPresentation: Identifiable {
         closureObservation = nil
         onGenerationClosed = nil
         viewModel.retire()
+        let liveDefinitions = definitions.compactMap(\.value)
+        definitions.removeAll()
+        liveDefinitions.forEach { $0.retire() }
+    }
+
+    private struct WeakDefinition {
+        weak var value: SubjectDetailViewModel?
     }
 }
 
