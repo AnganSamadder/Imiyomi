@@ -2495,17 +2495,7 @@ struct RootFactoryScenarioIsolationTests {
         // root replacement; it must not be obtained from the new Settings VM.
         let controller = try #require(runtime.fixtureManualLoadingController)
         let defaults = try #require(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
-        let original = container.makeSettingsHubViewModel()
-        await original.load()
-        try #require(original.isLoaded)
-        #expect(original.usesFixtureIsolatedPersistence)
-        // Distinct old presentation sources make accidental VM reuse observable.
-        original.updateEntitlementSourceState(.stale)
-        original.updateSyncFreshnessSourceState(.failedLastAttempt(
-            context: SettingsSyncAccountContext(namespace: "retired-fixture-context", dataScope: .coreAccountData),
-            failure: .offline,
-            retainedData: .none
-        ))
+        let original = try await makeRetiredSettingsModel(container: container)
         let oldAccess = original.accessInformation
         let oldFreshness = original.syncFreshnessPresentation
         let saveTask = Task { await original.setLessonBatchSize(9) }
@@ -2530,13 +2520,9 @@ struct RootFactoryScenarioIsolationTests {
         #expect(replacement.preferenceControlsDisabled == false)
         let replacementAccess = replacement.accessInformation
         let replacementFreshness = replacement.syncFreshnessPresentation
-        #expect(replacementAccess == container.currentSettingsEntitlementSourceState().map {
-            WaniKaniEntitlementAccessPolicy.resolve($0)
-        })
-        #expect(replacementAccess != oldAccess)
-        #expect(replacementFreshness?.accountNamespace == container.subjectNavigationAccountScope())
-        #expect(replacementFreshness?.state == .fresh)
-        #expect(replacementFreshness != oldFreshness)
+        assertReplacementSettingsSources(
+            container: container, replacement: replacement, oldAccess: oldAccess, oldFreshness: oldFreshness
+        )
 
         await controller.releaseHeldLoads()
         await saveTask.value
@@ -2549,6 +2535,37 @@ struct RootFactoryScenarioIsolationTests {
         #expect(defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("StudySettings.") } == false)
         #expect(productionRuntimeBuildCount == 0)
         #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+    }
+
+    private func makeRetiredSettingsModel(
+        container: UITestDashboardAppContainer
+    ) async throws -> SettingsHubViewModel {
+        let original = container.makeSettingsHubViewModel()
+        await original.load()
+        try #require(original.isLoaded)
+        #expect(original.usesFixtureIsolatedPersistence)
+        // Distinct old presentation sources make accidental VM reuse observable.
+        original.updateEntitlementSourceState(.stale)
+        original.updateSyncFreshnessSourceState(.failedLastAttempt(
+            context: SettingsSyncAccountContext(namespace: "retired-fixture-context", dataScope: .coreAccountData),
+            failure: .offline,
+            retainedData: .none
+        ))
+        return original
+    }
+
+    private func assertReplacementSettingsSources(
+        container: UITestDashboardAppContainer, replacement: SettingsHubViewModel,
+        oldAccess: WaniKaniAccessInformation?, oldFreshness: SettingsSyncFreshnessPresentation?
+    ) {
+        #expect(replacement.accessInformation == container.currentSettingsEntitlementSourceState().map {
+            WaniKaniEntitlementAccessPolicy.resolve($0)
+        })
+        #expect(replacement.accessInformation != oldAccess)
+        #expect(replacement.syncFreshnessPresentation?.accountNamespace == container.subjectNavigationAccountScope())
+        #expect(replacement.syncFreshnessPresentation?.state == .fresh)
+        #expect(replacement.syncFreshnessPresentation != oldFreshness)
+
     }
 
     private func assertReplacementSettingsUnchanged(
