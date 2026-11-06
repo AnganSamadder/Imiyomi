@@ -231,8 +231,11 @@ struct FixtureExtraStudyAccountTests {
         #expect(todayRequest.orderedSubjectIDs == [100, 101, 102])
         #expect(todayRequest.orderedSubjects == subjects)
         #expect(practice.snapshot.recentMistakes == subjects)
+        let account = try #require(container.accountProjection)
         let ordinaryEligibility = HermeticExtraStudyEligibility.snapshot(
-            account: try await #require(container.accountProjection).snapshot(), studyDate: container.clock.date, callerNow: container.clock.date
+            account: try await account.snapshot(),
+            studyDate: container.clock.date,
+            callerNow: container.clock.date
         )
         #expect(ordinaryEligibility.recentMistakes.map(\.id) == [10, 18, 26])
         #expect(practice.snapshot.recentLessons == ordinaryEligibility.recentLessons)
