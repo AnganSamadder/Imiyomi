@@ -27,14 +27,14 @@ final class RecoverySignOutUITests: XCTestCase {
     }
 
     private func launchRecovery(largerText: Bool = false) -> XCUIApplication {
-        let app = UITestApplicationFactory.make()
+        let app = UITestApplicationFactory.make(appearance: largerText ? .dark : .light)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "offline",
             "-FixtureResetPersistentState", "-FixtureCachedManifestState", "fresh"
         ]
         if largerText {
             app.launchArguments += [
-                "-darkModeEnabled", "YES", "-UIPreferredContentSizeCategoryName",
+                "-UIPreferredContentSizeCategoryName",
                 "UICTContentSizeCategoryAccessibilityXXXL"
             ]
         }
@@ -54,15 +54,29 @@ final class RecoverySignOutUITests: XCTestCase {
         XCTAssertTrue(confirmation.staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@", "App preferences will stay on this device.")
         ).firstMatch.exists)
-        confirmation.buttons["Cancel"].tap()
+        tapAlertAction("Cancel", in: confirmation)
         XCTAssertFalse(app.secureTextFields["wanikani-api-token-field"].exists)
         XCTAssertTrue(signOut.exists)
         signOut.tap()
         XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        confirmation.buttons["Sign Out and Clear Account Data"].tap()
+        tapAlertAction("Sign Out and Clear Account Data", in: confirmation)
         XCTAssertTrue(app.secureTextFields["wanikani-api-token-field"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.otherElements["cached-read-only-root"].exists)
         XCTAssertFalse(app.buttons["authentication-cached-continue"].exists)
+    }
+
+    private func tapAlertAction(_ title: String, in alert: XCUIElement) {
+        let button = alert.buttons[title]
+        let actions = alert.scrollViews
+        for _ in 0..<5 where !button.isHittable {
+            guard actions.count > 0 else {
+                XCTFail("An offscreen alert action needs a scrollable action area.")
+                return
+            }
+            actions.element(boundBy: actions.count - 1).swipeUp()
+        }
+        XCTAssertTrue(button.isHittable)
+        button.tap()
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
