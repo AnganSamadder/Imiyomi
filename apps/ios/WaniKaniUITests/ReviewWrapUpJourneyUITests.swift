@@ -15,7 +15,9 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
         try completeTwoBatches(appearance: .dark)
     }
 
-    private func launchCanonicalAccount(appearance: UITestAppearance) throws -> XCUIApplication {
+    private func launchCanonicalAccount(
+        appearance: UITestAppearance, extraArguments: [String] = []
+    ) throws -> XCUIApplication {
         let app = UITestApplicationFactory.make(authenticated: true, appearance: appearance)
         let runID = try XCTUnwrap(app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"])
         try require(!runID.isEmpty, "The factory must supply an isolated run ID.")
@@ -28,6 +30,7 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchArguments += extraArguments
         let canonicalArguments = app.launchArguments
         try require(canonicalArguments.filter { $0.hasPrefix("-UITest") } == ["-UITesting"],
                     "Legacy scenario and authentication flags must not select the diagnostic queue.")
@@ -230,4 +233,78 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
         "義": Answers(meaning: "Righteousness", romaji: "gi", katakana: "ギ"),
         "務": Answers(meaning: "Task", romaji: "mu", katakana: "ム")
     ]
+}
+
+
+extension ReviewWrapUpJourneyUITests {
+    func test_labeledActionsPreserveDraftAndWrapUpAcrossHistoryAndRelaunch() throws {
+        let app = try launchCanonicalAccount(appearance: .light)
+        defer { app.terminate() }
+        try openReviews(app)
+        let original = try readPrompt(app, questionsLeft: 24)
+        let field = app.textFields["review-answer-field"]
+        field.tap()
+        try waitFor(app.keyboards.firstMatch)
+        field.typeText("pa")
+        let draft = original.question == .meaning ? "pa" : "パ"
+        let wrapUp = app.buttons["review-wrap-up-button"]
+        let history = app.buttons["review-last-answers-button"]
+        try require(wrapUp.staticTexts["Wrap Up"].exists, "Wrap Up must have visible text at normal size.")
+        try require(history.staticTexts.count > 0, "Answer history must have visible text at normal size.")
+        wrapUp.tap()
+        try require(wrapUp.value as? String == "10 reviews remaining", "Fresh Wrap Up selects ten whole subjects.")
+        try require(try readPrompt(app, questionsLeft: 24) == original, "Wrap Up must retain the exact prompt.")
+        try require(field.value as? String == draft, "Wrap Up must retain the typed draft.")
+        history.tap()
+        try waitFor(app.navigationBars["Last Answers"])
+        try require(app.staticTexts["No attempts yet."].exists, "A draft must not become a graded answer.")
+        app.buttons["review-history-done"].tap()
+        try require(field.value as? String == draft, "History must preserve the draft.")
+        XCUIDevice.shared.press(.home)
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        app.launch()
+        try openReviews(app)
+        try require(try readPrompt(app, questionsLeft: 24) == original, "Relaunch must retain the prompt.")
+        try require(field.value as? String == draft, "Relaunch must restore the exact draft.")
+        try require(wrapUp.value as? String == "10 reviews remaining", "Relaunch must restore the same batch.")
+        wrapUp.tap()
+        try require(wrapUp.value as? String == "Off", "Cancel Wrap Up must resume the full session.")
+        try require(field.value as? String == draft, "Cancel must not clear the draft.")
+    }
+
+    func test_accessibilityActionsPreserveWrongFeedbackAndUndo() throws {
+        let app = try launchCanonicalAccount(appearance: .dark, extraArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
+        ])
+        defer { app.terminate() }
+        try openReviews(app)
+        let original = try readPrompt(app, questionsLeft: 24)
+        let field = app.textFields["review-answer-field"]
+        field.tap()
+        try waitFor(app.keyboards.firstMatch)
+        field.typeText(original.question == .meaning ? "unrelated" : "hoka")
+        let typed = try XCTUnwrap(field.value as? String)
+        app.buttons["review-submit-button"].tap()
+        let result = app.descendants(matching: .any)["review-answer-result"]
+        try waitFor(result)
+        try require(result.label == "Incorrect", "The synthetic answer must produce wrong feedback.")
+        let wrapUp = app.buttons["review-wrap-up-button"]
+        let history = app.buttons["review-last-answers-button"]
+        try require(wrapUp.isHittable && history.isHittable, "Both actions must remain reachable at larger text.")
+        wrapUp.tap()
+        try require(wrapUp.value as? String == "1 review remaining", "Started work must finish as a whole subject.")
+        try require(result.label == "Incorrect", "Toggling must retain feedback.")
+        history.tap()
+        try waitFor(app.navigationBars["Last Answers"])
+        app.buttons["review-history-done"].tap()
+        try require(result.label == "Incorrect", "History must return to wrong feedback.")
+        wrapUp.tap()
+        try require(wrapUp.value as? String == "Off", "Cancel must remain available with wrong feedback.")
+        let undo = app.buttons["review-undo-button"]
+        try waitFor(undo)
+        undo.tap()
+        try require(try readPrompt(app, questionsLeft: 24) == original, "Undo must restore the exact prompt.")
+        try require(field.value as? String == typed, "Undo must retain the wrong answer for editing.")
+    }
 }
