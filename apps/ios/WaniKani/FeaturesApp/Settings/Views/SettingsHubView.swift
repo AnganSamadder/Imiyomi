@@ -984,7 +984,6 @@ struct SettingsHubView: View {
                     }
                 }
             }
-            .accessibilityIdentifier("settings-\(activeFamily.rawValue)-save-status")
         }
     }
 

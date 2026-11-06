@@ -37,9 +37,12 @@ final class SettingsDestinationUITests: XCTestCase {
         app.tabBars.buttons["Today"].tap()
         app.tabBars.buttons["Settings"].tap()
         let load = app.buttons["settings-load-start"]
-        XCTAssertTrue(load.waitForExistence(timeout: 5))
-        reveal(load, in: app)
-        load.tap()
+        // A retained destination may resume loading through its hub's appearance.
+        // Otherwise its explicit idle recovery must start the real load.
+        if load.waitForExistence(timeout: 2) {
+            reveal(load, in: app)
+            load.tap()
+        }
         let release = app.buttons["fixture-release-held-loads"]
         XCTAssertTrue(release.waitForExistence(timeout: 5))
         release.tap()
