@@ -45,7 +45,7 @@ actor RetiredDefinitionHeldMutationStore: SubjectStudyMaterialMutationStoreProto
 }
 
 actor RetiredDefinitionMutationWriter: SubjectStudyMaterialMutationWriterProtocol {
-    private let started: XCTestExpectation?
+    let started: XCTestExpectation?
     private let failure: SubjectStudyMaterialMutationError?
     private var waiter: CheckedContinuation<Void, Never>?
     private var released = false
@@ -82,6 +82,32 @@ struct RetiredMutationClock: DashboardClock {
     func currentDate() -> Date { Self.now }
 }
 
+actor RetiredDefinitionMutationReconciler: SubjectStudyMaterialMutationReconcilerProtocol {
+    private let started: XCTestExpectation
+    private let result: SubjectStudyMaterialMutationReconciliation
+    private var waiter: CheckedContinuation<Void, Never>?
+
+    init(started: XCTestExpectation, result: SubjectStudyMaterialMutationReconciliation) {
+        self.started = started
+        self.result = result
+    }
+
+    func reconcileStudyMaterialMutation(
+        _ attempt: SubjectStudyMaterialMutationAttempt
+    ) async throws -> SubjectStudyMaterialMutationReconciliation {
+        await withCheckedContinuation { continuation in
+            waiter = continuation
+            started.fulfill()
+        }
+        return result
+    }
+
+    func release() {
+        waiter?.resume()
+        waiter = nil
+    }
+}
+
 @MainActor
 struct RetiredDefinitionMutationFixture {
     static let key = "account-A.subject-202"
@@ -104,14 +130,17 @@ struct RetiredDefinitionMutationFixture {
 
     func makeDetail(
         store: (any SubjectStudyMaterialMutationStoreProtocol)? = nil,
-        writer: any SubjectStudyMaterialMutationWriterProtocol
+        writer: any SubjectStudyMaterialMutationWriterProtocol,
+        reconciler: (any SubjectStudyMaterialMutationReconcilerProtocol)? = nil
     ) -> SubjectDetailViewModel {
         SubjectDetailViewModel(
             subjectID: 202, repository: repository, relationsRepository: repository,
             studyMaterialRepository: repository, usagePatternRepository: repository,
             progressRepository: repository, statisticsRepository: repository, clock: RetiredMutationClock(),
             studyMaterialMutationWriter: writer, studyMaterialMutationStore: store ?? self.store,
-            studyMaterialMutationReconciler: RepositorySubjectStudyMaterialMutationGateway(repository: repository),
+            studyMaterialMutationReconciler: reconciler ?? RepositorySubjectStudyMaterialMutationGateway(
+                repository: repository
+            ),
             studyMaterialSaveCoordinator: coordinator, studyMaterialMutationIDProvider: { "frozen-retired-edit" }
         )
     }

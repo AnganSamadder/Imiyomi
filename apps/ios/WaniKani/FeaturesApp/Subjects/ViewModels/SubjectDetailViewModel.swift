@@ -612,7 +612,6 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         let reconciliation: SubjectStudyMaterialMutationReconciliation
         do {
             reconciliation = try await reconciler.reconcileStudyMaterialMutation(attempt)
-            guard !isRetired else { return }
         } catch SubjectStudyMaterialMutationLocalError.invalidatedAccountGeneration {
             guard !isRetired else { return }
             // The old account can no longer perform read-only reconciliation,
@@ -633,6 +632,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         switch reconciliation {
         case .accepted(let result):
             guard result.payload == attempt.payload else {
+                guard !isRetired else { return }
                 studyMaterialMutationState = .ambiguous(attempt)
                 return
             }
@@ -651,6 +651,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
                 studyMaterialMutationState = .corruptLedger
             }
         case .unknown:
+            guard !isRetired else { return }
             studyMaterialMutationState = .ambiguous(attempt)
         }
     }
@@ -720,23 +721,28 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         studyMaterialError = nil
         do {
             try await saveStudyMaterialTransaction(attempt, phase: .pending)
-            guard !isRetired else { return }
         } catch {
             guard !isRetired else { return }
             studyMaterialMutationState = .corruptLedger
             return
         }
 
+        guard !isRetired else {
+            // The pending write completed, but transport has not started. Keep
+            // the frozen edit safely retryable in this account's ledger.
+            await applyStudyMaterialMutationFailure(
+                SubjectStudyMaterialMutationError.requestNotSent, attempt: attempt
+            )
+            return
+        }
         studyMaterialMutationState = .pending(attempt)
         do {
             let result = try await writer.submitStudyMaterialMutation(attempt)
-            guard !isRetired else { return }
             guard result.payload == attempt.payload else {
                 throw SubjectStudyMaterialMutationError.invalidResponse
             }
             await finishAcceptedStudyMaterialMutation(attempt: attempt, result: result)
         } catch {
-            guard !isRetired else { return }
             await applyStudyMaterialMutationFailure(error, attempt: attempt)
         }
     }
@@ -745,9 +751,9 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         attempt: SubjectStudyMaterialMutationAttempt,
         result: SubjectStudyMaterialMutationResult
     ) async {
-        guard !isRetired else { return }
         guard result.payload == attempt.payload,
               let studyMaterialMutationStore else {
+            guard !isRetired else { return }
             studyMaterialMutationState = .corruptLedger
             return
         }
@@ -803,6 +809,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         case SubjectStudyMaterialMutationLocalError.corruptLedger,
              SubjectStudyMaterialMutationLocalError.mismatchedIdentity,
              SubjectStudyMaterialMutationLocalError.invalidatedAccountGeneration:
+            guard !isRetired else { return }
             studyMaterialMutationState = .corruptLedger
             return
         case SubjectStudyMaterialMutationError.requestNotSent:
@@ -857,7 +864,9 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         _ attempt: SubjectStudyMaterialMutationAttempt,
         phase: SubjectStudyMaterialMutationTransaction.Phase
     ) async throws {
-        guard !isRetired else { throw CancellationError() }
+        // Callers own one already-started, subject-scoped attempt. Retirement
+        // revokes publication and new transport, not its durable disposition.
+        // The original store still enforces account-generation validity.
         guard let studyMaterialMutationStore else {
             throw SubjectStudyMaterialMutationLocalError.corruptLedger
         }
