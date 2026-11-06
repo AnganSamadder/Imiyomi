@@ -854,7 +854,7 @@ struct SettingsHubView: View {
         _ content: Content, on page: Page
     ) -> some View {
         content
-            .confirmationDialog(
+            .alert(
                 "Open iOS notification settings?",
                 isPresented: Binding(
                     get: { visiblePage == page && notificationRecoveryState == .confirming },
@@ -863,8 +863,7 @@ struct SettingsHubView: View {
                             notificationRecoveryState = .idle
                         }
                     }
-                ),
-                titleVisibility: .visible
+                )
             ) {
                 Button("Continue to iOS Settings") {
                     openNotificationSettingsRecovery()

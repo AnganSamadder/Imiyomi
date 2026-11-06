@@ -3699,13 +3699,17 @@ struct RootFactoryScenarioIsolationTests {
         #expect(settings.saveFailure == .storageUnavailable)
         #expect(settings.lessonBatchSize == 9)
 
-        let beforeRetry = makeFixtureContainer(runID: runID).makeSettingsHubViewModel()
+        let beforeRetry = makeFixtureContainer(
+            runID: runID, extraArguments: ["-FixtureSettingsSaveStorageFailureOnce"]
+        ).makeSettingsHubViewModel()
         await beforeRetry.load()
         #expect(beforeRetry.lessonBatchSize == 5)
 
         await settings.retryFailedSave()
         #expect(settings.saveState == .idle)
-        let afterRetry = makeFixtureContainer(runID: runID).makeSettingsHubViewModel()
+        let afterRetry = makeFixtureContainer(
+            runID: runID, extraArguments: ["-FixtureSettingsSaveStorageFailureOnce"]
+        ).makeSettingsHubViewModel()
         await afterRetry.load()
         #expect(afterRetry.lessonBatchSize == 9)
         #expect(container.isolation.snapshot().externalRequests.isEmpty)

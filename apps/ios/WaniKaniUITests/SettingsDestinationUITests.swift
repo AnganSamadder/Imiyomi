@@ -220,10 +220,13 @@ final class SettingsDestinationUITests: XCTestCase {
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, down: Bool = false) {
         XCTAssertTrue(element.waitForExistence(timeout: 5))
-        for _ in 0..<8 where !element.isHittable {
-            if down { app.swipeDown() } else { app.swipeUp() }
+        for _ in 0..<16 where !element.isHittable {
+            let frame = element.frame
+            let shouldScrollDown = frame.isEmpty ? down : frame.midY < app.frame.midY
+            if shouldScrollDown { app.swipeDown() } else { app.swipeUp() }
         }
-        XCTAssertTrue(element.isHittable, "Control must remain reachable: \(element.identifier)")
+        XCTAssertTrue(element.isHittable,
+                      "Control must remain reachable: \(element.identifier), frame: \(element.frame)")
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {

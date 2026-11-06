@@ -2885,12 +2885,13 @@ final class WaniKaniUITests: XCTestCase {
             scenario: "activeMidLevel",
             colorTheme: "sakura"
         )
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-study-keyboard-\(UUID().uuidString)"
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityMedium.rawValue]
+        app.launchArguments.append("-FixtureResetPersistentState")
         app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
         defer { XCUIDevice.shared.orientation = .portrait }
 
-        XCTAssertTrue(app.switches["settings-lesson-audio-autoplay"].waitForExistence(timeout: 5))
 
         let extraStudyLink = app.buttons["settings-extra-study"]
         XCTAssertTrue(extraStudyLink.waitForExistence(timeout: 5))

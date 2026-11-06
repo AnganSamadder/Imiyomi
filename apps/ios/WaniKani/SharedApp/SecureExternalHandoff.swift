@@ -240,10 +240,9 @@ struct SecureExternalHandoffButton: View {
         .accessibilityIdentifier(destination.accessibilityIdentifier)
         .accessibilityFocused($isOriginFocused)
         .disabled(handoffState.isOpening)
-        .confirmationDialog(
+        .alert(
             "Open Official WaniKani Site?",
-            isPresented: $isConfirming,
-            titleVisibility: .visible
+            isPresented: $isConfirming
         ) {
             Button("Continue in Browser") {
                 openDestination()
