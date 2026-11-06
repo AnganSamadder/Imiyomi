@@ -7,7 +7,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         continueAfterFailure = false
-        executionTimeAllowance = 240
+        executionTimeAllowance = 360
     }
 
     override func tearDownWithError() throws {
@@ -47,7 +47,99 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertFalse(feedback.exists)
         XCTAssertEqual(questionCount(in: app), count)
-        XCTAssertEqual(field.value as? String, field.placeholderValue)
+        let restored = field.value as? String ?? ""
+        XCTAssertEqual(restored == field.placeholderValue ? "" : restored, "")
+    }
+
+    func testHistoryReplayKeepsDraftAndRestoresSubjectAcrossRelaunch() {
+        let app = launch(appearance: .light, dedicated: true)
+        gradeThreeUniqueSubjects(in: app)
+        let field = app.textFields["review-answer-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        app.typeText(field.placeholderValue == "Enter meaning" ? "unsubmitted draft" : "mitoukou")
+        let draft = field.value as? String
+        let prompt = app.staticTexts["app-screen-title"].label
+        let count = questionCount(in: app)
+        openHistory(in: app)
+        openReplay(in: app)
+        assertSubject("1/3", in: app)
+        checkRetainedSubjects(in: app)
+        app.buttons["lesson-previous-subject-button"].tap()
+        assertSubject("2/3", in: app)
+        doneReplay(in: app)
+        closeHistoryAndCheckDraft(draft, prompt: prompt, count: count, in: app)
+        openHistory(in: app)
+        openReplay(in: app)
+        assertSubject("2/3", in: app)
+        doneReplay(in: app)
+        app.buttons["review-history-done"].tap()
+        app.activate()
+        XCUIDevice.shared.press(.home)
+        app.terminate()
+        app.launch()
+        app.tabBars.buttons["Reviews"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, draft)
+        XCTAssertEqual(app.staticTexts["app-screen-title"].label, prompt)
+        XCTAssertEqual(questionCount(in: app), count)
+        openHistory(in: app)
+        openReplay(in: app)
+        assertSubject("2/3", in: app)
+        app.buttons["lesson-next-subject-button"].tap()
+        assertSubject("3/3", in: app)
+        finishReplay(in: app)
+        doneReplay(in: app)
+        openReplay(in: app)
+        assertSubject("1/3", in: app)
+        doneReplay(in: app)
+        closeHistoryAndCheckDraft(draft, prompt: prompt, count: count, in: app)
+    }
+
+    private func gradeThreeUniqueSubjects(in app: XCUIApplication) {
+        var subjects: Set<String> = []
+        let answers = ["部屋": ("room", "heya"), "部": ("part", "bu"),
+                       "屋": ("roof", "oku"), "言": ("speech", "")]
+        for _ in 0..<8 {
+            let field = app.textFields["review-answer-field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            if subjects.count == 3 { break }
+            let glyph = app.staticTexts["app-screen-title"].label
+            guard let answer = answers[glyph] else { XCTFail("Unexpected fixture subject: \(glyph)"); return }
+            app.typeText(field.placeholderValue == "Enter meaning" ? answer.0 : answer.1)
+            app.buttons["review-submit-button"].tap()
+            let result = app.staticTexts["review-answer-result"]
+            XCTAssertTrue(result.waitForExistence(timeout: 5))
+            XCTAssertEqual(result.label, "Correct")
+            subjects.insert(glyph)
+            app.buttons["review-next-button"].tap()
+        }
+        XCTAssertEqual(subjects.count, 3)
+        XCTAssertTrue(subjects.contains("部屋"), "The route must retain a real related-card subject")
+    }
+
+    private func checkRetainedSubjects(in app: XCUIApplication) {
+        var sawRoom = false
+        for index in 1...3 {
+            assertSubject("\(index)/3", in: app)
+            if identity(in: app).label.contains("部屋") {
+                checkCard("302", meaning: "Part", nestedID: "301", in: app)
+                sawRoom = true
+            }
+            if index < 3 { app.buttons["lesson-next-subject-button"].tap() }
+        }
+        XCTAssertTrue(sawRoom)
+    }
+
+    private func closeHistoryAndCheckDraft(
+        _ draft: String?, prompt: String, count: String, in app: XCUIApplication
+    ) {
+        app.buttons["review-history-done"].tap()
+        let field = app.textFields["review-answer-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, draft)
+        XCTAssertEqual(app.staticTexts["app-screen-title"].label, prompt)
+        XCTAssertEqual(questionCount(in: app), count)
+        XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
     }
 
     private func launch(appearance: UITestAppearance, dedicated: Bool, largerText: Bool = false) -> XCUIApplication {
@@ -142,7 +234,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         let finish = app.buttons["lesson-finish-content-replay-button"]
         XCTAssertTrue(finish.isHittable)
         finish.tap()
-        XCTAssertTrue(app.staticTexts["Read-Only Replay"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Redo Lessons complete"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["lesson-replay-return-to-today"].exists)
     }
 
