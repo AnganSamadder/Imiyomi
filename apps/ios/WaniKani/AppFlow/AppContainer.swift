@@ -2271,6 +2271,19 @@ struct UITestDashboardAppContainer:
     @MainActor
     func makeDashboardViewModel() -> DashboardHomeViewModel {
         let extraStudySessionStore = makeFixtureExtraStudySessionStore()
+        let forecastStore = UserDefaultsDashboardForecastConfigurationStore(
+            defaults: fixtureDefaults,
+            key: AppContainer.fixtureForecastConfigurationKey
+        )
+        if fixtureArguments.contains("-FixtureTodayToolsCustomLayout"),
+           fixtureDefaults.object(forKey: AppContainer.fixtureForecastConfigurationKey) == nil {
+            let order: [DashboardWidgetFamily] = [.reviewForecast]
+                + DashboardWidgetFamily.defaultOrder.filter { $0 != .reviewForecast }
+            precondition(forecastStore.saveConfiguration(.defaults.replacing(
+                widgetOrder: order,
+                hiddenWidgetFamilies: [.extraStudy]
+            )), "Unable to seed the custom Today layout fixture.")
+        }
         return DashboardHomeViewModel(
             repository: UITestDashboardRepository(
                 summary: summary,
@@ -2293,10 +2306,7 @@ struct UITestDashboardAppContainer:
             extraStudyRepository: makeFixtureExtraStudyRepository(),
             clock: clock,
             calendar: studyProfile?.calendar ?? .current,
-            forecastConfigurationStore: UserDefaultsDashboardForecastConfigurationStore(
-                defaults: fixtureDefaults,
-                key: AppContainer.fixtureForecastConfigurationKey
-            ),
+            forecastConfigurationStore: forecastStore,
             savedExtraStudySessionProvider: {
                 extraStudySessionStore.loadSession()?.savedSessionProjection
             }
@@ -8695,7 +8705,9 @@ enum UITestDashboardFixture {
         let ordinaryAccountFlags: Set<String> = [
             "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario",
             // RootAppRuntime disposes only the selected fixture namespace before composition.
-            "-FixtureResetPersistentState"
+            "-FixtureResetPersistentState",
+            // Presentation-only probe; preserve the canonical named account seed.
+            "-FixtureTodayToolsCustomLayout"
         ]
         let subjectAdjacentAccountFlags = ordinaryAccountFlags.union([
             FixtureScriptLaunchSelection.argument, "-FixtureManualLoadingControl", "-FixtureSettingsLoadHold"

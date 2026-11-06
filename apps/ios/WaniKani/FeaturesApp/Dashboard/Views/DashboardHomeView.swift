@@ -55,6 +55,8 @@ struct DashboardHomeView: View {
             ),
             onRefresh: { await refreshDashboard() }
         ) {
+            learningToolsRow
+
             if let errorMessage = viewModel.dashboardConfigurationErrorMessage {
                 dashboardConfigurationErrorCard(errorMessage)
             }
@@ -106,6 +108,45 @@ struct DashboardHomeView: View {
         .sheet(isPresented: $isShowingDashboardCustomization) {
             DashboardCustomizationView(viewModel: viewModel)
         }
+    }
+
+    private var learningToolsRow: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            learningToolButton("Search", systemImage: "magnifyingglass", route: .search, identifier: "search")
+            learningToolButton("Subjects", systemImage: "books.vertical", route: .subjects, identifier: "subjects")
+            learningToolButton("Extra Study", systemImage: "bolt.fill", route: .extraStudy, identifier: "extra-study")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Learning tools")
+        .accessibilityIdentifier("today-learning-tools")
+    }
+
+    private func learningToolButton(
+        _ title: String, systemImage: String, route: AppRoute, identifier: String
+    ) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(HStackLayout(spacing: 10))
+            : AnyLayout(VStackLayout(spacing: 6))
+        return Button {
+            onNavigateToTab(route)
+        } label: {
+            layout {
+                Image(systemName: systemImage)
+                    .font(.title3)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 44 : 56)
+        }
+        .buttonStyle(.bordered)
+        .tint(palette.accent)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier("today-tool-\(identifier)")
     }
 
     private func requestPendingForegroundRefresh() {

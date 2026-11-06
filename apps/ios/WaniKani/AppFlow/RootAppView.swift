@@ -463,9 +463,7 @@ struct RootAppFlowView: View {
         case .dashboard:
             DashboardHomeView(
                 viewModel: dashboardViewModel,
-                onNavigateToTab: { route in
-                    navigate(to: route)
-                },
+                onNavigateToTab: openDashboardRoute,
                 onNavigateToProgress: { destination in
                     navigate(to: .statistics)
                     Task { @MainActor in
@@ -560,6 +558,17 @@ struct RootAppFlowView: View {
                 onNavigationRequestHandled: handleCommunityNavigationRequest,
                 onDismiss: onCommunityDismiss
             )
+        }
+    }
+
+    private func openDashboardRoute(_ route: AppRoute) {
+        switch route {
+        case .subjects:
+            openSubjectCatalog()
+        case .search:
+            openSubjectSearch()
+        default:
+            navigate(to: route)
         }
     }
 

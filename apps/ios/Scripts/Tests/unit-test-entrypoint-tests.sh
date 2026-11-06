@@ -15,6 +15,14 @@ if [[ "$1" == build-for-testing ]]; then
   if [[ "${UNIT_STUB_STALE_ARTIFACT:-0}" == 1 ]]; then exit 0; fi
   touch "${IOS_DERIVED_DATA_PATH}/Build/Products/WaniKani-Unit_iphonesimulator-stub.xctestrun"
 else
+  if [[ "${UNIT_STUB_EXPECT_APP_NAMESPACE:-0}" == 1 ]]; then
+    python3 - "$@" <<'PYTHON'
+import os
+import sys
+values = [value.split("=", 1)[1] for value in sys.argv[1:] if value.startswith("WANIKANI_UI_TEST_RUN_ID=")]
+assert values and all(value == os.environ["IOS_UI_TEST_RUN_ID"] for value in values), values
+PYTHON
+  fi
   if [[ "${UNIT_STUB_EXPECT_FIXTURE_SKIPS:-0}" == 1 ]]; then
     python3 - "$@" <<'PYTHON'
 import sys
@@ -127,11 +135,14 @@ check_app_wrapper() {
   local component_selection="${selection_mode}"
   local expects_fixture_skips=0
   local expected_bundle_id=com.angansamadder.wanikani.componentcontracts
-  if [[ "${selection_mode}" == fixture ]]; then
+  if [[ "${selection_mode}" == fixture* ]]; then
     wrapper_script="${scripts_dir}/test.sh"
     component_selection=0
     expects_fixture_skips=1
     expected_bundle_id=com.angansamadder.wanikani
+  fi
+  if [[ "${selection_mode}" == fixture-conflict ]]; then
+    wrapper_arguments+=('WANIKANI_UI_TEST_RUN_ID=conflicting-namespace')
   fi
   if [[ "${selection_mode}" == focused ]]; then
     wrapper_arguments+=('-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()')
@@ -148,6 +159,7 @@ check_app_wrapper() {
       IOS_TEST_OUTPUT_LOG="${temporary_directory}/component.log" \
       IOS_FIXTURE_STORE_PATH="${temporary_directory}/component-fixtures" \
       IOS_SCHEME=WaniKani \
+      UNIT_STUB_EXPECT_APP_NAMESPACE=1 \
       UNIT_STUB_EXPECT_COMPONENT_SELECTION="${component_selection}" \
       UNIT_STUB_EXPECT_FIXTURE_SKIPS="${expects_fixture_skips}" \
       UNIT_EXPECTED_APP_BUNDLE_ID="${expected_bundle_id}" \
@@ -164,4 +176,5 @@ check_app_wrapper 0 ordinary
 check_app_wrapper 1 ordinary UNIT_STUB_CREATE_MARKER=1
 check_app_wrapper 0 focused IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
 check_app_wrapper 0 fixture IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+check_app_wrapper 64 fixture-conflict IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
 echo 'Unit entry-point regression tests passed.'

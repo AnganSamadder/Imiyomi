@@ -29,7 +29,7 @@ for argument in "$@"; do
 done
 if [[ "${has_focused_selection}" == 1 ]]; then
   exec "${scripts_directory}/test.sh" \
-    "WANIKANI_UI_TEST_RUN_ID=${IOS_UI_TEST_RUN_ID}" "$@"
+    "$@"
 else
   selection="$(python3 - "${scripts_directory}/../WaniKani-NativeContracts.xctestplan" <<'PYTHON'
 import json
@@ -50,4 +50,4 @@ PYTHON
   while IFS= read -r selector; do selectors+=("${selector}"); done <<<"${selection}"
 fi
 exec "${scripts_directory}/test.sh" \
-  "WANIKANI_UI_TEST_RUN_ID=${IOS_UI_TEST_RUN_ID}" "${selectors[@]}" "$@"
+  "${selectors[@]}" "$@"

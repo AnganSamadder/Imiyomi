@@ -4,8 +4,22 @@ import XCTest
 final class TodayLearningToolsUITests: XCTestCase {
     private var application: XCUIApplication?
 
-    override func setUpWithError() throws { continueAfterFailure = false }
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        // This journey crosses all three tools and restores an unfinished review.
+        executionTimeAllowance = 180
+    }
     override func tearDownWithError() throws { application?.terminate() }
+
+    func testFixtureRunIDMatchesTransportMarkerNamespace() throws {
+        let app = UITestApplicationFactory.make(appearance: .light)
+        let actual = try XCTUnwrap(app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"])
+        XCTAssertFalse(actual.isEmpty)
+        if let expected = ProcessInfo.processInfo.environment["WANIKANI_UI_TEST_RUN_ID"],
+           !expected.isEmpty, !expected.hasPrefix("$(") {
+            XCTAssertEqual(actual, expected)
+        }
+    }
 
     func testTodayToolsPreserveStudyDraft_light() { exercise(appearance: .light) }
     func testTodayToolsPreserveStudyDraft_dark() { exercise(appearance: .dark) }
@@ -20,7 +34,6 @@ final class TodayLearningToolsUITests: XCTestCase {
             "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState"
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "today-tools-\(UUID().uuidString)"
         if largerText {
             app.launchArguments += [
                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
@@ -107,8 +120,9 @@ final class TodayLearningToolsUITests: XCTestCase {
             .matching(identifier: "subject-detail-identity").firstMatch
         XCTAssertTrue(identity.waitForExistence(timeout: 5))
         XCTAssertTrue(identity.label.contains("Room"), identity.label)
-        XCTAssertTrue(identity.label.contains("部屋"), identity.label)
-        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
+        let detailBar = app.navigationBars["部屋, Room"]
+        XCTAssertTrue(detailBar.waitForExistence(timeout: 5))
+        detailBar.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(identity.waitForNonExistence(timeout: 5))
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         dismissTool(in: app, waitingFor: field)
