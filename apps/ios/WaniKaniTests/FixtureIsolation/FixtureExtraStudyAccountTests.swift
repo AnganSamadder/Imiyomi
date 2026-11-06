@@ -78,29 +78,7 @@ struct FixtureExtraStudyAccountTests {
         #expect(practice.snapshot.burnedItems == ordinaryEligibility.burnedItems)
         #expect(practice.completedLessonReplaySeed == nil)
 
-        practice.start(mode: .recentMistakes)
-        // The UI uses extra-study-answer and extra-study-primary-action twice per
-        // answer (Check, then Continue). No review/lesson submission is needed.
-        let answers: [(Int, ExtraStudyViewModel.QuestionType, String)] = [
-            (100, .meaning, "ground"), (101, .meaning, "school"),
-            (101, .reading, "こう"), (102, .meaning, "school"),
-            (102, .reading, "がっこう")
-        ]
-        for (subjectID, questionType, answer) in answers {
-            try #require(practice.isStudying)
-            #expect(practice.currentSubject?.id == subjectID)
-            #expect(practice.questionType == questionType)
-            practice.userAnswer = answer
-            practice.submitAnswer()
-            try #require(practice.feedback == .correct)
-            practice.continueAfterFeedback()
-        }
-        try #require(practice.completedMode == .recentMistakes)
-        #expect(practice.completedQuestionCount == 5)
-        let seed = try #require(practice.completedLessonReplaySeed)
-        let extraStudyRequest = LessonContentReplayRequest(
-            orderedSubjectIDs: seed.orderedSubjectIDs, subjects: seed.subjects
-        )
+        let extraStudyRequest = try completeRelatedReplayPractice(practice)
         #expect(extraStudyRequest == todayRequest)
 
         let expectedComponents: [Int: [Int]] = [100: [], 101: [202, 203], 102: [204, 101]]
@@ -144,7 +122,8 @@ struct FixtureExtraStudyAccountTests {
         #expect(try await repository.loadPersistedLessonSession() == originalSession)
         #expect(try await repository.fetchAvailableLessonQueue() == originalQueue)
         #expect(try await repository.fetchDailyLessonAllowance() == originalAllowance)
-        #expect(await container.makeFixtureReviewSessionRepository().acceptedReviewAssignmentIDs() == originalAcceptedIDs)
+        let finalAcceptedIDs = await container.makeFixtureReviewSessionRepository().acceptedReviewAssignmentIDs()
+        #expect(finalAcceptedIDs == originalAcceptedIDs)
         #expect(protectedStudyState(defaults).isEqual(protectedState))
         #expect(container.isolation.snapshot().records.isEmpty)
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
@@ -287,6 +266,43 @@ struct FixtureExtraStudyAccountTests {
         #expect(accountBytes(defaults) == protectedBytes)
         #expect(reconstructed.isolation.snapshot().records.isEmpty)
         #expect(reconstructed.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    private struct RelatedReplayAnswer {
+        let subjectID: Int
+        let questionType: ExtraStudyViewModel.QuestionType
+        let value: String
+    }
+
+    private func completeRelatedReplayPractice(
+        _ practice: ExtraStudyViewModel
+    ) throws -> LessonContentReplayRequest {
+        practice.start(mode: .recentMistakes)
+        // The UI uses extra-study-answer and extra-study-primary-action twice per
+        // answer (Check, then Continue). No review/lesson submission is needed.
+        let answers: [RelatedReplayAnswer] = [
+            .init(subjectID: 100, questionType: .meaning, value: "ground"),
+            .init(subjectID: 101, questionType: .meaning, value: "school"),
+            .init(subjectID: 101, questionType: .reading, value: "こう"),
+            .init(subjectID: 102, questionType: .meaning, value: "school"),
+            .init(subjectID: 102, questionType: .reading, value: "がっこう")
+        ]
+        for answer in answers {
+            try #require(practice.isStudying)
+            #expect(practice.currentSubject?.id == answer.subjectID)
+            #expect(practice.questionType == answer.questionType)
+            practice.userAnswer = answer.value
+            practice.submitAnswer()
+            try #require(practice.feedback == .correct)
+            practice.continueAfterFeedback()
+        }
+        try #require(practice.completedMode == .recentMistakes)
+        #expect(practice.completedQuestionCount == 5)
+        let seed = try #require(practice.completedLessonReplaySeed)
+        let extraStudyRequest = LessonContentReplayRequest(
+            orderedSubjectIDs: seed.orderedSubjectIDs, subjects: seed.subjects
+        )
+        return extraStudyRequest
     }
 
     private func makeContainer(
