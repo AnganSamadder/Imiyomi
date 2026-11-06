@@ -1426,7 +1426,7 @@ final class AppContainerTests: XCTestCase {
         window.rootViewController = nil
     }
 
-    func test_rootView_whenAuthenticatedFixtureAccountChanges_rebuildsFeatureFactories() async {
+    func test_rootView_whenAuthenticatedFixtureAccountChanges_rebuildsFeatureFactories() async throws {
         let runID = "root-account-revision-\(UUID().uuidString)"
         let accountSuiteName = "WaniKani.Fixtures.Account.\(runID)"
         let themeSuiteName = "WaniKani.Fixtures.Theme.\(runID)"
@@ -1464,13 +1464,20 @@ final class AppContainerTests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(recorder.count(for: .dashboard), 1)
 
-        runtime.authentication.login(apiKey: "replacement-fixture-token")
+        let originalScope = try XCTUnwrap(runtime.reviewEffectCoordinator.activeScope)
+        let result = await runtime.authentication.performAccountTransition {
+            runtime.authentication.login(apiKey: "replacement-fixture-token")
+        }
+        XCTAssertEqual(result, .authenticated(accountChanged: true))
+        XCTAssertTrue(originalScope.effectSnapshot.isDrained)
 
         for _ in 0..<100 where recorder.count(for: .dashboard) < 2 {
             try? await Task.sleep(nanoseconds: 10_000_000)
         }
         XCTAssertEqual(runtime.authentication.accountRevision, 1)
         XCTAssertGreaterThanOrEqual(recorder.count(for: .dashboard), 2)
+        XCTAssertNotEqual(try XCTUnwrap(runtime.reviewEffectCoordinator.activeGeneration), originalScope.generation)
+        XCTAssertTrue(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
 
         window.isHidden = true
         window.rootViewController = nil
@@ -1480,7 +1487,8 @@ final class AppContainerTests: XCTestCase {
         XCTAssertEqual(
             Set(FixtureAccountScenario.allCases),
             [
-                .newUser, .activeMidLevel, .highWorkload, .emptyQueues,
+                .newUser, .newUserFirstLessons, .activeMidLevel, .reviewPreviewMixed,
+                .highWorkload, .emptyQueues,
                 .lessons, .reviews, .burnedSubjects, .criticalItems,
                 .loading, .offline, .serverError, .rateLimited,
                 .submissionFailsOnce, .submissionResponseLostOnce,
@@ -1504,6 +1512,23 @@ final class AppContainerTests: XCTestCase {
         XCTAssertTrue(returningEmpty.summary.data.reviews.isEmpty)
         XCTAssertNil(returningEmpty.reviewFixture)
         XCTAssertTrue(returningEmpty.lessonQueue.isEmpty)
+
+        let firstLessons = makeFixtureContainer(scenario: .newUserFirstLessons)
+        let firstLessonQueue = try await firstLessons.makeFixtureLessonSessionRepository()
+            .fetchAvailableLessonQueue()
+        let firstLessonsProjection = try XCTUnwrap(firstLessons.accountProjection)
+        let firstLessonsAccount = try await firstLessonsProjection.snapshot()
+        XCTAssertEqual(firstLessonsAccount.currentLevel, 1)
+        XCTAssertEqual(firstLessonQueue.map(\.assignmentID), Array(940_001...940_025))
+        XCTAssertTrue(firstLessonQueue.allSatisfy { $0.subject.object == "radical" })
+        XCTAssertNil(firstLessons.reviewFixture)
+
+        let preview = makeFixtureContainer(scenario: .reviewPreviewMixed)
+        let previewQueue = try await preview.makeFixtureReviewSessionRepository().startReviewSession()
+        XCTAssertEqual(previewQueue.map(\.subjectType), [.radical, .kanji, .vocabulary])
+        XCTAssertTrue(preview.lessonQueue.isEmpty)
+        XCTAssertTrue(firstLessons.isolation.snapshot().externalRequests.isEmpty)
+        XCTAssertTrue(preview.isolation.snapshot().externalRequests.isEmpty)
 
         let active = makeFixtureContainer(scenario: .activeMidLevel)
         let activeProgress = active.makeProgressOverviewViewModel()
@@ -2032,16 +2057,19 @@ final class AppContainerTests: XCTestCase {
         XCTAssertEqual(unknownDashboard.lessonsCount, 3)
 
         let acceptedRunID = "dashboard-lesson-accepted-loss-\(UUID().uuidString)"
+        let acceptedArguments = ["-FixtureLessonCompletionResponseLostAcceptedOnce"]
         let acceptedRun = makeFixtureContainer(
             scenario: .activeMidLevel, runID: acceptedRunID,
-            arguments: ["-FixtureLessonCompletionResponseLostAcceptedOnce"]
+            arguments: acceptedArguments
         )
         do {
             try await acceptedRun.makeFixtureLessonSessionRepository()
                 .completeLesson(assignmentID: 42, startedAt: startedAt)
             XCTFail("The accepted completion must lose its response without restoring the lesson.")
         } catch NetworkError.noConnection {}
-        for root in [acceptedRun, makeFixtureContainer(scenario: .activeMidLevel, runID: acceptedRunID)] {
+        for root in [acceptedRun, makeFixtureContainer(
+            scenario: .activeMidLevel, runID: acceptedRunID, arguments: acceptedArguments
+        )] {
             let acceptedDashboard = root.makeDashboardViewModel()
             await acceptedDashboard.load()
             XCTAssertEqual(acceptedDashboard.lessonsCount, 2)
@@ -2076,7 +2104,8 @@ final class AppContainerTests: XCTestCase {
         XCTAssertEqual(initialRecommendation.count, 2)
 
         let first = try XCTUnwrap(available.first)
-        let startedAt = Date()
+        // Ordinary account factories use the declared study day, not wall time.
+        let startedAt = container.clock.date
         try await repository.completeLesson(assignmentID: first.assignmentID, startedAt: startedAt)
         try await repository.completeLesson(assignmentID: first.assignmentID, startedAt: startedAt)
         await dashboard.refresh()
@@ -2098,8 +2127,24 @@ final class AppContainerTests: XCTestCase {
         let advancedAtZero = try await repository.fetchAvailableLessonQueue()
         XCTAssertEqual(advancedAtZero.count, 79, "Zero recommendation must not hide Advanced lessons.")
         await settings.setMaximumDailyLessons(2)
-        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: startedAt))
-        let nextDayRepository = container.makeFixtureLessonSessionRepository(now: { tomorrow })
+        let studyProfile = try XCTUnwrap(container.studyProfile)
+        let projection = try XCTUnwrap(container.accountProjection)
+        let tomorrow = try XCTUnwrap(studyProfile.calendar.date(byAdding: .day, value: 1, to: startedAt))
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
+        // Advance the repository clock explicitly; the root factory retains its fixed study day.
+        let nextDayRepository = UITestLessonSessionRepository(
+            queue: container.lessonQueue,
+            relatedSubjects: container.lessonRelatedSubjects,
+            recoveryState: nil,
+            completionFailureAssignmentID: nil,
+            completionScript: nil,
+            seededStartedAt: container.dashboardAssignments.compactMap(\.startedAt),
+            now: { tomorrow },
+            defaults: defaults,
+            isolation: container.isolation,
+            accountProjection: projection,
+            studyCalendar: studyProfile.calendar
+        )
         let nextDayRecommendation = try await nextDayRepository.fetchLessonQueue()
         XCTAssertEqual(nextDayRecommendation.count, 2, "A new day restores allowance, not accepted lessons.")
         XCTAssertFalse(nextDayRecommendation.contains { $0.assignmentID == first.assignmentID })
@@ -2125,7 +2170,9 @@ final class AppContainerTests: XCTestCase {
                     .completeLesson(assignmentID: 42, startedAt: Date())
                 XCTFail("The scripted response must be lost.")
             } catch NetworkError.noConnection {}
-            for root in [container, makeFixtureContainer(scenario: .activeMidLevel, runID: runID)] {
+            for root in [container, makeFixtureContainer(
+                scenario: .activeMidLevel, runID: runID, arguments: [argument]
+            )] {
                 let dashboard = root.makeDashboardViewModel()
                 await dashboard.load()
                 XCTAssertEqual(dashboard.lessonsCount, expectedCount, argument)
@@ -2136,9 +2183,9 @@ final class AppContainerTests: XCTestCase {
 
     func test_fixtureDailyLessons_whenLegacyReceiptsAndPendingRetryExist_preservesIdentityAndMigratesOnce() async throws {
         let runID = "daily-legacy-\(UUID().uuidString)"
+        let arguments = ["-UITestLessonCompletionFailureAssignmentID", "43"]
         let container = makeFixtureContainer(
-            scenario: .activeMidLevel, runID: runID,
-            arguments: ["-UITestLessonCompletionFailureAssignmentID", "43"]
+            scenario: .activeMidLevel, runID: runID, arguments: arguments
         )
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
         defaults.set(try JSONEncoder().encode(Set([42])), forKey: "LessonSession.completedAssignments")
@@ -2157,7 +2204,9 @@ final class AppContainerTests: XCTestCase {
             pendingCompletionAssignmentID: 43, pendingCompletionStartedAt: originalTimestamp
         ))
 
-        let relaunched = makeFixtureContainer(scenario: .activeMidLevel, runID: runID)
+        let relaunched = makeFixtureContainer(
+            scenario: .activeMidLevel, runID: runID, arguments: arguments
+        )
         let restoredRepository = relaunched.makeFixtureLessonSessionRepository(now: { originalTimestamp })
         let restored = try await restoredRepository.loadPersistedLessonSession()
         XCTAssertEqual(restored?.pendingCompletionStartedAt, originalTimestamp)
@@ -2224,64 +2273,74 @@ final class AppContainerTests: XCTestCase {
     }
 
     func test_activeFixture_whenTodayAndProgressLoad_shareOneAccountSummary() async throws {
-        let container = makeFixtureContainer(scenario: .activeMidLevel)
+        let container = makeFixtureContainer(
+            scenario: .activeMidLevel,
+            arguments: ["-FixtureAccount", "-FixtureAccountAuthenticated",
+                        "-FixtureAccountScenario", "activeMidLevel"]
+        )
+        let dashboard = container.makeDashboardViewModel()
         let progress = container.makeProgressOverviewViewModel()
 
+        await dashboard.load()
         await progress.load()
+
+        XCTAssertEqual(dashboard.state, .loaded)
+        let dashboardProgress = try XCTUnwrap(dashboard.progress)
 
         let snapshot = try XCTUnwrap(progress.snapshot)
         let currentLevel = snapshot.currentLevelProgress
-        XCTAssertEqual(container.dashboardProgress.currentLevel, snapshot.currentLevel)
+        XCTAssertEqual(dashboardProgress.currentLevel, snapshot.currentLevel)
         XCTAssertEqual(
-            container.dashboardProgress.radicalProgress,
+            dashboardProgress.radicalProgress,
             DashboardItemProgress(
                 passed: currentLevel.radicals.completed,
                 total: currentLevel.radicals.total
             )
         )
         XCTAssertEqual(
-            container.dashboardProgress.kanjiProgress,
+            dashboardProgress.kanjiProgress,
             DashboardItemProgress(
                 passed: currentLevel.kanji.completed,
                 total: currentLevel.kanji.total
             )
         )
         XCTAssertEqual(
-            container.dashboardProgress.vocabularyProgress,
+            dashboardProgress.vocabularyProgress,
             DashboardItemProgress(
                 passed: currentLevel.vocabulary.completed,
                 total: currentLevel.vocabulary.total
             )
         )
         XCTAssertEqual(
-            container.dashboardProgress.srsStageCounts.apprentice,
+            dashboardProgress.srsStageCounts.apprentice,
             snapshot.srsCategories[.apprentice]?.total
         )
         XCTAssertEqual(
-            container.dashboardProgress.srsStageCounts.guru,
+            dashboardProgress.srsStageCounts.guru,
             snapshot.srsCategories[.guru]?.total
         )
         XCTAssertEqual(
-            container.dashboardProgress.srsStageCounts.master,
+            dashboardProgress.srsStageCounts.master,
             snapshot.srsCategories[.master]?.total
         )
         XCTAssertEqual(
-            container.dashboardProgress.srsStageCounts.enlightened,
+            dashboardProgress.srsStageCounts.enlightened,
             snapshot.srsCategories[.enlightened]?.total
         )
         XCTAssertEqual(
-            container.dashboardProgress.srsStageCounts.burned,
+            dashboardProgress.srsStageCounts.burned,
             snapshot.srsCategories[.burned]?.total
         )
         let reviewActivity = snapshot.summary(for: .today)
         XCTAssertEqual(
-            container.dashboardProgress.reviewsCompletedToday,
+            dashboardProgress.reviewsCompletedToday,
             reviewActivity.completed
         )
         XCTAssertEqual(
-            container.dashboardProgress.reviewsCompletedPreviousDay,
+            dashboardProgress.reviewsCompletedPreviousDay,
             reviewActivity.previousCompleted
         )
+        XCTAssertTrue(container.isolation.snapshot().externalRequests.isEmpty)
     }
 
     func test_fixtureLessonCompletion_whenAcceptedResponseIsLost_relaunchReconcilesWithoutResubmitting() async throws {
@@ -2511,9 +2570,10 @@ final class AppContainerTests: XCTestCase {
             let suiteName = "WaniKani.Fixtures.Account.\(runID)"
             generatedFixtureSuiteNames.insert(suiteName)
             let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+            // Admit a fresh account before corrupting its independent completion envelope.
+            let first = makeFixtureContainer(scenario: .activeMidLevel, runID: runID)
             defaults.set(seed, forKey: UITestLessonSessionRepository.completionEnvelopeStorageKey)
             let startedAt = Date(timeIntervalSince1970: 1_725_000_351)
-            let first = makeFixtureContainer(scenario: .activeMidLevel, runID: runID)
 
             do {
                 try await first.makeFixtureLessonSessionRepository().completeLesson(
@@ -3669,6 +3729,8 @@ final class AppContainerTests: XCTestCase {
         generatedFixtureSuiteNames.insert(suiteName)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
+        // Keep account admission valid while the independent Community receipt ledger is corrupt.
+        _ = makeFixtureContainer(scenario: .activeMidLevel, runID: runID)
         defaults.set(Data([0xFF, 0x00]), forKey: AppContainer.fixtureCommunityMutationRecorderStateKey)
         let container = makeFixtureContainer(scenario: .activeMidLevel, runID: runID)
         let attempt = CommunityMutationAttempt(
@@ -5648,15 +5710,29 @@ final class AppContainerTests: XCTestCase {
         XCTAssertEqual(progressViewModel.snapshot?.summary(for: .pastSevenDays).completed, 32)
         XCTAssertTrue(settingsViewModel.autoplayAudio)
         XCTAssertEqual(settingsViewModel.lessonBatchSize, 5)
-        XCTAssertEqual(extraStudyViewModel.count(for: .recentMistakes), 1)
+        XCTAssertEqual(extraStudyViewModel.snapshot.recentMistakes.map(\.id), [10, 18, 26])
+        XCTAssertEqual(extraStudyViewModel.count(for: .recentMistakes), 3)
         extraStudyViewModel.start(mode: .recentMistakes)
+        XCTAssertEqual(extraStudyViewModel.currentSubject?.id, 10)
+        XCTAssertEqual(extraStudyViewModel.currentSubject, extraStudyViewModel.snapshot.recentMistakes.first)
+
+        // The explicit answer-variant diagnostic still carries the auxiliary-answer contract.
+        let vocabularyContainer = makeFixtureContainer(
+            scenario: .activeMidLevel, arguments: ["-FixtureExtraStudyAnswerVariants"]
+        )
+        let vocabularyStudy = vocabularyContainer.makeExtraStudyViewModel()
+        await vocabularyStudy.load(now: UITestDashboardFixture.now)
+        vocabularyStudy.start(mode: .recentMistakes)
+        XCTAssertEqual(vocabularyStudy.currentSubject?.id, 301)
         XCTAssertEqual(
-            extraStudyViewModel.currentSubject?.auxiliaryMeanings,
+            vocabularyStudy.currentSubject?.auxiliaryMeanings,
             [
                 AuxiliaryMeaning(meaning: "Chamber", type: "whitelist"),
                 AuxiliaryMeaning(meaning: "House", type: "blacklist")
             ]
         )
+        XCTAssertTrue(container.isolation.snapshot().externalRequests.isEmpty)
+        XCTAssertTrue(vocabularyContainer.isolation.snapshot().externalRequests.isEmpty)
     }
 
     func test_fixtureExtraStudySession_whenRootIsReconstructed_restoresUntilAccountLogout() async throws {
@@ -5674,10 +5750,11 @@ final class AppContainerTests: XCTestCase {
         )
         let firstSession = firstContainer.makeExtraStudyViewModel()
         await firstSession.load(now: UITestDashboardFixture.now)
-        XCTAssertEqual(firstSession.count(for: .recentMistakes), 1)
+        XCTAssertEqual(firstSession.snapshot.recentMistakes.map(\.id), [10, 18, 26])
+        XCTAssertEqual(firstSession.count(for: .recentMistakes), 3)
         firstSession.start(mode: .recentMistakes)
         XCTAssertEqual(firstSession.selectedMode, .recentMistakes)
-        XCTAssertEqual(firstSession.remainingCount, 1)
+        XCTAssertEqual(firstSession.remainingCount, 3)
         firstSession.userAnswer = "remembered draft"
         let persistedStore = UserDefaultsExtraStudySessionStore(
             defaults: defaults,
@@ -5685,6 +5762,7 @@ final class AppContainerTests: XCTestCase {
         )
         let persistedSnapshot = try XCTUnwrap(persistedStore.loadSession())
         XCTAssertEqual(persistedSnapshot.mode, .recentMistakes)
+        XCTAssertEqual(persistedSnapshot.queueSubjectIDs, [10, 18, 26])
         XCTAssertEqual(persistedSnapshot.userAnswer, "remembered draft")
         XCTAssertNotNil(persistedSnapshot.savedSessionProjection)
 
@@ -5701,8 +5779,10 @@ final class AppContainerTests: XCTestCase {
 
         XCTAssertEqual(restoredSession.selectedMode, .recentMistakes)
         XCTAssertEqual(restoredSession.userAnswer, "remembered draft")
+        XCTAssertEqual(restoredSession.currentSubject?.id, 10)
+        XCTAssertEqual(restoredSession.remainingCount, 3)
         XCTAssertEqual(restoredDashboard.savedExtraStudySession?.mode, .recentMistakes)
-        XCTAssertEqual(restoredDashboard.savedExtraStudySession?.progressText, "1 of 1 items left")
+        XCTAssertEqual(restoredDashboard.savedExtraStudySession?.progressText, "3 of 3 items left")
 
         AppAuthenticationSession.fixture(
             authenticated: true,
@@ -5726,6 +5806,9 @@ final class AppContainerTests: XCTestCase {
         XCTAssertNil(clearedSession.selectedMode)
         XCTAssertNil(clearedDashboard.savedExtraStudySession)
         XCTAssertNil(defaults.data(forKey: AppContainer.fixtureExtraStudySessionKey))
+        for container in [firstContainer, relaunchedContainer, signedOutContainer] {
+            XCTAssertTrue(container.isolation.snapshot().externalRequests.isEmpty)
+        }
     }
 
     func test_fixtureForecastConfiguration_whenRootIsReconstructed_restoresOnlySameAccountAndClearsOnLogout() throws {
