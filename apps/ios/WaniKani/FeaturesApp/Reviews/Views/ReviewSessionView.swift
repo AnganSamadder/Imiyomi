@@ -123,6 +123,7 @@ struct ReviewSessionView: View {
     @FocusState private var isInputFocused: Bool
     @AccessibilityFocusState private var focusedAnswerFeedback: ReviewAnswerAccessibilityFocusTarget?
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     let onNavigateToTab: ((AppRoute) -> Void)?
 
@@ -621,53 +622,72 @@ struct ReviewSessionView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .navigationBarTrailing) {
-            Button {
-                Task {
-                    await viewModel.setWrapUpEnabled(!viewModel.isWrapUpEnabled)
-                }
-            } label: {
-                Group {
-                    if viewModel.isWrapUpEnabled {
-                        Text("\(viewModel.wrapUpRemainingCount)")
-                            .font(.body.monospacedDigit().weight(.semibold))
-                            .padding(6)
-                            .background(Color.primary.opacity(0.1), in: Circle())
-                    } else {
-                        Image(systemName: "clock")
-                    }
-                }
-                .foregroundStyle(Color.primary)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            .disabled(viewModel.state != .ready || viewModel.isSubmitting)
-            .accessibilityIdentifier("review-wrap-up-button")
-            .accessibilityLabel(viewModel.isWrapUpEnabled ? "Cancel Wrap Up" : "Wrap Up")
-            .accessibilityValue(wrapUpAccessibilityValue)
-            .accessibilityHint(
-                viewModel.isWrapUpEnabled
-                    ? "Continue the full review session"
-                    : "Finish started reviews, or the next ten full reviews, then return to Today"
-            )
-
-            // Session history
-            Button {
-                showingHistory = true
-            } label: {
-                Image(systemName: "checkmark.circle")
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            .foregroundStyle(actionTint)
-            .accessibilityIdentifier("review-last-answers-button")
-            .accessibilityLabel("Last Answers")
-            .accessibilityHint(lastAnswersAccessibilityHint)
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            wrapUpButton
+            historyButton
         }
+    }
+
+    private var wrapUpButton: some View {
+        Button {
+            Task {
+                await viewModel.setWrapUpEnabled(!viewModel.isWrapUpEnabled)
+            }
+        } label: {
+            Group {
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Text(viewModel.isWrapUpEnabled ? "Wrap Up \(viewModel.wrapUpRemainingCount)" : "Wrap Up")
+                        .monospacedDigit()
+                        .fixedSize(horizontal: true, vertical: false)
+                        .padding(.horizontal, 4)
+                } else if viewModel.isWrapUpEnabled {
+                    Text("\(viewModel.wrapUpRemainingCount)")
+                        .font(.body.monospacedDigit().weight(.semibold))
+                        .padding(6)
+                        .background(Color.primary.opacity(0.1), in: Circle())
+                } else {
+                    Image(systemName: "clock")
+                }
+            }
+            .foregroundStyle(Color.primary)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+        .disabled(viewModel.state != .ready || viewModel.isSubmitting)
+        .accessibilityIdentifier("review-wrap-up-button")
+        .accessibilityLabel(viewModel.isWrapUpEnabled ? "Cancel Wrap Up" : "Wrap Up")
+        .accessibilityValue(wrapUpAccessibilityValue)
+        .accessibilityHint(
+            viewModel.isWrapUpEnabled
+                ? "Continue the full review session"
+                : "Finish started subjects and the current subject, or up to ten whole subjects, " +
+                    "then return to Today"
+        )
+    }
+
+    private var historyButton: some View {
+        // Session history
+        Button {
+            showingHistory = true
+        } label: {
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    Image(systemName: "checkmark.circle")
+                } else {
+                    Text("History")
+                }
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+        .foregroundStyle(actionTint)
+        .accessibilityIdentifier("review-last-answers-button")
+        .accessibilityLabel("Last Answers")
+        .accessibilityHint(lastAnswersAccessibilityHint)
     }
 
     private var lastAnswersAccessibilityHint: String {
@@ -706,6 +726,8 @@ struct ReviewSessionView: View {
             actionButtons
         }
 
+        wrapUpHelp
+
         if viewModel.phase == .feedback, let subject = viewModel.currentSubject {
             SubjectDetailsPanel(
                 subject: subject,
@@ -718,6 +740,34 @@ struct ReviewSessionView: View {
                 makeSubjectDetailViewModel: makeSubjectDetailViewModel
             )
         }
+    }
+
+    private var wrapUpHelp: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(
+                    "Finish subjects you’ve already started, plus the current subject. " +
+                        "If none are started, Wrap Up selects up to ten whole subjects."
+                )
+                Text(
+                    "A subject may need both meaning and reading answers, and retries can add questions. " +
+                        "The Wrap Up count is subjects remaining."
+                )
+                Text(
+                    "After these reviews are completed and saved, you return to Today. " +
+                        "Tap Wrap Up again to cancel and resume the full queue."
+                )
+            }
+            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 8)
+        } label: {
+            Label("How Wrap Up works", systemImage: "info.circle")
+                .frame(minHeight: 44, alignment: .leading)
+        }
+        .font(.subheadline)
+        .tint(actionTint)
+        .accessibilityIdentifier("review-wrap-up-help")
     }
 
     @ViewBuilder
