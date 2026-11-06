@@ -254,8 +254,11 @@ extension ReviewWrapUpJourneyUITests {
         labels.name = "Review action labels - normal text"
         labels.lifetime = .keepAlways
         add(labels)
+        let offWidth = wrapUp.frame.width
         wrapUp.tap()
         try require(wrapUp.value as? String == "10 reviews remaining", "Fresh Wrap Up selects ten whole subjects.")
+        try require(wrapUp.frame.width >= offWidth + 14,
+                    "The toolbar must reserve space for the active two-digit count.")
         try require(try readPrompt(app, questionsLeft: 24) == original, "Wrap Up must retain the exact prompt.")
         try require(field.value as? String == draft, "Wrap Up must retain the typed draft.")
         try inspectWrapUpHelp(app)
