@@ -4,7 +4,10 @@ import XCTest
 final class LessonSubjectNavigationUITests: XCTestCase {
     private var application: XCUIApplication?
 
-    override func setUpWithError() throws { continueAfterFailure = false }
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        executionTimeAllowance = 180
+    }
     override func tearDownWithError() throws { application?.terminate() }
 
     func test_examplesAndComponents_openDefinitionsAndReturn_light() {
@@ -19,9 +22,34 @@ final class LessonSubjectNavigationUITests: XCTestCase {
         exerciseNavigation(dark: true, largerText: true)
     }
 
+    func test_defaultLessonViewport_showsFirstMnemonicWithoutScrolling() {
+        let app = launchLessons(dark: false, largerText: false)
+        let identity = app.descendants(matching: .any)
+            .matching(identifier: "lesson-subject-identity").firstMatch
+        XCTAssertTrue(identity.waitForExistence(timeout: 5))
+        for subjectIndex in 0..<3 {
+            let mnemonic = app.staticTexts["lesson-meaning-mnemonic"]
+            XCTAssertTrue(mnemonic.exists)
+            let action = app.buttons[subjectIndex == 2
+                ? "lesson-start-quiz-button" : "lesson-next-subject-button"]
+            XCTAssertTrue(action.exists)
+            let contained = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    mnemonic.frame.minY >= identity.frame.maxY
+                        && mnemonic.frame.maxY <= action.frame.minY
+                }, object: nil
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [contained], timeout: 3), .completed,
+                           "First mnemonic must fit in each entry viewport without scrolling")
+            captureScreenshot("Initial lesson mnemonic viewport \(subjectIndex + 1)", in: app)
+            if subjectIndex < 2 { action.tap() }
+        }
+    }
+
     private func exerciseNavigation(dark: Bool, largerText: Bool = false) {
         let app = launchLessons(dark: dark, largerText: largerText)
-        let title = app.staticTexts["app-screen-title"]
+        let title = app.descendants(matching: .any)
+            .matching(identifier: "lesson-subject-identity").firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         let originalTitle = title.label
         let example = app.buttons["lesson-related-subject-201"]
@@ -115,7 +143,49 @@ final class LessonSubjectNavigationUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<12 where !element.isHittable { app.swipeUp() }
+        LessonUITestViewport.reveal(element, in: app)
+    }
+}
+
+@MainActor
+enum LessonUITestViewport {
+    static func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<16 {
+            guard element.exists else { app.swipeUp(); continue }
+            let frame = element.frame
+            let viewport = contentFrame(in: app)
+            if element.isHittable, viewport.contains(frame) { break }
+            let movesDown = frame.minY < viewport.minY
+            let missing = movesDown ? viewport.minY - frame.minY : frame.maxY - viewport.maxY
+            let distance = min(max(missing + 16, 40), viewport.height / 2)
+            let startY = movesDown ? viewport.minY + 40 : viewport.maxY - 40
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
+                CGVector(dx: app.frame.width / 2, dy: startY - app.frame.minY)
+            )
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(
+                CGVector(dx: 0, dy: movesDown ? distance : -distance)
+            ))
+        }
+        guard element.exists else {
+            XCTFail("The requested lesson control must exist after bounded scrolling.")
+            return
+        }
         XCTAssertTrue(element.isHittable)
+        XCTAssertTrue(contentFrame(in: app).contains(element.frame),
+                      "The complete control must clear fixed navigation before tapping")
+    }
+
+    private static func contentFrame(in app: XCUIApplication) -> CGRect {
+        let navigation = app.navigationBars.firstMatch
+        let top = navigation.exists ? navigation.frame.maxY : app.frame.minY + 62
+        var bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        for id in [
+            "lesson-previous-subject-button", "lesson-next-subject-button",
+            "lesson-start-quiz-button", "lesson-finish-content-replay-button"
+        ] {
+            let footer = app.buttons[id]
+            if footer.exists { bottom = min(bottom, footer.frame.minY) }
+        }
+        return CGRect(x: app.frame.minX, y: top, width: app.frame.width, height: bottom - top)
     }
 }

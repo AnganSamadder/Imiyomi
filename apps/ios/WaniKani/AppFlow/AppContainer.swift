@@ -2689,11 +2689,23 @@ struct UITestDashboardAppContainer:
         let readAccount: (@Sendable (Date) async throws -> ExtraStudySnapshot)?
         if let accountProjection, let studyProfile {
             let studyDate = studyProfile.studyDate
+            // Both Today and completed Extra Study replay the ordinary lesson
+            // definitions. This explicit read fixture never authors review history
+            // or starts the corresponding lesson assignments.
+            let replaySubjects = fixtureArguments.contains(FixtureLessonRelatedReplay.argument)
+                ? lessonQueue.map(\.subject) : nil
             readAccount = { callerNow in
-                HermeticExtraStudyEligibility.snapshot(
+                let snapshot = HermeticExtraStudyEligibility.snapshot(
                     account: try await accountProjection.snapshot(),
                     studyDate: studyDate,
                     callerNow: callerNow
+                )
+                guard let replaySubjects else { return snapshot }
+                return ExtraStudySnapshot(
+                    recentLessons: snapshot.recentLessons,
+                    recentMistakes: replaySubjects,
+                    burnedItems: snapshot.burnedItems,
+                    recentMistakesValidUntil: snapshot.recentMistakesValidUntil
                 )
             }
         } else {
@@ -3876,6 +3888,10 @@ enum UITestExtraStudySessionPersistenceScenario: Equatable, Sendable {
         )
         return matches.first
     }
+}
+
+private enum FixtureLessonRelatedReplay {
+    static let argument = "-FixtureLessonRelatedReplay"
 }
 
 private enum FixtureRecentMistakesFreshness: String {
@@ -8803,6 +8819,23 @@ enum UITestDashboardFixture {
             // Presentation-only probe; preserve the canonical named account seed.
             "-FixtureTodayToolsCustomLayout"
         ]
+        let usesLessonRelatedReplay = arguments.contains(FixtureLessonRelatedReplay.argument)
+        let replayAccountFlags = ordinaryAccountFlags.union([FixtureLessonRelatedReplay.argument])
+        if usesLessonRelatedReplay {
+            // Admit only this named, authenticated active-account read fixture.
+            // Mixed legacy/fault/script selectors must not gain canonical admission.
+            guard scenario == .activeMidLevel, fixtureScenario == .activeMidLevel,
+                  arguments.contains("-FixtureAccount"),
+                  arguments.contains("-FixtureAccountAuthenticated"),
+                  arguments.contains("-FixtureAccountScenario"),
+                  arguments.filter({ $0 == FixtureLessonRelatedReplay.argument }).count == 1,
+                  fixtureScriptSelection == nil,
+                  arguments.filter({ $0.hasPrefix("-UITest") }).allSatisfy({ $0 == "-UITesting" }),
+                  arguments.filter({ $0.hasPrefix("-Fixture") }).allSatisfy({ replayAccountFlags.contains($0) }) else {
+                throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+            }
+        }
+        let admittedAccountFlags = usesLessonRelatedReplay ? replayAccountFlags : ordinaryAccountFlags
         let subjectAdjacentAccountFlags = ordinaryAccountFlags.union([
             FixtureScriptLaunchSelection.argument, "-FixtureManualLoadingControl", "-FixtureSettingsLoadHold"
         ])
@@ -8831,7 +8864,7 @@ enum UITestDashboardFixture {
                 $0 == "-UITesting"
             }
             && arguments.filter { $0.hasPrefix("-Fixture") }.allSatisfy {
-                ordinaryAccountFlags.contains($0)
+                admittedAccountFlags.contains($0)
             }
         let usesCanonicalActiveAccount = scenario == .activeMidLevel
             && fixtureScenario == .activeMidLevel && usesOrdinaryAccountSelectors
