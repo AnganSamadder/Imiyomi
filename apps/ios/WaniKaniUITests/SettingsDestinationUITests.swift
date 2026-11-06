@@ -77,6 +77,16 @@ final class SettingsDestinationUITests: XCTestCase {
         XCTAssertEqual(permission.label, "Allowed")
         XCTAssertTrue(reminders.isEnabled)
         XCTAssertEqual(reminders.value as? String, "0", "Allowing permission must not manufacture reminder consent.")
+        let explanation = app.staticTexts["settings-website-email-preferences-introduction"]
+        reveal(explanation, in: app)
+        XCTAssertTrue(explanation.label.contains("cannot read or change your current website email choices"))
+        let website = app.buttons["external-handoff-accountSettings"]
+        reveal(website, in: app)
+        website.tap()
+        XCTAssertTrue(app.buttons["Continue in Browser"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["This opens your default browser. Your API token and app session are never shared."].exists)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Notifications"].exists)
     }
 
     func testAccountReplacementIsolatesHeldSaveSuccess() {
