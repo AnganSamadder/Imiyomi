@@ -158,7 +158,7 @@ final class LessonSubjectNavigationUITests: XCTestCase {
 
     private func visibleContentTop(in app: XCUIApplication) -> CGFloat {
         let navigation = app.navigationBars.firstMatch
-        return navigation.exists ? navigation.frame.maxY : app.statusBars.firstMatch.frame.maxY
+        return navigation.exists ? navigation.frame.maxY : app.frame.minY
     }
 
     private func visibleContentBottom(in app: XCUIApplication) -> CGFloat {

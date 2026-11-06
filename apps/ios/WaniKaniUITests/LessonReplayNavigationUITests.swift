@@ -97,9 +97,20 @@ final class LessonReplayNavigationUITests: XCTestCase {
         for answer in answers {
             let input = app.textFields["extra-study-answer"]
             XCTAssertTrue(input.waitForExistence(timeout: 5))
-            input.tap()
-            input.typeText(answer)
+            let keyboard = app.keyboards.firstMatch
+            XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
             let action = app.buttons["extra-study-primary-action"]
+            let clear = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    input.frame.maxY <= keyboard.frame.minY && action.frame.maxY <= keyboard.frame.minY
+                }, object: nil
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [clear], timeout: 5), .completed)
+            // The practice flow already focuses its input. Avoid a second caret
+            // tap while its keyboard and scroll context are settling.
+            app.typeText(answer)
+            let expected = answer == "kou" ? "こう" : answer == "gakkou" ? "がっこう" : answer
+            XCTAssertEqual(input.value as? String, expected)
             XCTAssertTrue(action.isHittable)
             action.tap()
             XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
@@ -152,8 +163,12 @@ final class LessonReplayNavigationUITests: XCTestCase {
     }
 
     private func dismissReplay(in app: XCUIApplication) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
-            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        let heading = app.staticTexts["lesson-study-phase"]
+        XCTAssertTrue(heading.isHittable)
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: app.frame.width / 2, dy: heading.frame.minY - app.frame.minY - 8)
+        )
+        start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
         XCTAssertTrue(identity(in: app).waitForNonExistence(timeout: 5))
     }
 
