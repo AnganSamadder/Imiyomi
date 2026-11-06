@@ -24,19 +24,19 @@ final class AdaptiveForegroundUITests: XCTestCase {
             capture.name = "Lesson foreground \(appearance) large text \(largeText)"
             capture.lifetime = .keepAlways
             add(capture)
-            let previousSubject = app.staticTexts["app-screen-title"].label
+            let previousSubject = glyph.label
             XCTAssertTrue(next.isHittable && next.isEnabled)
             next.tap()
             wait(for: [XCTNSPredicateExpectation(
                 predicate: NSPredicate(format: "label != %@", previousSubject),
-                object: app.staticTexts["app-screen-title"]
+                object: glyph
             )], timeout: 5)
             let previous = app.buttons["lesson-previous-subject-button"]
             XCTAssertTrue(previous.isEnabled && previous.isHittable)
             previous.tap()
             wait(for: [XCTNSPredicateExpectation(
                 predicate: NSPredicate(format: "label == %@", previousSubject),
-                object: app.staticTexts["app-screen-title"]
+                object: glyph
             )], timeout: 5)
             try assertAdaptiveInk(glyph, dark: appearance == .dark)
             app.terminate()

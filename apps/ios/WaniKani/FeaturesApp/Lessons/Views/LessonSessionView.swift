@@ -706,7 +706,7 @@ struct LessonSessionView: View {
             title: viewModel.subjectPresentation?.headerTitle ?? "Lessons",
             subtitle: screenSubtitle,
             headerTint: viewModel.currentSubject.map { WKColor.forSubjectType($0.object) },
-            showsHeader: viewModel.state != .quizzing,
+            showsHeader: viewModel.state != .quizzing && viewModel.state != .studying,
             scrollRequest: lessonScrollRequest
         ) {
             if viewModel.state == .quizzing {
@@ -718,7 +718,7 @@ struct LessonSessionView: View {
                         .foregroundStyle(.primary)
                         .accessibilityLabel(heading)
                 }
-            } else {
+            } else if viewModel.state != .studying {
                 AppSectionTitle(icon: "book.fill", text: phaseTitle)
             }
 
@@ -1225,7 +1225,7 @@ struct LessonSessionView: View {
             subject: subjectPresentation
         )
         AppCard {
-            Text("Study")
+            Text("Subject \(viewModel.progressText)")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .accessibilityIdentifier("lesson-study-phase")
@@ -1258,25 +1258,7 @@ struct LessonSessionView: View {
                 )
             }
         }
-        .id("lesson-study-phase")
-
-        studySectionNavigator(for: subject)
-
-        if viewModel.canOpenLessonPicker {
-            advancedLessonPickerButton
-        }
-
-        if !subject.componentSubjectIDs.isEmpty {
-            lessonSectionAnchor("lesson-tab-components")
-            relatedSubjectsSection(
-                title: componentSectionTitle(for: subject),
-                icon: "square.grid.2x2.fill",
-                identifier: "lesson-components-section",
-                retryIdentifier: "lesson-components-retry",
-                state: viewModel.relatedComponentsState,
-                family: .components
-            )
-        }
+        .id(AppScreenScrollAnchor.header)
 
         lessonSectionAnchor("lesson-tab-meaning")
         lessonSectionTitle(
@@ -1304,22 +1286,6 @@ struct LessonSessionView: View {
             }
         }
 
-        if !subject.partsOfSpeech.isEmpty {
-            let wordType = LessonWordTypePresentation(subject: subject)
-            lessonSectionTitle(
-                icon: "tag.fill",
-                text: "Word Type",
-                identifier: "lesson-parts-of-speech-section"
-            )
-            AppCard {
-                Text(wordType.values.joined(separator: " • "))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel("Word Type")
-                    .accessibilityValue(wordType.accessibilityValue)
-                    .accessibilityIdentifier("lesson-word-type-value")
-            }
-        }
-
         if let meaningMnemonic = LessonMnemonicContentPresentation(
             text: subject.meaningMnemonic,
             hint: subject.meaningHint
@@ -1342,6 +1308,40 @@ struct LessonSessionView: View {
                     )
                     .id(identity)
                 }
+            }
+        }
+
+        studySectionNavigator(for: subject)
+
+        if viewModel.canOpenLessonPicker {
+            advancedLessonPickerButton
+        }
+
+        if !subject.componentSubjectIDs.isEmpty {
+            lessonSectionAnchor("lesson-tab-components")
+            relatedSubjectsSection(
+                title: componentSectionTitle(for: subject),
+                icon: "square.grid.2x2.fill",
+                identifier: "lesson-components-section",
+                retryIdentifier: "lesson-components-retry",
+                state: viewModel.relatedComponentsState,
+                family: .components
+            )
+        }
+
+        if !subject.partsOfSpeech.isEmpty {
+            let wordType = LessonWordTypePresentation(subject: subject)
+            lessonSectionTitle(
+                icon: "tag.fill",
+                text: "Word Type",
+                identifier: "lesson-parts-of-speech-section"
+            )
+            AppCard {
+                Text(wordType.values.joined(separator: " • "))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel("Word Type")
+                    .accessibilityValue(wordType.accessibilityValue)
+                    .accessibilityIdentifier("lesson-word-type-value")
             }
         }
 

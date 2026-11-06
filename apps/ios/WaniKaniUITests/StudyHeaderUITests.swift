@@ -23,12 +23,18 @@ final class StudyHeaderUITests: XCTestCase {
             customize.tap()
             XCTAssertTrue(app.navigationBars["Customize Today"].waitForExistence(timeout: 5))
             app.buttons["Done"].tap()
-            for tab in ["Progress", "Lessons"] {
+            for tab in ["Progress"] {
                 app.tabBars.buttons[tab].tap()
                 XCTAssertTrue(title.waitForExistence(timeout: 5))
                 XCTAssertFalse(app.navigationBars.firstMatch.exists)
                 XCTAssertEqual(title.frame.minY, todayY, accuracy: 2)
             }
+            app.tabBars.buttons["Lessons"].tap()
+            let lessonIdentity = app.descendants(matching: .any)
+                .matching(identifier: "lesson-subject-identity").firstMatch
+            XCTAssertTrue(lessonIdentity.waitForExistence(timeout: 5))
+            XCTAssertTrue(lessonIdentity.isHittable)
+            XCTAssertFalse(title.exists, "Studying has one subject identity instead of a duplicate hero")
             XCTAssertFalse(app.buttons["progress-refresh"].exists)
             app.terminate()
         }
@@ -67,10 +73,12 @@ final class StudyHeaderUITests: XCTestCase {
         XCTAssertTrue(lessons.isHittable)
         lessons.tap()
 
-        assertLargestLessonNavigation(in: app, title: title)
+        assertLargestLessonNavigation(in: app)
     }
 
-    private func assertLargestLessonNavigation(in app: XCUIApplication, title: XCUIElement) {
+    private func assertLargestLessonNavigation(in app: XCUIApplication) {
+        let title = app.descendants(matching: .any)
+            .matching(identifier: "lesson-subject-identity").firstMatch
         // activeMidLevel studies three subjects before offering the quiz.
         let nextSubject = app.buttons["lesson-next-subject-button"]
         for _ in 0..<2 {

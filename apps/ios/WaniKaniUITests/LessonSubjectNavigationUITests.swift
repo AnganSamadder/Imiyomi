@@ -19,9 +19,25 @@ final class LessonSubjectNavigationUITests: XCTestCase {
         exerciseNavigation(dark: true, largerText: true)
     }
 
+    func test_defaultLessonViewport_showsFirstMnemonicWithoutScrolling() {
+        let app = launchLessons(dark: false, largerText: false)
+        let identity = app.descendants(matching: .any)
+            .matching(identifier: "lesson-subject-identity").firstMatch
+        XCTAssertTrue(identity.waitForExistence(timeout: 5))
+        let mnemonic = app.staticTexts["lesson-meaning-mnemonic"]
+        XCTAssertTrue(mnemonic.exists)
+        let footer = app.buttons["lesson-next-subject-button"]
+        XCTAssertTrue(footer.exists)
+        XCTAssertGreaterThanOrEqual(mnemonic.frame.minY, identity.frame.maxY)
+        XCTAssertLessThanOrEqual(mnemonic.frame.maxY, footer.frame.minY,
+                                 "First mnemonic must fit in the entry viewport without scrolling")
+        captureScreenshot("Initial lesson mnemonic viewport", in: app)
+    }
+
     private func exerciseNavigation(dark: Bool, largerText: Bool = false) {
         let app = launchLessons(dark: dark, largerText: largerText)
-        let title = app.staticTexts["app-screen-title"]
+        let title = app.descendants(matching: .any)
+            .matching(identifier: "lesson-subject-identity").firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         let originalTitle = title.label
         let example = app.buttons["lesson-related-subject-201"]
