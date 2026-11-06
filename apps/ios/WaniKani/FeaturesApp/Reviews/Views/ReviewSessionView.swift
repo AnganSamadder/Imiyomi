@@ -648,6 +648,9 @@ struct ReviewSessionView: View {
             }
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
+            // The native toolbar caches its host width across a label change.
+            // Refresh normal-size content when the count appears or disappears.
+            .id(dynamicTypeSize.isAccessibilitySize ? false : viewModel.isWrapUpEnabled)
             .disabled(viewModel.state != .ready || viewModel.isSubmitting)
             .accessibilityIdentifier("review-wrap-up-button")
             .accessibilityLabel(viewModel.isWrapUpEnabled ? "Cancel Wrap Up" : "Wrap Up")
