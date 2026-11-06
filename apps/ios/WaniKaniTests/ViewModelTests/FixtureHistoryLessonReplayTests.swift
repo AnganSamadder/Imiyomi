@@ -173,11 +173,18 @@ private extension FixtureHistoryLessonReplayTests {
         XCTFail("Normal grading never retained the three related review subjects.")
     }
 
-    // Integration should use the shared History seed helper here once available.
-    // Retain real attempts and subject identities; never manufacture History.
     func retainedHistoryRequest(_ reviews: ReviewSessionViewModel) -> LessonContentReplayRequest {
-        let subjects = reviews.attemptHistory.reversed().map(\.subject)
-        return LessonContentReplayRequest(orderedSubjectIDs: subjects.map(\.id), subjects: subjects)
+        let decision = ReviewHistoryLessonReplayPolicy.decision(
+            records: reviews.attemptHistory,
+            presentationEffectsAllowed: reviews.presentationEffectsAllowed,
+            isComplete: reviews.state == .complete,
+            isGenerationOpen: !reviews.areAccountEffectsClosed
+        )
+        guard case .available(let request) = decision else {
+            XCTFail("The retained, open History must be eligible for replay")
+            return LessonContentReplayRequest(orderedSubjectIDs: [], subjects: [])
+        }
+        return request
     }
 
     func exerciseReplay(
