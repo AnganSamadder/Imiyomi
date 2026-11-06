@@ -109,7 +109,7 @@ final class LessonReplayNavigationUITests: XCTestCase {
             // The practice flow already focuses its input. Avoid a second caret
             // tap while its keyboard and scroll context are settling.
             app.typeText(answer)
-            let expected = answer == "kou" ? "こう" : answer == "gakkou" ? "がっこう" : answer
+            let expected = answer == "kou" ? "コウ" : answer == "gakkou" ? "がっこう" : answer
             XCTAssertEqual(input.value as? String, expected)
             XCTAssertTrue(action.isHittable)
             action.tap()
@@ -173,24 +173,6 @@ final class LessonReplayNavigationUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<16 {
-            guard element.exists else { app.swipeUp(); continue }
-            let frame = element.frame
-            let bottom = contentBottom(in: app)
-            if element.isHittable, frame.minY >= 62, frame.maxY <= bottom { break }
-            if frame.minY < 62 { app.swipeDown() } else { app.swipeUp() }
-        }
-        XCTAssertTrue(element.exists)
-        XCTAssertTrue(element.isHittable)
-        XCTAssertLessThanOrEqual(element.frame.maxY, contentBottom(in: app))
-    }
-
-    private func contentBottom(in app: XCUIApplication) -> CGFloat {
-        for id in ["lesson-next-subject-button", "lesson-finish-content-replay-button"] {
-            let footer = app.buttons[id]
-            if footer.exists, footer.isHittable { return footer.frame.minY }
-        }
-        let tabBar = app.tabBars.firstMatch
-        return tabBar.exists ? tabBar.frame.minY : app.frame.maxY
+        LessonUITestViewport.reveal(element, in: app)
     }
 }

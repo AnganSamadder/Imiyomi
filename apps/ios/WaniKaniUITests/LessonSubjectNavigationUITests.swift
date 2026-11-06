@@ -140,31 +140,46 @@ final class LessonSubjectNavigationUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<12 {
-            guard element.exists else {
-                app.swipeUp()
-                continue
-            }
+        LessonUITestViewport.reveal(element, in: app)
+    }
+}
+
+@MainActor
+enum LessonUITestViewport {
+    static func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<16 {
+            guard element.exists else { app.swipeUp(); continue }
             let frame = element.frame
-            let bottom = visibleContentBottom(in: app)
-            if element.isHittable, frame.minY >= visibleContentTop(in: app), frame.maxY <= bottom { break }
-            if frame.minY < visibleContentTop(in: app) { app.swipeDown() } else { app.swipeUp() }
+            let viewport = contentFrame(in: app)
+            if element.isHittable, viewport.contains(frame) { break }
+            let movesDown = frame.minY < viewport.minY
+            let missing = movesDown ? viewport.minY - frame.minY : frame.maxY - viewport.maxY
+            let distance = min(max(missing + 16, 40), viewport.height / 2)
+            let startY = movesDown ? viewport.minY + 40 : viewport.maxY - 40
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
+                CGVector(dx: app.frame.width / 2, dy: startY - app.frame.minY)
+            )
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(
+                CGVector(dx: 0, dy: movesDown ? distance : -distance)
+            ))
+        }
+        guard element.exists else {
+            XCTFail("The requested lesson control must exist after bounded scrolling.")
+            return
         }
         XCTAssertTrue(element.isHittable)
-        XCTAssertGreaterThanOrEqual(element.frame.minY, visibleContentTop(in: app))
-        XCTAssertLessThanOrEqual(element.frame.maxY, visibleContentBottom(in: app),
-                                 "The complete control must clear fixed navigation before tapping")
+        XCTAssertTrue(contentFrame(in: app).contains(element.frame),
+                      "The complete control must clear fixed navigation before tapping")
     }
 
-    private func visibleContentTop(in app: XCUIApplication) -> CGFloat {
+    private static func contentFrame(in app: XCUIApplication) -> CGRect {
         let navigation = app.navigationBars.firstMatch
-        return navigation.exists ? navigation.frame.maxY : app.frame.minY
-    }
-
-    private func visibleContentBottom(in app: XCUIApplication) -> CGFloat {
-        let next = app.buttons["lesson-next-subject-button"]
-        if next.exists { return next.frame.minY }
-        let tabBar = app.tabBars.firstMatch
-        return tabBar.exists ? tabBar.frame.minY : app.frame.maxY
+        let top = navigation.exists ? navigation.frame.maxY : app.frame.minY + 62
+        var bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        for id in ["lesson-next-subject-button", "lesson-finish-content-replay-button"] {
+            let footer = app.buttons[id]
+            if footer.exists, footer.isHittable { bottom = min(bottom, footer.frame.minY) }
+        }
+        return CGRect(x: app.frame.minX, y: top, width: app.frame.width, height: bottom - top)
     }
 }
