@@ -1,0 +1,154 @@
+import XCTest
+
+@MainActor
+final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
+    private var application: XCUIApplication?
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        continueAfterFailure = false
+        executionTimeAllowance = 240
+    }
+
+    override func tearDownWithError() throws {
+        application?.terminate()
+        try super.tearDownWithError()
+    }
+
+    func testHistoryReplayPreservesWrongFeedbackAndUndoAtLargerText() {
+        let app = launch(appearance: .dark, dedicated: false, largerText: true)
+        let field = app.textFields["review-answer-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let isMeaning = field.placeholderValue == "Enter meaning"
+        let count = questionCount(in: app)
+        app.typeText(isMeaning ? "unrelated" : "hoka")
+        let answer = isMeaning ? "unrelated" : "ほか"
+        XCTAssertEqual(field.value as? String, answer)
+        app.buttons["review-submit-button"].tap()
+        let feedback = app.staticTexts["review-answer-result"]
+        XCTAssertTrue(feedback.waitForExistence(timeout: 5))
+        XCTAssertEqual(feedback.label, "Incorrect")
+        let feedbackValue = feedback.value as? String
+        let afterCount = questionCount(in: app)
+        openHistory(in: app)
+        openReplay(in: app)
+        assertSubject("1/1", in: app)
+        checkCard("302", meaning: "Part", nestedID: "301", in: app)
+        finishReplay(in: app)
+        doneReplay(in: app)
+        app.buttons["review-history-done"].tap()
+        XCTAssertEqual(feedback.label, "Incorrect")
+        XCTAssertEqual(feedback.value as? String, feedbackValue)
+        XCTAssertEqual(questionCount(in: app), afterCount)
+        let undo = app.buttons["review-undo-button"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        XCTAssertTrue(undo.isHittable)
+        undo.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertFalse(feedback.exists)
+        XCTAssertEqual(questionCount(in: app), count)
+        XCTAssertEqual(field.value as? String, field.placeholderValue)
+    }
+
+    private func launch(appearance: UITestAppearance, dedicated: Bool, largerText: Bool = false) -> XCUIApplication {
+        let app = UITestApplicationFactory.make(appearance: appearance)
+        app.launchArguments += ["-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureResetPersistentState"]
+        if dedicated {
+            app.launchArguments += ["-FixtureAccountScenario", "activeMidLevel", "-FixtureHistoryLessonReplay"]
+        } else {
+            app.launchArguments += ["-UITestScenario", "reviewVocabulary", "-FixtureReviewSubjectNavigation"]
+        }
+        if largerText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+        }
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        application = app
+        app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        XCTAssertTrue(app.tabBars.buttons["Reviews"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Reviews"].tap()
+        return app
+    }
+
+    private func questionCount(in app: XCUIApplication) -> String {
+        app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+ questions? left")).firstMatch.label
+    }
+
+    private func openHistory(in app: XCUIApplication) {
+        let history = app.buttons["review-last-answers-button"]
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
+        history.tap()
+        XCTAssertTrue(app.navigationBars["Last Answers"].waitForExistence(timeout: 5))
+    }
+
+    private func openReplay(in app: XCUIApplication) {
+        let replay = app.buttons["review-history-redo-lessons"]
+        XCTAssertTrue(replay.waitForExistence(timeout: 5))
+        XCTAssertTrue(replay.isHittable)
+        replay.tap()
+        XCTAssertTrue(identity(in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["lesson-picker-button"].exists)
+        XCTAssertTrue(app.buttons["review-history-replay-done"].isHittable)
+    }
+
+    private func identity(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "lesson-subject-identity").firstMatch
+    }
+
+    private func assertSubject(_ progress: String, in app: XCUIApplication) {
+        let subject = identity(in: app)
+        XCTAssertTrue(subject.waitForExistence(timeout: 5))
+        XCTAssertTrue(subject.label.contains("Subject \(progress)"), subject.label)
+    }
+
+    private func checkCard(_ id: String, meaning: String, nestedID: String? = nil, in app: XCUIApplication) {
+        let card = app.buttons["lesson-related-subject-\(id)"]
+        LessonUITestViewport.reveal(card, in: app)
+        let originalY = card.frame.minY
+        card.tap()
+        assertDefinition(meaning, in: app)
+        if let nestedID {
+            let nested = app.buttons["subject-detail-amalgamations-\(nestedID)"]
+            LessonUITestViewport.reveal(nested, in: app)
+            nested.tap()
+            assertDefinition("Room", in: app)
+            back(in: app)
+            assertDefinition(meaning, in: app)
+        }
+        back(in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.isHittable)
+        XCTAssertEqual(card.frame.minY, originalY, accuracy: 5)
+    }
+
+    private func assertDefinition(_ meaning: String, in app: XCUIApplication) {
+        let detail = app.descendants(matching: .any).matching(identifier: "subject-detail-identity").firstMatch
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        XCTAssertTrue(detail.label.contains(meaning), detail.label)
+        XCTAssertFalse(app.buttons["subject-detail-next"].exists)
+        XCTAssertFalse(app.buttons["subject-detail-previous"].exists)
+    }
+
+    private func back(in app: XCUIApplication) {
+        guard let back = app.navigationBars.buttons.matching(identifier: "BackButton")
+            .allElementsBoundByIndex.first(where: { $0.isHittable }) else {
+            XCTFail("Visible definition needs native Back")
+            return
+        }
+        back.tap()
+    }
+
+    private func finishReplay(in app: XCUIApplication) {
+        let finish = app.buttons["lesson-finish-content-replay-button"]
+        XCTAssertTrue(finish.isHittable)
+        finish.tap()
+        XCTAssertTrue(app.staticTexts["Read-Only Replay"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["lesson-replay-return-to-today"].exists)
+    }
+
+    private func doneReplay(in app: XCUIApplication) {
+        app.buttons["review-history-replay-done"].tap()
+        XCTAssertTrue(app.buttons["review-history-redo-lessons"].waitForExistence(timeout: 5))
+        XCTAssertFalse(identity(in: app).exists)
+    }
+}
