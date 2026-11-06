@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftUI
 import WaniKaniCore
@@ -455,6 +456,7 @@ final class ReviewSessionViewModel: ObservableObject {
     private let now: () -> Date
     private let studyNow: () -> Date
     private let effectLifecycle: ReviewSessionEffectLifecycle
+    private var accountEffectClosureObservation: AnyCancellable?
     private let cooldownContextProvider = CooldownContextProvider()
     let reviewTTL: Int
 
@@ -482,6 +484,9 @@ final class ReviewSessionViewModel: ObservableObject {
         self.effectLifecycle = effectLifecycle ?? ReviewSessionEffectLifecycle()
         self.now = now
         self.studyNow = studyNow ?? now
+        accountEffectClosureObservation = self.effectLifecycle.observeClosure { [weak self] in
+            self?.objectWillChange.send()
+        }
     }
 
     func pendingPostIdentityReadback() -> ReviewPendingPostIdentityReadback {
@@ -506,6 +511,14 @@ final class ReviewSessionViewModel: ObservableObject {
 
     var accountEffectGeneration: ReviewSessionEffectGeneration {
         effectLifecycle.snapshot().closedGeneration
+    }
+
+    var areAccountEffectsClosed: Bool { !effectLifecycle.isAcceptingEffects }
+
+    func observeAccountEffectClosure(
+        _ onClosed: @escaping @MainActor () -> Void
+    ) -> AnyCancellable {
+        effectLifecycle.observeClosure(onClosed)
     }
 
     func cancelAndDrainAccountEffects() async -> ReviewSessionEffectDrainSnapshot {

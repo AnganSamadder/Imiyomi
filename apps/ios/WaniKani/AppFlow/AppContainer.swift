@@ -2323,7 +2323,7 @@ struct UITestDashboardAppContainer:
         let repository = makeFixtureReviewSessionRepository(now: now)
         let detailRepository: any SubjectDetailRepositoryProtocol
         let relationsRepository: any SubjectRelationsRepositoryProtocol
-        if fixtureArguments.contains("-FixtureReviewSubjectNavigation") {
+        if usesBrowserReviewNavigation {
             let browser = UITestSubjectBrowserRepository(
                 fixture: subjectFixture,
                 resurrectionState: UITestAssignmentResurrectionStateStore(defaults: fixtureDefaults),
@@ -2373,7 +2373,9 @@ struct UITestDashboardAppContainer:
         request: LessonContentReplayRequest
     ) -> LessonSessionViewModel {
         return LessonSessionViewModel(
-            repository: makeFixtureLessonSessionRepository(),
+            repository: makeFixtureLessonSessionRepository(
+                replayRelatedSubjects: usesBrowserReviewNavigation ? subjectFixture.subjects : []
+            ),
             studyMaterialRepository: UITestLessonStudyMaterialRepository(
                 acceptedMaterialRepository: makeFixtureSubjectStudyMaterialRepository()
             ),
@@ -3160,14 +3162,19 @@ struct UITestDashboardAppContainer:
         isolation.externalNetworkClient
     }
 
+    private var usesBrowserReviewNavigation: Bool {
+        fixtureArguments.contains("-FixtureReviewSubjectNavigation")
+            || fixtureArguments.contains(FixtureHistoryLessonReplay.argument)
+    }
+
     func makeFixtureReviewSessionRepository(
         now: @escaping @Sendable () -> Date = { Date() }
     ) -> UITestReviewSessionRepository {
         UITestReviewSessionRepository(
             fixture: reviewFixture,
-            navigationSubjects: fixtureArguments.contains("-FixtureReviewSubjectNavigation")
+            navigationSubjects: usesBrowserReviewNavigation
                 ? subjectFixture.subjects : [],
-            navigationMaterials: fixtureArguments.contains("-FixtureReviewSubjectNavigation")
+            navigationMaterials: usesBrowserReviewNavigation
                 ? makeFixtureSubjectStudyMaterialRepository() : nil,
             defaults: fixtureDefaults,
             isolation: isolation,
@@ -3190,6 +3197,7 @@ struct UITestDashboardAppContainer:
     }
 
     func makeFixtureLessonSessionRepository(
+        replayRelatedSubjects: [SubjectSnapshot] = [],
         now: @escaping @Sendable () -> Date = { Date() }
     ) -> UITestLessonSessionRepository {
         let relationshipFixture = lessonRelationshipRepositoryConfiguration
@@ -3223,7 +3231,10 @@ struct UITestDashboardAppContainer:
         }
         return UITestLessonSessionRepository(
             queue: lessonQueue,
-            relatedSubjects: lessonRelatedSubjects,
+            relatedSubjects: lessonRelatedSubjects + replayRelatedSubjects.filter { candidate in
+                !lessonQueue.contains { $0.subject.id == candidate.id }
+                    && !lessonRelatedSubjects.contains { $0.id == candidate.id }
+            },
             recoveryState: lessonRecoveryState,
             queueReadFixture: lessonQueueReadFixture,
             queueReadOnlyForPicker: fixtureArguments.contains("-FixtureLessonPickerQueueOnly"),
@@ -3887,6 +3898,86 @@ enum UITestExtraStudySessionPersistenceScenario: Equatable, Sendable {
             "Fixture Extra Study persistence accepts only one scenario."
         )
         return matches.first
+    }
+}
+
+private enum FixtureHistoryLessonReplay {
+    static let argument = "-FixtureHistoryLessonReplay"
+    static let accountKind = "historyLessonReplay"
+    static let seedRevision = 1
+
+    static func validate(
+        scenario: UITestScenario, fixtureScenario: FixtureAccountScenario,
+        arguments: [String], hasScript: Bool
+    ) throws {
+        let allowed: Set<String> = [
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario",
+            "-FixtureResetPersistentState", argument
+        ]
+        let namedIndices = arguments.indices.filter { arguments[$0] == "-FixtureAccountScenario" }
+        guard scenario == .activeMidLevel, fixtureScenario == .activeMidLevel, !hasScript,
+              arguments.filter({ $0 == argument }).count == 1,
+              arguments.filter({ $0 == "-FixtureAccount" }).count == 1,
+              arguments.filter({ $0 == "-FixtureAccountAuthenticated" }).count == 1,
+              namedIndices.count == 1, let index = namedIndices.first,
+              arguments.indices.contains(index + 1), arguments[index + 1] == "activeMidLevel",
+              arguments.filter({ $0.hasPrefix("-UITest") }).allSatisfy({ $0 == "-UITesting" }),
+              arguments.filter({ $0.hasPrefix("-Fixture") }).allSatisfy({ allowed.contains($0) }) else {
+            throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+        }
+    }
+
+    static func entries(
+        browserSubjects: [SubjectSnapshot], speech: SubjectSnapshot?, studyDate: Date
+    ) throws -> [UITestReviewEntry] {
+        guard let speech, speech.id == 151, speech.object == "radical" else {
+            throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+        }
+        let catalog = browserSubjects + [speech]
+        return try [301, 302, 303, 151].enumerated().map { offset, id in
+            guard var subject = catalog.first(where: { $0.id == id }),
+                  let type = SubjectType(rawValue: subject.object) else {
+                throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+            }
+            subject.catalogState = .inReviews
+            return UITestReviewEntry(
+                assignment: AssignmentSnapshot(
+                    id: 6101 + offset, subjectID: id, subjectType: type, srsStage: 1,
+                    availableAt: studyDate, unlockedAt: studyDate.addingTimeInterval(-86_400),
+                    startedAt: studyDate.addingTimeInterval(-43_200),
+                    passedAt: nil, burnedAt: nil, hidden: false
+                ), subject: subject
+            )
+        }
+    }
+
+    static func assignments(
+        entries: [UITestReviewEntry], lessons: [LessonQueueItemSnapshot], studyDate: Date
+    ) throws -> [AssignmentSnapshot] {
+        try entries.map(\.assignment) + lessons.map { item in
+            guard let type = SubjectType(rawValue: item.subject.object) else {
+                throw UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable
+            }
+            return AssignmentSnapshot(
+                id: item.assignmentID, subjectID: item.subject.id, subjectType: type, srsStage: 0,
+                availableAt: nil, unlockedAt: studyDate, startedAt: nil,
+                passedAt: nil, burnedAt: nil, hidden: false
+            )
+        }
+    }
+
+    static func catalog(
+        browser: [SubjectSnapshot], reviews: [UITestReviewEntry],
+        lessons: [LessonQueueItemSnapshot], related: [SubjectSnapshot]
+    ) -> [SubjectSnapshot] {
+        var seen: Set<Int> = []
+        return (reviews.map(\.subject) + browser + lessons.map(\.subject) + related)
+            .filter { seen.insert($0.id).inserted }
+            .map { subject in
+                var value = subject
+                value.catalogState = .locked
+                return value
+            }
     }
 }
 
@@ -8723,6 +8814,16 @@ enum FixtureDashboardReviewComparison: String, CaseIterable, Sendable {
 }
 
 enum UITestDashboardFixture {
+    static func validateHistoryLessonReplaySelection(
+        for scenario: UITestScenario, fixtureScenario: FixtureAccountScenario,
+        arguments: [String], hasScript: Bool = false
+    ) throws {
+        guard arguments.contains(FixtureHistoryLessonReplay.argument) else { return }
+        try FixtureHistoryLessonReplay.validate(
+            scenario: scenario, fixtureScenario: fixtureScenario,
+            arguments: arguments, hasScript: hasScript
+        )
+    }
     static let now = Date(timeIntervalSince1970: 1_736_956_800)
     // First versioned ordinary active seed. Legacy nil-revision accounts are
     // preserved and refused, never assigned new passed dates on restoration.
@@ -8777,6 +8878,11 @@ enum UITestDashboardFixture {
         fixtureScriptExecutor: HermeticFixtureScriptExecutor? = nil,
         audioAssetProvider: any FixtureSilentAudioAssetProviding
     ) throws -> UITestDashboardAppContainer {
+        let usesHistoryLessonReplay = arguments.contains(FixtureHistoryLessonReplay.argument)
+        try validateHistoryLessonReplaySelection(
+            for: scenario, fixtureScenario: fixtureScenario, arguments: arguments,
+            hasScript: fixtureScriptSelection != nil || fixtureScriptExecutor != nil
+        )
         let retainedActivityProbe = try HermeticProgressRetainedActivityProbe.resolve(
             arguments: arguments, fixtureScenario: fixtureScenario,
             hasScript: fixtureScriptSelection != nil
@@ -9068,11 +9174,11 @@ enum UITestDashboardFixture {
             )
         }
 
-        if permitsSharedAccountQueue,
-           (usesSharedFaultAccount || fixtureScenario == .highWorkload
+        if permitsSharedAccountQueue, !usesHistoryLessonReplay,
+           usesSharedFaultAccount || fixtureScenario == .highWorkload
             || usesCanonicalReviewQueueRateLimitAccount
             || usesCanonicalOrdinaryCommunityBase
-            || (scenario == .activeMidLevel && fixtureScenario == .activeMidLevel)) {
+            || (scenario == .activeMidLevel && fixtureScenario == .activeMidLevel) {
             let entries = try fixtureScenario == .highWorkload
                 ? highWorkloadReviewEntries(assignments: resolvedDashboardAssignments)
                 : activeAccountReviewEntries(
@@ -9111,6 +9217,31 @@ enum UITestDashboardFixture {
             )
         }
 
+        if usesHistoryLessonReplay {
+            let entries = try FixtureHistoryLessonReplay.entries(
+                browserSubjects: resolvedBrowserSubjects, speech: resolvedReviewFixture?.subject,
+                studyDate: now
+            )
+            resolvedReviewFixture = UITestReviewFixture(
+                assignment: entries[0].assignment, subject: entries[0].subject, entries: entries
+            )
+            resolvedDashboardAssignments = try FixtureHistoryLessonReplay.assignments(
+                entries: entries, lessons: resolvedLessonQueue, studyDate: now
+            )
+            resolvedBrowserSubjects = FixtureHistoryLessonReplay.catalog(
+                browser: resolvedBrowserSubjects, reviews: entries,
+                lessons: resolvedLessonQueue, related: resolvedLessonRelatedSubjects
+            )
+            resolvedSummary = Summary(
+                object: "report", url: "https://api.wanikani.com/v2/summary", dataUpdatedAt: nil,
+                data: SummaryData(
+                    lessons: [LessonSummary(availableAt: now, subjectIDs: resolvedLessonQueue.map(\.subject.id))],
+                    reviews: [ReviewSummary(availableAt: now, subjectIDs: entries.map(\.subject.id))],
+                    nextReviewsAt: now
+                )
+            )
+        }
+
         let usesConfirmedWorkloadCache = fixtureScenario == .highWorkload
             && fixtureScriptSelection == nil && rootReviewFixtureLifecycleRuntime == nil
             && !arguments.contains("-FixtureReviewSingleRadical")
@@ -9119,15 +9250,30 @@ enum UITestDashboardFixture {
             && !arguments.contains("-FixtureProgressItemListOverflow")
             && !arguments.contains("-FixtureProgressItemListsMixedEmpty")
         let accountProjection: UITestFixtureAccountProjectionStore?
-        let studyProfile: UITestFixtureStudyProfile? =
-            (usesCanonicalActiveSeedAccount || usesCanonicalEmptyAccount
+        let studyProfile: UITestFixtureStudyProfile? = usesHistoryLessonReplay
+            ? UITestFixtureStudyProfile(accountKind: FixtureHistoryLessonReplay.accountKind, studyDate: now)
+            : (usesCanonicalActiveSeedAccount || usesCanonicalEmptyAccount
                 || usesCanonicalNewUserAccount || usesCanonicalCriticalAccount
                 || usesCanonicalReviewPreview
                 || usesCanonicalFirstLessonsAccount
                 || (usesConfirmedWorkloadCache && usesOrdinaryAccountSelectors))
             ? UITestFixtureStudyProfile(accountKind: fixtureScenario.rawValue, studyDate: now)
             : nil
-        if usesCanonicalReviewPreview, let studyProfile {
+        if usesHistoryLessonReplay, let studyProfile {
+            let seed = try HermeticFixtureAccountProjection(
+                currentLevel: 4, subjects: resolvedBrowserSubjects,
+                assignments: resolvedDashboardAssignments, reviews: [],
+                lastFullSyncDate: now.addingTimeInterval(-300)
+            )
+            let admitted = try UITestFixtureAccountProjectionStore.admitInitialAccount(
+                runID: resolvedRunID, seed: seed, studyProfile: studyProfile,
+                seedRevision: FixtureHistoryLessonReplay.seedRevision,
+                reviewStatistics: UITestFixtureReviewStatistics(formatVersion: 1, records: [])
+            )
+            accountProjection = admitted.store
+            resolvedDashboardAssignments = admitted.account.assignments
+            resolvedBrowserSubjects = admitted.account.subjects
+        } else if usesCanonicalReviewPreview, let studyProfile {
             let seed = try HermeticFixtureAccountProjection(
                 currentLevel: 1, subjects: resolvedBrowserSubjects,
                 assignments: resolvedDashboardAssignments, reviews: [],
@@ -9591,7 +9737,8 @@ enum UITestDashboardFixture {
             ),
             accountProjection: accountProjection,
             declaredAccountLevel: (usesCanonicalActiveSeedAccount || usesCanonicalEmptyAccount
-                || usesCanonicalCriticalAccount) ? 4 : (usesCanonicalReviewPreview ? 1 : nil),
+                || usesCanonicalCriticalAccount || usesHistoryLessonReplay)
+                ? 4 : (usesCanonicalReviewPreview ? 1 : nil),
             studyProfile: studyProfile,
             usesCanonicalCommonNamedAccount: usesCanonicalCommonNamedAccount,
             retainedActivityProbe: retainedActivityProbe

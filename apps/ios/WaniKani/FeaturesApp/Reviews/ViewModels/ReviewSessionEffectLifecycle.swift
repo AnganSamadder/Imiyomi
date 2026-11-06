@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import WaniKaniCore
 
@@ -80,6 +81,7 @@ final class ReviewSessionEffectLifecycle {
     private let generation: ReviewSessionEffectGeneration
     private let drainProofIdentity = ReviewSessionEffectDrainProof.Identity()
     private var acceptsAcquisition = true
+    private let closureNotifications = PassthroughSubject<Void, Never>()
     private var active: [UUID: ReviewSessionEffectKind] = [:]
     private var drainWaiters: [CheckedContinuation<ReviewSessionEffectDrainSnapshot, Never>] = []
 
@@ -87,6 +89,19 @@ final class ReviewSessionEffectLifecycle {
         generation: ReviewSessionEffectGeneration = .init(rawValue: 0)
     ) {
         self.generation = generation
+    }
+
+    var isAcceptingEffects: Bool { acceptsAcquisition }
+
+    /// Main-actor, one-shot notification at the acquisition boundary. Combine
+    /// owns removable subscriptions and safely handles cancellation/registration
+    /// from inside a callback. Already-closed registrations run immediately.
+    func observeClosure(_ onClosed: @escaping @MainActor () -> Void) -> AnyCancellable {
+        guard acceptsAcquisition else {
+            onClosed()
+            return AnyCancellable {}
+        }
+        return closureNotifications.sink { onClosed() }
     }
 
     func acquire(_ kind: ReviewSessionEffectKind) -> Lease? {
@@ -107,6 +122,8 @@ final class ReviewSessionEffectLifecycle {
     ) async -> ReviewSessionEffectDrainSnapshot {
         if acceptsAcquisition {
             acceptsAcquisition = false
+            closureNotifications.send()
+            closureNotifications.send(completion: .finished)
             cancelOwnedTasks()
         }
         if active.isEmpty { return snapshot() }

@@ -166,7 +166,10 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         // NativeRootView has no legacy fixture-isolation-status badge. The
         // inherited setup denies runner traffic; Scripts/test.sh inspects the
         // app-process violation marker for this exact shared run ID afterward.
-        let runID = ProcessInfo.processInfo.environment["IOS_UI_TEST_RUN_ID"]
+        let environment = ProcessInfo.processInfo.environment
+        let runID = [environment["WANIKANI_UI_TEST_RUN_ID"], environment["IOS_UI_TEST_RUN_ID"]]
+            .compactMap { $0 }
+            .first { !$0.isEmpty && !$0.hasPrefix("$(") }
             ?? "local-\(ProcessInfo.processInfo.processIdentifier)"
         XCTAssertEqual(app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"], runID)
         XCTAssertEqual(app.launchEnvironment["WANIKANI_UI_TESTING"], "1")

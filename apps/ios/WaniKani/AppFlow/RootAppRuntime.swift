@@ -1935,6 +1935,18 @@ struct RootAppRuntime {
     }
 
     #if DEBUG
+    static func prepareFixtureNamespace(
+        scenario: FixtureAccountScenario, arguments: [String], runID: String
+    ) throws {
+        try UITestDashboardFixture.validateHistoryLessonReplaySelection(
+            for: legacyScenario(for: scenario, arguments: arguments),
+            fixtureScenario: scenario, arguments: arguments
+        )
+        if arguments.contains("-FixtureResetPersistentState") {
+            disposeFixtureState(runID: runID)
+        }
+    }
+
     static func fixture(
         scenario: FixtureAccountScenario,
         arguments: [String],
@@ -1962,8 +1974,10 @@ struct RootAppRuntime {
             preconditionFailure("Invalid hermetic Community content fixture selection.")
         }
         let runID = sanitizedRunID(environment["WANIKANI_UI_TEST_RUN_ID"])
-        if arguments.contains("-FixtureResetPersistentState") {
-            disposeFixtureState(runID: runID)
+        do {
+            try prepareFixtureNamespace(scenario: scenario, arguments: arguments, runID: runID)
+        } catch {
+            preconditionFailure("Invalid hermetic History lesson replay fixture selection.")
         }
         let admissionLedger: HermeticFixtureRootAdmissionLedger?
         if ProductionDependencyConstructionAudit.dedicatedStrictAuditBuildEnabled {

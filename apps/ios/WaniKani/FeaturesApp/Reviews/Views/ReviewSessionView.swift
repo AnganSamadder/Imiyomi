@@ -115,6 +115,7 @@ struct ReviewSessionView: View {
     @StateObject private var audioService: AudioPlaybackService
     private let presentationEffects: ReviewPresentationEffects
     private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
+    private let historyLessonReplayRouting: ReviewHistoryLessonReplayRouting?
     @State private var showingHistory = false
     @State private var confirmingStaleArchive = false
     @State private var showingKanaChart = false
@@ -129,6 +130,7 @@ struct ReviewSessionView: View {
         viewModel: ReviewSessionViewModel,
         presentationDependencies: ReviewPresentationDependencies,
         makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil,
+        historyLessonReplayRouting: ReviewHistoryLessonReplayRouting? = nil,
         onNavigateToTab: ((AppRoute) -> Void)? = nil
     ) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -142,6 +144,7 @@ struct ReviewSessionView: View {
         )
         presentationEffects = effects
         self.makeSubjectDetailViewModel = makeSubjectDetailViewModel
+        self.historyLessonReplayRouting = historyLessonReplayRouting
         self.onNavigateToTab = onNavigateToTab
     }
 
@@ -316,7 +319,8 @@ struct ReviewSessionView: View {
                 cooldownRecords: viewModel.cooldownLastAnswers,
                 reviewViewModel: viewModel,
                 presentationEffects: presentationEffects,
-                makeSubjectDetailViewModel: makeSubjectDetailViewModel
+                makeSubjectDetailViewModel: makeSubjectDetailViewModel,
+                lessonReplayRouting: historyLessonReplayRouting
             )
         }
         .sheet(isPresented: $showingKanaChart) {
