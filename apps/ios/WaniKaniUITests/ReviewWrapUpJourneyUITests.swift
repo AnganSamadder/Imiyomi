@@ -316,8 +316,16 @@ extension ReviewWrapUpJourneyUITests {
 }
 
 private extension ReviewWrapUpJourneyUITests {
+    func wrapUpHelpHeader(_ app: XCUIApplication) -> XCUIElement {
+        // Expanded DisclosureGroup also exposes a container spanning its body.
+        // Activate its short label row, never the container midpoint under Submit.
+        app.buttons.matching(NSPredicate(format: "label == %@", "How Wrap Up works"))
+            .allElementsBoundByIndex.min { $0.frame.height < $1.frame.height }
+            ?? app.buttons["review-wrap-up-help"]
+    }
+
     func inspectWrapUpHelp(_ app: XCUIApplication) throws {
-        let help = app.descendants(matching: .any).matching(identifier: "review-wrap-up-help").firstMatch
+        let help = wrapUpHelpHeader(app)
         for _ in 0..<4 {
             if help.exists && help.isHittable { break }
             app.scrollViews.firstMatch.swipeUp()
@@ -329,7 +337,7 @@ private extension ReviewWrapUpJourneyUITests {
             "If none are started, Wrap Up selects up to ten whole subjects."
         ]
         try waitFor(explanation)
-        help.tap()
+        wrapUpHelpHeader(app).tap()
         try require(!explanation.exists, "Wrap Up help must collapse without changing the review.")
     }
 }
