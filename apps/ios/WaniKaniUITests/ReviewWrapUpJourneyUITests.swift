@@ -235,7 +235,6 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
     ]
 }
 
-
 extension ReviewWrapUpJourneyUITests {
     func test_labeledActionsPreserveDraftAndWrapUpAcrossHistoryAndRelaunch() throws {
         let app = try launchCanonicalAccount(appearance: .light)
