@@ -24,19 +24,7 @@ final class SettingsDestinationUITests: XCTestCase {
     }
 
     private func exerciseFailedSave(appearance: UITestAppearance, largerText: Bool = false) {
-        let app = UITestApplicationFactory.make(initialSettings: true, appearance: appearance)
-        app.launchArguments += [
-            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "activeMidLevel",
-            "-FixtureResetPersistentState", "-FixtureSettingsSaveStorageFailureOnce"
-        ]
-        if largerText {
-            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        }
-        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
-        application = app
-        app.launch()
-        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" || $0 == "-FixtureSettingsSaveStorageFailureOnce" }
-
+        let app = launchSettings(appearance: appearance, largerText: largerText)
         capture("settings-hub-\(appearance.rawValue)-\(largerText)", in: app)
         openPage("audio", in: app)
         let reviewAudio = app.switches["settings-review-audio-autoplay"]
@@ -71,6 +59,24 @@ final class SettingsDestinationUITests: XCTestCase {
         openPage("audio", in: app)
         reveal(reviewAudio, in: app)
         XCTAssertEqual(reviewAudio.value as? String, "1", "Retry must save the exact retained draft durably.")
+    }
+
+    private func launchSettings(appearance: UITestAppearance, largerText: Bool) -> XCUIApplication {
+        let app = UITestApplicationFactory.make(initialSettings: true, appearance: appearance)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "activeMidLevel",
+            "-FixtureResetPersistentState", "-FixtureSettingsSaveStorageFailureOnce"
+        ]
+        if largerText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        application = app
+        app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 5))
+        return app
     }
 
     private func openPage(_ name: String, in app: XCUIApplication) {
