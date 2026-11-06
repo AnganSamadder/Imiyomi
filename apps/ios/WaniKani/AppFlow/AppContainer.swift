@@ -2141,6 +2141,8 @@ struct UITestDashboardAppContainer:
     let fixtureScriptExecutor: HermeticFixtureScriptExecutor?
     let rootReviewFixtureLifecycleRuntime: RootReviewFixtureLifecycleRuntime?
     let settingsLoadGate: UITestFixtureLoadGate?
+    let settingsSaveGate: UITestFixtureSettingsSaveGate?
+    let notificationPermissionControl: FixtureNotificationPermissionControl?
     let extraStudyReadGate: UITestFixtureLoadGate?
     let communityNavigationStorage: CommunityNavigationStorageOwner
     let accountProjection: UITestFixtureAccountProjectionStore?
@@ -2594,9 +2596,14 @@ struct UITestDashboardAppContainer:
                 isolation: isolation,
                 scenario: fixtureScenario,
                 arguments: fixtureArguments,
-                loadGate: settingsLoadGate
+                loadGate: settingsLoadGate,
+                saveGate: settingsSaveGate,
+                accountGeneration: subjectStudyMaterialMutationRuntime.currentGeneration()
             ),
-            notificationManager: UITestNotificationPermissionManager(arguments: fixtureArguments),
+            notificationManager: UITestNotificationPermissionManager(
+                arguments: fixtureArguments,
+                permissionControl: notificationPermissionControl
+            ),
             entitlementSourceState: currentSettingsEntitlementSourceState(),
             syncFreshnessSourceState: fixtureSettingsSyncFreshnessSourceState(),
             syncFreshnessClock: clock
@@ -3369,6 +3376,48 @@ actor UITestFixtureLoadGate {
     }
 }
 
+/// One old-root save can outlive cancellation and account replacement. The
+/// runtime retains this handle; a replacement Settings model never owns it.
+actor UITestFixtureSettingsSaveGate {
+    enum Outcome: Equatable, Sendable {
+        case success
+        case storageFailure
+    }
+
+    private let configuredOutcome: Outcome
+    private var didClaimSave = false
+    private var releasedOutcome: Outcome?
+    private var heldWaiters: [CheckedContinuation<Void, Never>] = []
+    private var saveWaiter: CheckedContinuation<Outcome, Never>?
+
+    init(outcome: Outcome = .success) {
+        configuredOutcome = outcome
+    }
+
+    func holdFirstSaveUntilReleased() async -> Outcome? {
+        guard !didClaimSave else { return nil }
+        didClaimSave = true
+        for waiter in heldWaiters { waiter.resume() }
+        heldWaiters.removeAll()
+        if let releasedOutcome { return releasedOutcome }
+        // Deliberately noncancelling: QA must release the actual old writer
+        // after root disposal, rather than proving only cancellation behavior.
+        return await withCheckedContinuation { saveWaiter = $0 }
+    }
+
+    func waitUntilHeld() async {
+        guard !didClaimSave else { return }
+        await withCheckedContinuation { heldWaiters.append($0) }
+    }
+
+    func release() {
+        guard releasedOutcome == nil else { return }
+        releasedOutcome = configuredOutcome
+        saveWaiter?.resume(returning: configuredOutcome)
+        saveWaiter = nil
+    }
+}
+
 private actor UITestSettingsRepository: SettingsRepositoryProtocol {
     private var settings: StudySettingsSnapshot
     private let defaults: UserDefaults
@@ -3449,6 +3498,30 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
     }
 
     func saveStudySettings(_ settings: StudySettingsSnapshot) async {
+        commit(settings)
+    }
+
+    func saveStudySettingsIfCurrent(
+        _ settings: StudySettingsSnapshot,
+        generation: SubjectStudyMaterialMutationGeneration,
+        gate: UITestFixtureSettingsSaveGate?
+    ) async throws {
+        let outcome = await gate?.holdFirstSaveUntilReleased()
+        if outcome == .storageFailure {
+            isolation.recordMutation(
+                kind: .settingsSave,
+                payload: ["lessonBatchSize": String(settings.lessonBatchSize)],
+                result: .failed("fixture-storageUnavailable")
+            )
+            throw SettingsPersistenceFailure.storageUnavailable
+        }
+        // Hold the same generation lock through the entire synchronous commit.
+        // Cleanup invalidates it before clearing defaults, so an old writer
+        // cannot repopulate the cleared fixture account namespace.
+        try generation.withCurrent { commit(settings) }
+    }
+
+    private func commit(_ settings: StudySettingsSnapshot) {
         self.settings = settings
         isolation.recordMutation(
             kind: .settingsSave,
@@ -3479,6 +3552,8 @@ private actor UITestSettingsPersistence: FixtureIsolatedSettingsPersistenceProto
     private var loadFailure: SettingsPersistenceFailure?
     private var saveFailure: SettingsPersistenceFailure?
     private let loadGate: UITestFixtureLoadGate?
+    private let saveGate: UITestFixtureSettingsSaveGate?
+    private let accountGeneration: SubjectStudyMaterialMutationGeneration
     private let retainedLoadScript: Bool
     private var retainedLoadAttempt = 0
 
@@ -3488,7 +3563,9 @@ private actor UITestSettingsPersistence: FixtureIsolatedSettingsPersistenceProto
         isolation: FixtureIsolationBoundary,
         scenario: FixtureAccountScenario,
         arguments: [String],
-        loadGate: UITestFixtureLoadGate?
+        loadGate: UITestFixtureLoadGate?,
+        saveGate: UITestFixtureSettingsSaveGate?,
+        accountGeneration: SubjectStudyMaterialMutationGeneration
     ) {
         let usesRetainedLoadScript = arguments.contains("-FixtureSettingsRetainedLoad")
         repository = UITestSettingsRepository(
@@ -3501,6 +3578,8 @@ private actor UITestSettingsPersistence: FixtureIsolatedSettingsPersistenceProto
         )
         self.isolation = isolation
         self.loadGate = loadGate
+        self.saveGate = saveGate
+        self.accountGeneration = accountGeneration
         retainedLoadScript = usesRetainedLoadScript
         loadFailure = Self.resolveLoadFailure(scenario: scenario, arguments: arguments)
         saveFailure = arguments.contains("-FixtureSettingsSaveStorageFailureOnce")
@@ -3557,7 +3636,11 @@ private actor UITestSettingsPersistence: FixtureIsolatedSettingsPersistenceProto
             )
             throw failure
         }
-        await repository.saveStudySettings(settings)
+        try await repository.saveStudySettingsIfCurrent(
+            settings,
+            generation: accountGeneration,
+            gate: saveGate
+        )
     }
 
     private static func resolveLoadFailure(
@@ -3600,17 +3683,22 @@ private actor UITestSettingsPersistence: FixtureIsolatedSettingsPersistenceProto
 @MainActor
 private final class UITestNotificationPermissionManager: NotificationPermissionManaging {
     private var state: NotificationPermissionState
+    private let permissionControl: FixtureNotificationPermissionControl?
 
-    init(arguments: [String] = ProcessInfo.processInfo.arguments) {
+    init(
+        arguments: [String] = ProcessInfo.processInfo.arguments,
+        permissionControl: FixtureNotificationPermissionControl? = nil
+    ) {
         state = arguments.contains("-UITestingNotificationDenied") ? .denied : .authorized
+        self.permissionControl = permissionControl
     }
 
     func currentState() async -> NotificationPermissionState {
-        state
+        permissionControl?.currentState() ?? state
     }
 
     func requestAuthorization() async throws -> Bool {
-        guard state != .denied else { return false }
+        guard (permissionControl?.currentState() ?? state) != .denied else { return false }
         state = .authorized
         return true
     }
@@ -5275,6 +5363,12 @@ final class UITestSubjectStudyMaterialMutationRuntime: @unchecked Sendable {
         generation = SubjectStudyMaterialMutationGeneration()
         dependenciesBySubjectID.removeAll()
         lock.unlock()
+    }
+
+    func currentGeneration() -> SubjectStudyMaterialMutationGeneration {
+        lock.lock()
+        defer { lock.unlock() }
+        return generation
     }
 }
 
@@ -9389,6 +9483,21 @@ enum UITestDashboardFixture {
         let settingsLoadGate = arguments.contains("-FixtureSettingsLoadHold")
             ? UITestFixtureLoadGate()
             : nil
+        let settingsSaveGate = arguments.contains("-FixtureSettingsSaveHold")
+            || arguments.contains("-FixtureSettingsSaveFailureAfterHold")
+            ? UITestFixtureSettingsSaveGate(
+                outcome: arguments.contains("-FixtureSettingsSaveFailureAfterHold")
+                    ? .storageFailure : .success
+            )
+            : nil
+        let usesNotificationPermissionControl = arguments.contains("-FixtureNotificationPermissionControl")
+        precondition(
+            !usesNotificationPermissionControl || arguments.contains("-FixtureManualLoadingControl"),
+            "Fixture notification permission control requires manual QA controls."
+        )
+        let notificationPermissionControl = usesNotificationPermissionControl
+            ? FixtureNotificationPermissionControl(arguments: arguments, isolation: isolation)
+            : nil
         let extraStudyReadGate = arguments.contains("-FixtureExtraStudyReadHold")
             ? UITestFixtureLoadGate()
             : nil
@@ -9440,6 +9549,8 @@ enum UITestDashboardFixture {
             fixtureScriptExecutor: fixtureScriptExecutor,
             rootReviewFixtureLifecycleRuntime: rootReviewFixtureLifecycleRuntime,
             settingsLoadGate: settingsLoadGate,
+            settingsSaveGate: settingsSaveGate,
+            notificationPermissionControl: notificationPermissionControl,
             extraStudyReadGate: extraStudyReadGate,
             communityNavigationStorage: CommunityNavigationStorageOwner(
                 directoryURL: CommunityNavigationStorageOwner.directory(fixtureRunID: resolvedRunID),

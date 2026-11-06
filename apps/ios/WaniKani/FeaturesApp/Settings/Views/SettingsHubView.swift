@@ -88,6 +88,10 @@ final class SettingsLoadTaskOwner: ObservableObject {
         activeTask?.cancel()
     }
 
+    deinit {
+        activeTask?.cancel()
+    }
+
     private func finish(generation: UInt) {
         guard generation == latestGeneration else { return }
         activeTask = nil
@@ -95,6 +99,7 @@ final class SettingsLoadTaskOwner: ObservableObject {
 }
 
 struct SettingsHubView: View {
+    @AppAppearance private var appearance
     @ObservedObject var viewModel: SettingsHubViewModel
     @ObservedObject var extraStudyViewModel: ExtraStudyViewModel
     @ObservedObject private var themeController: ThemeController
@@ -103,7 +108,7 @@ struct SettingsHubView: View {
     private let onboardingProgressStore: OnboardingProgressStoring
     @ObservedObject private var communityViewModel: CommunityHubViewModel
     @StateObject private var syncRetryCoordinator = SettingsSyncRetryCoordinator()
-    @StateObject private var loadTaskOwner = SettingsLoadTaskOwner()
+    @ObservedObject private var loadTaskOwner: SettingsLoadTaskOwner
     private let communitySessionViewModel: CommunitySessionViewModel
     private let onCommunityAuthorizationBoundary: (CommunityAuthorizationBoundaryIntent) -> Void
     private let onCommunityRevocationBoundary: (CommunityRevocationBoundaryIntent) -> Void
@@ -118,12 +123,14 @@ struct SettingsHubView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
-    @AccessibilityFocusState private var saveFailureFocused: Bool
-    @AccessibilityFocusState private var loadFailureFocusID: String?
+    @AccessibilityFocusState private var saveFailureFocusPage: Page?
+    @AccessibilityFocusState private var loadFailureFocusPage: Page?
+    @State private var visiblePage: Page?
     @State private var notificationRecoveryState: NotificationSettingsRecoveryState = .idle
 
     init(
         viewModel: SettingsHubViewModel,
+        loadTaskOwner: SettingsLoadTaskOwner,
         extraStudyViewModel: ExtraStudyViewModel,
         themeController: ThemeController,
         authSession: AppAuthenticationSession,
@@ -143,6 +150,7 @@ struct SettingsHubView: View {
         onRetrySync: @escaping @MainActor () async -> Void = {}
     ) {
         self.viewModel = viewModel
+        self.loadTaskOwner = loadTaskOwner
         self.extraStudyViewModel = extraStudyViewModel
         self.themeController = themeController
         self.authSession = authSession
@@ -163,222 +171,188 @@ struct SettingsHubView: View {
         self.onRetrySync = onRetrySync
     }
 
+    private enum Page: Hashable {
+        case hub, appearance, study, audio, notifications, dataAccount, help
+        case authentication, onboarding, extraStudy
+
+        var loadRetryIdentifier: String {
+            switch self {
+            case .audio: "settings-audio-load-retry"
+            case .study: "settings-study-load-retry"
+            default: "settings-notification-load-retry"
+            }
+        }
+    }
+
     var body: some View {
-        AppScreen(title: "Settings", subtitle: "App and study controls") {
-            if viewModel.showsRetainedLoadStatus {
-                AppCard {
-                    switch viewModel.loadState {
-                    case let .failed(failure):
-                        VStack(alignment: .leading, spacing: 6) {
-                            Label(
-                                "Showing saved settings",
-                                systemImage: "exclamationmark.triangle.fill"
-                            )
-                            .font(.headline.weight(.semibold))
-                            .foregroundStyle(.orange)
-
-                            Text("\(failure.recoveryMessage) Your last loaded values remain visible, and no setting was changed.")
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityFocused(
-                            $loadFailureFocusID,
-                            equals: "settings-retained-load-retry"
-                        )
-
-                        Button("Retry loading settings") {
-                            loadTaskOwner.start {
-                                await viewModel.retryLoad()
-                            }
-                        }
-                        .appProminentButtonStyle()
-                        .disabled(!viewModel.canRetryLoad)
-                        .accessibilityIdentifier("settings-retained-load-retry")
-                        .accessibilityHint("Refreshes all settings; retained controls stay disabled until loading succeeds")
-                    case .loading:
-                        HStack(alignment: .top, spacing: 12) {
-                            ProgressView()
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Refreshing saved settings")
-                                    .font(.headline.weight(.semibold))
-                                Text("Your last loaded values remain visible and disabled until refresh completes.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("settings-retained-load-progress")
-                    case .idle, .loaded:
-                        EmptyView()
-                    }
-                }
+        pageLifecycle(.hub) {
+            AppScreen(title: "Settings", subtitle: "App and study controls") {
+                sharedPreferenceStatus(for: .hub)
+                preferenceDestinations
+                studyShortcuts
             }
+        }
+    }
 
-            AppSectionTitle(icon: "paintbrush.fill", text: "Appearance")
-            AppCard {
-                NavigationLink {
+    private var preferenceDestinations: some View {
+        AppCard {
+            NavigationLink {
+                existingDestination(.appearance) {
                     AppearanceSettingsView(themeController: themeController)
-                } label: {
-                    HStack(alignment: .center, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Appearance")
-                                .font(.headline)
-                            Text("\(themeController.colorTheme.displayName) · \(themeController.themeMode.displayName)")
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Appearance")
-                .accessibilityValue(
-                    "\(themeController.colorTheme.displayName), \(themeController.themeMode.displayName)"
-                )
-                .accessibilityHint("Choose display mode and an app-wide color theme")
-                .accessibilityIdentifier("settings-appearance")
-            }
-
-            AppSectionTitle(icon: "bell.fill", text: "Notifications")
-            AppCard {
-                if viewModel.isLoaded {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Toggle("Study reminders", isOn: binding(
-                            get: { viewModel.notificationsEnabled },
-                            set: viewModel.setNotificationsEnabled
-                        ))
-                        .disabled(
-                            viewModel.notificationPermissionState == .denied
-                                || viewModel.preferenceControlsDisabled
-                        )
-                        .accessibilityIdentifier("settings-study-notifications")
-
-                        Divider()
-
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("Permission")
-                            Spacer()
-                            Text(viewModel.notificationStatusText)
-                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                                .multilineTextAlignment(.trailing)
-                                .accessibilityIdentifier("settings-notification-permission")
-                        }
-
-                        Text("After Today refreshes, the app schedules your next review alert and a 9 AM lesson reminder. This native preference does not change WaniKani.com.")
-                            .font(.caption)
+            } label: {
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Appearance")
+                            .font(.headline)
+                        Text("\(themeController.colorTheme.displayName) · \(themeController.themeMode.displayName)")
+                            .font(.subheadline)
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-
-                        if viewModel.notificationPermissionState == .denied {
-                            Divider()
-                            Button("Open iOS notification settings") {
-                                notificationRecoveryState = NotificationSettingsRecoveryFlow.begin(
-                                    from: notificationRecoveryState
-                                )
-                            }
-                            .accessibilityIdentifier("settings-open-notification-settings")
-                            .disabled(notificationRecoveryState == .opening)
-
-                            if notificationRecoveryState == .recordedInFixture {
-                                Label(
-                                    "Fixture recovery recorded locally. iOS Settings was not opened.",
-                                    systemImage: "checkmark.shield.fill"
-                                )
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                                .accessibilityIdentifier("settings-notification-recovery-fixture-recorded")
-                            }
-                        }
-
-                        if let notificationErrorMessage = viewModel.notificationErrorMessage {
-                            Text(notificationErrorMessage)
-                                .font(.caption)
-                                .foregroundStyle(.red)
-                                .accessibilityIdentifier("settings-notification-error")
-                        }
                     }
-
-                    settingsSaveStatus(for: [.notifications])
-                } else {
-                    settingsLoadStatus(
-                        familyName: "notification settings",
-                        retryIdentifier: "settings-notification-load-retry"
-                    )
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                 }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
-
-            WebsiteEmailPreferencesSection(
-                presentation: WebsiteEmailPreferencesMapping.presentation
+            .buttonStyle(.plain)
+            .accessibilityLabel("Appearance")
+            .accessibilityValue(
+                "\(themeController.colorTheme.displayName), \(themeController.themeMode.displayName)"
             )
+            .accessibilityHint("Choose display mode and an app-wide color theme")
+            .accessibilityIdentifier("settings-appearance")
+            Divider()
+            NavigationLink {
+                studyDestination
+            } label: {
+                destinationLabel("Study", detail: "Lessons and reviews", icon: "gearshape.fill")
+            }
+            .accessibilityIdentifier("settings-study")
+            Divider()
+            NavigationLink {
+                audioDestination
+            } label: {
+                destinationLabel("Audio", detail: "Voice and autoplay", icon: "speaker.wave.2.fill")
+            }
+            .accessibilityIdentifier("settings-audio")
+            Divider()
+            NavigationLink {
+                notificationsDestination
+            } label: {
+                destinationLabel("Notifications", detail: "Study reminders and website email", icon: "bell.fill")
+            }
+            .accessibilityIdentifier("settings-notifications")
+            Divider()
+            NavigationLink {
+                dataAccountDestination
+            } label: {
+                destinationLabel(
+                    "Data and Account", detail: "Sync, access, and account tools",
+                    icon: "person.crop.circle"
+                )
+            }
+            .accessibilityIdentifier("settings-data-account")
+            Divider()
+            NavigationLink {
+                existingDestination(.help) {
+                    HelpKnowledgeView(
+                        authSession: authSession,
+                        tokenValidator: tokenValidator
+                    )
+                }
+            } label: {
+                destinationLabel(
+                    "Help and WaniKani Guide",
+                    detail: "Learning method and official resources",
+                    icon: "questionmark.circle.fill"
+                )
+            }
+            .foregroundStyle(.primary)
+            .tint(Color.primary)
+            .accessibilityIdentifier("settings-help-guide")
+            Divider()
+            Button(action: onOpenCommunity) {
+                destinationLabel("Community", detail: "WaniKani discussions", icon: "person.2.fill")
+            }
+            .accessibilityIdentifier("settings-community")
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .tint(Color.primary)
+    }
 
-            AppSectionTitle(icon: "speaker.wave.2.fill", text: "Audio Preferences")
-            AppCard {
-                if viewModel.isLoaded {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Picker("Pronunciation voice", selection: binding(
-                            get: { viewModel.pronunciationVoicePreference },
-                            set: viewModel.setPronunciationVoicePreference
-                        )) {
-                            ForEach(PronunciationVoicePreference.allCases) { preference in
-                                Text(preference.displayName).tag(preference)
-                            }
-                        }
-                        .accessibilityIdentifier("settings-pronunciation-voice")
-                        .disabled(viewModel.preferenceControlsDisabled)
+    private func destinationLabel(_ title: String, detail: String, icon: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.headline)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
 
-                        settingsSaveStatus(for: [.pronunciationVoice])
-
-                        Divider()
-
-                        Toggle("Autoplay lesson audio", isOn: binding(
-                            get: { viewModel.lessonAudioAutoplay },
-                            set: viewModel.setLessonAudioAutoplay
-                        ))
-                        .accessibilityIdentifier("settings-lesson-audio-autoplay")
-                        .disabled(viewModel.preferenceControlsDisabled)
-
-                        settingsSaveStatus(for: [.lessonAudioAutoplay])
-
-                        Divider()
-
-                        Toggle("Autoplay review audio", isOn: binding(
-                            get: { viewModel.reviewAudioAutoplay },
-                            set: viewModel.setReviewAudioAutoplay
-                        ))
-                        .accessibilityIdentifier("settings-review-audio-autoplay")
-                        .disabled(viewModel.preferenceControlsDisabled)
-
-                        settingsSaveStatus(for: [.reviewAudioAutoplay])
-
-                        Divider()
-
-                        Toggle("Autoplay Extra Study audio", isOn: binding(
-                            get: { viewModel.extraStudyAudioAutoplay },
-                            set: viewModel.setExtraStudyAudioAutoplay
-                        ))
-                        .accessibilityIdentifier("settings-extra-study-audio-autoplay")
-                        .disabled(viewModel.preferenceControlsDisabled)
-
-                        settingsSaveStatus(for: [.extraStudyAudioAutoplay])
-                    }
-                } else {
-                    settingsLoadStatus(
-                        familyName: "audio preferences",
-                        retryIdentifier: "settings-audio-load-retry"
+    @ViewBuilder
+    private var studyShortcuts: some View {
+        AppSectionTitle(icon: "square.grid.2x2.fill", text: "Study and Content")
+        AppCard {
+            Button("Subjects") {
+                onOpenSubjects()
+            }
+            .foregroundStyle(.primary)
+            .tint(Color.primary)
+            .accessibilityIdentifier("settings-subjects")
+            Button("Search") {
+                onOpenSearch()
+            }
+            .foregroundStyle(.primary)
+            .tint(Color.primary)
+            .accessibilityIdentifier("settings-subject-search")
+            NavigationLink("Extra Study") {
+                existingDestination(.extraStudy) {
+                    ExtraStudyView(
+                        viewModel: extraStudyViewModel,
+                        lessonReplayRouting: extraStudyLessonReplayRouting
                     )
                 }
             }
+            .foregroundStyle(.primary)
+            .tint(Color.primary)
+            .accessibilityIdentifier("settings-extra-study")
+        }
+    }
 
+    private var studyDestination: some View {
+        pageLifecycle(.study) {
+            AppScreen(title: "Study", showsHeader: false) {
+                sharedPreferenceStatus(for: .study)
+                studySection
+            }
+            .navigationTitle("Study")
+        }
+    }
+
+    @ViewBuilder
+    private var studySection: some View {
+        if viewModel.isLoaded {
             AppSectionTitle(icon: "gearshape.fill", text: "Study Preferences")
             AppCard {
-                if viewModel.isLoaded {
-                    VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 10) {
 
                     Stepper(
                         value: binding(
@@ -399,8 +373,6 @@ struct SettingsHubView: View {
                     .accessibilityValue("\(viewModel.lessonBatchSize) items")
                     .accessibilityHint("Adjustable from 3 to 10 items before each lesson quiz")
                     .disabled(viewModel.preferenceControlsDisabled)
-
-                    settingsSaveStatus(for: [.lessonBatchSize])
 
                     Divider()
 
@@ -424,8 +396,6 @@ struct SettingsHubView: View {
                     .accessibilityIdentifier("settings-maximum-daily-lessons")
                     .disabled(viewModel.preferenceControlsDisabled)
 
-                    settingsSaveStatus(for: [.maximumDailyLessons])
-
                     Divider()
 
                     VStack(alignment: .leading, spacing: 2) {
@@ -440,8 +410,6 @@ struct SettingsHubView: View {
                     }
                     .disabled(viewModel.preferenceControlsDisabled)
 
-                    settingsSaveStatus(for: [.interleaveAdvancedLessons])
-
                     Divider()
 
                     VStack(alignment: .leading, spacing: 2) {
@@ -455,8 +423,6 @@ struct SettingsHubView: View {
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
                     .disabled(viewModel.preferenceControlsDisabled)
-
-                    settingsSaveStatus(for: [.reviewSRSUpdateIndicator])
 
                     Divider()
 
@@ -476,8 +442,6 @@ struct SettingsHubView: View {
                     }
                     .disabled(viewModel.preferenceControlsDisabled)
 
-                    settingsSaveStatus(for: [.reviewPresentationOrder])
-
                     Divider()
 
                     VStack(alignment: .leading, spacing: 2) {
@@ -492,7 +456,6 @@ struct SettingsHubView: View {
                             .font(.caption)
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
-                    settingsSaveStatus(for: [.reviewCorrectAnswerVisibility])
 
                     Divider()
 
@@ -511,200 +474,445 @@ struct SettingsHubView: View {
                             .font(.caption)
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
-
-                    settingsSaveStatus(for: [.undoButton])
-                    }
-                } else {
-                    settingsLoadStatus(
-                        familyName: "study preferences",
-                        retryIdentifier: "settings-study-load-retry"
-                    )
                 }
             }
+        }
+    }
 
-            if let syncFreshnessPresentation = viewModel.syncFreshnessPresentation {
-                SettingsSyncFreshnessSection(
-                    presentation: syncFreshnessPresentation,
-                    isRetrying: syncRetryCoordinator.isRetrying,
-                    onRetry: {
-                        Task { @MainActor in
-                            await syncRetryCoordinator.retry(using: onRetrySync)
+    private var audioDestination: some View {
+        pageLifecycle(.audio) {
+            AppScreen(title: "Audio", showsHeader: false) {
+                sharedPreferenceStatus(for: .audio)
+                audioSection
+            }
+            .navigationTitle("Audio")
+        }
+    }
+
+    @ViewBuilder
+    private var audioSection: some View {
+        if viewModel.isLoaded {
+            AppSectionTitle(icon: "speaker.wave.2.fill", text: "Audio Preferences")
+            AppCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    Picker("Pronunciation voice", selection: binding(
+                        get: { viewModel.pronunciationVoicePreference },
+                        set: viewModel.setPronunciationVoicePreference
+                    )) {
+                        ForEach(PronunciationVoicePreference.allCases) { preference in
+                            Text(preference.displayName).tag(preference)
                         }
                     }
-                )
-            }
+                    .accessibilityIdentifier("settings-pronunciation-voice")
+                    .disabled(viewModel.preferenceControlsDisabled)
 
-            AppSectionTitle(icon: "square.grid.2x2.fill", text: "Study and Content")
+                    Divider()
+
+                    Toggle("Autoplay lesson audio", isOn: binding(
+                        get: { viewModel.lessonAudioAutoplay },
+                        set: viewModel.setLessonAudioAutoplay
+                    ))
+                    .accessibilityIdentifier("settings-lesson-audio-autoplay")
+                    .disabled(viewModel.preferenceControlsDisabled)
+
+                    Divider()
+
+                    Toggle("Autoplay review audio", isOn: binding(
+                        get: { viewModel.reviewAudioAutoplay },
+                        set: viewModel.setReviewAudioAutoplay
+                    ))
+                    .accessibilityIdentifier("settings-review-audio-autoplay")
+                    .disabled(viewModel.preferenceControlsDisabled)
+
+                    Divider()
+
+                    Toggle("Autoplay Extra Study audio", isOn: binding(
+                        get: { viewModel.extraStudyAudioAutoplay },
+                        set: viewModel.setExtraStudyAudioAutoplay
+                    ))
+                    .accessibilityIdentifier("settings-extra-study-audio-autoplay")
+                    .disabled(viewModel.preferenceControlsDisabled)
+                }
+            }
+        }
+    }
+
+    private var notificationsDestination: some View {
+        pageLifecycle(.notifications) {
+            AppScreen(title: "Notifications", showsHeader: false) {
+                sharedPreferenceStatus(for: .notifications)
+                notificationsSection
+                WebsiteEmailPreferencesSection()
+            }
+            .navigationTitle("Notifications")
+        }
+    }
+
+    @ViewBuilder
+    private var notificationsSection: some View {
+        if viewModel.isLoaded {
+            AppSectionTitle(icon: "bell.fill", text: "Notifications")
             AppCard {
-                Button("Subjects") {
-                    onOpenSubjects()
-                }
-                .foregroundStyle(.primary)
-                .tint(Color.primary)
-                .accessibilityIdentifier("settings-subjects")
-                Button("Search") {
-                    onOpenSearch()
-                }
-                .foregroundStyle(.primary)
-                .tint(Color.primary)
-                .accessibilityIdentifier("settings-subject-search")
-                NavigationLink("Extra Study") {
-                    ExtraStudyView(
-                        viewModel: extraStudyViewModel,
-                        lessonReplayRouting: extraStudyLessonReplayRouting
+                VStack(alignment: .leading, spacing: 10) {
+                    Toggle("Study reminders", isOn: binding(
+                        get: { viewModel.notificationsEnabled },
+                        set: viewModel.setNotificationsEnabled
+                    ))
+                    .disabled(
+                        viewModel.notificationPermissionState == .denied
+                            || viewModel.preferenceControlsDisabled
                     )
-                }
-                .foregroundStyle(.primary)
-                .tint(Color.primary)
-                .accessibilityIdentifier("settings-extra-study")
-            }
+                    .accessibilityIdentifier("settings-study-notifications")
 
-            AppSectionTitle(icon: "person.crop.circle.badge.checkmark", text: "Account and App")
-            AppCard {
-                Button("Community", action: onOpenCommunity)
-                    .foregroundStyle(.primary)
-                    .tint(Color.primary)
-                NavigationLink("Authentication") {
+                    Divider()
+
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Permission")
+                        Spacer()
+                        Text(viewModel.notificationStatusText)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("settings-notification-permission")
+                    }
+
+                    Text(
+                        "After Today refreshes, the app schedules your next review alert and a 9 AM lesson reminder. "
+                            + "This native preference does not change WaniKani.com."
+                    )
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+
+                    if viewModel.notificationPermissionState == .denied {
+                        Divider()
+                        Button("Open iOS notification settings") {
+                            notificationRecoveryState = NotificationSettingsRecoveryFlow.begin(
+                                from: notificationRecoveryState
+                            )
+                        }
+                        .accessibilityIdentifier("settings-open-notification-settings")
+                        .disabled(notificationRecoveryState == .opening)
+
+                        if notificationRecoveryState == .recordedInFixture {
+                            Label(
+                                "Fixture recovery recorded locally. iOS Settings was not opened.",
+                                systemImage: "checkmark.shield.fill"
+                            )
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                            .accessibilityIdentifier("settings-notification-recovery-fixture-recorded")
+                        }
+                    }
+
+                    if let notificationErrorMessage = viewModel.notificationErrorMessage {
+                        Text(notificationErrorMessage)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("settings-notification-error")
+                    }
+                }
+            }
+        }
+    }
+
+    private var dataAccountDestination: some View {
+        pageLifecycle(.dataAccount) {
+            AppScreen(title: "Data and Account", showsHeader: false) {
+                sharedPreferenceStatus(for: .dataAccount)
+                dataAccountSections
+            }
+            .navigationTitle("Data and Account")
+        }
+    }
+
+    @ViewBuilder
+    private var dataAccountSections: some View {
+        if let syncFreshnessPresentation = viewModel.syncFreshnessPresentation {
+            SettingsSyncFreshnessSection(
+                presentation: syncFreshnessPresentation,
+                isRetrying: syncRetryCoordinator.isRetrying,
+                onRetry: {
+                    Task { @MainActor in
+                        await syncRetryCoordinator.retry(using: onRetrySync)
+                    }
+                }
+            )
+        }
+
+        if let accessInformation = viewModel.accessInformation {
+            WaniKaniAccessInformationSection(information: accessInformation)
+        }
+
+        AppSectionTitle(icon: "person.crop.circle.badge.checkmark", text: "Account and App")
+        AppCard {
+            NavigationLink("Authentication") {
+                existingDestination(.authentication) {
                     AuthTokenView(
                         authSession: authSession,
                         tokenValidator: tokenValidator
                     )
                 }
-                    .foregroundStyle(.primary)
-                    .tint(Color.primary)
-                NavigationLink("Onboarding") {
+            }
+            .foregroundStyle(.primary)
+            .tint(Color.primary)
+            NavigationLink("Onboarding") {
+                existingDestination(.onboarding) {
                     OnboardingFlowView(
                         entryPoint: .settings,
                         progressStore: onboardingProgressStore,
                         onExit: { _ in }
                     )
                 }
+            }
+            .foregroundStyle(.primary)
+            .tint(Color.primary)
+        }
+
+        AppSectionTitle(icon: "safari.fill", text: "Official WaniKani Websites")
+        AppCard {
+            SecureExternalHandoffButton(destination: .apiTokens)
+            Divider()
+            SecureExternalHandoffButton(destination: .appSettings)
+        }
+
+        AppCard {
+            Text("Attributions")
+                .font(.headline.weight(.semibold))
+            ForEach(LinguisticEnrichmentManager.attributionEntries, id: \.self) { entry in
+                Text(entry)
+                    .font(.caption)
                     .foregroundStyle(.primary)
-                    .tint(Color.primary)
-                Divider()
-                ConfirmedSignOutButton(
-                    accessibilityIdentifier: "settings-sign-out",
-                    onConfirm: onSignOut
+            }
+        }
+
+        AppCard {
+            ConfirmedSignOutButton(
+                accessibilityIdentifier: "settings-sign-out",
+                onConfirm: onSignOut
+            )
+        }
+    }
+
+    // Existing pages keep their own screen and navigation behavior. Recovery remains
+    // reachable above them, with a separate scroll area for larger text.
+    private func existingDestination<Content: View>(
+        _ page: Page,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        let destination = content()
+        return pageLifecycle(page) {
+            GeometryReader { geometry in
+                destination
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        if viewModel.loadState != .loaded || viewModel.hasUnsavedPreference {
+                            ScrollView {
+                                VStack(alignment: .leading, spacing: AppTheme.spacing) {
+                                    sharedPreferenceStatus(for: page)
+                                }
+                                .padding(AppTheme.screenPadding)
+                            }
+                            .frame(maxHeight: geometry.size.height / 2)
+                            .background(appearance.screenBackground)
+                        }
+                    }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sharedPreferenceStatus(for page: Page) -> some View {
+        if viewModel.showsRetainedLoadStatus {
+            retainedLoadStatus(for: page)
+        } else if !viewModel.isLoaded {
+            AppCard {
+                settingsLoadStatus(
+                    familyName: "settings",
+                    retryIdentifier: page.loadRetryIdentifier,
+                    page: page
                 )
             }
-
-            if let accessInformation = viewModel.accessInformation {
-                WaniKaniAccessInformationSection(information: accessInformation)
-            }
-
-            AppSectionTitle(icon: "safari.fill", text: "Official WaniKani Websites")
+        }
+        if viewModel.hasUnsavedPreference {
             AppCard {
-                NavigationLink {
-                    HelpKnowledgeView(
-                        authSession: authSession,
-                        tokenValidator: tokenValidator
+                settingsSaveStatus(for: page)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func retainedLoadStatus(for page: Page) -> some View {
+        AppCard {
+            switch viewModel.loadState {
+            case let .failed(failure):
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(
+                        "Showing saved settings",
+                        systemImage: "exclamationmark.triangle.fill"
                     )
-                } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Help and WaniKani Guide")
-                            .font(.body.weight(.semibold))
-                        Text("Search curated help, understand the learning method, and open exact official destinations.")
-                            .font(.caption)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.orange)
+
+                    Text(
+                        "\(failure.recoveryMessage) Your last loaded values remain visible, "
+                            + "and no setting was changed."
+                    )
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityFocused(
+                    $loadFailureFocusPage,
+                    equals: page
+                )
+
+                Button("Retry loading settings") {
+                    loadTaskOwner.start { [viewModel] in
+                        await viewModel.retryLoad()
+                    }
+                }
+                .appProminentButtonStyle()
+                .disabled(!viewModel.canRetryLoad)
+                .accessibilityIdentifier("settings-retained-load-retry")
+                .accessibilityHint("Refreshes all settings; retained controls stay disabled until loading succeeds")
+            case .loading:
+                HStack(alignment: .top, spacing: 12) {
+                    ProgressView()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Refreshing saved settings")
+                            .font(.headline.weight(.semibold))
+                        Text("Your last loaded values remain visible and disabled until refresh completes.")
+                            .font(.subheadline)
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .foregroundStyle(.primary)
-                .tint(Color.primary)
-                .accessibilityIdentifier("settings-help-guide")
-                Divider()
-                SecureExternalHandoffButton(destination: .apiTokens)
-                Divider()
-                SecureExternalHandoffButton(destination: .appSettings)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("settings-retained-load-progress")
+            case .idle, .loaded:
+                EmptyView()
             }
+        }
+    }
 
-            AppCard {
-                Text("Attributions")
-                    .font(.headline.weight(.semibold))
-                ForEach(LinguisticEnrichmentManager.attributionEntries, id: \.self) { entry in
-                    Text(entry)
-                        .font(.caption)
-                        .foregroundStyle(.primary)
-                }
-            }
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            viewModel.updateEntitlementSourceState(entitlementSourceState())
-            viewModel.refreshSyncFreshness()
-        }
-        .task {
-            guard !viewModel.isLoaded, !viewModel.isLoadInProgress else { return }
-            await viewModel.load()
-        }
-        .refreshable {
-            await viewModel.load()
-        }
-        .onChange(of: scenePhase) { _, newPhase in
-            guard newPhase == .active else { return }
-            notificationRecoveryState = NotificationSettingsRecoveryFlow.returnedToForeground(
-                from: notificationRecoveryState
-            )
-            viewModel.updateEntitlementSourceState(entitlementSourceState())
-            viewModel.refreshSyncFreshness()
-            guard viewModel.loadState == .loaded else { return }
-            Task { @MainActor in
-                await viewModel.refreshNotificationPermission()
-            }
-        }
-        .confirmationDialog(
-            "Open iOS notification settings?",
-            isPresented: Binding(
-                get: { notificationRecoveryState == .confirming },
-                set: { if !$0, notificationRecoveryState == .confirming { notificationRecoveryState = .idle } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Continue to iOS Settings") {
-                openNotificationSettingsRecovery()
-            }
-            Button("Cancel", role: .cancel) {
-                notificationRecoveryState = .idle
-            }
-        } message: {
-            Text("You can allow notifications in iOS Settings, then return here to refresh permission. No WaniKani.com setting will change.")
-        }
-        .alert(
-            "Couldn’t Open iOS Settings",
-            isPresented: Binding(
-                get: { notificationRecoveryState == .failed },
-                set: {
-                    if !$0 {
-                        notificationRecoveryState = NotificationSettingsRecoveryFlow.dismissFailure(
-                            from: notificationRecoveryState
-                        )
+    private func pageLifecycle<Content: View>(
+        _ page: Page,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        notificationRecoveryPresentation(content(), on: page)
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                visiblePage = page
+                refreshVisiblePageContext()
+                focusFailures(on: page)
+                if page == .notifications, viewModel.loadState == .loaded {
+                    Task { @MainActor [viewModel] in
+                        await viewModel.refreshNotificationPermission()
                     }
                 }
-            )
-        ) {
-            Button("Retry") {
-                openNotificationSettingsRecovery()
+                if page == .hub, viewModel.loadState == .idle, !viewModel.hasUnsavedPreference {
+                    loadTaskOwner.start { [viewModel] in
+                        await viewModel.load()
+                    }
+                }
             }
-            Button("Cancel", role: .cancel) {
-                notificationRecoveryState = .idle
+            .refreshable {
+                guard !viewModel.hasUnsavedPreference, !viewModel.isLoadInProgress else { return }
+                loadTaskOwner.start { [viewModel] in
+                    await viewModel.load()
+                }
             }
-        } message: {
-            Text("iOS Settings did not open. Try again or cancel and keep notifications blocked.")
-        }
-        .onChange(of: viewModel.saveState) { _, newState in
-            if case .failed = newState {
-                saveFailureFocused = true
+            .onChange(of: scenePhase) { _, newPhase in
+                guard visiblePage == page, newPhase == .active else { return }
+                notificationRecoveryState = NotificationSettingsRecoveryFlow.returnedToForeground(
+                    from: notificationRecoveryState
+                )
+                refreshVisiblePageContext()
+                guard viewModel.loadState == .loaded else { return }
+                Task { @MainActor in
+                    await viewModel.refreshNotificationPermission()
+                }
             }
-        }
-        .onChange(of: viewModel.loadState) { _, newState in
-            if case .failed = newState {
-                loadFailureFocusID = viewModel.isLoaded
-                    ? "settings-retained-load-retry"
-                    : "settings-notification-load-retry"
+            .onChange(of: viewModel.saveState) { _, _ in
+                guard visiblePage == page else { return }
+                focusFailures(on: page)
             }
-        }
-        .onDisappear {
-            loadTaskOwner.cancel()
+            .onChange(of: viewModel.loadState) { _, _ in
+                guard visiblePage == page else { return }
+                focusFailures(on: page)
+            }
+            .onDisappear {
+                if visiblePage == page {
+                    visiblePage = nil
+                }
+                // Pushing from the hub must not cancel its initial load or retry.
+                // A destination relinquishes a held retry when it leaves the screen.
+                if page != .hub {
+                    loadTaskOwner.cancel()
+                }
+            }
+    }
+
+    private func notificationRecoveryPresentation<Content: View>(
+        _ content: Content, on page: Page
+    ) -> some View {
+        content
+            .alert(
+                "Open iOS notification settings?",
+                isPresented: Binding(
+                    get: { visiblePage == page && notificationRecoveryState == .confirming },
+                    set: {
+                        if visiblePage == page, !$0, notificationRecoveryState == .confirming {
+                            notificationRecoveryState = .idle
+                        }
+                    }
+                )
+            ) {
+                Button("Continue to iOS Settings") {
+                    openNotificationSettingsRecovery()
+                }
+                Button("Cancel", role: .cancel) {
+                    notificationRecoveryState = .idle
+                }
+            } message: {
+                Text(
+                    "You can allow notifications in iOS Settings, then return here to refresh permission. "
+                        + "No WaniKani.com setting will change."
+                )
+            }
+            .alert(
+                "Couldn’t Open iOS Settings",
+                isPresented: Binding(
+                    get: { visiblePage == page && notificationRecoveryState == .failed },
+                    set: {
+                        if visiblePage == page, !$0 {
+                            notificationRecoveryState = NotificationSettingsRecoveryFlow.dismissFailure(
+                                from: notificationRecoveryState
+                            )
+                        }
+                    }
+                )
+            ) {
+                Button("Retry") {
+                    openNotificationSettingsRecovery()
+                }
+                Button("Cancel", role: .cancel) {
+                    notificationRecoveryState = .idle
+                }
+            } message: {
+                Text("iOS Settings did not open. Try again or cancel and keep notifications blocked.")
+            }
+    }
+
+    private func refreshVisiblePageContext() {
+        viewModel.updateEntitlementSourceState(entitlementSourceState())
+        viewModel.refreshSyncFreshness()
+    }
+
+    private func focusFailures(on page: Page) {
+        saveFailureFocusPage = nil
+        loadFailureFocusPage = nil
+        if case .failed = viewModel.saveState {
+            saveFailureFocusPage = page
+        } else if case .failed = viewModel.loadState {
+            loadFailureFocusPage = page
         }
     }
 
@@ -729,11 +937,8 @@ struct SettingsHubView: View {
     }
 
     @ViewBuilder
-    private func settingsSaveStatus(
-        for families: Set<SettingsPreferenceFamily>
-    ) -> some View {
-        if let activeFamily = viewModel.activeSaveFamily,
-           families.contains(activeFamily) {
+    private func settingsSaveStatus(for page: Page) -> some View {
+        if viewModel.activeSaveFamily != nil {
             Group {
                 switch viewModel.saveState {
                 case .idle:
@@ -753,60 +958,75 @@ struct SettingsHubView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("settings-save-in-progress")
                 case .failed:
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label(
-                            viewModel.saveStatusTitle ?? "Setting not saved",
-                            systemImage: "exclamationmark.triangle.fill"
-                        )
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(
-                            colorScheme == .dark
-                                ? AppTheme.primaryText(for: colorScheme)
-                                : AppTheme.errorText(for: colorScheme)
-                        )
-
-                        Text(viewModel.saveStatusMessage ?? "Retry the same preference value.")
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityFocused($saveFailureFocused)
-
-                    HStack(spacing: 12) {
-                        Button("Retry") {
-                            Task { @MainActor in
-                                await viewModel.retryFailedSave()
-                            }
-                        }
-                        .appProminentButtonStyle()
-                        .accessibilityIdentifier("settings-save-retry")
-                        .accessibilityHint("Attempts to save every listed unsaved preference again")
-
-                        if viewModel.canRevertFailedSave {
-                            Button("Revert") {
-                                Task { @MainActor in
-                                    await viewModel.revertFailedSave()
-                                }
-                            }
-                            .buttonStyle(.bordered)
-                            .foregroundStyle(AppTheme.primaryText(for: colorScheme))
-                            .accessibilityIdentifier("settings-save-revert")
-                            .accessibilityHint("Restores only this preference to its last saved value")
-                        }
-                    }
+                    failedSaveStatus(for: page)
                 }
             }
-            .accessibilityIdentifier("settings-\(activeFamily.rawValue)-save-status")
+        }
+    }
+
+    @ViewBuilder
+    private func failedSaveStatus(for page: Page) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(
+                viewModel.saveStatusTitle ?? "Setting not saved",
+                systemImage: "exclamationmark.triangle.fill"
+            )
+            .font(.headline.weight(.semibold))
+            .foregroundStyle(
+                colorScheme == .dark
+                    ? AppTheme.primaryText(for: colorScheme)
+                    : AppTheme.errorText(for: colorScheme)
+            )
+
+            Text(viewModel.saveStatusMessage ?? "Retry the same preference value.")
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityFocused($saveFailureFocusPage, equals: page)
+
+        HStack(spacing: 12) {
+            Button("Retry") {
+                Task { @MainActor in
+                    await viewModel.retryFailedSave()
+                }
+            }
+            .appProminentButtonStyle()
+            .accessibilityIdentifier("settings-save-retry")
+            .accessibilityHint("Attempts to save every listed unsaved preference again")
+
+            if viewModel.canRevertFailedSave {
+                Button("Revert") {
+                    Task { @MainActor in
+                        await viewModel.revertFailedSave()
+                    }
+                }
+                .buttonStyle(.bordered)
+                .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+                .accessibilityIdentifier("settings-save-revert")
+                .accessibilityHint("Restores only this preference to its last saved value")
+            }
         }
     }
 
     @ViewBuilder
     private func settingsLoadStatus(
         familyName: String,
-        retryIdentifier: String
+        retryIdentifier: String,
+        page: Page
     ) -> some View {
         switch viewModel.loadState {
-        case .idle, .loading:
+        case .idle:
+            Text("Settings have not loaded yet.")
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            Button("Load settings") {
+                loadTaskOwner.start { [viewModel] in
+                    await viewModel.load()
+                }
+            }
+            .appProminentButtonStyle()
+            .accessibilityIdentifier("settings-load-start")
+        case .loading:
             ProgressView("Loading \(familyName)…")
                 .frame(maxWidth: .infinity, alignment: .center)
         case .loaded:
@@ -821,10 +1041,10 @@ struct SettingsHubView: View {
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
             .accessibilityElement(children: .combine)
-            .accessibilityFocused($loadFailureFocusID, equals: retryIdentifier)
+            .accessibilityFocused($loadFailureFocusPage, equals: page)
 
             Button("Retry") {
-                loadTaskOwner.start {
+                loadTaskOwner.start { [viewModel] in
                     await viewModel.retryLoad()
                 }
             }
@@ -851,94 +1071,19 @@ struct SettingsHubView: View {
 }
 
 private struct WebsiteEmailPreferencesSection: View {
-    let presentation: WebsiteEmailPreferencesPresentation
-
+    private let presentation = WebsiteEmailPreferencesMapping.presentation
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        AppSectionTitle(icon: "envelope.badge.fill", text: presentation.title)
+        AppSectionTitle(icon: "envelope.badge.fill", text: "Website email preferences")
         AppCard {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(presentation.introduction)
-                    .font(.body)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(presentation.ownershipExplanation)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("settings-website-email-preferences-introduction")
-
-            ForEach(presentation.preferences) { preference in
-                Divider()
-                WebsiteEmailPreferenceReferenceRow(preference: preference)
-            }
-
-            Divider()
-
-            Label(presentation.privacyExplanation, systemImage: "lock.shield.fill")
-                .font(.caption)
+            Text(presentation.introduction)
+                .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("settings-website-email-preferences-privacy")
-
-            Text(presentation.handoffExplanation)
-                .font(.caption)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("settings-website-email-preferences-handoff-explanation")
+                .accessibilityIdentifier("settings-website-email-preferences-introduction")
 
             SecureExternalHandoffButton(destination: presentation.handoffDestination)
-        }
-        .accessibilityIdentifier("settings-website-email-preferences")
-    }
-}
-
-private struct WebsiteEmailPreferenceReferenceRow: View {
-    let preference: WebsiteEmailPreferenceReference
-
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(preference.title)
-                .font(.body.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text(preference.detail)
-                .font(.caption)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                .fixedSize(horizontal: false, vertical: true)
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    choiceTokens
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    choiceTokens
-                }
-            }
-            .accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(preference.title)
-        .accessibilityValue("Website choices: \(preference.choices.joined(separator: ", "))")
-        .accessibilityHint("\(preference.detail) Reference only; no current website value is shown.")
-        .accessibilityIdentifier("settings-website-email-preference-\(preference.id.rawValue)")
-    }
-
-    @ViewBuilder
-    private var choiceTokens: some View {
-        ForEach(preference.choices, id: \.self) { choice in
-            Text(choice)
-                .font(.caption.weight(.medium))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color.secondary.opacity(0.12))
-                .clipShape(Capsule())
         }
     }
 }

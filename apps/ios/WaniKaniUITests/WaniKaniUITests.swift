@@ -80,6 +80,15 @@ enum UITestApplicationFactory {
     }
 }
 
+@MainActor
+enum UITestNativeControl {
+    static func toggle(_ element: XCUIElement) {
+        // SwiftUI exposes both the labeled row and the native switch. Activate the switch itself.
+        let control = element.switches.firstMatch
+        if control.exists { control.tap() } else { element.tap() }
+    }
+}
+
 final class WaniKaniUITests: XCTestCase {
 
     override func setUpWithError() throws {
@@ -93,6 +102,15 @@ final class WaniKaniUITests: XCTestCase {
 
     override func tearDownWithError() throws {
         // Put teardown code here. This method is called after the invocation of each test method in the class.
+    }
+
+    @MainActor
+    private func openSettingsDestination(_ name: String, in app: XCUIApplication) {
+        let link = app.buttons["settings-\(name)"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !link.isHittable { app.swipeUp() }
+        XCTAssertTrue(link.isHittable)
+        link.tap()
     }
 
     @MainActor
@@ -2330,7 +2348,10 @@ final class WaniKaniUITests: XCTestCase {
             initialSettings: true,
             scenario: "activeMidLevel"
         )
+        app.launchArguments.append("-FixtureResetPersistentState")
         app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        openSettingsDestination("audio", in: app)
 
         let voicePicker = app.buttons["settings-pronunciation-voice"]
         XCTAssertTrue(voicePicker.waitForExistence(timeout: 5))
@@ -2348,14 +2369,15 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertEqual(reviewAutoplay.value as? String, "0")
         XCTAssertEqual(extraStudyAutoplay.value as? String, "0")
 
-        reviewAutoplay.tap()
-        extraStudyAutoplay.tap()
+        UITestNativeControl.toggle(reviewAutoplay)
+        UITestNativeControl.toggle(extraStudyAutoplay)
 
         XCTAssertEqual(reviewAutoplay.value as? String, "1")
         XCTAssertEqual(extraStudyAutoplay.value as? String, "1")
 
         app.terminate()
         app.launch()
+        openSettingsDestination("audio", in: app)
 
         XCTAssertTrue(app.buttons["settings-pronunciation-voice"].label.contains("Feminine Only"))
         XCTAssertEqual(app.switches["settings-review-audio-autoplay"].value as? String, "1")
@@ -2369,7 +2391,10 @@ final class WaniKaniUITests: XCTestCase {
             initialSettings: true,
             scenario: "activeMidLevel"
         )
+        app.launchArguments.append("-FixtureResetPersistentState")
         app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        openSettingsDestination("study", in: app)
 
         let maximumDailyLessons = app.descendants(matching: .any)["settings-maximum-daily-lessons"]
         for _ in 0..<4 where !maximumDailyLessons.isHittable {
@@ -2383,8 +2408,8 @@ final class WaniKaniUITests: XCTestCase {
         let srsIndicator = app.switches["settings-review-srs-indicator"]
         XCTAssertEqual(interleave.value as? String, "1")
         XCTAssertEqual(srsIndicator.value as? String, "1")
-        interleave.tap()
-        srsIndicator.tap()
+        UITestNativeControl.toggle(interleave)
+        UITestNativeControl.toggle(srsIndicator)
 
         let reviewOrdering = app.buttons["settings-review-ordering"]
         XCTAssertTrue(reviewOrdering.waitForExistence(timeout: 5))
@@ -2395,6 +2420,7 @@ final class WaniKaniUITests: XCTestCase {
 
         app.terminate()
         app.launch()
+        openSettingsDestination("study", in: app)
 
         for _ in 0..<4 where !app.switches["settings-interleave-advanced-lessons"].isHittable {
             app.swipeUp()
@@ -2444,22 +2470,26 @@ final class WaniKaniUITests: XCTestCase {
             initialSettings: true,
             scenario: "activeMidLevel"
         )
+        app.launchArguments.append("-FixtureResetPersistentState")
         app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        openSettingsDestination("notifications", in: app)
 
         let reminders = app.switches["settings-study-notifications"]
         XCTAssertTrue(reminders.waitForExistence(timeout: 5))
         XCTAssertEqual(reminders.value as? String, "0")
         XCTAssertEqual(app.staticTexts["settings-notification-permission"].label, "Allowed")
 
-        reminders.tap()
+        UITestNativeControl.toggle(reminders)
         XCTAssertEqual(reminders.value as? String, "1")
 
         app.terminate()
         app.launch()
+        openSettingsDestination("notifications", in: app)
 
         XCTAssertTrue(app.switches["settings-study-notifications"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.switches["settings-study-notifications"].value as? String, "1")
-        app.switches["settings-study-notifications"].tap()
+        UITestNativeControl.toggle(app.switches["settings-study-notifications"])
 
         let deniedApp = UITestApplicationFactory.make(
             authenticated: true,
@@ -2468,6 +2498,7 @@ final class WaniKaniUITests: XCTestCase {
         )
         deniedApp.launchArguments.append("-UITestingNotificationDenied")
         deniedApp.launch()
+        openSettingsDestination("notifications", in: deniedApp)
 
         XCTAssertTrue(deniedApp.staticTexts["settings-notification-permission"].waitForExistence(timeout: 5))
         XCTAssertEqual(
@@ -2854,12 +2885,13 @@ final class WaniKaniUITests: XCTestCase {
             scenario: "activeMidLevel",
             colorTheme: "sakura"
         )
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-study-keyboard-\(UUID().uuidString)"
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityMedium.rawValue]
+        app.launchArguments.append("-FixtureResetPersistentState")
         app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
         defer { XCUIDevice.shared.orientation = .portrait }
 
-        XCTAssertTrue(app.switches["settings-lesson-audio-autoplay"].waitForExistence(timeout: 5))
 
         let extraStudyLink = app.buttons["settings-extra-study"]
         XCTAssertTrue(extraStudyLink.waitForExistence(timeout: 5))
@@ -3244,6 +3276,7 @@ final class WaniKaniUITests: XCTestCase {
         let settingsTab = app.tabBars.buttons["Settings"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 5))
         settingsTab.tap()
+        openSettingsDestination("data-account", in: app)
 
         let apiTokenHandoff = app.buttons["external-handoff-apiTokens"]
         for _ in 0..<5 where !apiTokenHandoff.isHittable {
@@ -3289,8 +3322,10 @@ final class WaniKaniUITests: XCTestCase {
             scenario: "activeMidLevel"
         )
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "settings-sign-out-\(UUID().uuidString)"
+        app.launchArguments.append("-FixtureResetPersistentState")
         app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        openSettingsDestination("data-account", in: app)
 
         let settingsTab = app.tabBars.buttons["Settings"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 5))
@@ -3327,6 +3362,7 @@ final class WaniKaniUITests: XCTestCase {
         goButton.tap()
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 10))
         settingsTab.tap()
+        openSettingsDestination("data-account", in: app)
         XCTAssertFalse(tokenField.exists)
         for _ in 0..<12 where !signOut.isHittable {
             app.swipeUp()

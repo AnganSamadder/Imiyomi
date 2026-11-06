@@ -2461,6 +2461,145 @@ struct RootFactoryScenarioIsolationTests {
         #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
     }
 
+    @Test("A held successful Settings completion cannot restore a replaced fixture account")
+    func test_fixtureTokenReplacement_rejectsHeldSettingsSaveSuccess() async throws {
+        try await assertHeldSettingsSaveCannotCrossAccountReplacement(failsAfterHold: false)
+    }
+
+    @Test("A held Settings storage failure stays with the replaced fixture account")
+    func test_fixtureTokenReplacement_isolatesHeldSettingsSaveFailure() async throws {
+        try await assertHeldSettingsSaveCannotCrossAccountReplacement(failsAfterHold: true)
+    }
+
+    private func assertHeldSettingsSaveCannotCrossAccountReplacement(
+        failsAfterHold: Bool
+    ) async throws {
+        let runID = "s03-held-settings-\(UUID().uuidString)"
+        defer { removeFixtureStores(runID: runID) }
+        var productionRuntimeBuildCount = 0
+        let runtime = RootAppRuntime.make(
+            arguments: rootArguments(scenario: .activeMidLevel) + [
+                "-FixtureManualLoadingControl",
+                failsAfterHold
+                    ? "-FixtureSettingsSaveFailureAfterHold" : "-FixtureSettingsSaveHold"
+            ],
+            environment: ["WANIKANI_UI_TEST_RUN_ID": runID],
+            makeProductionRuntime: {
+                productionRuntimeBuildCount += 1
+                preconditionFailure("Held fixture saves must never build production dependencies.")
+            }
+        )
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        let gate = try #require(container.settingsSaveGate)
+        // This runtime-owned release handle survives the .id(accountRevision)
+        // root replacement; it must not be obtained from the new Settings VM.
+        let controller = try #require(runtime.fixtureManualLoadingController)
+        let defaults = try #require(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
+        let original = try await makeRetiredSettingsModel(container: container)
+        let oldAccess = original.accessInformation
+        let oldFreshness = original.syncFreshnessPresentation
+        let saveTask = Task { await original.setLessonBatchSize(9) }
+        await gate.waitUntilHeld()
+        #expect(original.hasUnsavedPreference)
+        #expect(original.activeSaveFamily == .lessonBatchSize)
+        #expect(defaults.object(forKey: "StudySettings.initialized") == nil)
+
+        let loginResult = runtime.authentication.login(apiKey: "fixture-replacement-token")
+        #expect(loginResult == .authenticated(accountChanged: true))
+        #expect(runtime.authentication.accountRevision == 1)
+        #expect(defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("StudySettings.") } == false)
+
+        // Construct/load B from the same container while A is actually suspended.
+        let replacement = await makeReplacementSettingsModel(container: container)
+        let replacementAccess = replacement.accessInformation
+        let replacementFreshness = replacement.syncFreshnessPresentation
+        assertReplacementSettingsSources(
+            container: container, replacement: replacement, oldAccess: oldAccess, oldFreshness: oldFreshness
+        )
+
+        await controller.releaseHeldLoads()
+        await saveTask.value
+        // Successful transport completion still cannot commit a retired generation.
+        #expect(original.saveFailure == (failsAfterHold ? .storageUnavailable : .unknown))
+        await assertReplacementSettingsUnchanged(
+            container: container, replacement: replacement,
+            expectedAccess: replacementAccess, expectedFreshness: replacementFreshness
+        )
+        #expect(defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("StudySettings.") } == false)
+        #expect(productionRuntimeBuildCount == 0)
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+    }
+
+    private func makeReplacementSettingsModel(
+        container: UITestDashboardAppContainer
+    ) async -> SettingsHubViewModel {
+        let replacement = container.makeSettingsHubViewModel()
+        await replacement.load()
+        #expect(replacement.isLoaded)
+        #expect(replacement.usesFixtureIsolatedPersistence)
+        #expect(replacement.lessonBatchSize == 5)
+        #expect(replacement.saveState == .idle)
+        #expect(replacement.saveFailure == nil)
+        #expect(replacement.preferenceControlsDisabled == false)
+        return replacement
+    }
+
+    private func makeRetiredSettingsModel(
+        container: UITestDashboardAppContainer
+    ) async throws -> SettingsHubViewModel {
+        let original = container.makeSettingsHubViewModel()
+        await original.load()
+        try #require(original.isLoaded)
+        #expect(original.usesFixtureIsolatedPersistence)
+        // Distinct old presentation sources make accidental VM reuse observable.
+        original.updateEntitlementSourceState(.stale)
+        original.updateSyncFreshnessSourceState(.failedLastAttempt(
+            context: SettingsSyncAccountContext(namespace: "retired-fixture-context", dataScope: .coreAccountData),
+            failure: .offline,
+            retainedData: .none
+        ))
+        return original
+    }
+
+    private func assertReplacementSettingsSources(
+        container: UITestDashboardAppContainer, replacement: SettingsHubViewModel,
+        oldAccess: WaniKaniAccessInformation?, oldFreshness: SettingsSyncFreshnessPresentation?
+    ) {
+        #expect(replacement.accessInformation == container.currentSettingsEntitlementSourceState().map {
+            WaniKaniEntitlementAccessPolicy.resolve($0)
+        })
+        #expect(replacement.accessInformation != oldAccess)
+        #expect(replacement.syncFreshnessPresentation?.accountNamespace == container.subjectNavigationAccountScope())
+        #expect(replacement.syncFreshnessPresentation?.state == .fresh)
+        #expect(replacement.syncFreshnessPresentation != oldFreshness)
+
+    }
+
+    private func assertReplacementSettingsUnchanged(
+        container: UITestDashboardAppContainer, replacement: SettingsHubViewModel,
+        expectedAccess: WaniKaniAccessInformation?, expectedFreshness: SettingsSyncFreshnessPresentation?
+    ) async {
+        #expect(replacement.lessonBatchSize == 5)
+        #expect(replacement.saveState == .idle)
+        #expect(replacement.saveFailure == nil)
+        #expect(replacement.activeSaveFamily == nil)
+        #expect(replacement.hasUnsavedPreference == false)
+        #expect(replacement.preferenceControlsDisabled == false)
+        #expect(replacement.accessInformation == expectedAccess)
+        #expect(replacement.syncFreshnessPresentation == expectedFreshness)
+
+        let freshReader = container.makeSettingsHubViewModel()
+        await freshReader.load()
+        #expect(freshReader.lessonBatchSize == 5)
+        #expect(freshReader.saveState == .idle)
+        #expect(freshReader.saveFailure == nil)
+        #expect(freshReader.accessInformation == expectedAccess)
+        #expect(freshReader.syncFreshnessPresentation == expectedFreshness)
+        #expect(container.isolation.snapshot().records.contains {
+            $0.kind == .settingsSave && $0.result == .succeeded
+        } == false)
+    }
+
     @Test("Fixture credential transactions fail locally, stay redacted, and recover by retry")
     func fixtureCredentialFailuresAreTypedRedactedAndRetryable() throws {
         for testCase in Self.credentialFailureCases {
@@ -2615,6 +2754,8 @@ struct RootFactoryScenarioIsolationTests {
             "-FixtureSettingsLoadRateLimitedOnce",
             "-FixtureSettingsLoadServerErrorOnce",
             "-FixtureSettingsRetainedLoad",
+            "-FixtureSettingsSaveHold",
+            "-FixtureSettingsSaveFailureAfterHold",
             "-FixtureSettingsSaveStorageFailureOnce",
             "-FixtureSubjectBeggarRelationships",
             "-FixtureSubjectRelationshipUnavailable",
@@ -3558,13 +3699,17 @@ struct RootFactoryScenarioIsolationTests {
         #expect(settings.saveFailure == .storageUnavailable)
         #expect(settings.lessonBatchSize == 9)
 
-        let beforeRetry = makeFixtureContainer(runID: runID).makeSettingsHubViewModel()
+        let beforeRetry = makeFixtureContainer(
+            runID: runID, extraArguments: ["-FixtureSettingsSaveStorageFailureOnce"]
+        ).makeSettingsHubViewModel()
         await beforeRetry.load()
         #expect(beforeRetry.lessonBatchSize == 5)
 
         await settings.retryFailedSave()
         #expect(settings.saveState == .idle)
-        let afterRetry = makeFixtureContainer(runID: runID).makeSettingsHubViewModel()
+        let afterRetry = makeFixtureContainer(
+            runID: runID, extraArguments: ["-FixtureSettingsSaveStorageFailureOnce"]
+        ).makeSettingsHubViewModel()
         await afterRetry.load()
         #expect(afterRetry.lessonBatchSize == 9)
         #expect(container.isolation.snapshot().externalRequests.isEmpty)

@@ -691,13 +691,55 @@ final class RootSignOutRecoveryController: ObservableObject {
     }
 }
 
+/// Mutable only through the explicit local QA control, independent of how many
+/// times navigation or foreground callbacks read the permission.
+final class FixtureNotificationPermissionControl: @unchecked Sendable {
+    private let lock = NSLock()
+    private var state: NotificationPermissionState
+    private let isolation: FixtureIsolationBoundary
+
+    init(arguments: [String], isolation: FixtureIsolationBoundary) {
+        state = arguments.contains("-UITestingNotificationDenied") ? .denied : .authorized
+        self.isolation = isolation
+    }
+
+    func currentState() -> NotificationPermissionState {
+        lock.lock()
+        defer { lock.unlock() }
+        return state
+    }
+
+    @discardableResult
+    func toggle() -> NotificationPermissionState {
+        lock.lock()
+        defer { lock.unlock() }
+        state = state == .authorized ? .denied : .authorized
+        isolation.recordEvent(FixtureIsolationEvent(
+            kind: .fixtureNotificationPermissionChanged,
+            resource: state == .authorized ? "authorized" : "denied"
+        ))
+        return state
+    }
+}
+
 @MainActor
 final class FixtureManualLoadingController: ObservableObject {
     @Published private(set) var didRelease = false
+    @Published private(set) var notificationPermissionState: NotificationPermissionState?
+    private let notificationPermissionControl: FixtureNotificationPermissionControl?
     private let releaseAction: @MainActor () async -> Void
 
-    init(releaseAction: @escaping @MainActor () async -> Void) {
+    init(
+        notificationPermissionControl: FixtureNotificationPermissionControl? = nil,
+        releaseAction: @escaping @MainActor () async -> Void
+    ) {
+        self.notificationPermissionControl = notificationPermissionControl
+        notificationPermissionState = notificationPermissionControl?.currentState()
         self.releaseAction = releaseAction
+    }
+
+    func toggleNotificationPermission() {
+        notificationPermissionState = notificationPermissionControl?.toggle()
     }
 
     func releaseHeldLoads() async {
@@ -705,6 +747,26 @@ final class FixtureManualLoadingController: ObservableObject {
         didRelease = true
     }
 }
+
+#if DEBUG
+/// Mount beside the existing fixture release button. It mutates the fake
+/// permission source only; entering Notifications still drives the VM refresh.
+struct FixturePermissionControlButton: View {
+    @ObservedObject var controller: FixtureManualLoadingController
+
+    var body: some View {
+        if let state = controller.notificationPermissionState {
+            Button("Change fixture notification permission") {
+                controller.toggleNotificationPermission()
+            }
+            .appProminentButtonStyle()
+            .accessibilityIdentifier("fixture-toggle-notification-permission")
+            .accessibilityValue(state.displayName)
+        }
+    }
+}
+
+#endif
 
 private extension HermeticFixtureLessonQueueReadScript {
     var requiresManualRelease: Bool {
@@ -1295,6 +1357,7 @@ enum FixtureIsolationEventKind: Equatable, Sendable {
     case studyMaterialReconciliation
     case settingsLoadAttempt
     case notificationSettingsRecoveryRecorded
+    case fixtureNotificationPermissionChanged
 }
 
 struct FixtureIsolationEvent: Equatable, Sendable {
@@ -2024,10 +2087,14 @@ struct RootAppRuntime {
         }
         let manualLoadingController: FixtureManualLoadingController?
         if arguments.contains("-FixtureManualLoadingControl"),
-           container.settingsLoadGate != nil || container.extraStudyReadGate != nil
+           container.settingsLoadGate != nil || container.settingsSaveGate != nil
+               || container.notificationPermissionControl != nil
+               || container.extraStudyReadGate != nil
                || heldLessonQueueSelector != nil || heldLessonMeaningSourceSelector != nil
                || heldReadSelector != nil {
-            manualLoadingController = FixtureManualLoadingController {
+            manualLoadingController = FixtureManualLoadingController(
+                notificationPermissionControl: container.notificationPermissionControl
+            ) {
                 if let heldLessonQueueSelector, let fixtureScriptExecutor {
                     do {
                         _ = try await fixtureScriptExecutor.release(heldLessonQueueSelector)
@@ -2062,6 +2129,7 @@ struct RootAppRuntime {
                     await container.settingsLoadGate?.release()
                     await container.extraStudyReadGate?.release()
                 }
+                await container.settingsSaveGate?.release()
             }
         } else {
             manualLoadingController = nil

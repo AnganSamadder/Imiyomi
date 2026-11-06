@@ -54,39 +54,14 @@ struct SettingsHubSaveStateTests {
         )
     }
 
-    @Test("Website email preference reference preserves official terms without account values")
+    @Test("Website email explanation keeps website ownership and a credential-free handoff")
     func test_websiteEmailPreferences_whenPresented_mapsOfficialReadOnlyReference() {
         let presentation = WebsiteEmailPreferencesMapping.presentation
-
-        #expect(presentation.title == "Website Email Preferences")
         #expect(presentation.access == .readOnlyReference)
         #expect(presentation.ownership == .officialWebsite)
         #expect(presentation.handoffDestination == .accountSettings)
-        #expect(
-            presentation.ownershipExplanation.contains(
-                "Study reminders above are created by this app"
-            )
-        )
-        #expect(
-            presentation.privacyExplanation.contains(
-                "does not read or display your current website choices"
-            )
-        )
-        #expect(presentation.privacyExplanation.contains("nothing here changes them"))
-        #expect(
-            presentation.preferences.map(\.title) == [
-                "WaniKani related announcement and marketing emails",
-                "Level up emails",
-                "Lessons & review counts email update frequency"
-            ]
-        )
-        #expect(presentation.preferences[0].choices == ["Yes", "No"])
-        #expect(presentation.preferences[1].choices == ["Yes", "No"])
-        #expect(
-            presentation.preferences[2].choices
-                == ["none", "daily", "semiweekly", "weekly"]
-        )
-        #expect(presentation.preferences.allSatisfy { $0.selectedChoice == nil })
+        #expect(presentation.introduction.contains("cannot read or change your current website email choices"))
+        #expect(presentation.introduction.contains("without sending your API token or app session"))
     }
 
     @Test("Website email preference handoff uses the credential-free account allowlist")
@@ -921,6 +896,34 @@ struct SettingsHubSaveStateTests {
         #expect(sut.isLoaded == true)
         #expect(sut.showsRetainedLoadStatus == true)
         #expect(sut.preferenceControlsDisabled == true)
+    }
+
+    @Test("Disposing the Settings root cancels its owned load before late publication")
+    func test_loadTaskOwner_whenRootIsDisposed_cancelsHeldLoad() async {
+        let persistence = RecordingSettingsPersistence(
+            durableSettings: makeSettings(lessonBatchSize: 8), holdFirstLoad: true
+        )
+        let sut = SettingsHubViewModel(
+            persistence: persistence,
+            notificationManager: SettingsSaveNotificationManager(state: .authorized)
+        )
+        var owner: SettingsLoadTaskOwner? = SettingsLoadTaskOwner()
+        weak var releasedOwner = owner
+        var operationFinished = false
+        var operationWasCancelled = false
+        owner?.start {
+            await sut.load()
+            operationWasCancelled = Task.isCancelled
+            operationFinished = true
+        }
+        await persistence.waitUntilFirstLoadIsHeld()
+        owner = nil
+        #expect(releasedOwner == nil)
+        await persistence.releaseFirstLoad()
+        while !operationFinished { await Task.yield() }
+        #expect(operationWasCancelled)
+        #expect(sut.isLoaded == false)
+        #expect(sut.loadState != .loaded)
     }
 
     @Test("Leaving Settings cancels a held Retry and preserves the retained failure state")
