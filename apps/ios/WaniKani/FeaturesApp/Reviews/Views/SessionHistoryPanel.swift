@@ -1,7 +1,12 @@
 import SwiftUI
 
+@MainActor
 struct SessionHistoryPanel: View {
     @State private var showingSavedWork = false
+    @State private var showingReplayUnavailable = false
+    @State private var lessonReplayPresentation: ReviewHistoryLessonReplayPresentation?
+    // Retain the dismissed item until SwiftUI's interactive-dismiss callback.
+    @State private var replayRetirementOwner: ReviewHistoryLessonReplayPresentation?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     let records: [ReviewSessionViewModel.ReviewAttemptRecord]
@@ -9,10 +14,31 @@ struct SessionHistoryPanel: View {
     @ObservedObject var reviewViewModel: ReviewSessionViewModel
     let presentationEffects: ReviewPresentationEffects
     var makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil
+    var lessonReplayRouting: ReviewHistoryLessonReplayRouting? = nil
+
+    private var lessonReplayDecision: ReviewHistoryLessonReplayPolicy.Decision {
+        ReviewHistoryLessonReplayPolicy.decision(
+            records: records,
+            presentationEffectsAllowed: presentationEffects.isAllowed,
+            isComplete: reviewViewModel.state == .complete,
+            isGenerationOpen: lessonReplayRouting?.isGenerationOpen() ?? false
+        )
+    }
 
     var body: some View {
         NavigationStack {
             List {
+                if lessonReplayDecision != .hidden {
+                    Section {
+                        Button("Redo Lessons", systemImage: "book.pages") {
+                            presentLessonReplay()
+                        }
+                        .accessibilityIdentifier("review-history-redo-lessons")
+                        .disabled(showingSavedWork || replayRetirementOwner != nil)
+                    } footer: {
+                        Text("Revisit lesson content for these answers without changing your WaniKani progress.")
+                    }
+                }
                 if records.isEmpty, cooldownRecords.isEmpty {
                     Text("No attempts yet.")
                         .foregroundStyle(.secondary)
@@ -85,6 +111,7 @@ struct SessionHistoryPanel: View {
                         Task { await reviewViewModel.loadArchivedReviewWork() }
                     }
                     .accessibilityIdentifier("review-saved-work-button")
+                    .disabled(replayRetirementOwner != nil)
                 }
             }
             .navigationTitle("Last Answers")
@@ -104,6 +131,78 @@ struct SessionHistoryPanel: View {
                 errorMessage: reviewViewModel.archiveReadError,
                 retry: { await reviewViewModel.loadArchivedReviewWork() }
             )
+        }
+        .sheet(item: $lessonReplayPresentation, onDismiss: {
+            replayRetirementOwner?.retire()
+            replayRetirementOwner = nil
+        }) { presentation in
+            ReviewHistoryLessonReplaySheet(presentation: presentation) {
+                dismissLessonReplay()
+            }
+            .presentationDetents([.large])
+        }
+        .alert("Lesson replay unavailable", isPresented: $showingReplayUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("These answers include a subject type this version of the app cannot show as a lesson. You can still open its History details.")
+        }
+        .onChange(of: lessonReplayRouting?.isGenerationOpen() ?? false) { _, isOpen in
+            if !isOpen {
+                dismissLessonReplay()
+                showingReplayUnavailable = false
+            }
+        }
+    }
+
+    private func presentLessonReplay() {
+        guard !showingSavedWork, replayRetirementOwner == nil else { return }
+        switch lessonReplayDecision {
+        case .hidden:
+            return
+        case .unavailable:
+            showingReplayUnavailable = true
+        case .available(let request):
+            guard let presentation = lessonReplayRouting?.activate(
+                request: request,
+                onGenerationClosed: { dismissLessonReplay() }
+            ) else { return }
+            replayRetirementOwner = presentation
+            lessonReplayPresentation = presentation
+        }
+    }
+
+    private func dismissLessonReplay() {
+        replayRetirementOwner?.retire()
+        lessonReplayPresentation = nil
+    }
+}
+
+/// Done sits outside the definition stack so it remains available while content
+/// loads, after Finish, and at every depth of recursive subject navigation.
+@MainActor
+private struct ReviewHistoryLessonReplaySheet: View {
+    let presentation: ReviewHistoryLessonReplayPresentation
+    let onDone: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Redo Lessons")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Done", action: onDone)
+                    .accessibilityIdentifier("review-history-replay-done")
+            }
+            .padding()
+            Divider()
+            NavigationStack {
+                LessonSessionView(
+                    viewModel: presentation.viewModel,
+                    onContentReplayPositionChanged: presentation.savePosition,
+                    makeSubjectDetailViewModel: presentation.makeSubjectDetailViewModel
+                )
+            }
         }
     }
 }

@@ -496,6 +496,27 @@ struct RootAppFlowView: View {
                     viewModel: reviewScope.viewModel,
                     presentationDependencies: reviewPresentationDependencies,
                     makeSubjectDetailViewModel: container.makeSubjectDetailViewModel,
+                    historyLessonReplayRouting: ReviewHistoryLessonReplayRouting(
+                        generation: reviewScope.generation,
+                        isGenerationOpen: {
+                            reviewEffectCoordinator.activeScope?.generation == reviewScope.generation
+                                && !reviewScope.viewModel.areAccountEffectsClosed
+                        },
+                        makeViewModel: { request in
+                            container.makeLessonContentReplayViewModel(request: request)
+                        },
+                        restoredSubjectID: { subjectIDs in
+                            container.restoredLessonContentReplaySubjectID(orderedSubjectIDs: subjectIDs)
+                        },
+                        savePosition: { subjectID, subjectIDs in
+                            container.saveLessonContentReplayPosition(
+                                subjectID: subjectID,
+                                orderedSubjectIDs: subjectIDs
+                            )
+                        },
+                        makeSubjectDetailViewModel: container.makeSubjectDetailViewModel,
+                        observeGenerationClosure: reviewScope.viewModel.observeAccountEffectClosure
+                    ),
                     onNavigateToTab: { route in
                         navigate(to: route)
                     }

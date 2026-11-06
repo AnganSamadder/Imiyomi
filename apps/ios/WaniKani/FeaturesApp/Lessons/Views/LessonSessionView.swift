@@ -741,7 +741,7 @@ struct LessonSessionView: View {
                         viewModel.isDailyLessonAllowanceExhausted
                             ? "You can still choose unlocked lessons with the Advanced Lesson Picker."
                             : viewModel.isContentReplay
-                            ? "None of the requested Recent Mistake subjects are available on this device."
+                            ? "None of the requested subjects are available on this device."
                             : "More lessons unlock as you progress through Reviews. Check Today for upcoming reviews or revisit Recent Lessons in Extra Study."
                     )
                         .font(.subheadline)
