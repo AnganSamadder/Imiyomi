@@ -23,6 +23,33 @@ final class SettingsDestinationUITests: XCTestCase {
         exerciseFailedSave(appearance: .dark, largerText: true)
     }
 
+    func testCancelledInitialLoadCanRecoverOnRetainedDestination() {
+        let app = UITestApplicationFactory.make(initialSettings: true)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "activeMidLevel",
+            "-FixtureResetPersistentState", "-FixtureSettingsLoadHold", "-FixtureManualLoadingControl"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        application = app
+        app.launch()
+        openPage("audio", in: app)
+        XCTAssertFalse(app.switches["settings-review-audio-autoplay"].exists)
+        app.tabBars.buttons["Today"].tap()
+        app.tabBars.buttons["Settings"].tap()
+        let load = app.buttons["settings-load-start"]
+        XCTAssertTrue(load.waitForExistence(timeout: 5))
+        reveal(load, in: app)
+        load.tap()
+        let release = app.buttons["fixture-release-held-loads"]
+        XCTAssertTrue(release.waitForExistence(timeout: 5))
+        release.tap()
+        let reviewAudio = app.switches["settings-review-audio-autoplay"]
+        XCTAssertTrue(reviewAudio.waitForExistence(timeout: 5))
+        XCTAssertTrue(reviewAudio.isEnabled)
+        XCTAssertEqual(reviewAudio.value as? String, "0")
+        XCTAssertTrue(app.navigationBars["Audio"].exists)
+    }
+
     private func exerciseFailedSave(appearance: UITestAppearance, largerText: Bool = false) {
         let app = launchSettings(appearance: appearance, largerText: largerText)
         capture("settings-hub-\(appearance.rawValue)-\(largerText)", in: app)
@@ -30,7 +57,7 @@ final class SettingsDestinationUITests: XCTestCase {
         let reviewAudio = app.switches["settings-review-audio-autoplay"]
         reveal(reviewAudio, in: app)
         XCTAssertEqual(reviewAudio.value as? String, "0")
-        reviewAudio.tap()
+        UITestNativeControl.toggle(reviewAudio)
         let retry = app.buttons["settings-save-retry"]
         XCTAssertTrue(retry.waitForExistence(timeout: 5))
         XCTAssertEqual(reviewAudio.value as? String, "1", "A failed save must retain the draft.")

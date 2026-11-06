@@ -793,6 +793,11 @@ struct SettingsHubView: View {
                 visiblePage = page
                 refreshVisiblePageContext()
                 focusFailures(on: page)
+                if page == .notifications, viewModel.loadState == .loaded {
+                    Task { @MainActor [viewModel] in
+                        await viewModel.refreshNotificationPermission()
+                    }
+                }
                 if page == .hub, viewModel.loadState == .idle, !viewModel.hasUnsavedPreference {
                     loadTaskOwner.start { [viewModel] in
                         await viewModel.load()
@@ -990,7 +995,17 @@ struct SettingsHubView: View {
         page: Page
     ) -> some View {
         switch viewModel.loadState {
-        case .idle, .loading:
+        case .idle:
+            Text("Settings have not loaded yet.")
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            Button("Load settings") {
+                loadTaskOwner.start { [viewModel] in
+                    await viewModel.load()
+                }
+            }
+            .appProminentButtonStyle()
+            .accessibilityIdentifier("settings-load-start")
+        case .loading:
             ProgressView("Loading \(familyName)…")
                 .frame(maxWidth: .infinity, alignment: .center)
         case .loaded:

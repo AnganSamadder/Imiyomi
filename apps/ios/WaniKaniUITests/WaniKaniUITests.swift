@@ -80,6 +80,15 @@ enum UITestApplicationFactory {
     }
 }
 
+@MainActor
+enum UITestNativeControl {
+    static func toggle(_ element: XCUIElement) {
+        // SwiftUI exposes both the labeled row and the native switch. Activate the switch itself.
+        let control = element.switches.firstMatch
+        if control.exists { control.tap() } else { element.tap() }
+    }
+}
+
 final class WaniKaniUITests: XCTestCase {
 
     override func setUpWithError() throws {
@@ -2339,7 +2348,9 @@ final class WaniKaniUITests: XCTestCase {
             initialSettings: true,
             scenario: "activeMidLevel"
         )
+        app.launchArguments.append("-FixtureResetPersistentState")
         app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
         openSettingsDestination("audio", in: app)
 
         let voicePicker = app.buttons["settings-pronunciation-voice"]
@@ -2358,8 +2369,8 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertEqual(reviewAutoplay.value as? String, "0")
         XCTAssertEqual(extraStudyAutoplay.value as? String, "0")
 
-        reviewAutoplay.tap()
-        extraStudyAutoplay.tap()
+        UITestNativeControl.toggle(reviewAutoplay)
+        UITestNativeControl.toggle(extraStudyAutoplay)
 
         XCTAssertEqual(reviewAutoplay.value as? String, "1")
         XCTAssertEqual(extraStudyAutoplay.value as? String, "1")
@@ -2380,7 +2391,9 @@ final class WaniKaniUITests: XCTestCase {
             initialSettings: true,
             scenario: "activeMidLevel"
         )
+        app.launchArguments.append("-FixtureResetPersistentState")
         app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
         openSettingsDestination("study", in: app)
 
         let maximumDailyLessons = app.descendants(matching: .any)["settings-maximum-daily-lessons"]
@@ -2395,8 +2408,8 @@ final class WaniKaniUITests: XCTestCase {
         let srsIndicator = app.switches["settings-review-srs-indicator"]
         XCTAssertEqual(interleave.value as? String, "1")
         XCTAssertEqual(srsIndicator.value as? String, "1")
-        interleave.tap()
-        srsIndicator.tap()
+        UITestNativeControl.toggle(interleave)
+        UITestNativeControl.toggle(srsIndicator)
 
         let reviewOrdering = app.buttons["settings-review-ordering"]
         XCTAssertTrue(reviewOrdering.waitForExistence(timeout: 5))
@@ -2457,7 +2470,9 @@ final class WaniKaniUITests: XCTestCase {
             initialSettings: true,
             scenario: "activeMidLevel"
         )
+        app.launchArguments.append("-FixtureResetPersistentState")
         app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
         openSettingsDestination("notifications", in: app)
 
         let reminders = app.switches["settings-study-notifications"]
@@ -2465,7 +2480,7 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertEqual(reminders.value as? String, "0")
         XCTAssertEqual(app.staticTexts["settings-notification-permission"].label, "Allowed")
 
-        reminders.tap()
+        UITestNativeControl.toggle(reminders)
         XCTAssertEqual(reminders.value as? String, "1")
 
         app.terminate()
@@ -2474,7 +2489,7 @@ final class WaniKaniUITests: XCTestCase {
 
         XCTAssertTrue(app.switches["settings-study-notifications"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.switches["settings-study-notifications"].value as? String, "1")
-        app.switches["settings-study-notifications"].tap()
+        UITestNativeControl.toggle(app.switches["settings-study-notifications"])
 
         let deniedApp = UITestApplicationFactory.make(
             authenticated: true,
@@ -3260,6 +3275,7 @@ final class WaniKaniUITests: XCTestCase {
         let settingsTab = app.tabBars.buttons["Settings"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 5))
         settingsTab.tap()
+        openSettingsDestination("data-account", in: app)
 
         let apiTokenHandoff = app.buttons["external-handoff-apiTokens"]
         for _ in 0..<5 where !apiTokenHandoff.isHittable {
@@ -3305,7 +3321,9 @@ final class WaniKaniUITests: XCTestCase {
             scenario: "activeMidLevel"
         )
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchArguments.append("-FixtureResetPersistentState")
         app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
         openSettingsDestination("data-account", in: app)
 
         let settingsTab = app.tabBars.buttons["Settings"]
