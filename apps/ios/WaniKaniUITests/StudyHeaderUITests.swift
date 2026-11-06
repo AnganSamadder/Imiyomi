@@ -23,12 +23,10 @@ final class StudyHeaderUITests: XCTestCase {
             customize.tap()
             XCTAssertTrue(app.navigationBars["Customize Today"].waitForExistence(timeout: 5))
             app.buttons["Done"].tap()
-            for tab in ["Progress"] {
-                app.tabBars.buttons[tab].tap()
-                XCTAssertTrue(title.waitForExistence(timeout: 5))
-                XCTAssertFalse(app.navigationBars.firstMatch.exists)
-                XCTAssertEqual(title.frame.minY, todayY, accuracy: 2)
-            }
+            app.tabBars.buttons["Progress"].tap()
+            XCTAssertTrue(title.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.navigationBars.firstMatch.exists)
+            XCTAssertEqual(title.frame.minY, todayY, accuracy: 2)
             app.tabBars.buttons["Lessons"].tap()
             let lessonIdentity = app.descendants(matching: .any)
                 .matching(identifier: "lesson-subject-identity").firstMatch

@@ -24,14 +24,23 @@ final class LessonSubjectNavigationUITests: XCTestCase {
         let identity = app.descendants(matching: .any)
             .matching(identifier: "lesson-subject-identity").firstMatch
         XCTAssertTrue(identity.waitForExistence(timeout: 5))
-        let mnemonic = app.staticTexts["lesson-meaning-mnemonic"]
-        XCTAssertTrue(mnemonic.exists)
-        let footer = app.buttons["lesson-next-subject-button"]
-        XCTAssertTrue(footer.exists)
-        XCTAssertGreaterThanOrEqual(mnemonic.frame.minY, identity.frame.maxY)
-        XCTAssertLessThanOrEqual(mnemonic.frame.maxY, footer.frame.minY,
-                                 "First mnemonic must fit in the entry viewport without scrolling")
-        captureScreenshot("Initial lesson mnemonic viewport", in: app)
+        for subjectIndex in 0..<3 {
+            let mnemonic = app.staticTexts["lesson-meaning-mnemonic"]
+            XCTAssertTrue(mnemonic.exists)
+            let action = app.buttons[subjectIndex == 2
+                ? "lesson-start-quiz-button" : "lesson-next-subject-button"]
+            XCTAssertTrue(action.exists)
+            let contained = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    mnemonic.frame.minY >= identity.frame.maxY
+                        && mnemonic.frame.maxY <= action.frame.minY
+                }, object: nil
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [contained], timeout: 3), .completed,
+                           "First mnemonic must fit in each entry viewport without scrolling")
+            captureScreenshot("Initial lesson mnemonic viewport \(subjectIndex + 1)", in: app)
+            if subjectIndex < 2 { action.tap() }
+        }
     }
 
     private func exerciseNavigation(dark: Bool, largerText: Bool = false) {
@@ -131,7 +140,21 @@ final class LessonSubjectNavigationUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<12 where !element.isHittable { app.swipeUp() }
+        for _ in 0..<12 {
+            let frame = element.frame
+            let bottom = visibleContentBottom(in: app)
+            if element.isHittable, frame.maxY <= bottom { break }
+            if frame.minY < app.frame.minY { app.swipeDown() } else { app.swipeUp() }
+        }
         XCTAssertTrue(element.isHittable)
+        XCTAssertLessThanOrEqual(element.frame.maxY, visibleContentBottom(in: app),
+                                 "The complete control must clear fixed navigation before tapping")
+    }
+
+    private func visibleContentBottom(in app: XCUIApplication) -> CGFloat {
+        let next = app.buttons["lesson-next-subject-button"]
+        if next.exists { return next.frame.minY }
+        let tabBar = app.tabBars.firstMatch
+        return tabBar.exists ? tabBar.frame.minY : app.frame.maxY
     }
 }
