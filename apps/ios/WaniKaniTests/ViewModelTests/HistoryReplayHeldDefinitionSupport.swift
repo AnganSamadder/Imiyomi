@@ -59,7 +59,7 @@ actor HistoryReplayHeldDefinitionRepository: SubjectDetailRepositoryProtocol,
     }
 
     func fetchCachedSubjectDetails(ids: [Int]) async throws -> [SubjectSnapshot] {
-        await fetchSubjectDetails(ids: ids)
+        try await fetchSubjectDetails(ids: ids)
     }
 
     func fetchStudyMaterial(subjectID: Int) async throws -> StudyMaterialSnapshot? {
