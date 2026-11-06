@@ -209,23 +209,31 @@ if capture_app_container \
 fi
 
 echo "Running tests for scheme: ${SCHEME}"
+test_arguments=(
+  test
+  -project WaniKani.xcodeproj
+  -scheme "${SCHEME}"
+  -destination "${DESTINATION}"
+  -destination-timeout 120
+  -derivedDataPath "${DERIVED_DATA_PATH}"
+  -resultBundlePath "${RESULT_BUNDLE}"
+  -parallel-testing-enabled NO
+  -test-timeouts-enabled YES
+  -default-test-execution-time-allowance 90
+  -maximum-test-execution-time-allowance 240
+)
+if [[ "${SCHEME}" == WaniKani || "${SCHEME}" == WaniKani-Unit ]]; then
+  fixture_skips="$(python3 "${scripts_directory}/test-plan-skips.py" "${scripts_directory}/../WaniKani.xctestplan")"
+  while IFS= read -r identifier; do
+    if [[ -n "${identifier}" ]]; then test_arguments+=("${identifier}"); fi
+  done <<<"${fixture_skips}"
+fi
 set +e
 ./Scripts/run-with-timeout.sh \
   "${TEST_TIMEOUT_SECONDS}" \
   "${OUTPUT_LOG}" \
   "xcodebuild for ${SCHEME}" \
-  xcodebuild test \
-    -project WaniKani.xcodeproj \
-    -scheme "${SCHEME}" \
-    -destination "${DESTINATION}" \
-    -destination-timeout 120 \
-    -derivedDataPath "${DERIVED_DATA_PATH}" \
-    -resultBundlePath "${RESULT_BUNDLE}" \
-    -parallel-testing-enabled NO \
-    -test-timeouts-enabled YES \
-    -default-test-execution-time-allowance 90 \
-    -maximum-test-execution-time-allowance 240 \
-    "$@"
+  xcodebuild "${test_arguments[@]}" "$@"
 test_status=$?
 set -e
 

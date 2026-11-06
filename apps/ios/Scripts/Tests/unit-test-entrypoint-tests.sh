@@ -15,11 +15,21 @@ if [[ "$1" == build-for-testing ]]; then
   if [[ "${UNIT_STUB_STALE_ARTIFACT:-0}" == 1 ]]; then exit 0; fi
   touch "${IOS_DERIVED_DATA_PATH}/Build/Products/WaniKani-Unit_iphonesimulator-stub.xctestrun"
 else
+  if [[ "${UNIT_STUB_EXPECT_FIXTURE_SKIPS:-0}" == 1 ]]; then
+    python3 - "$@" <<'PYTHON'
+import sys
+arguments = sys.argv[1:]
+assert "-skip-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()" in arguments
+assert "-skip-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/failedSyncKeepsTheLastImmutableDisplaySnapshot()" in arguments
+assert "-skip-testing:WaniKaniTests/CommunityAuthSessionStoreTests" in arguments
+PYTHON
+  fi
   if [[ "${UNIT_STUB_EXPECT_COMPONENT_SELECTION:-0}" != 0 ]]; then
     python3 - "$@" <<'PYTHON'
 import os
 import sys
 selectors = [arg for arg in sys.argv[1:] if arg.startswith("-only-testing:")]
+assert not any(arg.startswith("-skip-testing:") for arg in sys.argv[1:]), sys.argv
 if os.environ["UNIT_STUB_EXPECT_COMPONENT_SELECTION"] == "focused":
     assert selectors == ["-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()"], selectors
 else:
@@ -83,6 +93,7 @@ check_unit_wrapper() {
       IOS_TEST_OUTPUT_LOG="${temporary_directory}/unit.log" \
       IOS_BUILD_OUTPUT_LOG="${temporary_directory}/build.log" \
       IOS_FIXTURE_STORE_PATH="${temporary_directory}/fixtures" \
+      UNIT_STUB_EXPECT_FIXTURE_SKIPS=1 \
       "$@" "${scripts_dir}/test-unit.sh" -quiet
   ) >"${temporary_directory}/output.log" 2>&1 || actual_status=$?
   if [[ "${actual_status}" -ne "${expected_status}" ]]; then
@@ -106,12 +117,22 @@ check_unit_wrapper 1 'stale test artifact cannot be reused' UNIT_STUB_STALE_ARTI
 # The component host must inspect its own container, including when a test
 # catches a blocked transport error and xcodebuild itself returns success.
 mkdir -p "${temporary_directory}/component-container"
-check_component_wrapper() {
+check_app_wrapper() {
   local expected_status="$1"
   local selection_mode="$2"
   shift 2
   local actual_status=0
   local wrapper_arguments=(-quiet)
+  local wrapper_script="${scripts_dir}/test-native-contracts.sh"
+  local component_selection="${selection_mode}"
+  local expects_fixture_skips=0
+  local expected_bundle_id=com.angansamadder.wanikani.componentcontracts
+  if [[ "${selection_mode}" == fixture ]]; then
+    wrapper_script="${scripts_dir}/test.sh"
+    component_selection=0
+    expects_fixture_skips=1
+    expected_bundle_id=com.angansamadder.wanikani
+  fi
   if [[ "${selection_mode}" == focused ]]; then
     wrapper_arguments+=('-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()')
   fi
@@ -126,10 +147,12 @@ check_component_wrapper() {
       IOS_RESULT_BUNDLE="${temporary_directory}/component.xcresult" \
       IOS_TEST_OUTPUT_LOG="${temporary_directory}/component.log" \
       IOS_FIXTURE_STORE_PATH="${temporary_directory}/component-fixtures" \
-      UNIT_STUB_EXPECT_COMPONENT_SELECTION="${selection_mode}" \
-      UNIT_EXPECTED_APP_BUNDLE_ID=com.angansamadder.wanikani.componentcontracts \
+      IOS_SCHEME=WaniKani \
+      UNIT_STUB_EXPECT_COMPONENT_SELECTION="${component_selection}" \
+      UNIT_STUB_EXPECT_FIXTURE_SKIPS="${expects_fixture_skips}" \
+      UNIT_EXPECTED_APP_BUNDLE_ID="${expected_bundle_id}" \
       UNIT_STUB_APP_CONTAINER="${temporary_directory}/component-container" \
-      "$@" /bin/bash "${scripts_dir}/test-native-contracts.sh" "${wrapper_arguments[@]}"
+      "$@" /bin/bash "${wrapper_script}" "${wrapper_arguments[@]}"
   ) >"${temporary_directory}/output.log" 2>&1 || actual_status=$?
   if [[ "${actual_status}" -ne "${expected_status}" ]]; then
     cat "${temporary_directory}/output.log" >&2
@@ -137,7 +160,8 @@ check_component_wrapper() {
     exit 1
   fi
 }
-check_component_wrapper 0 ordinary
-check_component_wrapper 1 ordinary UNIT_STUB_CREATE_MARKER=1
-check_component_wrapper 0 focused IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+check_app_wrapper 0 ordinary
+check_app_wrapper 1 ordinary UNIT_STUB_CREATE_MARKER=1
+check_app_wrapper 0 focused IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
+check_app_wrapper 0 fixture IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
 echo 'Unit entry-point regression tests passed.'

@@ -1,8 +1,38 @@
-# Test entry points
+# Test foundation
 
-The canonical native unit target compiles every file under `apps/ios/WaniKaniTests`. Runtime selectors do not avoid compilation. Generate both Xcode projects with `make -C apps/ios generate`.
+Accepted main `4771cde` could not compile its canonical native unit target: four files referenced retired APIs, and two recovery suites shared a declaration name. `test-unit.sh` also defaulted to a scheme absent from the manifest. This repair restores full compilation and usable, isolated verification lanes. No production app/Core behavior changes.
 
-`Scripts/test-unit.sh`, run from `apps/ios`, now has a generated `WaniKani-Unit` scheme. It uses the same hermetic test plan as `WaniKani` and selects only `WaniKaniTests` for execution. The ordinary unit minimum remains 205 executed tests. Focused runs require both `IOS_FOCUSED_MINIMUM_UNIT_TESTS` and `IOS_FOCUSED_MINIMUM_UI_TESTS`, with at least one positive. The unit wrapper validates result identity, executed counts and runtime warnings, and propagates test failures. The combined `Scripts/test.sh` retains its 205-unit/4-UI defaults and app-container transport inspection.
+Generate both Xcode projects with `make -C apps/ios generate`. All 212 current unit-test sources remain in the canonical Xcode target: 97 are Core-compatible and 115 require the native app. Runtime selectors do not bypass source compilation.
+
+## Runnable lanes
+
+Run native commands from `apps/ios`, using an explicitly owned Simulator and reusable DerivedData.
+
+| Entry point | Scope and boundary |
+| --- | --- |
+| `Scripts/test-unit.sh` | Generated `WaniKani-Unit` scheme and shared fixture plan; ordinary minimum 205 executed unit tests, no UI minimum. |
+| `Scripts/test.sh` | Combined fixture unit/UI entry point; existing ordinary minima remain 205 unit and four UI tests. Inspects the app container's transport marker. |
+| `scripts/test-token-verification.sh` from repository root | All 54 default Core contract suites under mandatory OS network denial, isolated stores and credentials. Supports repeated `--filter REGEX`; unmatched/skipped-only success fails. |
+| `Scripts/test-native-contracts.sh` | 35 production-composition methods with application-policy transport denial. Requires an owned Simulator UDID and uses the separate `ComponentContracts` app identity. |
+| `Scripts/test-strict-fixture-audit.sh` | Actual `WaniKaniIntegrationTests` target: 11 positive checks and two negative checks, with named-bundle minima and runtime-warning validation. |
+
+Focused native runs require both `IOS_FOCUSED_MINIMUM_UNIT_TESTS` and `IOS_FOCUSED_MINIMUM_UI_TESTS`, with at least one positive. Skipped tests do not satisfy minima. Failure propagation and runtime-warning checks remain active. The unit wrapper accepts exactly one fresh, scheme-matching xctestrun from its successful build; another scheme's stale artifact cannot be substituted.
+
+The native component bundle is `com.angansamadder.wanikani.componentcontracts`, with its own app container and default Keychain access group. Debug/Release retain `com.angansamadder.wanikani`. Built Info, Simulator container and embedded simulated application-identifier were inspected. Only the Core lane claims OS sandbox denial; native lanes use application policy.
+
+On the tested Xcode 26 installation, method-level Swift Testing selections and exclusions in schemes/plans alone were ineffective. The component wrapper forwards its plan's identifiers explicitly. Both ordinary fixture wrappers explicitly forward exclusions from the shared plan through `test-plan-skips.py`. Focused component calls retain their exact selectors, including under macOS Bash 3.2. No construction, transport, runtime-warning or count guard is relaxed.
+
+## Coverage boundaries
+
+The fixture host correctly refuses production constructors, including ones supplied mocks or in-memory stores. Its plan routes all 54 already-executed Core suites to the OS-denied Core lane and 35 native composition methods to the isolated component host. All source still compiles. Five existing scheme-only exclusions moved into the effective shared plan; five local-file/mock-player audio regressions returned to fixture execution.
+
+- Navigation/account ownership: `SubjectNavigationDismissalTests`, `SubjectNavigationSuspensionTests`, `NativeAccountTransitionBoundaryTests`, `RootReviewAccountEffectScopeTests`, and fixture `AppContainerTests`.
+- Settings/onboarding: `SettingsHubSaveStateTests`, `PreferencesManagerTests`, `AuthenticationRecoveryStateTests`, `AuthenticationSignInCoordinatorTests`, and affected UI journeys.
+- Search: native matcher/model tests; real `SubjectSearchRepositoryTests` in Core.
+- Reminders: native fake-backed Settings tests, isolated native scheduler composition, and real `NotificationManagerTests` in Core.
+- Persistence/submission: Core persistence, session, request and mutation contracts; native fake-backed grading, Undo and recovery tests. A default fixture pass cannot certify routed Core/component coverage or failing recovery tests.
+
+Discourse HTTP contracts run in Core. Native Community tests retain app-only participant selection and fixture encoding, with matching Core parser contracts for the actual payload. Fixture ports preserve canonical identities, recovery selectors across relaunch, valid account admission before ledger corruption, account-effect drainage, and frozen request/response timestamps. A held-store race now waits for its actual continuation instead of a yield count. Community pagination restoration supplies its required snapshot/recovery stores.
 
 ## Retired tests
 
@@ -17,36 +47,22 @@ Four files referenced implementations absent from accepted main `4771cde`. Remov
 
 Both valid recovery suites remain. The core-only declaration now matches its file, `AuthenticationRecoveryStateTests`, avoiding a name collision with the app's `AuthenticationRecoveryViewModelTests`.
 
-## Coverage boundaries
-
-The native fixture host refuses production dependency construction even with injected mocks or in-memory stores. The shared test plan now owns the native skip list. Five existing scheme-only exclusions have moved into that plan because Xcode ignored them when the plan was active. No source is excluded from compilation. Keep production-component execution in its separate safe lane. A default native pass does not certify those skipped classes.
-
-- Routing and account ownership: `SubjectNavigationDismissalTests`, `SubjectNavigationSuspensionTests`, `NativeAccountTransitionBoundaryTests`, `RootReviewAccountEffectScopeTests`, and selected fixture methods in `AppContainerTests`.
-- Settings and onboarding: `SettingsHubSaveStateTests`, `PreferencesManagerTests`, `AuthenticationRecoveryStateTests`, `AuthenticationSignInCoordinatorTests`, plus their focused UI journeys.
-- Search: native `SubjectSearchModelTests` and `SubjectSearchMatcherTests`; real `SubjectSearchRepositoryTests` requires the OS-denied Core lane.
-- Notifications: native fake-backed Settings recovery tests; real `NotificationManagerTests` requires the OS-denied Core lane.
-- Persistence and submission: real `PersistenceManagerTests`, `SessionManagerCompositionTests`, `ReviewSubmissionAPITests`, `ReviewMutationRepositoryTests`, and `ReviewAnswerPersistenceRepositoryTests` require the OS-denied Core lane. Native review-session tests cover fake-backed grading, atomic answer/Undo, uncertain submission and restoration decisions.
-
-The Core lane must compile only Core-compatible tests and run under proven OS network denial with isolated stores, defaults and credentials. Clearing fixture selectors in an unrestricted process is not a substitute. SwiftPM now lists 96 Core-compatible sources and 115 native-only files explicitly. All 211 files still belong to the canonical Xcode unit target. The Core runner retains all prior default selectors, adds newer guarded contracts, supports repeated `--filter REGEX` arguments, and rejects unmatched or skipped-only success.
-
-The native component scheme runs 26 production-composition assertions outside the fixture process. `Scripts/test-native-contracts.sh` requires an explicitly owned Simulator and uses a separate `ComponentContracts` app identity, `com.angansamadder.wanikani.componentcontracts`. This gives the host its own app container and default Keychain access group. Debug and Release retain `com.angansamadder.wanikani`. The combined wrapper inspects the selected host's own transport marker. This lane uses application-policy transport denial; only the Core lane claims OS sandbox denial.
-
-The fixture plan routes those 26 methods and the guarded Core suites to their respective lanes. Five mocked-player/local-file audio regressions now run in the fixture lane. No meaningful test is removed merely to avoid a runtime guard.
-
-`Scripts/test-strict-fixture-audit.sh` now selects the actual `WaniKaniIntegrationTests` target. Its original positive and negative checks remain selected, including the previously missing platform fixture source. Each phase validates its named bundle's executed count and runtime warnings. The ordinary validator still requires `WaniKaniTests` by default; another target cannot satisfy that count.
-
 ## Verification
 
-At the initial repair candidate, native `build-for-testing` succeeded with the complete canonical test target and no source overlay. The baseline failed in the four retired files and the duplicate recovery declaration. A real `Scripts/test-unit.sh` run executed all three `AccountSessionCleanupTests` on an isolated iPhone 17 Simulator, iOS 26.0.1, with zero failures/skips. Its result-count and runtime-warning checks passed. This is a focused pass, not a broad-suite result.
+| Check | Observed result |
+| --- | --- |
+| Complete canonical native target | Compiles without a source overlay. |
+| Core default selection | 289 XCTest + 147 Swift Testing cases passed (436 total); all 54 named suites completed. OS probe confirmed permission denial. Real unmatched filter rejected. |
+| Isolated native components | 33 XCTest + two Swift Testing cases passed (35 total), zero failures/skips; transport-marker, count and runtime-warning checks passed. Focused one-method Swift Testing command also passed. |
+| Strict fixture audit | 11 positive checks covering 46 parameterized cases, plus two negative checks passed; both named-bundle minima/runtime checks passed. |
+| Native fixture repairs | 16 XCTest + three Swift Testing cases passed, zero failures/skips; repeated incremental build accepted a fresh matching xctestrun. |
+| Navigation foundation | Three Swift Testing checks in the dismissal/suspension suites passed through both ordinary guarded wrappers (unit and combined fixture paths). This is state/ownership coverage, not manual tool-navigation acceptance. |
+| Explicit exclusion probe | Selecting only the two excluded bootstrap methods executed zero tests and was correctly rejected by the count guard, without a constructor trap. |
+| Relaunch/storage check after owned Simulator restart | Three fixture methods passed without the earlier preferences warnings. |
+| Wrapper/result-validator contracts | 13 real-wrapper stub scenarios and the result-validator regression script passed; these verify orchestration, not app behavior. |
 
-The shell contract `Scripts/Tests/unit-test-entrypoint-tests.sh` exercises the real unit wrapper, supervisors and validator with disposable Xcode stubs. It checks ordinary/focused counts, zero-start/skipped rejection, runtime warnings, failure status and incomplete expectations. Those checks verify orchestration, not app behavior. No app UI or phone behavior changes in this slice.
+The broad fixture suite is **not green**. The latest broad attempt logged 1,235 unique XCTest methods passing and 53 failing out of 1,293 started. Five starts lack a normal pass/fail line, including platform checks and timed-out methods. A later partial Swift Testing batch reported 172 tests with three issues. The run was interrupted after constructor/admission traps; final xcresult metadata is unavailable. These log counts are not a completed suite result and must not be added into a claimed broad total.
 
-The first broad native attempt started 31 cases: 25 passed, five production-container tests trapped, and cancellation was recorded as a sixth failure. It was stopped after repeated fixture-host constructor failures. `AppContainerTests` mixes fixture assertions with production composition; its production cases need a separate isolated execution lane. This is an inherited runtime-selection blocker, not a broad pass. No count or fixture-construction guard was weakened.
+Three unchanged failures reproduced separately after the Simulator restart, without preferences warnings: radical `Meaning` versus the current `Radical Name` label, raw versus actionable lesson error wording, and removal of an assignment versus removal of its forecast day. Other broad failures still need classification. See [known broad failures](known-broad-failures.md); none are skipped or changed merely to claim success.
 
-The repaired Core default selection passed 264 XCTest checks and 147 Swift Testing checks, zero failures. The mandatory OS sandbox probe confirmed network permission denial before execution. A real unmatched filter exited 1. The isolated native component selection passed all 26 cases with zero failures/skips; its built bundle identifier and separate Simulator data container were checked, and the wrapper passed transport-marker and runtime-warning validation.
-
-Three stale test assumptions were updated without changing production behavior. The basic review completion fixture now uses one fixed clock for the frozen request and accepted response. Two account-cleanup assertions now require retired handles to reject reads, then inspect cleanup through a new store or the isolated persistence store.
-
-The unit wrapper now accepts exactly one fresh, scheme-matching xctestrun from its successful build phase. It cannot fall back to another scheme's old artifact. Shell contracts cover stale artifacts and component-host marker inspection, alongside the count, failure, and runtime-warning cases. The result-validator contracts also reject substituting an integration bundle for the ordinary unit bundle, and the reverse.
-
-The legacy `ui-test-safety-contract-tests.sh` currently fails a source-text assertion for the removed `PassThroughAPITokenValidator` declaration. That file is unchanged by this repair. It is not reported as a passing gate. Native broad, strict admission, and repeated incremental unit receipts are recorded below once their final runs complete.
+The unchanged `ui-test-safety-contract-tests.sh` fails a source-text assertion for the removed `PassThroughAPITokenValidator`. It is not reported as passing. Independent source reviews found and resolved selection, isolation and Bash issues. No UI, phone, accessibility or physical-performance acceptance is implied by this compile/entrypoint repair.

@@ -159,20 +159,30 @@ fi
 XCTESTRUN_PATH="${test_run_paths[0]}"
 
 echo "Step 2/2: test-without-building using ${XCTESTRUN_PATH}"
+test_arguments=(
+  test-without-building
+  -xctestrun "${XCTESTRUN_PATH}"
+  -destination "${DESTINATION}"
+  -resultBundlePath "${RESULT_BUNDLE}"
+  -parallel-testing-enabled NO
+  -test-timeouts-enabled YES
+  -default-test-execution-time-allowance 60
+  -maximum-test-execution-time-allowance 180
+  -only-testing:WaniKaniTests
+)
+# Xcode 26 does not reliably apply method-level Swift Testing plan exclusions.
+# Keep the plan authoritative and enforce the same exclusions on the command.
+if [[ "${SCHEME}" == WaniKani || "${SCHEME}" == WaniKani-Unit ]]; then
+  fixture_skips="$(python3 "${scripts_directory}/test-plan-skips.py" "${scripts_directory}/../WaniKani.xctestplan")"
+  while IFS= read -r identifier; do
+    if [[ -n "${identifier}" ]]; then test_arguments+=("${identifier}"); fi
+  done <<<"${fixture_skips}"
+fi
 ./Scripts/run-with-timeout.sh \
   "${TEST_TIMEOUT_SECONDS}" \
   "${OUTPUT_LOG}" \
   "xcodebuild for ${SCHEME}" \
-  xcodebuild test-without-building \
-    -xctestrun "${XCTESTRUN_PATH}" \
-    -destination "${DESTINATION}" \
-    -resultBundlePath "${RESULT_BUNDLE}" \
-    -parallel-testing-enabled NO \
-    -test-timeouts-enabled YES \
-    -default-test-execution-time-allowance 60 \
-    -maximum-test-execution-time-allowance 180 \
-    -only-testing:WaniKaniTests \
-    "$@"
+  xcodebuild "${test_arguments[@]}" "$@"
 
 # Unit-only runs retain the ordinary unit minimum and require no UI cases.
 # A focused run must still supply both explicit minima to the shared validator.
