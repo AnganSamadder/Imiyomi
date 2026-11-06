@@ -83,9 +83,12 @@ struct CachedContinuationRecoveryView: View {
         }
 
         AppCard {
-            AppPrimaryButton(title: "Sign Out", action: onSignOut)
-                .accessibilityHint("Signs out instead of opening cached data.")
-                .accessibilityIdentifier("authentication-sync-sign-out")
+            ConfirmedSignOutButton(
+                accessibilityIdentifier: "authentication-sync-sign-out",
+                onConfirm: onSignOut
+            )
+            .buttonStyle(.bordered)
+            .accessibilityHint("Asks before signing out and clearing account data on this device.")
         }
     }
 }
