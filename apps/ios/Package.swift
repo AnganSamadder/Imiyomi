@@ -206,6 +206,8 @@ let nativeTestSources: [String] = [
     "SecurityTests/SecureExternalHandoffPolicyTests.swift",
 
     // ViewModelTests
+    "ViewModelTests/RetiredDefinitionMutationSupport.swift",
+    "ViewModelTests/RetiredDefinitionMutationTests.swift",
     "ViewModelTests/HistoryReplayHeldDefinitionSupport.swift",
     "ViewModelTests/ReviewHistoryDefinitionRetirementTests.swift",
     "ViewModelTests/ReviewHistoryLessonReplayLifecycleTests.swift",
