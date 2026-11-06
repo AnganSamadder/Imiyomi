@@ -26,6 +26,158 @@ struct FixtureExtraStudyAccountTests {
         var practiceQuestionCount: Int { self == .activeMidLevel ? 5 : 3 }
     }
 
+    @Test
+    func relatedReplayBothPresentersShareLessonDefinitionsAndKeepPracticeLocal() async throws {
+        let runID = "lesson-related-replay-\(UUID().uuidString)"
+        let ordinaryRunID = "\(runID)-ordinary"
+        defer {
+            RootAppRuntime.disposeFixtureState(runID: runID)
+            RootAppRuntime.disposeFixtureState(runID: ordinaryRunID)
+        }
+        let container = try makeContainer(account: .activeMidLevel, runID: runID, relatedReplay: true)
+        let ordinary = try makeContainer(account: .activeMidLevel, runID: ordinaryRunID)
+        let projection = try #require(container.accountProjection)
+        let originalAccount = try await projection.snapshot()
+        let ordinaryProjection = try #require(ordinary.accountProjection)
+        #expect(originalAccount == (try await ordinaryProjection.snapshot()))
+        #expect(container.usesCanonicalCommonNamedAccount)
+        #expect(container.studyProfile == ordinary.studyProfile)
+        #expect(container.lessonQueue == ordinary.lessonQueue)
+        #expect(container.lessonRelatedSubjects == ordinary.lessonRelatedSubjects)
+
+        // Retain a real unfinished ordinary lesson across both replay presenters.
+        let lessons = container.makeLessonsViewModel()
+        await lessons.load()
+        try #require(lessons.state == .studying)
+        await lessons.showNextStudySubject()
+        try #require(lessons.currentSubject?.id == 101)
+        let repository = container.makeFixtureLessonSessionRepository()
+        let originalSession = try #require(try await repository.loadPersistedLessonSession())
+        let originalQueue = try await repository.fetchAvailableLessonQueue()
+        let originalAllowance = try await repository.fetchDailyLessonAllowance()
+        let originalAcceptedIDs = await container.makeFixtureReviewSessionRepository().acceptedReviewAssignmentIDs()
+        let defaults = try #require(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
+        let protectedState = protectedStudyState(defaults)
+
+        let today = container.makeDashboardViewModel()
+        let practice = container.makeExtraStudyViewModel()
+        await today.load()
+        await practice.load()
+        try #require(today.state == .loaded)
+        try #require(practice.state == .loaded)
+        let todayRequest = try #require(today.recentMistakesContentReplayRequest)
+        let subjects = container.lessonQueue.map(\.subject)
+        #expect(todayRequest.orderedSubjectIDs == [100, 101, 102])
+        #expect(todayRequest.orderedSubjects == subjects)
+        #expect(practice.snapshot.recentMistakes == subjects)
+        let ordinaryEligibility = HermeticExtraStudyEligibility.snapshot(
+            account: originalAccount, studyDate: container.clock.date, callerNow: container.clock.date
+        )
+        #expect(ordinaryEligibility.recentMistakes.map(\.id) == [10, 18, 26])
+        #expect(practice.snapshot.recentLessons == ordinaryEligibility.recentLessons)
+        #expect(practice.snapshot.burnedItems == ordinaryEligibility.burnedItems)
+        #expect(practice.completedLessonReplaySeed == nil)
+
+        practice.start(mode: .recentMistakes)
+        // The UI uses extra-study-answer and extra-study-primary-action twice per
+        // answer (Check, then Continue). No review/lesson submission is needed.
+        let answers: [(Int, ExtraStudyViewModel.QuestionType, String)] = [
+            (100, .meaning, "ground"), (101, .meaning, "school"),
+            (101, .reading, "こう"), (102, .meaning, "school"),
+            (102, .reading, "がっこう")
+        ]
+        for (subjectID, questionType, answer) in answers {
+            try #require(practice.isStudying)
+            #expect(practice.currentSubject?.id == subjectID)
+            #expect(practice.questionType == questionType)
+            practice.userAnswer = answer
+            practice.submitAnswer()
+            try #require(practice.feedback == .correct)
+            practice.continueAfterFeedback()
+        }
+        try #require(practice.completedMode == .recentMistakes)
+        #expect(practice.completedQuestionCount == 5)
+        let seed = try #require(practice.completedLessonReplaySeed)
+        let extraStudyRequest = LessonContentReplayRequest(
+            orderedSubjectIDs: seed.orderedSubjectIDs, subjects: seed.subjects
+        )
+        #expect(extraStudyRequest == todayRequest)
+
+        let expectedComponents: [Int: [Int]] = [100: [], 101: [202, 203], 102: [204, 101]]
+        let expectedExamples: [Int: [Int]] = [100: [201], 101: [102], 102: []]
+        for request in [todayRequest, extraStudyRequest] {
+            let replay = container.makeLessonContentReplayViewModel(request: request)
+            await replay.load()
+            try #require(replay.isContentReplay)
+            try #require(replay.state == .studying)
+            for subject in subjects {
+                #expect(replay.currentSubject == subject)
+                #expect(subject.componentSubjectIDs == expectedComponents[subject.id])
+                #expect(subject.amalgamationSubjectIDs == expectedExamples[subject.id])
+                let targetIDs = subject.componentSubjectIDs + subject.amalgamationSubjectIDs
+                let targets = try await repository.fetchRelatedSubjects(ids: targetIDs)
+                #expect(Set(targets.map(\.id)) == Set(targetIDs))
+                for target in targets {
+                    let detail = container.makeSubjectDetailViewModel(subjectID: target.id)
+                    await detail.load(includesAdjacentSubjects: false)
+                    try #require(detail.state == .loaded)
+                    let resolved = try #require(detail.subject)
+                    // Canonical assignment badges are projected by the detail
+                    // catalog; all definition content must match the lesson reader.
+                    var expected = target
+                    expected.catalogState = resolved.catalogState
+                    #expect(resolved == expected)
+                    #expect(detail.componentSubjects.map(\.id) == target.componentSubjectIDs)
+                    #expect(detail.amalgamationSubjects.map(\.id) == target.amalgamationSubjectIDs)
+                }
+                if subject.id != 102 { await replay.showNextStudySubject() }
+            }
+            await replay.showPreviousStudySubject()
+            #expect(replay.currentSubject?.id == 101)
+            await replay.showNextStudySubject()
+            #expect(replay.currentSubject?.id == 102)
+            replay.finishContentReplay()
+            #expect(replay.state == .complete)
+        }
+
+        #expect(try await projection.snapshot() == originalAccount)
+        #expect(try await repository.loadPersistedLessonSession() == originalSession)
+        #expect(try await repository.fetchAvailableLessonQueue() == originalQueue)
+        #expect(try await repository.fetchDailyLessonAllowance() == originalAllowance)
+        #expect(await container.makeFixtureReviewSessionRepository().acceptedReviewAssignmentIDs() == originalAcceptedIDs)
+        #expect(protectedStudyState(defaults).isEqual(protectedState))
+        #expect(container.isolation.snapshot().records.isEmpty)
+        #expect(container.isolation.snapshot().externalRequests.isEmpty)
+        #expect(ordinary.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    @Test(arguments: [
+        "-UITestScenario", "-FixtureExtraStudyMultiSubject", "-FixtureReviewSingleRadical",
+        "-FixtureLessonRelatedReplay"
+    ])
+    func relatedReplayRefusesMixedSelectorsBeforeWritingAccountState(_ selector: String) throws {
+        let runID = "lesson-related-replay-refusal-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let suite = "WaniKani.Fixtures.Account.\(runID)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.set(Data([0, 17, 255]), forKey: "preserved-state")
+        let before = defaults.persistentDomain(forName: suite) ?? [:]
+        do {
+            _ = try UITestDashboardFixture.makeValidatedContainer(
+                for: .activeMidLevel, fixtureScenario: .activeMidLevel, fixtureRunID: runID,
+                arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                            "-FixtureAccountScenario", "activeMidLevel", "-FixtureLessonRelatedReplay", selector],
+                audioAssetProvider: FixtureSilentAudioAssetWriter()
+            )
+            Issue.record("Related replay must refuse mixed selectors before canonical account admission.")
+        } catch UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable {
+        } catch {
+            Issue.record("Expected accountAdmissionUnavailable, received \(error).")
+        }
+        #expect(NSDictionary(dictionary: defaults.persistentDomain(forName: suite) ?? [:])
+            .isEqual(NSDictionary(dictionary: before)))
+    }
+
     @Test(arguments: Account.allCases)
     func ordinaryExtraStudyReadsSharedEligibilityAndKeepsPracticeLocal(_ account: Account) async throws {
         let runID = "extra-study-account-\(account.rawValue)-\(UUID().uuidString)"
@@ -137,17 +289,32 @@ struct FixtureExtraStudyAccountTests {
         #expect(reconstructed.isolation.snapshot().externalRequests.isEmpty)
     }
 
-    private func makeContainer(account: Account, runID: String) throws -> UITestDashboardAppContainer {
+    private func makeContainer(
+        account: Account, runID: String, relatedReplay: Bool = false
+    ) throws -> UITestDashboardAppContainer {
+        let arguments = ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                         "-FixtureAccountScenario", account.rawValue]
+            + (relatedReplay ? ["-FixtureLessonRelatedReplay"] : [])
+        let environment = ["WANIKANI_UI_TEST_RUN_ID": runID, "WANIKANI_UI_TESTING": "1",
+                           "WANIKANI_NETWORK_DENY_ALL": "1"]
+        try #require(NetworkRequestPolicy.resolved(arguments: arguments, environment: environment) == .denyAll)
         let runtime = RootAppRuntime.make(
-            arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
-                        "-FixtureAccountScenario", account.rawValue],
-            environment: ["WANIKANI_UI_TEST_RUN_ID": runID, "WANIKANI_UI_TESTING": "1",
-                          "WANIKANI_NETWORK_DENY_ALL": "1"],
+            arguments: arguments,
+            environment: environment,
             makeProductionRuntime: {
                 preconditionFailure("Extra Study account contracts must not construct production dependencies.")
             }
         )
+        #expect(runtime.isFixture)
+        #expect(runtime.initialLessonContentReplayRequest == nil)
         return try #require(runtime.container as? UITestDashboardAppContainer)
+    }
+
+    private func protectedStudyState(_ defaults: UserDefaults) -> NSDictionary {
+        NSDictionary(dictionary: defaults.dictionaryRepresentation().filter { key, _ in
+            key.hasPrefix("FixtureAccount.") || key.hasPrefix("LessonSession.")
+                || key.hasPrefix("ReviewSession.")
+        })
     }
 
     private func accountBytes(_ defaults: UserDefaults) -> [String: Data?] {
