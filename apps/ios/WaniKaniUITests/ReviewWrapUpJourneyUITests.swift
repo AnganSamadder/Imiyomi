@@ -236,6 +236,43 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
 }
 
 extension ReviewWrapUpJourneyUITests {
+    func test_largestTextQuestionCountFlowsBelowSubjectAndPreservesReview() throws {
+        let app = try launchCanonicalAccount(appearance: .dark, extraArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+        ])
+        defer { app.terminate() }
+        try openReviews(app)
+        let original = try readPrompt(app, questionsLeft: 24)
+        let count = app.staticTexts[questionCount(24)]
+        let heading = app.staticTexts["app-screen-title"]
+        try waitFor(heading)
+        try require(count.frame.minY >= heading.frame.maxY,
+                    "Accessibility question counts must flow below the subject rather than share its clipped badge.")
+        try require(count.frame.width <= app.frame.width - 32,
+                    "The count must wrap within the screen margins.")
+        let field = app.textFields["review-answer-field"]
+        field.tap()
+        try waitFor(app.keyboards.firstMatch)
+        field.typeText(original.question == .meaning ? "unrelated" : "hoka")
+        let draft = field.value as? String
+        app.buttons["review-last-answers-button"].tap()
+        try waitFor(app.navigationBars["Last Answers"])
+        app.buttons["review-history-done"].tap()
+        try require(field.value as? String == draft, "History must preserve the unsubmitted answer.")
+        try require(try readPrompt(app, questionsLeft: 24) == original, "History must retain the same count and prompt.")
+        app.buttons["review-submit-button"].tap()
+        let result = app.descendants(matching: .any)["review-answer-result"]
+        try waitFor(result)
+        try require(result.label == "Incorrect", "The synthetic answer must grade as incorrect.")
+        let undo = app.buttons["review-undo-button"]
+        try waitFor(undo)
+        undo.tap()
+        try require(try readPrompt(app, questionsLeft: 24) == original,
+                    "Undo must restore the prompt and full question count.")
+        let empty = field.value as? String
+        try require(empty == "" || empty == field.placeholderValue, "Undo must restore the empty answer field.")
+    }
+
     func test_labeledActionsPreserveDraftAndWrapUpAcrossHistoryAndRelaunch() throws {
         let app = try launchCanonicalAccount(appearance: .light)
         defer { app.terminate() }
