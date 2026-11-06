@@ -28,32 +28,7 @@ final class TodayLearningToolsUITests: XCTestCase {
     }
 
     private func exercise(appearance: UITestAppearance, largerText: Bool = false) {
-        let app = UITestApplicationFactory.make(appearance: appearance)
-        app.launchArguments += [
-            "-FixtureAccount", "-FixtureAccountAuthenticated",
-            "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState"
-        ]
-        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
-        if largerText {
-            app.launchArguments += [
-                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
-            ]
-        }
-        application = app
-
-        if appearance == .light {
-            // Check the missing command before introducing the new fixture flag:
-            // accepted main must fail for the absent Search tool, not fixture admission.
-            app.launch()
-            XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
-            app.tabBars.buttons["Today"].tap()
-            XCTAssertTrue(app.buttons["today-tool-search"].waitForExistence(timeout: 5),
-                          "Today must expose Search independently of its configurable widgets.")
-            app.terminate()
-        }
-
-        app.launchArguments.append("-FixtureTodayToolsCustomLayout")
-        app.launch()
+        let app = launchActiveAccount(appearance: appearance, largerText: largerText)
         assertFiveTabs(in: app)
         app.tabBars.buttons["Reviews"].tap()
         let answer = app.textFields["review-answer-field"]
@@ -95,6 +70,38 @@ final class TodayLearningToolsUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
         reveal(answer, in: app)
         capture("today-tools-review-draft-\(appearance.rawValue)-\(largerText ? "AXXXXL" : "standard")", in: app)
+    }
+
+    private func launchActiveAccount(
+        appearance: UITestAppearance, largerText: Bool
+    ) -> XCUIApplication {
+        let app = UITestApplicationFactory.make(appearance: appearance)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        if largerText {
+            app.launchArguments += [
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+            ]
+        }
+        application = app
+
+        if appearance == .light {
+            // Check the missing command before introducing the new fixture flag:
+            // accepted main must fail for the absent Search tool, not fixture admission.
+            app.launch()
+            XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
+            app.tabBars.buttons["Today"].tap()
+            XCTAssertTrue(app.buttons["today-tool-search"].waitForExistence(timeout: 5),
+                          "Today must expose Search independently of its configurable widgets.")
+            app.terminate()
+        }
+
+        app.launchArguments.append("-FixtureTodayToolsCustomLayout")
+        app.launch()
+        return app
     }
 
     private func exerciseSearch(in app: XCUIApplication) {
@@ -211,8 +218,11 @@ final class TodayLearningToolsUITests: XCTestCase {
     ) {
         for _ in 0..<maxScrolls {
             if element.isHittable { break }
-            if scrollDown { app.scrollViews.firstMatch.swipeDown() }
-            else { app.scrollViews.firstMatch.swipeUp() }
+            if scrollDown {
+                app.scrollViews.firstMatch.swipeDown()
+            } else {
+                app.scrollViews.firstMatch.swipeUp()
+            }
         }
         XCTAssertTrue(element.isHittable, "Control must remain reachable with bounded scrolling: \(element.identifier)")
     }
