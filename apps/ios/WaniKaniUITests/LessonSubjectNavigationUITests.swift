@@ -141,14 +141,24 @@ final class LessonSubjectNavigationUITests: XCTestCase {
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         for _ in 0..<12 {
+            guard element.exists else {
+                app.swipeUp()
+                continue
+            }
             let frame = element.frame
             let bottom = visibleContentBottom(in: app)
-            if element.isHittable, frame.maxY <= bottom { break }
-            if frame.minY < app.frame.minY { app.swipeDown() } else { app.swipeUp() }
+            if element.isHittable, frame.minY >= visibleContentTop(in: app), frame.maxY <= bottom { break }
+            if frame.minY < visibleContentTop(in: app) { app.swipeDown() } else { app.swipeUp() }
         }
         XCTAssertTrue(element.isHittable)
+        XCTAssertGreaterThanOrEqual(element.frame.minY, visibleContentTop(in: app))
         XCTAssertLessThanOrEqual(element.frame.maxY, visibleContentBottom(in: app),
                                  "The complete control must clear fixed navigation before tapping")
+    }
+
+    private func visibleContentTop(in app: XCUIApplication) -> CGFloat {
+        let navigation = app.navigationBars.firstMatch
+        return navigation.exists ? navigation.frame.maxY : app.statusBars.firstMatch.frame.maxY
     }
 
     private func visibleContentBottom(in app: XCUIApplication) -> CGFloat {
