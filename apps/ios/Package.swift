@@ -208,6 +208,7 @@ let nativeTestSources: [String] = [
     // ViewModelTests
     "ViewModelTests/ReviewHistoryLessonReplayLifecycleTests.swift",
     "ViewModelTests/ReviewHistoryLessonReplayTests.swift",
+    "ViewModelTests/ReviewHistoryLessonReplayTestSupport.swift",
     "ViewModelTests/FixtureHistoryLessonReplayAdmissionTests.swift",
     "ViewModelTests/FixtureHistoryLessonReplayTests.swift",
     "ViewModelTests/AccountSessionCleanupTests.swift",

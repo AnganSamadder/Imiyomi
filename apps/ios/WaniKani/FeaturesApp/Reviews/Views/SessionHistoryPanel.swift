@@ -14,7 +14,7 @@ struct SessionHistoryPanel: View {
     @ObservedObject var reviewViewModel: ReviewSessionViewModel
     let presentationEffects: ReviewPresentationEffects
     var makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil
-    var lessonReplayRouting: ReviewHistoryLessonReplayRouting? = nil
+    var lessonReplayRouting: ReviewHistoryLessonReplayRouting?
 
     private var lessonReplayDecision: ReviewHistoryLessonReplayPolicy.Decision {
         ReviewHistoryLessonReplayPolicy.decision(
@@ -135,16 +135,17 @@ struct SessionHistoryPanel: View {
         .sheet(item: $lessonReplayPresentation, onDismiss: {
             replayRetirementOwner?.retire()
             replayRetirementOwner = nil
-        }) { presentation in
+        }, content: { presentation in
             ReviewHistoryLessonReplaySheet(presentation: presentation) {
                 dismissLessonReplay()
             }
             .presentationDetents([.large])
-        }
+        })
         .alert("Lesson replay unavailable", isPresented: $showingReplayUnavailable) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("These answers include a subject type this version of the app cannot show as a lesson. You can still open its History details.")
+            Text("These answers include a subject type this version of the app cannot show as a lesson. "
+                + "You can still open its History details.")
         }
         .onChange(of: lessonReplayRouting?.isGenerationOpen() ?? false) { _, isOpen in
             if !isOpen {

@@ -61,7 +61,7 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
     }
 
     func test_activation_closedGenerationCallsNoRestoreOrFactory() {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         spy.isOpen = false
 
         XCTAssertNil(spy.routing.activate(request: request()))
@@ -70,14 +70,14 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
     }
 
     func test_activation_emptyRequestDoesNotTouchBookmarkOrFactory() {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         XCTAssertNil(spy.routing.activate(request: .init(orderedSubjectIDs: [], subjects: [])))
         XCTAssertEqual(spy.restoreCalls, [])
         XCTAssertEqual(spy.factoryRequests, [])
     }
 
     func test_activation_unknownTypeDoesNotTouchBookmarkOrFactory() {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         XCTAssertNil(spy.routing.activate(request: .init(
             orderedSubjectIDs: [101], subjects: [subject(101, object: "future_subject")]
         )))
@@ -86,7 +86,7 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
     }
 
     func test_activation_normalizesExactListAndPassesItsRestoredSubjectToFactory() throws {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         spy.restoredID = 202
         let presentation = try XCTUnwrap(spy.routing.activate(request: .init(
             orderedSubjectIDs: [202, 101, 202, 404],
@@ -104,7 +104,7 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
     }
 
     func test_activation_generationClosingDuringRestorePreventsFactory() {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         spy.closeDuringRestore = true
         XCTAssertNil(spy.routing.activate(request: request()))
         XCTAssertEqual(spy.restoreCalls, [[101]])
@@ -112,14 +112,14 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
     }
 
     func test_activation_generationClosingDuringFactoryRetiresModelWithoutPublishingPresentation() throws {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         spy.closeDuringFactory = true
         XCTAssertNil(spy.routing.activate(request: request()))
         XCTAssertTrue(try XCTUnwrap(spy.createdModel).isRetired)
     }
 
     func test_activation_alreadyClosedObservationRetiresAndRefusesPublicationImmediately() throws {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         spy.closeDuringObservation = true
         var detachments = 0
         XCTAssertNil(spy.routing.activate(
@@ -130,7 +130,7 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
     }
 
     func test_presentation_closureObservationDoesNotRetainDiscardedPresenter() throws {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         var detachments = 0
         var presentation: ReviewHistoryLessonReplayPresentation? = try XCTUnwrap(spy.routing.activate(
             request: request(), onGenerationClosed: { detachments += 1 }
@@ -143,7 +143,7 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
     }
 
     func test_oldCallbacks_afterClosureWithSameGenerationCannotSaveClearOrCreateDetail() async throws {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         let presentation = try XCTUnwrap(spy.routing.activate(request: request()))
         // Closing acquisition does not require the coordinator to replace its
         // generation yet. This reproduces the old-active-scope draining window.
@@ -163,7 +163,7 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
     }
 
     func test_retirement_deniesLateCallbacksEvenWhileCapturedGenerationRemainsOpen() async throws {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         let presentation = try XCTUnwrap(spy.routing.activate(request: request()))
         presentation.retire()
         presentation.retire()
@@ -182,7 +182,7 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
     }
 
     func test_activeDetailFactoryAndBookmarkWorkUntilPresentationIsDiscarded() throws {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         let presentation = try XCTUnwrap(spy.routing.activate(request: request()))
         _ = presentation.makeSubjectDetailViewModel(202)
         presentation.savePosition(101)
@@ -196,7 +196,7 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
     }
 
     func test_retirement_whileContentIsHeldRejectsLateMaterialAndOldPositionCallbacks() async throws {
-        let spy = RoutingSpy()
+        let spy = HistoryLessonReplayRoutingSpy()
         let heldMaterial = HeldHistoryReplayStudyMaterialRepository()
         let lifecycle = ReviewSessionEffectLifecycle(generation: spy.generation)
         let route = ReviewHistoryLessonReplayRouting(
@@ -245,7 +245,10 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
         XCTAssertTrue(spy.repository.attemptedLessonAssignmentIDs.isEmpty)
     }
 
-    private func decision(
+}
+
+private extension ReviewHistoryLessonReplayTests {
+    func decision(
         _ records: [ReviewSessionViewModel.ReviewAttemptRecord],
         allowed: Bool = true,
         complete: Bool = false,
@@ -259,7 +262,7 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
         )
     }
 
-    private func availableRequest(
+    func availableRequest(
         _ records: [ReviewSessionViewModel.ReviewAttemptRecord]
     ) throws -> LessonContentReplayRequest {
         guard case .available(let request) = decision(records) else {
@@ -268,18 +271,18 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
         return request
     }
 
-    private func request() -> LessonContentReplayRequest {
+    func request() -> LessonContentReplayRequest {
         .init(orderedSubjectIDs: [101], subjects: [subject(101)])
     }
 
-    private func subject(_ id: Int, object: String = "kanji", slug: String = "subject") -> SubjectSnapshot {
+    func subject(_ id: Int, object: String = "kanji", slug: String = "subject") -> SubjectSnapshot {
         SubjectSnapshot(
             id: id, object: object, characters: "字", slug: slug, level: 1,
             meanings: [], readings: []
         )
     }
 
-    private func attempt(
+    func attempt(
         _ subject: SubjectSnapshot,
         assignmentID: Int = 9001,
         wasCorrect: Bool = true,
@@ -291,113 +294,5 @@ final class ReviewHistoryLessonReplayTests: XCTestCase {
             wasCorrect: wasCorrect, timestamp: Date(timeIntervalSince1970: 1),
             startingSRSStage: nil, endingSRSStage: nil
         )
-    }
-}
-
-@MainActor
-private final class RoutingSpy {
-    let generation = ReviewSessionEffectGeneration(rawValue: 42)
-    private let closureNotifications = PassthroughSubject<Void, Never>()
-    var isOpen = true {
-        didSet {
-            if oldValue && !isOpen { closureNotifications.send() }
-        }
-    }
-    var closeDuringRestore = false
-    var closeDuringFactory = false
-    var closeDuringObservation = false
-    var restoredID: Int?
-    var restoreCalls: [[Int]] = []
-    var factoryRequests: [LessonContentReplayRequest] = []
-    var savedIDs: [Int?] = []
-    var savedQueues: [[Int]] = []
-    var detailIDs: [Int] = []
-    var createdModel: LessonSessionViewModel?
-    let repository = MockLessonSessionRepository()
-    let studyMaterials = MockStudyMaterialRepository()
-
-    func observeClosure(_ onClosed: @escaping @MainActor () -> Void) -> AnyCancellable {
-        if closeDuringObservation { isOpen = false }
-        guard isOpen else {
-            onClosed()
-            return AnyCancellable {}
-        }
-        return closureNotifications.sink { onClosed() }
-    }
-
-    var routing: ReviewHistoryLessonReplayRouting {
-        .init(
-            generation: generation,
-            isGenerationOpen: { [self] in isOpen },
-            makeViewModel: { [self] request in
-                factoryRequests.append(request)
-                let model = LessonSessionViewModel(
-                    repository: repository,
-                    studyMaterialRepository: studyMaterials,
-                    contentReplayRequest: request
-                )
-                createdModel = model
-                if closeDuringFactory { isOpen = false }
-                return model
-            },
-            restoredSubjectID: { [self] ids in
-                restoreCalls.append(ids)
-                if closeDuringRestore { isOpen = false }
-                return restoredID
-            },
-            savePosition: { [self] id, ids in
-                savedIDs.append(id)
-                savedQueues.append(ids)
-            },
-            makeSubjectDetailViewModel: { [self] id in
-                detailIDs.append(id)
-                return SubjectDetailViewModel(
-                    subjectID: id,
-                    repository: MockSubjectDetailRepository(),
-                    relationsRepository: MockSubjectRelationsRepository(),
-                    studyMaterialRepository: studyMaterials,
-                    usagePatternRepository: EmptyUsagePatternRepository(),
-                    progressRepository: HistoryReplayTestProgressRepository()
-                )
-            },
-            observeGenerationClosure: observeClosure
-        )
-    }
-}
-
-private struct HistoryReplayTestProgressRepository: SubjectProgressRepositoryProtocol {
-    func fetchAssignment(subjectID: Int) async throws -> AssignmentSnapshot? { nil }
-}
-
-private actor HeldHistoryReplayStudyMaterialRepository: StudyMaterialRepositoryProtocol {
-    private var hasStarted = false
-    private var startWaiter: CheckedContinuation<Void, Never>?
-    private var fetchWaiter: CheckedContinuation<StudyMaterialSnapshot?, Never>?
-
-    func waitForFetch() async {
-        guard !hasStarted else { return }
-        await withCheckedContinuation { startWaiter = $0 }
-    }
-
-    func fetchStudyMaterial(subjectID: Int) async throws -> StudyMaterialSnapshot? {
-        hasStarted = true
-        startWaiter?.resume()
-        startWaiter = nil
-        return await withCheckedContinuation { fetchWaiter = $0 }
-    }
-
-    func releaseFetch() {
-        fetchWaiter?.resume(returning: StudyMaterialSnapshot(
-            subjectID: 101, meaningNote: "Late content", readingNote: nil,
-            meaningSynonyms: [], updatedAt: Date(timeIntervalSince1970: 1)
-        ))
-        fetchWaiter = nil
-    }
-
-    func syncStudyMaterials(subjectIDs: [Int]?) async throws {}
-    func upsertStudyMaterial(
-        subjectID: Int, meaningNote: String?, readingNote: String?, meaningSynonyms: [String]
-    ) async throws -> StudyMaterialSnapshot {
-        throw CancellationError()
     }
 }
