@@ -130,10 +130,10 @@ final class LessonReplayNavigationUITests: XCTestCase {
             reveal(nested, in: app)
             nested.tap()
             assertDefinition("School", in: app)
-            app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
+            goBackFromDefinition(in: app)
             assertDefinition(meaning, in: app)
         }
-        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
+        goBackFromDefinition(in: app)
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertTrue(card.isHittable)
         XCTAssertEqual(card.frame.minY, originalY, accuracy: 5, "Replay definition Back preserves its exact position")
@@ -141,6 +141,15 @@ final class LessonReplayNavigationUITests: XCTestCase {
         capture.name = "Replay related card \(id) after Back"
         capture.lifetime = .keepAlways
         add(capture)
+    }
+
+    private func goBackFromDefinition(in app: XCUIApplication) {
+        let buttons = app.navigationBars.buttons.matching(identifier: "BackButton")
+        guard let back = buttons.allElementsBoundByIndex.first(where: { $0.isHittable }) else {
+            XCTFail("The visible definition must expose its native Back control.")
+            return
+        }
+        back.tap()
     }
 
     private func assertDefinition(_ meaning: String, in app: XCUIApplication) {
@@ -166,7 +175,7 @@ final class LessonReplayNavigationUITests: XCTestCase {
         let heading = app.staticTexts["lesson-study-phase"]
         XCTAssertTrue(heading.isHittable)
         let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
-            CGVector(dx: app.frame.width / 2, dy: heading.frame.minY - app.frame.minY - 8)
+            CGVector(dx: app.frame.width / 2, dy: heading.frame.minY - app.frame.minY - 24)
         )
         start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
         XCTAssertTrue(identity(in: app).waitForNonExistence(timeout: 5))
