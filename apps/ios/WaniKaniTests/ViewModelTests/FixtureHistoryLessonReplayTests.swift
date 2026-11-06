@@ -30,6 +30,10 @@ final class FixtureHistoryLessonReplayTests: XCTestCase {
         await reviews.submitCurrentAnswer()
         XCTAssertEqual(reviews.lastAnswerCorrect, false)
         XCTAssertTrue(reviews.canUndo)
+        // Root constructs the ordinary lesson reader before presenting Reviews.
+        // The legacy reader lazily installs its fixed day anchor during setup.
+        _ = container.makeFixtureLessonSessionRepository()
+        XCTAssertNotNil(try fixtureDefaults(runID).object(forKey: "LessonSession.seedDayAnchor"))
         let before = protectedStudyState(runID)
         let mutations = container.isolation.snapshot().records
         let snapshot = try await container.makeFixtureReviewSessionRepository().fetchReviewSession()

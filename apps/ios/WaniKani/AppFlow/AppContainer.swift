@@ -8814,6 +8814,16 @@ enum FixtureDashboardReviewComparison: String, CaseIterable, Sendable {
 }
 
 enum UITestDashboardFixture {
+    static func validateHistoryLessonReplaySelection(
+        for scenario: UITestScenario, fixtureScenario: FixtureAccountScenario,
+        arguments: [String], hasScript: Bool = false
+    ) throws {
+        guard arguments.contains(FixtureHistoryLessonReplay.argument) else { return }
+        try FixtureHistoryLessonReplay.validate(
+            scenario: scenario, fixtureScenario: fixtureScenario,
+            arguments: arguments, hasScript: hasScript
+        )
+    }
     static let now = Date(timeIntervalSince1970: 1_736_956_800)
     // First versioned ordinary active seed. Legacy nil-revision accounts are
     // preserved and refused, never assigned new passed dates on restoration.
@@ -8869,13 +8879,10 @@ enum UITestDashboardFixture {
         audioAssetProvider: any FixtureSilentAudioAssetProviding
     ) throws -> UITestDashboardAppContainer {
         let usesHistoryLessonReplay = arguments.contains(FixtureHistoryLessonReplay.argument)
-        if usesHistoryLessonReplay {
-            try FixtureHistoryLessonReplay.validate(
-                scenario: scenario, fixtureScenario: fixtureScenario,
-                arguments: arguments,
-                hasScript: fixtureScriptSelection != nil || fixtureScriptExecutor != nil
-            )
-        }
+        try validateHistoryLessonReplaySelection(
+            for: scenario, fixtureScenario: fixtureScenario, arguments: arguments,
+            hasScript: fixtureScriptSelection != nil || fixtureScriptExecutor != nil
+        )
         let retainedActivityProbe = try HermeticProgressRetainedActivityProbe.resolve(
             arguments: arguments, fixtureScenario: fixtureScenario,
             hasScript: fixtureScriptSelection != nil
@@ -9168,10 +9175,10 @@ enum UITestDashboardFixture {
         }
 
         if permitsSharedAccountQueue, !usesHistoryLessonReplay,
-           (usesSharedFaultAccount || fixtureScenario == .highWorkload
+           usesSharedFaultAccount || fixtureScenario == .highWorkload
             || usesCanonicalReviewQueueRateLimitAccount
             || usesCanonicalOrdinaryCommunityBase
-            || (scenario == .activeMidLevel && fixtureScenario == .activeMidLevel)) {
+            || (scenario == .activeMidLevel && fixtureScenario == .activeMidLevel) {
             let entries = try fixtureScenario == .highWorkload
                 ? highWorkloadReviewEntries(assignments: resolvedDashboardAssignments)
                 : activeAccountReviewEntries(
@@ -9730,7 +9737,8 @@ enum UITestDashboardFixture {
             ),
             accountProjection: accountProjection,
             declaredAccountLevel: (usesCanonicalActiveSeedAccount || usesCanonicalEmptyAccount
-                || usesCanonicalCriticalAccount || usesHistoryLessonReplay) ? 4 : (usesCanonicalReviewPreview ? 1 : nil),
+                || usesCanonicalCriticalAccount || usesHistoryLessonReplay)
+                ? 4 : (usesCanonicalReviewPreview ? 1 : nil),
             studyProfile: studyProfile,
             usesCanonicalCommonNamedAccount: usesCanonicalCommonNamedAccount,
             retainedActivityProbe: retainedActivityProbe

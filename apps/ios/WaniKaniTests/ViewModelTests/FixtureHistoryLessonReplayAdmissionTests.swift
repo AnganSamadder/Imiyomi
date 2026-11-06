@@ -39,20 +39,22 @@ final class FixtureHistoryLessonReplayAdmissionTests: XCTestCase {
     }
 
     func test_mixedSelectorsAreRefusedBeforeAnyNamespaceWrite() throws {
-        for selector in ["-UITestScenario", "-FixtureReviewSingleRadical",
-                         FixtureScriptLaunchSelection.argument, "-FixtureReviewSubmissionRateLimitedOnce",
-                         "-FixtureLessonRelatedReplay", flag] {
-            let runID = freshRunID()
-            defer { RootAppRuntime.disposeFixtureState(runID: runID) }
-            let defaults = try fixtureDefaults(runID)
-            defaults.set(Data([0, 17, 255]), forKey: "preserved-state")
-            let before = domain(runID)
-            XCTAssertThrowsError(try makeContainer(runID: runID, extraArguments: [selector])) { error in
-                guard case UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable = error else {
-                    return XCTFail("Expected selector admission refusal, received \(error).")
+        for preserveExisting in [false, true] {
+            for selector in ["-UITestScenario", "-FixtureReviewSingleRadical",
+                             FixtureScriptLaunchSelection.argument, "-FixtureReviewSubmissionRateLimitedOnce",
+                             "-FixtureLessonRelatedReplay", flag] {
+                let runID = freshRunID()
+                defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+                let defaults = try fixtureDefaults(runID)
+                if preserveExisting { defaults.set(Data([0, 17, 255]), forKey: "preserved-state") }
+                let before = domain(runID)
+                XCTAssertThrowsError(try makeContainer(runID: runID, extraArguments: [selector])) { error in
+                    guard case UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable = error else {
+                        return XCTFail("Expected selector admission refusal, received \(error).")
+                    }
                 }
+                XCTAssertTrue(domain(runID).isEqual(before), "Rejected selector \(selector) wrote state.")
             }
-            XCTAssertTrue(domain(runID).isEqual(before), "Rejected selector \(selector) wrote state.")
         }
     }
 
@@ -63,15 +65,54 @@ final class FixtureHistoryLessonReplayAdmissionTests: XCTestCase {
             ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
              "-FixtureAccountScenario", "highWorkload", flag]
         ]
-        for arguments in invalidArguments {
+        for preserveExisting in [false, true] {
+            for arguments in invalidArguments {
+                let runID = freshRunID()
+                defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+                let defaults = try fixtureDefaults(runID)
+                if preserveExisting { defaults.set("keep", forKey: "preserved-state") }
+                let before = domain(runID)
+                XCTAssertThrowsError(try validatedContainer(runID: runID, arguments: arguments))
+                XCTAssertTrue(domain(runID).isEqual(before))
+            }
+        }
+    }
+
+    func test_rootPreflightRejectsMixedResetBeforeClearingPreservedNamespaces() throws {
+        for selector in [flag, "-FixtureLessonRelatedReplay"] {
             let runID = freshRunID()
             defer { RootAppRuntime.disposeFixtureState(runID: runID) }
-            let defaults = try fixtureDefaults(runID)
-            defaults.set("keep", forKey: "preserved-state")
+            let themeSuite = "WaniKani.Fixtures.Theme.\(runID)"
+            let theme = try XCTUnwrap(UserDefaults(suiteName: themeSuite))
+            theme.set(Data([1, 2, 3]), forKey: "preserved-theme")
+            _ = try makeContainer(runID: runID)
             let before = domain(runID)
-            XCTAssertThrowsError(try validatedContainer(runID: runID, arguments: arguments))
+            let themeBefore = theme.persistentDomain(forName: themeSuite) ?? [:]
+            let arguments = ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                             "-FixtureAccountScenario", "activeMidLevel", flag,
+                             "-FixtureResetPersistentState", selector]
+            XCTAssertThrowsError(try RootAppRuntime.prepareFixtureNamespace(
+                scenario: .activeMidLevel, arguments: arguments, runID: runID
+            ))
             XCTAssertTrue(domain(runID).isEqual(before))
+            XCTAssertTrue(NSDictionary(dictionary: theme.persistentDomain(forName: themeSuite) ?? [:])
+                .isEqual(to: themeBefore))
         }
+    }
+
+    func test_rootPreflightKeepsAuthorizedValidReset() throws {
+        let runID = freshRunID()
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        _ = try makeContainer(runID: runID)
+        XCTAssertGreaterThan(domain(runID).count, 0)
+        try RootAppRuntime.prepareFixtureNamespace(
+            scenario: .activeMidLevel,
+            arguments: ["-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                        "-FixtureAccountScenario", "activeMidLevel", flag, "-FixtureResetPersistentState"],
+            runID: runID
+        )
+        XCTAssertEqual(domain(runID).count, 0)
+        _ = try makeContainer(runID: runID)
     }
 
     func test_dedicatedAndOrdinaryNamespacesCannotBeReinterpretedInEitherDirection() throws {
