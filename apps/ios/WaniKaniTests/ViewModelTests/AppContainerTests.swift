@@ -5658,6 +5658,44 @@ final class AppContainerTests: XCTestCase {
         XCTAssertTrue(container.isolation.snapshot().externalRequests.isEmpty)
     }
 
+    func test_todayToolsCustomLayout_seedsOnlyMissingConfigurationAndPreservesSavedBytes() throws {
+        let runID = "today-tools-layout-\(UUID().uuidString)"
+        let arguments = [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel", "-FixtureTodayToolsCustomLayout"
+        ]
+        let container = makeFixtureContainer(
+            scenario: .activeMidLevel,
+            runID: runID,
+            arguments: arguments
+        )
+        XCTAssertTrue(container.usesCanonicalCommonNamedAccount)
+        XCTAssertEqual(container.studyProfile?.accountKind, FixtureAccountScenario.activeMidLevel.rawValue)
+        let first = container.makeDashboardViewModel()
+        XCTAssertEqual(first.widgetGroups.first?.widgets, [.reviewForecast])
+        XCTAssertTrue(first.hiddenWidgetFamilies.contains(.extraStudy))
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
+        let store = UserDefaultsDashboardForecastConfigurationStore(
+            defaults: defaults,
+            key: AppContainer.fixtureForecastConfigurationKey
+        )
+        let existing = DashboardForecastConfiguration.defaults.replacing(
+            widgetOrder: [.progress, .sessionSummary, .reviewForecast],
+            hiddenWidgetFamilies: [.community]
+        )
+        XCTAssertTrue(store.saveConfiguration(existing))
+        let before = try XCTUnwrap(defaults.data(forKey: AppContainer.fixtureForecastConfigurationKey))
+        let restored = makeFixtureContainer(
+            scenario: .activeMidLevel,
+            runID: runID,
+            arguments: arguments
+        ).makeDashboardViewModel()
+        XCTAssertEqual(restored.widgetGroups, existing.widgetGroups)
+        XCTAssertEqual(restored.hiddenWidgetFamilies, existing.hiddenWidgetFamilies)
+        XCTAssertEqual(defaults.data(forKey: AppContainer.fixtureForecastConfigurationKey), before)
+        XCTAssertTrue(container.isolation.snapshot().externalRequests.isEmpty)
+    }
+
     func test_dashboardScenarioContainer_whenEagerFactoriesLoad_usesDeterministicStudyFixtures() async {
         let container = makeLegacyFixtureContainer(scenario: .activeMidLevel)
         let dashboardViewModel = container.makeDashboardViewModel()

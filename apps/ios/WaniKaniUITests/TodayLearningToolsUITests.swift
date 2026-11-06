@@ -1,0 +1,245 @@
+import XCTest
+
+@MainActor
+final class TodayLearningToolsUITests: XCTestCase {
+    private var application: XCUIApplication?
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        // This journey crosses all three tools and restores an unfinished review.
+        executionTimeAllowance = 180
+    }
+    override func tearDownWithError() throws { application?.terminate() }
+
+    func testFixtureRunIDMatchesTransportMarkerNamespace() throws {
+        let app = UITestApplicationFactory.make(appearance: .light)
+        let actual = try XCTUnwrap(app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"])
+        XCTAssertFalse(actual.isEmpty)
+        if let expected = ProcessInfo.processInfo.environment["WANIKANI_UI_TEST_RUN_ID"],
+           !expected.isEmpty, !expected.hasPrefix("$(") {
+            XCTAssertEqual(actual, expected)
+        }
+    }
+
+    func testTodayToolsPreserveStudyDraft_light() { exercise(appearance: .light) }
+    func testTodayToolsPreserveStudyDraft_dark() { exercise(appearance: .dark) }
+    func testTodayToolsPreserveStudyDraft_accessibilityXXXL() {
+        exercise(appearance: .dark, largerText: true)
+    }
+
+    private func exercise(appearance: UITestAppearance, largerText: Bool = false) {
+        let app = launchActiveAccount(appearance: appearance, largerText: largerText)
+        assertFiveTabs(in: app)
+        app.tabBars.buttons["Reviews"].tap()
+        let answer = app.textFields["review-answer-field"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        let prompt = app.staticTexts["app-screen-title"].label
+        let remaining = app.staticTexts.matching(
+            NSPredicate(format: "label MATCHES %@", "[0-9]+ questions? left")
+        ).firstMatch
+        XCTAssertTrue(remaining.waitForExistence(timeout: 5))
+        let originalRemaining = remaining.label
+        answer.tap()
+        answer.typeText("draft")
+        let draft = answer.value as? String
+        XCTAssertNotNil(draft)
+        XCTAssertFalse(draft?.isEmpty ?? true)
+        dismissReviewKeyboard(in: app)
+
+        app.tabBars.buttons["Today"].tap()
+        openTool("search", in: app, largerText: largerText)
+        exerciseSearch(in: app)
+        openTool("subjects", in: app, largerText: largerText)
+        let catalog = app.descendants(matching: .any)
+            .matching(identifier: "subject-catalog-type-picker").firstMatch
+        XCTAssertTrue(catalog.waitForExistence(timeout: 5))
+        reveal(catalog, in: app)
+        dismissTool(in: app, waitingFor: catalog)
+
+        openTool("extra-study", in: app, largerText: largerText)
+        exerciseLocalPractice(in: app, largerText: largerText)
+        assertCustomLayout(in: app)
+        assertFiveTabs(in: app)
+        capture("today-tools-\(appearance.rawValue)-\(largerText ? "AXXXXL" : "standard")", in: app)
+
+        app.tabBars.buttons["Reviews"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertEqual(answer.value as? String, draft)
+        XCTAssertEqual(app.staticTexts["app-screen-title"].label, prompt)
+        XCTAssertEqual(remaining.label, originalRemaining)
+        XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
+        reveal(answer, in: app)
+        capture("today-tools-review-draft-\(appearance.rawValue)-\(largerText ? "AXXXXL" : "standard")", in: app)
+    }
+
+    private func launchActiveAccount(
+        appearance: UITestAppearance, largerText: Bool
+    ) -> XCUIApplication {
+        let app = UITestApplicationFactory.make(appearance: appearance)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        if largerText {
+            app.launchArguments += [
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+            ]
+        }
+        application = app
+
+        if appearance == .light {
+            // Check the missing command before introducing the new fixture flag:
+            // accepted main must fail for the absent Search tool, not fixture admission.
+            app.launch()
+            XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
+            app.tabBars.buttons["Today"].tap()
+            XCTAssertTrue(app.buttons["today-tool-search"].waitForExistence(timeout: 5),
+                          "Today must expose Search independently of its configurable widgets.")
+            app.terminate()
+        }
+
+        app.launchArguments.append("-FixtureTodayToolsCustomLayout")
+        app.launch()
+        return app
+    }
+
+    private func exerciseSearch(in app: XCUIApplication) {
+        let field = app.textFields["subject-search-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        reveal(field, in: app)
+        field.tap()
+        field.typeText("room")
+        let submit = app.keyboards.buttons["Search"]
+        XCTAssertTrue(submit.waitForExistence(timeout: 5))
+        submit.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        let summary = app.staticTexts["subject-search-summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        let originalSummary = summary.label
+        XCTAssertEqual(originalSummary, "1 result found for room")
+        // browserSubjects declares vocabulary 301 as 部屋 / Room / へや.
+        let room = app.buttons["subject-search-result-301"]
+        XCTAssertTrue(room.waitForExistence(timeout: 5))
+        reveal(room, in: app)
+        room.tap()
+        let identity = app.descendants(matching: .any)
+            .matching(identifier: "subject-detail-identity").firstMatch
+        XCTAssertTrue(identity.waitForExistence(timeout: 5))
+        XCTAssertTrue(identity.label.contains("Room"), identity.label)
+        let detailBar = app.navigationBars["部屋, Room"]
+        XCTAssertTrue(detailBar.waitForExistence(timeout: 5))
+        detailBar.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(identity.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        dismissTool(in: app, waitingFor: field)
+        let reopen = app.buttons["today-tool-search"]
+        reveal(reopen, in: app, scrollDown: true)
+        reopen.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        reveal(field, in: app, scrollDown: true)
+        XCTAssertEqual(field.value as? String, "room")
+        XCTAssertEqual(summary.label, originalSummary)
+        reveal(room, in: app)
+        XCTAssertTrue(room.isHittable, "Reopening Search retains its actionable result.")
+        dismissTool(in: app, waitingFor: field)
+    }
+
+    private func exerciseLocalPractice(in app: XCUIApplication, largerText: Bool) {
+        let recentLessons = app.buttons["extra-study-recentLessons"]
+        XCTAssertTrue(recentLessons.waitForExistence(timeout: 5))
+        reveal(recentLessons, in: app)
+        XCTAssertTrue(recentLessons.isEnabled, "The canonical active account has practice-eligible assignments.")
+        recentLessons.tap()
+        let prompt = app.descendants(matching: .any)
+            .matching(identifier: "extra-study-prompt").firstMatch
+        let progress = app.staticTexts["extra-study-item-progress"]
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        let originalPrompt = prompt.label
+        let originalProgress = progress.label
+        XCTAssertFalse(originalPrompt.isEmpty)
+        XCTAssertFalse(originalProgress.isEmpty)
+        // No answer or primary action: this exercises only local session retention.
+        dismissTool(in: app, waitingFor: prompt)
+        openTool("extra-study", in: app, largerText: largerText)
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        XCTAssertEqual(prompt.label, originalPrompt)
+        XCTAssertEqual(progress.label, originalProgress)
+        XCTAssertFalse(app.staticTexts["extra-study-correct"].exists)
+        XCTAssertFalse(app.staticTexts["extra-study-incorrect"].exists)
+        dismissTool(in: app, waitingFor: prompt)
+    }
+
+    private func openTool(_ name: String, in app: XCUIApplication, largerText: Bool) {
+        let tool = app.buttons["today-tool-\(name)"]
+        XCTAssertTrue(tool.waitForExistence(timeout: 5))
+        reveal(tool, in: app, maxScrolls: largerText ? 4 : 1)
+        XCTAssertFalse(tool.label.isEmpty)
+        tool.tap()
+        XCTAssertTrue(app.buttons["presented-route-dismiss"].waitForExistence(timeout: 5))
+    }
+
+    private func dismissTool(in app: XCUIApplication, waitingFor content: XCUIElement) {
+        let done = app.buttons["presented-route-dismiss"]
+        XCTAssertTrue(done.isHittable)
+        done.tap()
+        XCTAssertTrue(content.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Today"].isSelected)
+    }
+
+    private func assertCustomLayout(in app: XCUIApplication) {
+        let firstGroup = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "dashboard-widget-group-")
+        ).firstMatch
+        XCTAssertTrue(firstGroup.waitForExistence(timeout: 5))
+        XCTAssertTrue(firstGroup.staticTexts["Review Forecast"].exists,
+                      "The custom forecasts-first widget order must survive tool navigation.")
+        for name in ["search", "subjects", "extra-study"] {
+            XCTAssertLessThanOrEqual(app.buttons["today-tool-\(name)"].frame.maxY, firstGroup.frame.minY,
+                                     "Learning tools precede configurable widget groups.")
+        }
+        // Today uses a VStack, so these widget controls are queryable even offscreen.
+        XCTAssertFalse(app.buttons["dashboard-open-extra-study"].exists)
+        XCTAssertFalse(app.buttons["dashboard-extra-study-recentLessons"].exists)
+    }
+
+    private func assertFiveTabs(in app: XCUIApplication) {
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.tabBars.buttons.count, 5)
+        for title in ["Today", "Reviews", "Lessons", "Progress", "Settings"] {
+            XCTAssertTrue(app.tabBars.buttons[title].exists)
+        }
+    }
+
+    private func reveal(
+        _ element: XCUIElement, in app: XCUIApplication,
+        maxScrolls: Int = 4, scrollDown: Bool = false
+    ) {
+        for _ in 0..<maxScrolls {
+            if element.isHittable { break }
+            if scrollDown {
+                app.scrollViews.firstMatch.swipeDown()
+            } else {
+                app.scrollViews.firstMatch.swipeUp()
+            }
+        }
+        XCTAssertTrue(element.isHittable, "Control must remain reachable with bounded scrolling: \(element.identifier)")
+    }
+
+    private func dismissReviewKeyboard(in app: XCUIApplication) {
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let top = app.navigationBars.firstMatch.frame.maxY + 25
+        let bottom = app.keyboards.firstMatch.frame.minY - 25
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: top))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: bottom - top)))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    private func capture(_ name: String, in app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

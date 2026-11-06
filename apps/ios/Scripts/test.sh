@@ -23,6 +23,13 @@ if [[ ! "${UI_TEST_RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || [[ "${#UI_TEST_RUN_ID}" -
   echo "IOS_UI_TEST_RUN_ID must use 1-128 letters, numbers, dots, underscores, or hyphens." >&2
   exit 64
 fi
+for argument in "$@"; do
+  if [[ "${argument}" == WANIKANI_UI_TEST_RUN_ID=* \
+    && "${argument#WANIKANI_UI_TEST_RUN_ID=}" != "${UI_TEST_RUN_ID}" ]]; then
+    echo "WANIKANI_UI_TEST_RUN_ID must match the wrapper's IOS_UI_TEST_RUN_ID." >&2
+    exit 64
+  fi
+done
 for timeout_value in \
   "${TEST_TIMEOUT_SECONDS}" \
   "${SIMULATOR_BOOT_REQUEST_TIMEOUT_SECONDS}" \
@@ -221,6 +228,7 @@ test_arguments=(
   -test-timeouts-enabled YES
   -default-test-execution-time-allowance 90
   -maximum-test-execution-time-allowance 240
+  "WANIKANI_UI_TEST_RUN_ID=${UI_TEST_RUN_ID}"
 )
 if [[ "${SCHEME}" == WaniKani || "${SCHEME}" == WaniKani-Unit ]]; then
   fixture_skips="$(python3 "${scripts_directory}/test-plan-skips.py" "${scripts_directory}/../WaniKani.xctestplan")"

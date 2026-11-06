@@ -53,8 +53,11 @@ enum UITestApplicationFactory {
         ]
         if let colorTheme { app.launchArguments += ["-appColorTheme", colorTheme] }
         app.launchEnvironment["WANIKANI_UI_TESTING"] = "1"
-        let runID = ProcessInfo.processInfo.environment["IOS_UI_TEST_RUN_ID"] ??
-            "local-\(ProcessInfo.processInfo.processIdentifier)"
+        let environment = ProcessInfo.processInfo.environment
+        let runID = [environment["WANIKANI_UI_TEST_RUN_ID"], environment["IOS_UI_TEST_RUN_ID"]]
+            .compactMap { $0 }
+            .first { !$0.isEmpty && !$0.hasPrefix("$(") }
+            ?? "local-\(ProcessInfo.processInfo.processIdentifier)"
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = runID
         if let authenticationState {
             app.launchArguments += ["-FixtureAuthenticationState", authenticationState]
