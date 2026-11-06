@@ -96,6 +96,15 @@ final class WaniKaniUITests: XCTestCase {
     }
 
     @MainActor
+    private func openSettingsDestination(_ name: String, in app: XCUIApplication) {
+        let link = app.buttons["settings-\(name)"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !link.isHittable { app.swipeUp() }
+        XCTAssertTrue(link.isHittable)
+        link.tap()
+    }
+
+    @MainActor
     func test_invalidFixtureToken_staysSignedOutWithoutExternalTraffic() throws {
         let app = UITestApplicationFactory.make()
         app.launch()
@@ -2331,6 +2340,7 @@ final class WaniKaniUITests: XCTestCase {
             scenario: "activeMidLevel"
         )
         app.launch()
+        openSettingsDestination("audio", in: app)
 
         let voicePicker = app.buttons["settings-pronunciation-voice"]
         XCTAssertTrue(voicePicker.waitForExistence(timeout: 5))
@@ -2356,6 +2366,7 @@ final class WaniKaniUITests: XCTestCase {
 
         app.terminate()
         app.launch()
+        openSettingsDestination("audio", in: app)
 
         XCTAssertTrue(app.buttons["settings-pronunciation-voice"].label.contains("Feminine Only"))
         XCTAssertEqual(app.switches["settings-review-audio-autoplay"].value as? String, "1")
@@ -2370,6 +2381,7 @@ final class WaniKaniUITests: XCTestCase {
             scenario: "activeMidLevel"
         )
         app.launch()
+        openSettingsDestination("study", in: app)
 
         let maximumDailyLessons = app.descendants(matching: .any)["settings-maximum-daily-lessons"]
         for _ in 0..<4 where !maximumDailyLessons.isHittable {
@@ -2395,6 +2407,7 @@ final class WaniKaniUITests: XCTestCase {
 
         app.terminate()
         app.launch()
+        openSettingsDestination("study", in: app)
 
         for _ in 0..<4 where !app.switches["settings-interleave-advanced-lessons"].isHittable {
             app.swipeUp()
@@ -2445,6 +2458,7 @@ final class WaniKaniUITests: XCTestCase {
             scenario: "activeMidLevel"
         )
         app.launch()
+        openSettingsDestination("notifications", in: app)
 
         let reminders = app.switches["settings-study-notifications"]
         XCTAssertTrue(reminders.waitForExistence(timeout: 5))
@@ -2456,6 +2470,7 @@ final class WaniKaniUITests: XCTestCase {
 
         app.terminate()
         app.launch()
+        openSettingsDestination("notifications", in: app)
 
         XCTAssertTrue(app.switches["settings-study-notifications"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.switches["settings-study-notifications"].value as? String, "1")
@@ -2468,6 +2483,7 @@ final class WaniKaniUITests: XCTestCase {
         )
         deniedApp.launchArguments.append("-UITestingNotificationDenied")
         deniedApp.launch()
+        openSettingsDestination("notifications", in: deniedApp)
 
         XCTAssertTrue(deniedApp.staticTexts["settings-notification-permission"].waitForExistence(timeout: 5))
         XCTAssertEqual(
@@ -3289,8 +3305,8 @@ final class WaniKaniUITests: XCTestCase {
             scenario: "activeMidLevel"
         )
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "settings-sign-out-\(UUID().uuidString)"
         app.launch()
+        openSettingsDestination("data-account", in: app)
 
         let settingsTab = app.tabBars.buttons["Settings"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 5))
@@ -3327,6 +3343,7 @@ final class WaniKaniUITests: XCTestCase {
         goButton.tap()
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 10))
         settingsTab.tap()
+        openSettingsDestination("data-account", in: app)
         XCTAssertFalse(tokenField.exists)
         for _ in 0..<12 where !signOut.isHittable {
             app.swipeUp()

@@ -1,0 +1,103 @@
+import XCTest
+
+@MainActor
+final class SettingsDestinationUITests: XCTestCase {
+    private var application: XCUIApplication?
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        executionTimeAllowance = 180
+    }
+
+    override func tearDownWithError() throws { application?.terminate() }
+
+    func testFailedAudioSaveRemainsRecoverableAfterBack_light() {
+        exerciseFailedSave(appearance: .light)
+    }
+
+    func testFailedAudioSaveRemainsRecoverableAfterBack_dark() {
+        exerciseFailedSave(appearance: .dark)
+    }
+
+    func testFailedAudioSaveRemainsRecoverableAfterBack_largerText() {
+        exerciseFailedSave(appearance: .dark, largerText: true)
+    }
+
+    private func exerciseFailedSave(appearance: UITestAppearance, largerText: Bool = false) {
+        let app = UITestApplicationFactory.make(initialSettings: true, appearance: appearance)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "activeMidLevel",
+            "-FixtureResetPersistentState", "-FixtureSettingsSaveStorageFailureOnce"
+        ]
+        if largerText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        application = app
+        app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" || $0 == "-FixtureSettingsSaveStorageFailureOnce" }
+
+        capture("settings-hub-\(appearance.rawValue)-\(largerText)", in: app)
+        openPage("audio", in: app)
+        let reviewAudio = app.switches["settings-review-audio-autoplay"]
+        reveal(reviewAudio, in: app)
+        XCTAssertEqual(reviewAudio.value as? String, "0")
+        reviewAudio.tap()
+        let retry = app.buttons["settings-save-retry"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        XCTAssertEqual(reviewAudio.value as? String, "1", "A failed save must retain the draft.")
+        goBack(in: app)
+        reveal(retry, in: app, down: true)
+        XCTAssertTrue(retry.isEnabled, "Recovery stays available on the hub after Back.")
+        capture("settings-failed-save-hub-\(appearance.rawValue)-\(largerText)", in: app)
+        openPage("study", in: app)
+        reveal(retry, in: app, down: true)
+        XCTAssertTrue(retry.isEnabled)
+        let undo = app.switches["settings-undo-button"]
+        reveal(undo, in: app)
+        XCTAssertFalse(undo.isEnabled, "Unrelated controls stay disabled until the failed save is resolved.")
+        goBack(in: app)
+        openPage("audio", in: app)
+        reveal(reviewAudio, in: app)
+        XCTAssertEqual(reviewAudio.value as? String, "1")
+        reveal(retry, in: app, down: true)
+        retry.tap()
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 5))
+        reveal(reviewAudio, in: app)
+        XCTAssertTrue(reviewAudio.isEnabled)
+        XCTAssertEqual(reviewAudio.value as? String, "1")
+        app.terminate()
+        app.launch()
+        openPage("audio", in: app)
+        reveal(reviewAudio, in: app)
+        XCTAssertEqual(reviewAudio.value as? String, "1", "Retry must save the exact retained draft durably.")
+    }
+
+    private func openPage(_ name: String, in app: XCUIApplication) {
+        let link = app.buttons["settings-\(name)"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "Settings must expose the \(name) destination.")
+        reveal(link, in: app)
+        link.tap()
+    }
+
+    private func goBack(in app: XCUIApplication) {
+        let back = app.navigationBars.buttons.element(boundBy: 0)
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, down: Bool = false) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5))
+        for _ in 0..<8 where !element.isHittable {
+            if down { app.swipeDown() } else { app.swipeUp() }
+        }
+        XCTAssertTrue(element.isHittable, "Control must remain reachable: \(element.identifier)")
+    }
+
+    private func capture(_ name: String, in app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

@@ -923,6 +923,34 @@ struct SettingsHubSaveStateTests {
         #expect(sut.preferenceControlsDisabled == true)
     }
 
+    @Test("Disposing the Settings root cancels its owned load before late publication")
+    func test_loadTaskOwner_whenRootIsDisposed_cancelsHeldLoad() async {
+        let persistence = RecordingSettingsPersistence(
+            durableSettings: makeSettings(lessonBatchSize: 8), holdFirstLoad: true
+        )
+        let sut = SettingsHubViewModel(
+            persistence: persistence,
+            notificationManager: SettingsSaveNotificationManager(state: .authorized)
+        )
+        var owner: SettingsLoadTaskOwner? = SettingsLoadTaskOwner()
+        weak var releasedOwner = owner
+        var operationFinished = false
+        var operationWasCancelled = false
+        owner?.start {
+            await sut.load()
+            operationWasCancelled = Task.isCancelled
+            operationFinished = true
+        }
+        await persistence.waitUntilFirstLoadIsHeld()
+        owner = nil
+        #expect(releasedOwner == nil)
+        await persistence.releaseFirstLoad()
+        while !operationFinished { await Task.yield() }
+        #expect(operationWasCancelled)
+        #expect(sut.isLoaded == false)
+        #expect(sut.loadState != .loaded)
+    }
+
     @Test("Leaving Settings cancels a held Retry and preserves the retained failure state")
     func test_loadTaskOwner_whenRouteLeavesDuringHeldRetry_preservesFailureDisclosure() async {
         let persistence = RecordingSettingsPersistence(
