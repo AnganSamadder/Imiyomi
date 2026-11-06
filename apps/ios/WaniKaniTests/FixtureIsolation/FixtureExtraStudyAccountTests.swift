@@ -59,64 +59,14 @@ struct FixtureExtraStudyAccountTests {
         let defaults = try #require(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(runID)"))
         let protectedState = protectedStudyState(defaults)
 
-        let today = container.makeDashboardViewModel()
+        let originalMutations = container.isolation.snapshot().records
+        #expect(originalMutations.map(\.kind) == [.lessonSessionSave, .lessonSessionSave])
         let practice = container.makeExtraStudyViewModel()
-        await today.load()
-        await practice.load()
-        try #require(today.state == .loaded)
-        try #require(practice.state == .loaded)
-        let todayRequest = try #require(today.recentMistakesContentReplayRequest)
-        let subjects = container.lessonQueue.map(\.subject)
-        #expect(todayRequest.orderedSubjectIDs == [100, 101, 102])
-        #expect(todayRequest.orderedSubjects == subjects)
-        #expect(practice.snapshot.recentMistakes == subjects)
-        let ordinaryEligibility = HermeticExtraStudyEligibility.snapshot(
-            account: originalAccount, studyDate: container.clock.date, callerNow: container.clock.date
-        )
-        #expect(ordinaryEligibility.recentMistakes.map(\.id) == [10, 18, 26])
-        #expect(practice.snapshot.recentLessons == ordinaryEligibility.recentLessons)
-        #expect(practice.snapshot.burnedItems == ordinaryEligibility.burnedItems)
-        #expect(practice.completedLessonReplaySeed == nil)
-
+        let todayRequest = try await loadRelatedReplayRequest(container: container, practice: practice)
         let extraStudyRequest = try completeRelatedReplayPractice(practice)
         #expect(extraStudyRequest == todayRequest)
 
-        let expectedComponents: [Int: [Int]] = [100: [], 101: [202, 203], 102: [204, 101]]
-        let expectedExamples: [Int: [Int]] = [100: [201], 101: [102], 102: []]
-        for request in [todayRequest, extraStudyRequest] {
-            let replay = container.makeLessonContentReplayViewModel(request: request)
-            await replay.load()
-            try #require(replay.isContentReplay)
-            try #require(replay.state == .studying)
-            for subject in subjects {
-                #expect(replay.currentSubject == subject)
-                #expect(subject.componentSubjectIDs == expectedComponents[subject.id])
-                #expect(subject.amalgamationSubjectIDs == expectedExamples[subject.id])
-                let targetIDs = subject.componentSubjectIDs + subject.amalgamationSubjectIDs
-                let targets = try await repository.fetchRelatedSubjects(ids: targetIDs)
-                #expect(Set(targets.map(\.id)) == Set(targetIDs))
-                for target in targets {
-                    let detail = container.makeSubjectDetailViewModel(subjectID: target.id)
-                    await detail.load(includesAdjacentSubjects: false)
-                    try #require(detail.state == .loaded)
-                    let resolved = try #require(detail.subject)
-                    // Canonical assignment badges are projected by the detail
-                    // catalog; all definition content must match the lesson reader.
-                    var expected = target
-                    expected.catalogState = resolved.catalogState
-                    #expect(resolved == expected)
-                    #expect(detail.componentSubjects.map(\.id) == target.componentSubjectIDs)
-                    #expect(detail.amalgamationSubjects.map(\.id) == target.amalgamationSubjectIDs)
-                }
-                if subject.id != 102 { await replay.showNextStudySubject() }
-            }
-            await replay.showPreviousStudySubject()
-            #expect(replay.currentSubject?.id == 101)
-            await replay.showNextStudySubject()
-            #expect(replay.currentSubject?.id == 102)
-            replay.finishContentReplay()
-            #expect(replay.state == .complete)
-        }
+        try await checkRelatedReplayDefinitions(requests: [todayRequest, extraStudyRequest], container: container)
 
         #expect(try await projection.snapshot() == originalAccount)
         #expect(try await repository.loadPersistedLessonSession() == originalSession)
@@ -125,7 +75,7 @@ struct FixtureExtraStudyAccountTests {
         let finalAcceptedIDs = await container.makeFixtureReviewSessionRepository().acceptedReviewAssignmentIDs()
         #expect(finalAcceptedIDs == originalAcceptedIDs)
         #expect(protectedStudyState(defaults).isEqual(protectedState))
-        #expect(container.isolation.snapshot().records.isEmpty)
+        #expect(container.isolation.snapshot().records == originalMutations)
         #expect(container.isolation.snapshot().externalRequests.isEmpty)
         #expect(ordinary.isolation.snapshot().externalRequests.isEmpty)
     }
@@ -266,6 +216,74 @@ struct FixtureExtraStudyAccountTests {
         #expect(accountBytes(defaults) == protectedBytes)
         #expect(reconstructed.isolation.snapshot().records.isEmpty)
         #expect(reconstructed.isolation.snapshot().externalRequests.isEmpty)
+    }
+
+    private func loadRelatedReplayRequest(
+        container: UITestDashboardAppContainer, practice: ExtraStudyViewModel
+    ) async throws -> LessonContentReplayRequest {
+        let today = container.makeDashboardViewModel()
+        await today.load()
+        await practice.load()
+        try #require(today.state == .loaded)
+        try #require(practice.state == .loaded)
+        let todayRequest = try #require(today.recentMistakesContentReplayRequest)
+        let subjects = container.lessonQueue.map(\.subject)
+        #expect(todayRequest.orderedSubjectIDs == [100, 101, 102])
+        #expect(todayRequest.orderedSubjects == subjects)
+        #expect(practice.snapshot.recentMistakes == subjects)
+        let ordinaryEligibility = HermeticExtraStudyEligibility.snapshot(
+            account: try await #require(container.accountProjection).snapshot(), studyDate: container.clock.date, callerNow: container.clock.date
+        )
+        #expect(ordinaryEligibility.recentMistakes.map(\.id) == [10, 18, 26])
+        #expect(practice.snapshot.recentLessons == ordinaryEligibility.recentLessons)
+        #expect(practice.snapshot.burnedItems == ordinaryEligibility.burnedItems)
+        #expect(practice.completedLessonReplaySeed == nil)
+
+        return todayRequest
+    }
+
+    private func checkRelatedReplayDefinitions(
+        requests: [LessonContentReplayRequest], container: UITestDashboardAppContainer
+    ) async throws {
+        let subjects = container.lessonQueue.map(\.subject)
+        let repository = container.makeFixtureLessonSessionRepository()
+        let expectedComponents: [Int: [Int]] = [100: [], 101: [202, 203], 102: [204, 101]]
+        let expectedExamples: [Int: [Int]] = [100: [201], 101: [102], 102: []]
+        for request in requests {
+            let replay = container.makeLessonContentReplayViewModel(request: request)
+            await replay.load()
+            try #require(replay.isContentReplay)
+            try #require(replay.state == .studying)
+            for subject in subjects {
+                #expect(replay.currentSubject == subject)
+                #expect(subject.componentSubjectIDs == expectedComponents[subject.id])
+                #expect(subject.amalgamationSubjectIDs == expectedExamples[subject.id])
+                let targetIDs = subject.componentSubjectIDs + subject.amalgamationSubjectIDs
+                let targets = try await repository.fetchRelatedSubjects(ids: targetIDs)
+                #expect(Set(targets.map(\.id)) == Set(targetIDs))
+                for target in targets {
+                    let detail = container.makeSubjectDetailViewModel(subjectID: target.id)
+                    await detail.load(includesAdjacentSubjects: false)
+                    try #require(detail.state == .loaded)
+                    let resolved = try #require(detail.subject)
+                    // Canonical assignment badges are projected by the detail
+                    // catalog; all definition content must match the lesson reader.
+                    var expected = target
+                    expected.catalogState = resolved.catalogState
+                    #expect(resolved == expected)
+                    #expect(detail.componentSubjects.map(\.id) == target.componentSubjectIDs)
+                    #expect(detail.amalgamationSubjects.map(\.id) == target.amalgamationSubjectIDs)
+                }
+                if subject.id != 102 { await replay.showNextStudySubject() }
+            }
+            await replay.showPreviousStudySubject()
+            #expect(replay.currentSubject?.id == 101)
+            await replay.showNextStudySubject()
+            #expect(replay.currentSubject?.id == 102)
+            replay.finishContentReplay()
+            #expect(replay.state == .complete)
+        }
+
     }
 
     private struct RelatedReplayAnswer {
