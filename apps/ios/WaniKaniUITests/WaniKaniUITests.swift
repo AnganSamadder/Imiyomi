@@ -1516,8 +1516,8 @@ final class WaniKaniUITests: XCTestCase {
             scenario: "lessonReadingHierarchy"
         )
         app.launchArguments.append("-UITestingInitialLessons")
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] =
-            "lesson-incorrect-details-\(UUID().uuidString)"
+        app.launchArguments.append("-FixtureResetPersistentState")
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launch()
 
         XCTAssertTrue(app.staticTexts["Part"].waitForExistence(timeout: 5))
@@ -1553,8 +1553,8 @@ final class WaniKaniUITests: XCTestCase {
             scenario: "lessonReadingHierarchy"
         )
         app.launchArguments += ["-UITestingInitialLessons", "-UITestLessonRecovery"]
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] =
-            "lesson-recovery-\(UUID().uuidString)"
+        app.launchArguments.append("-FixtureResetPersistentState")
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launch()
 
         let loading = app.descendants(matching: .any)["lesson-loading"]

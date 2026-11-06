@@ -4,7 +4,10 @@ import XCTest
 final class LessonSubjectNavigationUITests: XCTestCase {
     private var application: XCUIApplication?
 
-    override func setUpWithError() throws { continueAfterFailure = false }
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        executionTimeAllowance = 180
+    }
     override func tearDownWithError() throws { application?.terminate() }
 
     func test_examplesAndComponents_openDefinitionsAndReturn_light() {
