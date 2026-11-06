@@ -2024,7 +2024,8 @@ struct RootAppRuntime {
         }
         let manualLoadingController: FixtureManualLoadingController?
         if arguments.contains("-FixtureManualLoadingControl"),
-           container.settingsLoadGate != nil || container.extraStudyReadGate != nil
+           container.settingsLoadGate != nil || container.settingsSaveGate != nil
+               || container.extraStudyReadGate != nil
                || heldLessonQueueSelector != nil || heldLessonMeaningSourceSelector != nil
                || heldReadSelector != nil {
             manualLoadingController = FixtureManualLoadingController {
@@ -2062,6 +2063,7 @@ struct RootAppRuntime {
                     await container.settingsLoadGate?.release()
                     await container.extraStudyReadGate?.release()
                 }
+                await container.settingsSaveGate?.release()
             }
         } else {
             manualLoadingController = nil
