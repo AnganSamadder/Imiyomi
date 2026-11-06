@@ -67,7 +67,7 @@ xcodebuild test -quiet \
   -resultBundlePath "${result_bundle}" \
   'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) STRICT_FIXTURE_AUDIT' \
   "WANIKANI_UI_TEST_RUN_ID=${strict_fixture_run_id}" \
-  CODE_SIGNING_ALLOWED=NO
+  CODE_SIGNING_ALLOWED=NO "$@"
 
 IOS_EXPECTED_UNIT_TEST_BUNDLE=WaniKaniIntegrationTests \
   IOS_FOCUSED_MINIMUM_UNIT_TESTS=11 IOS_FOCUSED_MINIMUM_UI_TESTS=0 \
@@ -85,7 +85,7 @@ xcodebuild test-without-building -quiet \
   -resultBundlePath "${negative_result_bundle}" \
   'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) STRICT_FIXTURE_AUDIT' \
   "WANIKANI_UI_TEST_RUN_ID=${negative_run_id}" \
-  CODE_SIGNING_ALLOWED=NO
+  CODE_SIGNING_ALLOWED=NO "$@"
 
 IOS_EXPECTED_UNIT_TEST_BUNDLE=WaniKaniIntegrationTests \
   IOS_FOCUSED_MINIMUM_UNIT_TESTS=2 IOS_FOCUSED_MINIMUM_UI_TESTS=0 \

@@ -2226,7 +2226,9 @@ struct RootFactoryScenarioIsolationTests {
 
             await extraStudy.load(now: UITestDashboardFixture.now)
             #expect(extraStudy.state == .loaded)
-            #expect(extraStudy.count(for: .recentMistakes) == 1)
+            // The canonical active account has recent mistakes 10, 18, and 26.
+            // FixtureExtraStudyAccountTests also verifies their identities and local-only practice.
+            #expect(extraStudy.count(for: .recentMistakes) == 3)
             #expect(isolation.snapshot().externalRequests.isEmpty)
 
             await subjectCatalog.load()

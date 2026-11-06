@@ -5,6 +5,78 @@ import WaniKaniCore
 // These real-client contracts run in the OS-denied Core lane. URLProtocol
 // supplies responses while production fixture guards remain in force.
 final class DiscourseClientContractTests: XCTestCase {
+    func test_fetchTopicPage_whenLatestPosterRoleDiffersFromServerOrder_preservesRolesAndServerOrder() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [DiscourseClientContractURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer {
+            session.invalidateAndCancel()
+            DiscourseClientContractURLProtocol.requestHandler = nil
+        }
+        DiscourseClientContractURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.url?.path, "/latest.json")
+            let json = #"{"users":[{"id":7,"username":"first-user","name":"First User","avatar_template":"/user_avatar/community.example.test/first-user/{size}/7.png"},{"id":9,"username":"recent-user","name":null,"avatar_template":"/user_avatar/community.example.test/recent-user/{size}/9.png"}],"topic_list":{"topics":[{"id":42,"title":"Dense feed topic","posts_count":4,"excerpt":"Welcome <strong>reader</strong>.","posters":[{"user_id":7,"description":"Original Poster"},{"user_id":404,"description":"Missing User"},{"user_id":9,"description":"Frequent Poster"},{"user_id":9,"description":"Most Recent Poster"}]}]}}"#
+            return (
+                HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )!,
+                Data(json.utf8)
+            )
+        }
+        let sut = DiscourseReadAPIClient(
+            baseURL: URL(string: "https://community.example.test")!,
+            session: session,
+            requestPolicy: .allowAll
+        )
+
+        let page = try await sut.fetchTopicPage(
+            feed: .latest,
+            categoryId: nil,
+            continuation: nil
+        )
+        let topic = try XCTUnwrap(page.topics.first)
+
+        XCTAssertEqual(topic.participants.map(\.userID), [7, 9])
+        XCTAssertEqual(topic.participants.map(\.username), ["first-user", "recent-user"])
+        XCTAssertEqual(topic.participants.map(\.isLatestPoster), [false, true])
+        XCTAssertEqual(topic.participants.first?.displayName, "First User")
+        XCTAssertEqual(
+            topic.participants.first?.avatarTemplate,
+            "/user_avatar/community.example.test/first-user/{size}/7.png"
+        )
+        XCTAssertEqual(topic.excerptHTML, "Welcome <strong>reader</strong>.")
+    }
+
+    func test_fetchTopic_whenSevenRelatedTopicsArePresent_preservesEveryPostAndCanonicalSlug() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [DiscourseClientContractURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer {
+            session.invalidateAndCancel()
+            DiscourseClientContractURLProtocol.requestHandler = nil
+        }
+        DiscourseClientContractURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.url?.path, "/t/9001.json")
+            let posts = (8001...8006).map { ["id": $0, "cooked": "<p>Fixture post</p>", "username": "fixture-reader"] as [String: Any] }
+            let related = (1...7).map { ["id": 9100 + $0, "title": "Related \($0)", "slug": "fixture-related-\($0)", "posts_count": 1] as [String: Any] }
+            let data = try JSONSerialization.data(withJSONObject: [
+                "id": 9001, "title": "Fixture navigation and links", "slug": "fixture-navigation-and-links",
+                "posts_count": 6, "post_stream": ["stream": Array(8001...8006), "posts": posts],
+                "related_topics": related
+            ])
+            return (HTTPURLResponse(url: try XCTUnwrap(request.url), statusCode: 200, httpVersion: nil, headerFields: nil)!, data)
+        }
+        let client = DiscourseReadAPIClient(baseURL: URL(string: "https://community.example.test")!, session: session)
+        let detail = try await client.fetchTopic(id: 9001)
+        XCTAssertEqual(detail.topic.slug, "fixture-navigation-and-links")
+        XCTAssertEqual(detail.posts.map(\.id), Array(8001...8006))
+        XCTAssertEqual(detail.relatedTopics.map(\.id), Array(9101...9107))
+        XCTAssertEqual(detail.relatedTopics.compactMap(\.slug), (1...7).map { "fixture-related-\($0)" })
+    }
+
     func test_fetchTopicPage_whenOfficialFeedMetadataIsPresent_preservesNativeRowFields() async throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [DiscourseClientContractURLProtocol.self]

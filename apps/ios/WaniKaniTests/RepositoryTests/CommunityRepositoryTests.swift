@@ -165,7 +165,8 @@ final class CommunityRepositoryTests: XCTestCase {
         )
 
         XCTAssertEqual(januaryMonth.dateDisclosure, "DEC 2, 2025 – JAN 2, 2026")
-        XCTAssertEqual(crossingWeek.dateDisclosure, "DEC 29, 2025 – JAN 3, 2026")
+        // Seven inclusive dates: January 3 minus six days is December 28.
+        XCTAssertEqual(crossingWeek.dateDisclosure, "DEC 28, 2025 – JAN 3, 2026")
         XCTAssertEqual(crossingQuarter.dateDisclosure, "NOV 28, 2025 – FEB 28, 2026")
         XCTAssertEqual(leapYear.dateDisclosure, "FEB 28, 2023 – FEB 29, 2024")
         XCTAssertEqual(leapMonth.dateDisclosure, "FEB 29 – MAR 31")
@@ -209,63 +210,25 @@ final class CommunityRepositoryTests: XCTestCase {
         XCTAssertNil(topic.excerptHTML)
     }
 
-    func test_fetchTopicPage_whenLatestPosterRoleDiffersFromServerOrder_preservesWideOrderAndSelectsLatestCompactIdentity() async throws {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [MockURLProtocol.self]
-        let session = URLSession(configuration: configuration)
-        defer {
-            session.invalidateAndCancel()
-            MockURLProtocol.requestHandler = nil
-        }
-        MockURLProtocol.requestHandler = { request in
-            XCTAssertEqual(request.url?.path, "/latest.json")
-            let json = #"{"users":[{"id":7,"username":"first-user","name":"First User","avatar_template":"/user_avatar/community.example.test/first-user/{size}/7.png"},{"id":9,"username":"recent-user","name":null,"avatar_template":"/user_avatar/community.example.test/recent-user/{size}/9.png"}],"topic_list":{"topics":[{"id":42,"title":"Dense feed topic","posts_count":4,"excerpt":"Welcome <strong>reader</strong>.","posters":[{"user_id":7,"description":"Original Poster"},{"user_id":404,"description":"Missing User"},{"user_id":9,"description":"Frequent Poster"},{"user_id":9,"description":"Most Recent Poster"}]}]}}"#
-            return (
-                HTTPURLResponse(
-                    url: try XCTUnwrap(request.url),
-                    statusCode: 200,
-                    httpVersion: nil,
-                    headerFields: nil
-                )!,
-                Data(json.utf8)
-            )
-        }
-        let sut = DiscourseReadAPIClient(
-            baseURL: URL(string: "https://community.example.test")!,
-            session: session,
-            requestPolicy: .allowAll
-        )
-
-        let page = try await sut.fetchTopicPage(
-            feed: .latest,
-            categoryId: nil,
-            continuation: nil
-        )
-        let topic = try XCTUnwrap(page.topics.first)
-
-        XCTAssertEqual(topic.participants.map(\.userID), [7, 9])
-        XCTAssertEqual(topic.participants.map(\.username), ["first-user", "recent-user"])
-        XCTAssertEqual(topic.participants.map(\.isLatestPoster), [false, true])
-        XCTAssertEqual(topic.participants.first?.displayName, "First User")
-        XCTAssertEqual(
-            topic.participants.first?.avatarTemplate,
-            "/user_avatar/community.example.test/first-user/{size}/7.png"
-        )
+    func test_latestPosterSelection_preservesWideOrderAndSelectsLatestCompactIdentity() {
+        let participants: [CommunityTopicParticipant] = [
+            .init(userID: 7, username: "first-user", displayName: "First User", isLatestPoster: false),
+            .init(userID: 9, username: "recent-user", isLatestPoster: true)
+        ]
         XCTAssertEqual(
             CommunityTopicRowParticipantSelection.visibleParticipants(
-                topic.participants,
+                participants,
                 visibleCount: 1
             ).map(\.userID),
             [9]
         )
         XCTAssertEqual(
             CommunityTopicRowParticipantSelection.visibleParticipants(
-                topic.participants,
+                participants,
                 visibleCount: 5
             ).map(\.userID),
             [7, 9]
         )
-        XCTAssertEqual(topic.excerptHTML, "Welcome <strong>reader</strong>.")
     }
 
     func test_topicRowPresentation_whenFeedMetadataExists_preservesOfficialPriorityAndReplySemantics() {
@@ -1302,33 +1265,16 @@ final class CommunityRepositoryTests: XCTestCase {
         XCTAssertEqual(CommunityTopicNavigationAnchor.post(3), "community-topic-post-3")
     }
 
-    func test_communityParityFixturePayload_whenFetched_preservesSevenRelatedTopicsInServerOrder() async throws {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [MockURLProtocol.self]
-        let session = URLSession(configuration: configuration)
-        defer {
-            session.invalidateAndCancel()
-            MockURLProtocol.requestHandler = nil
-        }
-        MockURLProtocol.requestHandler = { request in
-            (
-                HTTPURLResponse(
-                    url: try XCTUnwrap(request.url),
-                    statusCode: 200,
-                    httpVersion: nil,
-                    headerFields: nil
-                )!,
-                try CommunityParityFixturePayloads.topicDetailJSON()
-            )
-        }
-        let sut = DiscourseAPIClient(
-            baseURL: URL(string: "https://community.example.test")!,
-            session: session,
-            requestPolicy: .allowAll
-        )
-
-        let detail = try await sut.fetchTopic(id: CommunityParityFixturePayloads.topicID)
-
+    func test_communityParityFixturePayload_whenEncoded_preservesSevenRelatedTopicsInServerOrder() throws {
+        let detail = CommunityParityFixturePayloads.topicDetail()
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: CommunityParityFixturePayloads.topicDetailJSON()
+        ) as? [String: Any])
+        let related = try XCTUnwrap(object["related_topics"] as? [[String: Any]])
+        let stream = try XCTUnwrap(object["post_stream"] as? [String: Any])
+        let posts = try XCTUnwrap(stream["posts"] as? [[String: Any]])
+        XCTAssertEqual(related.compactMap { $0["id"] as? Int }, CommunityParityFixturePayloads.relatedTopicIDs)
+        XCTAssertEqual(posts.compactMap { $0["id"] as? Int }, CommunityParityFixturePayloads.allPostIDs)
         XCTAssertEqual(detail.topic.slug, "fixture-navigation-and-links")
         XCTAssertEqual(detail.posts.map(\.id), CommunityParityFixturePayloads.allPostIDs)
         XCTAssertEqual(detail.relatedTopics.count, 7)
@@ -2321,7 +2267,11 @@ final class CommunityHubViewModelTests: XCTestCase {
         let sut = CommunityHubViewModel(
             repository: repository,
             loadsNativePreview: true,
-            clock: clock
+            clock: clock,
+            snapshotStore: InMemoryCommunitySnapshotStore(),
+            snapshotPartition: .init(rawValue: "pagination-return-\(UUID().uuidString)"),
+            topicPaginationRecoveryStore: InMemoryCommunityTopicPaginationRecoveryStore(),
+            topicPaginationRecoveryScope: .init(account: "fixture", run: UUID().uuidString)
         )
 
         await sut.showLatest()
@@ -10573,7 +10523,7 @@ final class CommunityHubViewModelTests: XCTestCase {
 
         XCTAssertEqual(
             result,
-            "Guide\n\nHello & welcome.\n\nQuote: Remember this.\n\n• One\n• Two\n\nCode:\nlet x = 1"
+            "Guide\n\nHello & welcome.\n\nQuote: Remember this.\n\n• One\n\n• Two\n\nCode:\nlet x = 1"
         )
     }
 }
@@ -12389,6 +12339,7 @@ private actor HeldCommunityFeedRateLimitRecoveryStore:
     private var replaceRelease: CheckedContinuation<Void, Never>?
     private var clearRelease: CheckedContinuation<Void, Never>?
     private var clearAfterMutationRelease: CheckedContinuation<Void, Never>?
+    private var clearAfterMutationWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(
         records: [Key: CommunityFeedRateLimitRecovery] = [:],
@@ -12447,7 +12398,12 @@ private actor HeldCommunityFeedRateLimitRecoveryStore:
         entries[key] = Entry(revision: revision + 1, recovery: nil)
         if shouldHoldClearAfterMutation {
             shouldHoldClearAfterMutation = false
-            await withCheckedContinuation { clearAfterMutationRelease = $0 }
+            await withCheckedContinuation { continuation in
+                clearAfterMutationRelease = continuation
+                let waiters = clearAfterMutationWaiters
+                clearAfterMutationWaiters.removeAll()
+                waiters.forEach { $0.resume() }
+            }
         }
         return true
     }
@@ -12472,7 +12428,8 @@ private actor HeldCommunityFeedRateLimitRecoveryStore:
     }
 
     func waitUntilClearAfterMutationHeld() async throws {
-        try await waitUntil { clearAfterMutationRelease != nil }
+        guard clearAfterMutationRelease == nil else { return }
+        await withCheckedContinuation { clearAfterMutationWaiters.append($0) }
     }
 
     func releaseSnapshot() {

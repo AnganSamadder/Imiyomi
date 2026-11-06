@@ -66,6 +66,7 @@ let coreTestSources: [String] = [
     "NetworkingTests/CommunityRelatedTopicStatusAPIContractTests.swift",
     "NetworkingTests/CommunityRelatedTopicViewsAPIContractTests.swift",
     "NetworkingTests/CommunitySessionCoordinatorTests.swift",
+    "NetworkingTests/DiscourseClientContractTests.swift",
     "NetworkingTests/NetworkClientTests.swift",
     "NetworkingTests/OfficialReadGuardTests.swift",
     "NetworkingTests/OfficialReadTests.swift",

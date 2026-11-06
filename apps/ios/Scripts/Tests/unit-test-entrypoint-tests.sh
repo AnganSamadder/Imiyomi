@@ -15,6 +15,19 @@ if [[ "$1" == build-for-testing ]]; then
   if [[ "${UNIT_STUB_STALE_ARTIFACT:-0}" == 1 ]]; then exit 0; fi
   touch "${IOS_DERIVED_DATA_PATH}/Build/Products/WaniKani-Unit_iphonesimulator-stub.xctestrun"
 else
+  if [[ "${UNIT_STUB_EXPECT_COMPONENT_SELECTION:-0}" != 0 ]]; then
+    python3 - "$@" <<'PYTHON'
+import os
+import sys
+selectors = [arg for arg in sys.argv[1:] if arg.startswith("-only-testing:")]
+if os.environ["UNIT_STUB_EXPECT_COMPONENT_SELECTION"] == "focused":
+    assert selectors == ["-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()"], selectors
+else:
+    assert len(selectors) == 35, selectors
+    assert "-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()" in selectors
+    assert "-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/failedSyncKeepsTheLastImmutableDisplaySnapshot()" in selectors
+PYTHON
+  fi
   mkdir -p "${IOS_RESULT_BUNDLE}"
   if [[ "${UNIT_STUB_CREATE_MARKER:-0}" == 1 ]]; then
     marker_directory="${UNIT_STUB_APP_CONTAINER}/Library/Application Support/WaniKaniUITesting"
@@ -95,8 +108,13 @@ check_unit_wrapper 1 'stale test artifact cannot be reused' UNIT_STUB_STALE_ARTI
 mkdir -p "${temporary_directory}/component-container"
 check_component_wrapper() {
   local expected_status="$1"
-  shift
+  local selection_mode="$2"
+  shift 2
   local actual_status=0
+  local wrapper_arguments=(-quiet)
+  if [[ "${selection_mode}" == focused ]]; then
+    wrapper_arguments+=('-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()')
+  fi
   (
     cd "${scripts_dir}/.."
     env -u IOS_DESTINATION -u IOS_FOCUSED_MINIMUM_UNIT_TESTS \
@@ -108,9 +126,10 @@ check_component_wrapper() {
       IOS_RESULT_BUNDLE="${temporary_directory}/component.xcresult" \
       IOS_TEST_OUTPUT_LOG="${temporary_directory}/component.log" \
       IOS_FIXTURE_STORE_PATH="${temporary_directory}/component-fixtures" \
+      UNIT_STUB_EXPECT_COMPONENT_SELECTION="${selection_mode}" \
       UNIT_EXPECTED_APP_BUNDLE_ID=com.angansamadder.wanikani.componentcontracts \
       UNIT_STUB_APP_CONTAINER="${temporary_directory}/component-container" \
-      "$@" "${scripts_dir}/test-native-contracts.sh" -quiet
+      "$@" /bin/bash "${scripts_dir}/test-native-contracts.sh" "${wrapper_arguments[@]}"
   ) >"${temporary_directory}/output.log" 2>&1 || actual_status=$?
   if [[ "${actual_status}" -ne "${expected_status}" ]]; then
     cat "${temporary_directory}/output.log" >&2
@@ -118,6 +137,7 @@ check_component_wrapper() {
     exit 1
   fi
 }
-check_component_wrapper 0
-check_component_wrapper 1 UNIT_STUB_CREATE_MARKER=1
+check_component_wrapper 0 ordinary
+check_component_wrapper 1 ordinary UNIT_STUB_CREATE_MARKER=1
+check_component_wrapper 0 focused IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
 echo 'Unit entry-point regression tests passed.'

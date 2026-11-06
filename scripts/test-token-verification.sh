@@ -33,6 +33,7 @@ if [[ ${#auth_filter_args[@]} -eq 0 ]]; then
     CommunityRelatedTopicViewsAPIContractTests
     CommunitySessionCoordinatorTests
     DashboardLocalActivityRepositoryTests
+    DiscourseClientContractTests
     ExtraStudyRepositoryTests
     FixtureCredentialFailureTests
     KeychainWrapperTests

@@ -1725,8 +1725,10 @@ final class AppContainerTests: XCTestCase {
             (.rateLimited, .rateLimited(retryAfter: 3))
         ]
         for (scenario, expectedError) in queueFailureExpectations {
-            let repository = makeFixtureContainer(scenario: scenario)
-                .makeFixtureReviewSessionRepository()
+            let container = makeFixtureContainer(scenario: scenario)
+            let expectedQueue = try XCTUnwrap(container.reviewFixture).queueEntries.map(\.assignment)
+            XCTAssertFalse(expectedQueue.isEmpty)
+            let repository = container.makeFixtureReviewSessionRepository()
             do {
                 _ = try await repository.startReviewSession()
                 XCTFail("Expected \(scenario.rawValue) queue start to fail once.")
@@ -1734,7 +1736,11 @@ final class AppContainerTests: XCTestCase {
                 XCTAssertEqual(error, expectedError)
             }
             let recoveredQueue = try await repository.startReviewSession()
-            XCTAssertEqual(recoveredQueue.count, 1)
+            XCTAssertEqual(recoveredQueue.map(\.id), expectedQueue.map(\.id))
+            XCTAssertEqual(recoveredQueue.map(\.subjectID), expectedQueue.map(\.subjectID))
+            let attempts = await container.reviewQueueAttemptCount()
+            XCTAssertEqual(attempts, 2)
+            XCTAssertTrue(container.isolation.snapshot().externalRequests.isEmpty)
 
             let status = RootBootstrapStatus()
             let failure = status.recordFailure(expectedError)
