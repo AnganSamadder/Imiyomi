@@ -2510,14 +2510,7 @@ struct RootFactoryScenarioIsolationTests {
         #expect(defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("StudySettings.") } == false)
 
         // Construct/load B from the same container while A is actually suspended.
-        let replacement = container.makeSettingsHubViewModel()
-        await replacement.load()
-        #expect(replacement.isLoaded)
-        #expect(replacement.usesFixtureIsolatedPersistence)
-        #expect(replacement.lessonBatchSize == 5)
-        #expect(replacement.saveState == .idle)
-        #expect(replacement.saveFailure == nil)
-        #expect(replacement.preferenceControlsDisabled == false)
+        let replacement = await makeReplacementSettingsModel(container: container)
         let replacementAccess = replacement.accessInformation
         let replacementFreshness = replacement.syncFreshnessPresentation
         assertReplacementSettingsSources(
@@ -2535,6 +2528,20 @@ struct RootFactoryScenarioIsolationTests {
         #expect(defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("StudySettings.") } == false)
         #expect(productionRuntimeBuildCount == 0)
         #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+    }
+
+    private func makeReplacementSettingsModel(
+        container: UITestDashboardAppContainer
+    ) async -> SettingsHubViewModel {
+        let replacement = container.makeSettingsHubViewModel()
+        await replacement.load()
+        #expect(replacement.isLoaded)
+        #expect(replacement.usesFixtureIsolatedPersistence)
+        #expect(replacement.lessonBatchSize == 5)
+        #expect(replacement.saveState == .idle)
+        #expect(replacement.saveFailure == nil)
+        #expect(replacement.preferenceControlsDisabled == false)
+        return replacement
     }
 
     private func makeRetiredSettingsModel(
