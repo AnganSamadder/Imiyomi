@@ -188,6 +188,7 @@ struct RootAppFlowView: View {
     @StateObject private var lessonsViewModel: LessonSessionViewModel
     @StateObject private var progressViewModel: ProgressOverviewViewModel
     @StateObject private var settingsViewModel: SettingsHubViewModel
+    @StateObject private var settingsLoadTaskOwner = SettingsLoadTaskOwner()
     @StateObject private var extraStudyViewModel: ExtraStudyViewModel
     @StateObject private var subjectCatalogViewModel: SubjectCatalogViewModel
     @StateObject private var subjectSearchViewModel: SubjectSearchViewModel
@@ -313,6 +314,11 @@ struct RootAppFlowView: View {
         .task {
             guard shouldPrefetchQueues else { return }
             await prefetchQueuesIfNeeded()
+        }
+        .onChange(of: selectedTab) { oldTab, newTab in
+            if oldTab == .settings, newTab != .settings {
+                settingsLoadTaskOwner.cancel()
+            }
         }
         .onChange(of: subjectNavigationPath) { _, path in
             persistSubjectNavigationPath(path)
@@ -515,6 +521,7 @@ struct RootAppFlowView: View {
         case .settings:
             SettingsHubView(
                 viewModel: settingsViewModel,
+                loadTaskOwner: settingsLoadTaskOwner,
                 extraStudyViewModel: extraStudyViewModel,
                 themeController: themeController,
                 authSession: authSession,
