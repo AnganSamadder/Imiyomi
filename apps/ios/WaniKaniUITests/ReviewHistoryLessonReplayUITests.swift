@@ -31,6 +31,7 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         let feedbackValue = feedback.value as? String
         let afterCount = questionCount(in: app)
         openHistory(in: app)
+        checkHistoryNeighbors(in: app)
         openReplay(in: app)
         assertSubject("1/1", in: app)
         checkCard("302", meaning: "Part", nestedID: "301", in: app)
@@ -140,6 +141,24 @@ final class ReviewHistoryLessonReplayUITests: FixtureUITestCase {
         XCTAssertEqual(app.staticTexts["app-screen-title"].label, prompt)
         XCTAssertEqual(questionCount(in: app), count)
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
+    }
+
+    private func checkHistoryNeighbors(in app: XCUIApplication) {
+        let row = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@", "review-history-item-52-"
+        )).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let details = app.descendants(matching: .any)
+            .matching(identifier: "review-history-subject-details").firstMatch
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        back(in: app)
+        let saved = app.buttons["review-saved-work-button"]
+        XCTAssertTrue(saved.isHittable)
+        saved.tap()
+        XCTAssertTrue(app.staticTexts["No archived review work."].waitForExistence(timeout: 5))
+        app.navigationBars["Saved Work"].buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["review-history-redo-lessons"].waitForExistence(timeout: 5))
     }
 
     private func launch(appearance: UITestAppearance, dedicated: Bool, largerText: Bool = false) -> XCUIApplication {
