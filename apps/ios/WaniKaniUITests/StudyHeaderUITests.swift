@@ -68,6 +68,7 @@ final class StudyHeaderUITests: XCTestCase {
         app.tabBars.buttons["Today"].tap()
         let lessons = app.scrollViews.buttons["Today’s Lessons"]
         waitForLessons(lessons)
+        LessonUITestViewport.reveal(lessons, in: app)
         XCTAssertTrue(lessons.isHittable)
         lessons.tap()
 

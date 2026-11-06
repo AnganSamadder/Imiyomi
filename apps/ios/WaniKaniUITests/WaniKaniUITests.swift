@@ -1563,7 +1563,8 @@ final class WaniKaniUITests: XCTestCase {
 
         let retry = app.buttons["lesson-retry"]
         XCTAssertTrue(retry.waitForExistence(timeout: 12))
-        XCTAssertEqual(app.staticTexts["lesson-error"].label, "No internet connection.")
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "lesson-error").firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["You appear to be offline. Reconnect and try again."].exists)
         XCTAssertFalse(app.buttons["lesson-start-quiz-button"].exists)
 
         retry.tap()

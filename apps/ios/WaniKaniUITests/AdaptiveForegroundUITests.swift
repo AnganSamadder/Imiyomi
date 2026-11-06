@@ -18,8 +18,10 @@ final class AdaptiveForegroundUITests: XCTestCase {
             let next = app.buttons["lesson-next-subject-button"]
             XCTAssertTrue(glyph.waitForExistence(timeout: 8))
             XCTAssertTrue(next.waitForExistence(timeout: 5))
-            try assertAdaptiveInk(glyph, dark: appearance == .dark)
-            try assertAdaptiveInk(next, dark: appearance == .dark)
+            try assertInk(glyph, light: appearance == .dark)
+            // The locked WaniKani palette has dark fills in Light and pale fills
+            // in Dark, so a filled action uses the opposite ink to body text.
+            try assertInk(next, light: appearance == .light)
             let capture = XCTAttachment(screenshot: app.screenshot())
             capture.name = "Lesson foreground \(appearance) large text \(largeText)"
             capture.lifetime = .keepAlways
@@ -38,18 +40,18 @@ final class AdaptiveForegroundUITests: XCTestCase {
                 predicate: NSPredicate(format: "label == %@", previousSubject),
                 object: glyph
             )], timeout: 5)
-            try assertAdaptiveInk(glyph, dark: appearance == .dark)
+            try assertInk(glyph, light: appearance == .dark)
             app.terminate()
         }
     }
 
-    private func assertAdaptiveInk(_ element: XCUIElement, dark: Bool) throws {
-        let ink = try adaptiveInkCounts(element, dark: dark)
+    private func assertInk(_ element: XCUIElement, light: Bool) throws {
+        let ink = try inkCounts(element, light: light)
         XCTAssertGreaterThan(ink.matching, 100, "The subject/action must use visible adaptive ink")
         XCTAssertLessThan(ink.opposite, 100, "Fixed ink from the opposite appearance must be absent")
     }
 
-    private func adaptiveInkCounts(_ element: XCUIElement, dark: Bool) throws -> (matching: Int, opposite: Int) {
+    private func inkCounts(_ element: XCUIElement, light: Bool) throws -> (matching: Int, opposite: Int) {
         let screenshot = try XCTUnwrap(element.screenshot().image.cgImage)
         // Rounded corners and surrounding surfaces must not count as label ink.
         let bounds = CGRect(x: 0, y: 0, width: screenshot.width, height: screenshot.height)
@@ -66,18 +68,18 @@ final class AdaptiveForegroundUITests: XCTestCase {
         context.draw(cgImage, in: CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height))
         let matches = stride(from: 0, to: pixels.count, by: 4).filter { offset in
             let channels = [pixels[offset], pixels[offset + 1], pixels[offset + 2]]
-            return dark ? channels.allSatisfy { $0 > 210 } : channels.allSatisfy { $0 < 65 }
+            return light ? channels.allSatisfy { $0 > 210 } : channels.allSatisfy { $0 < 65 }
         }.count
         let oppositeInk = stride(from: 0, to: pixels.count, by: 4).filter { offset in
             let channels = [pixels[offset], pixels[offset + 1], pixels[offset + 2]]
-            return dark ? channels.allSatisfy { $0 < 65 } : channels.allSatisfy { $0 > 210 }
+            return light ? channels.allSatisfy { $0 < 65 } : channels.allSatisfy { $0 > 210 }
         }.count
         return (matches, oppositeInk)
     }
 
     private func launch(appearance: UITestAppearance, arguments: [String]) -> XCUIApplication {
         application?.terminate()
-        let app = UITestApplicationFactory.make(appearance: appearance)
+        let app = UITestApplicationFactory.make(colorTheme: "wanikani", appearance: appearance)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState"

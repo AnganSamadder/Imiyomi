@@ -179,9 +179,12 @@ enum LessonUITestViewport {
         let navigation = app.navigationBars.firstMatch
         let top = navigation.exists ? navigation.frame.maxY : app.frame.minY + 62
         var bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
-        for id in ["lesson-next-subject-button", "lesson-finish-content-replay-button"] {
+        for id in [
+            "lesson-previous-subject-button", "lesson-next-subject-button",
+            "lesson-start-quiz-button", "lesson-finish-content-replay-button"
+        ] {
             let footer = app.buttons[id]
-            if footer.exists, footer.isHittable { bottom = min(bottom, footer.frame.minY) }
+            if footer.exists { bottom = min(bottom, footer.frame.minY) }
         }
         return CGRect(x: app.frame.minX, y: top, width: app.frame.width, height: bottom - top)
     }
