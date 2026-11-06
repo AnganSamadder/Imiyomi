@@ -12,9 +12,15 @@ cat >"${temporary_directory}/bin/xcodebuild" <<'SH'
 set -euo pipefail
 if [[ "$1" == build-for-testing ]]; then
   mkdir -p "${IOS_DERIVED_DATA_PATH}/Build/Products"
+  if [[ "${UNIT_STUB_STALE_ARTIFACT:-0}" == 1 ]]; then exit 0; fi
   touch "${IOS_DERIVED_DATA_PATH}/Build/Products/WaniKani-Unit_iphonesimulator-stub.xctestrun"
 else
   mkdir -p "${IOS_RESULT_BUNDLE}"
+  if [[ "${UNIT_STUB_CREATE_MARKER:-0}" == 1 ]]; then
+    marker_directory="${UNIT_STUB_APP_CONTAINER}/Library/Application Support/WaniKaniUITesting"
+    mkdir -p "${marker_directory}"
+    touch "${marker_directory}/network-policy-violation-${IOS_UI_TEST_RUN_ID}.marker"
+  fi
   exit "${UNIT_STUB_TEST_STATUS:-0}"
 fi
 SH
@@ -36,6 +42,11 @@ print(json.dumps({"testNodes": [{"name": "WaniKaniTests", "nodeType": "Unit test
     for _ in range(int(os.environ.get("UNIT_STUB_COUNT", "205")))
 ]}]}))
 PY
+elif [[ "$1 $2" == 'simctl get_app_container' ]]; then
+  [[ "$4" == "${UNIT_EXPECTED_APP_BUNDLE_ID}" ]] || exit 65
+  printf '%s\n' "${UNIT_STUB_APP_CONTAINER}"
+elif [[ "$1 $2" == 'simctl boot' || "$1 $2" == 'simctl bootstatus' ]]; then
+  exit 0
 else
   exit 64
 fi
@@ -77,4 +88,36 @@ check_unit_wrapper 42 'test failure status propagates' UNIT_STUB_TEST_STATUS=42
 check_unit_wrapper 0 'explicit focused unit minimum' UNIT_STUB_COUNT=1 \
   IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
 check_unit_wrapper 64 'incomplete focused expectations' IOS_FOCUSED_MINIMUM_UNIT_TESTS=1
+check_unit_wrapper 1 'stale test artifact cannot be reused' UNIT_STUB_STALE_ARTIFACT=1
+
+# The component host must inspect its own container, including when a test
+# catches a blocked transport error and xcodebuild itself returns success.
+mkdir -p "${temporary_directory}/component-container"
+check_component_wrapper() {
+  local expected_status="$1"
+  shift
+  local actual_status=0
+  (
+    cd "${scripts_dir}/.."
+    env -u IOS_DESTINATION -u IOS_FOCUSED_MINIMUM_UNIT_TESTS \
+      -u IOS_FOCUSED_MINIMUM_UI_TESTS -u WANIKANI_ARTIFACT_UNSAFE_LATCH_FD \
+      -u IOS_ARTIFACT_SAFETY_STATE \
+      PATH="${temporary_directory}/bin:${PATH}" \
+      IOS_SIMULATOR_UDID=STUB-UDID \
+      IOS_DERIVED_DATA_PATH="${temporary_directory}/component-derived" \
+      IOS_RESULT_BUNDLE="${temporary_directory}/component.xcresult" \
+      IOS_TEST_OUTPUT_LOG="${temporary_directory}/component.log" \
+      IOS_FIXTURE_STORE_PATH="${temporary_directory}/component-fixtures" \
+      UNIT_EXPECTED_APP_BUNDLE_ID=com.angansamadder.wanikani.componentcontracts \
+      UNIT_STUB_APP_CONTAINER="${temporary_directory}/component-container" \
+      "$@" "${scripts_dir}/test-native-contracts.sh" -quiet
+  ) >"${temporary_directory}/output.log" 2>&1 || actual_status=$?
+  if [[ "${actual_status}" -ne "${expected_status}" ]]; then
+    cat "${temporary_directory}/output.log" >&2
+    echo "FAIL: component wrapper: expected ${expected_status}, got ${actual_status}" >&2
+    exit 1
+  fi
+}
+check_component_wrapper 0
+check_component_wrapper 1 UNIT_STUB_CREATE_MARKER=1
 echo 'Unit entry-point regression tests passed.'

@@ -10,6 +10,7 @@ configs:
   Debug: debug
   Release: release
   StrictFixtureAudit: debug
+  ComponentContracts: debug
 
 settings:
   configs:
@@ -53,6 +54,9 @@ targets:
     dependencies:
       - target: WaniKaniCore
     settings:
+      configs:
+        ComponentContracts:
+          PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.componentcontracts
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani
         INFOPLIST_FILE: WaniKani/App/Info.plist
@@ -100,6 +104,7 @@ targets:
     platform: iOS
     sources:
       - WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
+      - WaniKaniTests/FixtureIsolation/HermeticFixturePlatformTests.swift
       - WaniKaniTests/FixtureIsolation/CommunitySpoilerFixtureAdmissionTests.swift
       - WaniKaniTests/RepositoryTests/CommunitySpoilerContentTests.swift
       - WaniKaniTests/RepositoryTests/CommunitySpoilerInsertionTests.swift
@@ -229,6 +234,13 @@ schemes:
             - HermeticFixtureAccountProjectionTests
             - HermeticFixtureRootAdmissionTests
             - RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()
+            - RootFactoryScenarioIsolationTests/strictDenyAllTransportFailsAndRecordsWithoutPositiveAdmission()
+            - RootFactoryScenarioIsolationTests/everyScenarioConstructsHermeticRootFactories(scenario:)
+            - AuthenticationFixtureRootStateTests/explicitSelectorBuildsExpectedFixtureRuntime(state:)
+            - AuthenticationFixtureRootStateTests/fixtureEnvironmentNeverBuildsProductionRuntime()
+            - RootFactoryScenarioIsolationTests/test_fixtureOnlySelectors_areRecognizedByRootFixtureDetector()
+            - HermeticFixturePlatformTests/test_strictFixtureAuditProcess_activatesOneWayConstructionBoundary
+            - HermeticFixturePlatformTests/test_fixtureBoundaryPredicate_coversEveryRegisteredProductionDependencyKind
             - RootFactoryScenarioIsolationTests/test_subjectDetailAdjacent_selected503Failure_retriesOnlyAdjacentContentHermetically()
             - RootFactoryScenarioIsolationTests/communityWritableTopicFiltersRemainHermetic()
             - RootFactoryScenarioIsolationTests/communityRelatedViewsStrictRootGraphRemainsHermetic()
@@ -349,12 +361,47 @@ schemes:
           defaultPlan: true
       environmentVariables:
         WANIKANI_NETWORK_DENY_ALL: "1"
-      targets:
-        - name: WaniKaniTests
-          skippedTests: [CatalogResponsivenessTests, ReviewDraftResponsivenessTests, TokenVerificationTests, SubjectReadTests, SubjectReadTransportTests, OfficialUsageLoaderTests, SubjectSearchRepositoryTests, SummaryReadTests, OfficialReadTests, OfficialReadGuardTests, PersistenceManagerTests, SessionManagerCompositionTests, SyncPersistenceTests, SyncManagerTests, SummaryRepositoryTests, SubjectBrowserRepositoryTests, SubjectRepositoryTests, SubjectCachedReadingContextTests, LessonSessionRepositoryTests, StudyMaterialRepositoryTests, StudyMaterialUpsertAPITests, StudyMaterialPreflightAccountTests, AuthenticationManagerTests, KeychainWrapperTests, AudioPlaybackServiceTests/test_play_whenPolicyAllows_constructsAndStartsPlayer(), AudioPlaybackServiceTests/test_play_whenPlayerFails_resetsPlaybackStateAndExposesRetryableError(), AudioPlaybackServiceTests/test_play_whenOldPlayerFinishesAfterNewPlayerStarts_keepsNewPlaybackActive(), AudioPlaybackServiceTests/test_stop_whenRequestedOwnerDoesNotMatch_preservesCurrentPlayback(), AudioPlaybackServiceTests/test_toggle_whenSameURLBelongsToAnotherOwner_takesOwnershipInsteadOfStoppingIt(), ReviewSubmissionAPITests, ReviewSessionRepositoryTests, ReviewMutationRepositoryTests, ReviewAnswerPersistenceRepositoryTests, ExtraStudyRepositoryTests, NetworkClientTests, WaniKaniAPITests, ReviewHistoryRepositoryTests, NotificationManagerTests]
-        - WaniKaniUITests
   WaniKani-Unit:
     build:
       targets:
         WaniKani: all
     test: *hermeticTests
+  WaniKani-NativeContracts:
+    build:
+      targets:
+        WaniKani: all
+    test:
+      config: ComponentContracts
+      gatherCoverageData: false
+      environmentVariables:
+        WANIKANI_NETWORK_DENY_ALL: "1"
+        WANIKANI_UI_TEST_RUN_ID: "$(WANIKANI_UI_TEST_RUN_ID)"
+      targets:
+        - name: WaniKaniTests
+          selectedTests:
+            - AppContainerTests/test_accountScopedExtraStudyStore_whenCredentialChanges_neverRestoresAnotherAccount
+            - AppContainerTests/test_accountScopedForecastStore_whenCredentialChanges_neverRestoresAnotherAccount
+            - AppContainerTests/test_accountScopedProgressHeatMapStore_whenCredentialChanges_neverRestoresAnotherAccount
+            - AppContainerTests/test_accountScopedProgressItemListStore_whenCredentialChanges_neverRestoresAnotherAccount
+            - AppContainerTests/test_accountScopedProgressWidgetStore_whenCredentialChanges_neverRestoresAnotherAccount
+            - AppContainerTests/test_accountScopedSubjectStudyMaterialStore_whenCredentialChanges_clearsOnlyRegisteredLedger
+            - AppContainerTests/test_apiTokenValidator_whenUserRequestIsUnauthorized_propagatesFailure
+            - AppContainerTests/test_apiTokenValidator_whenUserRequestSucceeds_usesCandidateToken
+            - AppContainerTests/test_lessonContentReplayPosition_requiresExactQueueAndAccountScope
+            - AppContainerTests/test_productionCommunityCooldownAuthority_terminalGenerationDeniesHeldStaleWriter
+            - AppContainerTests/test_productionCommunityFactory_exposesNativeReadSurface
+            - AppContainerTests/test_productionCommunityFactory_withoutExplicitCommunitySession_isSignedOutAndAccountStoresClear
+            - AppContainerTests/test_productionSubjectNavigation_whenCredentialChanges_isAccountScopedAndRegisteredForClear
+            - AppContainerTests/test_productionSubjectSearchRecovery_whenCredentialChanges_isAccountScopedAndCleared
+            - AppContainerTests/test_progressFactory_whenRepositoryInjected_usesFixtureRepository
+            - AppContainerTests/test_progressWidgetConfiguration_productionAuthenticationReplacementAndLogout_clearRegisteredAccounts
+            - AppContainerTests/test_reviewsAndLessonsFactories_captureAccountGenerationPersistenceGuards
+            - AppContainerTests/test_reviewsStudyMaterialRepository_whenAccountClearsDuringHeldSync_rejectsOldResponseAndAllowsNewGeneration
+            - AppContainerTests/test_routeCatalog_containsExpectedPrimaryTabs
+            - AppContainerTests/test_sessionManager_clearSession_clearsCacheManifestWithAccountData
+            - AppContainerTests/test_viewModelFactories_returnInstances
+            - AppContainerTests/test_productionAuthenticationSession_clearsStaleStateAndAdvancesReplacementRevision
+            - AppContainerTests/test_productionAuthenticationSession_whenSessionClearFails_doesNotRunTrailingPostTransitionCallback
+            - AppContainerTests/test_productionAuthenticationSession_whenReplacementCredentialSaveFails_stillInvalidatesClearedAccountState
+            - AppContainerTests/test_productionAuthenticationSession_whenInitialCredentialSaveFails_doesNotInventAccountClear
+            - AppContainerTests/test_productionAuthenticationSession_whenCredentialDeleteFails_stillInvalidatesClearedAccountState

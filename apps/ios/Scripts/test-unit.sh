@@ -131,6 +131,8 @@ fi
 
 echo "Running unit tests for scheme: ${SCHEME}"
 echo "Step 1/2: build-for-testing"
+build_sentinel="$(mktemp "${BUILD_LOG}.started.XXXXXX")"
+trap 'rm -f "${build_sentinel}"' EXIT
 ./Scripts/run-with-timeout.sh \
   "${BUILD_FOR_TESTING_TIMEOUT_SECONDS}" \
   "${BUILD_LOG}" \
@@ -145,15 +147,16 @@ echo "Step 1/2: build-for-testing"
   -parallel-testing-enabled NO \
   "$@"
 
-XCTESTRUN_PATH="$(find "${DERIVED_DATA_PATH}/Build/Products" -maxdepth 1 -name "${SCHEME}_iphonesimulator*.xctestrun" | head -n 1)"
-if [[ -z "${XCTESTRUN_PATH}" ]]; then
-  XCTESTRUN_PATH="$(find "${DERIVED_DATA_PATH}/Build/Products" -maxdepth 1 -name "*.xctestrun" | head -n 1)"
-fi
-
-if [[ -z "${XCTESTRUN_PATH}" ]]; then
-  echo "Unable to locate .xctestrun file under ${DERIVED_DATA_PATH}/Build/Products." >&2
+test_run_paths=()
+while IFS= read -r test_run_path; do
+  test_run_paths+=("${test_run_path}")
+done < <(find "${DERIVED_DATA_PATH}/Build/Products" -maxdepth 1 \
+  -name "${SCHEME}_*iphonesimulator*.xctestrun" -newer "${build_sentinel}")
+if [[ "${#test_run_paths[@]}" -ne 1 ]]; then
+  echo "Expected one fresh .xctestrun for ${SCHEME}; found ${#test_run_paths[@]}." >&2
   exit 1
 fi
+XCTESTRUN_PATH="${test_run_paths[0]}"
 
 echo "Step 2/2: test-without-building using ${XCTESTRUN_PATH}"
 ./Scripts/run-with-timeout.sh \

@@ -13,6 +13,11 @@ RESULT_BUNDLE="${IOS_RESULT_BUNDLE:-build/TestResults.xcresult}"
 OUTPUT_LOG="${IOS_TEST_OUTPUT_LOG:-build/test-output.txt}"
 FIXTURE_STORE_PATH="${IOS_FIXTURE_STORE_PATH:-build/fixtures/default}"
 UI_TEST_RUN_ID="${IOS_UI_TEST_RUN_ID:-$(basename "${FIXTURE_STORE_PATH}")}"
+APP_BUNDLE_ID="${IOS_TEST_APP_BUNDLE_ID:-com.angansamadder.wanikani}"
+if [[ ! "${APP_BUNDLE_ID}" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]]; then
+  echo "IOS_TEST_APP_BUNDLE_ID must be a bundle identifier." >&2
+  exit 64
+fi
 
 if [[ ! "${UI_TEST_RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || [[ "${#UI_TEST_RUN_ID}" -gt 128 ]]; then
   echo "IOS_UI_TEST_RUN_ID must use 1-128 letters, numbers, dots, underscores, or hyphens." >&2
@@ -197,7 +202,7 @@ if capture_app_container \
     "${preflight_container_result}" \
     xcrun simctl get_app_container \
     "${SIMULATOR_UDID}" \
-    com.angansamadder.wanikani \
+    "${APP_BUNDLE_ID}" \
     data &&
   app_container_before="$(read_validated_container_path "${preflight_container_result}")"; then
   rm -f "${app_container_before}/${marker_relative_path}"
@@ -232,7 +237,7 @@ if ! capture_app_container \
     "${postflight_container_result}" \
     xcrun simctl get_app_container \
     "${SIMULATOR_UDID}" \
-    com.angansamadder.wanikani \
+    "${APP_BUNDLE_ID}" \
     data; then
   if [[ "${test_status}" -eq 0 ]]; then
     record_test_diagnostic \

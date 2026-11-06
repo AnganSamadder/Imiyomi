@@ -236,7 +236,7 @@ struct CommunitySessionCoordinatorTests {
         #expect(await store.deleteCount == 1)
     }
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     @Test(.timeLimit(.minutes(1)), arguments: [false, true])
     func concurrentSignOutCallersShareOneDeleteOutcome(deleteFails: Bool) async {
         let store = HeldSessionDeleteStore(token: "synthetic-credential", deleteFails: deleteFails)
@@ -259,7 +259,7 @@ struct CommunitySessionCoordinatorTests {
         #expect(await revoker.calls == 0)
     }
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     @Test(.timeLimit(.minutes(1)), arguments: [false, true], [false, true])
     func signOutReusesDeleteAlreadyStartedBySessionLifecycle(revoking: Bool, deleteFails: Bool) async throws {
         let store = HeldSessionDeleteStore(
@@ -297,7 +297,7 @@ struct CommunitySessionCoordinatorTests {
         #expect(await coordinator.state == (deleteFails ? .failed(.cleanupFailed) : .signedOut))
     }
 
-    @available(iOS 26.0, *)
+    @available(iOS 26.0, macOS 26.0, *)
     private func startSignOutImmediately(
         on coordinator: isolated CommunitySessionCoordinator
     ) -> Task<CommunitySessionCoordinator.SignOutOutcome, Never> {

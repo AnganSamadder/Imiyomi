@@ -10,6 +10,7 @@ from typing import Any
 
 REQUIRED_BUNDLES = {
     "WaniKaniTests": "Unit test bundle",
+    "WaniKaniIntegrationTests": "Unit test bundle",
     "WaniKaniUITests": "UI test bundle",
 }
 
@@ -99,6 +100,10 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--build-results", type=Path, required=True)
     parser.add_argument("--minimum-unit-tests", type=int, required=True)
     parser.add_argument("--minimum-ui-tests", type=int, required=True)
+    parser.add_argument(
+        "--unit-test-bundle", choices=("WaniKaniTests", "WaniKaniIntegrationTests"),
+        default="WaniKaniTests",
+    )
     return parser.parse_args()
 
 
@@ -119,12 +124,12 @@ def main() -> int:
     bundle_counts = {name: 0 for name in REQUIRED_BUNDLES}
     collect_required_bundle_counts(result_tree, bundle_counts)
     minimum_counts = {
-        "WaniKaniTests": arguments.minimum_unit_tests,
+        arguments.unit_test_bundle: arguments.minimum_unit_tests,
         "WaniKaniUITests": arguments.minimum_ui_tests,
     }
     incomplete_bundles = [
         f"{name}={bundle_counts[name]} (minimum {minimum_counts[name]})"
-        for name in REQUIRED_BUNDLES
+        for name in minimum_counts
         if bundle_counts[name] < minimum_counts[name]
     ]
     if incomplete_bundles:

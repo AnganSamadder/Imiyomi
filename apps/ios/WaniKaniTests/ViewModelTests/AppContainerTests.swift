@@ -7435,8 +7435,21 @@ final class AppContainerTests: XCTestCase {
         XCTAssertFalse(defaults.dictionaryRepresentation().keys.contains { $0.contains(oldToken) })
 
         oldAccount.clearAccountScopedState()
-        let oldAccountTransactionAfterClear = try await oldStore.loadTransaction()
-        XCTAssertNil(oldAccountTransactionAfterClear)
+        do {
+            _ = try await oldStore.loadTransaction()
+            XCTFail("A retired account store must reject reads.")
+        } catch SubjectStudyMaterialMutationLocalError.invalidatedAccountGeneration {
+            // Inspect cleanup through a newly admitted store, not the retired handle.
+        }
+        let reconstructed = AppContainer(
+            apiTokenProvider: { oldToken },
+            accountDefaultsSuiteName: suiteName
+        )
+        let reconstructedStore = try XCTUnwrap(
+            reconstructed.makeAccountScopedSubjectStudyMaterialMutationStore(subjectID: 301)
+        )
+        let clearedTransaction = try await reconstructedStore.loadTransaction()
+        XCTAssertNil(clearedTransaction)
     }
 
     func test_fixtureSubjectStudyMaterial_whenRequestNotSentOnce_retriesFrozenAttemptWithoutExternalTraffic() async throws {
@@ -8006,7 +8019,13 @@ final class AppContainerTests: XCTestCase {
             XCTFail("Expected invalidatedAccountGeneration, received \(error).")
         }
 
-        let staleMaterial = try await oldRepository.fetchStudyMaterial(subjectID: subjectID)
+        do {
+            _ = try await oldRepository.fetchStudyMaterial(subjectID: subjectID)
+            XCTFail("A retired account repository must reject reads.")
+        } catch StudyMaterialRepository.MutationPersistenceError.invalidatedAccountGeneration {
+            // The direct isolated store below verifies that no stale result was committed.
+        }
+        let staleMaterial = persistenceManager.fetchStudyMaterial(subjectID: subjectID)
         let oldPath = await oldNetworkClient.capturedPath()
         let oldMethod = await oldNetworkClient.capturedMethod()
         let oldSubjectIDs = await oldNetworkClient.capturedSubjectIDs()
