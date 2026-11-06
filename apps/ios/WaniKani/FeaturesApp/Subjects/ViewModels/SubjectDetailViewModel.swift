@@ -354,6 +354,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         state = .loading
         defer { if state == .loading { state = .idle } }
         do {
+            guard !isRetired, !Task.isCancelled else { return false }
             let loadedSubject = try await repository.fetchSubjectDetail(id: subjectID)
             guard !isRetired else { return false }
             guard let loadedSubject, loadedSubject.id == subjectID else {
