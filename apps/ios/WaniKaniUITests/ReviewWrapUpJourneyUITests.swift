@@ -259,7 +259,8 @@ extension ReviewWrapUpJourneyUITests {
         try waitFor(app.navigationBars["Last Answers"])
         app.buttons["review-history-done"].tap()
         try require(field.value as? String == draft, "History must preserve the unsubmitted answer.")
-        try require(try readPrompt(app, questionsLeft: 24) == original, "History must retain the same count and prompt.")
+        try require(try readPrompt(app, questionsLeft: 24) == original,
+                    "History must retain the same count and prompt.")
         app.buttons["review-submit-button"].tap()
         let result = app.descendants(matching: .any)["review-answer-result"]
         try waitFor(result)
