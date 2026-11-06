@@ -2142,6 +2142,7 @@ struct UITestDashboardAppContainer:
     let rootReviewFixtureLifecycleRuntime: RootReviewFixtureLifecycleRuntime?
     let settingsLoadGate: UITestFixtureLoadGate?
     let settingsSaveGate: UITestFixtureSettingsSaveGate?
+    let notificationPermissionControl: FixtureNotificationPermissionControl?
     let extraStudyReadGate: UITestFixtureLoadGate?
     let communityNavigationStorage: CommunityNavigationStorageOwner
     let accountProjection: UITestFixtureAccountProjectionStore?
@@ -2599,7 +2600,10 @@ struct UITestDashboardAppContainer:
                 saveGate: settingsSaveGate,
                 accountGeneration: subjectStudyMaterialMutationRuntime.currentGeneration()
             ),
-            notificationManager: UITestNotificationPermissionManager(arguments: fixtureArguments),
+            notificationManager: UITestNotificationPermissionManager(
+                arguments: fixtureArguments,
+                permissionControl: notificationPermissionControl
+            ),
             entitlementSourceState: currentSettingsEntitlementSourceState(),
             syncFreshnessSourceState: fixtureSettingsSyncFreshnessSourceState(),
             syncFreshnessClock: clock
@@ -3679,17 +3683,22 @@ private actor UITestSettingsPersistence: FixtureIsolatedSettingsPersistenceProto
 @MainActor
 private final class UITestNotificationPermissionManager: NotificationPermissionManaging {
     private var state: NotificationPermissionState
+    private let permissionControl: FixtureNotificationPermissionControl?
 
-    init(arguments: [String] = ProcessInfo.processInfo.arguments) {
+    init(
+        arguments: [String] = ProcessInfo.processInfo.arguments,
+        permissionControl: FixtureNotificationPermissionControl? = nil
+    ) {
         state = arguments.contains("-UITestingNotificationDenied") ? .denied : .authorized
+        self.permissionControl = permissionControl
     }
 
     func currentState() async -> NotificationPermissionState {
-        state
+        permissionControl?.currentState() ?? state
     }
 
     func requestAuthorization() async throws -> Bool {
-        guard state != .denied else { return false }
+        guard (permissionControl?.currentState() ?? state) != .denied else { return false }
         state = .authorized
         return true
     }
@@ -9481,6 +9490,14 @@ enum UITestDashboardFixture {
                     ? .storageFailure : .success
             )
             : nil
+        let usesNotificationPermissionControl = arguments.contains("-FixtureNotificationPermissionControl")
+        precondition(
+            !usesNotificationPermissionControl || arguments.contains("-FixtureManualLoadingControl"),
+            "Fixture notification permission control requires manual QA controls."
+        )
+        let notificationPermissionControl = usesNotificationPermissionControl
+            ? FixtureNotificationPermissionControl(arguments: arguments, isolation: isolation)
+            : nil
         let extraStudyReadGate = arguments.contains("-FixtureExtraStudyReadHold")
             ? UITestFixtureLoadGate()
             : nil
@@ -9533,6 +9550,7 @@ enum UITestDashboardFixture {
             rootReviewFixtureLifecycleRuntime: rootReviewFixtureLifecycleRuntime,
             settingsLoadGate: settingsLoadGate,
             settingsSaveGate: settingsSaveGate,
+            notificationPermissionControl: notificationPermissionControl,
             extraStudyReadGate: extraStudyReadGate,
             communityNavigationStorage: CommunityNavigationStorageOwner(
                 directoryURL: CommunityNavigationStorageOwner.directory(fixtureRunID: resolvedRunID),
