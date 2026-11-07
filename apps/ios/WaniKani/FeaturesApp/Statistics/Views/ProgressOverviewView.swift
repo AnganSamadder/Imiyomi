@@ -357,6 +357,7 @@ struct ProgressOverviewView: View {
             ProgressCoverageNote(source: .savedAccountSnapshot, isStale: viewModel.isSnapshotStale)
                 .accessibilityIdentifier("progress-account-coverage")
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-freshness")
     }
 
@@ -857,6 +858,7 @@ struct ProgressOverviewView: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-review-comparison-\(comparison.period.rawValue)")
     }
 
@@ -973,6 +975,7 @@ struct ProgressOverviewView: View {
                 .accessibilityIdentifier("progress-days-studied-appearance-retry")
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-days-studied-card")
     }
 
@@ -1144,6 +1147,7 @@ struct ProgressOverviewView: View {
                 .font(.caption)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-heat-map")
     }
 
