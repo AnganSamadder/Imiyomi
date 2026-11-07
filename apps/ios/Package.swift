@@ -82,6 +82,7 @@ let coreTestSources: [String] = [
 
     // PersistenceTests
     "PersistenceTests/OfflineReferenceStoreTests.swift",
+    "PersistenceTests/OfflineReferenceRetentionTests.swift",
     "PersistenceTests/CatalogResponsivenessTests.swift",
     "PersistenceTests/PersistenceManagerTests.swift",
     "PersistenceTests/ProgressCommittedHistoryTests.swift",
