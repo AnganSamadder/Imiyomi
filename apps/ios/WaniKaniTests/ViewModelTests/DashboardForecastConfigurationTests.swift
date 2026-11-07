@@ -4,6 +4,40 @@ import XCTest
 
 @MainActor
 final class DashboardForecastConfigurationTests: XCTestCase {
+    func test_defaults_whenNoConfigurationIsSaved_placesPracticeBeforeReviewForecastWithoutSaving() throws {
+        let suiteName = "DashboardForecastConfigurationTests.fresh.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let key = "forecast-configuration"
+        let configuration = UserDefaultsDashboardForecastConfigurationStore(defaults: defaults, key: key)
+            .loadConfiguration()
+        let expectedOrder: [DashboardWidgetFamily] = [
+            .sessionSummary, .upcoming, .recentMistakes, .extraStudy,
+            .reviewForecast, .progress, .itemLists, .community
+        ]
+
+        XCTAssertEqual(DashboardForecastConfiguration.defaults.widgetOrder, expectedOrder)
+        XCTAssertEqual(configuration.widgetOrder, expectedOrder)
+        XCTAssertEqual(configuration.widgetGroups, expectedOrder.map {
+            DashboardWidgetGroup(id: "default-\($0.rawValue)", layout: .single, widgets: [$0])
+        })
+        XCTAssertTrue(configuration.hiddenWidgetFamilies.isEmpty)
+        XCTAssertNil(defaults.data(forKey: key))
+    }
+
+    func test_initializer_whenLayoutIsImplicit_retainsLegacyOrder() {
+        let expectedOrder: [DashboardWidgetFamily] = [
+            .sessionSummary, .upcoming, .reviewForecast, .recentMistakes,
+            .extraStudy, .progress, .itemLists, .community
+        ]
+        let configuration = DashboardForecastConfiguration(visiblePeriods: [], priorityReviewPeriods: [])
+
+        XCTAssertEqual(DashboardWidgetFamily.allCases, expectedOrder)
+        XCTAssertEqual(DashboardWidgetFamily.defaultOrder, expectedOrder)
+        XCTAssertEqual(configuration.widgetOrder, expectedOrder)
+        XCTAssertEqual(configuration.widgetGroups.flatMap(\.widgets), expectedOrder)
+    }
+
     func test_widgetGroups_whenConfigurationContainsDuplicateIdentitiesAndWidgets_normalizesDeterministically() {
         let configuration = DashboardForecastConfiguration(
             visiblePeriods: Set(DashboardForecastPeriod.allCases),
@@ -56,32 +90,33 @@ final class DashboardForecastConfigurationTests: XCTestCase {
     }
 
     func test_widgetConfigurationStore_whenLoadingVersionOneWithoutWidgetFields_restoresDefaultWidgetLayout() throws {
-        let suiteName = "DashboardForecastConfigurationTests.legacy-widgets"
+        let suiteName = "DashboardForecastConfigurationTests.legacy-widgets.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let key = "forecast-configuration"
-        defaults.set(
-            try JSONSerialization.data(
-                withJSONObject: [
-                    "version": 1,
-                    "configuration": [
-                        "visiblePeriods": ["next5Days"],
-                        "priorityReviewPeriods": ["next24Hours"]
-                    ]
-                ]
-            ),
-            forKey: key
-        )
+        let originalData = Data("""
+          { "configuration" : {
+              "priorityReviewPeriods" : [ "next24Hours" ],
+              "visiblePeriods" : [ "next5Days" ]
+            }, "version" : 1 }
 
-        let configuration = UserDefaultsDashboardForecastConfigurationStore(
-            defaults: defaults,
-            key: key
-        ).loadConfiguration()
+        """.utf8)
+        defaults.set(originalData, forKey: key)
 
-        XCTAssertEqual(configuration.widgetOrder, DashboardWidgetFamily.defaultOrder)
+        let configuration = UserDefaultsDashboardForecastConfigurationStore(defaults: defaults, key: key)
+            .loadConfiguration()
+        let expectedOrder: [DashboardWidgetFamily] = [
+            .sessionSummary, .upcoming, .reviewForecast, .recentMistakes,
+            .extraStudy, .progress, .itemLists, .community
+        ]
+
+        XCTAssertEqual(configuration.widgetOrder, expectedOrder)
         XCTAssertTrue(configuration.hiddenWidgetFamilies.isEmpty)
-        XCTAssertEqual(configuration.widgetGroups, DashboardWidgetGroup.defaults)
+        XCTAssertEqual(configuration.widgetGroups, expectedOrder.map {
+            DashboardWidgetGroup(id: "default-\($0.rawValue)", layout: .single, widgets: [$0])
+        })
         XCTAssertEqual(configuration.recentMistakesWidgetStyle, .itemList)
+        XCTAssertEqual(defaults.data(forKey: key), originalData)
     }
 
     func test_widgetConfiguration_whenGroupedLayoutRoundTrips_preservesStableGroupIdentityAndPlacement() throws {
