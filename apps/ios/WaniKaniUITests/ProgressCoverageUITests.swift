@@ -43,7 +43,7 @@ final class ProgressCoverageUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         app.activate()
         let error = element("progress-refresh-error", in: app)
-        XCTAssertTrue(error.waitForExistence(timeout: 5))
+        reveal(error, in: app, scrollingUp: false)
         let coverage = element("progress-review-coverage-today", in: app)
         reveal(coverage, in: app)
         XCTAssertTrue(coverage.label.contains("Last loaded"))
@@ -90,10 +90,10 @@ final class ProgressCoverageUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, scrollingUp: Bool = true) {
         for _ in 0..<20 {
             if element.exists && element.isHittable { return }
-            app.scrollViews.firstMatch.swipeUp()
+            if scrollingUp { app.scrollViews.firstMatch.swipeUp() } else { app.scrollViews.firstMatch.swipeDown() }
         }
         XCTAssertTrue(element.exists && element.isHittable)
     }
