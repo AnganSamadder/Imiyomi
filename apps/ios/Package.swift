@@ -33,6 +33,7 @@ let coreTestSources: [String] = [
     "Helpers/MockSubjectRepository.swift",
     "Helpers/MockUsagePatternRepository.swift",
     "Helpers/Mocks.swift",
+    "Helpers/OfflineReferenceTestFiles.swift",
     "Helpers/RepositoryReadMockClient.swift",
     "Helpers/User+Mock.swift",
 

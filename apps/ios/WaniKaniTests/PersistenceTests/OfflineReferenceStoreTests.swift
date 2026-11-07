@@ -252,7 +252,8 @@ extension OfflineReferenceStoreTests {
             switch change {
             case "access":
                 let attempt = try store.authority.begin(credentialScope: scope)
-                try store.authority.observeAccess(OfflineReferenceAccess(user: user(), observedAt: now), attempt: attempt)
+                try store.authority.observeAccess(
+                    OfflineReferenceAccess(user: user(), observedAt: now), attempt: attempt)
                 try store.authority.finishFailure(attempt, allowPrevious: true, at: now)
             case "reset":
                 let attempt = try store.authority.begin(credentialScope: scope)
@@ -394,30 +395,5 @@ extension OfflineReferenceStoreTests {
         } catch {
             if let expected { XCTAssertEqual(error as? OfflineReferenceError, expected, file: file, line: line) }
         }
-    }
-}
-
-private final class ReferenceFaultFiles: OfflineReferenceFiles, @unchecked Sendable {
-    private let base: LocalOfflineReferenceFiles
-    private let lock = NSLock()
-    private var nextFailure: String?
-    init(directory: URL) { base = LocalOfflineReferenceFiles(directory: directory) }
-    func failNextWrite(containing value: String) {
-        lock.lock()
-        defer { lock.unlock() }
-        nextFailure = value
-    }
-    func read(_ name: String) throws -> Data? { try base.read(name) }
-    func remove(_ name: String) throws { try base.remove(name) }
-    func write(_ name: String, data: Data) throws {
-        let fails: Bool = {
-            lock.lock()
-            defer { lock.unlock() }
-            guard let match = nextFailure, name.contains(match) else { return false }
-            nextFailure = nil
-            return true
-        }()
-        if fails { throw OfflineReferenceError.storageVerificationFailed }
-        try base.write(name, data: data)
     }
 }
