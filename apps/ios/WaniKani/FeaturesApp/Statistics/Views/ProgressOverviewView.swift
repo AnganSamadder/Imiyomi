@@ -406,20 +406,76 @@ struct ProgressOverviewView: View {
         if let level = viewModel.selectedLevelSummary?.level {
             let subjects = snapshot.subjects.filter { $0.level == level }
             if !subjects.isEmpty {
-                DisclosureGroup("Level \(level) item breakdown") {
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Most mastered first")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                        ForEach(snapshot.levelBreakdown(for: level)) { group in
+                            levelBreakdownGroup(group, snapshot: snapshot)
+                        }
+                    }
+                    .padding(.top, 8)
+                    .id(level)
+                } label: {
+                    Text("Level \(level) item breakdown")
+                        .frame(minHeight: 44, alignment: .leading)
+                        .accessibilityIdentifier("progress-level-breakdown")
+                }
+                .padding(.horizontal, 4)
+            }
+        }
+    }
+
+    private func levelBreakdownGroup(
+        _ group: ProgressLevelItemGroup,
+        snapshot: ProgressSnapshot
+    ) -> some View {
+        let tint: Color = switch group.category {
+        case .radicals: WKColor.radical
+        case .kanji: WKColor.kanji
+        case .vocabulary: WKColor.vocabulary
+        }
+        return AppCard {
+            DisclosureGroup {
+                if group.subjects.isEmpty {
+                    Text("No \(group.category.displayName.lowercased()) in this level.")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                        .padding(.top, 8)
+                } else {
                     LazyVGrid(
                         columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 150 : 110), spacing: 8)],
-                        spacing: 8
+                        spacing: 12
                     ) {
-                        ForEach(subjects) { subject in
+                        ForEach(group.subjects) { subject in
                             progressSubjectDestination(subject, snapshot: snapshot)
                         }
                     }
                     .padding(.top, 8)
                 }
-                .padding(.horizontal, 4)
-                .accessibilityIdentifier("progress-level-breakdown")
+            } label: {
+                HStack(spacing: 10) {
+                    Circle().fill(tint).frame(width: 10, height: 10)
+                        .accessibilityHidden(true)
+                    Text(group.category.displayName)
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Text(group.subjects.count, format: .number)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                }
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    "\(group.category.displayName), \(group.subjects.count) "
+                        + (group.subjects.count == 1 ? "item" : "items")
+                )
+                .accessibilityIdentifier("progress-level-breakdown-\(group.category.rawValue)")
             }
+            .tint(tint)
         }
     }
 
@@ -1365,22 +1421,29 @@ struct ProgressOverviewView: View {
                     makeDetailViewModel: makeSubjectDetailViewModel
                 )
             } label: {
-                progressSubjectCard(subject, state: snapshot.learningState(for: subject.id))
+                progressSubjectCard(
+                    subject, state: snapshot.learningState(for: subject.id),
+                    srsStage: snapshot.currentSRSStage(for: subject.id)
+                )
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("progress-subject-\(subject.id)")
         } else {
-            progressSubjectCard(subject, state: snapshot.learningState(for: subject.id))
+            progressSubjectCard(
+                subject, state: snapshot.learningState(for: subject.id),
+                srsStage: snapshot.currentSRSStage(for: subject.id)
+            )
         }
     }
 
     private func progressSubjectCard(
         _ subject: SubjectSnapshot,
-        state: ProgressSubjectLearningState
+        state: ProgressSubjectLearningState,
+        srsStage: Int?
     ) -> some View {
         VStack(spacing: 4) {
             SubjectResultCard(subject: subject, showsCatalogState: false)
-            Text(subjectStateTitle(state))
+            Text(subjectStateTitle(state, srsStage: srsStage))
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             if case .inReviews(let stage) = state {
@@ -1394,12 +1457,21 @@ struct ProgressOverviewView: View {
         .accessibilityIdentifier("progress-subject-state-\(subject.id)")
     }
 
-    private func subjectStateTitle(_ state: ProgressSubjectLearningState) -> String {
+    private func subjectStateTitle(_ state: ProgressSubjectLearningState, srsStage: Int?) -> String {
         switch state {
         case .locked: "Locked"
         case .lessons: "Lessons"
         case .inReviews(let stage): "Apprentice \(stage)"
-        case .passed: "Guru’d"
+        case .passed:
+            switch srsStage ?? 0 {
+            case 1...4: "Guru’d · Apprentice \(srsStage ?? 1)"
+            case 5: "Guru 1"
+            case 6: "Guru 2"
+            case 7: "Master"
+            case 8: "Enlightened"
+            case 9: "Burned"
+            default: "Guru’d"
+            }
         }
     }
 
