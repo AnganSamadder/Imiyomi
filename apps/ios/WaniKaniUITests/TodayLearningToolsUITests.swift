@@ -119,8 +119,9 @@ final class TodayLearningToolsUITests: XCTestCase {
         XCTAssertEqual(originalSummary, "1 result found for room")
         // browserSubjects declares vocabulary 301 as 部屋 / Room / へや.
         let room = app.buttons["subject-search-result-301"]
-        XCTAssertTrue(room.waitForExistence(timeout: 5))
-        reveal(room, in: app)
+        // Search renders result cards lazily below its filters and page controls.
+        reveal(room, in: app, maxScrolls: 6)
+        XCTAssertTrue(room.exists)
         room.tap()
         let identity = app.descendants(matching: .any)
             .matching(identifier: "subject-detail-identity").firstMatch
@@ -139,7 +140,7 @@ final class TodayLearningToolsUITests: XCTestCase {
         reveal(field, in: app, scrollDown: true)
         XCTAssertEqual(field.value as? String, "room")
         XCTAssertEqual(summary.label, originalSummary)
-        reveal(room, in: app)
+        reveal(room, in: app, maxScrolls: 6)
         XCTAssertTrue(room.isHittable, "Reopening Search retains its actionable result.")
         dismissTool(in: app, waitingFor: field)
     }
@@ -172,9 +173,9 @@ final class TodayLearningToolsUITests: XCTestCase {
 
     private func openTool(_ name: String, in app: XCUIApplication, largerText: Bool) {
         let tool = app.buttons["today-tool-\(name)"]
-        XCTAssertTrue(tool.waitForExistence(timeout: 5))
         // Custom forecasts-first layouts can be taller than the ordinary Today layout.
         reveal(tool, in: app, maxScrolls: largerText ? 6 : 3, scrollDown: name == "search")
+        XCTAssertTrue(tool.exists)
         XCTAssertFalse(tool.label.isEmpty)
         tool.tap()
         XCTAssertTrue(app.buttons["presented-route-dismiss"].waitForExistence(timeout: 5))
@@ -224,14 +225,15 @@ final class TodayLearningToolsUITests: XCTestCase {
         maxScrolls: Int = 4, scrollDown: Bool = false
     ) {
         for _ in 0..<maxScrolls {
-            if element.isHittable { break }
+            if element.exists && element.isHittable { break }
             if scrollDown {
                 app.scrollViews.firstMatch.swipeDown()
             } else {
                 app.scrollViews.firstMatch.swipeUp()
             }
         }
-        XCTAssertTrue(element.isHittable, "Control must remain reachable with bounded scrolling: \(element.identifier)")
+        XCTAssertTrue(element.exists && element.isHittable,
+                      "Control must remain reachable with bounded scrolling: \(element.identifier)")
     }
 
     private func dismissReviewKeyboard(in app: XCUIApplication) {
