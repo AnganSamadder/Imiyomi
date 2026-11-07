@@ -35,6 +35,37 @@ final class SyncManagerTests: XCTestCase {
         XCTAssertEqual(reader.receipt.completedAt, now)
     }
 
+    func test_referenceRefreshKeepsLiveSubjectsIncrementalWithoutPersistingFullReferencePages() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("SyncReference-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let user = referenceSyncUser()
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let context = OfflineReferenceSyncContext(store: store, credentialScope: scope, now: { now })
+        try await environment.makeSync(client: ReferenceSyncClient(user: user), offlineReference: context)
+            .syncEverything()
+        let savesBefore = environment.faults.saveCount
+        let client = IncrementalReferenceClient(user: user)
+
+        try await environment.makeSync(client: client, offlineReference: context).syncEverything()
+
+        let queries = await client.subjectQueries()
+        XCTAssertEqual(queries.count, 3)
+        XCTAssertNotNil(queries.first?["updated_after"])
+        XCTAssertNil(queries.dropFirst().first?["updated_after"])
+        XCTAssertEqual(environment.faults.saveCount - savesBefore, 2, "Only user and assignment commits are needed for empty subject deltas")
+        let mutable = try environment.persistence.fetchCachedSubjectSnapshots(ids: [2, 3])
+        XCTAssertEqual(mutable.first(where: { $0.id == 2 })?.primaryMeaning, "Ground")
+        let reader = try await store.open(credentialScope: scope,
+            userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+        let downloaded = try await reader.subject(id: 2, at: now)
+        XCTAssertEqual(downloaded?.primaryMeaning, "Fresh reference")
+    }
+
     func test_ordinaryUserPersistenceFailurePreservesPublishedReference() async throws {
         let environment = try SyncTestEnvironment()
         defer { environment.clean() }
@@ -702,6 +733,33 @@ private actor ReferenceSyncClient: NetworkClient {
             subjectRequests += 1
             value = subjectRequests % 2 == 1 ? subjectPage([syncTestSubject()], next: 2) : subjectPage([syncTestSubject(id: 3)])
         case "/assignments": value = assignmentPage([])
+        default: throw SyncTestFailure.transport
+        }
+        guard let result = value as? T else { throw SyncTestFailure.transport }
+        return result
+    }
+}
+
+private actor IncrementalReferenceClient: NetworkClient {
+    private let user: User
+    private var queries: [[String: String]] = []
+    init(user: User) { self.user = user }
+    func subjectQueries() -> [[String: String]] { queries }
+    func request<T: Decodable>(_ endpoint: Endpoint) async throws -> T {
+        let value: Any
+        switch endpoint.path {
+        case "/user": value = referenceUserEnvelope(user)
+        case "/resets": value = referenceResetPage([])
+        case "/assignments": value = assignmentPage([])
+        case "/subjects":
+            queries.append(endpoint.queryParameters)
+            if endpoint.queryParameters["updated_after"] != nil {
+                value = subjectPage([])
+            } else if endpoint.queryParameters["page_after_id"] != nil {
+                value = subjectPage([syncTestSubject(id: 3)])
+            } else {
+                value = subjectPage([syncTestSubject(meaning: "Fresh reference")], next: 2)
+            }
         default: throw SyncTestFailure.transport
         }
         guard let result = value as? T else { throw SyncTestFailure.transport }
