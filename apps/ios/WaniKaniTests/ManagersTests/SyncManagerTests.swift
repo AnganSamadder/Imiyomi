@@ -5,6 +5,30 @@ import SwiftData
 // Real constructors require the existing probed OS network-deny lane.
 @MainActor
 final class SyncManagerTests: XCTestCase {
+    func test_completedSyncPublishesReferenceIndependentOfLaterMutableRows() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("SyncReference-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let user = referenceSyncUser()
+        let client = ReferenceSyncClient(user: user)
+        let sync = environment.makeSync(client: client,
+            offlineReference: OfflineReferenceSyncContext(store: store, credentialScope: scope, now: { now }))
+
+        try await sync.syncEverything()
+
+        let reader = try await store.open(credentialScope: scope,
+            userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+        XCTAssertEqual(reader.receipt.downloadedSubjectCount, 2)
+        try environment.persistence.saveSubjectsOrThrow([syncTestSubject(meaning: "Mutable later row")])
+        let frozen = try await reader.subject(id: 2, at: now)
+        XCTAssertEqual(frozen?.primaryMeaning, "Ground")
+        XCTAssertEqual(reader.receipt.completedAt, now)
+    }
+
     func test_cancelledUserResponseCannotRepopulateStore() async throws {
         let persistence = PersistenceManager(inMemory: true)
         persistence.context.autosaveEnabled = false
@@ -486,16 +510,47 @@ private final class SyncTestEnvironment {
 
     func clean() { defaults.removePersistentDomain(forName: suite) }
 
-    func makeSync(client: NetworkClient) -> SyncManager {
-        makeSync(api: WaniKaniAPI(networkClient: client, apiToken: "synthetic-token"))
+    func makeSync(client: NetworkClient, offlineReference: OfflineReferenceSyncContext? = nil) -> SyncManager {
+        makeSync(api: WaniKaniAPI(networkClient: client, apiToken: "synthetic-token"), offlineReference: offlineReference)
     }
 
-    func makeSync(api: WaniKaniAPI) -> SyncManager {
+    func makeSync(api: WaniKaniAPI, offlineReference: OfflineReferenceSyncContext? = nil) -> SyncManager {
         let capturedRevision = account.revision
         return SyncManager(
             api: api, persistence: persistence, preferences: preferences,
+            offlineReference: offlineReference,
             isCurrentAccount: { [weak account] in account?.revision == capturedRevision }
         )
+    }
+}
+
+private func referenceSyncUser() -> User {
+    let value = User.mock()
+    return User(id: value.id, username: value.username, level: value.level, profileURL: value.profileURL,
+        startedAt: value.startedAt, subscription: Subscription(active: false, type: .free, maxLevelGranted: 3),
+        preferences: value.preferences)
+}
+
+private actor ReferenceSyncClient: NetworkClient {
+    let user: User
+    private var subjectRequests = 0
+    init(user: User) { self.user = user }
+    func request<T: Decodable>(_ endpoint: Endpoint) async throws -> T {
+        let value: Any
+        switch endpoint.path {
+        case "/user":
+            value = ResourceEnvelope(object: "user", url: "https://api.wanikani.com/v2/user", dataUpdatedAt: nil, data: user)
+        case "/resets":
+            value = CollectionEnvelope<AccountReset>(object: "collection", url: "https://api.wanikani.com/v2/resets",
+                pages: CollectionPage(perPage: 500, nextURL: nil, previousURL: nil), totalCount: 0, dataUpdatedAt: nil, data: [])
+        case "/subjects":
+            subjectRequests += 1
+            value = subjectRequests % 2 == 1 ? subjectPage([syncTestSubject()], next: 2) : subjectPage([syncTestSubject(id: 3)])
+        case "/assignments": value = assignmentPage([])
+        default: throw SyncTestFailure.transport
+        }
+        guard let result = value as? T else { throw SyncTestFailure.transport }
+        return result
     }
 }
 

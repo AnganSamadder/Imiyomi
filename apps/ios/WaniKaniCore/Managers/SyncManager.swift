@@ -31,6 +31,7 @@ public actor SyncManager {
     private let api: WaniKaniAPI
     private let persistence: PersistenceManager
     private let preferences: PreferencesManager
+    private let offlineReference: OfflineReferenceSyncContext?
     private let isCurrentAccount: @MainActor @Sendable () -> Bool
 
     /// Creates an inactive sync owner for the supplied API, store and preferences.
@@ -45,12 +46,14 @@ public actor SyncManager {
         api: WaniKaniAPI,
         persistence: PersistenceManager,
         preferences: PreferencesManager? = nil,
+        offlineReference: OfflineReferenceSyncContext? = nil,
         isCurrentAccount: @escaping @MainActor @Sendable () -> Bool
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.syncManager)
         self.api = api
         self.persistence = persistence
         self.preferences = preferences ?? PreferencesManager()
+        self.offlineReference = offlineReference
         self.isCurrentAccount = isCurrentAccount
     }
 
