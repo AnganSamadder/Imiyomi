@@ -34,6 +34,64 @@ struct OfflineReferenceBrowserTests {
     }
 
     @Test
+    func actualRootFixtureOpensTheRegisteredLocalReferenceFactory() async throws {
+        let runID = "reference-root-\(UUID().uuidString)"
+        let runtime = RootAppRuntime.make(arguments: ["WaniKani", "-UITesting", "-FixtureAccount",
+            "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "offline",
+            "-FixtureCachedManifestState", "fresh", "-FixtureOfflineReference", "available"],
+            environment: ["WANIKANI_UI_TESTING": "1", "WANIKANI_NETWORK_DENY_ALL": "1",
+                          "WANIKANI_UI_TEST_RUN_ID": runID])
+        defer { runtime.disposeFixtureState() }
+        let reader = try await runtime.offlineReferenceBrowserAccess.open()
+        let results = try await reader.search(query: "Image Fixture", locale: Locale(identifier: "en_US_POSIX"), at: Date())
+        #expect(results.subjects.map(\.id) == [9_900_001])
+        let image = try await reader.subject(id: 9_900_001, at: Date())
+        #expect(image?.characters == nil)
+        #expect(image?.primaryMeaning == "Image Fixture")
+        #expect(runtime.isFixture)
+        let token = try #require(runtime.authentication.apiToken)
+        #expect(reader.receipt.credentialScope == OfflineReferenceIdentity.digest(token))
+    }
+
+    @Test
+    func offlineDraftIsSeparateFromOnlineCooldownAndOtherAccounts() throws {
+        let suite = "OfflineRecovery-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let online = SubjectSearchRecoverySnapshot(query: "room", submittedQuery: "room",
+            failure: .rateLimited(retryAfter: 60), retryAt: Date().addingTimeInterval(60))
+        let original = try JSONEncoder().encode(online)
+        defaults.set(original, forKey: "online.A")
+        let store = OfflineReferenceRecoveryStore(defaults: defaults, key: "offline.A", registry: "queries",
+            priorQueryKey: "online.A")
+        #expect(store.load()?.query == "room")
+        let local = OfflineReferenceBrowserRecovery(query: "ground", submittedQuery: "ground", selectedSubjectID: 2)
+        #expect(store.save(local))
+        #expect(store.load() == local)
+        #expect(defaults.data(forKey: "online.A") == original)
+        #expect(defaults.stringArray(forKey: "queries") == ["offline.A"])
+        #expect(OfflineReferenceRecoveryStore(defaults: defaults, key: "offline.B", registry: "queries").load() == nil)
+    }
+
+    @Test
+    func unknownAndCorruptRecoveryCannotBeRewrittenByAQuerySave() throws {
+        let suite = "OfflineRecovery-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let future = Data("{\"version\":99,\"query\":\"future\",\"submittedQuery\":\"future\"}".utf8)
+        let values: [Any] = [future, Data([0, 255]), "unreadable raw value", Data(repeating: 32, count: 40_000)]
+        for raw in values {
+            defaults.set(raw, forKey: "offline.A")
+            let store = OfflineReferenceRecoveryStore(defaults: defaults, key: "offline.A", registry: "queries")
+            #expect(store.load() == nil)
+            #expect(!store.save(OfflineReferenceBrowserRecovery(query: "new", submittedQuery: "new", selectedSubjectID: nil)))
+            if let bytes = raw as? Data { #expect(defaults.data(forKey: "offline.A") == bytes) }
+            else { #expect(defaults.string(forKey: "offline.A") == raw as? String) }
+            #expect(defaults.object(forKey: "queries") == nil)
+        }
+    }
+
+    @Test
     func revalidationClearsDisplayedDefinitionsAfterAuthorityRevocation() async throws {
         let fixture = try BrowserFixture()
         defer { fixture.dispose() }

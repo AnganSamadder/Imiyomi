@@ -258,7 +258,7 @@ struct NativeRootView: View {
             } else {
                 closingAccountView
             }
-        case .cached(let snapshot, let presentation):
+        case .cached(let snapshot, _):
             if preparedAccountRevision == authSession.accountRevision {
             OfflineReferenceBrowserView(
                 model: offlineReferenceBrowser, preview: snapshot,

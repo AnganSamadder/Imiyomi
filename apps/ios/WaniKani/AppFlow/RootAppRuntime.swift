@@ -27,6 +27,7 @@ private enum HermeticFixtureRootAdmissionSurface: String, CaseIterable {
     case subjectNavigationAccountScope
     case subjectNavigationCandidates
     case cachedContinuationPolicy
+    case offlineReferenceBrowser
     case communityRepository
     case communityViewModel
     case communitySessionViewModel
@@ -1998,6 +1999,11 @@ struct RootAppRuntime {
             preconditionFailure("Invalid hermetic Community content fixture selection.")
         }
         let runID = sanitizedRunID(environment["WANIKANI_UI_TEST_RUN_ID"])
+        let offlineReferenceSelection: FixtureOfflineReferenceSelection
+        do {
+            offlineReferenceSelection = try FixtureOfflineReferenceSelection.resolve(
+                arguments, strictDefault: ProductionDependencyConstructionAudit.dedicatedStrictAuditBuildEnabled)
+        } catch { preconditionFailure("Invalid offline reference fixture selection.") }
         do {
             try prepareFixtureNamespace(scenario: scenario, arguments: arguments, runID: runID)
         } catch {
@@ -2177,6 +2183,12 @@ struct RootAppRuntime {
             startupPolicy: startupPolicy,
             container: container
         )
+        let offlineReferenceOwner = admissionConstruct(
+            ledger: admissionLedger, surface: .offlineReferenceBrowser
+        ) {
+            FixtureOfflineReferenceOwner(runID: runID, selection: offlineReferenceSelection,
+                defaults: accountDefaults, subjects: container.browserSubjects)
+        }
         let authentication = admissionConstruct(
             ledger: admissionLedger,
             surface: .authentication
@@ -2192,7 +2204,10 @@ struct RootAppRuntime {
                 logoutFailure: resumesPendingSignOut
                     ? nil
                     : authenticationFailureScript.logoutFailure,
-                checkedAccountCleanup: container.communityNavigationStorage.clear
+                checkedAccountCleanup: {
+                    try offlineReferenceOwner.revoke()
+                    try container.communityNavigationStorage.clear()
+                }
             )
         }
         let themeController = admissionConstruct(
@@ -2288,6 +2303,9 @@ struct RootAppRuntime {
             subjectNavigationCandidates: subjectNavigationCandidates,
             cachedContinuationPolicy: cachedContinuationPolicy,
             pendingAuthenticationIntentStore: pendingIntentStore,
+            offlineReferenceBrowserAccess: offlineReferenceOwner.makeAccess(
+                authentication: authentication, policy: cachedContinuationPolicy,
+                navigationScope: subjectNavigationAccountScope),
             fixtureManualLoadingController: manualLoadingController,
             fixtureScriptSelection: fixtureScriptSelection,
             fixtureScriptExecutor: fixtureScriptExecutor
@@ -2578,6 +2596,13 @@ struct RootAppRuntime {
                 detail: "cached continuation fixture snapshot was unavailable"
             )
         }
+        try await ledger.exercise(.offlineReferenceBrowser) {
+            let reader = try await offlineReferenceBrowserAccess.open()
+            let results = try await reader.search(query: "Image Fixture", locale: Locale(identifier: "en_US_POSIX"), at: Date())
+            let subject = try await reader.subject(id: 9_900_001, at: Date())
+            try require(results.subjects.contains { $0.id == 9_900_001 } && subject?.characters == nil,
+                surface: .offlineReferenceBrowser, detail: "Saved reference did not expose its synthetic local definition")
+        }
         try await ledger.exercise(.communityRepository) {
             let categories = try await communityRepository.fetchCategories()
             try require(
@@ -2816,6 +2841,11 @@ struct RootAppRuntime {
             "Fixture disposal requires an explicit valid run identifier."
         )
         HermeticFixtureRootAdmissionRegistry.remove(runID: runID)
+        let referenceDirectory = FixtureOfflineReferenceOwner.directory(runID: runID)
+        if FileManager.default.fileExists(atPath: referenceDirectory.path) {
+            do { try FileManager.default.removeItem(at: referenceDirectory) }
+            catch { preconditionFailure("Unable to clear the exact offline reference fixture namespace.") }
+        }
         do {
             try CommunityNavigationStorageOwner(
                 directoryURL: CommunityNavigationStorageOwner.directory(fixtureRunID: runID)
