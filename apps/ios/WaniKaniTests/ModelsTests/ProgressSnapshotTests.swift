@@ -226,6 +226,63 @@ final class ProgressSnapshotTests: XCTestCase {
         XCTAssertEqual(snapshot.learningState(for: 4), .passed)
     }
 
+    func test_levelBreakdown_groupsTypesAndSortsByCurrentMasteryWithStableTies() {
+        let now = date("2026-11-07T12:00:00Z")
+        let subjects = [
+            subject(id: 40, object: "vocabulary", level: 9),
+            subject(id: 9, object: "radical", level: 9),
+            subject(id: 3, object: "kanji", level: 9),
+            subject(id: 8, object: "radical", level: 9),
+            subject(id: 2, object: "kanji", level: 9),
+            subject(id: 41, object: "kana_vocabulary", level: 9),
+            subject(id: 7, object: "radical", level: 9),
+            subject(id: 6, object: "radical", level: 9),
+            subject(id: 5, object: "radical", level: 9),
+            subject(id: 4, object: "radical", level: 9),
+            subject(id: 1, object: "radical", level: 8)
+        ]
+        let assignments = [
+            assignment(id: 9, subjectID: 9, type: .radical, stage: 9, burnedAt: now),
+            assignment(id: 8, subjectID: 8, type: .radical, stage: 8),
+            assignment(id: 7, subjectID: 7, type: .radical, stage: 4),
+            // Permanent level credit must not outrank current SRS mastery.
+            assignment(id: 6, subjectID: 6, type: .radical, stage: 1, passedAt: now),
+            assignment(id: 5, subjectID: 5, type: .radical, stage: 0, unlockedAt: now),
+            assignment(id: 3, subjectID: 3, type: .kanji, stage: 5),
+            assignment(id: 2, subjectID: 2, type: .kanji, stage: 5),
+            assignment(id: 40, subjectID: 40, type: .vocabulary, stage: 2),
+            assignment(id: 41, subjectID: 41, type: .kanaVocabulary, stage: 7)
+        ]
+        func snapshot(_ subjects: [SubjectSnapshot]) -> ProgressSnapshot {
+            ProgressSnapshot(
+                currentLevel: 9, accountStartedAt: now, subjects: subjects,
+                assignments: assignments, reviews: [], reviewStatistics: [],
+                lastSyncDate: now, now: now, calendar: calendar
+            )
+        }
+        let groups = snapshot(subjects).levelBreakdown(for: 9)
+        XCTAssertEqual(groups.map(\.category), [.radicals, .kanji, .vocabulary])
+        XCTAssertEqual(groups.map { $0.subjects.map(\.id) }, [[9, 8, 7, 6, 5, 4], [2, 3], [41, 40]])
+        XCTAssertEqual(
+            groups.map { $0.subjects.map(\.id) },
+            snapshot(subjects.reversed()).levelBreakdown(for: 9).map { $0.subjects.map(\.id) }
+        )
+        XCTAssertEqual(snapshot(subjects).levels.first { $0.level == 9 }?.radicals.completed, 1)
+    }
+
+    func test_levelBreakdown_retainsEmptyCategoriesWithoutLeakingOtherLevels() {
+        let now = date("2026-11-07T12:00:00Z")
+        let snapshot = ProgressSnapshot(
+            currentLevel: 9, accountStartedAt: now,
+            subjects: [subject(id: 1, object: "kanji", level: 8)],
+            assignments: [], reviews: [], reviewStatistics: [],
+            lastSyncDate: now, now: now, calendar: calendar
+        )
+        let groups = snapshot.levelBreakdown(for: 9)
+        XCTAssertEqual(groups.map(\.category), [.radicals, .kanji, .vocabulary])
+        XCTAssertTrue(groups.allSatisfy { $0.subjects.isEmpty })
+    }
+
     private func subject(id: Int, object: String, level: Int) -> SubjectSnapshot {
         SubjectSnapshot(
             id: id,
