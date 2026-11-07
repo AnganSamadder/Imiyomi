@@ -1258,9 +1258,9 @@ struct AppContainer: AppContainerProtocol {
     func makeCachedContinuationPolicy() -> CachedContinuationPolicy {
         let accountScope = subjectNavigationAccountScope()
         let authority = injectedOfflineReferenceAuthority ?? (try? OfflineReferenceStore.production())?.authority
-        guard let accountScope, let authority,
-            authority.permitsLegacyPreview(credentialScope: accountScope, at: Date())
-        else { return .accessUnverified }
+        guard let accountScope, let authority else { return .accessUnverified }
+        do { try authority.validateLegacyPreviewAdmission(credentialScope: accountScope, at: Date()) }
+        catch { return .verificationRequired(reason: OfflineReferenceBrowserFailure(error).message) }
         let manifestStore = PreferencesCachedAccountManifestStore(
             preferences: PreferencesManager()
         )

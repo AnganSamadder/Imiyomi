@@ -61,6 +61,8 @@ final class FixtureOfflineReferenceOwner {
                 if currentPolicy.state == .pendingMutation { throw OfflineReferenceError.pendingMutations }
                 throw OfflineReferenceError.accessDenied
             }
+            try store.authority.validateLegacyPreviewAdmission(
+                credentialScope: OfflineReferenceIdentity.digest(token), at: Date())
             if let receipt {
                 guard receipt.credentialScope == OfflineReferenceIdentity.digest(token),
                       receipt.evidence.access.userIdentityHash == OfflineReferenceIdentity.digest(userID) else {

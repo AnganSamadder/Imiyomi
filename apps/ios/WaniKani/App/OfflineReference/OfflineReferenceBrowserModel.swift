@@ -14,6 +14,7 @@ final class OfflineReferenceBrowserModel: ObservableObject {
 
     @Published private(set) var state: State = .idle
     @Published private(set) var receipt: OfflineReferenceReceipt?
+    @Published private(set) var allowsLegacyPreview = false
     @Published private(set) var search: SubjectSearchViewModel?
     @Published var path: [Int] = []
     @Published var navigationMessage: String?
@@ -57,7 +58,11 @@ final class OfflineReferenceBrowserModel: ObservableObject {
     }
 
     func open() async {
-        guard let captured = currentIdentity else { invalidateAccount(); return }
+        guard let captured = currentIdentity else {
+            invalidateAccount()
+            state = .unavailable(.retired)
+            return
+        }
         if owner == captured, reader != nil, state == .ready {
             await revalidate()
             return
@@ -94,7 +99,8 @@ final class OfflineReferenceBrowserModel: ObservableObject {
             )
             let restored = SubjectSearchRecoverySnapshot(
                 query: recoveredQuery, submittedQuery: recoveredSubmission, failure: nil, retryAt: nil,
-                completedState: recoveredSubmission.isEmpty ? nil : .loaded
+                completedState: recoveredSubmission.isEmpty ? nil : .loaded,
+                draftPreservesSubmittedOwner: recoveredQuery != recoveredSubmission ? true : nil
             )
             let model = SubjectSearchViewModel(repository: repository, recoverySnapshot: restored) { [weak self] value in
                 self?.retain(value, attempt: attempt, owner: captured)
@@ -117,11 +123,11 @@ final class OfflineReferenceBrowserModel: ObservableObject {
     }
 
     func revalidate() async {
-        guard let reader, let owner else { return }
+        guard let owner, reader != nil || allowsLegacyPreview else { return }
         let attempt = request
         do {
             try check(attempt, owner: owner)
-            try await reader.validateAccess(at: now())
+            if let reader { try await reader.validateAccess(at: now()) }
             try check(attempt, owner: owner)
         } catch {
             if !(error is CancellationError) { fail(error, attempt: attempt, owner: owner) }
@@ -176,6 +182,7 @@ final class OfflineReferenceBrowserModel: ObservableObject {
         request = UUID()
         reader = nil
         receipt = nil
+        allowsLegacyPreview = false
         search = nil
         snapshots = [:]
         relatedSnapshots = [:]
@@ -221,8 +228,18 @@ extension OfflineReferenceBrowserModel {
 
     private func fail(_ error: Error, attempt: UUID, owner: Identity) {
         guard request == attempt, self.owner == owner else { return }
+        var failure = OfflineReferenceBrowserFailure(error)
+        var legacyAllowed = false
+        if failure == .notDownloaded {
+            if receipt != nil { failure = .verificationRequired }
+            else {
+                do { try access.validate(nil); legacyAllowed = true }
+                catch { failure = OfflineReferenceBrowserFailure(error) }
+            }
+        }
         suspend()
-        state = .unavailable(OfflineReferenceBrowserFailure(error))
+        allowsLegacyPreview = legacyAllowed
+        state = .unavailable(failure)
     }
 
     private func retain(_ snapshot: SubjectSearchRecoverySnapshot?, attempt: UUID, owner: Identity) {

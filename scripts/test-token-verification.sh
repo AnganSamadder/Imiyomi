@@ -26,6 +26,7 @@ if [[ ${#auth_filter_args[@]} -eq 0 ]]; then
     AccountResetReadTests
     OfflineReferenceStoreTests
     OfflineReferenceRetentionTests
+    OfflineReferenceAdmissionTests
     AuthenticationManagerTests
     AuthenticationRecoveryStateTests
     AuthenticationSignInCoordinatorTests

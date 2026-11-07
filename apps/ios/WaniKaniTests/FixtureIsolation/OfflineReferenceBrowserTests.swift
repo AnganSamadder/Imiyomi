@@ -218,6 +218,24 @@ struct OfflineReferenceBrowserTests {
     }
 
     @Test
+    func missingDownloadShowsLegacyPreviewOnlyWhileAdmissionStillAllowsIt() async {
+        var admitted = true
+        let model = OfflineReferenceBrowserModel(
+            access: OfflineReferenceBrowserAccess(open: { throw OfflineReferenceError.unavailable }, validate: { _ in
+                guard admitted else { throw OfflineReferenceError.accessDenied }
+            }), accountScope: { "synthetic-scope" }, accountRevision: { 0 },
+            navigation: SubjectNavigationRestorationCoordinator(store: InMemorySubjectNavigationRestorationStore())
+        )
+        await model.open()
+        #expect(model.state == .unavailable(.notDownloaded))
+        #expect(model.allowsLegacyPreview)
+        admitted = false
+        await model.revalidate()
+        #expect(model.state == .unavailable(.verificationRequired))
+        #expect(!model.allowsLegacyPreview)
+    }
+
+    @Test
     func revalidationClearsDisplayedDefinitionsAfterAuthorityRevocation() async throws {
         let fixture = try BrowserFixture()
         defer { fixture.dispose() }
@@ -233,6 +251,7 @@ struct OfflineReferenceBrowserTests {
         guard case .unavailable = model.state else { Issue.record("Revoked reference stayed visible"); return }
         #expect(model.state == .unavailable(.verificationRequired),
             "Revocation must never permit the older preview offered for a missing download")
+        #expect(!model.allowsLegacyPreview)
         #expect(model.receipt == nil)
         #expect(model.search == nil)
         #expect(model.path.isEmpty)

@@ -27,7 +27,7 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["offline-reference-definition-9900001"].firstMatch
             .waitForExistence(timeout: 5))
         relaunch(app)
-        enterReference(in: app)
+        enterReference(in: app, restoredSubject: 9_900_001)
         XCTAssertTrue(app.descendants(matching: .any)["offline-reference-definition-9900001"].firstMatch
             .waitForExistence(timeout: 5))
     }
@@ -58,13 +58,18 @@ final class OfflineReferenceUITests: XCTestCase {
         return app
     }
 
-    private func enterReference(in app: XCUIApplication) {
+    private func enterReference(in app: XCUIApplication, restoredSubject: Int? = nil) {
         let enter = app.buttons["authentication-cached-continue"]
         XCTAssertTrue(enter.waitForExistence(timeout: 10))
         reveal(enter, in: app)
         XCTAssertTrue(enter.isEnabled)
         enter.tap()
-        XCTAssertTrue(app.staticTexts["offline-reference-coverage"].waitForExistence(timeout: 10))
+        if let restoredSubject {
+            XCTAssertTrue(app.descendants(matching: .any)["offline-reference-definition-\(restoredSubject)"].firstMatch
+                .waitForExistence(timeout: 10))
+        } else {
+            XCTAssertTrue(app.staticTexts["offline-reference-coverage"].waitForExistence(timeout: 10))
+        }
     }
 
     private func searchImage(in app: XCUIApplication) {

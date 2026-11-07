@@ -359,19 +359,25 @@ extension OfflineReferenceAuthority {
     /// Legacy previews remain display-only. An ordinary first-request failure
     /// can preserve their admission, but any new authority observation closes it.
     public func permitsLegacyPreview(credentialScope: String, at now: Date) -> Bool {
-        do {
-            let legacyAllowed = try locked {
-                guard try files.read(markerName) == nil else { return false }
-                guard let record = try readRecord() else { return try readEpoch() == nil }
-                guard record.credentialScope == credentialScope, record.check == nil,
-                      record.publication == nil, record.legacyPreviewAllowed == true,
-                      record.lastPublicationAt == nil, let epoch = try readEpoch(),
-                      epoch.epoch == record.epoch, epoch.lastPublicationAt == nil else { return false }
-                return try files.read(revokedName(record.epoch)) == nil
-            }
-            if legacyAllowed { return true }
-            _ = try receipt(scope: credentialScope, userHash: nil, at: now)
-            return true
-        } catch { return false }
+        (try? validateLegacyPreviewAdmission(credentialScope: credentialScope, at: now)) != nil
+    }
+
+    /// A denied publication is distinct from a never-downloaded reference.
+    /// Callers can explain expiry, future formats and verification precisely.
+    public func validateLegacyPreviewAdmission(credentialScope: String, at now: Date) throws {
+        guard OfflineReferenceIdentity.isDigest(credentialScope) else { throw OfflineReferenceError.accountChanged }
+        let legacyAllowed = try locked {
+            guard try files.read(markerName) == nil else { return false }
+            guard let record = try readRecord() else { return try readEpoch() == nil }
+            guard record.credentialScope == credentialScope else { throw OfflineReferenceError.accountChanged }
+            guard record.check == nil,
+                  record.publication == nil, record.legacyPreviewAllowed == true,
+                  record.lastPublicationAt == nil, let epoch = try readEpoch(),
+                  epoch.epoch == record.epoch, epoch.lastPublicationAt == nil else { return false }
+            return try files.read(revokedName(record.epoch)) == nil
+        }
+        if legacyAllowed { return }
+        do { _ = try receipt(scope: credentialScope, userHash: nil, at: now) }
+        catch OfflineReferenceError.unavailable { throw OfflineReferenceError.accessDenied }
     }
 }

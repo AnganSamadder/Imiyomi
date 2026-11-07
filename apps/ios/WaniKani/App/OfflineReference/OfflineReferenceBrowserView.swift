@@ -67,7 +67,7 @@ struct OfflineReferenceBrowserView: View {
                 Text(failure.message).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("offline-reference-unavailable")
             }
-            if failure == .notDownloaded {
+            if failure == .notDownloaded, model.allowsLegacyPreview {
                 AppSectionTitle(icon: "doc.text", text: "Saved preview")
                 AppCard {
                     Text("This older preview has names only. It does not contain searchable definitions.")

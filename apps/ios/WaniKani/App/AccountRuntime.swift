@@ -498,6 +498,8 @@ final class AccountRuntime: ObservableObject {
                       let scope = subjectNavigationAccountScope() else { throw OwnershipError.retired }
                 let inspection = try cachedAccountInspection()
                 guard inspection.pendingMutationCount == 0 else { throw OfflineReferenceError.pendingMutations }
+                guard let offlineReferenceAuthority else { throw OfflineReferenceError.unavailable }
+                try offlineReferenceAuthority.validateLegacyPreviewAdmission(credentialScope: scope, at: Date())
                 if let receipt {
                     guard receipt.credentialScope == scope,
                           receipt.evidence.access.userIdentityHash == inspection.userIdentityHash else {
@@ -691,10 +693,9 @@ final class AccountRuntime: ObservableObject {
               authentication.isAuthenticated else { return .unavailable }
         let accountScope = subjectNavigationAccountScope()
         if !isFixture || offlineReferenceAuthority != nil {
-            guard let accountScope, let offlineReferenceAuthority,
-                  offlineReferenceAuthority.permitsLegacyPreview(credentialScope: accountScope, at: Date()) else {
-                return .accessUnverified
-            }
+            guard let accountScope, let offlineReferenceAuthority else { return .accessUnverified }
+            do { try offlineReferenceAuthority.validateLegacyPreviewAdmission(credentialScope: accountScope, at: Date()) }
+            catch { return .verificationRequired(reason: OfflineReferenceBrowserFailure(error).message) }
         }
         let inspection: Result<CachedAccountInspection, CachedAccountInspectionFailure>
         do {

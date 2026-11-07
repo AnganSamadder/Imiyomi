@@ -240,7 +240,7 @@ struct CachedContinuationPolicy: Equatable, Sendable {
         case .unreadable:
             "Local account data could not be read safely."
         case .accessUnverified:
-            "Reconnect and verify account access before opening cached data."
+            limitations.first ?? "Reconnect and verify account access before opening cached data."
         }
         return CachedContinuationPresentation(
             freshness: freshness,
@@ -255,6 +255,10 @@ struct CachedContinuationPolicy: Equatable, Sendable {
         limitations: ["Cached mode never performs network requests or study mutations."],
         snapshot: nil
     )
+
+    static func verificationRequired(reason: String) -> CachedContinuationPolicy {
+        CachedContinuationPolicy(state: .accessUnverified, lastSyncDate: nil, limitations: [reason], snapshot: nil)
+    }
 
     static let accessUnverified = CachedContinuationPolicy(
         state: .accessUnverified, lastSyncDate: nil,
