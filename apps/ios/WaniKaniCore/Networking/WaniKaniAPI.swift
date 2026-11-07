@@ -3,6 +3,7 @@ import Foundation
 public final class WaniKaniAPI {
     private let networkClient: NetworkClient
     private let apiToken: String
+    var credentialScopeDigest: String { OfflineReferenceIdentity.digest(apiToken) }
 
     public init(networkClient: NetworkClient, apiToken: String) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.waniKaniAPI)
