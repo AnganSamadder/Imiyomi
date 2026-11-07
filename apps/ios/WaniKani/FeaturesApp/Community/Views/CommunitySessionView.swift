@@ -129,7 +129,10 @@ struct CommunitySessionView: View {
                     .buttonStyle(.bordered)
                     .frame(maxWidth: .infinity, minHeight: 44)
                 } else {
-                    Text("Manage Community access on the official website. Removing the local credential does not revoke access elsewhere.")
+                    Text(
+                        "Manage Community access on the official website. "
+                            + "Removing the local credential does not revoke access elsewhere."
+                    )
                         .font(.subheadline)
                 }
             }
@@ -298,7 +301,10 @@ struct CommunityReadOnlyParticipationCard: View {
             Label("Read-only Community", systemImage: "text.bubble.fill")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Text("Browse public discussions here. Use the official forum website to reply, start discussions, like posts or manage your Community account.")
+            Text(
+                "Browse public discussions here. Use the official forum website to reply, "
+                    + "start discussions, like posts or manage your Community account."
+            )
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)

@@ -7161,7 +7161,10 @@ struct CommunityHubView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .accessibilityIdentifier("community-load-more-progress")
         case .signedOut:
-            paginationRetry(message: "This request needs Community account access. Use the official website, or retry the public request.")
+            paginationRetry(
+                message: "This request needs Community account access. "
+                    + "Use the official website, or retry the public request."
+            )
         case .offline:
             paginationRetry(message: "Couldn’t load more topics while offline.")
         case .serverError:
@@ -7740,7 +7743,10 @@ private struct CommunityUserSearchResultView: View {
                 Text("The official signed-out destination says: You must log in to view user profiles.")
                     .font(.body)
                     .foregroundStyle(AppTheme.primaryText(for: colorScheme))
-                Text("Account-only profile details are available on the official Community website. Your WaniKani API token is never used for Community sign-in.")
+                Text(
+                    "Account-only profile details are available on the official Community website. "
+                        + "Your WaniKani API token is never used for Community sign-in."
+                )
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
@@ -8960,7 +8966,10 @@ private struct CommunityTopicDetailView: View {
             .accessibilityHint("Edits this topic’s title and category in the isolated fixture")
             .accessibilityIdentifier("community-topic-edit")
         case .signedOut:
-            Label("Check topic-editing access on the official Community website", systemImage: "person.crop.circle.badge.xmark")
+            Label(
+                "Check topic-editing access on the official Community website",
+                systemImage: "person.crop.circle.badge.xmark"
+            )
                 .font(.caption)
         case .permissionDenied:
             Label("You don’t have permission to edit this topic", systemImage: "hand.raised.fill")
