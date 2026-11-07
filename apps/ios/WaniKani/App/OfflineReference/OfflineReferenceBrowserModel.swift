@@ -80,42 +80,18 @@ final class OfflineReferenceBrowserModel: ObservableObject {
             reader = opened
             receipt = opened.receipt
             navigationActivation = navigation.activate(accountScope: captured.scope)
-            let candidateRecovery = retainedRecovery ?? access.loadRecovery()
-            let recovery = candidateRecovery?.version == 1 ? candidateRecovery : nil
-            let query = recovery?.version == 1 ? recovery?.query : nil
-            let submitted = recovery?.version == 1 ? recovery?.submittedQuery : nil
-            let rootQuery: String
-            if case .search(let restoredQuery) = navigation.state?.root { rootQuery = restoredQuery }
-            else { rootQuery = "" }
-            let recoveredQuery = query ?? rootQuery
-            let recoveredSubmission = submitted ?? rootQuery
-            let repository = OfflineReferenceSearchRepository(
-                reader: opened,
-                check: { [weak self] in
-                    guard let self else { throw OfflineReferenceError.accountChanged }
-                    try self.check(attempt, owner: captured)
-                },
-                failed: { [weak self] error in self?.fail(error, attempt: attempt, owner: captured) }, now: now
-            )
-            let restored = SubjectSearchRecoverySnapshot(
-                query: recoveredQuery, submittedQuery: recoveredSubmission, failure: nil, retryAt: nil,
-                completedState: recoveredSubmission.isEmpty ? nil : .loaded,
-                draftPreservesSubmittedOwner: recoveredQuery != recoveredSubmission ? true : nil
-            )
-            let model = SubjectSearchViewModel(repository: repository, recoverySnapshot: restored) { [weak self] value in
-                self?.retain(value, attempt: attempt, owner: captured)
-            }
+            let restoration = restoreSearch(reader: opened, attempt: attempt, owner: captured)
+            let model = restoration.model
             search = model
             state = .ready
             scheduleExpiration(attempt: attempt, owner: captured)
             await model.resumeRecoveredSearchIfNeeded()
             try check(attempt, owner: captured)
-            if let id = recovery?.selectedSubjectID {
-                await select(id: id)
-            } else if case .id(let id) = navigation.state?.presentedSubject?.identifier {
+            if let id = restoration.subjectID {
                 await select(id: id)
             } else if navigation.state?.presentedSubject != nil {
-                navigationMessage = "This link cannot be resolved from the saved reference. Search for its name instead."
+                navigationMessage =
+                    "This link cannot be resolved from the saved reference. Search for its name instead."
             }
         } catch {
             if !(error is CancellationError) { fail(error, attempt: attempt, owner: captured) }
@@ -156,11 +132,15 @@ final class OfflineReferenceBrowserModel: ObservableObject {
                 pathDidChange()
                 return
             }
-            let relatedIDs = Array(Set(subject.componentSubjectIDs + subject.amalgamationSubjectIDs
-                + subject.visuallySimilarSubjectIDs)).sorted()
+            let relatedIDs = Array(
+                Set(
+                    subject.componentSubjectIDs + subject.amalgamationSubjectIDs
+                        + subject.visuallySimilarSubjectIDs)
+            ).sorted()
             let related = try await reader.subjects(ids: relatedIDs, at: now())
             try check(attempt, owner: owner)
-            relatedSnapshots.merge(Dictionary(uniqueKeysWithValues: related.map { ($0.id, $0) })) { _, latest in latest }
+            relatedSnapshots.merge(Dictionary(uniqueKeysWithValues: related.map { ($0.id, $0) })) { _, latest in latest
+            }
             snapshots[id] = subject
             if path.last != id { path.append(id) }
             persistNavigation()
@@ -202,6 +182,48 @@ final class OfflineReferenceBrowserModel: ObservableObject {
 }
 
 extension OfflineReferenceBrowserModel {
+    private func restoreSearch(
+        reader: any OfflineReferenceReading, attempt: UUID, owner: Identity
+    ) -> (model: SubjectSearchViewModel, subjectID: Int?) {
+        let preferredQuery: String?
+        if case .search(let query) = navigation.state?.root { preferredQuery = query } else { preferredQuery = nil }
+        let stored = access.loadRecovery(preferredQuery)
+        let candidate: OfflineReferenceBrowserRecovery?
+        if let retained = retainedRecovery, let stored {
+            let changedOnline = stored.onlineQueryAtSave != retained.onlineQueryAtSave
+            let navigationOwnsQuery =
+                preferredQuery != nil && preferredQuery != retained.submittedQuery
+                && stored.submittedQuery == preferredQuery
+            candidate = changedOnline || navigationOwnsQuery ? stored : retained
+        } else {
+            candidate = retainedRecovery ?? stored
+        }
+        let recovery = candidate?.version == 1 ? candidate : nil
+        retainedRecovery = recovery
+        let query = recovery?.query ?? preferredQuery ?? ""
+        let submitted = recovery?.submittedQuery ?? preferredQuery ?? ""
+        let repository = OfflineReferenceSearchRepository(
+            reader: reader,
+            check: { [weak self] in
+                guard let self else { throw OfflineReferenceError.accountChanged }
+                try self.check(attempt, owner: owner)
+            }, failed: { [weak self] error in self?.fail(error, attempt: attempt, owner: owner) }, now: now)
+        let snapshot = SubjectSearchRecoverySnapshot(
+            query: query, submittedQuery: submitted,
+            failure: nil, retryAt: nil, completedState: submitted.isEmpty ? nil : .loaded,
+            draftPreservesSubmittedOwner: query != submitted ? true : nil)
+        let model = SubjectSearchViewModel(repository: repository, recoverySnapshot: snapshot) { [weak self] value in
+            self?.retain(value, attempt: attempt, owner: owner)
+        }
+        let selected: Int?
+        if let state = navigation.state {
+            if case .id(let id) = state.presentedSubject?.identifier { selected = id } else { selected = nil }
+        } else {
+            selected = recovery?.selectedSubjectID
+        }
+        return (model, selected)
+    }
+
     private func scheduleExpiration(attempt: UUID, owner: Identity) {
         expirationTask?.cancel()
         guard let end = receipt?.evidence.access.expiresAt else { return }
@@ -231,10 +253,13 @@ extension OfflineReferenceBrowserModel {
         var failure = OfflineReferenceBrowserFailure(error)
         var legacyAllowed = false
         if failure == .notDownloaded {
-            if receipt != nil { failure = .verificationRequired }
-            else {
-                do { try access.validate(nil); legacyAllowed = true }
-                catch { failure = OfflineReferenceBrowserFailure(error) }
+            if receipt != nil {
+                failure = .verificationRequired
+            } else {
+                do {
+                    try access.validate(nil)
+                    legacyAllowed = true
+                } catch { failure = OfflineReferenceBrowserFailure(error) }
             }
         }
         suspend()
@@ -245,7 +270,8 @@ extension OfflineReferenceBrowserModel {
     private func retain(_ snapshot: SubjectSearchRecoverySnapshot?, attempt: UUID, owner: Identity) {
         guard request == attempt, currentIdentity == owner else { return }
         let recovery = OfflineReferenceBrowserRecovery(
-            query: snapshot?.query ?? "", submittedQuery: snapshot?.submittedQuery ?? "", selectedSubjectID: path.last
+            query: snapshot?.query ?? "", submittedQuery: snapshot?.submittedQuery ?? "", selectedSubjectID: path.last,
+            onlineQueryAtSave: retainedRecovery?.onlineQueryAtSave
         )
         retainedRecovery = recovery
         access.saveRecovery(recovery)
@@ -255,14 +281,19 @@ extension OfflineReferenceBrowserModel {
         guard let activation = navigationActivation, let search else { return }
         let reference: SubjectNavigationReference?
         if let id = path.last, let subject = snapshots[id],
-           let family = SubjectNavigationFamily(rawValue: subject.object == "kana_vocabulary" ? "vocabulary" : subject.object) {
+            let family = SubjectNavigationFamily(
+                rawValue: subject.object == "kana_vocabulary" ? "vocabulary" : subject.object) {
             reference = SubjectNavigationReference(family: family, identifier: .id(id))
-        } else { reference = nil }
-        navigation.update(SubjectNavigationRestorationState(
-            root: .search(query: search.submittedQuery), presentedSubject: reference
-        ), activation: activation)
+        } else {
+            reference = nil
+        }
+        navigation.update(
+            SubjectNavigationRestorationState(
+                root: .search(query: search.submittedQuery), presentedSubject: reference
+            ), activation: activation)
         let recovery = OfflineReferenceBrowserRecovery(
-            query: search.query, submittedQuery: search.submittedQuery, selectedSubjectID: path.last
+            query: search.query, submittedQuery: search.submittedQuery, selectedSubjectID: path.last,
+            onlineQueryAtSave: retainedRecovery?.onlineQueryAtSave
         )
         retainedRecovery = recovery
         access.saveRecovery(recovery)

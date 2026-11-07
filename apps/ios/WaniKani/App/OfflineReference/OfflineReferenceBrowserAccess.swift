@@ -11,18 +11,24 @@ protocol OfflineReferenceReading: Sendable {
 
 extension OfflineReferenceReader: OfflineReferenceReading {}
 
+struct OfflineReferenceQueryOwner: Codable, Equatable {
+    let query: String
+    let submittedQuery: String
+}
+
 struct OfflineReferenceBrowserRecovery: Codable, Equatable {
     var version = 1
     let query: String
     let submittedQuery: String
     let selectedSubjectID: Int?
+    var onlineQueryAtSave: OfflineReferenceQueryOwner?
 }
 
 @MainActor
 struct OfflineReferenceBrowserAccess {
     let open: () async throws -> any OfflineReferenceReading
     let validate: (OfflineReferenceReceipt?) throws -> Void
-    var loadRecovery: () -> OfflineReferenceBrowserRecovery? = { nil }
+    var loadRecovery: (String?) -> OfflineReferenceBrowserRecovery? = { _ in nil }
     var saveRecovery: (OfflineReferenceBrowserRecovery) -> Void = { _ in }
 
     static let unavailable = Self(

@@ -8,12 +8,17 @@ struct OfflineReferenceDefinitionView: View {
     var onOpenRelated: @MainActor (Int) -> Void = { _ in }
 
     var body: some View {
-        AppScreen(title: subject.characters ?? subject.primaryMeaning ?? subject.slug,
-                  subtitle: SubjectDetailIdentityPresentation(subject: subject).contextText) {
+        AppScreen(
+            title: subject.characters ?? subject.primaryMeaning ?? subject.slug,
+            subtitle: SubjectDetailIdentityPresentation(subject: subject).contextText
+        ) {
             AppCard {
                 Label("Saved definition", systemImage: "lock.fill").font(.headline)
-                Text("This definition comes from the saved reference. Personal notes, synonyms and SRS status are not included.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                Text(
+                    "This definition comes from the saved reference. Personal notes, synonyms and SRS status are not "
+                        + "included."
+                )
+                .font(.subheadline).foregroundStyle(.secondary)
             }
             relationSection(subject.componentSubjectIDs, title: "Components")
             meaningContent
@@ -38,11 +43,13 @@ struct OfflineReferenceDefinitionView: View {
             AppCard {
                 Label("Assets unavailable offline", systemImage: "speaker.slash")
                     .font(.headline)
-                Text(subject.object == "radical" && subject.characters == nil
-                     ? "The image for this radical was not downloaded. Its saved name and text are shown here."
-                     : "Pronunciation audio and stroke or pitch assets were not downloaded.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                    .accessibilityIdentifier("offline-reference-missing-assets")
+                Text(
+                    subject.object == "radical" && subject.characters == nil
+                        ? "The image for this radical was not downloaded. Its saved name and text are shown here."
+                        : "Pronunciation audio and stroke or pitch assets were not downloaded."
+                )
+                .font(.subheadline).foregroundStyle(.secondary)
+                .accessibilityIdentifier("offline-reference-missing-assets")
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -59,7 +66,9 @@ struct OfflineReferenceDefinitionView: View {
             AppCard {
                 ForEach(unique, id: \.self) { id in
                     if let snapshot = related[id] {
-                        Button { onOpenRelated(id) } label: {
+                        Button {
+                            onOpenRelated(id)
+                        } label: {
                             HStack {
                                 Text(snapshot.characters ?? snapshot.primaryMeaning ?? snapshot.slug)
                                 Text(snapshot.primaryMeaning ?? snapshot.slug)
@@ -92,8 +101,9 @@ struct OfflineReferenceDefinitionView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                explanation(subject.meaningMnemonic,
-                            title: StudyContentLabels.mnemonicTitle(for: .meaning, subjectObject: subject.object))
+                explanation(
+                    subject.meaningMnemonic,
+                    title: StudyContentLabels.mnemonicTitle(for: .meaning, subjectObject: subject.object))
                 if let hint = subject.meaningHint, !hint.isEmpty { explanation(hint, title: "Hint") }
             }
         }
@@ -105,9 +115,12 @@ struct OfflineReferenceDefinitionView: View {
             AppCard {
                 if subject.readings.isEmpty {
                     Text("No reading is included in this saved definition.")
-                } else { StudyReadingsContent(readings: subject.readings) }
-                explanation(subject.readingMnemonic,
-                            title: StudyContentLabels.mnemonicTitle(for: .reading, subjectObject: subject.object))
+                } else {
+                    StudyReadingsContent(readings: subject.readings)
+                }
+                explanation(
+                    subject.readingMnemonic,
+                    title: StudyContentLabels.mnemonicTitle(for: .reading, subjectObject: subject.object))
                 if let hint = subject.readingHint, !hint.isEmpty { explanation(hint, title: "Hint") }
             }
         }
@@ -116,8 +129,11 @@ struct OfflineReferenceDefinitionView: View {
     private func explanation(_ text: String?, title: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title).font(.subheadline.weight(.semibold))
-            if let text, !text.isEmpty { WKMarkupText(text: text) }
-            else { Text("This text was not included in the saved definition.").foregroundStyle(.secondary) }
+            if let text, !text.isEmpty {
+                WKMarkupText(text: text)
+            } else {
+                Text("This text was not included in the saved definition.").foregroundStyle(.secondary)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
     }

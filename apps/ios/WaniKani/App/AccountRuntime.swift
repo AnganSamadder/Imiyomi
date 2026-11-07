@@ -507,7 +507,7 @@ final class AccountRuntime: ObservableObject {
                     }
                 }
             },
-            loadRecovery: { [self] in offlineReferenceRecoveryStore()?.load() },
+            loadRecovery: { [self] query in offlineReferenceRecoveryStore()?.load(preferredSubmittedQuery: query) },
             saveRecovery: { [self] value in _ = offlineReferenceRecoveryStore()?.save(value) }
         )
     }

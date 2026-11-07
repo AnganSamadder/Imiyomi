@@ -2,7 +2,7 @@ import Foundation
 import WaniKaniCore
 
 enum FixtureOfflineReferenceSelection: String, CaseIterable {
-    case absent, available, corrupt, expired, partial
+    case absent, available, corrupt, expired, partial, reconnect, warmOffline
 
     static func resolve(_ arguments: [String], strictDefault: Bool) throws -> Self {
         let indexes = arguments.indices.filter { arguments[$0] == "-FixtureOfflineReference" }
@@ -27,8 +27,10 @@ final class FixtureOfflineReferenceOwner {
     private let userID: String
     private var preparation: Task<Void, Error>?
 
-    init(runID: String, selection: FixtureOfflineReferenceSelection,
-         defaults: UserDefaults, subjects: [SubjectSnapshot]) {
+    init(
+        runID: String, selection: FixtureOfflineReferenceSelection,
+        defaults: UserDefaults, subjects: [SubjectSnapshot]
+    ) {
         directory = Self.directory(runID: runID)
         store = OfflineReferenceStore(directory: directory)
         self.selection = selection
@@ -38,10 +40,12 @@ final class FixtureOfflineReferenceOwner {
     }
 
     static func directory(runID: String) -> URL {
-        precondition(!runID.isEmpty && runID.utf8.allSatisfy {
-            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
-                || [45, 46, 95].contains($0)
-        })
+        precondition(
+            !runID.isEmpty
+                && runID.utf8.allSatisfy {
+                    (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
+                        || [45, 46, 95].contains($0)
+                })
         return FileManager.default.temporaryDirectory
             .appendingPathComponent("WaniKani.OfflineReference.Fixture.\(runID)", isDirectory: true)
     }
@@ -55,7 +59,8 @@ final class FixtureOfflineReferenceOwner {
     ) -> OfflineReferenceBrowserAccess {
         let validate: @MainActor (OfflineReferenceReceipt?) throws -> Void = { [self] receipt in
             guard authentication.isAuthenticated, let token = authentication.apiToken,
-                  authentication.transactionFailure == nil else { throw OfflineReferenceError.accountChanged }
+                authentication.transactionFailure == nil
+            else { throw OfflineReferenceError.accountChanged }
             let currentPolicy = policy()
             guard currentPolicy.isEligible else {
                 if currentPolicy.state == .pendingMutation { throw OfflineReferenceError.pendingMutations }
@@ -65,67 +70,96 @@ final class FixtureOfflineReferenceOwner {
                 credentialScope: OfflineReferenceIdentity.digest(token), at: Date())
             if let receipt {
                 guard receipt.credentialScope == OfflineReferenceIdentity.digest(token),
-                      receipt.evidence.access.userIdentityHash == OfflineReferenceIdentity.digest(userID) else {
+                    receipt.evidence.access.userIdentityHash == OfflineReferenceIdentity.digest(userID)
+                else {
                     throw OfflineReferenceError.accountChanged
                 }
             }
         }
         let recovery: @MainActor () -> OfflineReferenceRecoveryStore? = { [self] in
             guard authentication.isAuthenticated, let scope = navigationScope() else { return nil }
-            return OfflineReferenceRecoveryStore(defaults: defaults,
+            return OfflineReferenceRecoveryStore(
+                defaults: defaults,
                 key: "WaniKani.Fixture.OfflineReference.SearchRecovery.v1.\(scope)",
-                registry: "WaniKani.Fixture.OfflineReference.SearchRecoveryKeys.v1")
+                registry: "WaniKani.Fixture.OfflineReference.SearchRecoveryKeys.v1",
+                priorQueryKey: AppContainer.fixtureSubjectSearchRecoveryKey)
         }
         return OfflineReferenceBrowserAccess(
             open: { [self] in
                 try validate(nil)
                 guard let token = authentication.apiToken else { throw OfflineReferenceError.accountChanged }
                 let revision = authentication.accountRevision
-                try await prepare(token: token, current: {
-                    authentication.accountRevision == revision && authentication.apiToken == token
-                        && authentication.isAuthenticated && authentication.transactionFailure == nil
-                })
-                let reader = try await store.open(credentialScope: OfflineReferenceIdentity.digest(token),
+                try await prepare(
+                    token: token,
+                    current: {
+                        authentication.accountRevision == revision && authentication.apiToken == token
+                            && authentication.isAuthenticated && authentication.transactionFailure == nil
+                    })
+                let reader = try await store.open(
+                    credentialScope: OfflineReferenceIdentity.digest(token),
                     userIdentityHash: OfflineReferenceIdentity.digest(userID), at: Date())
                 guard revision == authentication.accountRevision else { throw OfflineReferenceError.accountChanged }
                 try validate(reader.receipt)
                 return reader
             }, validate: validate,
-            loadRecovery: { recovery()?.load() }, saveRecovery: { value in _ = recovery()?.save(value) }
+            loadRecovery: { query in recovery()?.load(preferredSubmittedQuery: query) },
+            saveRecovery: { value in _ = recovery()?.save(value) }
         )
     }
 
-    private func prepare(token: String, current: @escaping @MainActor () -> Bool) async throws {
+    func nextScriptedBootstrapOutcome() -> Bool? {
+        guard selection == .reconnect || selection == .warmOffline else { return nil }
+        let key = "WaniKani.Fixture.OfflineReference.BootstrapAttempt.v1"
+        let attempt = defaults.integer(forKey: key) + 1
+        defaults.set(attempt, forKey: key)
+        return selection == .reconnect ? attempt > 1 : attempt == 1
+    }
+
+    func refreshAfterVerifiedFixtureBootstrap(token: String, current: @escaping @MainActor () -> Bool) async throws {
+        try await prepare(token: token, current: current, force: true)
+    }
+
+    private func prepare(token: String, current: @escaping @MainActor () -> Bool, force: Bool = false) async throws {
         guard selection != .absent else { throw OfflineReferenceError.unavailable }
-        if let preparation { try await preparation.value; return }
+        if let preparation {
+            try await preparation.value
+            return
+        }
         let scope = OfflineReferenceIdentity.digest(token)
         let seedKey = "WaniKani.Fixture.OfflineReference.Seeded.v1.\(scope)"
-        if defaults.bool(forKey: seedKey) { return }
+        if !force, defaults.bool(forKey: seedKey) { return }
         let task = Task { @MainActor [self] in
             guard current() else { throw OfflineReferenceError.accountChanged }
             let now = Date()
             let observedAt = selection == .expired ? now.addingTimeInterval(-120) : now
-            let subscription = selection == .expired
-                ? Subscription(active: true, type: .recurring, maxLevelGranted: 60,
-                               periodEndsAt: now.addingTimeInterval(-60))
+            let subscription =
+                selection == .expired
+                ? Subscription(
+                    active: true, type: .recurring, maxLevelGranted: 60,
+                    periodEndsAt: now.addingTimeInterval(-60))
                 : Subscription(active: true, type: .lifetime, maxLevelGranted: 60)
-            let user = User(id: userID, username: "Synthetic reference", level: 1, profileURL: "",
+            let user = User(
+                id: userID, username: "Synthetic reference", level: 1, profileURL: "",
                 startedAt: observedAt, subscription: subscription,
-                preferences: Preferences(defaultVoiceActorID: 1, lessonsAutoplayAudio: false,
+                preferences: Preferences(
+                    defaultVoiceActorID: 1, lessonsAutoplayAudio: false,
                     lessonsBatchSize: 5, lessonsPresentationOrder: "ascending_level_then_subject",
                     reviewsAutoplayAudio: false, reviewsDisplaySRSIndicator: false,
                     extraStudyAutoplayAudio: false, reviewsPresentationOrder: "shuffled"))
             let snapshots = selection == .partial ? Array(sources.prefix(1)) : sources
             let source = FixtureOfflineReferenceSubjects.values(snapshots, now: observedAt)
             let attempt = try store.authority.begin(credentialScope: scope)
-            try store.authority.observeAccess(OfflineReferenceAccess(user: user, observedAt: observedAt), attempt: attempt)
+            try store.authority.observeAccess(
+                OfflineReferenceAccess(user: user, observedAt: observedAt), attempt: attempt)
             try store.authority.completeResetScan([], attempt: attempt)
-            let receipt = try await store.publish(attempt: attempt, evidence: store.authority.evidence(for: attempt),
+            let receipt = try await store.publish(
+                attempt: attempt, evidence: store.authority.evidence(for: attempt),
                 subjects: source, sourceStartedAt: observedAt, completedAt: observedAt)
             guard current() else { throw OfflineReferenceError.accountChanged }
             if selection == .corrupt {
-                try Data([0, 255]).write(to: directory.appendingPathComponent(
-                    "\(receipt.generationID.uuidString).reference.json"), options: .atomic)
+                try Data([0, 255]).write(
+                    to: directory.appendingPathComponent(
+                        "\(receipt.generationID.uuidString).reference.json"), options: .atomic)
             }
             defaults.set(true, forKey: seedKey)
         }

@@ -24,12 +24,14 @@ final class OfflineReferenceUITests: XCTestCase {
         enterReference(in: app)
         assertRestoredSearch(in: app)
         app.buttons["offline-reference-result-9900001"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["offline-reference-definition-9900001"].firstMatch
-            .waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["offline-reference-definition-9900001"].firstMatch
+                .waitForExistence(timeout: 5))
         relaunch(app)
         enterReference(in: app, restoredSubject: 9_900_001)
-        XCTAssertTrue(app.descendants(matching: .any)["offline-reference-definition-9900001"].firstMatch
-            .waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["offline-reference-definition-9900001"].firstMatch
+                .waitForExistence(timeout: 5))
     }
 
     func testDarkLargerTextSearchAndMissingAssetRemainReadable() {
@@ -39,17 +41,47 @@ final class OfflineReferenceUITests: XCTestCase {
         openImageAndReturn(in: app)
     }
 
+    func testWarmOfflineEntryAfterSuccessfulBootstrap() {
+        let app = launch(largerText: false, selection: "warmOffline", settings: true)
+        let data = app.buttons["settings-data-account"]
+        XCTAssertTrue(data.waitForExistence(timeout: 10))
+        reveal(data, in: app)
+        data.tap()
+        let retry = app.buttons["settings-sync-retry"]
+        reveal(retry, in: app)
+        retry.tap()
+        enterReference(in: app)
+        searchImage(in: app)
+        openImageAndReturn(in: app)
+    }
+
+    func testReconnectLeavesCachedShellThroughVerifiedBootstrap() {
+        let app = launch(largerText: false, selection: "reconnect")
+        enterReference(in: app)
+        searchImage(in: app)
+        openImageAndReturn(in: app)
+        let retry = app.buttons["cached-sync-retry"]
+        reveal(retry, in: app)
+        retry.tap()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.textFields["offline-reference-query"].exists)
+        XCTAssertFalse(app.buttons["authentication-cached-continue"].exists)
+    }
+
     private func relaunch(_ app: XCUIApplication) {
         app.terminate()
         app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
         app.launch()
     }
 
-    private func launch(largerText: Bool) -> XCUIApplication {
+    private func launch(largerText: Bool, selection: String = "available", settings: Bool = false) -> XCUIApplication {
         let app = UITestApplicationFactory.make(appearance: largerText ? .dark : .light)
-        app.launchArguments += ["-FixtureAccount", "-FixtureAccountAuthenticated",
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "offline", "-FixtureCachedManifestState", "fresh",
-            "-FixtureOfflineReference", "available", "-FixtureResetPersistentState"]
+            "-FixtureOfflineReference", selection, "-FixtureResetPersistentState"
+        ]
+        if settings { app.launchArguments.append("-UITestingInitialSettings") }
         if largerText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
@@ -65,8 +97,9 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(enter.isEnabled)
         enter.tap()
         if let restoredSubject {
-            XCTAssertTrue(app.descendants(matching: .any)["offline-reference-definition-\(restoredSubject)"].firstMatch
-                .waitForExistence(timeout: 10))
+            XCTAssertTrue(
+                app.descendants(matching: .any)["offline-reference-definition-\(restoredSubject)"].firstMatch
+                    .waitForExistence(timeout: 10))
         } else {
             XCTAssertTrue(app.staticTexts["offline-reference-coverage"].waitForExistence(timeout: 10))
         }
@@ -79,8 +112,9 @@ final class OfflineReferenceUITests: XCTestCase {
         query.typeText("Image")
         XCTAssertFalse(app.buttons["offline-reference-result-9900001"].exists)
         let searchKey = app.keyboards.buttons["Search"]
-        if searchKey.exists { searchKey.tap() }
-        else {
+        if searchKey.exists {
+            searchKey.tap()
+        } else {
             let submit = app.buttons["offline-reference-submit"]
             reveal(submit, in: app)
             submit.tap()

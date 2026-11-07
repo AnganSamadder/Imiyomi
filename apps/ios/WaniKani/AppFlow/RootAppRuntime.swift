@@ -2216,11 +2216,11 @@ struct RootAppRuntime {
         ) {
             ThemeController.fixture(userDefaults: themeDefaults, arguments: arguments)
         }
-        let bootstrapper = admissionConstruct(
+        let bootstrapper: any RootAppBootstrapping = admissionConstruct(
             ledger: admissionLedger,
             surface: .bootstrap
         ) {
-            FixtureRootAppBootstrapper(
+            let base = FixtureRootAppBootstrapper(
                 authenticationState: authenticationState,
                 scenario: scenario,
                 automaticallyReleasesSuspension: arguments.contains(
@@ -2232,6 +2232,8 @@ struct RootAppRuntime {
                 bootstrapBehaviorOverride: container.studyProfile?.accountKind
                     == FixtureAccountScenario.rateLimited.rawValue ? .ready : nil
             )
+            return FixtureOfflineReferenceBootstrapper(base: base, owner: offlineReferenceOwner,
+                authentication: authentication)
         }
         let tokenValidator = admissionConstruct(
             ledger: admissionLedger,

@@ -13,8 +13,11 @@ struct OfflineReferenceBrowserView: View {
             AppScreen(title: "Downloaded Reference", subtitle: "Read-only saved definitions") {
                 AppCard {
                     Label("Offline reference", systemImage: "lock.fill").font(.headline)
-                    Text("Search and read saved definitions. Study submissions, personal materials and Community actions require a connection.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text(
+                        "Search and read saved definitions. Study submissions, personal materials and Community actions "
+                            + "require a connection."
+                    )
+                    .font(.subheadline).foregroundStyle(.secondary)
                 }
                 content
                 AppCard {
@@ -44,12 +47,17 @@ struct OfflineReferenceBrowserView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await model.revalidate() } }
         }
-        .alert("Saved subject unavailable", isPresented: Binding(
-            get: { model.navigationMessage != nil },
-            set: { if !$0 { model.navigationMessage = nil } }
-        )) {
+        .alert(
+            "Saved subject unavailable",
+            isPresented: Binding(
+                get: { model.navigationMessage != nil },
+                set: { if !$0 { model.navigationMessage = nil } }
+            )
+        ) {
             Button("OK") { model.navigationMessage = nil }
-        } message: { Text(model.navigationMessage ?? "") }
+        } message: {
+            Text(model.navigationMessage ?? "")
+        }
     }
 
     @ViewBuilder
@@ -88,11 +96,17 @@ struct OfflineReferenceBrowserView: View {
                     Text("Saved \(receipt.completedAt.formatted(date: .abbreviated, time: .shortened))")
                         .font(.subheadline)
                     if receipt.downloadedSubjectCount < receipt.sourceSubjectCount {
-                        Text("\(receipt.downloadedSubjectCount) of \(receipt.sourceSubjectCount) subjects in this download are available to read.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    Text("Only saved definitions are searchable. Access was checked through level \(receipt.evidence.access.maximumLevel); hidden and restricted subjects are not included.")
+                        Text(
+                            "\(receipt.downloadedSubjectCount) of \(receipt.sourceSubjectCount) subjects in this download are "
+                                + "available to read."
+                        )
                         .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text(
+                        "Only saved definitions are searchable. Access was checked through level "
+                            + "\(receipt.evidence.access.maximumLevel); hidden and restricted subjects are not included."
+                    )
+                    .font(.caption).foregroundStyle(.secondary)
                 }
                 OfflineReferenceSearchContent(browser: model, search: search)
             }
@@ -106,9 +120,12 @@ private struct OfflineReferenceSearchContent: View {
 
     var body: some View {
         AppCard {
-            TextField("Meaning, reading or Japanese", text: Binding(
-                get: { search.query }, set: search.updateQuery
-            ))
+            TextField(
+                "Meaning, reading or Japanese",
+                text: Binding(
+                    get: { search.query }, set: search.updateQuery
+                )
+            )
             .textFieldStyle(.roundedBorder)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
