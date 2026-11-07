@@ -65,15 +65,73 @@ final class ProgressCoverageUITests: XCTestCase {
         XCTAssertTrue(completed.label.contains("2"))
     }
 
+    func testLevelBreakdownHasIndependentTypeDropdownsAndDetailNavigation() {
+        verifyLevelBreakdown(appearance: .light, largerText: false)
+    }
+
+    func testLevelBreakdownHasIndependentTypeDropdowns_darkLargerText() {
+        verifyLevelBreakdown(appearance: .dark, largerText: true)
+    }
+
+    private func verifyLevelBreakdown(appearance: UITestAppearance, largerText: Bool) {
+        executionTimeAllowance = 240
+        let app = launch(probe: nil, appearance: appearance, largerText: largerText)
+        let level = app.buttons["progress-level-overview-1"]
+        reveal(level, in: app)
+        level.tap()
+        let breakdown = element("progress-level-breakdown", in: app)
+        reveal(breakdown, in: app)
+        breakdown.tap()
+        let radicals = element("progress-level-breakdown-radicals", in: app)
+        let kanji = element("progress-level-breakdown-kanji", in: app)
+        let vocabulary = element("progress-level-breakdown-vocabulary", in: app)
+        reveal(vocabulary, in: app)
+        XCTAssertLessThan(radicals.frame.minY, kanji.frame.minY)
+        XCTAssertLessThan(kanji.frame.minY, vocabulary.frame.minY)
+        XCTAssertFalse(app.buttons["progress-subject-302"].exists)
+        kanji.tap()
+        let burned = app.buttons["progress-subject-302"]
+        reveal(burned, in: app)
+        XCTAssertTrue(burned.label.contains("Burned"))
+        let lowerMastery = app.buttons["progress-subject-303"]
+        reveal(lowerMastery, in: app)
+        XCTAssertFalse(lowerMastery.label.contains("Burned"), lowerMastery.label)
+        XCTAssertLessThan(burned.frame.minY, lowerMastery.frame.minY)
+        reveal(kanji, in: app, scrollingUp: false)
+        kanji.tap()
+        XCTAssertFalse(burned.exists)
+        radicals.tap()
+        XCTAssertFalse(burned.exists)
+        // Keep Radicals closed while browsing Vocabulary, then navigate and return.
+        radicals.tap()
+        vocabulary.tap()
+        let room = app.buttons["progress-subject-301"]
+        reveal(room, in: app)
+        room.tap()
+        XCTAssertTrue(element("subject-detail-identity", in: app).waitForExistence(timeout: 5))
+        app.navigationBars.buttons["Back"].tap()
+        XCTAssertTrue(room.waitForExistence(timeout: 5))
+        XCTAssertFalse(burned.exists)
+        reveal(vocabulary, in: app, scrollingUp: false)
+        vocabulary.tap()
+        XCTAssertFalse(room.exists)
+    }
+
     private func launch(
-        probe: String, appearance: UITestAppearance = .light, largerText: Bool = false
+        probe: String?, appearance: UITestAppearance = .light, largerText: Bool = false
     ) -> XCUIApplication {
         let app = UITestApplicationFactory.make(appearance: appearance)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
-            "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState",
-            "-FixtureProgressRetainedActivity", probe
+            "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState"
         ]
+        if let probe {
+            app.launchArguments += ["-FixtureProgressRetainedActivity", probe]
+        } else {
+            app.launchArguments += [
+                "-FixtureScriptState", "read.subjectDetailAdjacent.initial.immediate.success.noPriorData"
+            ]
+        }
         if largerText {
             app.launchArguments += [
                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"

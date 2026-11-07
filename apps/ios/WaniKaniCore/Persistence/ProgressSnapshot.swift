@@ -70,6 +70,39 @@ public struct ProgressLevelSummary: Sendable, Hashable, Identifiable {
     }
 }
 
+/// Display order for the independently collapsible level item groups.
+public enum ProgressLevelItemCategory: String, CaseIterable, Sendable, Identifiable {
+    case radicals
+    case kanji
+    case vocabulary
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .radicals: "Radicals"
+        case .kanji: "Kanji"
+        case .vocabulary: "Vocabulary"
+        }
+    }
+
+    fileprivate func contains(_ subject: SubjectSnapshot) -> Bool {
+        switch self {
+        case .radicals: subject.object == SubjectType.radical.rawValue
+        case .kanji: subject.object == SubjectType.kanji.rawValue
+        case .vocabulary:
+            subject.object == SubjectType.vocabulary.rawValue
+                || subject.object == SubjectType.kanaVocabulary.rawValue
+        }
+    }
+}
+
+public struct ProgressLevelItemGroup: Sendable, Identifiable {
+    public let category: ProgressLevelItemCategory
+    public let subjects: [SubjectSnapshot]
+    public var id: ProgressLevelItemCategory { category }
+}
+
 /// Website-equivalent status for one unlocked level.
 public enum ProgressLevelState: Sendable, Hashable {
     case current
@@ -431,6 +464,32 @@ public struct ProgressSnapshot: Sendable, Hashable {
         let isComplete = counts.contains(where: { $0.total > 0 })
             && counts.allSatisfy { $0.total == 0 || $0.completed == $0.total }
         return isComplete ? .complete : .passedWithItemsRemaining
+    }
+
+    /// Current mastery is separate from the permanent credit used by level completion.
+    public func levelBreakdown(for level: Int) -> [ProgressLevelItemGroup] {
+        let assignmentsBySubjectID = Dictionary(
+            assignments.map { ($0.subjectID, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        func masteryRank(_ subject: SubjectSnapshot) -> Int {
+            guard let assignment = assignmentsBySubjectID[subject.id] else { return -1 }
+            if assignment.srsStage > 0 { return assignment.srsStage }
+            if assignment.startedAt != nil { return 1 }
+            return assignment.unlockedAt == nil ? -1 : 0
+        }
+        let levelSubjects = subjects.filter { $0.level == level }.sorted { lhs, rhs in
+            let left = masteryRank(lhs)
+            let right = masteryRank(rhs)
+            return left == right ? lhs.id < rhs.id : left > right
+        }
+        return ProgressLevelItemCategory.allCases.map { category in
+            ProgressLevelItemGroup(category: category, subjects: levelSubjects.filter(category.contains))
+        }
+    }
+
+    public func currentSRSStage(for subjectID: Int) -> Int? {
+        assignments.first { $0.subjectID == subjectID }?.srsStage
     }
 
     public func learningState(for subjectID: Int) -> ProgressSubjectLearningState {

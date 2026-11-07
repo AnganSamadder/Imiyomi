@@ -515,9 +515,10 @@ final class WaniKaniUITests: XCTestCase {
                         .waitForExistence(timeout: 5)
                 )
 
-                let breakdown = app.descendants(matching: .any)["progress-level-breakdown"]
+                let breakdown = app.descendants(matching: .any).matching(identifier: "progress-level-breakdown").firstMatch
                 XCTAssertTrue(breakdown.waitForExistence(timeout: 5))
                 breakdown.tap()
+                app.descendants(matching: .any).matching(identifier: "progress-level-breakdown-vocabulary").firstMatch.tap()
                 let subject = app.buttons["progress-subject-301"]
                 XCTAssertTrue(subject.waitForExistence(timeout: 5))
                 subject.tap()
