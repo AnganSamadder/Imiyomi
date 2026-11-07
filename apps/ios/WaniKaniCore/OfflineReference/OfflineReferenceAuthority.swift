@@ -24,6 +24,12 @@ private struct ReferenceAuthorityRecord: Codable {
 
 private struct ReferenceAuthorityVersion: Decodable { let version: Int }
 
+private struct ReferenceEpochRecord: Codable {
+    var version = 1
+    let epoch: UUID
+    let lastPublicationAt: Date?
+}
+
 /// Small checked authority writes are serialized across every instance in this
 /// process. Large generation encoding/reads never hold this lock or run here.
 public final class OfflineReferenceAuthority: @unchecked Sendable {
@@ -34,6 +40,7 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
     private let processIdentity: UUID
     private let recordName = "authority-v1.json"
     private let markerName = "authority-check.json"
+    private let epochName = "access-epoch-v1.json"
 
     init(files: any OfflineReferenceFiles, processIdentity: UUID? = nil) {
         self.files = files
@@ -80,6 +87,20 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
 
     private func revokedName(_ epoch: UUID) -> String { "\(epoch.uuidString).revoked" }
 
+    private func readEpoch() throws -> ReferenceEpochRecord? {
+        guard let bytes = try files.read(epochName) else { return nil }
+        do {
+            let version = try JSONDecoder().decode(ReferenceAuthorityVersion.self, from: bytes)
+            guard version.version == 1 else { throw OfflineReferenceError.unsupportedVersion }
+            return try JSONDecoder().decode(ReferenceEpochRecord.self, from: bytes)
+        } catch OfflineReferenceError.unsupportedVersion { throw OfflineReferenceError.unsupportedVersion }
+        catch { throw OfflineReferenceError.corrupt }
+    }
+
+    private func publicationFloor(_ record: ReferenceAuthorityRecord, epoch: ReferenceEpochRecord?) -> Date? {
+        [record.lastPublicationAt, record.publication?.completedAt, epoch?.lastPublicationAt].compactMap { $0 }.max()
+    }
+
     private func revokeEpoch(_ epoch: UUID) throws {
         let bytes = Data("revoked-v1".utf8)
         try files.write(revokedName(epoch), data: bytes)
@@ -106,6 +127,14 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
                 }
                 record = ReferenceAuthorityRecord(credentialScope: credentialScope, epoch: UUID())
             }
+            let epoch: ReferenceEpochRecord?
+            do { epoch = try readEpoch() }
+            catch OfflineReferenceError.corrupt {
+                if let bytes = try files.read(epochName) {
+                    try files.write("\(UUID().uuidString).corrupt-epoch.json", data: bytes)
+                }
+                epoch = nil
+            }
             if marker != nil, record.credentialScope == credentialScope,
                record.check?.processIdentity == processIdentity,
                let id = record.check?.id, Self.activeChecks.contains(id) { throw OfflineReferenceError.busy }
@@ -113,11 +142,14 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             // Pre-arm independently of the publication pointer. Pointer rollback
             // or a failed denial write cannot erase this interrupted-check gate.
             try checkedWrite(check, name: markerName)
-            if marker != nil || record.credentialScope != credentialScope || record.check != nil {
-                let floor = record.lastPublicationAt ?? record.publication?.completedAt
+            let floor = publicationFloor(record, epoch: epoch)
+            let epochMismatch = epoch == nil ? record.publication != nil : epoch?.epoch != record.epoch
+            if marker != nil || record.credentialScope != credentialScope || record.check != nil || epochMismatch {
                 try revokeEpoch(record.epoch)
+                if let epoch, epoch.epoch != record.epoch { try revokeEpoch(epoch.epoch) }
                 record = ReferenceAuthorityRecord(credentialScope: credentialScope, epoch: UUID(), lastPublicationAt: floor)
             }
+            try checkedWrite(ReferenceEpochRecord(epoch: record.epoch, lastPublicationAt: floor), name: epochName)
             record.check = check
             try checkedWrite(record, name: recordName)
             Self.activeChecks.insert(check.id)
@@ -135,9 +167,10 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
     }
 
     private func deny(_ record: inout ReferenceAuthorityRecord) throws {
-        record.lastPublicationAt = record.lastPublicationAt ?? record.publication?.completedAt
+        record.lastPublicationAt = publicationFloor(record, epoch: try readEpoch())
         try revokeEpoch(record.epoch)
         record.epoch = UUID()
+        try checkedWrite(ReferenceEpochRecord(epoch: record.epoch, lastPublicationAt: record.lastPublicationAt), name: epochName)
         record.publication = nil
         record.check?.denied = true
     }
@@ -198,9 +231,12 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
                   receipt.evidence.confirmedResets == record.check?.confirmedResets else {
                 throw OfflineReferenceError.evidenceChanged
             }
-            if let floor = record.lastPublicationAt ?? record.publication?.completedAt,
+            let epoch = try readEpoch()
+            guard epoch?.epoch == record.epoch else { throw OfflineReferenceError.accountChanged }
+            if let floor = publicationFloor(record, epoch: epoch),
                receipt.completedAt < floor { throw OfflineReferenceError.clockChanged }
             record.lastPublicationAt = receipt.completedAt
+            try checkedWrite(ReferenceEpochRecord(epoch: record.epoch, lastPublicationAt: receipt.completedAt), name: epochName)
             record.publication = receipt
             record.check = nil
             try checkedWrite(record, name: recordName)
@@ -228,16 +264,36 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
     /// leaves admission blocked even when credential or cache deletion also fails.
     public func revoke() throws {
         try locked {
-            guard var record = try readRecord() else { return }
-            let previousCheck = record.check?.id
-            defer { if let previousCheck { Self.activeChecks.remove(previousCheck) } }
+            let rawRecord = try files.read(recordName)
+            let rawEpoch = try files.read(epochName)
+            let rawMarker = try files.read(markerName)
+            guard rawRecord != nil || rawEpoch != nil || rawMarker != nil else { return }
             let check = ReferenceCheck(id: UUID(), processIdentity: processIdentity, denied: true)
             try checkedWrite(check, name: markerName)
-            record.check = check
-            try deny(&record)
-            record.check = nil
-            try checkedWrite(record, name: recordName)
-            try clearMarker()
+            let record: ReferenceAuthorityRecord?
+            do { record = try readRecord() }
+            catch OfflineReferenceError.corrupt { record = nil }
+            catch OfflineReferenceError.unsupportedVersion { return }
+            let epoch: ReferenceEpochRecord?
+            do { epoch = try readEpoch() }
+            catch OfflineReferenceError.corrupt { epoch = nil }
+            catch OfflineReferenceError.unsupportedVersion { return }
+            let previousCheck = record?.check?.id
+            defer { if let previousCheck { Self.activeChecks.remove(previousCheck) } }
+            if var record, epoch?.epoch == record.epoch || rawEpoch == nil {
+                record.check = check
+                try deny(&record)
+                record.check = nil
+                try checkedWrite(record, name: recordName)
+                try clearMarker()
+            } else {
+                // Unknown pointer bytes stay untouched. Advance the independent
+                // epoch and retain the checked deny marker for online recovery.
+                if let record { try revokeEpoch(record.epoch) }
+                if let epoch { try revokeEpoch(epoch.epoch) }
+                let floor = record.map { publicationFloor($0, epoch: epoch) } ?? epoch?.lastPublicationAt
+                try checkedWrite(ReferenceEpochRecord(epoch: UUID(), lastPublicationAt: floor), name: epochName)
+            }
         }
     }
 
@@ -247,10 +303,12 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             guard let record = try readRecord(), record.check == nil, let receipt = record.publication else {
                 throw OfflineReferenceError.unavailable
             }
+            let epoch = try readEpoch()
+            guard epoch?.epoch == record.epoch else { throw OfflineReferenceError.accessDenied }
             guard try files.read(revokedName(receipt.evidence.epoch)) == nil else {
                 throw OfflineReferenceError.accessDenied
             }
-            if let floor = record.lastPublicationAt, now < floor { throw OfflineReferenceError.clockChanged }
+            if let floor = publicationFloor(record, epoch: epoch), now < floor { throw OfflineReferenceError.clockChanged }
             try receipt.validate(scope: scope, userHash: userHash, at: now)
             return receipt
         }
@@ -266,7 +324,9 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
     /// authority record exists. An armed/corrupt/revoked record forbids fallback.
     public func permitsLegacyPreview(credentialScope: String, at now: Date) -> Bool {
         do {
-            let hasRecord = try locked { try files.read(recordName) != nil || files.read(markerName) != nil }
+            let hasRecord = try locked {
+                try files.read(recordName) != nil || files.read(markerName) != nil || files.read(epochName) != nil
+            }
             guard hasRecord else { return true }
             _ = try receipt(scope: credentialScope, userHash: nil, at: now)
             return true
