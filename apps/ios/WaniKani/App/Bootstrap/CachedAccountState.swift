@@ -29,17 +29,32 @@ enum CachedAccountMutationInspection {
             // Registration precedes the first save. No value is legitimately empty;
             // an existing value of an unexpected type remains unresolved.
             guard let raw = values[key] else { continue }
-            guard let data = raw as? Data,
-                  let attempts = try? JSONDecoder().decode([String: CommunityMutationAttempt].self, from: data) else {
-                count += 1
-                continue
-            }
-            count += attempts.count
+            count += communityPendingCount(raw)
         }
         // Keep the existing conservative rule for study-material journals: every
         // retained value requires online reconciliation, regardless of raw type.
         count += materialKeys.filter { values[$0] != nil }.count
         return count
+    }
+
+    private static func communityPendingCount(_ raw: Any) -> Int {
+        guard let data = raw as? Data else { return 1 }
+        let decoder = JSONDecoder()
+        if let archive = try? decoder.decode(CommunityPendingMutationArchive.self, from: data) {
+            guard archive.version == 1, archive.quarantinedPayload == nil,
+                  let records = archive.records,
+                  records.allSatisfy({ key, record in key == record.id }) else { return 1 }
+            return records.count
+        }
+        if let records = try? decoder.decode([String: CommunityPendingMutationRecord].self, from: data) {
+            guard records.allSatisfy({ key, record in key == record.id }) else { return 1 }
+            return records.count
+        }
+        if let attempts = try? decoder.decode([String: CommunityMutationAttempt].self, from: data) {
+            guard attempts.allSatisfy({ key, attempt in key == attempt.id }) else { return 1 }
+            return attempts.count
+        }
+        return 1
     }
 }
 
