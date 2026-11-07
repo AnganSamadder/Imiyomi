@@ -67,7 +67,9 @@
         "CommunityRepositoryTests/test_searchCommunity_whenScopedSearchRequested_forwardsExactQueryAndScope",
         "CommunityRepositoryTests/test_searchCommunity_whenAdvancedRequestIsForwarded_preservesPredicatesAndSort",
         "CommunityRepositoryTests/test_createTopic_whenActionServiceSucceeds_returnsCreatedTopic",
-        "CommunityRepositoryTests/test_productionCommunityRepository_isReadOnlyAndSignedOutTopicAccessHasNoWriter"
+        "CommunityRepositoryTests/test_productionCommunityRepository_isReadOnlyAndSignedOutTopicAccessHasNoWriter",
+        "AppContainerTests/test_productionCommunityFactory_injectedReadClient_readsPublicContentWithoutAuthority",
+        "AppContainerTests/test_productionCommunityFactory_injectedReadFailure_preservesSavedWorkAndRecovers"
       ]
     }
   ],

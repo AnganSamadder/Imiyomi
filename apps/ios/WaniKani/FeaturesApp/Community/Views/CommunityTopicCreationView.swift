@@ -17,20 +17,22 @@ struct CommunityTopicCreationEntryView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
-            Button("New Topic") {
-                Task {
-                    await viewModel.present(
-                        selectedCategoryID: selectedCategory?.id,
-                        availableCategories: categories
-                    )
+            if viewModel.capability == .available {
+                Button("New Topic") {
+                    Task {
+                        await viewModel.present(
+                            selectedCategoryID: selectedCategory?.id,
+                            availableCategories: categories
+                        )
+                    }
                 }
+                .appProminentButtonStyle()
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 44)
+                .disabled(viewModel.capability != .available)
+                .accessibilityHint(accessibilityHint)
+                .accessibilityIdentifier("community-new-topic")
             }
-            .appProminentButtonStyle()
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 44)
-            .disabled(viewModel.capability != .available)
-            .accessibilityHint(accessibilityHint)
-            .accessibilityIdentifier("community-new-topic")
         }
         .accessibilityElement(children: .contain)
         .sheet(
@@ -48,7 +50,7 @@ struct CommunityTopicCreationEntryView: View {
     private var message: String {
         switch viewModel.capability {
         case .signedOut:
-            return "Native topic creation is signed out. Public browsing remains available, and no Community writer exists in this production session."
+            return "To start a discussion, use the official Community website. Public browsing remains available here."
         case .permissionDenied:
             return "This Community session does not have permission to create topics."
         case .unavailable:

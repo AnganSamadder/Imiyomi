@@ -640,6 +640,8 @@ struct AppContainer: AppContainerProtocol {
     let routeCatalog: [AppRouteDescriptor]
     let runtimeDependencyMode = RuntimeDependencyMode.production
     private let injectedProgressRepository: ProgressRepositoryProtocol?
+    private let injectedCommunityReadClient: (any DiscourseReadAPIClientProtocol)?
+    private let injectedCommunitySessionStore: (any CommunityAuthSessionStore)?
     private let apiTokenProvider: @MainActor @Sendable () -> String?
     private let accountValidity: @MainActor @Sendable () -> @MainActor @Sendable () -> Bool
     private let accountDefaultsSuiteName: String?
@@ -655,11 +657,15 @@ struct AppContainer: AppContainerProtocol {
         accountValidity: @escaping @MainActor @Sendable () -> @MainActor @Sendable () -> Bool = { { false } },
         accountDefaultsSuiteName: String? = nil,
         studyMaterialRepositoryFactory:
-            AccountGenerationStudyMaterialRepositoryFactory? = nil
+            AccountGenerationStudyMaterialRepositoryFactory? = nil,
+        communityReadClient: (any DiscourseReadAPIClientProtocol)? = nil,
+        communitySessionStore: (any CommunityAuthSessionStore)? = nil
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.appContainer)
         self.routeCatalog = AppRouteCatalog.all
         self.injectedProgressRepository = progressRepository
+        self.injectedCommunityReadClient = communityReadClient
+        self.injectedCommunitySessionStore = communitySessionStore
         self.apiTokenProvider = apiTokenProvider
         self.accountValidity = accountValidity
         self.accountDefaultsSuiteName = accountDefaultsSuiteName
@@ -1435,7 +1441,7 @@ struct AppContainer: AppContainerProtocol {
 
     @MainActor
     func makeCommunityRepository() -> CommunityRepositoryProtocol {
-        CommunityRepository(apiClient: DiscourseReadAPIClient())
+        CommunityRepository(apiClient: injectedCommunityReadClient ?? DiscourseReadAPIClient())
     }
 
     @MainActor
@@ -1462,7 +1468,7 @@ struct AppContainer: AppContainerProtocol {
 
     @MainActor
     func makeCommunitySessionViewModel() -> CommunitySessionViewModel {
-        CommunitySessionViewModel(sessionStore: DefaultCommunityAuthSessionStore())
+        CommunitySessionViewModel(sessionStore: injectedCommunitySessionStore ?? DefaultCommunityAuthSessionStore())
     }
 
     @MainActor

@@ -136,6 +136,7 @@ let coreTestSources: [String] = [
 // Exclude the native-only files from SwiftPM to avoid unhandled-source warnings.
 // These exclusions apply only to this package, never to the Xcode test target.
 let nativeTestSources: [String] = [
+    "FixtureIsolation/CommunityReaderFactoryTransport.swift",
     // FixtureIsolation
     "FixtureIsolation/AccountLessonBootstrapTests.swift",
     "FixtureIsolation/AuthenticationFixtureRootStateTests.swift",

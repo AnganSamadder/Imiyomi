@@ -2051,6 +2051,10 @@ final class CommunityHubViewModel: ObservableObject {
         mutationAccess.writer != nil
     }
 
+    var isReadOnlyCommunity: Bool {
+        !canUseCommunityMutations && topicCreation.capability != .available && editing.capability != .available
+    }
+
     var allowsFixtureRichContentMedia: Bool {
         if case .fixture = mutationAccess { return true }
         return false
@@ -6147,6 +6151,9 @@ struct CommunityHubView: View {
 
     @ViewBuilder
     private var nativeCommunityContent: some View {
+        if viewModel.isReadOnlyCommunity {
+            CommunityReadOnlyParticipationCard(accessibilityIdentifier: "community-reader-notice")
+        }
         if let sessionViewModel {
             AppCard {
                 NavigationLink {
@@ -6158,7 +6165,7 @@ struct CommunityHubView: View {
                 } label: {
                     Label("Community Session", systemImage: "person.badge.shield.checkmark")
                 }
-                .accessibilityHint("Review Community sign-in, local sign-out, and revocation boundaries")
+                .accessibilityHint("Review website participation and manage the local Community session")
                 .accessibilityIdentifier("community-session-link")
             }
         }
@@ -7154,7 +7161,10 @@ struct CommunityHubView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .accessibilityIdentifier("community-load-more-progress")
         case .signedOut:
-            paginationRetry(message: "The Community session is signed out. Sign in on the official website, then retry.")
+            paginationRetry(
+                message: "This request needs Community account access. "
+                    + "Use the official website, or retry the public request."
+            )
         case .offline:
             paginationRetry(message: "Couldn’t load more topics while offline.")
         case .serverError:
@@ -7733,7 +7743,10 @@ private struct CommunityUserSearchResultView: View {
                 Text("The official signed-out destination says: You must log in to view user profiles.")
                     .font(.body)
                     .foregroundStyle(AppTheme.primaryText(for: colorScheme))
-                Text("Use a separate Community authorization to open account-only profile details. Your WaniKani API token is never used for that session.")
+                Text(
+                    "Account-only profile details are available on the official Community website. "
+                        + "Your WaniKani API token is never used for Community sign-in."
+                )
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
@@ -8574,6 +8587,9 @@ private struct CommunityTopicDetailView: View {
                     .accessibilityIdentifier("community-topic-saved-content-status")
                 }
             }
+            if viewModel.isReadOnlyCommunity {
+                CommunityReadOnlyParticipationCard(accessibilityIdentifier: "community-topic-reader-notice")
+            }
             AppSectionTitle(icon: "bubble.left.and.bubble.right.fill", text: "Discussion")
             AppCard {
                 Text(detail.topic.title)
@@ -8918,7 +8934,7 @@ private struct CommunityTopicDetailView: View {
                 .font(.caption)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         case .signedOut:
-            Label("Sign in to Community to reply", systemImage: "person.crop.circle.badge.xmark")
+            Label("Reply on the official Community website", systemImage: "person.crop.circle.badge.xmark")
                 .font(.caption)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         case .permissionDenied:
@@ -8950,7 +8966,10 @@ private struct CommunityTopicDetailView: View {
             .accessibilityHint("Edits this topic’s title and category in the isolated fixture")
             .accessibilityIdentifier("community-topic-edit")
         case .signedOut:
-            Label("Sign in to Community to edit this topic", systemImage: "person.crop.circle.badge.xmark")
+            Label(
+                "Check topic-editing access on the official Community website",
+                systemImage: "person.crop.circle.badge.xmark"
+            )
                 .font(.caption)
         case .permissionDenied:
             Label("You don’t have permission to edit this topic", systemImage: "hand.raised.fill")
@@ -8977,7 +8996,7 @@ private struct CommunityTopicDetailView: View {
         capabilityExplanation(presentation.likeCapability, actionName: "Like")
         capabilityExplanation(presentation.bookmarkCapability, actionName: "Bookmark")
         capabilityExplanation(viewModel.postEditingCapability(for: post), actionName: "Edit")
-        if post.postNumber == nil {
+        if viewModel.canUseCommunityMutations && post.postNumber == nil {
             Text("Reply is unavailable until this post’s destination number is refreshed.")
                 .font(.caption)
         }
@@ -9088,7 +9107,7 @@ private struct CommunityTopicDetailView: View {
         case .available:
             EmptyView()
         case .signedOut:
-            Text("Sign in to Community to use \(actionName).")
+            Text("To \(actionName.lowercased()) posts, use the official Community website.")
                 .font(.caption)
         case .permissionDenied:
             Text("Your Community account does not have permission to use \(actionName).")
@@ -9104,25 +9123,27 @@ private struct CommunityTopicDetailView: View {
         _ post: CommunityPost,
         presentation: CommunityHubViewModel.PostActionState
     ) -> some View {
-        Button {
-            Task { await viewModel.presentReplyComposer(replyingTo: post) }
-        } label: {
-            Label("Reply", systemImage: "arrowshape.turn.up.left.fill")
+        if viewModel.canUseCommunityMutations {
+            Button {
+                Task { await viewModel.presentReplyComposer(replyingTo: post) }
+            } label: {
+                Label("Reply", systemImage: "arrowshape.turn.up.left.fill")
+            }
+            .appProminentButtonStyle()
+            .frame(minHeight: 44)
+            .disabled(
+                post.postNumber == nil ||
+                    viewModel.isReplySubmissionBlocked ||
+                    (viewModel.topicDetail.map {
+                        viewModel.replyCapability(for: $0) != .available
+                    } ?? true)
+            )
+            .accessibilityHint(
+                post.postNumber.map { "Replies to post \($0) in this topic" }
+                    ?? "Reply destination unavailable until this post is refreshed"
+            )
+            .accessibilityIdentifier("community-post-reply-\(post.id)")
         }
-        .appProminentButtonStyle()
-        .frame(minHeight: 44)
-        .disabled(
-            post.postNumber == nil ||
-                viewModel.isReplySubmissionBlocked ||
-                (viewModel.topicDetail.map {
-                    viewModel.replyCapability(for: $0) != .available
-                } ?? true)
-        )
-        .accessibilityHint(
-            post.postNumber.map { "Replies to post \($0) in this topic" }
-                ?? "Reply destination unavailable until this post is refreshed"
-        )
-        .accessibilityIdentifier("community-post-reply-\(post.id)")
 
         if let postNumber = post.postNumber,
            let loadedTopic = viewModel.topicDetail?.topic,
@@ -9144,60 +9165,62 @@ private struct CommunityTopicDetailView: View {
                 .onAppear { revealPostLinkFeedback() }
         }
 
-        Button {
-            Task { await viewModel.toggleLike(for: post) }
-        } label: {
-            Label(
-                presentation.isLiked ? "Unlike" : "Like",
-                systemImage: presentation.isLiked ? "heart.fill" : "heart"
-            )
-        }
-        .buttonStyle(.bordered)
-        .frame(minHeight: 44)
-        .disabled(
-            viewModel.hasUnresolvedMutation(presentation.likeMutationState) ||
-                viewModel.isCommunityMutationPersistenceBlocked ||
-                presentation.likeCapability != .available
-        )
-        .accessibilityValue(presentation.isLiked ? "Liked" : "Not liked")
-        .accessibilityIdentifier("community-post-like-\(post.id)")
-
-        Button {
-            Task { await viewModel.toggleBookmark(for: post) }
-        } label: {
-            Label(
-                presentation.isBookmarked ? "Remove Bookmark" : "Bookmark",
-                systemImage: presentation.isBookmarked ? "bookmark.fill" : "bookmark"
-            )
-        }
-        .buttonStyle(.bordered)
-        .frame(minHeight: 44)
-        .disabled(
-            viewModel.hasUnresolvedMutation(presentation.bookmarkMutationState) ||
-                viewModel.isCommunityMutationPersistenceBlocked ||
-                presentation.bookmarkCapability != .available
-        )
-        .accessibilityValue(presentation.isBookmarked ? "Bookmarked" : "Not bookmarked")
-        .accessibilityIdentifier("community-post-bookmark-\(post.id)")
-
-        switch viewModel.postEditingCapability(for: post) {
-        case .available:
-            Button("Edit", systemImage: "square.and.pencil") {
-                Task { await viewModel.presentPostEditor(for: post) }
+        if viewModel.canUseCommunityMutations {
+            Button {
+                Task { await viewModel.toggleLike(for: post) }
+            } label: {
+                Label(
+                    presentation.isLiked ? "Unlike" : "Like",
+                    systemImage: presentation.isLiked ? "heart.fill" : "heart"
+                )
             }
             .buttonStyle(.bordered)
             .frame(minHeight: 44)
-            .accessibilityLabel("Edit post")
-            .accessibilityHint("Edits this post body in the isolated fixture")
-            .accessibilityIdentifier("community-post-edit-\(post.id)")
-        case .signedOut, .permissionDenied, .unavailable:
-            EmptyView()
-        }
+            .disabled(
+                viewModel.hasUnresolvedMutation(presentation.likeMutationState) ||
+                    viewModel.isCommunityMutationPersistenceBlocked ||
+                    presentation.likeCapability != .available
+            )
+            .accessibilityValue(presentation.isLiked ? "Liked" : "Not liked")
+            .accessibilityIdentifier("community-post-like-\(post.id)")
 
-        if presentation.hasPendingMutation {
-            ProgressView()
-                .controlSize(.small)
-                .accessibilityLabel("Community action in progress")
+            Button {
+                Task { await viewModel.toggleBookmark(for: post) }
+            } label: {
+                Label(
+                    presentation.isBookmarked ? "Remove Bookmark" : "Bookmark",
+                    systemImage: presentation.isBookmarked ? "bookmark.fill" : "bookmark"
+                )
+            }
+            .buttonStyle(.bordered)
+            .frame(minHeight: 44)
+            .disabled(
+                viewModel.hasUnresolvedMutation(presentation.bookmarkMutationState) ||
+                    viewModel.isCommunityMutationPersistenceBlocked ||
+                    presentation.bookmarkCapability != .available
+            )
+            .accessibilityValue(presentation.isBookmarked ? "Bookmarked" : "Not bookmarked")
+            .accessibilityIdentifier("community-post-bookmark-\(post.id)")
+
+            switch viewModel.postEditingCapability(for: post) {
+            case .available:
+                Button("Edit", systemImage: "square.and.pencil") {
+                    Task { await viewModel.presentPostEditor(for: post) }
+                }
+                .buttonStyle(.bordered)
+                .frame(minHeight: 44)
+                .accessibilityLabel("Edit post")
+                .accessibilityHint("Edits this post body in the isolated fixture")
+                .accessibilityIdentifier("community-post-edit-\(post.id)")
+            case .signedOut, .permissionDenied, .unavailable:
+                EmptyView()
+            }
+
+            if presentation.hasPendingMutation {
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityLabel("Community action in progress")
+            }
         }
     }
 

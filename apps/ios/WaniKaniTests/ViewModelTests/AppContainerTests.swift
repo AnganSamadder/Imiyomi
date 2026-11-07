@@ -6212,6 +6212,110 @@ final class AppContainerTests: XCTestCase {
         )
     }
 
+    func test_productionCommunityFactory_injectedReadClient_readsPublicContentWithoutAuthority() async throws {
+        let store = CommunityFixtureAuthSessionRecorder(token: "synthetic-community-credential")
+        let (container, client) = try makeCommunityReaderFactory(sessionStore: store)
+        let model = container.makeCommunityViewModel()
+        await model.load()
+        XCTAssertEqual(model.categories.map(\.id), [7])
+        XCTAssertEqual(model.topics.map(\.id), [42])
+        model.showCategories()
+        XCTAssertEqual(model.selectedSection, .categories)
+        model.showSearch()
+        model.searchQuery = "welcome"
+        await model.search()
+        XCTAssertEqual(model.searchResultCount, 1)
+        await model.loadTopic(id: 42)
+        let detail = try XCTUnwrap(model.topicDetail)
+        let post = try XCTUnwrap(detail.posts.first)
+        XCTAssertTrue(detail.canReply == true)
+        XCTAssertTrue(post.canLike == true && post.canBookmark == true)
+        XCTAssertTrue(model.isReadOnlyCommunity)
+        XCTAssertFalse(model.canUseCommunityMutations)
+        XCTAssertFalse(container.makeCommunityRepository() is any CommunityMutationRepositoryProtocol)
+        XCTAssertEqual(model.replyCapability(for: detail), .signedOut)
+        XCTAssertEqual(model.topicEditingCapability(for: detail), .signedOut)
+        XCTAssertEqual(model.postActionState(for: post).likeCapability, .signedOut)
+        XCTAssertEqual(model.postActionState(for: post).bookmarkCapability, .signedOut)
+        XCTAssertEqual(model.topicCreation.capability, .signedOut)
+        XCTAssertEqual(model.editing.capability, .signedOut)
+        await assertCommunityReaderSession(container, store: store, expected: .credentialStored)
+        await assertCommunityReaderCalls(client, includeSearchAndTopic: true)
+    }
+
+    func test_productionCommunityFactory_injectedReadFailure_preservesSavedWorkAndRecovers() async throws {
+        let store = CommunityFixtureAuthSessionRecorder()
+        let (container, client) = try makeCommunityReaderFactory(sessionStore: store)
+        let drafts = try XCTUnwrap(container.makeAccountScopedCommunityReplyDraftStore())
+        let pending = try XCTUnwrap(container.makeAccountScopedCommunityPendingMutationStore())
+        let draft = CommunityReplyDraft(topicID: 42, replyToPostNumber: 1, raw: "Synthetic retained draft")
+        let attempt = CommunityMutationAttempt(
+            id: "s11-reader-retained", payload: .reply(topicID: 42, postNumber: 1, raw: "Synthetic retained attempt"),
+            createdAt: Date(timeIntervalSince1970: 1_787_321_716)
+        )
+        await drafts.saveDraft(draft)
+        await pending.savePendingAttempt(attempt)
+        await client.setFailure(true)
+        let model = container.makeCommunityViewModel()
+        await model.load()
+        XCTAssertEqual(model.state, .serverError(statusCode: 503))
+        XCTAssertTrue(model.isReadOnlyCommunity)
+        await client.setFailure(false)
+        await model.load()
+        XCTAssertEqual(model.state, .loaded(categoryCount: 1, topicCount: 1))
+        XCTAssertEqual(model.topics.map(\.id), [42])
+        let retainedDraft = await drafts.draft(for: 42)
+        let retainedAttempts = await pending.pendingAttempts()
+        XCTAssertEqual(retainedDraft, draft)
+        XCTAssertEqual(retainedAttempts, [attempt])
+        await assertCommunityReaderSession(container, store: store, expected: .signedOut)
+        await assertCommunityReaderCalls(client, includeSearchAndTopic: false)
+    }
+
+    private func makeCommunityReaderFactory(
+        sessionStore: any CommunityAuthSessionStore
+    ) throws -> (AppContainer, CommunityReaderFactoryClient) {
+        let suiteName = "AppContainer.CommunityReader.\(UUID().uuidString)"
+        generatedFixtureSuiteNames.insert(suiteName)
+        let client = CommunityReaderFactoryClient()
+        let container = AppContainer(
+            apiTokenProvider: { "synthetic-wanikani-account-scope" },
+            accountDefaultsSuiteName: suiteName,
+            communityReadClient: client, communitySessionStore: sessionStore
+        )
+        return (container, client)
+    }
+
+    private func assertCommunityReaderSession(
+        _ container: AppContainer, store: CommunityFixtureAuthSessionRecorder,
+        expected: CommunitySessionViewModel.State
+    ) async {
+        let model = container.makeCommunitySessionViewModel()
+        await model.load()
+        XCTAssertEqual(model.state, expected)
+        XCTAssertEqual(model.boundaryAvailability, .unavailable)
+        XCTAssertNil(model.prepareAuthorizationBoundary())
+        model.dismissUnavailableBoundary()
+        XCTAssertEqual(model.state, expected)
+        XCTAssertNil(model.prepareRevocationBoundary())
+        model.dismissUnavailableBoundary()
+        XCTAssertEqual(model.state, expected)
+        let operations = await store.recordedOperations()
+        XCTAssertEqual(operations, [.load])
+    }
+
+    private func assertCommunityReaderCalls(
+        _ client: CommunityReaderFactoryClient, includeSearchAndTopic: Bool
+    ) async {
+        let reads = await client.recordedReads()
+        XCTAssertTrue(reads.contains(.categories))
+        XCTAssertTrue(reads.contains(.topics(categoryID: nil)))
+        if includeSearchAndTopic {
+            XCTAssertTrue(reads.contains(.search("welcome")))
+            XCTAssertTrue(reads.contains(.topic(42)))
+        }
+    }
+
     func test_productionCommunityFactory_exposesNativeReadSurface() {
         let container = AppContainer(apiTokenProvider: { nil })
 
