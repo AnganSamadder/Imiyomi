@@ -2051,6 +2051,10 @@ final class CommunityHubViewModel: ObservableObject {
         mutationAccess.writer != nil
     }
 
+    var isReadOnlyCommunity: Bool {
+        !canUseCommunityMutations && topicCreation.capability != .available && editing.capability != .available
+    }
+
     var allowsFixtureRichContentMedia: Bool {
         if case .fixture = mutationAccess { return true }
         return false
@@ -6147,6 +6151,9 @@ struct CommunityHubView: View {
 
     @ViewBuilder
     private var nativeCommunityContent: some View {
+        if viewModel.isReadOnlyCommunity {
+            CommunityReadOnlyParticipationCard(accessibilityIdentifier: "community-reader-notice")
+        }
         if let sessionViewModel {
             AppCard {
                 NavigationLink {
@@ -6158,7 +6165,7 @@ struct CommunityHubView: View {
                 } label: {
                     Label("Community Session", systemImage: "person.badge.shield.checkmark")
                 }
-                .accessibilityHint("Review Community sign-in, local sign-out, and revocation boundaries")
+                .accessibilityHint("Review website participation and manage the local Community session")
                 .accessibilityIdentifier("community-session-link")
             }
         }
@@ -7154,7 +7161,7 @@ struct CommunityHubView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .accessibilityIdentifier("community-load-more-progress")
         case .signedOut:
-            paginationRetry(message: "The Community session is signed out. Sign in on the official website, then retry.")
+            paginationRetry(message: "This request needs Community account access. Use the official website, or retry the public request.")
         case .offline:
             paginationRetry(message: "Couldn’t load more topics while offline.")
         case .serverError:
@@ -7733,7 +7740,7 @@ private struct CommunityUserSearchResultView: View {
                 Text("The official signed-out destination says: You must log in to view user profiles.")
                     .font(.body)
                     .foregroundStyle(AppTheme.primaryText(for: colorScheme))
-                Text("Use a separate Community authorization to open account-only profile details. Your WaniKani API token is never used for that session.")
+                Text("Account-only profile details are available on the official Community website. Your WaniKani API token is never used for Community sign-in.")
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
@@ -8574,6 +8581,9 @@ private struct CommunityTopicDetailView: View {
                     .accessibilityIdentifier("community-topic-saved-content-status")
                 }
             }
+            if viewModel.isReadOnlyCommunity {
+                CommunityReadOnlyParticipationCard(accessibilityIdentifier: "community-topic-reader-notice")
+            }
             AppSectionTitle(icon: "bubble.left.and.bubble.right.fill", text: "Discussion")
             AppCard {
                 Text(detail.topic.title)
@@ -8918,7 +8928,7 @@ private struct CommunityTopicDetailView: View {
                 .font(.caption)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         case .signedOut:
-            Label("Sign in to Community to reply", systemImage: "person.crop.circle.badge.xmark")
+            Label("Reply on the official Community website", systemImage: "person.crop.circle.badge.xmark")
                 .font(.caption)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         case .permissionDenied:
@@ -8950,7 +8960,7 @@ private struct CommunityTopicDetailView: View {
             .accessibilityHint("Edits this topic’s title and category in the isolated fixture")
             .accessibilityIdentifier("community-topic-edit")
         case .signedOut:
-            Label("Sign in to Community to edit this topic", systemImage: "person.crop.circle.badge.xmark")
+            Label("Check topic-editing access on the official Community website", systemImage: "person.crop.circle.badge.xmark")
                 .font(.caption)
         case .permissionDenied:
             Label("You don’t have permission to edit this topic", systemImage: "hand.raised.fill")
@@ -8970,14 +8980,16 @@ private struct CommunityTopicDetailView: View {
     @ViewBuilder
     private func postActions(for post: CommunityPost) -> some View {
         let presentation = viewModel.postActionState(for: post)
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { postActionButtons(post, presentation: presentation) }
-            VStack(alignment: .leading, spacing: 8) { postActionButtons(post, presentation: presentation) }
+        if viewModel.canUseCommunityMutations {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { postActionButtons(post, presentation: presentation) }
+                VStack(alignment: .leading, spacing: 8) { postActionButtons(post, presentation: presentation) }
+            }
         }
         capabilityExplanation(presentation.likeCapability, actionName: "Like")
         capabilityExplanation(presentation.bookmarkCapability, actionName: "Bookmark")
         capabilityExplanation(viewModel.postEditingCapability(for: post), actionName: "Edit")
-        if post.postNumber == nil {
+        if viewModel.canUseCommunityMutations && post.postNumber == nil {
             Text("Reply is unavailable until this post’s destination number is refreshed.")
                 .font(.caption)
         }
@@ -9088,7 +9100,7 @@ private struct CommunityTopicDetailView: View {
         case .available:
             EmptyView()
         case .signedOut:
-            Text("Sign in to Community to use \(actionName).")
+            Text("To \(actionName.lowercased()) posts, use the official Community website.")
                 .font(.caption)
         case .permissionDenied:
             Text("Your Community account does not have permission to use \(actionName).")

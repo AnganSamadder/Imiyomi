@@ -6212,6 +6212,123 @@ final class AppContainerTests: XCTestCase {
         )
     }
 
+    func test_productionCommunityFactory_injectedReadClient_readsPublicContentWithoutAuthority() async throws {
+        let store = CommunityFixtureAuthSessionRecorder(token: "synthetic-community-credential")
+        let (container, session) = try makeCommunityReaderFactory(sessionStore: store)
+        defer { session.invalidateAndCancel(); CommunityReaderFactoryURLProtocol.state.reset() }
+        let model = container.makeCommunityViewModel()
+        await model.load()
+        XCTAssertEqual(model.categories.map(\.id), [7])
+        XCTAssertEqual(model.topics.map(\.id), [42])
+        model.showCategories()
+        XCTAssertEqual(model.selectedSection, .categories)
+        model.showSearch()
+        model.searchQuery = "welcome"
+        await model.search()
+        XCTAssertEqual(model.searchResultCount, 1)
+        await model.loadTopic(id: 42)
+        let detail = try XCTUnwrap(model.topicDetail)
+        let post = try XCTUnwrap(detail.posts.first)
+        XCTAssertTrue(detail.canReply == true)
+        XCTAssertTrue(model.isReadOnlyCommunity)
+        XCTAssertFalse(model.canUseCommunityMutations)
+        XCTAssertFalse(container.makeCommunityRepository() is any CommunityMutationRepositoryProtocol)
+        XCTAssertEqual(model.replyCapability(for: detail), .signedOut)
+        XCTAssertEqual(model.topicEditingCapability(for: detail), .signedOut)
+        XCTAssertEqual(model.postActionState(for: post).likeCapability, .signedOut)
+        XCTAssertEqual(model.postActionState(for: post).bookmarkCapability, .signedOut)
+        XCTAssertEqual(model.topicCreation.capability, .signedOut)
+        XCTAssertEqual(model.editing.capability, .signedOut)
+        await assertCommunityReaderSession(container, store: store, expected: .credentialStored)
+        assertCommunityReaderRequests(includeSearchAndTopic: true)
+    }
+
+    func test_productionCommunityFactory_injectedReadFailure_preservesSavedWorkAndRecovers() async throws {
+        let store = CommunityFixtureAuthSessionRecorder()
+        let (container, session) = try makeCommunityReaderFactory(sessionStore: store)
+        defer { session.invalidateAndCancel(); CommunityReaderFactoryURLProtocol.state.reset() }
+        let drafts = try XCTUnwrap(container.makeAccountScopedCommunityReplyDraftStore())
+        let pending = try XCTUnwrap(container.makeAccountScopedCommunityPendingMutationStore())
+        let draft = CommunityReplyDraft(topicID: 42, replyToPostNumber: 1, raw: "Synthetic retained draft")
+        let attempt = CommunityMutationAttempt(
+            id: "s11-reader-retained", payload: .reply(topicID: 42, postNumber: 1, raw: "Synthetic retained attempt"),
+            createdAt: Date(timeIntervalSince1970: 1_787_321_716)
+        )
+        await drafts.saveDraft(draft)
+        await pending.savePendingAttempt(attempt)
+        CommunityReaderFactoryURLProtocol.state.setFailure(true)
+        let model = container.makeCommunityViewModel()
+        await model.load()
+        XCTAssertEqual(model.state, .serverError(statusCode: 503))
+        XCTAssertTrue(model.isReadOnlyCommunity)
+        CommunityReaderFactoryURLProtocol.state.setFailure(false)
+        await model.load()
+        XCTAssertEqual(model.state, .loaded)
+        XCTAssertEqual(model.topics.map(\.id), [42])
+        let retainedDraft = await drafts.draft(for: 42)
+        let retainedAttempts = await pending.pendingAttempts()
+        XCTAssertEqual(retainedDraft, draft)
+        XCTAssertEqual(retainedAttempts, [attempt])
+        await assertCommunityReaderSession(container, store: store, expected: .signedOut)
+        assertCommunityReaderRequests(includeSearchAndTopic: false)
+    }
+
+    private func makeCommunityReaderFactory(
+        sessionStore: any CommunityAuthSessionStore
+    ) throws -> (AppContainer, URLSession) {
+        CommunityReaderFactoryURLProtocol.state.reset()
+        let suiteName = "AppContainer.CommunityReader.\(UUID().uuidString)"
+        generatedFixtureSuiteNames.insert(suiteName)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [CommunityReaderFactoryURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let client = DiscourseReadAPIClient(
+            baseURL: try XCTUnwrap(URL(string: "https://community.example.test")),
+            session: session, requestPolicy: .allowAll
+        )
+        let container = AppContainer(
+            apiTokenProvider: { "synthetic-wanikani-account-scope" },
+            accountDefaultsSuiteName: suiteName,
+            communityReadClient: client, communitySessionStore: sessionStore
+        )
+        return (container, session)
+    }
+
+    private func assertCommunityReaderSession(
+        _ container: AppContainer, store: CommunityFixtureAuthSessionRecorder,
+        expected: CommunitySessionViewModel.State
+    ) async {
+        let model = container.makeCommunitySessionViewModel()
+        await model.load()
+        XCTAssertEqual(model.state, expected)
+        XCTAssertEqual(model.boundaryAvailability, .unavailable)
+        XCTAssertNil(model.prepareAuthorizationBoundary())
+        model.dismissUnavailableBoundary()
+        XCTAssertEqual(model.state, expected)
+        XCTAssertNil(model.prepareRevocationBoundary())
+        model.dismissUnavailableBoundary()
+        XCTAssertEqual(model.state, expected)
+        let operations = await store.recordedOperations()
+        XCTAssertEqual(operations, [.load])
+    }
+
+    private func assertCommunityReaderRequests(includeSearchAndTopic: Bool) {
+        let requests = CommunityReaderFactoryURLProtocol.state.requests
+        let paths = Set(requests.compactMap { $0.url?.path })
+        XCTAssertTrue(paths.isSuperset(of: ["/categories.json", "/latest.json"]))
+        if includeSearchAndTopic {
+            XCTAssertTrue(paths.isSuperset(of: ["/search.json", "/t/42.json"]))
+        }
+        for request in requests {
+            XCTAssertEqual(request.url?.host, "community.example.test")
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertNil(request.httpBody)
+            for header in ["User-Api-Key", "Api-Key", "Authorization", "Cookie"] {
+                XCTAssertNil(request.value(forHTTPHeaderField: header))
+            }
+        }
+    }
+
     func test_productionCommunityFactory_exposesNativeReadSurface() {
         let container = AppContainer(apiTokenProvider: { nil })
 
@@ -8539,5 +8656,82 @@ private final class RootAuthSessionCleaner: SessionClearing {
     var clearError: Error?
     func clearSession() throws {
         if let clearError { throw clearError }
+    }
+}
+
+
+/// Intercepts every request in this ephemeral session; unknown destinations fail locally.
+private final class CommunityReaderFactoryURLProtocol: URLProtocol {
+    static let state = CommunityReaderFactoryTransportState()
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        do {
+            let (response, data) = try Self.state.response(for: request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+private final class CommunityReaderFactoryTransportState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [URLRequest] = []
+    private var fails = false
+
+    var requests: [URLRequest] {
+        lock.lock()
+        defer { lock.unlock() }
+        return recorded
+    }
+
+    func reset() {
+        lock.lock()
+        defer { lock.unlock() }
+        recorded = []
+        fails = false
+    }
+
+    func setFailure(_ value: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        fails = value
+    }
+
+    func response(for request: URLRequest) throws -> (HTTPURLResponse, Data) {
+        lock.lock()
+        defer { lock.unlock() }
+        recorded.append(request)
+        guard let url = request.url, url.host == "community.example.test",
+              request.httpMethod == "GET" else { throw URLError(.unsupportedURL) }
+        let payload = try Self.payload(for: url.path)
+        guard let response = HTTPURLResponse(
+            url: url, statusCode: fails ? 503 : 200, httpVersion: nil,
+            headerFields: ["Content-Type": "application/json"]
+        ) else { throw URLError(.badServerResponse) }
+        return (response, Data(payload.utf8))
+    }
+
+    private static func payload(for path: String) throws -> String {
+        let topic = #"{"id":42,"slug":"factory-public-topic","title":"Factory public topic","posts_count":1}"#
+        switch path {
+        case "/categories.json":
+            return #"{"category_list":{"categories":[{"id":7,"name":"Public category","slug":"public"}]}}"#
+        case "/latest.json":
+            return "{\"topic_list\":{\"topics\":[\(topic)]}}"
+        case "/search.json":
+            return "{\"topics\":[\(topic)]}"
+        case "/t/42.json":
+            return #"{"id":42,"slug":"factory-public-topic","title":"Factory public topic","posts_count":1,"details":{"can_create_post":true},"post_stream":{"stream":[301],"posts":[{"id":301,"post_number":1,"username":"synthetic-reader","cooked":"<p>Synthetic public content.</p>","can_bookmark":true,"actions_summary":[{"id":2,"can_act":true,"count":1}]}]}}"#
+        default:
+            throw URLError(.unsupportedURL)
+        }
     }
 }

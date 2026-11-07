@@ -11,7 +11,7 @@ struct CommunitySessionView: View {
     @State private var showsRevocationConfirmation = false
 
     var body: some View {
-        AppScreen(title: "Community Session", subtitle: "Stored credential and setup status") {
+        AppScreen(title: "Community Session", subtitle: "Public reading and website participation") {
             AppCard {
                 Label("Community authorization is separate", systemImage: "person.crop.circle")
                     .font(.headline)
@@ -23,6 +23,9 @@ struct CommunitySessionView: View {
                     .foregroundStyle(.primary)
             }
 
+            if viewModel.boundaryAvailability == .unavailable {
+                CommunityReadOnlyParticipationCard(accessibilityIdentifier: "community-session-reader-notice")
+            }
             stateContent
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -119,16 +122,16 @@ struct CommunitySessionView: View {
                 }
                 .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                Button(viewModel.boundaryAvailability == .fixtureReviewOnly
-                    ? "Review Local Revocation Fixture…" : "About Server Revocation") {
-                    if viewModel.boundaryAvailability == .fixtureReviewOnly {
+                if viewModel.boundaryAvailability == .fixtureReviewOnly {
+                    Button("Review Local Revocation Fixture…") {
                         showsRevocationConfirmation = true
-                    } else {
-                        _ = viewModel.prepareRevocationBoundary()
                     }
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                } else {
+                    Text("Manage Community access on the official website. Removing the local credential does not revoke access elsewhere.")
+                        .font(.subheadline)
                 }
-                .buttonStyle(.bordered)
-                .frame(maxWidth: .infinity, minHeight: 44)
             }
             authorizationCard
         case .expired:
@@ -193,36 +196,27 @@ struct CommunitySessionView: View {
         }
     }
 
+    @ViewBuilder
     private var authorizationCard: some View {
-        AppCard {
-            Text("Native authorization still required")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            if viewModel.boundaryAvailability == .fixtureReviewOnly {
+        if viewModel.boundaryAvailability == .fixtureReviewOnly {
+            AppCard {
+                Text("Local authorization test")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                 Text("Local fixture review only. These scopes are not granted.")
                     .font(.body)
                 ForEach(CommunityAuthorizationScope.allCases, id: \.self) { scope in
                     Label(scope.explanation, systemImage: scope == .read ? "eye" : "square.and.pencil")
                         .font(.subheadline)
                 }
-            } else {
-                Text("Community authorization setup is not implemented yet. No account permissions can be granted from this screen.")
-                    .font(.body)
-            }
-            Button(viewModel.boundaryAvailability == .fixtureReviewOnly
-                ? "Review Local Authorization Fixture" : "About Authorization Setup") {
-                if viewModel.boundaryAvailability == .fixtureReviewOnly {
+                Button("Review Local Authorization Fixture") {
                     showsAuthorizationConfirmation = true
-                } else {
-                    _ = viewModel.prepareAuthorizationBoundary()
                 }
+                .appProminentButtonStyle()
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityHint("Reviews a local fixture without granting permission.")
+                .accessibilityIdentifier("community-session-authorize")
             }
-            .appProminentButtonStyle()
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .accessibilityHint(viewModel.boundaryAvailability == .fixtureReviewOnly
-                ? "Reviews a local fixture without granting permission."
-                : "Explains the unavailable setup without opening a browser.")
-            .accessibilityIdentifier("community-session-authorize")
         }
     }
 
@@ -292,5 +286,28 @@ struct CommunitySessionView: View {
             .frame(maxWidth: .infinity, minHeight: 44)
         }
         .accessibilityIdentifier("community-session-recovery")
+    }
+}
+
+struct CommunityReadOnlyParticipationCard: View {
+    let accessibilityIdentifier: String
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        AppCard {
+            Label("Read-only Community", systemImage: "text.bubble.fill")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Text("Browse public discussions here. Use the official forum website to reply, start discussions, like posts or manage your Community account.")
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .fixedSize(horizontal: false, vertical: true)
+            SecureExternalHandoffButton(destination: .community)
+            Text("Opens the official forum home page at community.wanikani.com.")
+                .font(.caption)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(accessibilityIdentifier)
     }
 }
