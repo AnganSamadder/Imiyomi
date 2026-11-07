@@ -208,4 +208,29 @@ struct OfflineReferenceFactoryTests {
         #expect(runtime.fixtureIsolation?.snapshot().records.isEmpty == true)
     }
 
+    @Test
+    func canonicalFixtureDefinitionsSatisfyThePublishedGenerationContract() throws {
+        let runtime = RootAppRuntime.make(arguments: ["WaniKani", "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel"],
+            environment: ["WANIKANI_NETWORK_DENY_ALL": "1",
+                          "WANIKANI_UI_TEST_RUN_ID": "reference-canonical-\(UUID().uuidString)"])
+        defer { runtime.disposeFixtureState() }
+        let container = try #require(runtime.container as? UITestDashboardAppContainer)
+        let now = Date()
+        let base = User.mock()
+        let user = User(id: "synthetic-reference", username: "synthetic", level: 1, profileURL: "", startedAt: now,
+            subscription: Subscription(active: true, type: .lifetime, maxLevelGranted: 60), preferences: base.preferences)
+        let access = try OfflineReferenceAccess(user: user, observedAt: now)
+        let source = FixtureOfflineReferenceSubjects.values(container.browserSubjects, now: now)
+        #expect(!source.isEmpty)
+        #expect(Set(source.map(\.id)).count == source.count)
+        for value in source {
+            do { _ = try OfflineReferenceGeneration.project([value], access: access) }
+            catch {
+                Issue.record("Synthetic reference row \(value.id) (\(value.object)) is invalid: \(error)")
+            }
+        }
+        _ = try OfflineReferenceGeneration.project(source, access: access)
+    }
+
 }
