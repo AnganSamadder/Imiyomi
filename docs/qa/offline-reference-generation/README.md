@@ -39,4 +39,4 @@ On the owned iPhone 17 Simulator in light appearance, cached entry opened the ex
 
 ![Retry retains the cached preview option](cached-retry-light.png)
 
-These screens show the existing fixture-driven preview and recovery flow. They do not prove raw authority persistence or a production network refresh; the actual store, sync and account-runtime tests provide that evidence. New-generation search/detail UI, production cold-launch end-to-end composition, remote account changes while disconnected, VoiceOver, orientation and physical-device behavior remain unproved here. No broad-suite or phone-installation claim is made.
+These screens show the existing fixture-driven preview and recovery flow. Storage and ownership claims come from actual-store, sync and account-runtime tests with injected transport. A production network refresh was not run. New-generation search/detail UI, production cold-launch end-to-end composition, remote account changes while disconnected, VoiceOver, orientation and physical-device behavior remain unproved here. No broad-suite or phone-installation claim is made.
