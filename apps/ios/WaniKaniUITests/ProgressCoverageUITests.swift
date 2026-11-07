@@ -54,8 +54,7 @@ final class ProgressCoverageUITests: XCTestCase {
 
         // Retry is above the cards; move back through the same scroll view.
         let retry = app.buttons["progress-refresh-retry"]
-        for _ in 0..<20 where !retry.isHittable { app.scrollViews.firstMatch.swipeDown() }
-        XCTAssertTrue(retry.isHittable)
+        reveal(retry, in: app, scrollingUp: false)
         retry.tap()
         XCTAssertTrue(error.waitForNonExistence(timeout: 5))
         reveal(coverage, in: app)
@@ -93,7 +92,10 @@ final class ProgressCoverageUITests: XCTestCase {
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, scrollingUp: Bool = true) {
         for _ in 0..<20 {
             if element.exists && element.isHittable { return }
-            if scrollingUp { app.scrollViews.firstMatch.swipeUp() } else { app.scrollViews.firstMatch.swipeDown() }
+            let scrollView = app.scrollViews.firstMatch
+            let start = scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollingUp ? 0.7 : 0.3))
+            let end = scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollingUp ? 0.4 : 0.6))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         XCTAssertTrue(element.exists && element.isHittable)
     }
