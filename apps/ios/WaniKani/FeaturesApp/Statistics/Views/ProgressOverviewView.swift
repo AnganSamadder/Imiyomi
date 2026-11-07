@@ -282,6 +282,7 @@ struct ProgressOverviewView: View {
             .accessibilityHint("Retries loading progress while keeping the last loaded content available")
             .accessibilityIdentifier("progress-refresh-retry")
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-refresh-error")
     }
 

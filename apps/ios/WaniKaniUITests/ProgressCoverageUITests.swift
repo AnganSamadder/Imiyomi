@@ -16,7 +16,9 @@ final class ProgressCoverageUITests: XCTestCase {
         let completed = element("progress-reviews-completed-today", in: app)
         XCTAssertTrue(completed.label.contains("2"))
         let card = element("progress-review-comparison-today", in: app)
-        XCTAssertTrue(card.staticTexts["—"].firstMatch.exists,
+        let unknownAccuracy = card.staticTexts["—"].firstMatch
+        reveal(unknownAccuracy, in: app)
+        XCTAssertTrue(unknownAccuracy.exists,
                       "A missing question denominator must not become zero percent")
 
         let days = element("progress-days-coverage", in: app)
@@ -36,6 +38,7 @@ final class ProgressCoverageUITests: XCTestCase {
     }
 
     func testFailedRefreshMarksRetainedCardsAndRetryClearsStaleState_darkLargerText() {
+        executionTimeAllowance = 240
         let app = launch(probe: "refreshReadFailsOnce", appearance: .dark, largerText: true)
         let completed = element("progress-reviews-completed-today", in: app)
         reveal(completed, in: app)
@@ -93,8 +96,8 @@ final class ProgressCoverageUITests: XCTestCase {
         for _ in 0..<20 {
             if element.exists && element.isHittable { return }
             let scrollView = app.scrollViews.firstMatch
-            let start = scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollingUp ? 0.7 : 0.3))
-            let end = scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollingUp ? 0.4 : 0.6))
+            let start = scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollingUp ? 0.8 : 0.2))
+            let end = scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollingUp ? 0.3 : 0.7))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         XCTAssertTrue(element.exists && element.isHittable)
