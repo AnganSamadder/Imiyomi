@@ -98,9 +98,25 @@ struct LessonSessionRetirementTests {
     }
 
     @Test(arguments: [false, true])
+    func reminderChangeRequiresConfirmedLessonStart(fails: Bool) async {
+        let repository = RetirementLessonRepository()
+        repository.completeError = fails
+        let sut = makeEngine(repository)
+        var confirmedChanges = 0
+        sut.onConfirmedStudyChange = { confirmedChanges += 1 }
+        await prepareCorrectAnswer(sut)
+        #expect(confirmedChanges == 0)
+        await sut.continueAfterCorrectAnswer()
+        #expect(repository.completed == 1)
+        #expect(confirmedChanges == (fails ? 0 : 1))
+    }
+
+    @Test(arguments: [false, true])
     func dispatchedStartCompletionCannotAdvanceOrRewriteAfterRetirement(fails: Bool) async {
         let repository = RetirementLessonRepository()
         let sut = makeEngine(repository)
+        var confirmedChanges = 0
+        sut.onConfirmedStudyChange = { confirmedChanges += 1 }
         await prepareCorrectAnswer(sut)
         let gate = LessonTestGate<Void>()
         repository.completeHold = gate
@@ -118,6 +134,7 @@ struct LessonSessionRetirementTests {
         #expect(sut.state == .idle)
         #expect(sut.feedback == .none)
         #expect(!sut.isSubmitting)
+        #expect(confirmedChanges == 0)
     }
 
     enum ReconciliationResult: CaseIterable { case started, notStarted, failure }

@@ -559,8 +559,8 @@ struct SettingsHubView: View {
                         set: viewModel.setNotificationsEnabled
                     ))
                     .disabled(
-                        viewModel.notificationPermissionState == .denied
-                            || viewModel.preferenceControlsDisabled
+                        viewModel.preferenceControlsDisabled
+                            || (viewModel.notificationPermissionState == .denied && !viewModel.notificationsEnabled)
                     )
                     .accessibilityIdentifier("settings-study-notifications")
 
@@ -581,6 +581,10 @@ struct SettingsHubView: View {
                     )
                         .font(.caption)
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+
+                    if let status = viewModel.studyReminderStatus {
+                        StudyReminderStatusView(status: status, retry: viewModel.retryStudyReminders)
+                    }
 
                     if viewModel.notificationPermissionState == .denied {
                         Divider()

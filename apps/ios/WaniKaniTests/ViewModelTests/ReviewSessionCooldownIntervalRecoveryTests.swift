@@ -82,9 +82,13 @@ final class ReviewCooldownIntervalRecoveryTests: XCTestCase {
         let postCount = context.repository.submitReviewCalls.count
         let queueCount = context.repository.startReviewSessionAttemptCount
         let relaunched = context.makeViewModel(now: { clock })
+        var confirmedChanges = 0
+        relaunched.onConfirmedStudyChange = { confirmedChanges += 1 }
         await relaunched.load()
+        XCTAssertEqual(confirmedChanges, 0)
 
         await relaunched.retrySubmission()
+        XCTAssertEqual(confirmedChanges, 1)
 
         XCTAssertNil(context.repository.pendingReviews[context.first.id])
         XCTAssertNil(context.repository.reviewMutations[context.first.id])
@@ -105,6 +109,7 @@ final class ReviewCooldownIntervalRecoveryTests: XCTestCase {
         XCTAssertEqual(context.repository.startReviewSessionAttemptCount, queueCount + 1)
         XCTAssertEqual(context.repository.pendingReviews[context.second.id], half)
         XCTAssertEqual(context.repository.submitReviewCalls.count, postCount)
+        XCTAssertEqual(confirmedChanges, 1)
     }
 
     func test_finalizedFeedbackHistoryMayKeepOriginalIntervalWhenAssignmentIsDueAgain() async throws {

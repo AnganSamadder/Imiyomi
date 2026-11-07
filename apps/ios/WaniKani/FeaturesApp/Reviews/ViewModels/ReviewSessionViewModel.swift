@@ -445,6 +445,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     // MARK: - Dependencies
 
+    var onConfirmedStudyChange: (() -> Void)?
     private let reviewSessionRepository: ReviewSessionRepositoryProtocol
     private let subjectDetailRepository: SubjectDetailRepositoryProtocol
     private let subjectRelationsRepository: SubjectRelationsRepositoryProtocol
@@ -2117,6 +2118,7 @@ final class ReviewSessionViewModel: ObservableObject {
         submissionError = nil
         retryAvailableAt = finalizationSnapshot.retryAvailableAt
         wrapUpRemainingCount = projectedWrapUpRemainingCount
+        onConfirmedStudyChange?()
     }
 
     private func makeAcceptedFinalizationSnapshot(

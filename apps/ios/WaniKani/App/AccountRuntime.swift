@@ -15,6 +15,7 @@ final class AccountSessionState: SessionClearing {
     private let persistentCleanup: (any SessionClearing)?
     private let offlineReferenceAuthority: OfflineReferenceAuthority?
     private(set) var cleanupIncomplete = false
+    weak var studyReminders: AppStudyReminders?
     var additionalCleanup: (@MainActor () throws -> Void)?
 
     init(
@@ -28,6 +29,7 @@ final class AccountSessionState: SessionClearing {
     func clearSession() throws {
         revision += 1
         cleanupIncomplete = true
+        studyReminders?.invalidateAccount()
         today?.clearAccountState()
         search?.clearAccountState()
         coordinator?.accountDidChange()
@@ -58,6 +60,40 @@ final class AccountRuntime: ObservableObject {
     private let productionDefaults: UserDefaults?
     private let offlineReferenceStore: OfflineReferenceStore?
     var offlineReferenceAuthority: OfflineReferenceAuthority? { offlineReferenceStore?.authority }
+    lazy var studyReminders = AppStudyReminders(
+        center: SystemStudyReminderCenter(),
+        account: { [weak self] in self?.currentReminderAccount() },
+        preference: { [weak self] in
+            guard let preferences = self?.preferencesManager else { throw OwnershipError.unidentifiedStorage }
+            return try preferences.loadStudySettingsSnapshot().notificationsEnabled
+        },
+        verify: { [weak self] owner in
+            guard let self, let token = self.authentication.apiToken,
+                  self.currentReminderAccount() == owner else { throw OwnershipError.retired }
+            let user = try await self.verifyReminderUser(token: token)
+            guard self.currentReminderAccount(user: user) == owner else { throw OwnershipError.retired }
+        }
+    )
+
+    private func currentReminderAccount(user observedUser: User? = nil) -> StudyReminderAccount? {
+        guard !session.cleanupIncomplete, authentication.isAuthenticated,
+              let token = authentication.apiToken, !token.isEmpty,
+              let user = observedUser ?? persistenceManager?.fetchUser(),
+              let access = try? OfflineReferenceAccess(user: user, observedAt: Date()),
+              let encoded = try? Self.encodeReminderAccess(access) else { return nil }
+        let identity = OfflineReferenceIdentity.digest(encoded.base64EncodedString()
+            + "|\(user.startedAt.timeIntervalSince1970)|\(user.isOnVacation)")
+        return StudyReminderAccount(scope: CachedAccountIdentityHasher.hash(token), revision: session.revision,
+            accessIdentity: identity, expiresAt: access.expiresAt,
+            canSchedule: !user.isOnVacation && user.level <= access.maximumLevel)
+    }
+
+    private static func encodeReminderAccess(_ access: OfflineReferenceAccess) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return try encoder.encode(access)
+    }
+
     #if DEBUG
     var todayFixture: TodayFixtureController?
     var searchFixture: SearchFixtureController?
@@ -257,6 +293,10 @@ final class AccountRuntime: ObservableObject {
         #if DEBUG
         if let lessonFixture { return try await lessonFixture.verifyUserID() }
         #endif
+        return try await verifyReminderUser(token: token).id
+    }
+
+    private func verifyReminderUser(token: String) async throws -> User {
         let api = WaniKaniAPI(networkClient: URLSessionNetworkClient(), apiToken: token)
         guard let offlineReferenceStore else { throw OfflineReferenceError.unavailable }
         let authority = offlineReferenceStore.authority
@@ -268,7 +308,7 @@ final class AccountRuntime: ObservableObject {
             guard current(), authentication.apiToken == token else { throw OwnershipError.retired }
             try authority.observeAccess(OfflineReferenceAccess(user: user, observedAt: Date()), attempt: attempt)
             try authority.finishFailure(attempt, allowPrevious: true, at: Date())
-            return user.id
+            return user
         } catch {
             try? authority.finishFailure(attempt,
                 allowPrevious: current() && !Task.isCancelled
@@ -577,8 +617,10 @@ final class AccountRuntime: ObservableObject {
             assignmentStartAccountScope: CachedAccountIdentityHasher.hash(token))
         let material = StudyMaterialRepository(api: api, persistenceManager: persistenceManager,
             shouldPersistMutationResult: current)
-        return LessonSessionViewModel(repository: lessons, studyMaterialRepository: material,
+        let model = LessonSessionViewModel(repository: lessons, studyMaterialRepository: material,
                                       usagePatternRepository: OfficialUsagePatternRepository())
+        studyReminders.observeConfirmedStudy(in: model)
+        return model
     }
 
     func continueWithCachedLessons() {

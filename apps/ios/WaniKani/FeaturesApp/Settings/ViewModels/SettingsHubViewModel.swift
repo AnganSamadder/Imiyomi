@@ -1327,6 +1327,11 @@ final class SettingsHubViewModel: ObservableObject {
         let notificationOperationOwner: UInt?
     }
 
+    @Published private(set) var studyReminderStatus: StudyReminderStatus?
+    private weak var studyReminders: AppStudyReminders?
+    private var reminderOwner: StudyReminderAccount?
+    private var reminderStatusObservation: AnyCancellable?
+
     private let persistence: any SettingsPersistenceProtocol
     private let notificationManager: NotificationPermissionManaging
     private let syncFreshnessClock: any SettingsSyncFreshnessClock
@@ -1405,6 +1410,37 @@ final class SettingsHubViewModel: ObservableObject {
         }
     }
 
+    func connectStudyReminders(_ runtime: AppStudyReminders?) {
+        studyReminders = runtime
+        reminderOwner = runtime?.currentAccount
+        reminderStatusObservation = runtime?.coordinator.$status.sink { [weak self] status in
+            guard let self else { return }
+            self.studyReminderStatus = status
+        }
+    }
+
+    func retryStudyReminders() async {
+        guard let runtime = studyReminders, reminderOwner == runtime.currentAccount else { return }
+        await runtime.foreground()
+    }
+
+    private func cancelReminderEffects() {
+        guard let runtime = studyReminders else {
+            notificationManager.cancelAllNotifications()
+            return
+        }
+        guard let reminderOwner, reminderOwner == runtime.currentAccount else { return }
+        if !notificationsEnabled { runtime.coordinator.beginDisable(for: reminderOwner) } else {
+            runtime.coordinator.invalidateStudyData()
+        }
+    }
+
+    private func reminderPreferenceDidCommit(_ snapshot: StudySettingsSnapshot) async {
+        guard let runtime = studyReminders, let reminderOwner,
+              reminderOwner == runtime.currentAccount else { return }
+        await runtime.coordinator.preferenceDidCommit(enabled: snapshot.notificationsEnabled, for: reminderOwner)
+    }
+
     func updateEntitlementSourceState(_ sourceState: WaniKaniEntitlementSourceState?) {
         let resolved = sourceState.map {
             WaniKaniEntitlementAccessPolicy.resolve($0)
@@ -1467,33 +1503,10 @@ final class SettingsHubViewModel: ObservableObject {
         lastSuccessfulSnapshot = settings
         saveState = .idle
         notificationPermissionState = permissionState
-        notificationsEnabled = settings.notificationsEnabled && notificationPermissionState == .authorized
+        notificationsEnabled = settings.notificationsEnabled
         isLoaded = true
         loadState = .loaded
-
-        if settings.notificationsEnabled && !notificationsEnabled {
-            guard loadGeneration == latestLoadGeneration else { return }
-            notificationManager.cancelAllNotifications()
-            let reconciliationTask = Task { @MainActor [weak self] in
-                guard let self else { return }
-                await self.enqueueSave(
-                    for: .notifications,
-                    recovery: .retryOnly(families: [.notifications]),
-                    loadGenerationOwner: loadGeneration
-                )
-            }
-            loadReconciliationTask = reconciliationTask
-            await reconciliationTask.value
-            guard loadGeneration == latestLoadGeneration else {
-                reconciliationTask.cancel()
-                return
-            }
-            guard !Task.isCancelled else {
-                loadReconciliationTask = nil
-                return
-            }
-            loadReconciliationTask = nil
-        }
+        if settings.notificationsEnabled && permissionState != .authorized { cancelReminderEffects() }
     }
 
     func retryLoad() async {
@@ -1568,7 +1581,7 @@ final class SettingsHubViewModel: ObservableObject {
         guard value else {
             guard ownsNotificationPermissionOperation(operationGeneration) else { return }
             notificationsEnabled = false
-            notificationManager.cancelAllNotifications()
+            cancelReminderEffects()
             guard ownsNotificationPermissionOperation(operationGeneration) else { return }
             await enqueueSave(
                 for: .notifications,
@@ -1605,7 +1618,7 @@ final class SettingsHubViewModel: ObservableObject {
 
         guard ownsNotificationPermissionOperation(operationGeneration) else { return }
         if !notificationsEnabled {
-            notificationManager.cancelAllNotifications()
+            cancelReminderEffects()
             guard ownsNotificationPermissionOperation(operationGeneration) else { return }
             await enqueueSave(
                 for: .notifications,
@@ -1629,15 +1642,8 @@ final class SettingsHubViewModel: ObservableObject {
         guard ownsNotificationPermissionOperation(operationGeneration) else { return }
         notificationPermissionState = refreshedState
         notificationErrorMessage = nil
-        guard refreshedState != .authorized, notificationsEnabled else { return }
-        notificationsEnabled = false
-        notificationManager.cancelAllNotifications()
-        guard ownsNotificationPermissionOperation(operationGeneration) else { return }
-        await enqueueSave(
-            for: .notifications,
-            recovery: .retryOnly(families: [.notifications]),
-            notificationOperationOwner: operationGeneration
-        )
+        if refreshedState != .authorized && notificationsEnabled { cancelReminderEffects() }
+        await retryStudyReminders()
     }
 
     private func ownsNotificationPermissionOperation(_ generation: UInt) -> Bool {
@@ -1767,7 +1773,7 @@ final class SettingsHubViewModel: ObservableObject {
         saveState = .idle
 
         if anchorFamily == .notifications && notificationsEnabled == false {
-            notificationManager.cancelAllNotifications()
+            cancelReminderEffects()
         }
 
         if let remainingFamily = changedFamilies(
@@ -1853,6 +1859,7 @@ final class SettingsHubViewModel: ObservableObject {
                 }
                 lastSuccessfulSnapshot = nextSave.snapshot
                 inFlightRecovery = nil
+                await reminderPreferenceDidCommit(nextSave.snapshot)
             } catch {
                 recordCancelledSaveLoopOwnerIfNeeded(saveLoopTaskNotificationOwner)
                 guard saveOwnerMayPublish(nextSave) else {
@@ -1948,7 +1955,7 @@ final class SettingsHubViewModel: ObservableObject {
         guard staleSave.snapshot.notificationsEnabled else { return false }
 
         notificationsEnabled = false
-        notificationManager.cancelAllNotifications()
+        cancelReminderEffects()
 
         if let pendingSave {
             self.pendingSave = PendingSave(

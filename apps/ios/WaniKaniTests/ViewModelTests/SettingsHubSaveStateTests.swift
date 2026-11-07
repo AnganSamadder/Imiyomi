@@ -1028,41 +1028,19 @@ struct SettingsHubSaveStateTests {
         #expect(sut.notificationPermissionState == .notRequested)
     }
 
-    @Test("A superseded denied-permission auto-save cannot alter the newer baseline")
-    func test_load_whenDeniedPermissionAutoSaveIsHeldAndSuperseded_keepsNewBaseline() async {
-        let older = makeSettings(lessonBatchSize: 3, notificationsEnabled: true)
-        let newer = makeSettings(lessonBatchSize: 9, notificationsEnabled: false)
-        let persistence = HeldNotificationReconciliationPersistence(
-            olderSettings: older,
-            newerSettings: newer
-        )
-        let sut = SettingsHubViewModel(
-            persistence: persistence,
-            notificationManager: SettingsSaveNotificationManager(state: .denied)
-        )
-
-        let olderLoad = Task { @MainActor in
-            await sut.load()
-        }
-        await persistence.waitUntilReconciliationSaveIsHeld()
-
+    @Test("Permission loss does not write or supersede saved reminder intent")
+    func test_load_whenDeniedPermissionRetainsSavedIntent_withoutWriting() async {
+        let initial = makeSettings(lessonBatchSize: 9, notificationsEnabled: true)
+        let persistence = RecordingSettingsPersistence(durableSettings: initial)
+        let sut = SettingsHubViewModel(persistence: persistence,
+            notificationManager: SettingsSaveNotificationManager(state: .denied))
         await sut.load()
-        await olderLoad.value
-
-        #expect(sut.loadState == .loaded)
-        #expect(sut.isLoaded == true)
-        #expect(sut.lessonBatchSize == 9)
-        #expect(sut.notificationsEnabled == false)
-        #expect(sut.saveState == .idle)
-        let durableAfterSupersession = await persistence.durableSnapshot()
-        #expect(durableAfterSupersession == newer)
-
-        await sut.setLessonBatchSize(8)
-        #expect(sut.failedPreferenceFamily == .lessonBatchSize)
-        await sut.revertFailedSave()
-
+        await sut.load()
+        #expect(sut.notificationsEnabled)
         #expect(sut.lessonBatchSize == 9)
         #expect(sut.saveState == .idle)
+        #expect(await persistence.recordedAttempts().isEmpty)
+        #expect(await persistence.durableSnapshot() == initial)
     }
 
     @Test("A held failing load exposes loading and retries without manufacturing defaults")
@@ -1418,43 +1396,84 @@ struct SettingsHubSaveStateTests {
         #expect(sut.saveState == .idle)
     }
 
-    @Test("Notification permission reconciliation uses the same visible retry state")
-    func test_load_whenStoredNotificationPermissionIsDenied_andSaveFails_offersExactRetry() async {
+    @Test("Permission loss preserves enabled intent even when storage would reject a write")
+    func test_load_whenStoredNotificationPermissionIsDenied_preservesIntentWithoutSaving() async {
         let initial = makeSettings(notificationsEnabled: true)
-        let persistence = RecordingSettingsPersistence(
-            durableSettings: initial,
-            saveFailures: [.storageUnavailable]
-        )
+        let persistence = RecordingSettingsPersistence(durableSettings: initial,
+            saveFailures: [.storageUnavailable])
         let notifications = SettingsSaveNotificationManager(state: .denied)
-        let sut = SettingsHubViewModel(
-            persistence: persistence,
-            notificationManager: notifications
-        )
-
+        let sut = SettingsHubViewModel(persistence: persistence, notificationManager: notifications)
         await sut.load()
-
-        let reconciled = makeSettings(notificationsEnabled: false)
-        #expect(sut.notificationsEnabled == false)
+        #expect(sut.notificationsEnabled)
         #expect(notifications.cancelAllCallCount == 1)
-        #expect(sut.failedPreferenceFamily == .notifications)
-        #expect(sut.canRevertFailedSave == false)
-        let durableBeforeNotificationRetry = await persistence.durableSnapshot()
-        #expect(durableBeforeNotificationRetry == initial)
-
-        await sut.revertFailedSave()
-
-        #expect(sut.notificationsEnabled == false)
-        #expect(sut.saveState != .idle)
-        #expect(notifications.cancelAllCallCount == 1)
-
-        await sut.retryFailedSave()
-
         #expect(sut.saveState == .idle)
-        let durableAfterNotificationRetry = await persistence.durableSnapshot()
-        let notificationAttempts = await persistence.recordedAttempts()
-        #expect(durableAfterNotificationRetry == reconciled)
-        #expect(notificationAttempts == [reconciled, reconciled])
-        #expect(notifications.requestAuthorizationCallCount == 0)
+        #expect(await persistence.durableSnapshot() == initial)
+        #expect(await persistence.recordedAttempts().isEmpty)
+        await sut.refreshNotificationPermission()
+        #expect(sut.notificationsEnabled)
+        #expect(await persistence.recordedAttempts().isEmpty)
+    }
+
+    @Test("A failed explicit disable suppresses reminders through foreground until its durable retry")
+    func test_failedReminderDisable_withSharedRuntime_staysOffUntilCommittedEnable() async {
+        let fixture = ReminderTestFixture()
+        let initial = makeSettings(notificationsEnabled: true)
+        let persistence = RecordingSettingsPersistence(durableSettings: initial,
+            saveFailures: [.storageUnavailable])
+        let runtime = AppStudyReminders(center: fixture.center, account: { fixture.owner },
+            preference: { await persistence.durableSnapshot().notificationsEnabled },
+            verify: { _ in }, now: { fixture.date })
+        let sut = SettingsHubViewModel(persistence: persistence,
+            notificationManager: SettingsSaveNotificationManager(state: .authorized))
+        sut.connectStudyReminders(runtime)
+        await runtime.bootstrapSucceeded()
+        await runtime.update(fixture.input(), for: fixture.owner)
+        await sut.load()
+        #expect(fixture.center.pending.count == 2)
+        await sut.setNotificationsEnabled(false)
+        #expect(sut.failedPreferenceFamily == .notifications)
+        #expect(await persistence.durableSnapshot().notificationsEnabled)
+        #expect(fixture.center.pending.isEmpty)
+        await runtime.foreground()
+        #expect(runtime.coordinator.status.phase == .disabled)
+        #expect(fixture.center.pending.isEmpty)
+        await sut.retryFailedSave()
+        #expect(!(await persistence.durableSnapshot().notificationsEnabled))
+        #expect(runtime.coordinator.status.phase == .disabled)
+        await sut.setNotificationsEnabled(true)
+        #expect(sut.saveState == .idle)
+        #expect(runtime.coordinator.status.phase == .scheduled)
+        #expect(fixture.center.pending.count == 2)
+    }
+
+    @Test("Shared reminder permission recovery preserves durable intent and reads back replacement requests")
+    func test_reminderPermissionLoss_withSharedRuntime_retainsIntentAndRecovers() async {
+        let fixture = ReminderTestFixture()
+        let initial = makeSettings(notificationsEnabled: true)
+        let persistence = RecordingSettingsPersistence(durableSettings: initial)
+        let permission = SettingsSaveNotificationManager(state: .authorized)
+        let runtime = AppStudyReminders(center: fixture.center, account: { fixture.owner },
+            preference: { await persistence.durableSnapshot().notificationsEnabled },
+            verify: { _ in }, now: { fixture.date })
+        let sut = SettingsHubViewModel(persistence: persistence, notificationManager: permission)
+        sut.connectStudyReminders(runtime)
+        await runtime.bootstrapSucceeded()
+        await runtime.update(fixture.input(), for: fixture.owner)
+        await sut.load()
+        permission.updateState(.denied)
+        fixture.center.authorization = .denied
+        await sut.refreshNotificationPermission()
+        #expect(sut.notificationsEnabled)
+        #expect(sut.studyReminderStatus?.phase == .permissionDenied)
+        #expect(fixture.center.pending.isEmpty)
+        #expect(await persistence.recordedAttempts().isEmpty)
+        permission.updateState(.authorized)
+        fixture.center.authorization = .allowed
+        await sut.refreshNotificationPermission()
+        #expect(sut.notificationsEnabled)
+        #expect(sut.studyReminderStatus?.phase == .scheduled)
+        #expect(fixture.center.pending.count == 2)
+        #expect(await persistence.recordedAttempts().isEmpty)
     }
 
     @Test("OS permission recovery clears an obsolete request failure without enabling reminders")

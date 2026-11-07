@@ -11,6 +11,7 @@ struct NativeRootView: View {
     @StateObject private var offlineReferenceBrowser: OfflineReferenceBrowserModel
     @StateObject private var signOutRecoveryController: RootSignOutRecoveryController
     @StateObject private var reviewEffectCoordinator: RootReviewAccountEffectCoordinator
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @ObservedObject private var themeController: ThemeController
@@ -101,6 +102,9 @@ struct NativeRootView: View {
                 return disposition == .discarded ? .discarded : .handled
             }
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await runtime.container.studyReminders?.foreground() } }
+        }
         .onOpenURL(perform: receiveSubjectNavigationURL)
         .onContinueUserActivity(SubjectNavigationActivityParser.activityType) {
             receiveSubjectNavigationActivity($0)
@@ -166,6 +170,7 @@ struct NativeRootView: View {
                 revision: authSession.accountRevision
             )
         ) {
+            runtime.container.studyReminders?.invalidateAccount()
             offlineReferenceBrowser.invalidateAccount()
             bootstrapAttempt = nil
             preparedAccountRevision = nil
@@ -467,6 +472,7 @@ struct NativeRootView: View {
             return
         }
 
+        runtime.container.studyReminders?.suspend()
         offlineReferenceBrowser.prepareForBootstrap()
         bootstrapState = .syncing("Starting sync...")
         let attempt = UUID()
@@ -491,6 +497,8 @@ struct NativeRootView: View {
             offlineReferenceBrowser.leaveCachedMode()
             activateSubjectNavigation()
             preparedAccountRevision = revision
+            await runtime.container.studyReminders?.bootstrapSucceeded()
+            guard isCurrent() else { return }
             bootstrapState = .ready
         } catch {
             guard isCurrent() else { return }
