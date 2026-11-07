@@ -13,8 +13,14 @@ enum FixtureOfflineReferenceSubjects {
                     readings: [],
                     meaningMnemonic: "Synthetic reference mnemonic.")
             ] : snapshots
+        // Related lesson cards can contain identity/meaning summaries without
+        // readings. Keep those cards in their original journeys; they are not
+        // complete definition downloads. Core still validates every source row.
+        let definitions = provided.filter { snapshot in
+            !["kanji", "vocabulary"].contains(snapshot.object) || !snapshot.readings.isEmpty
+        }
         return
-            (provided + [
+            (definitions + [
                 SubjectSnapshot(
                     id: 9_900_001, object: "radical", characters: nil,
                     slug: "synthetic-image-radical", level: 1,
