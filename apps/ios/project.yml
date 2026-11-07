@@ -184,6 +184,10 @@ targets:
       - WaniKaniTests/Helpers/MockReviewEngineDependencies.swift
       - WaniKaniTests/Helpers/MockStudyMaterialRepository.swift
       - WaniKaniTests/FixtureIsolation/AccountLessonBootstrapTests.swift
+      - WaniKaniTests/FixtureIsolation/OfflineReferenceBrowserTests.swift
+      - WaniKaniTests/FixtureIsolation/OfflineReferenceRecoveryTests.swift
+      - WaniKaniTests/FixtureIsolation/OfflineReferenceNavigationTests.swift
+      - WaniKaniTests/FixtureIsolation/OfflineReferenceBrowserFixtures.swift
       - WaniKaniTests/ViewModelTests/CommunityNavigationStorageBoundaryTests.swift
       - WaniKaniTests/ViewModelTests/AccountSessionCleanupTests.swift
       - WaniKaniTests/ViewModelTests/LessonSessionRetirementTests.swift

@@ -25,6 +25,8 @@ if [[ ${#auth_filter_args[@]} -eq 0 ]]; then
   auth_default_suites=(
     AccountResetReadTests
     OfflineReferenceStoreTests
+    OfflineReferenceRetentionTests
+    OfflineReferenceAdmissionTests
     AuthenticationManagerTests
     AuthenticationRecoveryStateTests
     AuthenticationSignInCoordinatorTests

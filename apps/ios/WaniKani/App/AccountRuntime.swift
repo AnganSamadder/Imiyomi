@@ -489,6 +489,39 @@ final class AccountRuntime: ObservableObject {
         return reader
     }
 
+    func makeOfflineReferenceBrowserAccess() -> OfflineReferenceBrowserAccess {
+        OfflineReferenceBrowserAccess(
+            open: { [self] in try await openOfflineReference() },
+            validate: { [self] receipt in
+                guard rootRetainedAccountVerified || retainedAccountVerified,
+                      !session.cleanupIncomplete, authentication.isAuthenticated,
+                      let scope = subjectNavigationAccountScope() else { throw OwnershipError.retired }
+                let inspection = try cachedAccountInspection()
+                guard inspection.pendingMutationCount == 0 else { throw OfflineReferenceError.pendingMutations }
+                guard let offlineReferenceAuthority else { throw OfflineReferenceError.unavailable }
+                try offlineReferenceAuthority.validateLegacyPreviewAdmission(credentialScope: scope, at: Date())
+                if let receipt {
+                    guard receipt.credentialScope == scope,
+                          receipt.evidence.access.userIdentityHash == inspection.userIdentityHash else {
+                        throw OwnershipError.wrongAccount
+                    }
+                }
+            },
+            loadRecovery: { [self] query in offlineReferenceRecoveryStore()?.load(preferredSubmittedQuery: query) },
+            saveRecovery: { [self] value in _ = offlineReferenceRecoveryStore()?.save(value) }
+        )
+    }
+
+    private func offlineReferenceRecoveryStore() -> OfflineReferenceRecoveryStore? {
+        guard !session.cleanupIncomplete, authentication.isAuthenticated,
+              let scope = subjectNavigationAccountScope() else { return nil }
+        return OfflineReferenceRecoveryStore(
+            defaults: accountDefaults, key: "WaniKani.Account.OfflineReference.SearchRecovery.v1.\(scope)",
+            registry: Self.subjectSearchRecoveryRegistryKey,
+            priorQueryKey: "WaniKani.Account.Subject.SearchRecovery.v1.\(scope)"
+        )
+    }
+
     func captureAccountValidity() -> @MainActor @Sendable () -> Bool {
         let revision = session.revision
         return { [weak self] in
@@ -660,9 +693,11 @@ final class AccountRuntime: ObservableObject {
               authentication.isAuthenticated else { return .unavailable }
         let accountScope = subjectNavigationAccountScope()
         if !isFixture || offlineReferenceAuthority != nil {
-            guard let accountScope, let offlineReferenceAuthority,
-                  offlineReferenceAuthority.permitsLegacyPreview(credentialScope: accountScope, at: Date()) else {
-                return .accessUnverified
+            guard let accountScope, let offlineReferenceAuthority else { return .accessUnverified }
+            do {
+                try offlineReferenceAuthority.validateLegacyPreviewAdmission(credentialScope: accountScope, at: Date())
+            } catch {
+                return .verificationRequired(reason: OfflineReferenceBrowserFailure(error).message)
             }
         }
         let inspection: Result<CachedAccountInspection, CachedAccountInspectionFailure>

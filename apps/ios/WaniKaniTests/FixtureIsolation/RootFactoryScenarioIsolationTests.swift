@@ -2676,6 +2676,7 @@ struct RootFactoryScenarioIsolationTests {
             "-FixtureCachedDataAccountMismatch",
             "-FixtureCachedDataUnavailable",
             "-FixtureCachedManifestState",
+            "-FixtureOfflineReference",
             "-FixtureCommunityEditCorruptLedger",
             "-FixtureCommunityEditHoldFirstRequest",
             "-FixtureCommunityEditOfflineOnce",

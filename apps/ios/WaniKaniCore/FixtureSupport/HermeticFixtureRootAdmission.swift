@@ -25,6 +25,7 @@ public enum HermeticFixtureRootFactoryID: String, CaseIterable, Codable, Hashabl
     case subjectNavigationAccountScope
     case subjectNavigationCandidates
     case cachedContinuationPolicy
+    case offlineReferenceBrowser
     case communityRepository
     case communityViewModel
     case communitySessionViewModel

@@ -18,7 +18,7 @@ Missing, corrupt, unsupported or mismatched generations refuse precisely. Unread
 
 Reset confirmation is an invalidation signal, not a server processing-complete receipt. Pre/postflight observations are not a server transaction. The app cannot detect an unobserved reset, refund or account change while disconnected. Current reference data makes no SRS or local-practice eligibility claim.
 
-Reference payload retention/compaction and the expanded search/detail/reconnect interface remain S07 work before final phone delivery. No phone, broad-suite, performance, VoiceOver or orientation claim is made by this foundation.
+At this foundation checkpoint, payload retention and the expanded search/detail/reconnect interface remained S07 work. The [downloaded reference follow-up](../offline-reference-browser/README.md) records that implementation and its separate verification. No phone, broad-suite, performance, VoiceOver or orientation claim is made by this foundation.
 
 ## Verification
 

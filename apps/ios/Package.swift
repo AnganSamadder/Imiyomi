@@ -82,6 +82,8 @@ let coreTestSources: [String] = [
 
     // PersistenceTests
     "PersistenceTests/OfflineReferenceStoreTests.swift",
+    "PersistenceTests/OfflineReferenceRetentionTests.swift",
+    "PersistenceTests/OfflineReferenceAdmissionTests.swift",
     "PersistenceTests/CatalogResponsivenessTests.swift",
     "PersistenceTests/PersistenceManagerTests.swift",
     "PersistenceTests/ProgressCommittedHistoryTests.swift",
@@ -142,6 +144,10 @@ let nativeTestSources: [String] = [
     "FixtureIsolation/CommunityReaderFactoryTransport.swift",
     // FixtureIsolation
     "FixtureIsolation/AccountLessonBootstrapTests.swift",
+    "FixtureIsolation/OfflineReferenceBrowserTests.swift",
+    "FixtureIsolation/OfflineReferenceRecoveryTests.swift",
+    "FixtureIsolation/OfflineReferenceNavigationTests.swift",
+    "FixtureIsolation/OfflineReferenceBrowserFixtures.swift",
     "FixtureIsolation/AuthenticationFixtureRootStateTests.swift",
     "FixtureIsolation/CachedAccountStateTests.swift",
     "FixtureIsolation/CanonicalActiveAccountAdmissionTests.swift",
