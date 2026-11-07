@@ -41,7 +41,11 @@ assert not any(arg.startswith("-skip-testing:") for arg in sys.argv[1:]), sys.ar
 if os.environ["UNIT_STUB_EXPECT_COMPONENT_SELECTION"] == "focused":
     assert selectors == ["-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()"], selectors
 else:
-    assert len(selectors) == 37, selectors
+    assert len(selectors) == 38, selectors
+    assert (
+        "-only-testing:WaniKaniTests/PreferencesManagerTests/"
+        "test_atomicFileStore_fullSavePreservesAFormatPromotedByAnotherWriter"
+    ) in selectors
     assert "-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()" in selectors
     assert "-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/failedSyncKeepsTheLastImmutableDisplaySnapshot()" in selectors
 PYTHON
