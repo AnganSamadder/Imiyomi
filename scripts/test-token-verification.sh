@@ -45,6 +45,7 @@ if [[ ${#auth_filter_args[@]} -eq 0 ]]; then
     NetworkClientTests
     NotificationManagerTests
     StudyReminderCoordinatorTests
+    StudyReminderPolicyTests
     OfficialReadGuardTests
     OfficialReadTests
     OfficialUsageLoaderTests

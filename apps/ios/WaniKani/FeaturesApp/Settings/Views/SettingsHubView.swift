@@ -576,7 +576,7 @@ struct SettingsHubView: View {
                     }
 
                     Text(
-                        "After Today refreshes, the app schedules your next review alert and a 9 AM lesson reminder. "
+                        "After Today refreshes, the app plans reminders using your saved choices below. "
                             + "This native preference does not change WaniKani.com."
                     )
                         .font(.caption)
@@ -615,6 +615,13 @@ struct SettingsHubView: View {
                     }
                 }
             }
+            StudyReminderChoicesView(
+                configuration: viewModel.studyReminderConfiguration,
+                saved: viewModel.savedStudyReminderConfiguration,
+                disabled: viewModel.preferenceControlsDisabled,
+                apply: viewModel.setStudyReminderConfiguration
+            )
+            .id(viewModel.studyReminderConfiguration)
         }
     }
 

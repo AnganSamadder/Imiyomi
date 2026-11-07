@@ -18,12 +18,22 @@ final class AppStudyReminders {
     private var refreshDashboard: (() async -> Void)?
 
     init(center: any StudyReminderCenter, account: @escaping () -> StudyReminderAccount?,
-         preference: @escaping () async throws -> Bool,
+         preferences: @escaping () async throws -> StudyReminderPreferences,
          verify: @escaping (StudyReminderAccount) async throws -> Void,
-         now: @escaping () -> Date = { Date() }) {
+         now: @escaping () -> Date = { Date() }, calendar: @escaping () -> Calendar = { .current }) {
         self.account = account
         self.verify = verify
-        coordinator = StudyReminderCoordinator(center: center, account: account, preference: preference, now: now)
+        coordinator = StudyReminderCoordinator(center: center, account: account, preferences: preferences,
+            now: now, calendar: calendar)
+    }
+
+    convenience init(center: any StudyReminderCenter, account: @escaping () -> StudyReminderAccount?,
+                     preference: @escaping () async throws -> Bool,
+                     verify: @escaping (StudyReminderAccount) async throws -> Void,
+                     now: @escaping () -> Date = { Date() }, calendar: @escaping () -> Calendar = { .current }) {
+        self.init(center: center, account: account,
+            preferences: { StudyReminderPreferences(enabled: try await preference()) }, verify: verify,
+            now: now, calendar: calendar)
     }
 
     deinit { refreshTask?.cancel(); studyTask?.cancel() }
@@ -146,7 +156,9 @@ private final class AccountDashboardReminderScheduler: DashboardNotificationSche
     func reconcile(_ value: DashboardNotificationReconciliation) async {
         await runtime?.update(StudyReminderInput(lessonCount: value.availableLessonsCount,
             nextReviewAt: value.nextReviewsAt, reviewCount: value.reviewCountAtNextAvailability,
-            observedAt: value.observedAt), for: owner, revision: value.studyRevision)
+            observedAt: value.observedAt,
+            reviewAvailability: value.reviewAvailability.isEmpty ? nil : value.reviewAvailability),
+            for: owner, revision: value.studyRevision)
     }
 }
 

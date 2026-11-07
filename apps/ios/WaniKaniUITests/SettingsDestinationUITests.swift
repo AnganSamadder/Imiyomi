@@ -91,6 +91,39 @@ final class SettingsDestinationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Notifications"].exists)
     }
 
+    func testReminderChoicesStayInactiveUntilRetryAndSurviveRelaunch() {
+        let app = launchSettings(appearance: .light, largerText: false)
+        openPage("notifications", in: app)
+        let saved = app.staticTexts["settings-reminder-saved-choices"]
+        reveal(saved, in: app)
+        XCTAssertTrue(saved.label.contains("Review alerts on"))
+        let reviews = app.switches["settings-reminder-reviews"]
+        reveal(reviews, in: app)
+        UITestNativeControl.toggle(reviews)
+        let quiet = app.switches["settings-reminder-quiet-hours"]
+        reveal(quiet, in: app)
+        UITestNativeControl.toggle(quiet)
+        let apply = app.buttons["settings-reminder-apply"]
+        reveal(apply, in: app)
+        apply.tap()
+        let retry = app.buttons["settings-save-retry"]
+        reveal(retry, in: app, down: true)
+        XCTAssertTrue(saved.label.contains("Review alerts on"), "Failed drafts must not become saved choices.")
+        retry.tap()
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 5))
+        reveal(saved, in: app)
+        XCTAssertTrue(saved.label.contains("Review alerts off"))
+        XCTAssertFalse(saved.label.contains("Quiet hours off"))
+        app.terminate()
+        app.launch()
+        openPage("notifications", in: app)
+        reveal(saved, in: app)
+        XCTAssertTrue(saved.label.contains("Review alerts off"))
+        XCTAssertFalse(saved.label.contains("Quiet hours off"))
+        reveal(reviews, in: app)
+        XCTAssertEqual(reviews.value as? String, "0")
+    }
+
     func testAccountReplacementIsolatesHeldSaveSuccess() {
         exerciseHeldSaveAccountReplacement(fails: false)
     }

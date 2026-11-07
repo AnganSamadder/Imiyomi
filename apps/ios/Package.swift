@@ -47,6 +47,7 @@ let coreTestSources: [String] = [
     // ManagersTests
     "ManagersTests/NotificationManagerTests.swift",
     "ManagersTests/StudyReminderCoordinatorTests.swift",
+    "ManagersTests/StudyReminderPolicyTests.swift",
     "ManagersTests/SyncManagerTests.swift",
 
     // ModelsTests

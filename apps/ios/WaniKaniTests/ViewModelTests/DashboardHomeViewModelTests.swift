@@ -1610,15 +1610,13 @@ final class DashboardHomeViewModelTests: XCTestCase {
 
         await sut.load()
 
-        XCTAssertEqual(
-            scheduler.lastReconciliation,
-            DashboardNotificationReconciliation(
-                availableLessonsCount: 2,
-                nextReviewsAt: firstHour,
-                reviewCountAtNextAvailability: 5,
-                observedAt: now
-            )
-        )
+        XCTAssertEqual(scheduler.lastReconciliation?.availableLessonsCount, 2)
+        XCTAssertEqual(scheduler.lastReconciliation?.nextReviewsAt, firstHour)
+        XCTAssertEqual(scheduler.lastReconciliation?.reviewCountAtNextAvailability, 5)
+        XCTAssertEqual(scheduler.lastReconciliation?.observedAt, now)
+        XCTAssertEqual(scheduler.lastReconciliation?.reviewAvailability.first?.date, firstHour)
+        XCTAssertEqual(scheduler.lastReconciliation?.reviewAvailability.first?.count, 5)
+        XCTAssertEqual(scheduler.lastReconciliation?.reviewAvailability.last?.count, 5)
     }
 
     func test_notificationScheduler_whenEnabledAndAuthorized_replacesPendingStudyReminders() async {

@@ -40,9 +40,18 @@ struct StudyReminderStatusView: View {
         case .permissionNotRequested: "Notification permission has not been requested."
         case .scheduling: "Checking reminder requests…"
         case .scheduled: "Reminders are scheduled from the last verified refresh."
-        case .empty: "No future reminder is eligible from the last verified refresh."
+        case .empty: noPlanMessage
         case .stale: "Reminders are paused. Retry the account check; if access changed, sync again in Data and Account."
         case .failed: failureMessage
+        }
+    }
+
+    private var noPlanMessage: String {
+        switch status.noPlanReason {
+        case .reviewsDisabled: "Review alerts are off, and no lesson reminder is eligible."
+        case .belowMinimum: "The observed future review count is below your saved minimum."
+        case .accessExpiresBeforePlan: "Known account access expires before the next eligible reminder."
+        default: "No future reminder is eligible from the last verified refresh."
         }
     }
 

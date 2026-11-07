@@ -63,9 +63,11 @@ final class AccountRuntime: ObservableObject {
     lazy var studyReminders = AppStudyReminders(
         center: SystemStudyReminderCenter(),
         account: { [weak self] in self?.currentReminderAccount() },
-        preference: { [weak self] in
+        preferences: { [weak self] in
             guard let preferences = self?.preferencesManager else { throw OwnershipError.unidentifiedStorage }
-            return try preferences.loadStudySettingsSnapshot().notificationsEnabled
+            let settings = try preferences.loadStudySettingsSnapshot()
+            return StudyReminderPreferences(enabled: settings.notificationsEnabled,
+                configuration: settings.studyReminderConfiguration)
         },
         verify: { [weak self] owner in
             guard let self, let token = self.authentication.apiToken,

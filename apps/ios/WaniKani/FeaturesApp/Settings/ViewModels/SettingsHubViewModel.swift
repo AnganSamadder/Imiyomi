@@ -104,6 +104,7 @@ enum SettingsPreferenceFamily: String, CaseIterable, Hashable, Sendable {
     case reviewSRSUpdateIndicator
     case reviewPresentationOrder
     case notifications
+    case reminderConfiguration
     case undoButton
     case reviewCorrectAnswerVisibility
 
@@ -129,6 +130,8 @@ enum SettingsPreferenceFamily: String, CaseIterable, Hashable, Sendable {
             "Review ordering"
         case .notifications:
             "Study reminders"
+        case .reminderConfiguration:
+            "Reminder choices"
         case .undoButton:
             "Undo answers"
         case .reviewCorrectAnswerVisibility:
@@ -149,6 +152,7 @@ enum SettingsPersistenceFailure: Error, Equatable, Sendable {
     case server
     case rateLimited
     case storageUnavailable
+    case unsupportedFormat
     case unknown
 
     var recoveryMessage: String {
@@ -161,6 +165,8 @@ enum SettingsPersistenceFailure: Error, Equatable, Sendable {
             "Settings are being updated too quickly."
         case .storageUnavailable:
             "Local settings storage is temporarily unavailable."
+        case .unsupportedFormat:
+            "Saved settings use an unsupported format. Use a compatible app version before changing them."
         case .unknown:
             "The change could not be stored."
         }
@@ -1327,6 +1333,8 @@ final class SettingsHubViewModel: ObservableObject {
         let notificationOperationOwner: UInt?
     }
 
+    @Published private(set) var studyReminderConfiguration = StudyReminderConfiguration.defaults
+    @Published private(set) var reminderConfigurationErrorMessage: String?
     @Published private(set) var studyReminderStatus: StudyReminderStatus?
     private weak var studyReminders: AppStudyReminders?
     private var reminderOwner: StudyReminderAccount?
@@ -1417,6 +1425,20 @@ final class SettingsHubViewModel: ObservableObject {
             guard let self else { return }
             self.studyReminderStatus = status
         }
+    }
+
+    var savedStudyReminderConfiguration: StudyReminderConfiguration {
+        lastSuccessfulSnapshot?.studyReminderConfiguration ?? .defaults
+    }
+
+    func setStudyReminderConfiguration(_ value: StudyReminderConfiguration) async {
+        do { try value.validate() } catch {
+            reminderConfigurationErrorMessage = "Choose valid local times and a whole minimum count from 1 to 10000."
+            return
+        }
+        reminderConfigurationErrorMessage = nil
+        studyReminderConfiguration = value
+        await enqueueSave(for: .reminderConfiguration)
     }
 
     func retryStudyReminders() async {
@@ -2083,6 +2105,7 @@ final class SettingsHubViewModel: ObservableObject {
             interleaveAdvancedLessons: interleaveAdvancedLessons,
             reviewSRSUpdateIndicator: reviewSRSUpdateIndicator,
             reviewPresentationOrder: reviewPresentationOrder,
+            studyReminderConfiguration: studyReminderConfiguration,
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,
             reviewCorrectAnswerVisible: reviewCorrectAnswerVisible,
@@ -2101,6 +2124,7 @@ final class SettingsHubViewModel: ObservableObject {
         interleaveAdvancedLessons = settings.interleaveAdvancedLessons
         reviewSRSUpdateIndicator = settings.reviewSRSUpdateIndicator
         reviewPresentationOrder = settings.reviewPresentationOrder
+        studyReminderConfiguration = settings.studyReminderConfiguration
         notificationsEnabled = settings.notificationsEnabled
         undoButtonEnabled = settings.undoButtonEnabled
         reviewCorrectAnswerVisible = settings.reviewCorrectAnswerVisible
@@ -2133,6 +2157,8 @@ final class SettingsHubViewModel: ObservableObject {
             reviewPresentationOrder = settings.reviewPresentationOrder
         case .notifications:
             notificationsEnabled = settings.notificationsEnabled
+        case .reminderConfiguration:
+            studyReminderConfiguration = settings.studyReminderConfiguration
         case .undoButton:
             undoButtonEnabled = settings.undoButtonEnabled
         case .reviewCorrectAnswerVisibility:
@@ -2166,6 +2192,8 @@ final class SettingsHubViewModel: ObservableObject {
                 draft.reviewPresentationOrder != durable.reviewPresentationOrder
             case .notifications:
                 draft.notificationsEnabled != durable.notificationsEnabled
+            case .reminderConfiguration:
+                draft.studyReminderConfiguration != durable.studyReminderConfiguration
             case .undoButton:
                 draft.undoButtonEnabled != durable.undoButtonEnabled
             case .reviewCorrectAnswerVisibility:
@@ -2175,7 +2203,8 @@ final class SettingsHubViewModel: ObservableObject {
     }
 
     private func persistenceFailure(from error: any Error) -> SettingsPersistenceFailure {
-        error as? SettingsPersistenceFailure ?? .unknown
+        if error is StudySettingsCompatibilityError { return .unsupportedFormat }
+        return error as? SettingsPersistenceFailure ?? .unknown
     }
 
     private func restoredLoadStateAfterCancellation(

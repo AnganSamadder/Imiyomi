@@ -22,12 +22,16 @@ public struct StudyReminderInput: Equatable, Sendable {
     public let nextReviewAt: Date?
     public let reviewCount: Int
     public let observedAt: Date
+    public let reviewAvailability: [StudyReminderReviewAvailability]
 
-    public init(lessonCount: Int, nextReviewAt: Date?, reviewCount: Int, observedAt: Date) {
+    public init(lessonCount: Int, nextReviewAt: Date?, reviewCount: Int, observedAt: Date,
+                reviewAvailability: [StudyReminderReviewAvailability]? = nil) {
         self.lessonCount = lessonCount
         self.nextReviewAt = nextReviewAt
         self.reviewCount = reviewCount
         self.observedAt = observedAt
+        self.reviewAvailability = reviewAvailability
+            ?? nextReviewAt.map { [StudyReminderReviewAvailability(date: $0, count: reviewCount)] } ?? []
     }
 }
 
@@ -57,11 +61,14 @@ public struct StudyReminderStatus: Equatable, Sendable {
     public let phase: Phase
     public let requests: [StudyReminderRequest]
     public let issue: Issue?
+    public let noPlanReason: StudyReminderNoPlanReason?
 
-    public init(_ phase: Phase, requests: [StudyReminderRequest] = [], issue: Issue? = nil) {
+    public init(_ phase: Phase, requests: [StudyReminderRequest] = [], issue: Issue? = nil,
+                noPlanReason: StudyReminderNoPlanReason? = nil) {
         self.phase = phase
         self.requests = requests
         self.issue = issue
+        self.noPlanReason = noPlanReason
     }
 }
 

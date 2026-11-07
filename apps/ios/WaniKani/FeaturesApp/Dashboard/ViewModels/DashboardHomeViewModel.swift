@@ -10,6 +10,7 @@ struct DashboardNotificationReconciliation: Equatable, Sendable {
     let reviewCountAtNextAvailability: Int
     var observedAt: Date = Date()
     var studyRevision: UInt = 0
+    var reviewAvailability: [StudyReminderReviewAvailability] = []
 }
 
 struct DashboardSessionMetricPresentation: Equatable, Sendable {
@@ -840,7 +841,10 @@ final class DashboardHomeViewModel: ObservableObject {
                         nextReviewsAt: firstUpcomingReviews?.availableAt,
                         reviewCountAtNextAvailability: firstUpcomingReviews?.cumulativeCount ?? 0,
                         observedAt: now,
-                        studyRevision: reminderRevision
+                        studyRevision: reminderRevision,
+                        reviewAvailability: loadedForecast.hourlyReviews.filter { $0.availableAt > now }.map {
+                            StudyReminderReviewAvailability(date: $0.availableAt, count: $0.cumulativeCount)
+                        }
                     )
                 )
             }

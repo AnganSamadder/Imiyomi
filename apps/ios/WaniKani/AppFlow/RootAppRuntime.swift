@@ -2630,11 +2630,20 @@ struct RootAppRuntime {
             }
             await reminders.bootstrapSucceeded()
             await settings.setNotificationsEnabled(true)
+            let reminderConfiguration = StudyReminderConfiguration(lessonMinuteOfDay: 480,
+                quietHoursEnabled: true, quietStartMinuteOfDay: 1_320, quietEndMinuteOfDay: 420,
+                minimumReviewCount: 4)
+            await settings.setStudyReminderConfiguration(reminderConfiguration)
             let observedAt = fixtureContainer.clock.date
             await reminders.update(StudyReminderInput(lessonCount: 0,
-                nextReviewAt: observedAt.addingTimeInterval(3_600), reviewCount: 3, observedAt: observedAt), for: owner)
+                nextReviewAt: observedAt.addingTimeInterval(3_600), reviewCount: 3, observedAt: observedAt,
+                reviewAvailability: [
+                    .init(date: observedAt.addingTimeInterval(3_600), count: 3),
+                    .init(date: observedAt.addingTimeInterval(7_200), count: 5)
+                ]), for: owner)
             try require(reminders.coordinator.status.phase == .scheduled
-                    && reminders.coordinator.status.requests.map(\.count) == [3],
+                    && reminders.coordinator.status.requests.map(\.count) == [5]
+                    && settings.savedStudyReminderConfiguration == reminderConfiguration,
                 surface: .studyReminders, detail: "Reminder request was not added and read back")
             await settings.setNotificationsEnabled(false)
             try require(reminders.coordinator.status.phase == .disabled
