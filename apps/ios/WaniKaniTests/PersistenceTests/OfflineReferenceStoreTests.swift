@@ -191,6 +191,20 @@ final class OfflineReferenceStoreTests: XCTestCase {
         XCTAssertFalse(store.authority.permitsLegacyPreview(credentialScope: scope, at: now))
     }
 
+    func test_clockRollbackCannotResetThePublicationFloorAfterRevocation() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        _ = try await publish(store)
+        try store.authority.revoke()
+        let attempt = try prepare(store)
+        let evidence = try store.authority.evidence(for: attempt)
+        await expectFailure(.clockChanged) { try await store.publish(
+            attempt: attempt, evidence: evidence, subjects: [self.subject(1)],
+            sourceStartedAt: self.now.addingTimeInterval(-11), completedAt: self.now.addingTimeInterval(-10)
+        ) }
+    }
+
     private func temporaryDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("OfflineReferenceTests-\(UUID().uuidString)")
     }
