@@ -138,9 +138,9 @@ final class PracticalOnboardingUITests: XCTestCase {
         confirmation.buttons["Continue in Browser"].tap()
         let failure = app.alerts["Couldn’t Open Manage API Tokens"]
         XCTAssertTrue(failure.waitForExistence(timeout: 5))
-        failure.buttons["Retry"].tap()
+        failure.buttons["external-handoff-apiTokens-retry"].firstMatch.tap()
         XCTAssertTrue(failure.waitForExistence(timeout: 5))
-        failure.buttons["Cancel"].tap()
+        failure.buttons["external-handoff-apiTokens-cancel"].firstMatch.tap()
         XCTAssertTrue(field.exists)
         XCTAssertTrue(field.isEnabled)
         XCTAssertEqual(field.value as? String, maskedDraft)
