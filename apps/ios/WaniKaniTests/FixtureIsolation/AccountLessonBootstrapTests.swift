@@ -228,6 +228,154 @@ struct AccountLessonBootstrapTests {
         #expect(defaults.object(forKey: "WaniKani.Account.Settings.SyncAttemptKeys.v1") == nil)
     }
 
+    @Test
+    func warmCachedAdmissionRejectsMalformedMutationMetadataWithoutRemovingIt() async throws {
+        let community = "WaniKani.Account.Community.PendingMutationKeys.v1"
+        let materials = "WaniKani.Account.Subject.StudyMaterialMutationKeys.v1"
+        let journal = "WaniKani.Account.Community.PendingMutations.v1.synthetic"
+        let cases: [[String: Any]] = [
+            [community: Data([0, 255])],
+            [community: ["valid-key", 7]],
+            [materials: "invalid registry"],
+            [community: [""]],
+            [community: [journal], journal: "invalid journal"],
+            [community: [journal], journal: Data([0, 255])]
+        ]
+        for values in cases {
+            let runtime = fixture(.lessonsOfflineCache)
+            defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+            let defaults = try #require(runtime.lessonFixture?.defaults)
+            await runtime.openLessons()
+            #expect(runtime.makeCachedContinuationPolicy().isEligible)
+            for (key, value) in values { defaults.set(value, forKey: key) }
+            let original = NSDictionary(dictionary: defaults.dictionaryRepresentation())
+
+            #expect(runtime.makeCachedContinuationPolicy().state == .pendingMutation)
+            runtime.continueWithCachedLessons()
+            guard case .failed = runtime.bootstrapState else {
+                Issue.record("Unreadable mutation state must not open cached content")
+                continue
+            }
+            #expect(runtime.lessonViewModel == nil)
+            #expect(original.isEqual(to: defaults.dictionaryRepresentation()))
+        }
+    }
+
+    @Test
+    func warmCachedAdmissionRejectsOrphanMutationJournalsWithoutRemovingThem() async throws {
+        for key in [
+            "WaniKani.Account.Community.PendingMutations.v1.synthetic",
+            "WaniKani.Account.Subject.StudyMaterialMutation.v1.synthetic.subject.101"
+        ] {
+            let runtime = fixture(.lessonsOfflineCache)
+            defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+            let defaults = try #require(runtime.lessonFixture?.defaults)
+            await runtime.openLessons()
+            #expect(runtime.makeCachedContinuationPolicy().isEligible)
+            let original = Data([0, 255, 8])
+            defaults.set(original, forKey: key)
+            #expect(runtime.makeCachedContinuationPolicy().state == .pendingMutation)
+            runtime.continueWithCachedLessons()
+            guard case .failed = runtime.bootstrapState else {
+                Issue.record("An orphan mutation record must not open cached content")
+                continue
+            }
+            #expect(defaults.data(forKey: key) == original)
+            #expect(runtime.lessonViewModel == nil)
+        }
+    }
+
+    @Test
+    func warmCachedAdmissionAllowsMissingAndEmptyJournalsAndPreservesDrafts() async throws {
+        let runtime = fixture(.lessonsOfflineCache)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let defaults = try #require(runtime.lessonFixture?.defaults)
+        await runtime.openLessons()
+        let prefix = "WaniKani.Account.Community.PendingMutations.v1."
+        defaults.set([prefix + "missing", prefix + "empty"],
+                     forKey: "WaniKani.Account.Community.PendingMutationKeys.v1")
+        defaults.set(Data("{}".utf8), forKey: prefix + "empty")
+        defaults.set(Data("{}".utf8), forKey: prefix + "unregistered-empty")
+        defaults.set(Data([0, 255]), forKey: "WaniKani.Account.Community.ReplyDrafts.v1.synthetic")
+        let original = NSDictionary(dictionary: defaults.dictionaryRepresentation())
+
+        #expect(runtime.makeCachedContinuationPolicy().isEligible)
+        runtime.continueWithCachedLessons()
+        guard case .cached = runtime.bootstrapState else {
+            Issue.record("Legitimate empty journals must not block read-only cached entry")
+            return
+        }
+        #expect(runtime.lessonViewModel == nil)
+        #expect(original.isEqual(to: defaults.dictionaryRepresentation()))
+    }
+
+    @Test
+    func clearedCurrentCommunityArchiveAllowsCachedEntryWithoutRewritingIt() async throws {
+        for registered in [false, true] {
+            let runtime = fixture(.lessonsOfflineCache)
+            defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+            let defaults = try #require(runtime.lessonFixture?.defaults)
+            await runtime.openLessons()
+            #expect(runtime.makeCachedContinuationPolicy().isEligible)
+            let key = "WaniKani.Account.Community.PendingMutations.v1.synthetic"
+            if registered {
+                defaults.set([key], forKey: "WaniKani.Account.Community.PendingMutationKeys.v1")
+            }
+            let store = UserDefaultsCommunityPendingMutationStore(defaults: defaults, key: key)
+            let attempt = CommunityMutationAttempt(
+                id: "synthetic-attempt", payload: .like(postID: 20), createdAt: Date()
+            )
+            #expect(await store.savePendingAttempt(attempt) == .stored)
+            #expect(runtime.makeCachedContinuationPolicy().state == .pendingMutation)
+            #expect(await store.clearPendingAttempt(id: attempt.id) == .stored)
+            let bytes = try #require(defaults.data(forKey: key))
+            #expect(try JSONDecoder().decode(CommunityPendingMutationArchive.self, from: bytes) == .active([:]))
+
+            #expect(runtime.makeCachedContinuationPolicy().isEligible)
+            runtime.continueWithCachedLessons()
+            guard case .cached = runtime.bootstrapState else {
+                Issue.record("The current store's cleared archive must allow cached entry")
+                continue
+            }
+            #expect(defaults.data(forKey: key) == bytes)
+            #expect(runtime.lessonViewModel == nil)
+        }
+    }
+
+    @Test
+    func unresolvedCommunityArchiveFormatsRemainBlockedAndUnchanged() async throws {
+        let runtime = fixture(.lessonsOfflineCache)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let defaults = try #require(runtime.lessonFixture?.defaults)
+        await runtime.openLessons()
+        let key = "WaniKani.Account.Community.PendingMutations.v1.synthetic"
+        let attempt = CommunityMutationAttempt(
+            id: "synthetic-attempt", payload: .like(postID: 20), createdAt: Date()
+        )
+        let record = CommunityPendingMutationRecord(attempt: attempt, recovery: .ambiguous)
+        let encoder = JSONEncoder()
+        let cases = [
+            try encoder.encode(CommunityPendingMutationArchive.active([record.id: record])),
+            try encoder.encode(CommunityPendingMutationArchive.active(["wrong-identity": record])),
+            try encoder.encode(CommunityPendingMutationArchive.quarantined(Data([0, 255]))),
+            try encoder.encode(CommunityPendingMutationArchive(version: 99, records: [:], quarantinedPayload: nil)),
+            try encoder.encode(CommunityPendingMutationArchive(version: 1, records: [:], quarantinedPayload: Data())),
+            try encoder.encode([record.id: record]),
+            try encoder.encode([attempt.id: attempt])
+        ]
+        for bytes in cases {
+            defaults.set(bytes, forKey: key)
+            #expect(runtime.makeCachedContinuationPolicy().state == .pendingMutation)
+            runtime.continueWithCachedLessons()
+            guard case .failed = runtime.bootstrapState else {
+                Issue.record("Unresolved Community evidence must not open cached content")
+                continue
+            }
+            #expect(defaults.data(forKey: key) == bytes)
+            #expect(runtime.lessonViewModel == nil)
+        }
+    }
+
     @Test(arguments: [false, true])
     func retiredBootstrapCannotPublishSuccessFailureOrProgress(fails: Bool) async throws {
         let runtime = fixture(.lessonsReady)

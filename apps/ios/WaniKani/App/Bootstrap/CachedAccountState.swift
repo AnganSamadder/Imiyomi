@@ -3,6 +3,61 @@ import CryptoKit
 import Foundation
 import WaniKaniCore
 
+/// Reads one preferences snapshot without repairing or removing recovery evidence.
+/// A malformed registry is unresolved work, not an empty list of journals.
+@MainActor
+enum CachedAccountMutationInspection {
+    private static let communityRegistry = "WaniKani.Account.Community.PendingMutationKeys.v1"
+    private static let materialRegistry = "WaniKani.Account.Subject.StudyMaterialMutationKeys.v1"
+    private static let communityPrefix = "WaniKani.Account.Community.PendingMutations.v1."
+    private static let materialPrefix = "WaniKani.Account.Subject.StudyMaterialMutation.v1."
+
+    static func pendingCount(in defaults: UserDefaults) -> Int {
+        let values = defaults.dictionaryRepresentation()
+        func registeredKeys(_ registry: String) -> Set<String>? {
+            guard let raw = values[registry] else { return [] }
+            guard let keys = raw as? [String], keys.allSatisfy({ !$0.isEmpty }) else { return nil }
+            return Set(keys)
+        }
+        guard var communityKeys = registeredKeys(communityRegistry),
+              var materialKeys = registeredKeys(materialRegistry) else { return 1 }
+        // A missing or damaged registry must not hide a journal that still exists.
+        communityKeys.formUnion(values.keys.filter { $0.hasPrefix(communityPrefix) })
+        materialKeys.formUnion(values.keys.filter { $0.hasPrefix(materialPrefix) })
+        var count = 0
+        for key in communityKeys {
+            // Registration precedes the first save. No value is legitimately empty;
+            // an existing value of an unexpected type remains unresolved.
+            guard let raw = values[key] else { continue }
+            count += communityPendingCount(raw)
+        }
+        // Keep the existing conservative rule for study-material journals: every
+        // retained value requires online reconciliation, regardless of raw type.
+        count += materialKeys.filter { values[$0] != nil }.count
+        return count
+    }
+
+    private static func communityPendingCount(_ raw: Any) -> Int {
+        guard let data = raw as? Data else { return 1 }
+        let decoder = JSONDecoder()
+        if let archive = try? decoder.decode(CommunityPendingMutationArchive.self, from: data) {
+            guard archive.version == 1, archive.quarantinedPayload == nil,
+                  let records = archive.records,
+                  records.allSatisfy({ key, record in key == record.id }) else { return 1 }
+            return records.count
+        }
+        if let records = try? decoder.decode([String: CommunityPendingMutationRecord].self, from: data) {
+            guard records.allSatisfy({ key, record in key == record.id }) else { return 1 }
+            return records.count
+        }
+        if let attempts = try? decoder.decode([String: CommunityMutationAttempt].self, from: data) {
+            guard attempts.allSatisfy({ key, attempt in key == attempt.id }) else { return 1 }
+            return attempts.count
+        }
+        return 1
+    }
+}
+
 @MainActor
 protocol RootAppBootstrapping {
     func bootstrap(
