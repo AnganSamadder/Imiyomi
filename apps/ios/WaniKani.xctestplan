@@ -58,6 +58,7 @@
         "OfficialUsageLoaderTests",
         "SubjectSearchRepositoryTests",
         "SummaryReadTests",
+        "AccountResetReadTests",
         "OfficialReadTests",
         "OfficialReadGuardTests",
         "PersistenceManagerTests",

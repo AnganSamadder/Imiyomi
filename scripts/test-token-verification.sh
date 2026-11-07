@@ -23,6 +23,8 @@ if [[ ${#auth_filter_args[@]} -eq 0 ]]; then
   # ReviewQueueReadPreservationTests and SubjectCachedReadingContextTests).
   # New Core tests that construct guarded production dependencies belong here.
   auth_default_suites=(
+    AccountResetReadTests
+    OfflineReferenceStoreTests
     AuthenticationManagerTests
     AuthenticationRecoveryStateTests
     AuthenticationSignInCoordinatorTests

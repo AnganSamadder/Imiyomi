@@ -62,6 +62,7 @@ let coreTestSources: [String] = [
     "ModelsTests/UserTests.swift",
 
     // NetworkingTests
+    "NetworkingTests/AccountResetReadTests.swift",
     "NetworkingTests/CommunityAuthSessionStoreTests.swift",
     "NetworkingTests/CommunityRelatedTopicStatusAPIContractTests.swift",
     "NetworkingTests/CommunityRelatedTopicViewsAPIContractTests.swift",
@@ -79,6 +80,7 @@ let coreTestSources: [String] = [
     "NetworkingTests/WaniKaniAPITests.swift",
 
     // PersistenceTests
+    "PersistenceTests/OfflineReferenceStoreTests.swift",
     "PersistenceTests/CatalogResponsivenessTests.swift",
     "PersistenceTests/PersistenceManagerTests.swift",
     "PersistenceTests/ProgressCommittedHistoryTests.swift",
