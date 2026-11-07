@@ -122,8 +122,10 @@ final class PracticalOnboardingUITests: XCTestCase {
     private func exerciseTokenHandoff(in app: XCUIApplication, field: XCUIElement) {
         reveal(field, in: app)
         field.tap()
-        field.typeText("fixture-draft")
-        XCTAssertFalse((field.value as? String ?? "").contains("fixture-draft"))
+        field.typeText("invalid-token")
+        XCTAssertFalse((field.value as? String ?? "").contains("invalid-token"))
+        app.keyboards.buttons["Go"].tap()
+        XCTAssertTrue(app.staticTexts["authentication-error"].waitForExistence(timeout: 5))
         let maskedDraft = field.value as? String
         let handoff = app.buttons["external-handoff-apiTokens"]
         reveal(handoff, in: app)
