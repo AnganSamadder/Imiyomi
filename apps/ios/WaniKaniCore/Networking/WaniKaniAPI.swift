@@ -3,6 +3,7 @@ import Foundation
 public final class WaniKaniAPI {
     private let networkClient: NetworkClient
     private let apiToken: String
+    var credentialScopeDigest: String { OfflineReferenceIdentity.digest(apiToken) }
 
     public init(networkClient: NetworkClient, apiToken: String) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.waniKaniAPI)
@@ -154,6 +155,45 @@ public final class WaniKaniAPI {
         )
         try Task.checkCancellation()
         return summary
+    }
+
+    /// A full reset history includes confirmations of previously pending IDs.
+    /// Each page is observed before any subsequent authenticated request.
+    public func getResets(
+        onPageFetched: (([AccountReset]) async throws -> Void)? = nil
+    ) async throws -> [AccountReset] {
+        var records: [AccountReset] = []
+        var nextURL: String?
+        var first = true
+        var requestedPages = Set<[[String]]>()
+        var identities = Set<Int>()
+        while first || nextURL != nil {
+            try Task.checkCancellation()
+            let request: Endpoint
+            if first {
+                request = endpoint(path: "/resets")
+            } else if let nextURL {
+                request = try officialReadNextEndpoint(nextURL, path: "/resets")
+            } else { throw AccountResetReadError.invalidResponse }
+            let pageKey = request.queryParameters.sorted { $0.key < $1.key }.map { [$0.key, $0.value] }
+            guard requestedPages.insert(pageKey).inserted else { throw OfficialReadPaginationError.repeatedPage }
+            first = false
+            let page: CollectionEnvelope<AccountReset> = try await networkClient.request(request)
+            try Task.checkCancellation()
+            guard page.object == "collection" else { throw AccountResetReadError.invalidResponse }
+            for reset in page.data {
+                guard reset.id > 0, reset.object == "reset", identities.insert(reset.id).inserted,
+                      (1...60).contains(reset.data.targetLevel),
+                      (reset.data.targetLevel...60).contains(reset.data.originalLevel) else {
+                    throw AccountResetReadError.invalidResponse
+                }
+            }
+            try await onPageFetched?(page.data)
+            try Task.checkCancellation()
+            records += page.data
+            nextURL = page.pages.nextURL
+        }
+        return records
     }
 
     public func getAssignments(

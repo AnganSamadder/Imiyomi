@@ -9,6 +9,15 @@ struct CachedAccountStateTests {
     private let scope = "synthetic-cache-account"
     private let identity = "synthetic-user-identity"
 
+    @Test
+    func unverifiedAccessNeverExposesTheLegacyDisplayOrFreshness() {
+        let policy = CachedContinuationPolicy.accessUnverified
+        #expect(!policy.isEligible)
+        #expect(policy.snapshot == nil)
+        #expect(policy.lastSyncDate == nil)
+        #expect(policy.presentation().unavailableReason != nil)
+    }
+
     @Test(arguments: [86_399.0, 86_400.0, 86_401.0])
     func freshnessIncludesExactlyTwentyFourHours(age: TimeInterval) throws {
         let policy = try evaluate(age: age)

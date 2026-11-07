@@ -33,6 +33,7 @@ let coreTestSources: [String] = [
     "Helpers/MockSubjectRepository.swift",
     "Helpers/MockUsagePatternRepository.swift",
     "Helpers/Mocks.swift",
+    "Helpers/OfflineReferenceTestFiles.swift",
     "Helpers/RepositoryReadMockClient.swift",
     "Helpers/User+Mock.swift",
 
@@ -62,6 +63,7 @@ let coreTestSources: [String] = [
     "ModelsTests/UserTests.swift",
 
     // NetworkingTests
+    "NetworkingTests/AccountResetReadTests.swift",
     "NetworkingTests/CommunityAuthSessionStoreTests.swift",
     "NetworkingTests/CommunityRelatedTopicStatusAPIContractTests.swift",
     "NetworkingTests/CommunityRelatedTopicViewsAPIContractTests.swift",
@@ -79,6 +81,7 @@ let coreTestSources: [String] = [
     "NetworkingTests/WaniKaniAPITests.swift",
 
     // PersistenceTests
+    "PersistenceTests/OfflineReferenceStoreTests.swift",
     "PersistenceTests/CatalogResponsivenessTests.swift",
     "PersistenceTests/PersistenceManagerTests.swift",
     "PersistenceTests/ProgressCommittedHistoryTests.swift",

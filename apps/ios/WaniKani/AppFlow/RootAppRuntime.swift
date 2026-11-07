@@ -1912,7 +1912,8 @@ struct RootAppRuntime {
         let account = AccountRuntime.make()
         let container = AppContainer(
             apiTokenProvider: { [weak account] in account?.authentication.apiToken },
-            accountValidity: { [weak account] in account?.captureAccountValidity() ?? { false } }
+            accountValidity: { [weak account] in account?.captureAccountValidity() ?? { false } },
+            offlineReferenceAuthority: account.offlineReferenceAuthority
         )
         account.session.additionalCleanup = {
             // AccountSessionState has already retired its generation and latched

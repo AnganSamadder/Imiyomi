@@ -188,6 +188,7 @@ enum CachedContinuationState: Equatable, Sendable {
     case partial
     case corrupt
     case pendingMutation
+    case accessUnverified
     case unreadable
 }
 
@@ -238,6 +239,8 @@ struct CachedContinuationPolicy: Equatable, Sendable {
             "Cached mode is unavailable while local study changes are pending."
         case .unreadable:
             "Local account data could not be read safely."
+        case .accessUnverified:
+            "Reconnect and verify account access before opening cached data."
         }
         return CachedContinuationPresentation(
             freshness: freshness,
@@ -251,6 +254,11 @@ struct CachedContinuationPolicy: Equatable, Sendable {
         lastSyncDate: nil,
         limitations: ["Cached mode never performs network requests or study mutations."],
         snapshot: nil
+    )
+
+    static let accessUnverified = CachedContinuationPolicy(
+        state: .accessUnverified, lastSyncDate: nil,
+        limitations: ["Saved account access needs verification. Retry Sync when connected."], snapshot: nil
     )
 }
 

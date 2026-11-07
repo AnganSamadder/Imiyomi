@@ -24,7 +24,7 @@ struct CachedContinuationRecoveryPresentation: Equatable, Sendable {
             availabilityTitle = "Older cached snapshot available"
             availabilitySymbol = "clock.badge.exclamationmark.fill"
         case .missingManifest, .missingSyncTime, .wrongAccount, .partial,
-             .corrupt, .pendingMutation, .unreadable:
+             .corrupt, .pendingMutation, .unreadable, .accessUnverified:
             availabilityTitle = "Cached snapshot unavailable"
             availabilitySymbol = "xmark.circle.fill"
         }

@@ -31,6 +31,7 @@ public actor SyncManager {
     private let api: WaniKaniAPI
     private let persistence: PersistenceManager
     private let preferences: PreferencesManager
+    private let offlineReference: OfflineReferenceSyncContext?
     private let isCurrentAccount: @MainActor @Sendable () -> Bool
 
     /// Creates an inactive sync owner for the supplied API, store and preferences.
@@ -45,12 +46,14 @@ public actor SyncManager {
         api: WaniKaniAPI,
         persistence: PersistenceManager,
         preferences: PreferencesManager? = nil,
+        offlineReference: OfflineReferenceSyncContext? = nil,
         isCurrentAccount: @escaping @MainActor @Sendable () -> Bool
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.syncManager)
         self.api = api
         self.persistence = persistence
         self.preferences = preferences ?? PreferencesManager()
+        self.offlineReference = offlineReference
         self.isCurrentAccount = isCurrentAccount
     }
 
@@ -61,9 +64,22 @@ public actor SyncManager {
     }
 
     public func syncUser() async throws {
+        try await syncUser(referenceAttempt: nil)
+    }
+
+    private func syncUser(
+        referenceAttempt: OfflineReferenceAttempt?, accessObserved: (() -> Void)? = nil
+    ) async throws {
         do {
             try await MainActor.run { try Self.check(isCurrentAccount) }
             let user = try await api.getUser()
+            try await MainActor.run { try Self.check(isCurrentAccount) }
+            if let referenceAttempt, let offlineReference {
+                try offlineReference.store.authority.observeAccess(
+                    OfflineReferenceAccess(user: user, observedAt: offlineReference.now()), attempt: referenceAttempt
+                )
+                accessObserved?()
+            }
             try await MainActor.run {
                 try Self.check(isCurrentAccount)
                 try persistence.saveUserOrThrow(user)
@@ -76,6 +92,12 @@ public actor SyncManager {
     }
 
     public func syncSubjects(updatedAfter: Date? = nil, progress: ((SyncProgress) -> Void)? = nil) async throws {
+        _ = try await syncSubjectValues(updatedAfter: updatedAfter, progress: progress)
+    }
+
+    private func syncSubjectValues(
+        updatedAfter: Date?, progress: ((SyncProgress) -> Void)?
+    ) async throws -> [SubjectData] {
         let state = await SubjectPageWriteState()
         try await MainActor.run {
             try Self.check(isCurrentAccount)
@@ -83,7 +105,7 @@ public actor SyncManager {
         }
         do {
             let isFullSync = updatedAfter == nil
-            _ = try await api.getAllSubjects(updatedAfter: updatedAfter) { [self] pageSubjects, totalFetched in
+            let subjects = try await api.getAllSubjects(updatedAfter: updatedAfter) { [self] pageSubjects, count in
                 await MainActor.run {
                     guard state.error == nil else { return }
                     do {
@@ -98,7 +120,7 @@ public actor SyncManager {
                             try persistence.saveSubjectsOrThrow(pageSubjects)
                         }
                         state.hasWrittenPage = true
-                        progress?(.syncingSubjects(totalFetched))
+                        progress?(.syncingSubjects(count))
                     } catch {
                         state.error = error
                     }
@@ -108,6 +130,7 @@ public actor SyncManager {
                 try Self.check(isCurrentAccount)
                 if let error = state.error { throw error }
             }
+            return subjects
         } catch {
             // A revoked owner cannot receive an earlier storage/transport error.
             try await MainActor.run {
@@ -139,23 +162,41 @@ public actor SyncManager {
     }
 
     public func syncEverything(progress: ((SyncProgress) -> Void)? = nil) async throws {
-        let lastSyncDate = try await MainActor.run {
-            try Self.check(isCurrentAccount)
-            progress?(.starting)
-            return preferences.lastSyncDate
-        }
+        var referenceAttempt: OfflineReferenceAttempt?
+        var mayRestoreAfterContentFailure = false
+        let sourceStartedAt = offlineReference?.now() ?? Date()
         do {
+            let lastSyncDate = try await MainActor.run {
+                try Self.check(isCurrentAccount)
+                progress?(.starting)
+                return preferences.lastSyncDate
+            }
+            if let offlineReference {
+                guard offlineReference.credentialScope == api.credentialScopeDigest else {
+                    throw OfflineReferenceError.accountChanged
+                }
+                referenceAttempt = try offlineReference.store.authority.begin(
+                    credentialScope: offlineReference.credentialScope)
+            }
             try await MainActor.run {
                 try Self.check(isCurrentAccount)
                 progress?(.syncingUser)
             }
-            try await syncUser()
+            try await syncUser(referenceAttempt: referenceAttempt) { mayRestoreAfterContentFailure = true }
+
+            var initialEvidence: OfflineReferenceEvidence?
+            if let offlineReference, let referenceAttempt {
+                mayRestoreAfterContentFailure = false
+                try await observeReferenceResets(offlineReference, attempt: referenceAttempt)
+                initialEvidence = try offlineReference.store.authority.evidence(for: referenceAttempt)
+                mayRestoreAfterContentFailure = true
+            }
 
             try await MainActor.run {
                 try Self.check(isCurrentAccount)
                 progress?(.syncingSubjects(0))
             }
-            try await syncSubjects(updatedAfter: lastSyncDate, progress: progress)
+            let liveSource = try await syncSubjectValues(updatedAfter: lastSyncDate, progress: progress)
 
             try await MainActor.run {
                 try Self.check(isCurrentAccount)
@@ -163,19 +204,70 @@ public actor SyncManager {
             }
             try await syncAssignments(updatedAfter: lastSyncDate, progress: progress)
 
+            if let offlineReference, let referenceAttempt, let initialEvidence {
+                // A complete reference traversal is independent of the live
+                // watermark. Later traversals never rewrite full SwiftData pages.
+                let source: [SubjectData]
+                if lastSyncDate == nil {
+                    source = liveSource
+                } else {
+                    source = try await api.getAllSubjects()
+                    try await MainActor.run { try Self.check(isCurrentAccount) }
+                }
+                mayRestoreAfterContentFailure = false
+                let user = try await api.getUser()
+                try await MainActor.run { try Self.check(isCurrentAccount) }
+                try offlineReference.store.authority.observeAccess(
+                    OfflineReferenceAccess(user: user, observedAt: offlineReference.now()), attempt: referenceAttempt
+                )
+                try await observeReferenceResets(offlineReference, attempt: referenceAttempt)
+                guard try offlineReference.store.authority.evidence(for: referenceAttempt) == initialEvidence else {
+                    throw OfflineReferenceError.evidenceChanged
+                }
+                mayRestoreAfterContentFailure = true
+                try await MainActor.run { try Self.check(isCurrentAccount) }
+                try await offlineReference.store.publish(
+                    attempt: referenceAttempt, evidence: initialEvidence, subjects: source,
+                    sourceStartedAt: sourceStartedAt, completedAt: offlineReference.now()
+                )
+            }
+
             try await MainActor.run {
                 try Self.check(isCurrentAccount)
                 preferences.lastSyncDate = Date()
                 progress?(.completed)
             }
         } catch {
-            let errorMessage = error.localizedDescription
+            var failure = error
+            if let offlineReference, let referenceAttempt {
+                let current = await MainActor.run { isCurrentAccount() }
+                let allowPrevious = current && !Task.isCancelled
+                    && !OfflineReferenceFailurePolicy.deniesPrevious(error)
+                    && (mayRestoreAfterContentFailure || OfflineReferenceFailurePolicy.isOrdinaryNetworkFailure(error))
+                do {
+                    try offlineReference.store.authority.finishFailure(
+                        referenceAttempt, allowPrevious: allowPrevious, at: offlineReference.now()
+                    )
+                } catch { failure = error }
+            }
+            let errorMessage = failure.localizedDescription
             try await MainActor.run {
                 try Self.check(isCurrentAccount)
                 progress?(.failed(errorMessage))
             }
             SmartLogger.shared.error("Sync failed: \(errorMessage)")
-            throw error
+            throw failure
         }
+    }
+
+    private func observeReferenceResets(
+        _ reference: OfflineReferenceSyncContext, attempt: OfflineReferenceAttempt
+    ) async throws {
+        let resets = try await api.getResets { [self] page in
+            try await MainActor.run { try Self.check(isCurrentAccount) }
+            try reference.store.authority.observeResetPage(page, attempt: attempt)
+        }
+        try await MainActor.run { try Self.check(isCurrentAccount) }
+        try reference.store.authority.completeResetScan(resets, attempt: attempt)
     }
 }
