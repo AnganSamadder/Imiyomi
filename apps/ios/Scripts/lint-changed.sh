@@ -91,7 +91,10 @@ for violation in violations:
     if line in added_lines.get(relative_file, set()):
         new_violations.append((relative_file, line, violation))
 
-for relative_file, line, violation in sorted(new_violations):
+for relative_file, line, violation in sorted(
+    new_violations,
+    key=lambda item: (item[0], item[1], item[2].get("character", 1), item[2].get("rule_id", "")),
+):
     column = violation.get("character", 1)
     severity = violation.get("severity", "warning")
     reason = violation.get("reason", "SwiftLint violation")
