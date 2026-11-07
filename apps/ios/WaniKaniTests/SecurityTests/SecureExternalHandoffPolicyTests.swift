@@ -114,6 +114,28 @@ final class SecureExternalHandoffPolicyTests: XCTestCase {
         XCTAssertFalse(transition.state.failureMessage?.contains(rejectedURL.absoluteString) == true)
     }
 
+    func test_handoffFlow_bindsApprovedCandidateToRequestedDestination() throws {
+        for destination in WaniKaniExternalDestination.allCases {
+            for candidateDestination in WaniKaniExternalDestination.allCases {
+                let candidate = try XCTUnwrap(SecureExternalHandoffPolicy.url(for: candidateDestination))
+                XCTAssertTrue(SecureExternalHandoffPolicy.isAllowed(candidate))
+                for state in [SecureExternalHandoffState.idle, .failed(destination, .unavailable)] {
+                    let transition = SecureExternalHandoffFlow.begin(
+                        destination: destination,
+                        currentState: state,
+                        candidateURL: candidate
+                    )
+                    if destination == candidateDestination {
+                        XCTAssertEqual(transition, .init(state: .opening(destination), urlToOpen: candidate))
+                    } else {
+                        XCTAssertEqual(transition.state, .failed(destination, .policyRejected))
+                        XCTAssertNil(transition.urlToOpen)
+                    }
+                }
+            }
+        }
+    }
+
     func test_fixtureHandoffDisposition_resolvesHandledDiscardedAndRejectedModes() {
         XCTAssertEqual(FixtureExternalHandoffDisposition.resolve(arguments: []), .handled)
         XCTAssertEqual(
