@@ -55,6 +55,86 @@ struct ProgressRouteEntryTests {
     }
 
     @Test(.timeLimit(.minutes(1)))
+    func failedRefreshStaysStaleThroughHeldAndCancelledRetryUntilSuccess() async throws {
+        let before = makeSnapshot(hasAcceptedStudy: true)
+        let after = makeSnapshot(hasAcceptedStudy: false)
+        try #require(before.summary(for: .today).completed == 1)
+        try #require(before.srsCategories[.apprentice]?.total == 2)
+        try #require(before != after)
+        let repository = RouteEntryProgressRepository(snapshot: before)
+        let model = makeModel(repository: repository)
+        #expect(model.isSnapshotStale == false)
+        #expect(model.snapshot == nil)
+        await enterRoute(model)
+        try #require(model.snapshot == before)
+        #expect(model.isSnapshotStale == false)
+        await repository.failReads()
+
+        await model.refresh()
+
+        #expect(model.snapshot == before)
+        #expect(model.isSnapshotStale)
+        #expect(model.state == .loaded)
+        #expect(model.errorMessage == NetworkError.noConnection.localizedDescription)
+        #expect(model.isRefreshing == false)
+        await repository.resumeReads()
+        await repository.replaceSnapshot(after)
+        await repository.holdNextRead()
+        let retry = Task { await model.refresh() }
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(2))
+        while await !repository.isHoldingRead, clock.now < deadline {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        let isHeld = await repository.isHoldingRead
+        #expect(isHeld, "The retry must reach its hold before checking freshness")
+        if !isHeld {
+            retry.cancel()
+            await repository.releaseHeldRead(with: after)
+            await retry.value
+            return
+        }
+        #expect(model.snapshot == before)
+        #expect(model.isSnapshotStale)
+        #expect(model.state == .loaded)
+        #expect(model.isRefreshing)
+        #expect(model.errorMessage == nil)
+        #expect(await repository.readCount == 3)
+
+        let otherModel = makeModel(repository: RouteEntryProgressRepository(snapshot: after))
+        #expect(otherModel.snapshot == nil)
+        #expect(otherModel.isSnapshotStale == false)
+        await enterRoute(otherModel)
+        #expect(otherModel.snapshot == after)
+        #expect(otherModel.isSnapshotStale == false)
+
+        retry.cancel()
+        await repository.releaseHeldRead(with: after)
+        await retry.value
+
+        #expect(model.snapshot == before)
+        #expect(model.isSnapshotStale)
+        #expect(model.state == .loaded)
+        #expect(model.isRefreshing == false)
+        #expect(model.errorMessage == nil)
+        #expect(otherModel.snapshot == after)
+        #expect(otherModel.isSnapshotStale == false)
+
+        await model.refresh()
+
+        #expect(model.snapshot == after)
+        #expect(model.snapshot?.srsCategories[.apprentice]?.total == 1)
+        #expect(model.snapshot?.activityCoverage == .retainedLocalHistory)
+        #expect(model.snapshot?.lastSyncDate == before.lastSyncDate)
+        #expect(model.isSnapshotStale == false)
+        #expect(model.state == .loaded)
+        #expect(model.isRefreshing == false)
+        #expect(model.errorMessage == nil)
+        #expect(await repository.readCount == 4)
+        #expect(await repository.maximumConcurrentReads == 1)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
     func cancelledHeldReadAllowsFreshReentryAndCancelledWaiterDetaches() async throws {
         let before = makeSnapshot(hasAcceptedStudy: false)
         let after = makeSnapshot(hasAcceptedStudy: true)
@@ -122,6 +202,7 @@ struct ProgressRouteEntryTests {
         await repository.failReads()
         await enterRoute(model)
         #expect(model.snapshot == nil)
+        #expect(model.isSnapshotStale == false)
         await repository.resumeReads()
 
         await enterRoute(model)
