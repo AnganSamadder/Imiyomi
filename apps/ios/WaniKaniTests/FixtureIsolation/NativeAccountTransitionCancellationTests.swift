@@ -114,8 +114,7 @@ extension NativeAccountTransitionBoundaryTests {
         #expect(next == .authenticated(accountChanged: !changesAccount))
         #expect(commits == 1)
         #expect(auth.accountRevision == revisionAfterInvalidation + (changesAccount ? 0 : 1))
-        #expect(auth.isAuthenticated)
-        #expect(auth.apiToken == "fixture-fresh-token")
+        #expect(auth.isAuthenticated && auth.apiToken == "fixture-fresh-token")
         #expect(context.runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
     }
 
