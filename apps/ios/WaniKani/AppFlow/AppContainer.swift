@@ -4927,14 +4927,29 @@ private actor HermeticFixtureSubjectSearchRepositoryAdapter: SearchRepositoryPro
         try await executeSelectedSearch(query: query)
     }
 
-    private func executeSelectedSearch(query: String) async throws -> SubjectSearchResults {
+    func searchSubjectPage(query: String, filter: SubjectSearchFilter, locale: Locale,
+                           after cursor: SubjectSearchCursor?) async throws -> SubjectSearchResults {
+        try await executeSelectedSearch(query: query, filter: filter, locale: locale, cursor: cursor, paged: true)
+    }
+
+    private func executeSelectedSearch(
+        query: String, filter: SubjectSearchFilter = .all, locale: Locale = .current,
+        cursor: SubjectSearchCursor? = nil, paged: Bool = false
+    ) async throws -> SubjectSearchResults {
+        let read = {
+            if paged {
+                return try await self.base.searchSubjectPage(
+                    query: query, filter: filter, locale: locale, after: cursor)
+            }
+            return try await self.base.searchSubjectResults(query: query)
+        }
         if script.phase == .refresh, !didCompleteInitialLoad {
-            let results = try await base.searchSubjectResults(query: query)
+            let results = try await read()
             didCompleteInitialLoad = true
             return results
         }
         guard !didCompleteScriptLifecycle, !isScriptAttemptInFlight else {
-            let results = try await base.searchSubjectResults(query: query)
+            let results = try await read()
             didCompleteInitialLoad = true
             return results
         }
@@ -4946,7 +4961,7 @@ private actor HermeticFixtureSubjectSearchRepositoryAdapter: SearchRepositoryPro
                 executor: executor,
                 script: script
             )
-            let results = try await base.searchSubjectResults(query: query)
+            let results = try await read()
             isScriptAttemptInFlight = false
             didCompleteScriptLifecycle = true
             didCompleteInitialLoad = true
@@ -4971,6 +4986,7 @@ private actor UITestSubjectBrowserRepository: SubjectCatalogRepositoryProtocol,
     private let resurrectionState: UITestAssignmentResurrectionStateStore
     private let beggarRelationshipsScenario: UITestSubjectBeggarRelationshipsScenario?
     private let accountProjection: UITestFixtureAccountProjectionStore?
+    private let paginator = SubjectSearchPaginator()
     private var didFailOfflineSearch = false
     private var didFailBeggarRelationships = false
 
@@ -4988,7 +5004,11 @@ private actor UITestSubjectBrowserRepository: SubjectCatalogRepositoryProtocol,
 
     private func projectedSubjects() async throws -> [SubjectSnapshot] {
         let subjects = try await accountProjection?.snapshot().subjects ?? fixture.subjects
-        return subjects.map { subject in
+        return resurrectedSubjects(subjects)
+    }
+
+    private func resurrectedSubjects(_ subjects: [SubjectSnapshot]) -> [SubjectSnapshot] {
+        subjects.map { subject in
             guard subject.id == 308,
                   resurrectionState.contains(
                     UITestAssignmentResurrectionState.acceptedAssignmentID
@@ -5045,6 +5065,18 @@ private actor UITestSubjectBrowserRepository: SubjectCatalogRepositoryProtocol,
     func searchSubjectResults(query: String, filter: SubjectSearchFilter) async throws -> SubjectSearchResults {
         guard filter != .all else { return try await searchSubjectResults(query: query) }
         return try SubjectSearchMatcher.results(in: await searchSubjects(query: query), query: query, filter: filter)
+    }
+
+    func searchSubjectPage(query: String, filter: SubjectSearchFilter, locale: Locale,
+                           after cursor: SubjectSearchCursor?) async throws -> SubjectSearchResults {
+        if query.lowercased() == "offline-fixture", !didFailOfflineSearch {
+            didFailOfflineSearch = true
+            throw NetworkError.noConnection
+        }
+        let account = try await accountProjection?.snapshot()
+        let subjects = resurrectedSubjects(account?.subjects ?? fixture.subjects)
+        let projection = try SubjectSearchProjection(subjects: subjects, assignments: account?.assignments ?? [])
+        return try await paginator.page(in: projection, query: query, filter: filter, locale: locale, after: cursor)
     }
 
     func fetchSubjectDetail(id: Int) async throws -> SubjectSnapshot? {
@@ -8896,7 +8928,7 @@ enum UITestDashboardFixture {
     // ownership separately from legacy/script policies. Never migrate old domains.
     private static let commonActiveAccountSeedRevision = 3
     private static let commonEmptyAccountSeedRevision = 3
-    private static let commonHighWorkloadAccountSeedRevision = 1
+    private static let commonHighWorkloadAccountSeedRevision = 2
     // A selected adjacent read gains its own checked account, never a migration
     // of ordinary revision-1 or historical diagnostic namespaces.
     private static let subjectAdjacentActiveAccountSeedRevision = 2
@@ -9169,6 +9201,7 @@ enum UITestDashboardFixture {
                 + highWorkloadLessonAssignments()
             resolvedBrowserSubjects = HermeticHighWorkloadSubjectCatalog.subjects
                 + HermeticHighWorkloadSubjectCatalog.lessonSubjects
+                + HermeticHighWorkloadSubjectCatalog.referenceSubjects
         case .loading:
             resolvedReviewFixture?.startFailuresBeforeSuccess = 0
             resolvedReviewFixture?.startDelayNanoseconds = 8_000_000_000

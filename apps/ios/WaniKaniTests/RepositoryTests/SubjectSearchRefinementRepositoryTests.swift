@@ -83,6 +83,86 @@ final class SubjectSearchRefinementRepositoryTests: XCTestCase {
         XCTAssertTrue(emptyStore.fetchSubjectSnapshots().isEmpty)
     }
 
+    func test_searchPagingRevalidatesCommittedCatalogAndAssignmentStage() async throws {
+        try persistenceManager.saveSubjectsOrThrow(try (1...150).map { try SubjectSearchTestData.decoded($0) })
+        func assignment(_ stage: Int) -> Assignment {
+            Assignment(id: 101, object: "assignment", url: "", dataUpdatedAt: nil,
+                data: AssignmentData(createdAt: Date(timeIntervalSince1970: 100), subjectID: 1,
+                    subjectType: .kanji, srsStage: stage, startedAt: Date(timeIntervalSince1970: 100)))
+        }
+        persistenceManager.saveAssignments([assignment(2)])
+        let first = try await sut.searchSubjectPage(query: "room", filter: .all, locale: .current, after: nil)
+        XCTAssertEqual(first.subjects.count, 100)
+        XCTAssertEqual(first.totalCount, 150)
+        let next = try XCTUnwrap(first.pageInfo?.next)
+        let second = try await sut.searchSubjectPage(query: "room", filter: .all, locale: .current, after: next)
+        XCTAssertEqual(second.subjects.count, 50)
+        persistenceManager.saveAssignments([assignment(3)])
+        do {
+            _ = try await sut.searchSubjectPage(query: "room", filter: .all, locale: .current, after: next)
+            XCTFail("A stage change within the same catalog state must retire the frame.")
+        } catch { XCTAssertEqual(error as? SubjectSearchPageError, .snapshotChanged) }
+        let replacement = try await sut.searchSubjectPage(query: "room", filter: .all, locale: .current, after: nil)
+        let replacementNext = try XCTUnwrap(replacement.pageInfo?.next)
+        _ = try await sut.searchSubjectResults(query: "room")
+        do {
+            _ = try await sut.searchSubjectPage(query: "room", filter: .all, locale: .current, after: replacementNext)
+            XCTFail("Legacy search must retire paged navigation.")
+        } catch { XCTAssertEqual(error as? SubjectSearchPageError, .invalidCursor) }
+    }
+
+    func test_pageReadFailureAndEmptyContinuationNeverDownloadCatalog() async throws {
+        let client = RepositoryReadMockClient()
+        let probe = SearchProjectionProbe()
+        let repository = SubjectBrowserRepository(persistenceManager: persistenceManager,
+            api: WaniKaniAPI(networkClient: client, apiToken: "synthetic-search-token"),
+            preferencesManager: PreferencesManager(userDefaults: userDefaults), isCurrentAccount: { true },
+            readSearch: { _, _ in throw SearchReadFailure.storage }, readProjection: { try await probe.read() })
+        let first = try await repository.searchSubjectPage(query: "Fixture", filter: .all, locale: .current, after: nil)
+        let next = try XCTUnwrap(first.pageInfo?.next)
+        await probe.setFailure(true)
+        do {
+            _ = try await repository.searchSubjectPage(query: "Fixture", filter: .all, locale: .current, after: next)
+            XCTFail("A local read error must remain a failure.")
+        } catch { XCTAssertEqual(error as? SearchReadFailure, .storage) }
+        await probe.setFailure(false)
+        let retry = try await repository.searchSubjectPage(
+            query: "Fixture", filter: .all, locale: .current, after: next)
+        XCTAssertEqual(retry.pageInfo?.offset, 100)
+        await probe.empty()
+        do {
+            _ = try await repository.searchSubjectPage(query: "Fixture", filter: .all, locale: .current, after: next)
+            XCTFail("An emptied cache must retire continuation without downloading.")
+        } catch { XCTAssertEqual(error as? SubjectSearchPageError, .snapshotChanged) }
+        XCTAssertTrue(client.capturedEndpoints.isEmpty)
+    }
+
+    func test_accountRetiredDuringHeldProjectionCannotPublishAPage() async throws {
+        let probe = SearchProjectionProbe()
+        let owner = SearchReadOwner()
+        let client = RepositoryReadMockClient()
+        let repository = SubjectBrowserRepository(persistenceManager: persistenceManager,
+            api: WaniKaniAPI(networkClient: client, apiToken: "synthetic-search-token"),
+            preferencesManager: PreferencesManager(userDefaults: userDefaults), isCurrentAccount: { owner.isCurrent },
+            readSearch: { _, _ in throw SearchReadFailure.storage }, readProjection: { try await probe.read() })
+        let first = try await repository.searchSubjectPage(query: "Fixture", filter: .all, locale: .current, after: nil)
+        let next = try XCTUnwrap(first.pageInfo?.next)
+        await probe.hold()
+        let page = Task {
+            try await repository.searchSubjectPage(query: "Fixture", filter: .all, locale: .current, after: next)
+        }
+        try await probe.waitUntilHeld()
+        owner.isCurrent = false
+        await probe.release()
+        do {
+            _ = try await page.value
+            XCTFail("Retired account published a page.")
+        } catch {
+            XCTAssertEqual(error as? SubjectRepositoryError, .accountChanged)
+        }
+        XCTAssertTrue(client.capturedEndpoints.isEmpty)
+    }
+
 }
 
 private enum SearchReadFailure: Error { case storage, requestDidNotStart, unexpectedRequest }
@@ -110,4 +190,28 @@ private actor HeldSearchCatalogClient: NetworkClient {
     }
 
     func finish(_ data: Data) { continuation?.resume(returning: data); continuation = nil }
+}
+
+private actor SearchProjectionProbe {
+    private var subjects = HermeticHighWorkloadSubjectCatalog.subjects
+    private var fails = false
+    private var shouldHold = false
+    private var held: CheckedContinuation<Void, Never>?
+    func read() async throws -> SubjectSearchProjection {
+        if fails { throw SearchReadFailure.storage }
+        let projection = try SubjectSearchProjection(subjects: subjects)
+        if shouldHold { shouldHold = false; await withCheckedContinuation { held = $0 } }
+        return projection
+    }
+    func setFailure(_ value: Bool) { fails = value }
+    func empty() { subjects = [] }
+    func hold() { shouldHold = true }
+    func release() { held?.resume(); held = nil }
+    func waitUntilHeld() async throws {
+        for _ in 0..<1_000 {
+            if held != nil { return }
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        throw SearchReadFailure.requestDidNotStart
+    }
 }

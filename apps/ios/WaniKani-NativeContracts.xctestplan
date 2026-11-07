@@ -34,6 +34,7 @@
       },
       "selectedTests": [
         "SubjectSearchRefinementRepositoryTests/test_searchRefinementReadsCompleteCommittedCatalogBeforeCapping",
+        "SubjectSearchRefinementRepositoryTests/test_searchPagingRevalidatesCommittedCatalogAndAssignmentStage",
         "PreferencesManagerTests/test_atomicFileStore_fullSavePreservesAFormatPromotedByAnotherWriter",
         "AppContainerTests/test_accountScopedExtraStudyStore_whenCredentialChanges_neverRestoresAnotherAccount",
         "AppContainerTests/test_accountScopedForecastStore_whenCredentialChanges_neverRestoresAnotherAccount",

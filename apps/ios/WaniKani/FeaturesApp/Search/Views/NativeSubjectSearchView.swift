@@ -4,6 +4,7 @@ struct NativeSubjectSearchView: View {
     @ObservedObject private var viewModel: SubjectSearchViewModel
     private let makeDetailViewModel: @MainActor (Int) -> SubjectDetailViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
     @FocusState private var isSearchFieldFocused: Bool
 
     init(
@@ -61,6 +62,12 @@ struct NativeSubjectSearchView: View {
                 viewModel: makeDetailViewModel(subjectID),
                 makeDetailViewModel: makeDetailViewModel
             )
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { viewModel.refreshPageAvailability() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
+            viewModel.refreshPageAvailability()
         }
         .onDisappear {
             isSearchFieldFocused = false
@@ -136,6 +143,8 @@ struct NativeSubjectSearchView: View {
                         .accessibilityIdentifier("subject-search-limit-summary")
                 }
             }
+
+            SubjectSearchPageControls(viewModel: viewModel)
 
             LazyVStack(alignment: .leading, spacing: AppTheme.spacing) {
                 ForEach(viewModel.results) { subject in

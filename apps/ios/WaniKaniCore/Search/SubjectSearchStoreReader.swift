@@ -13,6 +13,13 @@ actor SubjectSearchStoreReader {
     init(container: ModelContainer) { self.container = container }
 
     func search(query: String, filter: SubjectSearchFilter) throws -> SubjectSearchCatalogRead {
+        let content = try projection()
+        let results = try SubjectSearchMatcher.results(in: content.subjects, query: query,
+            locale: .current, filter: filter)
+        return SubjectSearchCatalogRead(catalogIsEmpty: content.subjects.isEmpty, results: results)
+    }
+
+    func projection() throws -> SubjectSearchProjection {
         try Task.checkCancellation()
         let context = ModelContext(container)
         context.autosaveEnabled = false
@@ -30,7 +37,8 @@ actor SubjectSearchStoreReader {
             subject.catalogState = SubjectCatalogState(assignment: bySubject[value.id])
             return subject
         }
-        let results = try SubjectSearchMatcher.results(in: subjects, query: query, locale: .current, filter: filter)
-        return SubjectSearchCatalogRead(catalogIsEmpty: stored.isEmpty, results: results)
+        return try SubjectSearchProjection(subjects: subjects,
+            assignments: assignments.map { AssignmentSnapshot(from: $0) },
+            catalogVersions: stored.map { SubjectSearchCatalogVersion(id: $0.id, updatedAt: $0.dataUpdatedAt) })
     }
 }

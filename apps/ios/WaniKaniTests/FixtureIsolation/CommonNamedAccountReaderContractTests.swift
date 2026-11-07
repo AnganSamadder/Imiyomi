@@ -102,6 +102,35 @@ struct CommonNamedAccountReaderContractTests {
         expectIsolated(isolation)
     }
 
+    @Test("High-workload revision one is refused without changing preserved account bytes")
+    func highWorkloadRevisionOneCannotBeReinterpreted() async throws {
+        let seedID = "workload-seed-\(UUID().uuidString)"
+        let oldID = "workload-old-\(UUID().uuidString)"
+        defer {
+            RootAppRuntime.disposeFixtureState(runID: seedID)
+            RootAppRuntime.disposeFixtureState(runID: oldID)
+        }
+        let root = makeRoot(scenario: .highWorkload, runID: seedID)
+        let container = try #require(root.container as? UITestDashboardAppContainer)
+        let projection = try #require(container.accountProjection)
+        let account = try await projection.snapshot()
+        let profile = try #require(container.studyProfile)
+        _ = try UITestFixtureAccountProjectionStore.admitInitialAccount(runID: oldID, seed: account,
+            studyProfile: profile, seedRevision: 1)
+        let suite = "WaniKani.Fixtures.Account.\(oldID)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let before = try #require(defaults.persistentDomain(forName: suite))
+        do {
+            _ = try UITestDashboardFixture.makeValidatedContainer(
+                for: FixtureAccountScenario.highWorkload.legacyScenario,
+                fixtureScenario: .highWorkload, isolation: FixtureIsolationBoundary(), fixtureRunID: oldID,
+                arguments: arguments(for: .highWorkload), audioAssetProvider: FixtureSilentAudioAssetWriter())
+            Issue.record("Revision one must not acquire the revised search catalog.")
+        } catch UITestFixtureAccountProjectionStore.StoreError.accountAdmissionUnavailable {}
+        let after = defaults.persistentDomain(forName: suite) ?? [:]
+        #expect(NSDictionary(dictionary: after).isEqual(NSDictionary(dictionary: before)))
+    }
+
     private func makeRoot(scenario: FixtureAccountScenario, runID: String) -> RootAppRuntime {
         let launchArguments = arguments(for: scenario)
         let environment = [
@@ -131,6 +160,14 @@ struct CommonNamedAccountReaderContractTests {
         account: HermeticFixtureAccountProjection
     ) async throws {
         let profile = try #require(container.studyProfile)
+        if scenario == .highWorkload {
+            #expect(account.subjects.count == 620)
+            #expect(Set(account.subjects.map(\.id)).count == 620)
+            let referenceIDs = Set(HermeticHighWorkloadSubjectCatalog.referenceSubjectIDs)
+            #expect(account.subjects.filter { referenceIDs.contains($0.id) }.count == 300)
+            #expect(account.subjects.filter { referenceIDs.contains($0.id) }.allSatisfy { $0.catalogState == .locked })
+            #expect(account.assignments.allSatisfy { !referenceIDs.contains($0.subjectID) })
+        }
         #expect(profile.accountKind == scenario.rawValue)
         #expect(profile.studyDate == container.clock.date)
         #expect(account.currentLevel == (scenario == .highWorkload ? 1 : 4))
@@ -216,7 +253,7 @@ struct CommonNamedAccountReaderContractTests {
             #expect(subject.catalogState == (assignmentsBySubject[subject.id]
                 .map { SubjectCatalogState(assignment: $0) } ?? .locked))
         }
-        let sampleID = scenario == .highWorkload ? 1_000 : 302
+        let sampleID = scenario == .highWorkload ? 9_180 : 302
         let sample = try #require(account.subjects.first { $0.id == sampleID })
         let catalog = container.makeSubjectCatalogViewModel()
         await catalog.load(level: sample.level)
@@ -241,8 +278,8 @@ struct CommonNamedAccountReaderContractTests {
             #expect(detail.assignment == nil)
             #expect(account.subjects.first { $0.id == 303 }?.catalogState == .locked)
         } else {
-            #expect(detail.assignment?.subjectType == .radical)
-            #expect(detail.assignment?.srsStage == 2)
+            #expect(sample.catalogState == .locked)
+            #expect(detail.assignment == nil)
         }
 
         let lessons = try await container.makeFixtureLessonSessionRepository().fetchAvailableLessonQueue()

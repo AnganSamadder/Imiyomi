@@ -108,6 +108,7 @@ public actor OfflineReferenceReader {
     private let subjects: [SubjectSnapshot]
     private let byID: [Int: SubjectSnapshot]
     private let authority: OfflineReferenceAuthority
+    private let paginator = SubjectSearchPaginator()
 
     init(receipt: OfflineReferenceReceipt, subjects: [SubjectSnapshot], authority: OfflineReferenceAuthority) {
         self.receipt = receipt
@@ -135,11 +136,27 @@ public actor OfflineReferenceReader {
         return byID[id]
     }
 
-    public func search(query: String, locale: Locale = .current, at now: Date) throws -> SubjectSearchResults {
+    public func search(query: String, locale: Locale = .current, at now: Date) async throws -> SubjectSearchResults {
+        try Task.checkCancellation()
+        try authority.validate(receipt, at: now)
+        await paginator.invalidate()
         try Task.checkCancellation()
         try authority.validate(receipt, at: now)
         let results = try SubjectSearchMatcher.results(in: subjects, query: query, locale: locale)
         try authority.validate(receipt, at: now)
         return results
+    }
+
+    public func searchPage(query: String, filter: SubjectSearchFilter = .all,
+                           locale: Locale = .current,
+                           after cursor: SubjectSearchCursor? = nil,
+                           at now: Date) async throws -> SubjectSearchResults {
+        try Task.checkCancellation()
+        try authority.validate(receipt, at: now)
+        let content = try SubjectSearchProjection(subjects: subjects, sourceGeneration: receipt.generationID)
+        let result = try await paginator.page(in: content, query: query, filter: filter, locale: locale, after: cursor)
+        try Task.checkCancellation()
+        try authority.validate(receipt, at: now)
+        return result
     }
 }

@@ -118,6 +118,7 @@ let coreTestSources: [String] = [
 
     // SearchTests
     "SearchTests/SubjectSearchMatcherTests.swift",
+    "SearchTests/SubjectSearchPaginationTests.swift",
     "SearchTests/SubjectSearchModelTests.swift",
     "SearchTests/SubjectSearchRepositoryTests.swift",
     "SearchTests/SubjectSearchTestData.swift",
@@ -149,6 +150,7 @@ let nativeTestSources: [String] = [
     // FixtureIsolation
     "FixtureIsolation/AccountLessonBootstrapTests.swift",
     "FixtureIsolation/OfflineReferenceBrowserTests.swift",
+    "FixtureIsolation/OfflineReferencePagingTests.swift",
     "FixtureIsolation/OfflineReferenceRecoveryTests.swift",
     "FixtureIsolation/OfflineReferenceNavigationTests.swift",
     "FixtureIsolation/OfflineReferenceBrowserFixtures.swift",
@@ -284,6 +286,7 @@ let nativeTestSources: [String] = [
     "ViewModelTests/StudyHubViewModelTests.swift",
     "ViewModelTests/SubjectAdjacentLoadingTests.swift",
     "ViewModelTests/SubjectBrowserViewModelTests.swift",
+    "ViewModelTests/SubjectSearchPaginationViewModelTests.swift",
     "ViewModelTests/SubjectNavigationDismissalTests.swift",
     "ViewModelTests/SubjectNavigationSuspensionTests.swift",
     "ViewModelTests/SubjectReadingPitchPresentationTests.swift",

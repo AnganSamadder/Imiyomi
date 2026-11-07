@@ -30,6 +30,7 @@ public struct SubjectSearchResults: Sendable, Equatable {
     public let subjects: [SubjectSnapshot]
     /// The full number of subjects that matched the query before presentation limits.
     public let totalCount: Int
+    public let pageInfo: SubjectSearchPageInfo?
 
     /// Whether additional matching subjects exist beyond `subjects`.
     public var isTruncated: Bool {
@@ -37,9 +38,10 @@ public struct SubjectSearchResults: Sendable, Equatable {
     }
 
     /// Creates subject-search results while preserving the full match count.
-    public init(subjects: [SubjectSnapshot], totalCount: Int) {
+    public init(subjects: [SubjectSnapshot], totalCount: Int, pageInfo: SubjectSearchPageInfo? = nil) {
         self.subjects = subjects
         self.totalCount = max(totalCount, subjects.count)
+        self.pageInfo = pageInfo
     }
 }
 
@@ -47,9 +49,21 @@ public protocol SearchRepositoryProtocol: Sendable {
     func searchSubjects(query: String) async throws -> [SubjectSnapshot]
     func searchSubjectResults(query: String) async throws -> SubjectSearchResults
     func searchSubjectResults(query: String, filter: SubjectSearchFilter) async throws -> SubjectSearchResults
+    func searchSubjectPage(query: String, filter: SubjectSearchFilter, locale: Locale,
+                           after cursor: SubjectSearchCursor?) async throws -> SubjectSearchResults
 }
 
 public extension SearchRepositoryProtocol {
+    /// Legacy adapters keep their truthful cap disclosure without inventing a cursor.
+    func searchSubjectPage(query: String, filter: SubjectSearchFilter = .all, locale: Locale = .current,
+                           after cursor: SubjectSearchCursor? = nil) async throws -> SubjectSearchResults {
+        try Task.checkCancellation()
+        guard cursor == nil else { throw SubjectSearchPageError.continuationUnavailable }
+        let result = try await searchSubjectResults(query: query, filter: filter)
+        try Task.checkCancellation()
+        return SubjectSearchResults(subjects: result.subjects, totalCount: result.totalCount)
+    }
+
     /// Never silently refine only a truncated prefix supplied by an older adapter.
     func searchSubjectResults(query: String, filter: SubjectSearchFilter) async throws -> SubjectSearchResults {
         try filter.validate()

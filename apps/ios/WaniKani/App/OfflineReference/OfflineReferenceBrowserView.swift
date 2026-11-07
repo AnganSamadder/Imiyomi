@@ -46,7 +46,10 @@ struct OfflineReferenceBrowserView: View {
         .task { await model.open() }
         .onChange(of: model.path) { _, _ in model.pathDidChange() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await model.revalidate() } }
+            if phase == .active {
+                model.search?.refreshPageAvailability()
+                Task { await model.revalidate() }
+            }
         }
         .alert(
             "Saved subject unavailable",
@@ -142,6 +145,7 @@ private struct OfflineReferenceSearchContent: View {
             if let summary = search.resultSummary { Text(summary).font(.subheadline) }
             if let limit = search.resultLimitSummary { Text(limit).font(.caption).foregroundStyle(.secondary) }
             if search.state == .searching { ProgressView("Searching saved definitions...") }
+            SubjectSearchPageControls(viewModel: search)
             ForEach(search.results) { subject in
                 Button {
                     Task { await browser.select(id: subject.id) }

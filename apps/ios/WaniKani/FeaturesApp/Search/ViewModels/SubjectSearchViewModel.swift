@@ -1,153 +1,6 @@
 import Foundation
 import WaniKaniCore
 
-protocol SubjectSearchRetryDelaying: Sendable {
-    func wait(seconds: Int) async throws
-}
-
-struct SystemSubjectSearchRetryDelay: SubjectSearchRetryDelaying {
-    func wait(seconds: Int) async throws {
-        try await Task.sleep(for: .seconds(max(0, seconds)))
-    }
-}
-
-protocol SubjectSearchDateProviding: Sendable {
-    func currentDate() -> Date
-}
-
-struct SystemSubjectSearchDateProvider: SubjectSearchDateProviding {
-    func currentDate() -> Date {
-        Date()
-    }
-}
-
-enum SubjectSearchFailure: Codable, Equatable, Sendable {
-    case offline
-    case serverError(statusCode: Int)
-    case rateLimited(retryAfter: Int)
-    case unavailable(message: String)
-
-    init(error: Error) {
-        if error is SubjectSearchFilterError {
-            self = .unavailable(message: "These filters need a complete catalog. "
-                + "Clear filters or reconnect and search again.")
-            return
-        }
-        guard let networkError = error as? NetworkError else {
-            self = .unavailable(message: error.localizedDescription)
-            return
-        }
-
-        switch networkError {
-        case .noConnection:
-            self = .offline
-        case .serverError(let statusCode):
-            self = .serverError(statusCode: statusCode)
-        case .rateLimited(let retryAfter):
-            self = .rateLimited(retryAfter: max(0, retryAfter))
-        default:
-            self = .unavailable(message: error.localizedDescription)
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .offline:
-            "You’re offline"
-        case .serverError:
-            "WaniKani is unavailable"
-        case .rateLimited:
-            "Search is rate limited"
-        case .unavailable:
-            "Search unavailable"
-        }
-    }
-
-    var message: String {
-        switch self {
-        case .offline:
-            "Reconnect and retry. Your query is still here."
-        case .serverError(let statusCode):
-            "WaniKani returned server error \(statusCode). Your query is still here."
-        case .rateLimited(let retryAfter) where retryAfter > 0:
-            "WaniKani asked the app to wait \(retryAfter) seconds. Your query is still here."
-        case .rateLimited:
-            "The wait is over. Retry your retained query."
-        case .unavailable(let message):
-            message
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .offline:
-            "wifi.slash"
-        case .serverError:
-            "server.rack"
-        case .rateLimited:
-            "clock.badge.exclamationmark"
-        case .unavailable:
-            "exclamationmark.triangle.fill"
-        }
-    }
-
-    var accessibilityIdentifier: String {
-        switch self {
-        case .offline:
-            "subject-search-failure-offline"
-        case .serverError:
-            "subject-search-failure-server"
-        case .rateLimited:
-            "subject-search-failure-rate-limited"
-        case .unavailable:
-            "subject-search-failure-unavailable"
-        }
-    }
-}
-
-struct SubjectSearchRecoverySnapshot: Codable, Equatable, Sendable {
-    static let currentVersion = 2
-
-    static func supportsVersion(_ version: Int) -> Bool { version == 1 || version == currentVersion }
-
-    enum CompletedState: String, Codable, Equatable, Sendable {
-        case loaded
-        case empty
-    }
-
-    let version: Int
-    let query: String
-    let submittedQuery: String
-    let failure: SubjectSearchFailure?
-    let retryAt: Date?
-    let completedState: CompletedState?
-    let draftPreservesSubmittedOwner: Bool?
-    let filter: SubjectSearchFilter?
-    let submittedFilter: SubjectSearchFilter?
-
-    init(
-        version: Int = SubjectSearchRecoverySnapshot.currentVersion,
-        query: String,
-        submittedQuery: String,
-        failure: SubjectSearchFailure?,
-        retryAt: Date?,
-        completedState: CompletedState? = nil,
-        draftPreservesSubmittedOwner: Bool? = nil,
-        filter: SubjectSearchFilter? = nil,
-        submittedFilter: SubjectSearchFilter? = nil
-    ) {
-        self.version = version
-        self.query = query
-        self.submittedQuery = submittedQuery
-        self.failure = failure
-        self.retryAt = retryAt
-        self.completedState = completedState
-        self.draftPreservesSubmittedOwner = draftPreservesSubmittedOwner
-        self.filter = filter
-        self.submittedFilter = submittedFilter
-    }
-}
-
 @MainActor
 final class SubjectSearchViewModel: ObservableObject {
     enum State: Equatable {
@@ -159,15 +12,25 @@ final class SubjectSearchViewModel: ObservableObject {
         case failed(SubjectSearchFailure)
     }
 
-    @Published private(set) var state: State = .idle
-    @Published private(set) var results: [SubjectSnapshot] = []
-    @Published private(set) var totalResultCount = 0
+    @Published var state: State = .idle
+    @Published var results: [SubjectSnapshot] = []
+    @Published var totalResultCount = 0
     @Published var query = ""
-    @Published private(set) var filter = SubjectSearchFilter.all
-    private(set) var submittedFilter = SubjectSearchFilter.all
-    private(set) var submittedQuery = ""
-    @Published private(set) var isRetryAvailable = true
-    private(set) var recoverySnapshot: SubjectSearchRecoverySnapshot?
+    @Published var filter = SubjectSearchFilter.all
+    var submittedFilter = SubjectSearchFilter.all
+    var submittedQuery = ""
+    @Published var isRetryAvailable = true
+    @Published var pageInfo: SubjectSearchPageInfo?
+    @Published var isLoadingPage = false
+    @Published var pageFailure: SubjectSearchFailure?
+    @Published var pageNotice: String?
+    var paginationAllowed = false
+    var submittedLocale: Locale?
+    var pageTask: Task<Void, Never>?
+    var pageAttempt = UUID()
+    var pageRetry: PageRequest?
+    struct PageRequest { let cursor: SubjectSearchCursor; let offset: Int }
+    var recoverySnapshot: SubjectSearchRecoverySnapshot?
 
     var resultSummary: String? {
         switch state {
@@ -194,6 +57,9 @@ final class SubjectSearchViewModel: ObservableObject {
 
     var resultLimitSummary: String? {
         guard state == .loaded, totalResultCount > results.count else { return nil }
+        if let pageInfo {
+            return "Showing \(pageInfo.offset + 1)–\(pageInfo.offset + results.count) of \(totalResultCount) results."
+        }
         return "Showing the first \(results.count) results."
     }
 
@@ -203,31 +69,35 @@ final class SubjectSearchViewModel: ObservableObject {
             && !trimmedQuery.isEmpty
     }
 
-    private let repository: SearchRepositoryProtocol
+    let localeProvider: @MainActor () -> Locale
+    let repository: SearchRepositoryProtocol
     private let retryDelay: SubjectSearchRetryDelaying
-    private let dateProvider: SubjectSearchDateProviding
-    private let recoveryDidChange: (SubjectSearchRecoverySnapshot?) -> Void
+    let dateProvider: SubjectSearchDateProviding
+    let recoveryDidChange: (SubjectSearchRecoverySnapshot?) -> Void
     private var searchTask: Task<Void, Never>?
     private var rateLimitTask: Task<Void, Never>?
-    private var rateLimitRetryAt: Date?
-    private var searchGeneration: UInt = 0
+    var rateLimitRetryAt: Date?
+    var searchGeneration: UInt = 0
     private var activeSearchQuery: String?
     private var pendingRecoveredSearchQuery: String?
-    private var recoveredCompletedState: SubjectSearchRecoverySnapshot.CompletedState?
+    var recoveredCompletedState: SubjectSearchRecoverySnapshot.CompletedState?
 
     private struct AuthoritativeSearch {
         let query: String
         let generation: UInt
         let filter: SubjectSearchFilter
+        let locale: Locale
     }
 
     init(
         repository: SearchRepositoryProtocol,
         retryDelay: SubjectSearchRetryDelaying = SystemSubjectSearchRetryDelay(),
         dateProvider: SubjectSearchDateProviding = SystemSubjectSearchDateProvider(),
+        localeProvider: @escaping @MainActor () -> Locale = { .current },
         recoverySnapshot: SubjectSearchRecoverySnapshot? = nil,
         recoveryDidChange: @escaping (SubjectSearchRecoverySnapshot?) -> Void = { _ in }
     ) {
+        self.localeProvider = localeProvider
         self.repository = repository
         self.retryDelay = retryDelay
         self.dateProvider = dateProvider
@@ -237,6 +107,7 @@ final class SubjectSearchViewModel: ObservableObject {
 
     deinit {
         searchTask?.cancel()
+        pageTask?.cancel()
         rateLimitTask?.cancel()
     }
 
@@ -252,6 +123,7 @@ final class SubjectSearchViewModel: ObservableObject {
             recoveredCompletedState = nil
         }
         self.query = query
+        if normalizedIncomingQuery != submittedQuery { retirePagination() }
 
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isRetryAvailable else {
@@ -309,6 +181,7 @@ final class SubjectSearchViewModel: ObservableObject {
     func updateFilter(_ value: SubjectSearchFilter) {
         guard value != filter, (try? value.validate()) != nil else { return }
         filter = value
+        retirePagination()
         pendingRecoveredSearchQuery = nil
         recoveredCompletedState = nil
         if isRetryAvailable, activeSearchQuery != nil || state == .searching {
@@ -358,7 +231,7 @@ final class SubjectSearchViewModel: ObservableObject {
             await self.performSearch(
                 query: request.query,
                 generation: request.generation,
-                filter: request.filter
+                filter: request.filter, locale: request.locale
             )
         }
         searchTask = task
@@ -366,7 +239,7 @@ final class SubjectSearchViewModel: ObservableObject {
         recoveredCompletedState = nil
     }
 
-    private func startAuthoritativeSearch(query: String) async {
+    func startAuthoritativeSearch(query: String) async {
         guard let request = prepareAuthoritativeSearch(query: query) else { return }
         // Keep explicit submissions under the same owner as recovered reads so replacing the
         // query cancels repository work instead of only rejecting late publication.
@@ -375,7 +248,7 @@ final class SubjectSearchViewModel: ObservableObject {
             await self.performSearch(
                 query: request.query,
                 generation: request.generation,
-                filter: request.filter
+                filter: request.filter, locale: request.locale
             )
         }
         searchTask = task
@@ -392,10 +265,13 @@ final class SubjectSearchViewModel: ObservableObject {
         // Publish ownership before the child task can yield so SwiftUI's matching
         // binding onChange cannot cancel the explicit submission.
         activeSearchQuery = trimmedQuery
-        return AuthoritativeSearch(query: trimmedQuery, generation: generation, filter: requestedFilter ?? filter)
+        return AuthoritativeSearch(query: trimmedQuery, generation: generation, filter: requestedFilter ?? filter,
+            locale: Locale(identifier: localeProvider().identifier))
     }
 
-    private func beginSearchGeneration() -> UInt {
+    func beginSearchGeneration() -> UInt {
+        retirePagination(notice: nil)
+        pageFailure = nil
         rateLimitTask?.cancel()
         rateLimitTask = nil
         rateLimitRetryAt = nil
@@ -404,7 +280,7 @@ final class SubjectSearchViewModel: ObservableObject {
         return searchGeneration
     }
 
-    private func performSearch(query: String, generation: UInt, filter: SubjectSearchFilter) async {
+    func performSearch(query: String, generation: UInt, filter: SubjectSearchFilter, locale: Locale) async {
         guard generation == searchGeneration else { return }
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         defer {
@@ -431,14 +307,19 @@ final class SubjectSearchViewModel: ObservableObject {
 
         submittedQuery = trimmedQuery
         submittedFilter = filter
+        submittedLocale = locale
         activeSearchQuery = trimmedQuery
         state = .searching
         publishRecoverySnapshot()
         do {
-            let searchResults = try await repository.searchSubjectResults(query: trimmedQuery, filter: filter)
+            let searchResults = try await repository.searchSubjectPage(query: trimmedQuery, filter: filter,
+                locale: locale, after: nil)
             guard generation == searchGeneration, !Task.isCancelled else { return }
             results = searchResults.subjects
             totalResultCount = searchResults.totalCount
+            pageInfo = searchResults.pageInfo
+            paginationAllowed = pageInfo != nil
+            refreshPageAvailability()
             state = results.isEmpty ? .empty : .loaded
             publishRecoverySnapshot()
         } catch is CancellationError {
@@ -451,10 +332,11 @@ final class SubjectSearchViewModel: ObservableObject {
         }
     }
 
-    private func configureRetry(
+    func configureRetry(
         for failure: SubjectSearchFailure,
         generation: UInt,
-        retryAt restoredRetryAt: Date? = nil
+        retryAt restoredRetryAt: Date? = nil,
+        isPageFailure: Bool = false
     ) {
         rateLimitTask?.cancel()
         rateLimitTask = nil
@@ -481,12 +363,16 @@ final class SubjectSearchViewModel: ObservableObject {
             guard !Task.isCancelled,
                   let self,
                   generation == self.searchGeneration,
-                  self.state == .failed(.rateLimited(retryAfter: retryAfter)) else {
+                  (isPageFailure ? self.pageFailure == failure : self.state == .failed(failure)) else {
                 return
             }
             self.isRetryAvailable = true
             self.rateLimitRetryAt = nil
-            self.state = .failed(.rateLimited(retryAfter: 0))
+            if isPageFailure {
+                self.pageFailure = .rateLimited(retryAfter: 0)
+            } else {
+                self.state = .failed(.rateLimited(retryAfter: 0))
+            }
             self.publishRecoverySnapshot()
         }
     }
@@ -620,63 +506,12 @@ final class SubjectSearchViewModel: ObservableObject {
         }
     }
 
-    private func publishRecoverySnapshot() {
-        let failure: SubjectSearchFailure?
-        switch state {
-        case .failed(.unavailable):
-            failure = nil
-        case .failed(let currentFailure):
-            failure = currentFailure
-        case .idle, .shortQuery, .searching, .loaded, .empty:
-            failure = nil
-        }
-
-        let completedState: SubjectSearchRecoverySnapshot.CompletedState?
-        switch state {
-        case .loaded:
-            completedState = .loaded
-        case .empty:
-            completedState = .empty
-        case .searching:
-            completedState = recoveredCompletedState
-        case .idle, .shortQuery, .failed:
-            completedState = nil
-        }
-
-        let nextSnapshot: SubjectSearchRecoverySnapshot?
-        if query.isEmpty, submittedQuery.isEmpty, failure == nil, filter == .all {
-            nextSnapshot = nil
-        } else {
-            let draftPreservesSubmittedOwner: Bool? = if completedState != nil,
-                !submittedQuery.isEmpty,
-                (normalizedQuery(query) != normalizedQuery(submittedQuery) || filter != submittedFilter) {
-                true
-            } else {
-                nil
-            }
-            nextSnapshot = SubjectSearchRecoverySnapshot(
-                query: query,
-                submittedQuery: submittedQuery,
-                failure: failure,
-                retryAt: rateLimitRetryAt,
-                completedState: completedState,
-                draftPreservesSubmittedOwner: draftPreservesSubmittedOwner,
-                filter: filter == .all ? nil : filter,
-                submittedFilter: submittedFilter == .all ? nil : submittedFilter
-            )
-        }
-
-        guard recoverySnapshot != nextSnapshot else { return }
-        recoverySnapshot = nextSnapshot
-        recoveryDidChange(nextSnapshot)
-    }
-
     private func isSingleLatinCharacter(_ query: String) -> Bool {
         query.count == 1
             && query.range(of: #"^\p{Latin}$"#, options: .regularExpression) != nil
     }
 
-    private func normalizedQuery(_ query: String) -> String {
+    func normalizedQuery(_ query: String) -> String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 

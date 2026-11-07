@@ -7,6 +7,8 @@ public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, S
     private let preferencesManager: PreferencesManager
     private let isCurrentAccount: @MainActor @Sendable () -> Bool
     private let readSearch: @Sendable (String, SubjectSearchFilter) async throws -> SubjectSearchCatalogRead
+    private let readProjection: (@Sendable () async throws -> SubjectSearchProjection)?
+    private let paginator = SubjectSearchPaginator()
 
     public convenience init(
         persistenceManager: PersistenceManager,
@@ -18,18 +20,21 @@ public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, S
         let reader = SubjectSearchStoreReader(container: persistenceManager.container)
         self.init(persistenceManager: persistenceManager, api: api,
             preferencesManager: preferencesManager ?? PreferencesManager(), isCurrentAccount: isCurrentAccount,
-            readSearch: { try await reader.search(query: $0, filter: $1) })
+            readSearch: { try await reader.search(query: $0, filter: $1) },
+            readProjection: { try await reader.projection() })
     }
 
     init(persistenceManager: PersistenceManager, api: WaniKaniAPI, preferencesManager: PreferencesManager,
          isCurrentAccount: @escaping @MainActor @Sendable () -> Bool,
-         readSearch: @escaping @Sendable (String, SubjectSearchFilter) async throws -> SubjectSearchCatalogRead) {
+         readSearch: @escaping @Sendable (String, SubjectSearchFilter) async throws -> SubjectSearchCatalogRead,
+         readProjection: (@Sendable () async throws -> SubjectSearchProjection)? = nil) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.subjectBrowserRepository)
         self.persistenceManager = persistenceManager
         self.api = api
         self.preferencesManager = preferencesManager
         self.isCurrentAccount = isCurrentAccount
         self.readSearch = readSearch
+        self.readProjection = readProjection
     }
 
     public func fetchLastSuccessfulSyncDate() async -> Date? {
@@ -57,6 +62,8 @@ public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, S
     public func searchSubjectResults(query: String, filter: SubjectSearchFilter) async throws -> SubjectSearchResults {
         try requireCurrentSearchOwner()
         try filter.validate()
+        await paginator.invalidate()
+        try requireCurrentSearchOwner()
         let normalizedQuery = normalized(query)
         guard !normalizedQuery.isEmpty else {
             return SubjectSearchResults(subjects: [], totalCount: 0)
@@ -72,6 +79,36 @@ public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, S
             try requireCurrentSearchOwner()
         }
         return read.results
+    }
+
+    public func searchSubjectPage(query: String, filter: SubjectSearchFilter, locale: Locale,
+                                  after cursor: SubjectSearchCursor?) async throws -> SubjectSearchResults {
+        try requireCurrentSearchOwner()
+        try filter.validate()
+        guard let readProjection else {
+            guard cursor == nil else { throw SubjectSearchPageError.continuationUnavailable }
+            return try await searchSubjectResults(query: query, filter: filter)
+        }
+        if cursor == nil {
+            await paginator.invalidate()
+            try requireCurrentSearchOwner()
+        }
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            if cursor != nil { throw SubjectSearchPageError.snapshotChanged }
+            return SubjectSearchResults(subjects: [], totalCount: 0)
+        }
+        var content = try await readProjection()
+        try requireCurrentSearchOwner()
+        if content.subjects.isEmpty, cursor == nil {
+            let fetched = try await api.getAllSubjects()
+            try requireCurrentSearchOwner()
+            try persistenceManager.saveSubjectsOrThrow(fetched)
+            content = try await readProjection()
+            try requireCurrentSearchOwner()
+        }
+        let result = try await paginator.page(in: content, query: query, filter: filter, locale: locale, after: cursor)
+        try requireCurrentSearchOwner()
+        return result
     }
 
     private func requireCurrentSearchOwner() throws {

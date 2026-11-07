@@ -343,6 +343,45 @@ extension OfflineReferenceStoreTests {
         }
     }
 
+    func test_pagingPinsHeldGenerationAndRefusesForeignReaderOrRevokedAuthority() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        _ = try await publish(store, subjects: (1...620).map { subject($0) })
+        let held = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: now)
+        let first = try await held.searchPage(query: "Ground", at: now)
+        let next = try XCTUnwrap(first.pageInfo?.next)
+        _ = try await publish(store, subjects: (1_001...1_620).map { subject($0) })
+        let second = try await held.searchPage(query: "Ground", after: next, at: now)
+        XCTAssertEqual(second.pageInfo?.offset, 100)
+        XCTAssertEqual(second.subjects.map(\.id), Array(101...200))
+        let fresh = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: now)
+        _ = try await fresh.searchPage(query: "Ground", at: now)
+        do {
+            _ = try await fresh.searchPage(query: "Ground", after: next, at: now)
+            XCTFail("An old reader's cursor cannot navigate a newer publication.")
+        } catch { XCTAssertEqual(error as? SubjectSearchPageError, .invalidCursor) }
+        try store.authority.revoke()
+        await expectFailure { try await held.searchPage(query: "Ground", after: next, at: self.now) }
+    }
+
+    func test_pageContinuationRefusesExpiredAccessAndClockRollback() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        _ = try await publish(store, subjects: (1...120).map { subject($0) },
+            user: user(maximumLevel: 60, expiresAt: now.addingTimeInterval(60)))
+        let reader = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: now)
+        let first = try await reader.searchPage(query: "Ground", at: now)
+        let next = try XCTUnwrap(first.pageInfo?.next)
+        await expectFailure(.clockChanged) {
+            try await reader.searchPage(query: "Ground", after: next, at: self.now.addingTimeInterval(-1))
+        }
+        await expectFailure(.expired) {
+            try await reader.searchPage(query: "Ground", after: next, at: self.now.addingTimeInterval(60))
+        }
+    }
+
     private func temporaryDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("OfflineReferenceTests-\(UUID().uuidString)")
     }

@@ -4,9 +4,15 @@ public enum SubjectSearchMatcher {
     public static func results(in subjects: [SubjectSnapshot], query: String,
                                locale: Locale = .current,
                                filter: SubjectSearchFilter = .all) throws -> SubjectSearchResults {
+        let matches = try rankedSubjects(in: subjects, query: query, locale: locale, filter: filter)
+        return SubjectSearchResults(subjects: Array(matches.prefix(500)), totalCount: matches.count)
+    }
+
+    static func rankedSubjects(in subjects: [SubjectSnapshot], query: String, locale: Locale,
+                               filter: SubjectSearchFilter) throws -> [SubjectSnapshot] {
         try filter.validate()
         let query = normalized(query, locale: locale)
-        guard query.isEmpty == false else { return SubjectSearchResults(subjects: [], totalCount: 0) }
+        guard query.isEmpty == false else { return [] }
         var matches: [(subject: SubjectSnapshot, rank: Int)] = []
         for subject in subjects {
             try Task.checkCancellation()
@@ -22,7 +28,7 @@ public enum SubjectSearchMatcher {
             return searchSubjectSort($0.subject, $1.subject, locale: locale)
         }
         try Task.checkCancellation()
-        return SubjectSearchResults(subjects: Array(matches.prefix(500).map(\.subject)), totalCount: matches.count)
+        return matches.map(\.subject)
     }
 
     private static func searchableValues(for subject: SubjectSnapshot) -> [String] {

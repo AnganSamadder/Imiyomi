@@ -62,4 +62,31 @@ struct HermeticHighWorkloadSubjectCatalogTests {
         #expect(HermeticHighWorkloadSubjectCatalog.lessonSubject(forID: 8_080) == nil)
         #expect(HermeticHighWorkloadSubjectCatalog.lessonSubject(forID: 1_000) == nil)
     }
+    @Test
+    func referenceRowsStayLockedUnassignedAndReachableBeyondFiveHundred() async throws {
+        let references = HermeticHighWorkloadSubjectCatalog.referenceSubjects
+        #expect(references.map(\.id) == Array(9_000...9_299))
+        #expect(references.allSatisfy { $0.catalogState == .locked && $0.readings.isEmpty })
+        for subject in references {
+            #expect(subject.primaryMeaning == "Fixture \(subject.id)")
+            #expect(HermeticHighWorkloadSubjectCatalog.referenceSubject(forID: subject.id) == subject)
+            #expect(HermeticHighWorkloadSubjectCatalog.subject(forID: subject.id) == nil)
+            #expect(HermeticHighWorkloadSubjectCatalog.lessonSubject(forID: subject.id) == nil)
+        }
+        #expect(HermeticHighWorkloadSubjectCatalog.referenceSubject(forID: 8_999) == nil)
+        #expect(HermeticHighWorkloadSubjectCatalog.referenceSubject(forID: 9_300) == nil)
+        let subjects = HermeticHighWorkloadSubjectCatalog.subjects
+            + HermeticHighWorkloadSubjectCatalog.lessonSubjects + references
+        let projection = try SubjectSearchProjection(subjects: subjects)
+        let paginator = SubjectSearchPaginator()
+        var page = try await paginator.page(in: projection, query: "Fixture")
+        for _ in 0..<5 {
+            let next = try #require(page.pageInfo?.next)
+            page = try await paginator.page(in: projection, query: "Fixture", after: next)
+        }
+        #expect(page.totalCount == 620)
+        #expect(page.pageInfo?.offset == 500)
+        #expect(page.subjects.first?.id == 9_180)
+    }
+
 }
