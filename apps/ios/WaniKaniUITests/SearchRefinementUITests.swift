@@ -49,6 +49,51 @@ final class SearchRefinementUITests: XCTestCase {
         XCTAssertTrue(owner.label.contains("Vocabulary · Level 2"))
     }
 
+    func testPageSixDefinitionBackAndRelaunchStartsFirstWindow() {
+        let app = UITestApplicationFactory.make(appearance: .light)
+        app.launchArguments += ["-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "highWorkload", "-FixtureResetPersistentState"]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        application = app
+        app.launch()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        openSearch(in: app)
+        let field = app.textFields["subject-search-field"]
+        reveal(field, in: app)
+        field.tap()
+        field.typeText("Fixture")
+        app.keyboards.buttons["Search"].tap()
+        let range = app.staticTexts["subject-search-limit-summary"]
+        XCTAssertTrue(range.waitForExistence(timeout: 5))
+        XCTAssertEqual(range.label, "Showing 1–100 of 620 results.")
+        let next = app.buttons["subject-search-page-next"]
+        for page in 1...5 {
+            reveal(next, in: app)
+            XCTAssertTrue(next.isEnabled)
+            next.tap()
+            let expected = "Showing \(page * 100 + 1)–\((page + 1) * 100) of 620 results."
+            let matches = NSPredicate(format: "label == %@", expected)
+            expectation(for: matches, evaluatedWith: range)
+            waitForExpectations(timeout: 5)
+        }
+        let result = app.buttons["subject-search-result-9180"]
+        reveal(result, in: app)
+        result.tap()
+        XCTAssertTrue(app.staticTexts["Fixture 9180"].firstMatch.waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        reveal(range, in: app)
+        XCTAssertEqual(range.label, "Showing 501–600 of 620 results.")
+        let previous = app.buttons["subject-search-page-previous"]
+        reveal(previous, in: app)
+        previous.tap()
+        XCTAssertEqual(range.label, "Showing 401–500 of 620 results.")
+        app.terminate()
+        app.launch()
+        openSearch(in: app)
+        XCTAssertTrue(range.waitForExistence(timeout: 5))
+        XCTAssertEqual(range.label, "Showing 1–100 of 620 results.")
+    }
+
     private func openSearch(in app: XCUIApplication) {
         if app.textFields["subject-search-field"].waitForExistence(timeout: 2) { return }
         app.tabBars.buttons["Today"].tap()

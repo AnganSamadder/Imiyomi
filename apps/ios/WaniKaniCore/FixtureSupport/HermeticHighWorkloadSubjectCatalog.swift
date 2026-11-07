@@ -21,6 +21,15 @@ public enum HermeticHighWorkloadSubjectCatalog {
         makeSubject($0, catalogState: .inLessons)
     }
 
+    /// Unassigned locked references exercise paging without adding study eligibility.
+    public static let referenceSubjectIDs = 9_000...9_299
+    public static let referenceSubjects = referenceSubjectIDs.map { makeSubject($0, catalogState: .locked) }
+
+    public static func referenceSubject(forID id: Int) -> SubjectSnapshot? {
+        guard referenceSubjectIDs.contains(id) else { return nil }
+        return makeSubject(id, catalogState: .locked)
+    }
+
     /// Returns a synthetic subject only for an identity in this workload catalog.
     public static func subject(forID id: Int) -> SubjectSnapshot? {
         guard dueSubjectIDs.contains(id) || futureSubjectIDs.contains(id) else { return nil }

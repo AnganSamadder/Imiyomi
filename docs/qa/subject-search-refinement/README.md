@@ -1,5 +1,7 @@
 # Search refinement by subject type and level
 
+This receipt records the first refinement delivery. [Bounded paging](../subject-search-pagination/README.md) subsequently made results beyond the 500-row ceiling reachable.
+
 Search now applies a subject type and optional level to the complete submitted catalog query before ranking and the 500-result presentation limit. The default remains all types and levels. Changing a filter does not read the catalog or start a request. Displayed results identify their submitted filters while a different draft is visible. Search and Clear filters remain explicit actions.
 
 The full match count and truncated-result explanation remain visible. Reaching matches beyond the cap without narrowing is the following batching slice; this receipt does not claim continuation. SRS filtering is unavailable because the existing catalog does not establish complete, current assignment stages.

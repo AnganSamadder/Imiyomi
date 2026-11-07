@@ -5,8 +5,20 @@ protocol OfflineReferenceReading: Sendable {
     var receipt: OfflineReferenceReceipt { get }
     func validateAccess(at now: Date) async throws
     func search(query: String, locale: Locale, at now: Date) async throws -> SubjectSearchResults
+    func searchPage(query: String, filter: SubjectSearchFilter, locale: Locale,
+                    after cursor: SubjectSearchCursor?, at now: Date) async throws -> SubjectSearchResults
     func subject(id: Int, at now: Date) async throws -> SubjectSnapshot?
     func subjects(ids: [Int], at now: Date) async throws -> [SubjectSnapshot]
+}
+
+extension OfflineReferenceReading {
+    func searchPage(query: String, filter: SubjectSearchFilter, locale: Locale,
+                    after cursor: SubjectSearchCursor?, at now: Date) async throws -> SubjectSearchResults {
+        guard cursor == nil else { throw SubjectSearchPageError.continuationUnavailable }
+        guard filter == .all else { throw SubjectSearchFilterError.incompleteCatalog }
+        let result = try await search(query: query, locale: locale, at: now)
+        return SubjectSearchResults(subjects: result.subjects, totalCount: result.totalCount)
+    }
 }
 
 extension OfflineReferenceReader: OfflineReferenceReading {}
@@ -96,4 +108,21 @@ struct OfflineReferenceSearchRepository: SearchRepositoryProtocol {
             throw error
         }
     }
+
+    func searchSubjectPage(query: String, filter: SubjectSearchFilter, locale: Locale,
+                           after cursor: SubjectSearchCursor?) async throws -> SubjectSearchResults {
+        do {
+            try Task.checkCancellation()
+            try await check()
+            let result = try await reader.searchPage(query: query, filter: filter, locale: locale,
+                after: cursor, at: now())
+            try Task.checkCancellation()
+            try await check()
+            return result
+        } catch {
+            if !(error is CancellationError), !(error is SubjectSearchPageError) { await failed(error) }
+            throw error
+        }
+    }
+
 }
