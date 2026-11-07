@@ -448,7 +448,12 @@ final class DashboardHomeViewModelTests: XCTestCase {
 
 
     func test_moveWidget_whenMovingEarlierAndLater_updatesPersistedOrderAndHonorsBoundaries() {
-        let configurationStore = InMemoryDashboardForecastConfigurationStore()
+        let configurationStore = InMemoryDashboardForecastConfigurationStore(
+            configuration: DashboardForecastConfiguration(
+                visiblePeriods: [.next24Hours, .next5Days],
+                priorityReviewPeriods: [.next24Hours, .next5Days]
+            )
+        )
         sut = DashboardHomeViewModel(
             repository: repository,
             clock: TestDashboardClock(now: now),
@@ -489,18 +494,78 @@ final class DashboardHomeViewModelTests: XCTestCase {
     }
 
     func test_restoreDefaultWidgetLayout_restoresWidgetsWithoutResettingForecastChoices() {
-        sut.setWidget(.community, isVisible: false)
-        sut.moveWidget(.itemLists, direction: .earlier)
-        sut.setForecastPeriod(.next24Hours, isVisible: false)
+        let configurationStore = InMemoryDashboardForecastConfigurationStore(configuration: customTodayConfiguration)
+        sut = DashboardHomeViewModel(
+            repository: repository,
+            clock: TestDashboardClock(now: now),
+            forecastConfigurationStore: configurationStore
+        )
+
         sut.restoreDefaultWidgetLayout()
 
-        XCTAssertEqual(sut.widgetOrder, DashboardWidgetFamily.defaultOrder)
-        XCTAssertEqual(sut.visibleWidgetFamilies, DashboardWidgetFamily.defaultOrder)
-        XCTAssertEqual(sut.widgetGroups, DashboardWidgetGroup.defaults)
-        XCTAssertFalse(sut.isForecastPeriodVisible(.next24Hours))
+        assertResetTodayLayout(sut)
+        assertCustomTodayPreferences(sut)
+        let reconstructed = DashboardHomeViewModel(
+            repository: repository,
+            clock: TestDashboardClock(now: now),
+            forecastConfigurationStore: configurationStore
+        )
+        assertResetTodayLayout(reconstructed)
+        assertCustomTodayPreferences(reconstructed)
     }
 
+    func test_restoreDefaultWidgetLayout_whenSaveFails_retriesExactCandidateAndDismissDiscardsRetry() {
+        let initial = customTodayConfiguration
+        let configurationStore = FailingDashboardConfigurationStore(configuration: initial)
+        sut = DashboardHomeViewModel(
+            repository: repository,
+            clock: TestDashboardClock(now: now),
+            forecastConfigurationStore: configurationStore
+        )
+        let expectedOrder: [DashboardWidgetFamily] = [
+            .sessionSummary, .upcoming, .recentMistakes, .extraStudy,
+            .reviewForecast, .progress, .itemLists, .community
+        ]
+        let expected = initial.replacing(
+            widgetOrder: expectedOrder,
+            hiddenWidgetFamilies: [],
+            widgetGroups: expectedOrder.map {
+                DashboardWidgetGroup(id: "default-\($0.rawValue)", layout: .single, widgets: [$0])
+            }
+        )
 
+        sut.restoreDefaultWidgetLayout()
+        XCTAssertEqual(configurationStore.attemptedConfigurations, [expected])
+        XCTAssertEqual(sut.widgetGroups, initial.widgetGroups)
+        XCTAssertEqual(sut.widgetOrder, initial.widgetOrder)
+        XCTAssertEqual(sut.hiddenWidgetFamilies, initial.hiddenWidgetFamilies)
+        assertCustomTodayPreferences(sut)
+        XCTAssertNotNil(sut.dashboardConfigurationErrorMessage)
+
+        sut.retryDashboardConfigurationSave()
+        XCTAssertEqual(configurationStore.attemptedConfigurations, [expected, expected])
+        XCTAssertEqual(configurationStore.loadConfiguration(), initial)
+        XCTAssertEqual(sut.widgetGroups, initial.widgetGroups)
+        XCTAssertNotNil(sut.dashboardConfigurationErrorMessage)
+
+        sut.dismissDashboardConfigurationError()
+        XCTAssertNil(sut.dashboardConfigurationErrorMessage)
+        configurationStore.acceptsSaves = true
+        sut.retryDashboardConfigurationSave()
+        XCTAssertEqual(configurationStore.attemptedConfigurations, [expected, expected])
+        XCTAssertEqual(configurationStore.loadConfiguration(), initial)
+        XCTAssertEqual(sut.widgetGroups, initial.widgetGroups)
+
+        configurationStore.acceptsSaves = false
+        sut.restoreDefaultWidgetLayout()
+        configurationStore.acceptsSaves = true
+        sut.retryDashboardConfigurationSave()
+        XCTAssertEqual(configurationStore.attemptedConfigurations, [expected, expected, expected, expected])
+        XCTAssertEqual(configurationStore.loadConfiguration(), expected)
+        XCTAssertNil(sut.dashboardConfigurationErrorMessage)
+        assertResetTodayLayout(sut)
+        assertCustomTodayPreferences(sut)
+    }
 
     func test_widgetCustomization_whenPersistenceFails_rollsBackAndSurfacesRecoverableMessage() {
         let initialConfiguration = DashboardForecastConfiguration.defaults
@@ -1677,6 +1742,237 @@ final class DashboardHomeViewModelTests: XCTestCase {
             burnedAt: stage == 9 ? now : nil,
             hidden: hidden
         )
+    }
+}
+
+extension DashboardHomeViewModelTests {
+    func test_savedTodayLayout_whenWidgetKeysAreMissing_preservesLegacyChoicesAndExactBytes() async throws {
+        let order: [DashboardWidgetFamily] = [
+            .sessionSummary, .upcoming, .reviewForecast, .recentMistakes,
+            .extraStudy, .progress, .itemLists, .community
+        ]
+        try await assertSavedTodayLayout(
+            rawLayout: "",
+            order: order,
+            hidden: [],
+            groups: order.map { DashboardWidgetGroup(id: "default-\($0.rawValue)", layout: .single, widgets: [$0]) }
+        )
+    }
+
+    func test_savedTodayLayout_whenLegacyOrderIsPartial_preservesHiddenChoicesAndLegacyTail() async throws {
+        let order: [DashboardWidgetFamily] = [
+            .community, .reviewForecast, .sessionSummary, .upcoming,
+            .recentMistakes, .extraStudy, .progress, .itemLists
+        ]
+        try await assertSavedTodayLayout(
+            rawLayout: """
+              , "widgetOrder" : [ "community", "reviewForecast" ],
+                "hiddenWidgetFamilies" : [ "extraStudy", "upcoming" ]
+            """,
+            order: order,
+            hidden: [.extraStudy, .upcoming],
+            groups: [DashboardWidgetFamily.community, .reviewForecast, .sessionSummary,
+                     .recentMistakes, .progress, .itemLists].map {
+                DashboardWidgetGroup(id: "default-\($0.rawValue)", layout: .single, widgets: [$0])
+            }
+        )
+    }
+
+    func test_savedTodayLayout_whenGroupsMatchOldDefaults_doesNotTreatThemAsFresh() async throws {
+        let order: [DashboardWidgetFamily] = [
+            .sessionSummary, .upcoming, .reviewForecast, .recentMistakes,
+            .extraStudy, .progress, .itemLists, .community
+        ]
+        try await assertSavedTodayLayout(
+            rawLayout: """
+              , "widgetOrder" : [ "sessionSummary", "upcoming", "reviewForecast", "recentMistakes",
+                                  "extraStudy", "progress", "itemLists", "community" ],
+                "hiddenWidgetFamilies" : [],
+                "widgetGroups" : [
+                  { "id":"default-sessionSummary", "layout":"single", "widgets":["sessionSummary"] },
+                  { "id":"default-upcoming", "layout":"single", "widgets":["upcoming"] },
+                  { "id":"default-reviewForecast", "layout":"single", "widgets":["reviewForecast"] },
+                  { "id":"default-recentMistakes", "layout":"single", "widgets":["recentMistakes"] },
+                  { "id":"default-extraStudy", "layout":"single", "widgets":["extraStudy"] },
+                  { "id":"default-progress", "layout":"single", "widgets":["progress"] },
+                  { "id":"default-itemLists", "layout":"single", "widgets":["itemLists"] },
+                  { "id":"default-community", "layout":"single", "widgets":["community"] }
+                ]
+            """,
+            order: order,
+            hidden: [],
+            groups: order.map { DashboardWidgetGroup(id: "default-\($0.rawValue)", layout: .single, widgets: [$0]) }
+        )
+    }
+
+    func test_savedTodayLayout_whenCustomGroupsOmitOrder_preservesColumnsBlankGroupAndHiddenTail() async throws {
+        try await assertSavedTodayLayout(
+            rawLayout: """
+              , "hiddenWidgetFamilies" : [ "reviewForecast" ],
+                "widgetGroups" : [
+                  { "widgets":["reviewForecast","sessionSummary"], "layout":"twoLeadingWide", "id":"forecast-first" },
+                  { "widgets":[], "id":"saved-blank", "layout":"threeEqual" },
+                  { "id":"practice", "widgets":["recentMistakes","community"], "layout":"twoTrailingWide" }
+                ]
+            """,
+            order: [.reviewForecast, .sessionSummary, .recentMistakes, .community,
+                    .upcoming, .extraStudy, .progress, .itemLists],
+            hidden: [.upcoming, .extraStudy, .progress, .itemLists],
+            groups: [
+                DashboardWidgetGroup(
+                    id: "forecast-first", layout: .twoLeadingWide, widgets: [.reviewForecast, .sessionSummary]
+                ),
+                DashboardWidgetGroup(id: "saved-blank", layout: .threeEqual, widgets: []),
+                DashboardWidgetGroup(id: "practice", layout: .twoTrailingWide, widgets: [.recentMistakes, .community])
+            ],
+            editsForecast: true
+        )
+    }
+
+    private func assertSavedTodayLayout(
+        rawLayout: String,
+        order: [DashboardWidgetFamily],
+        hidden: Set<DashboardWidgetFamily>,
+        groups: [DashboardWidgetGroup],
+        editsForecast: Bool = false,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        let suiteName = "DashboardHomeViewModelTests.legacy-layout.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let key = "forecast-configuration"
+        // Preserve raw version-1 whitespace/key ordering: a load or equal edit must not re-encode it.
+        let originalData = Data("""
+          { "configuration" : {
+              "priorityReviewPeriods" : [ "next24Hours" ],
+              "visiblePeriods" : [ "next5Days" ],
+              "showsAvailablePriorityReviews" : true,
+              "recentMistakesWidgetStyle" : "flashcard",
+              "themesByPeriod" : [ "next5Days", "vintageCult", "next24Hours", "pastelProphecy" ]
+              \(rawLayout)
+            }, "version" : 1 }
+
+        """.utf8)
+        defaults.set(originalData, forKey: key)
+        let store = UserDefaultsDashboardForecastConfigurationStore(defaults: defaults, key: key)
+        let loaded = store.loadConfiguration()
+        XCTAssertEqual(loaded.widgetOrder, order, file: file, line: line)
+        XCTAssertEqual(loaded.hiddenWidgetFamilies, hidden, file: file, line: line)
+        XCTAssertEqual(loaded.widgetGroups, groups, file: file, line: line)
+        XCTAssertEqual(defaults.data(forKey: key), originalData, file: file, line: line)
+        sut = DashboardHomeViewModel(
+            repository: repository,
+            clock: TestDashboardClock(now: now),
+            forecastConfigurationStore: store
+        )
+        repository.mockSummary = Summary(
+            object: "report",
+            url: "https://api.wanikani.com/v2/summary",
+            dataUpdatedAt: now,
+            data: SummaryData(lessons: [], reviews: [], nextReviewsAt: nil)
+        )
+        await sut.load()
+        await sut.refresh()
+        XCTAssertEqual(sut.state, .loaded, file: file, line: line)
+        applyUnchangedTodayPreferences(sut)
+        let reconstructed = DashboardHomeViewModel(
+            repository: repository,
+            clock: TestDashboardClock(now: now),
+            forecastConfigurationStore: store
+        )
+        XCTAssertEqual(reconstructed.widgetOrder, order, file: file, line: line)
+        XCTAssertEqual(reconstructed.hiddenWidgetFamilies, hidden, file: file, line: line)
+        XCTAssertEqual(reconstructed.widgetGroups, groups, file: file, line: line)
+        assertCustomTodayPreferences(reconstructed, file: file, line: line)
+        XCTAssertEqual(defaults.data(forKey: key), originalData, file: file, line: line)
+
+        if editsForecast {
+            assertForecastEditPreservesTodayLayout(reconstructed, store: store, loaded: loaded, file: file, line: line)
+        }
+    }
+
+    private func applyUnchangedTodayPreferences(_ viewModel: DashboardHomeViewModel) {
+        viewModel.setForecastPeriod(.next24Hours, isVisible: false)
+        viewModel.setForecastPeriod(.next5Days, isVisible: true)
+        viewModel.setPriorityReviews(.next24Hours, isVisible: true)
+        viewModel.setPriorityReviews(.next5Days, isVisible: false)
+        viewModel.setForecastTheme(.pastelProphecy, for: .next24Hours)
+        viewModel.setForecastTheme(.vintageCult, for: .next5Days)
+        viewModel.setAvailablePriorityReviewsVisible(true)
+        viewModel.setRecentMistakesWidgetStyle(.flashcard)
+        viewModel.dismissDashboardConfigurationError()
+        viewModel.retryDashboardConfigurationSave()
+    }
+
+    private func assertForecastEditPreservesTodayLayout(
+        _ viewModel: DashboardHomeViewModel,
+        store: UserDefaultsDashboardForecastConfigurationStore,
+        loaded: DashboardForecastConfiguration,
+        file: StaticString,
+        line: UInt
+    ) {
+        // An explicit forecast edit may re-encode, but must retain the effective layout and other choices.
+        viewModel.setForecastPeriod(.next24Hours, isVisible: true)
+        let edited = store.loadConfiguration()
+        XCTAssertEqual(edited.widgetOrder, loaded.widgetOrder, file: file, line: line)
+        XCTAssertEqual(edited.hiddenWidgetFamilies, loaded.hiddenWidgetFamilies, file: file, line: line)
+        XCTAssertEqual(edited.widgetGroups, loaded.widgetGroups, file: file, line: line)
+        XCTAssertEqual(edited.visiblePeriods, [.next24Hours, .next5Days], file: file, line: line)
+        XCTAssertEqual(edited.priorityReviewPeriods, [.next24Hours], file: file, line: line)
+        XCTAssertEqual(edited.themesByPeriod, loaded.themesByPeriod, file: file, line: line)
+        XCTAssertEqual(
+            edited.showsAvailablePriorityReviews, loaded.showsAvailablePriorityReviews, file: file, line: line
+        )
+        XCTAssertEqual(edited.recentMistakesWidgetStyle, loaded.recentMistakesWidgetStyle, file: file, line: line)
+    }
+
+    private var customTodayConfiguration: DashboardForecastConfiguration {
+        DashboardForecastConfiguration(
+            visiblePeriods: [.next5Days],
+            priorityReviewPeriods: [.next24Hours],
+            showsAvailablePriorityReviews: true,
+            recentMistakesWidgetStyle: .flashcard,
+            themesByPeriod: [.next24Hours: .pastelProphecy, .next5Days: .vintageCult],
+            widgetGroups: [
+                DashboardWidgetGroup(
+                    id: "forecast-first", layout: .twoLeadingWide, widgets: [.reviewForecast, .sessionSummary]
+                ),
+                DashboardWidgetGroup(id: "blank", layout: .threeEqual, widgets: [])
+            ]
+        )
+    }
+
+    private func assertResetTodayLayout(
+        _ viewModel: DashboardHomeViewModel,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let order: [DashboardWidgetFamily] = [
+            .sessionSummary, .upcoming, .recentMistakes, .extraStudy,
+            .reviewForecast, .progress, .itemLists, .community
+        ]
+        XCTAssertEqual(viewModel.widgetOrder, order, file: file, line: line)
+        XCTAssertEqual(viewModel.visibleWidgetFamilies, order, file: file, line: line)
+        XCTAssertTrue(viewModel.hiddenWidgetFamilies.isEmpty, file: file, line: line)
+        XCTAssertEqual(viewModel.widgetGroups, order.map {
+            DashboardWidgetGroup(id: "default-\($0.rawValue)", layout: .single, widgets: [$0])
+        }, file: file, line: line)
+    }
+
+    private func assertCustomTodayPreferences(
+        _ viewModel: DashboardHomeViewModel,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertFalse(viewModel.isForecastPeriodVisible(.next24Hours), file: file, line: line)
+        XCTAssertTrue(viewModel.isForecastPeriodVisible(.next5Days), file: file, line: line)
+        XCTAssertTrue(viewModel.isPriorityReviewsVisible(.next24Hours), file: file, line: line)
+        XCTAssertFalse(viewModel.isPriorityReviewsVisible(.next5Days), file: file, line: line)
+        XCTAssertEqual(viewModel.forecastTheme(for: .next24Hours), .pastelProphecy, file: file, line: line)
+        XCTAssertEqual(viewModel.forecastTheme(for: .next5Days), .vintageCult, file: file, line: line)
+        XCTAssertTrue(viewModel.showsAvailablePriorityReviews, file: file, line: line)
+        XCTAssertEqual(viewModel.recentMistakesWidgetStyle, .flashcard, file: file, line: line)
     }
 }
 
