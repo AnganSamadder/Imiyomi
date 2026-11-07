@@ -48,6 +48,6 @@ actor CommunityReaderFactoryClient: DiscourseReadAPIClientProtocol {
 
     private func record(_ read: Read) throws {
         reads.append(read)
-        if fails { throw DiscourseError.serverError(statusCode: 503) }
+        if fails { throw DiscourseError.server(statusCode: 503) }
     }
 }
