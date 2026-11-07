@@ -1799,7 +1799,7 @@ struct RootAppRuntime {
             .unavailable
         },
         pendingAuthenticationIntentStore: PendingAuthenticationIntentStoring,
-        offlineReferenceBrowserAccess: OfflineReferenceBrowserAccess = .unavailable,
+        offlineReferenceBrowserAccess: OfflineReferenceBrowserAccess? = nil,
         fixtureManualLoadingController: FixtureManualLoadingController? = nil,
         fixtureScriptSelection: FixtureScriptLaunchSelection? = nil,
         fixtureScriptExecutor: HermeticFixtureScriptExecutor? = nil
@@ -1856,7 +1856,7 @@ struct RootAppRuntime {
         self.subjectNavigationAccountScope = subjectNavigationAccountScope
         self.subjectNavigationCandidates = subjectNavigationCandidates
         self.cachedContinuationPolicy = cachedContinuationPolicy
-        self.offlineReferenceBrowserAccess = offlineReferenceBrowserAccess
+        self.offlineReferenceBrowserAccess = offlineReferenceBrowserAccess ?? .unavailable
         self.pendingAuthenticationIntentStore = pendingAuthenticationIntentStore
         self.fixtureManualLoadingController = fixtureManualLoadingController
         self.fixtureScriptSelection = fixtureScriptSelection
@@ -2219,7 +2219,7 @@ struct RootAppRuntime {
         let bootstrapper: any RootAppBootstrapping = admissionConstruct(
             ledger: admissionLedger,
             surface: .bootstrap
-        ) {
+        ) { () -> any RootAppBootstrapping in
             let base = FixtureRootAppBootstrapper(
                 authenticationState: authenticationState,
                 scenario: scenario,
@@ -2232,8 +2232,11 @@ struct RootAppRuntime {
                 bootstrapBehaviorOverride: container.studyProfile?.accountKind
                     == FixtureAccountScenario.rateLimited.rawValue ? .ready : nil
             )
-            return FixtureOfflineReferenceBootstrapper(
-                base: base, owner: offlineReferenceOwner, authentication: authentication)
+            if [.reconnect, .warmOffline].contains(offlineReferenceSelection) {
+                return FixtureOfflineReferenceBootstrapper(
+                    base: base, owner: offlineReferenceOwner, authentication: authentication)
+            }
+            return base
         }
         let tokenValidator = admissionConstruct(
             ledger: admissionLedger,
