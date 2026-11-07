@@ -3,12 +3,16 @@ import SwiftUI
 @MainActor
 struct OnboardingFlowView: View {
     private enum HeadingFocus: Hashable {
-        case successStories
+        case learningLoop
         case memorySystem
         case connectAccount
     }
 
     @StateObject private var viewModel: OnboardingFlowViewModel
+    // Only stable guide steps are restored. Reading and disclosure state stay local.
+    @State private var showsLearningLoop: Bool
+    @State private var showsSuccessStories = false
+    @State private var scrollRequest: AppScreenScrollRequest?
     @AccessibilityFocusState private var focusedHeading: HeadingFocus?
     @Environment(\.dismiss) private var dismiss
 
@@ -25,6 +29,7 @@ struct OnboardingFlowView: View {
                 progressStore: progressStore
             )
         )
+        _showsLearningLoop = State(initialValue: entryPoint == .settings)
         self.onExit = onExit
     }
 
@@ -43,11 +48,25 @@ struct OnboardingFlowView: View {
             title: currentContent.title,
             subtitle: currentContent.subtitle,
             headerTint: currentContent.tint,
-            headerTrailingText: "Step \(viewModel.stepPosition) of \(viewModel.stepCount)"
+            headerTrailingText: "Step \(viewModel.stepPosition) of \(viewModel.stepCount)",
+            showsHeader: !showsWelcome,
+            scrollRequest: scrollRequest
         ) {
             progress
             stepContent
             navigationControls
+            if viewModel.currentStep == .learningLoop, showsLearningLoop {
+                DisclosureGroup(isExpanded: $showsSuccessStories) {
+                    successStoriesContent
+                        .padding(.top, 12)
+                } label: {
+                    Text("Read member stories")
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("onboarding-success-stories-toggle")
+            }
         }
         .navigationTitle("Getting Started")
         .navigationBarTitleDisplayMode(.inline)
@@ -73,7 +92,13 @@ struct OnboardingFlowView: View {
                 }
             }
         }
-        .onChange(of: viewModel.currentStep, initial: true) { _, step in
+        .onChange(of: viewModel.currentStep, initial: true) { previousStep, step in
+            if previousStep != step {
+                if step == .learningLoop {
+                    showsLearningLoop = true
+                }
+                scrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.contentTop)
+            }
             focusedHeading = headingFocus(for: step)
         }
     }
@@ -103,8 +128,23 @@ struct OnboardingFlowView: View {
 
     private var learningLoopContent: some View {
         VStack(alignment: .leading, spacing: AppTheme.spacing) {
-            successStoriesContent
-            stepHeading("Build a Daily Learning Loop", icon: "arrow.triangle.2.circlepath")
+            stepHeading(
+                showsWelcome ? "Start studying with WaniKani" : "Build a Daily Learning Loop",
+                icon: "arrow.triangle.2.circlepath",
+                focus: .learningLoop
+            )
+            if showsWelcome {
+                Text("Connect your WaniKani account to start studying, or take a quick look at lessons and reviews.")
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                learningLoopGuide
+            }
+        }
+    }
+
+    private var learningLoopGuide: some View {
+        VStack(alignment: .leading, spacing: AppTheme.spacing) {
             AppCard {
                 onboardingPoint(
                     icon: "book.pages.fill",
@@ -118,8 +158,8 @@ struct OnboardingFlowView: View {
                 )
                 onboardingPoint(
                     icon: "calendar.badge.clock",
-                    title: "Return every day",
-                    detail: "Short, consistent sessions keep the learning cycle moving."
+                    title: "Return for due work",
+                    detail: "Come back when reviews are due. Short, regular sessions keep the learning cycle moving."
                 )
             }
             Text("This native introduction summarizes WaniKani’s public Getting Started guide. Your lessons and reviews remain part of your existing WaniKani account.")
@@ -136,7 +176,6 @@ struct OnboardingFlowView: View {
                 .font(.title3.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused($focusedHeading, equals: .successStories)
                 .accessibilityIdentifier("onboarding-success-stories-heading")
 
             ForEach(OnboardingFlowViewModel.successStories) { story in
@@ -252,13 +291,44 @@ struct OnboardingFlowView: View {
 
     private var navigationControls: some View {
         VStack(spacing: 12) {
-            AppPrimaryButton(title: viewModel.primaryActionTitle, tint: currentContent.tint) {
-                if let exit = viewModel.performPrimaryAction() {
-                    handleExit(exit)
+            if viewModel.canSkip {
+                AppPrimaryButton(title: "Connect account", tint: currentContent.tint) {
+                    if let exit = viewModel.connectAccount() {
+                        handleExit(exit)
+                    }
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44)
+                .accessibilityHint("Opens secure API token entry and skips the remaining guide")
+                .accessibilityIdentifier("onboarding-connect-account")
             }
-            .accessibilityHint(primaryActionHint)
-            .accessibilityIdentifier("onboarding-primary-action")
+
+            if showsWelcome {
+                Button {
+                    showsLearningLoop = true
+                    focusedHeading = .learningLoop
+                } label: {
+                    Text("Learn how study works")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Shows a short guide to lessons and reviews")
+                .accessibilityIdentifier("onboarding-learn-study")
+            } else {
+                AppPrimaryButton(title: viewModel.primaryActionTitle, tint: currentContent.tint) {
+                    if let exit = viewModel.performPrimaryAction() {
+                        handleExit(exit)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44)
+                .accessibilityHint(primaryActionHint)
+                .accessibilityIdentifier("onboarding-primary-action")
+            }
 
             if viewModel.canGoBack {
                 Button {
@@ -267,12 +337,19 @@ struct OnboardingFlowView: View {
                     Label("Back", systemImage: "chevron.backward")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Returns to the previous onboarding step")
                 .accessibilityIdentifier("onboarding-back")
             }
         }
+    }
+
+    private var showsWelcome: Bool {
+        viewModel.entryPoint == .firstLaunch
+            && viewModel.currentStep == .learningLoop
+            && !showsLearningLoop
     }
 
     private var primaryActionHint: String {
@@ -313,7 +390,7 @@ struct OnboardingFlowView: View {
     private func headingFocus(for step: OnboardingStep) -> HeadingFocus {
         switch step {
         case .learningLoop:
-            .successStories
+            .learningLoop
         case .memorySystem:
             .memorySystem
         case .connectAccount:
