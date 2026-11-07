@@ -469,9 +469,17 @@ final class AccountRuntime: ObservableObject {
         let revision = session.revision
         let inspection = try cachedAccountInspection()
         guard inspection.pendingMutationCount == 0 else { throw OfflineReferenceError.pendingMutations }
-        let reader = try await offlineReferenceStore.open(
-            credentialScope: scope, userIdentityHash: inspection.userIdentityHash, at: Date()
-        )
+        let reader: OfflineReferenceReader
+        do {
+            reader = try await offlineReferenceStore.open(
+                credentialScope: scope, userIdentityHash: inspection.userIdentityHash, at: Date()
+            )
+        } catch {
+            try Task.checkCancellation()
+            guard session.revision == revision, !session.cleanupIncomplete, authentication.isAuthenticated,
+                  subjectNavigationAccountScope() == scope else { throw OwnershipError.retired }
+            throw error
+        }
         try Task.checkCancellation()
         guard session.revision == revision, !session.cleanupIncomplete, authentication.isAuthenticated,
               subjectNavigationAccountScope() == scope else { throw OwnershipError.retired }
