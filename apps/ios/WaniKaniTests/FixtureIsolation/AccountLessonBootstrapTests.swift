@@ -228,6 +228,63 @@ struct AccountLessonBootstrapTests {
         #expect(defaults.object(forKey: "WaniKani.Account.Settings.SyncAttemptKeys.v1") == nil)
     }
 
+    @Test
+    func warmCachedAdmissionRejectsMalformedMutationMetadataWithoutRemovingIt() async throws {
+        let community = "WaniKani.Account.Community.PendingMutationKeys.v1"
+        let materials = "WaniKani.Account.Subject.StudyMaterialMutationKeys.v1"
+        let journal = "WaniKani.Account.Community.PendingMutations.v1.synthetic"
+        let cases: [[String: Any]] = [
+            [community: Data([0, 255])],
+            [community: ["valid-key", 7]],
+            [materials: "invalid registry"],
+            [community: [""]],
+            [community: [journal], journal: "invalid journal"],
+            [community: [journal], journal: Data([0, 255])]
+        ]
+        for values in cases {
+            let runtime = fixture(.lessonsOfflineCache)
+            defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+            let defaults = try #require(runtime.lessonFixture?.defaults)
+            await runtime.openLessons()
+            #expect(runtime.makeCachedContinuationPolicy().isEligible)
+            for (key, value) in values { defaults.set(value, forKey: key) }
+            let original = NSDictionary(dictionary: defaults.dictionaryRepresentation())
+
+            #expect(runtime.makeCachedContinuationPolicy().state == .pendingMutation)
+            runtime.continueWithCachedLessons()
+            guard case .failed = runtime.bootstrapState else {
+                Issue.record("Unreadable mutation state must not open cached content")
+                continue
+            }
+            #expect(runtime.lessonViewModel == nil)
+            #expect(original.isEqual(to: defaults.dictionaryRepresentation()))
+        }
+    }
+
+    @Test
+    func warmCachedAdmissionRejectsOrphanMutationJournalsWithoutRemovingThem() async throws {
+        for key in [
+            "WaniKani.Account.Community.PendingMutations.v1.synthetic",
+            "WaniKani.Account.Subject.StudyMaterialMutation.v1.synthetic.subject.101"
+        ] {
+            let runtime = fixture(.lessonsOfflineCache)
+            defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+            let defaults = try #require(runtime.lessonFixture?.defaults)
+            await runtime.openLessons()
+            #expect(runtime.makeCachedContinuationPolicy().isEligible)
+            let original = Data([0, 255, 8])
+            defaults.set(original, forKey: key)
+            #expect(runtime.makeCachedContinuationPolicy().state == .pendingMutation)
+            runtime.continueWithCachedLessons()
+            guard case .failed = runtime.bootstrapState else {
+                Issue.record("An orphan mutation record must not open cached content")
+                continue
+            }
+            #expect(defaults.data(forKey: key) == original)
+            #expect(runtime.lessonViewModel == nil)
+        }
+    }
+
     @Test(arguments: [false, true])
     func retiredBootstrapCannotPublishSuccessFailureOrProgress(fails: Bool) async throws {
         let runtime = fixture(.lessonsReady)
