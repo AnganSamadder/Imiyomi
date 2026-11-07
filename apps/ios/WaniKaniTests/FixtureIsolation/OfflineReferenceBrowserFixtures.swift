@@ -173,4 +173,39 @@ struct OfflineReferenceFactoryTests {
         #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
     }
 
+    @Test(arguments: ["absent", "corrupt", "expired", "partial", "pendingMutation"])
+    func actualRootReportsDownloadCoverageOrPreciseRefusal(selection: String) async throws {
+        let pending = selection == "pendingMutation"
+        let runtime = RootAppRuntime.make(arguments: ["WaniKani", "-UITesting", "-FixtureAccount",
+            "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "offline",
+            "-FixtureCachedManifestState", pending ? "pendingMutation" : "fresh",
+            "-FixtureOfflineReference", pending ? "available" : selection],
+            environment: ["WANIKANI_UI_TESTING": "1", "WANIKANI_NETWORK_DENY_ALL": "1",
+                          "WANIKANI_UI_TEST_RUN_ID": "reference-admission-\(UUID().uuidString)"])
+        defer { runtime.disposeFixtureState() }
+        let model = OfflineReferenceBrowserModel(access: runtime.offlineReferenceBrowserAccess,
+            accountScope: runtime.subjectNavigationAccountScope,
+            accountRevision: { runtime.authentication.accountRevision },
+            navigation: runtime.subjectNavigationCoordinator)
+        await model.open()
+        switch selection {
+        case "absent":
+            #expect(model.state == .unavailable(.notDownloaded))
+            #expect(model.allowsLegacyPreview)
+        case "corrupt": #expect(model.state == .unavailable(.unreadable))
+        case "expired": #expect(model.state == .unavailable(.expired))
+        case "pendingMutation": #expect(model.state == .unavailable(.pendingWork))
+        default:
+            #expect(model.state == .ready)
+            #expect(model.receipt?.downloadedSubjectCount == 2)
+        }
+        if selection != "partial" {
+            #expect(model.search == nil)
+            #expect(model.receipt == nil)
+        }
+        if selection != "absent" { #expect(!model.allowsLegacyPreview) }
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+        #expect(runtime.fixtureIsolation?.snapshot().records.isEmpty == true)
+    }
+
 }
