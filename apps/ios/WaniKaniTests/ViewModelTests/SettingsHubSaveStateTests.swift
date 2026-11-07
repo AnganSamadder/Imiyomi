@@ -2027,6 +2027,85 @@ struct SettingsHubSaveStateTests {
         )
     }
 
+    @Test("Failed reminder choices stay inactive until exact Retry commits them")
+    func reminderChoicesOnlyBecomeActiveAfterVerifiedSave() async {
+        let fixture = ReminderTestFixture()
+        let initial = makeSettings(notificationsEnabled: true)
+        let persistence = RecordingSettingsPersistence(durableSettings: initial,
+            saveFailures: [.storageUnavailable])
+        let runtime = AppStudyReminders(center: fixture.center, account: { fixture.owner }, preferences: {
+            let saved = await persistence.durableSnapshot()
+            return StudyReminderPreferences(enabled: saved.notificationsEnabled,
+                configuration: saved.studyReminderConfiguration)
+        }, verify: { _ in }, now: { fixture.date }, calendar: { fixture.calendar })
+        let sut = SettingsHubViewModel(persistence: persistence,
+            notificationManager: SettingsSaveNotificationManager(state: .authorized))
+        sut.connectStudyReminders(runtime)
+        await runtime.bootstrapSucceeded()
+        await runtime.update(fixture.input(), for: fixture.owner)
+        await sut.load()
+        let oldPlans = runtime.coordinator.status
+        let selected = StudyReminderConfiguration(lessonMinuteOfDay: 480, minimumReviewCount: 6)
+        await sut.setStudyReminderConfiguration(selected)
+        #expect(sut.failedPreferenceFamily == .reminderConfiguration)
+        #expect(sut.studyReminderConfiguration == selected)
+        #expect(sut.savedStudyReminderConfiguration == .defaults)
+        #expect(runtime.coordinator.status == oldPlans)
+        await sut.retryFailedSave()
+        #expect(sut.saveState == .idle)
+        #expect(sut.savedStudyReminderConfiguration == selected)
+        #expect(runtime.coordinator.status.requests.map(\.kind) == [.lesson])
+        #expect(runtime.coordinator.status.requests.first.map { fixture.calendar.component(.hour, from: $0.date) } == 8)
+        await sut.setReviewAudioAutoplay(true)
+        #expect(await persistence.durableSnapshot().studyReminderConfiguration == selected)
+        let reconstructed = SettingsHubViewModel(persistence: persistence,
+            notificationManager: SettingsSaveNotificationManager(state: .authorized))
+        await reconstructed.load()
+        #expect(reconstructed.studyReminderConfiguration == selected)
+    }
+
+    @Test("Reverting failed reminder choices keeps the last saved configuration")
+    func revertingReminderChoicesDoesNotWriteDraftsAsActive() async {
+        let initial = makeSettings()
+        let persistence = RecordingSettingsPersistence(durableSettings: initial,
+            saveFailures: [.storageUnavailable])
+        let sut = SettingsHubViewModel(persistence: persistence,
+            notificationManager: SettingsSaveNotificationManager(state: .authorized))
+        await sut.load()
+        await sut.setStudyReminderConfiguration(StudyReminderConfiguration(reviewEnabled: false))
+        #expect(sut.studyReminderConfiguration.reviewEnabled == false)
+        #expect(sut.savedStudyReminderConfiguration.reviewEnabled)
+        await sut.revertFailedSave()
+        #expect(sut.studyReminderConfiguration == .defaults)
+        #expect(sut.saveState == .idle)
+        #expect(await persistence.recordedAttempts().count == 1)
+    }
+
+    @Test("Invalid reminder choices never enter persistence or change saved choices")
+    func invalidReminderChoicesCannotActivateDefaultsOrWrite() async {
+        let persistence = RecordingSettingsPersistence(durableSettings: makeSettings())
+        let sut = SettingsHubViewModel(persistence: persistence,
+            notificationManager: SettingsSaveNotificationManager(state: .authorized))
+        await sut.load()
+        await sut.setStudyReminderConfiguration(StudyReminderConfiguration(lessonMinuteOfDay: 1_440))
+        #expect(sut.reminderConfigurationErrorMessage != nil)
+        #expect(sut.studyReminderConfiguration == .defaults)
+        #expect(await persistence.recordedAttempts().isEmpty)
+    }
+
+    @Test("Unsupported settings format blocks controls with compatible-version recovery")
+    func unsupportedFormatCannotManufactureLoadedChoices() async {
+        let persistence = RecordingSettingsPersistence(durableSettings: makeSettings(),
+            loadFailures: [.unsupportedFormat])
+        let sut = SettingsHubViewModel(persistence: persistence,
+            notificationManager: SettingsSaveNotificationManager(state: .authorized))
+        await sut.load()
+        #expect(!sut.isLoaded)
+        #expect(sut.loadState == .failed(.unsupportedFormat))
+        #expect(SettingsPersistenceFailure.unsupportedFormat.recoveryMessage.contains("compatible app version"))
+        #expect(await persistence.recordedAttempts().isEmpty)
+    }
+
     private func makeSettings(
         lessonAudioAutoplay: Bool = true,
         reviewAudioAutoplay: Bool = false,

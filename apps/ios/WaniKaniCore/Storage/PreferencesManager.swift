@@ -17,11 +17,14 @@ extension StudySettingsSnapshotDataStoring {
     }
 }
 
+public enum StudySettingsCompatibilityError: Error, Equatable, Sendable {
+    case unsupportedVersion(Int)
+}
+
 private enum StudySettingsSnapshotStorageError: Error {
     case replacementFailed
     case rollbackFailed
     case storageLocationUnavailable
-    case unsupportedVersion
     case invalidPreference
 }
 
@@ -634,7 +637,7 @@ public final class PreferencesManager {
         guard let data = try studySettingsDataStore.load() else {
             return legacyStudySettingsSnapshot()
         }
-        let persisted = try JSONDecoder().decode(PersistedStudySettings.self, from: data)
+        let persisted = try PersistedStudySettings.decode(data)
         return try persisted.snapshot(
             lastSyncDate: lastSyncDate,
             legacyReviewCorrectAnswerVisible: reviewCorrectAnswerVisible
@@ -646,13 +649,14 @@ public final class PreferencesManager {
     /// The legacy keys are mirrored only after the authoritative replacement succeeds, keeping
     /// older consumers compatible without allowing a partial legacy write to become authoritative.
     public func saveStudySettingsSnapshot(_ settings: StudySettingsSnapshot) throws {
+        try settings.studyReminderConfiguration.validate()
         let persisted = PersistedStudySettings(settings: settings)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(persisted)
         try studySettingsDataStore.mutate { current in
             if let current {
-                let stored = try JSONDecoder().decode(PersistedStudySettings.self, from: current)
+                let stored = try PersistedStudySettings.decode(current)
                 _ = try stored.snapshot(lastSyncDate: self.lastSyncDate,
                     legacyReviewCorrectAnswerVisible: self.reviewCorrectAnswerVisible)
             }
@@ -668,7 +672,7 @@ public final class PreferencesManager {
         try studySettingsDataStore.mutate { data in
             let current: StudySettingsSnapshot
             if let data {
-                let persisted = try JSONDecoder().decode(PersistedStudySettings.self, from: data)
+                let persisted = try PersistedStudySettings.decode(data)
                 current = try persisted.snapshot(
                     lastSyncDate: self.lastSyncDate,
                     legacyReviewCorrectAnswerVisible: self.reviewCorrectAnswerVisible
@@ -686,6 +690,7 @@ public final class PreferencesManager {
                 interleaveAdvancedLessons: current.interleaveAdvancedLessons,
                 reviewSRSUpdateIndicator: current.reviewSRSUpdateIndicator,
                 reviewPresentationOrder: current.reviewPresentationOrder,
+                studyReminderConfiguration: current.studyReminderConfiguration,
                 notificationsEnabled: isEnabled,
                 undoButtonEnabled: current.undoButtonEnabled,
                 reviewCorrectAnswerVisible: current.reviewCorrectAnswerVisible,
@@ -788,6 +793,7 @@ public final class PreferencesManager {
 
 private struct PersistedStudySettings: Codable {
     let version: Int
+    let studyReminderConfiguration: StudyReminderConfiguration?
     let pronunciationVoicePreference: String
     let lessonAudioAutoplay: Bool
     let reviewAudioAutoplay: Bool
@@ -802,8 +808,45 @@ private struct PersistedStudySettings: Codable {
     // A stored false remains off; absent values use the current default.
     let reviewCorrectAnswerVisible: Bool?
 
+    private enum CodingKeys: String, CodingKey {
+        case version
+        case studyReminderConfiguration
+        case pronunciationVoicePreference
+        case lessonAudioAutoplay
+        case reviewAudioAutoplay
+        case extraStudyAudioAutoplay
+        case lessonBatchSize
+        case maximumDailyLessons
+        case interleaveAdvancedLessons
+        case reviewSRSUpdateIndicator
+        case reviewPresentationOrder
+        case notificationsEnabled
+        case undoButtonEnabled
+        case reviewCorrectAnswerVisible
+    }
+
+    init(from decoder: Decoder) throws {
+        let value = try decoder.container(keyedBy: CodingKeys.self)
+        version = try value.decode(Int.self, forKey: .version)
+        studyReminderConfiguration = version == 1 ? nil
+            : try value.decode(StudyReminderConfiguration.self, forKey: .studyReminderConfiguration)
+        pronunciationVoicePreference = try value.decode(String.self, forKey: .pronunciationVoicePreference)
+        lessonAudioAutoplay = try value.decode(Bool.self, forKey: .lessonAudioAutoplay)
+        reviewAudioAutoplay = try value.decode(Bool.self, forKey: .reviewAudioAutoplay)
+        extraStudyAudioAutoplay = try value.decode(Bool.self, forKey: .extraStudyAudioAutoplay)
+        lessonBatchSize = try value.decode(Int.self, forKey: .lessonBatchSize)
+        maximumDailyLessons = try value.decode(Int.self, forKey: .maximumDailyLessons)
+        interleaveAdvancedLessons = try value.decode(Bool.self, forKey: .interleaveAdvancedLessons)
+        reviewSRSUpdateIndicator = try value.decode(Bool.self, forKey: .reviewSRSUpdateIndicator)
+        reviewPresentationOrder = try value.decode(String.self, forKey: .reviewPresentationOrder)
+        notificationsEnabled = try value.decode(Bool.self, forKey: .notificationsEnabled)
+        undoButtonEnabled = try value.decode(Bool.self, forKey: .undoButtonEnabled)
+        reviewCorrectAnswerVisible = try value.decodeIfPresent(Bool.self, forKey: .reviewCorrectAnswerVisible)
+    }
+
     init(settings: StudySettingsSnapshot) {
-        version = 1
+        version = 2
+        studyReminderConfiguration = settings.studyReminderConfiguration
         pronunciationVoicePreference = settings.pronunciationVoicePreference.rawValue
         lessonAudioAutoplay = settings.lessonAudioAutoplay
         reviewAudioAutoplay = settings.reviewAudioAutoplay
@@ -818,10 +861,27 @@ private struct PersistedStudySettings: Codable {
         reviewCorrectAnswerVisible = settings.reviewCorrectAnswerVisible
     }
 
-    func snapshot(lastSyncDate: Date?, legacyReviewCorrectAnswerVisible: Bool) throws -> StudySettingsSnapshot {
-        guard version == 1 else {
-            throw StudySettingsSnapshotStorageError.unsupportedVersion
+    static func decode(_ data: Data) throws -> PersistedStudySettings {
+        struct Header: Decodable { let version: Int }
+        let version = try JSONDecoder().decode(Header.self, from: data).version
+        guard version == 1 || version == 2 else {
+            throw StudySettingsCompatibilityError.unsupportedVersion(version)
         }
+        return try JSONDecoder().decode(PersistedStudySettings.self, from: data)
+    }
+
+    func snapshot(lastSyncDate: Date?, legacyReviewCorrectAnswerVisible: Bool) throws -> StudySettingsSnapshot {
+        guard version == 1 || version == 2 else {
+            throw StudySettingsCompatibilityError.unsupportedVersion(version)
+        }
+        let reminder: StudyReminderConfiguration
+        if version == 1 { reminder = .defaults } else {
+            guard let stored = studyReminderConfiguration else {
+                throw StudySettingsSnapshotStorageError.invalidPreference
+            }
+            reminder = stored
+        }
+        try reminder.validate()
         guard let voice = PronunciationVoicePreference(
             rawValue: pronunciationVoicePreference
         ), let ordering = ReviewPresentationOrder(rawValue: reviewPresentationOrder) else {
@@ -837,6 +897,7 @@ private struct PersistedStudySettings: Codable {
             interleaveAdvancedLessons: interleaveAdvancedLessons,
             reviewSRSUpdateIndicator: reviewSRSUpdateIndicator,
             reviewPresentationOrder: ordering,
+            studyReminderConfiguration: reminder,
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,
             reviewCorrectAnswerVisible: reviewCorrectAnswerVisible ?? legacyReviewCorrectAnswerVisible,

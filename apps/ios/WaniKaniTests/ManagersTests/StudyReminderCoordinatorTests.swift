@@ -127,7 +127,7 @@ struct StudyReminderCoordinatorTests {
         #expect(request.content.userInfo["count"] as? Int == 42)
         #expect(request.content.body.contains("last refresh"))
         let trigger = try #require(request.trigger as? UNCalendarNotificationTrigger)
-        #expect(trigger.dateComponents.timeZone == calendar.timeZone)
+        #expect(trigger.dateComponents.timeZone == .gmt)
         #expect(trigger.dateComponents.second == calendar.component(.second, from: plan.date))
     }
 
@@ -219,6 +219,162 @@ struct StudyReminderCoordinatorTests {
         #expect(fixture.coordinator.status.phase == .failed)
         #expect(fixture.coordinator.status.issue == .badgeResetFailed)
         #expect(fixture.coordinator.status.requests.count == 2)
+    }
+
+    @Test
+    func foregroundRevalidationDoesNotPostponeAnEligibleFutureLesson() async throws {
+        let fixture = ReminderTestFixture()
+        fixture.coordinator.activateVerifiedAccount()
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        let original = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        fixture.date = fixture.date.addingTimeInterval(86_400)
+        #expect(original.date > fixture.date)
+        fixture.coordinator.suspend()
+        fixture.coordinator.activateVerifiedAccount()
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        let renewed = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        #expect(renewed.date == original.date)
+        #expect(renewed.count == 3)
+    }
+
+    @Test
+    func changedChoicesAndTimeZoneRetireTheEarlierLessonAnchor() async throws {
+        let fixture = ReminderTestFixture()
+        fixture.coordinator.activateVerifiedAccount()
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        let original = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        fixture.date = fixture.date.addingTimeInterval(86_400)
+        fixture.configuration = StudyReminderConfiguration(lessonMinuteOfDay: 480)
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        let changed = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        #expect(changed.date > original.date)
+        #expect(fixture.calendar.component(.hour, from: changed.date) == 8)
+        fixture.calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        await fixture.coordinator.refresh()
+        let moved = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        #expect(moved.date != changed.date)
+        #expect(fixture.calendar.component(.hour, from: moved.date) == 8)
+    }
+
+    @Test
+    func failedLessonAddDoesNotCreateAnAcceptedAnchor() async throws {
+        let fixture = ReminderTestFixture()
+        fixture.center.failingKind = .lesson
+        fixture.coordinator.activateVerifiedAccount()
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        #expect(fixture.coordinator.status.requests.map(\.kind) == [.review])
+        fixture.date = fixture.date.addingTimeInterval(86_400)
+        fixture.center.failingKind = nil
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        let lesson = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        let tomorrow = try #require(fixture.calendar.date(byAdding: .day, value: 1, to: fixture.date))
+        #expect(fixture.calendar.isDate(lesson.date, inSameDayAs: tomorrow))
+    }
+
+    @Test
+    func configuredPlansStillRespectKnownAccessExpiry() async {
+        let fixture = ReminderTestFixture()
+        fixture.owner = StudyReminderAccount(scope: "account-a", revision: 0, accessIdentity: "grant-a",
+            expiresAt: fixture.date.addingTimeInterval(7_200))
+        fixture.configuration = StudyReminderConfiguration(minimumReviewCount: 6)
+        fixture.coordinator.activateVerifiedAccount()
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        #expect(fixture.coordinator.status.phase == .empty)
+        #expect(fixture.coordinator.status.noPlanReason == .accessExpiresBeforePlan)
+        #expect(fixture.center.pending.isEmpty)
+    }
+
+    @Test
+    func invalidSavedConfigurationFailsClosed() async {
+        let fixture = ReminderTestFixture()
+        fixture.configuration = StudyReminderConfiguration(minimumReviewCount: 0)
+        fixture.coordinator.activateVerifiedAccount()
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        #expect(fixture.coordinator.status.phase == .failed)
+        #expect(fixture.coordinator.status.issue == .preferencesUnavailable)
+        #expect(fixture.center.pending.isEmpty)
+    }
+
+    @Test
+    func deniedPermissionDoesNotKeepAnAnchorAfterObservedLessonsReachZero() async throws {
+        let fixture = ReminderTestFixture()
+        fixture.coordinator.activateVerifiedAccount()
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        fixture.center.authorization = .denied
+        await fixture.coordinator.update(StudyReminderInput(lessonCount: 0, nextReviewAt: nil,
+            reviewCount: 0, observedAt: fixture.date), for: fixture.owner)
+        fixture.date = fixture.date.addingTimeInterval(86_400)
+        fixture.center.authorization = .allowed
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        let lesson = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        let tomorrow = try #require(fixture.calendar.date(byAdding: .day, value: 1, to: fixture.date))
+        #expect(fixture.calendar.isDate(lesson.date, inSameDayAs: tomorrow))
+    }
+
+    @Test
+    func backwardClockChangeKeepsAnAlreadyAcceptedFutureLessonAnchor() async throws {
+        let fixture = ReminderTestFixture()
+        fixture.coordinator.activateVerifiedAccount()
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        let original = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        fixture.date = fixture.date.addingTimeInterval(-86_400)
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        let renewed = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        #expect(renewed.date == original.date)
+    }
+
+    enum BlockedAnchorChange: CaseIterable { case choices, calendar }
+
+    @Test(arguments: BlockedAnchorChange.allCases)
+    func blockedChangesCannotResurrectAnEarlierLessonAnchor(change: BlockedAnchorChange) async throws {
+        let fixture = ReminderTestFixture()
+        fixture.coordinator.activateVerifiedAccount()
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        fixture.center.authorization = .denied
+        switch change {
+        case .choices: fixture.configuration = StudyReminderConfiguration(lessonMinuteOfDay: 660)
+        case .calendar: fixture.calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        }
+        await fixture.coordinator.refresh()
+        fixture.configuration = .defaults
+        fixture.calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+        fixture.date = fixture.date.addingTimeInterval(86_400)
+        fixture.center.authorization = .allowed
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        let lesson = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        let tomorrow = try #require(fixture.calendar.date(byAdding: .day, value: 1, to: fixture.date))
+        #expect(fixture.calendar.isDate(lesson.date, inSameDayAs: tomorrow))
+    }
+
+    enum HeldAnchorExit: CaseIterable { case authorityChanged, taskCancelled }
+
+    @Test(arguments: HeldAnchorExit.allCases)
+    func heldSchedulingRetiresOnlyInvalidAuthorityAnchors(exit: HeldAnchorExit) async throws {
+        let fixture = ReminderTestFixture()
+        fixture.coordinator.activateVerifiedAccount()
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        let originalOwner = fixture.owner
+        let original = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        fixture.center.holdNextAdd = true
+        let pending = Task { await fixture.coordinator.refresh() }
+        await fixture.center.waitForHeldAdd()
+        switch exit {
+        case .authorityChanged:
+            fixture.owner = StudyReminderAccount(scope: originalOwner.scope, revision: originalOwner.revision,
+                accessIdentity: "changed-access", canSchedule: false)
+        case .taskCancelled: pending.cancel()
+        }
+        fixture.center.releaseAdd()
+        await pending.value
+        fixture.owner = originalOwner
+        fixture.date = fixture.date.addingTimeInterval(86_400)
+        fixture.coordinator.activateVerifiedAccount()
+        await fixture.coordinator.update(fixture.input(), for: fixture.owner)
+        let renewed = try #require(fixture.coordinator.status.requests.first { $0.kind == .lesson })
+        switch exit {
+        case .authorityChanged: #expect(renewed.date > original.date)
+        case .taskCancelled: #expect(renewed.date == original.date)
+        }
     }
 
     @Test

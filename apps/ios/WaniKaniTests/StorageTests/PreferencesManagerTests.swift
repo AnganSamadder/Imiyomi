@@ -222,12 +222,96 @@ final class PreferencesManagerTests: XCTestCase {
         XCTAssertEqual(snapshot.lastSyncDate, syncDate)
     }
 
+    private var legacyV1SettingsData: Data {
+        Data("""
+        {"version":1,"pronunciationVoicePreference":"preferMasculine","lessonAudioAutoplay":true,
+        "reviewAudioAutoplay":true,"extraStudyAudioAutoplay":false,"lessonBatchSize":8,
+        "maximumDailyLessons":24,"interleaveAdvancedLessons":false,"reviewSRSUpdateIndicator":false,
+        "reviewPresentationOrder":"shuffled","notificationsEnabled":true,"undoButtonEnabled":false,
+        "reviewCorrectAnswerVisible":false,"studyReminderConfiguration":"opaque-v1-extension"}
+        """.utf8)
+    }
+
+    func test_v1ReadKeepsBytesAndDefaultsUntilSuccessfulV2Save() throws {
+        let legacy = legacyV1SettingsData
+        mockUserDefaults.set(legacy, forKey: "studySettingsSnapshot.v1")
+        let loaded = try sut.loadStudySettingsSnapshot()
+        XCTAssertEqual(loaded.studyReminderConfiguration, .defaults)
+        XCTAssertEqual(loaded.lessonBatchSize, 8)
+        XCTAssertEqual(loaded.maximumDailyLessons, 24)
+        XCTAssertTrue(loaded.notificationsEnabled)
+        XCTAssertFalse(loaded.reviewCorrectAnswerVisible)
+        XCTAssertEqual(mockUserDefaults.data(forKey: "studySettingsSnapshot.v1"), legacy)
+        try sut.saveStudySettingsSnapshot(loaded)
+        let upgraded = try XCTUnwrap(mockUserDefaults.data(forKey: "studySettingsSnapshot.v1"))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: upgraded) as? [String: Any])
+        XCTAssertEqual(object["version"] as? Int, 2)
+        XCTAssertEqual(try sut.loadStudySettingsSnapshot(), loaded)
+    }
+
+    func test_configurationRoundTripsAndNotificationOnlyMutationPreservesIt() throws {
+        let configuration = StudyReminderConfiguration(lessonMinuteOfDay: 480, reviewEnabled: false,
+            quietHoursEnabled: true, quietStartMinuteOfDay: 1_200, quietEndMinuteOfDay: 360,
+            minimumReviewCount: 12)
+        try sut.saveStudySettingsSnapshot(makeStudySettings(lessonBatchSize: 8,
+            reviewAudioAutoplay: true, configuration: configuration))
+        let reloaded = PreferencesManager(userDefaults: mockUserDefaults)
+        XCTAssertEqual(try reloaded.loadStudySettingsSnapshot().studyReminderConfiguration, configuration)
+        try reloaded.updateStudyNotificationsEnabled(true)
+        XCTAssertEqual(try reloaded.loadStudySettingsSnapshot().studyReminderConfiguration, configuration)
+        XCTAssertTrue(try reloaded.loadStudySettingsSnapshot().notificationsEnabled)
+    }
+
+    func test_v2MissingOrInvalidConfigurationBlocksReadAndWriteWithoutReplacingBytes() throws {
+        try sut.saveStudySettingsSnapshot(makeStudySettings(lessonBatchSize: 5, reviewAudioAutoplay: false))
+        let data = try XCTUnwrap(mockUserDefaults.data(forKey: "studySettingsSnapshot.v1"))
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object.removeValue(forKey: "studyReminderConfiguration")
+        let missing = try JSONSerialization.data(withJSONObject: object)
+        object["studyReminderConfiguration"] = ["lessonMinuteOfDay": 1_440, "reviewEnabled": true,
+            "quietHoursEnabled": false, "quietStartMinuteOfDay": 1_320, "quietEndMinuteOfDay": 420]
+        for bytes in [missing, try JSONSerialization.data(withJSONObject: object)] {
+            mockUserDefaults.set(bytes, forKey: "studySettingsSnapshot.v1")
+            XCTAssertThrowsError(try sut.loadStudySettingsSnapshot())
+            XCTAssertThrowsError(try sut.saveStudySettingsSnapshot(
+                makeStudySettings(lessonBatchSize: 9, reviewAudioAutoplay: true)))
+            XCTAssertEqual(mockUserDefaults.data(forKey: "studySettingsSnapshot.v1"), bytes)
+        }
+    }
+
+    func test_futureHeaderIsReportedBeforeUnknownRequiredFieldsAreDecoded() throws {
+        let bytes = Data("{\"version\":99,\"unknown\":true}".utf8)
+        mockUserDefaults.set(bytes, forKey: "studySettingsSnapshot.v1")
+        XCTAssertThrowsError(try sut.loadStudySettingsSnapshot()) { error in
+            XCTAssertEqual(error as? StudySettingsCompatibilityError, .unsupportedVersion(99))
+        }
+        XCTAssertThrowsError(try sut.updateStudyNotificationsEnabled(true))
+        XCTAssertEqual(mockUserDefaults.data(forKey: "studySettingsSnapshot.v1"), bytes)
+    }
+
+    func test_failedUpgradeRetainsExactV1Payload() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PreferencesManagerTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = directory.appendingPathComponent("study-settings.json")
+        let legacy = legacyV1SettingsData
+        try legacy.write(to: url, options: .atomic)
+        let writer = CorruptingAtomicStudySettingsFileWriter()
+        writer.corruptNextWrite = true
+        sut = PreferencesManager(userDefaults: mockUserDefaults,
+            studySettingsDataStore: AtomicFileStudySettingsSnapshotDataStore(fileURL: url, writer: writer))
+        XCTAssertThrowsError(try sut.saveStudySettingsSnapshot(sut.loadStudySettingsSnapshot()))
+        XCTAssertEqual(try Data(contentsOf: url), legacy)
+        XCTAssertEqual(try sut.loadStudySettingsSnapshot().studyReminderConfiguration, .defaults)
+    }
+
     func test_fullSave_refusesUnreadableAuthoritativeSettingsWithoutChangingBytesOrMirrors() throws {
         let durable = makeStudySettings(lessonBatchSize: 5, reviewAudioAutoplay: false)
         try sut.saveStudySettingsSnapshot(durable)
         let valid = try XCTUnwrap(mockUserDefaults.data(forKey: "studySettingsSnapshot.v1"))
         var future = try XCTUnwrap(JSONSerialization.jsonObject(with: valid) as? [String: Any])
-        future["version"] = 2
+        future["version"] = 99
         future["futureReminderPolicy"] = ["keep": "unchanged"]
         var invalid = try XCTUnwrap(JSONSerialization.jsonObject(with: valid) as? [String: Any])
         invalid["reviewPresentationOrder"] = "future-order"
@@ -314,7 +398,7 @@ final class PreferencesManagerTests: XCTestCase {
         sut = PreferencesManager(userDefaults: mockUserDefaults, studySettingsDataStore: store)
         try sut.saveStudySettingsSnapshot(makeStudySettings(lessonBatchSize: 5, reviewAudioAutoplay: false))
         var future = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fileURL)) as? [String: Any])
-        future["version"] = 2
+        future["version"] = 99
         future["futureReminderPolicy"] = ["keep": "unchanged"]
         let promoted = try JSONSerialization.data(withJSONObject: future)
         try promoted.write(to: fileURL, options: .atomic)
@@ -443,6 +527,7 @@ final class PreferencesManagerTests: XCTestCase {
     private func makeStudySettings(
         lessonBatchSize: Int,
         reviewAudioAutoplay: Bool,
+        configuration: StudyReminderConfiguration = .defaults,
         lastSyncDate: Date? = nil
     ) -> StudySettingsSnapshot {
         StudySettingsSnapshot(
@@ -455,6 +540,7 @@ final class PreferencesManagerTests: XCTestCase {
             interleaveAdvancedLessons: true,
             reviewSRSUpdateIndicator: true,
             reviewPresentationOrder: .shuffled,
+            studyReminderConfiguration: configuration,
             notificationsEnabled: false,
             undoButtonEnabled: true,
             lastSyncDate: lastSyncDate

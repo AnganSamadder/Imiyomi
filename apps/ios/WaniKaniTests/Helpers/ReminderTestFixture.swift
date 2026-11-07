@@ -6,13 +6,16 @@ final class ReminderTestFixture {
     let center = ReminderTestCenter()
     var owner = StudyReminderAccount(scope: "account-a", revision: 0, accessIdentity: "grant-a")
     var enabled = true
+    var configuration = StudyReminderConfiguration.defaults
+    var calendar: Calendar = {
+        var result = Calendar(identifier: .gregorian)
+        result.timeZone = TimeZone(secondsFromGMT: 0)!
+        return result
+    }()
     var date = Date(timeIntervalSince1970: 1_800_000_000)
     lazy var coordinator = StudyReminderCoordinator(center: center, account: { [unowned self] in owner },
-        preference: { [unowned self] in enabled }, now: { [unowned self] in date }, calendar: {
-            var result = Calendar(identifier: .gregorian)
-            result.timeZone = TimeZone(secondsFromGMT: 0)!
-            return result
-        })
+        preferences: { [unowned self] in StudyReminderPreferences(enabled: enabled, configuration: configuration) },
+        now: { [unowned self] in date }, calendar: { [unowned self] in calendar })
     func input() -> StudyReminderInput {
         StudyReminderInput(lessonCount: 3, nextReviewAt: date.addingTimeInterval(3_600),
             reviewCount: 5, observedAt: date)

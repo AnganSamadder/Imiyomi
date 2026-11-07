@@ -23,11 +23,11 @@ public final class SystemStudyReminderCenter: StudyReminderCenter {
     }
 
     public static func notificationRequest(_ request: StudyReminderRequest,
-                                           calendar: Calendar) -> UNNotificationRequest {
+                                           calendar _: Calendar) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = request.kind == .review ? "Review reminder" : "Lesson reminder"
         content.body = request.kind == .review
-            ? "At the last refresh, \(request.count) reviews were expected by this time. "
+            ? "At the last refresh, at least \(request.count) reviews were expected by this time. "
                 + "Open the app for current availability."
             : "At the last refresh, \(request.count) lessons were available. "
                 + "Open the app to check your current lessons."
@@ -36,9 +36,14 @@ public final class SystemStudyReminderCenter: StudyReminderCenter {
         content.badge = nil
         content.userInfo = ["wkStudyReminderVersion": 1, "kind": request.kind.rawValue,
                             "plannedAt": request.date.timeIntervalSince1970, "count": request.count]
-        var components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: request.date)
-        components.calendar = calendar
-        components.timeZone = calendar.timeZone
+        // Local components lose the distinction between first and last repeated hours.
+        // Planning uses the user's calendar; transport preserves its absolute instant.
+        var transportCalendar = Calendar(identifier: .gregorian)
+        transportCalendar.timeZone = .gmt
+        var components = transportCalendar.dateComponents([.year, .month, .day, .hour, .minute, .second],
+            from: request.date)
+        components.calendar = transportCalendar
+        components.timeZone = .gmt
         return UNNotificationRequest(identifier: request.id, content: content,
             trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))
     }

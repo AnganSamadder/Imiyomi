@@ -217,6 +217,8 @@ private actor PreferencesSettingsPersistence: SettingsPersistenceProtocol {
     func loadStudySettings() async throws -> StudySettingsSnapshot {
         do {
             return try preferencesManager.loadStudySettingsSnapshot()
+        } catch is StudySettingsCompatibilityError {
+            throw SettingsPersistenceFailure.unsupportedFormat
         } catch {
             throw SettingsPersistenceFailure.storageUnavailable
         }
@@ -225,6 +227,8 @@ private actor PreferencesSettingsPersistence: SettingsPersistenceProtocol {
     func saveStudySettings(_ settings: StudySettingsSnapshot) async throws {
         do {
             try preferencesManager.saveStudySettingsSnapshot(settings)
+        } catch is StudySettingsCompatibilityError {
+            throw SettingsPersistenceFailure.unsupportedFormat
         } catch {
             throw SettingsPersistenceFailure.storageUnavailable
         }
@@ -2610,11 +2614,13 @@ struct UITestDashboardAppContainer:
         let permission = UITestNotificationPermissionManager(
             arguments: fixtureArguments, permissionControl: notificationPermissionControl)
         return AppStudyReminders(center: FixtureStudyReminderCenter(permission: permission), account: account,
-            preference: {
-                let settings = UITestSettingsRepository(now: clock.date, defaults: fixtureDefaults,
+            preferences: {
+                let repository = UITestSettingsRepository(now: clock.date, defaults: fixtureDefaults,
                     isolation: isolation)
-                return await settings.loadStudySettings().notificationsEnabled
-            }, verify: { _ in }, now: { clock.date })
+                let settings = try await repository.loadVerifiedStudySettings()
+                return StudyReminderPreferences(enabled: settings.notificationsEnabled,
+                    configuration: settings.studyReminderConfiguration)
+            }, verify: { _ in }, now: { clock.date }, calendar: { studyProfile?.calendar ?? .current })
     }
 
     @MainActor
@@ -3504,6 +3510,7 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
                 reviewSRSUpdateIndicator: defaults.bool(forKey: "\(storagePrefix).reviewSRSUpdateIndicator"),
                 reviewPresentationOrder: defaults.string(forKey: "\(storagePrefix).reviewPresentationOrder")
                     .flatMap(ReviewPresentationOrder.init(rawValue:)) ?? .shuffled,
+                studyReminderConfiguration: (try? Self.readReminderConfiguration(defaults: defaults)) ?? .defaults,
                 notificationsEnabled: defaults.bool(forKey: "\(storagePrefix).notificationsEnabled"),
                 undoButtonEnabled: defaults.bool(forKey: "\(storagePrefix).undoEnabled"),
                 reviewCorrectAnswerVisible: defaults.object(forKey: "\(storagePrefix).reviewCorrectAnswerVisible") as? Bool ?? true,
@@ -3527,7 +3534,22 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
         }
     }
 
+    static func readReminderConfiguration(defaults: UserDefaults) throws -> StudyReminderConfiguration {
+        guard let data = defaults.data(forKey: "StudySettings.reminderConfiguration.v2") else { return .defaults }
+        let value = try JSONDecoder().decode(StudyReminderConfiguration.self, from: data)
+        try value.validate()
+        return value
+    }
+
+    func loadVerifiedStudySettings() async throws -> StudySettingsSnapshot {
+        snapshot(configuration: try Self.readReminderConfiguration(defaults: defaults))
+    }
+
     func loadStudySettings() async -> StudySettingsSnapshot {
+        snapshot(configuration: (try? Self.readReminderConfiguration(defaults: defaults)) ?? .defaults)
+    }
+
+    private func snapshot(configuration: StudyReminderConfiguration) -> StudySettingsSnapshot {
         // Settings and retained Reviews own separate fixture repositories.
         // Refresh this preference from their shared storage after a toggle.
         let visible = storagePrefix.flatMap {
@@ -3543,6 +3565,7 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
             interleaveAdvancedLessons: settings.interleaveAdvancedLessons,
             reviewSRSUpdateIndicator: settings.reviewSRSUpdateIndicator,
             reviewPresentationOrder: settings.reviewPresentationOrder,
+            studyReminderConfiguration: configuration,
             notificationsEnabled: settings.notificationsEnabled,
             undoButtonEnabled: settings.undoButtonEnabled,
             reviewCorrectAnswerVisible: visible,
@@ -3559,6 +3582,7 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
         generation: SubjectStudyMaterialMutationGeneration,
         gate: UITestFixtureSettingsSaveGate?
     ) async throws {
+        try settings.studyReminderConfiguration.validate()
         let outcome = await gate?.holdFirstSaveUntilReleased()
         if outcome == .storageFailure {
             isolation.recordMutation(
@@ -3592,6 +3616,8 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
         defaults.set(settings.interleaveAdvancedLessons, forKey: "\(storagePrefix).interleaveAdvancedLessons")
         defaults.set(settings.reviewSRSUpdateIndicator, forKey: "\(storagePrefix).reviewSRSUpdateIndicator")
         defaults.set(settings.reviewPresentationOrder.rawValue, forKey: "\(storagePrefix).reviewPresentationOrder")
+        defaults.set(try? JSONEncoder().encode(settings.studyReminderConfiguration),
+            forKey: "StudySettings.reminderConfiguration.v2")
         defaults.set(settings.notificationsEnabled, forKey: "\(storagePrefix).notificationsEnabled")
         defaults.set(settings.undoButtonEnabled, forKey: "\(storagePrefix).undoEnabled")
         defaults.set(settings.reviewCorrectAnswerVisible, forKey: "\(storagePrefix).reviewCorrectAnswerVisible")
@@ -3608,6 +3634,7 @@ private actor UITestSettingsPersistence: FixtureIsolatedSettingsPersistenceProto
     private let saveGate: UITestFixtureSettingsSaveGate?
     private let accountGeneration: SubjectStudyMaterialMutationGeneration
     private let retainedLoadScript: Bool
+    private let unsupportedFormat: Bool
     private var retainedLoadAttempt = 0
 
     init(
@@ -3634,6 +3661,7 @@ private actor UITestSettingsPersistence: FixtureIsolatedSettingsPersistenceProto
         self.saveGate = saveGate
         self.accountGeneration = accountGeneration
         retainedLoadScript = usesRetainedLoadScript
+        unsupportedFormat = arguments.contains("-FixtureSettingsUnsupportedFormat")
         loadFailure = Self.resolveLoadFailure(scenario: scenario, arguments: arguments)
         saveFailure = arguments.contains("-FixtureSettingsSaveStorageFailureOnce")
             ? .storageUnavailable
@@ -3641,6 +3669,7 @@ private actor UITestSettingsPersistence: FixtureIsolatedSettingsPersistenceProto
     }
 
     func loadStudySettings() async throws -> StudySettingsSnapshot {
+        if unsupportedFormat { throw SettingsPersistenceFailure.unsupportedFormat }
         if retainedLoadScript {
             retainedLoadAttempt += 1
             switch retainedLoadAttempt {
@@ -3649,7 +3678,7 @@ private actor UITestSettingsPersistence: FixtureIsolatedSettingsPersistenceProto
                     kind: .settingsLoadAttempt,
                     resource: "1-success"
                 ))
-                return await repository.loadStudySettings()
+                return try await repository.loadVerifiedStudySettings()
             case 2:
                 isolation.recordEvent(FixtureIsolationEvent(
                     kind: .settingsLoadAttempt,
@@ -3676,7 +3705,7 @@ private actor UITestSettingsPersistence: FixtureIsolatedSettingsPersistenceProto
             loadFailure = nil
             throw failure
         }
-        return await repository.loadStudySettings()
+        return try await repository.loadVerifiedStudySettings()
     }
 
     func saveStudySettings(_ settings: StudySettingsSnapshot) async throws {

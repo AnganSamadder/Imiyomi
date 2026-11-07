@@ -9,7 +9,7 @@ public final class StudyReminderCoordinator: ObservableObject {
     @Published public private(set) var status = StudyReminderStatus(.waitingForRefresh)
     private let center: any StudyReminderCenter
     private let account: () -> StudyReminderAccount?
-    private let preference: () async throws -> Bool
+    private let preferences: () async throws -> StudyReminderPreferences
     private let now: () -> Date
     private let calendar: () -> Calendar
     private var admitted: StudyReminderAccount?
@@ -19,21 +19,37 @@ public final class StudyReminderCoordinator: ObservableObject {
     private var activeIDs: Set<String> = []
     private var cleanupTask: Task<Void, Never>?
     private var expiryTask: Task<Void, Never>?
+    private struct LessonAnchor {
+        let account: StudyReminderAccount
+        let configuration: StudyReminderConfiguration
+        let calendar: String
+        let date: Date
+    }
+    private var lessonAnchor: LessonAnchor?
 
     public init(center: any StudyReminderCenter, account: @escaping () -> StudyReminderAccount?,
-                preference: @escaping () async throws -> Bool, now: @escaping () -> Date = { Date() },
+                preferences: @escaping () async throws -> StudyReminderPreferences,
+                now: @escaping () -> Date = { Date() },
                 calendar: @escaping () -> Calendar = { .current }) {
         self.center = center
         self.account = account
-        self.preference = preference
+        self.preferences = preferences
         self.now = now
         self.calendar = calendar
+    }
+
+    public convenience init(center: any StudyReminderCenter, account: @escaping () -> StudyReminderAccount?,
+                            preference: @escaping () async throws -> Bool,
+                            now: @escaping () -> Date = { Date() }, calendar: @escaping () -> Calendar = { .current }) {
+        self.init(center: center, account: account,
+            preferences: { StudyReminderPreferences(enabled: try await preference()) }, now: now, calendar: calendar)
     }
 
     deinit { cleanupTask?.cancel(); expiryTask?.cancel() }
 
     public func activateVerifiedAccount() {
         let current = account()
+        if lessonAnchor?.account != current { lessonAnchor = nil }
         if !sameOwner(suppressed, current) { suppressed = nil }
         admitted = current
         input = nil
@@ -41,17 +57,20 @@ public final class StudyReminderCoordinator: ObservableObject {
     }
 
     public func suspend() {
+        if lessonAnchor?.account != account() { lessonAnchor = nil }
         admitted = nil
         input = nil
         cancel(.stale)
     }
 
     public func invalidateAccount() {
+        lessonAnchor = nil
         suppressed = nil
         suspend()
     }
 
     public func invalidateStudyData() {
+        lessonAnchor = nil
         input = nil
         cancel(.stale)
     }
@@ -62,6 +81,7 @@ public final class StudyReminderCoordinator: ObservableObject {
     public func beginDisable(for owner: StudyReminderAccount) {
         guard sameOwner(owner, account()) else { return }
         suppressed = account()
+        lessonAnchor = nil
         cancel(.disabled)
     }
 
@@ -75,6 +95,7 @@ public final class StudyReminderCoordinator: ObservableObject {
         // An obsolete producer cannot relabel its data or disturb its replacement.
         guard producer == account(), producer == admitted else { return }
         input = (producer, value)
+        if value.lessonCount <= 0, inputIsFresh(for: producer) { lessonAnchor = nil }
         await refresh()
     }
 
@@ -89,10 +110,11 @@ public final class StudyReminderCoordinator: ObservableObject {
         do { try await center.clearBadge() } catch { badgeIssue = .badgeResetFailed }
         guard checkCleanup(attempt) else { return }
         guard let owner, valid(owner) else {
+            lessonAnchor = nil
             status = StudyReminderStatus(.stale, issue: badgeIssue)
             return
         }
-        guard await preferenceAllowsScheduling(attempt, owner: owner, badgeIssue: badgeIssue) else { return }
+        guard let saved = await schedulingPreferences(attempt, owner: owner, badgeIssue: badgeIssue) else { return }
         let permission = await center.permission()
         guard check(attempt, owner: owner) else { return }
         guard permission == .allowed else {
@@ -107,29 +129,68 @@ public final class StudyReminderCoordinator: ObservableObject {
         guard let input else { return }
         let digest = SHA256.hash(data: Data(owner.scope.utf8)).map { String(format: "%02x", $0) }.joined()
         let prefix = "wanikani.study.v1.\(digest).\(owner.revision).\(attempt.uuidString)"
-        let plans = StudyReminderPlanning.requests(input: input.value, prefix: prefix, now: now(), calendar: calendar())
-            .filter { plan in owner.expiresAt.map { plan.date < $0 } ?? true }
+        let prepared: (plan: StudyReminderPlan, anchor: LessonAnchor?)
+        do { prepared = try preparePlan(input.value, owner: owner, saved: saved, prefix: prefix) } catch {
+            status = StudyReminderStatus(.failed, issue: .preferencesUnavailable)
+            return
+        }
+        let plan = prepared.plan
+        let plans = plan.requests.filter { item in owner.expiresAt.map { item.date < $0 } ?? true }
         guard !plans.isEmpty else {
-            status = StudyReminderStatus(.empty, issue: badgeIssue)
+            let reason: StudyReminderNoPlanReason? = plan.requests.isEmpty
+                ? plan.noPlanReason : .accessExpiresBeforePlan
+            status = StudyReminderStatus(.empty, issue: badgeIssue, noPlanReason: reason)
             return
         }
         await schedule(plans, attempt: attempt, owner: owner, badgeIssue: badgeIssue)
+        guard operation == attempt, !Task.isCancelled, valid(owner) else { return }
+        if status.requests.contains(where: { $0.kind == .lesson }) { lessonAnchor = prepared.anchor }
     }
 
-    private func preferenceAllowsScheduling(_ attempt: UUID, owner: StudyReminderAccount,
-                                            badgeIssue: StudyReminderStatus.Issue?) async -> Bool {
-        let enabled: Bool
-        do { enabled = try await preference() } catch {
-            guard check(attempt, owner: owner) else { return false }
+    private func preparePlan(_ input: StudyReminderInput, owner: StudyReminderAccount,
+                             saved: StudyReminderPreferences, prefix: String) throws
+        -> (plan: StudyReminderPlan, anchor: LessonAnchor?) {
+        let currentCalendar = calendar()
+        let identity = "\(currentCalendar.identifier)|\(currentCalendar.timeZone.identifier)"
+        retireChangedAnchor(owner: owner, configuration: saved.configuration, calendarIdentity: identity)
+        if input.lessonCount <= 0 { lessonAnchor = nil }
+        let plan = try StudyReminderPlanning.plan(input: input, configuration: saved.configuration,
+            prefix: prefix, now: now(), calendar: currentCalendar, retainedLessonDate: lessonAnchor?.date)
+        let anchor = plan.requests.first(where: { $0.kind == .lesson }).map {
+            LessonAnchor(account: owner, configuration: saved.configuration, calendar: identity, date: $0.date)
+        }
+        return (plan, anchor)
+    }
+
+    private func retireChangedAnchor(owner: StudyReminderAccount, configuration: StudyReminderConfiguration,
+                                     calendarIdentity: String) {
+        if let anchor = lessonAnchor,
+           anchor.account != owner || anchor.configuration != configuration || anchor.calendar != calendarIdentity {
+            lessonAnchor = nil
+        }
+    }
+
+    private func schedulingPreferences(_ attempt: UUID, owner: StudyReminderAccount,
+                                       badgeIssue: StudyReminderStatus.Issue?) async -> StudyReminderPreferences? {
+        let saved: StudyReminderPreferences
+        do {
+            saved = try await preferences()
+            try saved.configuration.validate()
+        } catch {
+            guard check(attempt, owner: owner) else { return nil }
             status = StudyReminderStatus(.failed, issue: .preferencesUnavailable)
-            return false
+            return nil
         }
-        guard check(attempt, owner: owner) else { return false }
-        guard enabled, !sameOwner(suppressed, owner) else {
+        guard check(attempt, owner: owner) else { return nil }
+        let currentCalendar = calendar()
+        retireChangedAnchor(owner: owner, configuration: saved.configuration,
+            calendarIdentity: "\(currentCalendar.identifier)|\(currentCalendar.timeZone.identifier)")
+        guard saved.enabled, !sameOwner(suppressed, owner) else {
+            lessonAnchor = nil
             status = StudyReminderStatus(.disabled, issue: badgeIssue)
-            return false
+            return nil
         }
-        return true
+        return saved
     }
 
     private func schedule(_ plans: [StudyReminderRequest], attempt: UUID, owner: StudyReminderAccount,
@@ -194,7 +255,12 @@ public final class StudyReminderCoordinator: ObservableObject {
 
     private func check(_ attempt: UUID, owner: StudyReminderAccount) -> Bool {
         guard operation == attempt else { return false }
-        guard !Task.isCancelled, valid(owner) else { cancel(.stale); return false }
+        guard valid(owner) else {
+            lessonAnchor = nil
+            cancel(.stale)
+            return false
+        }
+        guard !Task.isCancelled else { cancel(.stale); return false }
         return true
     }
 
