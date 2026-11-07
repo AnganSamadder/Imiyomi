@@ -12,7 +12,9 @@ def has_completed_contract_test(output: str) -> bool:
     swift_testing_completed = (
         re.search(r"^[✔✓] Test (?!run with ).+ passed after ", output, re.MULTILINE)
         and re.search(
-            r"^[✔✓] Test run with [1-9][0-9]* tests? passed after ", output, re.MULTILINE
+            r"^[✔✓] Test run with [1-9][0-9]* tests?(?: in [1-9][0-9]* suites?)? passed after ",
+            output,
+            re.MULTILINE,
         )
     )
     return bool(xctest_completed or swift_testing_completed)
