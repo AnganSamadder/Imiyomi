@@ -1,0 +1,114 @@
+import XCTest
+
+@MainActor
+final class OfflineReferenceUITests: XCTestCase {
+    private var application: XCUIApplication?
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        executionTimeAllowance = 240
+    }
+    override func tearDownWithError() throws { application?.terminate() }
+
+    func testColdSearchDefinitionBackRetryAndRelaunch() {
+        let app = launch(largerText: false)
+        enterReference(in: app)
+        searchImage(in: app)
+        openImageAndReturn(in: app)
+        let retry = app.buttons["cached-sync-retry"]
+        reveal(retry, in: app)
+        retry.tap()
+        enterReference(in: app)
+        assertRestoredSearch(in: app)
+        relaunch(app)
+        enterReference(in: app)
+        assertRestoredSearch(in: app)
+        app.buttons["offline-reference-result-9900001"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["offline-reference-definition-9900001"].firstMatch
+            .waitForExistence(timeout: 5))
+        relaunch(app)
+        enterReference(in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["offline-reference-definition-9900001"].firstMatch
+            .waitForExistence(timeout: 5))
+    }
+
+    func testDarkLargerTextSearchAndMissingAssetRemainReadable() {
+        let app = launch(largerText: true)
+        enterReference(in: app)
+        searchImage(in: app)
+        openImageAndReturn(in: app)
+    }
+
+    private func relaunch(_ app: XCUIApplication) {
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        app.launch()
+    }
+
+    private func launch(largerText: Bool) -> XCUIApplication {
+        let app = UITestApplicationFactory.make(appearance: largerText ? .dark : .light)
+        app.launchArguments += ["-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "offline", "-FixtureCachedManifestState", "fresh",
+            "-FixtureOfflineReference", "available", "-FixtureResetPersistentState"]
+        if largerText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
+        application = app
+        app.launch()
+        return app
+    }
+
+    private func enterReference(in app: XCUIApplication) {
+        let enter = app.buttons["authentication-cached-continue"]
+        XCTAssertTrue(enter.waitForExistence(timeout: 10))
+        reveal(enter, in: app)
+        XCTAssertTrue(enter.isEnabled)
+        enter.tap()
+        XCTAssertTrue(app.staticTexts["offline-reference-coverage"].waitForExistence(timeout: 10))
+    }
+
+    private func searchImage(in app: XCUIApplication) {
+        let query = app.textFields["offline-reference-query"]
+        reveal(query, in: app)
+        query.tap()
+        query.typeText("Image")
+        XCTAssertFalse(app.buttons["offline-reference-result-9900001"].exists)
+        let searchKey = app.keyboards.buttons["Search"]
+        if searchKey.exists { searchKey.tap() }
+        else {
+            let submit = app.buttons["offline-reference-submit"]
+            reveal(submit, in: app)
+            submit.tap()
+        }
+        assertRestoredSearch(in: app)
+    }
+
+    private func assertRestoredSearch(in app: XCUIApplication) {
+        let query = app.textFields["offline-reference-query"]
+        XCTAssertEqual(query.value as? String, "Image")
+        let result = app.buttons["offline-reference-result-9900001"]
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        reveal(result, in: app)
+    }
+
+    private func openImageAndReturn(in app: XCUIApplication) {
+        let result = app.buttons["offline-reference-result-9900001"]
+        reveal(result, in: app)
+        result.tap()
+        let definition = app.descendants(matching: .any)["offline-reference-definition-9900001"].firstMatch
+        XCTAssertTrue(definition.waitForExistence(timeout: 5))
+        let asset = app.staticTexts["offline-reference-missing-assets"]
+        reveal(asset, in: app)
+        XCTAssertTrue(asset.label.contains("not downloaded"))
+        app.navigationBars.buttons.firstMatch.tap()
+        assertRestoredSearch(in: app)
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<14 {
+            if element.isHittable { return }
+            app.swipeUp()
+        }
+        XCTAssertTrue(element.isHittable)
+    }
+}

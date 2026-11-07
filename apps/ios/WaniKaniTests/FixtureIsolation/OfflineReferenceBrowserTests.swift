@@ -52,6 +52,14 @@ struct OfflineReferenceBrowserTests {
         #expect(runtime.isFixture)
         let token = try #require(runtime.authentication.apiToken)
         #expect(reader.receipt.credentialScope == OfflineReferenceIdentity.digest(token))
+        let isolation = try #require(runtime.fixtureIsolation)
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+        #expect(isolation.snapshot().records.isEmpty)
+        #expect(runtime.authentication.logout() == .signedOut)
+        do {
+            _ = try await reader.subject(id: 9_900_001, at: Date())
+            Issue.record("Root account cleanup left its old reader admitted")
+        } catch { #expect(error as? OfflineReferenceError == .unavailable) }
     }
 
     @Test
@@ -140,6 +148,43 @@ struct OfflineReferenceBrowserTests {
     }
 
     @Test(.timeLimit(.minutes(1)))
+    func heldSearchCannotPublishOrSaveIntoAReplacementAccount() async throws {
+        let first = try BrowserFixture()
+        let second = try BrowserFixture()
+        defer { first.dispose(); second.dispose() }
+        let readerA = try await first.publish()
+        let readerB = try await second.publish(token: "synthetic-browser-token-b")
+        let held = BrowserHeldSearch(readerA)
+        var selected: any OfflineReferenceReading = held
+        var scope = "scope-a"
+        var revision = 0
+        var saved: [(String, String)] = []
+        let model = OfflineReferenceBrowserModel(
+            access: OfflineReferenceBrowserAccess(open: { selected }, validate: { _ in },
+                saveRecovery: { value in saved.append((scope, value.query)) }),
+            accountScope: { scope }, accountRevision: { revision }, navigation: first.navigation
+        )
+        await model.open()
+        let oldSearch = try #require(model.search)
+        oldSearch.updateQuery("ground")
+        let pending = Task { await model.submit() }
+        await held.waitUntilStarted()
+        scope = "scope-b"
+        revision += 1
+        model.invalidateAccount()
+        selected = readerB
+        await model.open()
+        await held.release()
+        await pending.value
+        #expect(model.state == .ready)
+        #expect(model.receipt == readerB.receipt)
+        #expect(model.search !== oldSearch)
+        #expect(model.search?.query == "")
+        #expect(model.path.isEmpty)
+        #expect(!saved.contains { $0.0 == "scope-b" && $0.1 == "ground" })
+    }
+
+    @Test(.timeLimit(.minutes(1)))
     func foregroundLeaseExpiryClearsAlreadyDisplayedContent() async throws {
         let fixture = try BrowserFixture()
         defer { fixture.dispose() }
@@ -186,6 +231,8 @@ struct OfflineReferenceBrowserTests {
         try fixture.store.authority.revoke()
         await model.revalidate()
         guard case .unavailable = model.state else { Issue.record("Revoked reference stayed visible"); return }
+        #expect(model.state == .unavailable(.verificationRequired),
+            "Revocation must never permit the older preview offered for a missing download")
         #expect(model.receipt == nil)
         #expect(model.search == nil)
         #expect(model.path.isEmpty)
@@ -200,9 +247,9 @@ private struct BrowserFixture {
     let store: OfflineReferenceStore
     init() throws { store = OfflineReferenceStore(directory: directory) }
     func dispose() { try? FileManager.default.removeItem(at: directory) }
-    func publish(expiresAt: Date? = nil) async throws -> OfflineReferenceReader {
+    func publish(expiresAt: Date? = nil, token: String = "synthetic-browser-token") async throws -> OfflineReferenceReader {
         let now = Date()
-        let scope = OfflineReferenceIdentity.digest("synthetic-browser-token")
+        let scope = OfflineReferenceIdentity.digest(token)
         let base = User.mock()
         let user = User(id: base.id, username: "synthetic", level: 1, profileURL: "", startedAt: now,
             subscription: Subscription(active: expiresAt != nil, type: expiresAt == nil ? .free : .recurring,
@@ -249,4 +296,20 @@ private actor BrowserExpirationGate {
         await withCheckedContinuation { entered = $0 }
     }
     func release() { continuation?.resume(); continuation = nil }
+}
+
+private actor BrowserHeldSearch: OfflineReferenceReading {
+    nonisolated let receipt: OfflineReferenceReceipt
+    private let base: OfflineReferenceReader
+    private let gate = BrowserExpirationGate()
+    init(_ base: OfflineReferenceReader) { self.base = base; receipt = base.receipt }
+    func validateAccess(at now: Date) async throws { try await base.validateAccess(at: now) }
+    func subject(id: Int, at now: Date) async throws -> SubjectSnapshot? { try await base.subject(id: id, at: now) }
+    func subjects(ids: [Int], at now: Date) async throws -> [SubjectSnapshot] { try await base.subjects(ids: ids, at: now) }
+    func search(query: String, locale: Locale, at now: Date) async throws -> SubjectSearchResults {
+        await gate.wait()
+        return try await base.search(query: query, locale: locale, at: now)
+    }
+    func waitUntilStarted() async { await gate.waitUntilStarted() }
+    func release() async { await gate.release() }
 }
