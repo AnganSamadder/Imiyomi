@@ -4,7 +4,10 @@ import XCTest
 final class CommunityReaderUITests: XCTestCase {
     private var application: XCUIApplication?
 
-    override func setUpWithError() throws { continueAfterFailure = false }
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        executionTimeAllowance = 240
+    }
     override func tearDownWithError() throws { application?.terminate() }
 
     func testTopicForumHandoff_preservesTopicAfterCancelAndDecline() {
@@ -20,6 +23,7 @@ final class CommunityReaderUITests: XCTestCase {
         app.buttons["external-handoff-community-cancel"].firstMatch.tap()
         XCTAssertEqual(element("community-topic-progress", in: app).label, progress)
         XCTAssertTrue(element("community-topic-reader-notice", in: app).exists)
+        assertPublicPostLinks(in: app)
     }
 
     func testReadOnlyTopicAndConfirmation_darkLargerText() {
@@ -44,6 +48,7 @@ final class CommunityReaderUITests: XCTestCase {
         application = app
         app.launch()
         XCTAssertTrue(element("community-reader-notice", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["community-new-topic"].exists)
         return app
     }
 
@@ -64,6 +69,16 @@ final class CommunityReaderUITests: XCTestCase {
         app.buttons["Cancel"].firstMatch.tap()
         XCTAssertEqual(element("community-topic-progress", in: app).label, before)
         XCTAssertTrue(element("community-topic-reader-notice", in: app).exists)
+    }
+
+    private func assertPublicPostLinks(in app: XCUIApplication) {
+        let copy = app.buttons["community-copy-post-link"].firstMatch
+        reveal(copy, in: app)
+        XCTAssertTrue(app.buttons["community-share-post"].firstMatch.exists)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "community-post-like-")).count, 0)
+        XCTAssertEqual(
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "community-post-bookmark-")).count, 0
+        )
     }
 
     private func topicHandoff(in app: XCUIApplication) -> XCUIElement {

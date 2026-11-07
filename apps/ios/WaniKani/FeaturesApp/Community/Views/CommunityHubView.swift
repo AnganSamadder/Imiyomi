@@ -8989,11 +8989,9 @@ private struct CommunityTopicDetailView: View {
     @ViewBuilder
     private func postActions(for post: CommunityPost) -> some View {
         let presentation = viewModel.postActionState(for: post)
-        if viewModel.canUseCommunityMutations {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { postActionButtons(post, presentation: presentation) }
-                VStack(alignment: .leading, spacing: 8) { postActionButtons(post, presentation: presentation) }
-            }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { postActionButtons(post, presentation: presentation) }
+            VStack(alignment: .leading, spacing: 8) { postActionButtons(post, presentation: presentation) }
         }
         capabilityExplanation(presentation.likeCapability, actionName: "Like")
         capabilityExplanation(presentation.bookmarkCapability, actionName: "Bookmark")
@@ -9125,25 +9123,27 @@ private struct CommunityTopicDetailView: View {
         _ post: CommunityPost,
         presentation: CommunityHubViewModel.PostActionState
     ) -> some View {
-        Button {
-            Task { await viewModel.presentReplyComposer(replyingTo: post) }
-        } label: {
-            Label("Reply", systemImage: "arrowshape.turn.up.left.fill")
+        if viewModel.canUseCommunityMutations {
+            Button {
+                Task { await viewModel.presentReplyComposer(replyingTo: post) }
+            } label: {
+                Label("Reply", systemImage: "arrowshape.turn.up.left.fill")
+            }
+            .appProminentButtonStyle()
+            .frame(minHeight: 44)
+            .disabled(
+                post.postNumber == nil ||
+                    viewModel.isReplySubmissionBlocked ||
+                    (viewModel.topicDetail.map {
+                        viewModel.replyCapability(for: $0) != .available
+                    } ?? true)
+            )
+            .accessibilityHint(
+                post.postNumber.map { "Replies to post \($0) in this topic" }
+                    ?? "Reply destination unavailable until this post is refreshed"
+            )
+            .accessibilityIdentifier("community-post-reply-\(post.id)")
         }
-        .appProminentButtonStyle()
-        .frame(minHeight: 44)
-        .disabled(
-            post.postNumber == nil ||
-                viewModel.isReplySubmissionBlocked ||
-                (viewModel.topicDetail.map {
-                    viewModel.replyCapability(for: $0) != .available
-                } ?? true)
-        )
-        .accessibilityHint(
-            post.postNumber.map { "Replies to post \($0) in this topic" }
-                ?? "Reply destination unavailable until this post is refreshed"
-        )
-        .accessibilityIdentifier("community-post-reply-\(post.id)")
 
         if let postNumber = post.postNumber,
            let loadedTopic = viewModel.topicDetail?.topic,

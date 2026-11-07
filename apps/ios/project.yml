@@ -174,6 +174,7 @@ targets:
       - WaniKaniTests/ViewModelTests/CommunitySessionBoundaryAvailabilityTests.swift
       - WaniKaniTests/ViewModelTests/CommunitySessionViewModelTests.swift
       - WaniKaniTests/ViewModelTests/AppContainerTests.swift
+      - WaniKaniTests/FixtureIsolation/CommunityReaderFactoryTransport.swift
       - WaniKaniTests/Helpers/MockNetworkClient.swift
       - WaniKaniTests/Helpers/User+Mock.swift
       - WaniKaniTests/ViewModelTests/ReviewRemainingQuestionCountTests.swift

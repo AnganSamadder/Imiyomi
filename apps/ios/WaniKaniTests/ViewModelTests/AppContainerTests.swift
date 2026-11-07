@@ -6263,7 +6263,7 @@ final class AppContainerTests: XCTestCase {
         XCTAssertTrue(model.isReadOnlyCommunity)
         CommunityReaderFactoryURLProtocol.state.setFailure(false)
         await model.load()
-        XCTAssertEqual(model.state, .loaded)
+        XCTAssertEqual(model.state, .loaded(categoryCount: 1, topicCount: 1))
         XCTAssertEqual(model.topics.map(\.id), [42])
         let retainedDraft = await drafts.draft(for: 42)
         let retainedAttempts = await pending.pendingAttempts()
