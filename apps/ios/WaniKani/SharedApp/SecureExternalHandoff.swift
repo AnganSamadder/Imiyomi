@@ -131,7 +131,9 @@ enum SecureExternalHandoffFlow {
         guard !currentState.isOpening else {
             return SecureExternalHandoffTransition(state: currentState, urlToOpen: nil)
         }
-        guard let candidateURL, SecureExternalHandoffPolicy.isAllowed(candidateURL) else {
+        guard let candidateURL,
+              candidateURL == SecureExternalHandoffPolicy.url(for: destination),
+              SecureExternalHandoffPolicy.isAllowed(candidateURL) else {
             return SecureExternalHandoffTransition(
                 state: .failed(destination, .policyRejected),
                 urlToOpen: nil
