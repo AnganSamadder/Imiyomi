@@ -223,8 +223,8 @@ extension OfflineReferenceBrowserModel {
     private func receiveNavigation() {
         guard acceptsIncomingNavigation, let identity = currentIdentity,
             navigation.activeAccountScope == identity.scope,
-            let state = navigation.state, let intent = navigation.lastReceivedIntent else { return }
-        incomingNavigation = IncomingNavigation(identity: identity, state: state, intent: intent)
+            let routeState = navigation.state, let intent = navigation.lastReceivedIntent else { return }
+        incomingNavigation = IncomingNavigation(identity: identity, state: routeState, intent: intent)
         guard state == .ready else { return }
         suspend()
         navigationTask?.cancel()
