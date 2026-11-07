@@ -132,4 +132,41 @@ struct SubjectSearchMatcherTests {
         }
         await #expect(throws: CancellationError.self) { try await task.value }
     }
+
+    @Test func typeAndLevelComposeBeforeThePresentationLimitAndPreserveRanking() throws {
+        let earlier = (1...501).map { SubjectSearchTestData.snapshot($0, object: "radical", level: 1) }
+        let desired = [SubjectSearchTestData.snapshot(504, object: "vocabulary", slug: "roomy", level: 3),
+                       SubjectSearchTestData.snapshot(503, object: "vocabulary", slug: "room", level: 3),
+                       SubjectSearchTestData.snapshot(502, object: "vocabulary", level: 2)]
+        let result = try SubjectSearchMatcher.results(in: earlier + desired, query: "room", locale: locale,
+            filter: SubjectSearchFilter(type: .vocabulary, level: 3))
+        #expect(result.subjects.map(\.id) == [503, 504])
+        #expect(result.totalCount == 2 && !result.isTruncated)
+        let level = try SubjectSearchMatcher.results(in: earlier + desired, query: "room", locale: locale,
+            filter: SubjectSearchFilter(level: 2))
+        #expect(level.subjects.map(\.id) == [502])
+    }
+
+    @Test func invalidFilterCannotBecomeAnUnfilteredSearch() async {
+        #expect(throws: SubjectSearchFilterError.invalidLevel) {
+            try SubjectSearchMatcher.results(in: [SubjectSearchTestData.snapshot()], query: "room",
+                filter: SubjectSearchFilter(level: 0))
+        }
+    }
+
+    @Test func truncatedLegacyRepositoryCannotSilentlyFilterOnlyItsPrefix() async throws {
+        let prefix = (1...500).map { SubjectSearchTestData.snapshot($0, object: "radical") }
+        let repository = PrefixOnlySearchRepository(results: .init(subjects: prefix, totalCount: 501))
+        let unchanged = try await repository.searchSubjectResults(query: "room", filter: .all)
+        #expect(unchanged.totalCount == 501 && unchanged.subjects.count == 500)
+        await #expect(throws: SubjectSearchFilterError.incompleteCatalog) {
+            try await repository.searchSubjectResults(query: "room", filter: SubjectSearchFilter(type: .vocabulary))
+        }
+    }
+}
+
+private struct PrefixOnlySearchRepository: SearchRepositoryProtocol {
+    let results: SubjectSearchResults
+    func searchSubjects(query: String) async throws -> [SubjectSnapshot] { results.subjects }
+    func searchSubjectResults(query: String) async throws -> SubjectSearchResults { results }
 }

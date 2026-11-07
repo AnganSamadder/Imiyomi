@@ -977,6 +977,82 @@ final class SubjectBrowserViewModelTests: XCTestCase {
         XCTAssertEqual(repository.queries, ["room"])
     }
 
+    func test_filterEditsDoNotReadUntilExplicitSubmission() async {
+        let repository = MockSubjectBrowserRepository()
+        repository.searchResults = [makeRoomSubject()]
+        let sut = SubjectSearchViewModel(repository: repository)
+        sut.updateQuery("room")
+        sut.updateFilter(SubjectSearchFilter(type: .vocabulary, level: 1))
+        XCTAssertTrue(repository.queries.isEmpty)
+        await sut.submitCurrentQuery()
+        XCTAssertEqual(sut.results.map(\.id), [3])
+        XCTAssertEqual(sut.submittedFilter, SubjectSearchFilter(type: .vocabulary, level: 1))
+        sut.updateFilter(SubjectSearchFilter(type: .kanji, level: 2))
+        XCTAssertEqual(sut.results.map(\.id), [3], "A filter draft must not relabel completed results.")
+        XCTAssertEqual(repository.queries, ["room"])
+        await sut.submitCurrentQuery()
+        XCTAssertEqual(sut.state, .empty)
+        XCTAssertEqual(sut.submittedFilter, SubjectSearchFilter(type: .kanji, level: 2))
+    }
+
+    func test_filterDraftRelaunchRestoresTheCompletedSubmittedOwner() async throws {
+        let repository = MockSubjectBrowserRepository()
+        repository.searchResults = [makeRoomSubject()]
+        let sut = SubjectSearchViewModel(repository: repository)
+        sut.updateFilter(SubjectSearchFilter(type: .vocabulary, level: 1))
+        await sut.searchImmediately(query: "room")
+        sut.updateFilter(SubjectSearchFilter(type: .kanji, level: 2))
+        let snapshot = try XCTUnwrap(sut.recoverySnapshot)
+        let decoded = try JSONDecoder().decode(SubjectSearchRecoverySnapshot.self,
+            from: JSONEncoder().encode(snapshot))
+        let restored = SubjectSearchViewModel(repository: repository, recoverySnapshot: decoded)
+        await restored.resumeRecoveredSearchIfNeeded()
+        XCTAssertEqual(restored.filter, SubjectSearchFilter(type: .kanji, level: 2))
+        XCTAssertEqual(restored.submittedFilter, SubjectSearchFilter(type: .vocabulary, level: 1))
+        XCTAssertEqual(restored.results.map(\.id), [3])
+    }
+
+    func test_filterChangeRetiresHeldSearchWithoutStartingAnotherRead() async throws {
+        let repository = ControllableSubjectSearchRepository()
+        let sut = SubjectSearchViewModel(repository: repository)
+        let held = Task { await sut.searchImmediately(query: "room") }
+        try await repository.waitUntilSearchStarts("room")
+        sut.updateFilter(SubjectSearchFilter(type: .kanji))
+        await repository.finishSearch("room", with: [makeRoomSubject()])
+        await held.value
+        XCTAssertTrue(sut.results.isEmpty)
+        XCTAssertEqual(sut.state, .idle)
+        let count = await repository.requestCount(for: "room")
+        XCTAssertEqual(count, 1)
+    }
+
+    func test_filterChangesAndInvalidRestoredLevelCannotBypassRateDeadline() async throws {
+        let repository = MockSubjectBrowserRepository()
+        let delay = ControllableSubjectSearchRetryDelay()
+        let now = Date(timeIntervalSince1970: 1_000)
+        let deadline = now.addingTimeInterval(20)
+        let sut = SubjectSearchViewModel(repository: repository, retryDelay: delay,
+            dateProvider: FixedSubjectSearchDateProvider(now: now),
+            recoverySnapshot: SubjectSearchRecoverySnapshot(query: "room", submittedQuery: "room",
+                failure: .rateLimited(retryAfter: 20), retryAt: deadline,
+                filter: SubjectSearchFilter(level: 0)))
+        try await delay.waitUntilDelayStarts(seconds: 20)
+        sut.updateFilter(SubjectSearchFilter(type: .radical, level: 1))
+        XCTAssertEqual(sut.recoverySnapshot?.retryAt, deadline)
+        XCTAssertFalse(sut.isRetryAvailable)
+        await sut.submitCurrentQuery()
+        XCTAssertTrue(repository.queries.isEmpty)
+        await delay.finishDelay()
+    }
+
+    func test_versionOneSearchRecoveryKeepsQueryAndDefaultsToAllFilters() async {
+        let sut = SubjectSearchViewModel(repository: MockSubjectBrowserRepository(),
+            recoverySnapshot: SubjectSearchRecoverySnapshot(version: 1, query: "room", submittedQuery: "",
+                failure: nil, retryAt: nil))
+        XCTAssertEqual(sut.query, "room")
+        XCTAssertEqual(sut.filter, .all)
+    }
+
     func test_guidanceMessage_idle_matchesOfficialBlankSearchSemantics() {
         let sut = SubjectSearchViewModel(repository: MockSubjectBrowserRepository())
 

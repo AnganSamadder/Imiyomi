@@ -2,21 +2,34 @@ import Foundation
 
 @MainActor
 public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, SearchRepositoryProtocol {
-    private static let maximumVisibleSearchResults = 500
-
     private let persistenceManager: PersistenceManager
     private let api: WaniKaniAPI
     private let preferencesManager: PreferencesManager
+    private let isCurrentAccount: @MainActor @Sendable () -> Bool
+    private let readSearch: @Sendable (String, SubjectSearchFilter) async throws -> SubjectSearchCatalogRead
 
-    public init(
+    public convenience init(
         persistenceManager: PersistenceManager,
         api: WaniKaniAPI,
-        preferencesManager: PreferencesManager? = nil
+        preferencesManager: PreferencesManager? = nil,
+        isCurrentAccount: @escaping @MainActor @Sendable () -> Bool
     ) {
+        ProductionDependencyConstructionAudit.preconditionProductionMode(.subjectBrowserRepository)
+        let reader = SubjectSearchStoreReader(container: persistenceManager.container)
+        self.init(persistenceManager: persistenceManager, api: api,
+            preferencesManager: preferencesManager ?? PreferencesManager(), isCurrentAccount: isCurrentAccount,
+            readSearch: { try await reader.search(query: $0, filter: $1) })
+    }
+
+    init(persistenceManager: PersistenceManager, api: WaniKaniAPI, preferencesManager: PreferencesManager,
+         isCurrentAccount: @escaping @MainActor @Sendable () -> Bool,
+         readSearch: @escaping @Sendable (String, SubjectSearchFilter) async throws -> SubjectSearchCatalogRead) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.subjectBrowserRepository)
         self.persistenceManager = persistenceManager
         self.api = api
-        self.preferencesManager = preferencesManager ?? PreferencesManager()
+        self.preferencesManager = preferencesManager
+        self.isCurrentAccount = isCurrentAccount
+        self.readSearch = readSearch
     }
 
     public func fetchLastSuccessfulSyncDate() async -> Date? {
@@ -38,33 +51,32 @@ public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, S
     }
 
     public func searchSubjectResults(query: String) async throws -> SubjectSearchResults {
+        try await searchSubjectResults(query: query, filter: .all)
+    }
+
+    public func searchSubjectResults(query: String, filter: SubjectSearchFilter) async throws -> SubjectSearchResults {
+        try requireCurrentSearchOwner()
+        try filter.validate()
         let normalizedQuery = normalized(query)
         guard !normalizedQuery.isEmpty else {
             return SubjectSearchResults(subjects: [], totalCount: 0)
         }
 
-        var subjects = persistenceManager.fetchSubjectSnapshots()
-        if subjects.isEmpty {
+        var read = try await readSearch(query, filter)
+        try requireCurrentSearchOwner()
+        if read.catalogIsEmpty {
             let fetched = try await api.getAllSubjects()
-            persistenceManager.saveSubjects(fetched)
-            subjects = persistenceManager.fetchSubjectSnapshots()
+            try requireCurrentSearchOwner()
+            try persistenceManager.saveSubjectsOrThrow(fetched)
+            read = try await readSearch(query, filter)
+            try requireCurrentSearchOwner()
         }
+        return read.results
+    }
 
-        let matchingSubjects = subjectsWithCatalogState(subjects)
-            .filter { subject in
-                searchableValues(for: subject).contains { normalized($0).contains(normalizedQuery) }
-            }
-            .sorted { lhs, rhs in
-                let lhsRank = matchRank(for: lhs, query: normalizedQuery)
-                let rhsRank = matchRank(for: rhs, query: normalizedQuery)
-                if lhsRank != rhsRank { return lhsRank < rhsRank }
-                return searchSubjectSort(lhs, rhs)
-            }
-
-        return SubjectSearchResults(
-            subjects: Array(matchingSubjects.prefix(Self.maximumVisibleSearchResults)),
-            totalCount: matchingSubjects.count
-        )
+    private func requireCurrentSearchOwner() throws {
+        try Task.checkCancellation()
+        guard isCurrentAccount() else { throw SubjectRepositoryError.accountChanged }
     }
 
     private func subjectsWithCatalogState(_ subjects: [SubjectSnapshot]) -> [SubjectSnapshot] {
@@ -82,21 +94,6 @@ public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, S
         }
     }
 
-    private func searchableValues(for subject: SubjectSnapshot) -> [String] {
-        [subject.characters, subject.slug].compactMap { $0 }
-            + subject.meanings.map(\.meaning)
-            + subject.auxiliaryMeanings.map(\.meaning)
-            + subject.readings.map(\.reading)
-            + subject.partsOfSpeech
-    }
-
-    private func matchRank(for subject: SubjectSnapshot, query: String) -> Int {
-        let values = searchableValues(for: subject).map(normalized)
-        if values.contains(query) { return 0 }
-        if values.contains(where: { $0.hasPrefix(query) }) { return 1 }
-        return 2
-    }
-
     private func normalized(_ value: String) -> String {
         value
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .current)
@@ -104,14 +101,6 @@ public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, S
     }
 
     private func subjectSort(_ lhs: SubjectSnapshot, _ rhs: SubjectSnapshot) -> Bool {
-        if lhs.level != rhs.level { return lhs.level < rhs.level }
-        return subjectTypeAndPositionSort(lhs, rhs)
-    }
-
-    private func searchSubjectSort(_ lhs: SubjectSnapshot, _ rhs: SubjectSnapshot) -> Bool {
-        let lhsType = subjectTypeOrder(lhs.object)
-        let rhsType = subjectTypeOrder(rhs.object)
-        if lhsType != rhsType { return lhsType < rhsType }
         if lhs.level != rhs.level { return lhs.level < rhs.level }
         return subjectTypeAndPositionSort(lhs, rhs)
     }

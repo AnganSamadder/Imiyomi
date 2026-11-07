@@ -5,6 +5,27 @@ import Testing
 @MainActor
 struct OfflineReferenceRecoveryTests {
     @Test
+    func literalVersionOneOnlineQueryImportsBeforeAndAfterAnOlderOfflineOwner() throws {
+        let suite = "OfflineRecovery-v1-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let json = #"{"version":1,"query":"room draft","submittedQuery":"room","failure":"#
+            + #"{"rateLimited":{"retryAfter":60}},"retryAt":1000}"#
+        let bytes = Data(json.utf8)
+        defaults.set(bytes, forKey: "online.A")
+        let store = OfflineReferenceRecoveryStore(defaults: defaults, key: "offline.A", registry: "queries",
+            priorQueryKey: "online.A")
+        #expect(store.load()?.query == "room draft")
+        #expect(store.load()?.submittedQuery == "room")
+        let stale = OfflineReferenceBrowserRecovery(query: "ground", submittedQuery: "ground", selectedSubjectID: 2,
+            onlineQueryAtSave: OfflineReferenceQueryOwner(query: "older", submittedQuery: "older"))
+        defaults.set(try JSONEncoder().encode(stale), forKey: "offline.A")
+        #expect(store.load()?.query == "room draft")
+        #expect(store.load()?.submittedQuery == "room")
+        #expect(defaults.data(forKey: "online.A") == bytes, "Import must not rewrite the online cooldown.")
+    }
+
+    @Test
     func offlineDraftIsSeparateFromOnlineCooldownAndOtherAccounts() throws {
         let suite = "OfflineRecovery-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
