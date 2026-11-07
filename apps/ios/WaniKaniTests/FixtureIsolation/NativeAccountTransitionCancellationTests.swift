@@ -9,30 +9,23 @@ extension NativeAccountTransitionBoundaryTests {
     func cancelledHeldDrainCannotConsumeNextVerifiedAttempt(dismissesForm: Bool) async throws {
         let runID = "native-account-cancel-reconnect-\(UUID().uuidString)"
         defer { RootAppRuntime.disposeFixtureState(runID: runID) }
-        let (runtime, effects, original, lifecycle, lease) = try await heldFixture(runID: runID)
-        let auth = runtime.authentication
-        defer { lifecycle.release(lease) }
+        let context = try await heldFixture(runID: runID)
+        let auth = context.runtime.authentication
+        defer { context.lifecycle.release(context.lease) }
         let originalToken = auth.apiToken
         let revision = auth.accountRevision
-        let coordinator = auth.signInCoordinator(validator: runtime.tokenValidator)
+        let coordinator = auth.signInCoordinator(validator: context.runtime.tokenValidator)
         var firstBoundaryReturned = false
         var secondBoundaryEntered = false
         var firstCommits = 0
         var secondCommits = 0
         coordinator.replaceToken(with: "fixture-cancelled-token")
-        let first = Task { @MainActor in
-            await coordinator.submit { transaction in
-                let result = await auth.performAccountTransition {
-                    firstCommits += 1
-                    return transaction()
-                }
-                firstBoundaryReturned = true
-                return result
-            }
-        }
+        let first = heldSubmission(coordinator, auth: auth,
+                                   onCommit: { firstCommits += 1 },
+                                   onReturn: { firstBoundaryReturned = true })
         defer { first.cancel() }
-        await waitUntil { original.viewModel.areAccountEffectsClosed }
-        #expect(original.effectSnapshot.activeEffects[.submission] == 1)
+        await waitUntil { context.original.viewModel.areAccountEffectsClosed }
+        #expect(context.original.effectSnapshot.activeEffects[.submission] == 1)
         // Mirrors task cancellation plus immediate draft invalidation in the form.
         first.cancel()
         if dismissesForm { coordinator.dismiss() } else { coordinator.cancelVerification() }
@@ -40,7 +33,7 @@ extension NativeAccountTransitionBoundaryTests {
         #expect(coordinator.isSubmitting == false)
         #expect(auth.apiToken == originalToken)
         #expect(auth.accountRevision == revision)
-        #expect(auth.signInCoordinator(validator: runtime.tokenValidator) === coordinator)
+        #expect(auth.signInCoordinator(validator: context.runtime.tokenValidator) === coordinator)
 
         coordinator.replaceToken(with: "fixture-next-token")
         let second = Task { @MainActor in
@@ -49,7 +42,7 @@ extension NativeAccountTransitionBoundaryTests {
                 secondBoundaryEntered = true
                 return await auth.performAccountTransition {
                     #expect(firstBoundaryReturned)
-                    #expect(effects.activeScope !== original)
+                    #expect(context.effects.activeScope !== context.original)
                     secondCommits += 1
                     return transaction()
                 }
@@ -60,30 +53,30 @@ extension NativeAccountTransitionBoundaryTests {
         #expect(firstBoundaryReturned == false)
         #expect(coordinator.isSubmitting)
         #expect(secondCommits == 0)
-        #expect(effects.activeScope === original)
-        lifecycle.release(lease)
+        #expect(context.effects.activeScope === context.original)
+        context.lifecycle.release(context.lease)
 
         #expect(await first.value == nil)
         #expect(await second.value == .authenticated(accountChanged: true))
         #expect(firstCommits == 0)
         #expect(secondCommits == 1)
-        assertReconnected(runtime, effects, original, coordinator, revision: revision)
+        assertReconnected(context, coordinator, revision: revision)
     }
 
     @Test(arguments: [false, true])
     func queuedTransitionRechecksCancellationAndAccountRevision(changesAccount: Bool) async throws {
         let runID = "native-account-queued-invalidation-\(UUID().uuidString)"
         defer { RootAppRuntime.disposeFixtureState(runID: runID) }
-        let (runtime, effects, original, lifecycle, lease) = try await heldFixture(runID: runID)
-        let auth = runtime.authentication
-        defer { lifecycle.release(lease) }
+        let context = try await heldFixture(runID: runID)
+        let auth = context.runtime.authentication
+        defer { context.lifecycle.release(context.lease) }
         var commits = 0
         var secondEntered = false
         let first = Task { @MainActor in
             await auth.performAccountTransition { nil }
         }
         defer { first.cancel() }
-        await waitUntil { original.viewModel.areAccountEffectsClosed }
+        await waitUntil { context.original.viewModel.areAccountEffectsClosed }
         let second = Task { @MainActor in
             secondEntered = true
             return await auth.performAccountTransition {
@@ -101,17 +94,17 @@ extension NativeAccountTransitionBoundaryTests {
         }
         let tokenAfterInvalidation = auth.apiToken
         let revisionAfterInvalidation = auth.accountRevision
-        lifecycle.release(lease)
+        context.lifecycle.release(context.lease)
         #expect(await first.value == nil)
         #expect(await second.value == nil)
         #expect(commits == 0)
         #expect(auth.apiToken == tokenAfterInvalidation)
         #expect(auth.accountRevision == revisionAfterInvalidation)
         if changesAccount {
-            #expect(effects.activeScope == nil)
+            #expect(context.effects.activeScope == nil)
         } else {
-            #expect(effects.activeScope !== original)
-            #expect(effects.activeScope?.viewModel.areAccountEffectsClosed == false)
+            #expect(context.effects.activeScope !== context.original)
+            #expect(context.effects.activeScope?.viewModel.areAccountEffectsClosed == false)
         }
         // A cancelled/stale queued owner must release its slot for a fresh request.
         let next = await auth.performAccountTransition {
@@ -121,7 +114,7 @@ extension NativeAccountTransitionBoundaryTests {
         #expect(next == .authenticated(accountChanged: true))
         #expect(commits == 1)
         #expect(auth.accountRevision == revisionAfterInvalidation + 1)
-        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+        #expect(context.runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
     }
 
     private func waitUntil(
@@ -134,10 +127,25 @@ extension NativeAccountTransitionBoundaryTests {
         #expect(condition(), "Timed out waiting for the native transition boundary.", sourceLocation: sourceLocation)
     }
 
-    private func heldFixture(runID: String) async throws -> (
-        RootAppRuntime, RootReviewAccountEffectCoordinator, RootReviewAccountEffectScope,
-        ReviewSessionEffectLifecycle, ReviewSessionEffectLifecycle.Lease
-    ) {
+    private func heldSubmission(
+        _ coordinator: AuthenticationSignInCoordinator,
+        auth: AppAuthenticationSession,
+        onCommit: @escaping @MainActor () -> Void,
+        onReturn: @escaping @MainActor () -> Void
+    ) -> Task<AuthenticationTransactionResult?, Never> {
+        Task { @MainActor in
+            await coordinator.submit { transaction in
+                let result = await auth.performAccountTransition {
+                    onCommit()
+                    return transaction()
+                }
+                onReturn()
+                return result
+            }
+        }
+    }
+
+    private func heldFixture(runID: String) async throws -> NativeHeldAccountFixture {
         let runtime = try await readyFixture(runID: runID)
         let auth = runtime.authentication
         let held = NativeAccountEffectCapture()
@@ -149,17 +157,20 @@ extension NativeAccountTransitionBoundaryTests {
         let original = try #require(effects.activeScope)
         let lifecycle = try #require(held.lifecycle)
         let lease = try #require(lifecycle.acquire(.submission))
-        return (runtime, effects, original, lifecycle, lease)
+        return NativeHeldAccountFixture(
+            runtime: runtime, effects: effects, original: original, lifecycle: lifecycle, lease: lease
+        )
     }
 
     private func assertReconnected(
-        _ runtime: RootAppRuntime,
-        _ effects: RootReviewAccountEffectCoordinator,
-        _ original: RootReviewAccountEffectScope,
+        _ context: NativeHeldAccountFixture,
         _ coordinator: AuthenticationSignInCoordinator,
         revision: Int
     ) {
-        let auth = runtime.authentication
+        let auth = context.runtime.authentication
+        let effects = context.effects
+        let original = context.original
+        let runtime = context.runtime
         #expect(auth.apiToken == "fixture-next-token")
         #expect(auth.accountRevision == revision + 1)
         #expect(original.effectSnapshot.isDrained)
@@ -169,6 +180,15 @@ extension NativeAccountTransitionBoundaryTests {
         #expect(coordinator.recoveryPresentation == nil)
         #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
     }
+}
+
+@MainActor
+private struct NativeHeldAccountFixture {
+    let runtime: RootAppRuntime
+    let effects: RootReviewAccountEffectCoordinator
+    let original: RootReviewAccountEffectScope
+    let lifecycle: ReviewSessionEffectLifecycle
+    let lease: ReviewSessionEffectLifecycle.Lease
 }
 
 /// Captures the exact lifecycle injected into the native scope, without exposing
