@@ -4,6 +4,8 @@ import WaniKaniCore
 /// Snapshot text only: no audio, remote image, account or mutation dependencies.
 struct OfflineReferenceDefinitionView: View {
     let subject: SubjectSnapshot
+    var related: [Int: SubjectSnapshot] = [:]
+    var onOpenRelated: @MainActor (Int) -> Void = { _ in }
 
     var body: some View {
         AppScreen(title: subject.characters ?? subject.primaryMeaning ?? subject.slug,
@@ -13,6 +15,7 @@ struct OfflineReferenceDefinitionView: View {
                 Text("This definition comes from the saved reference. Personal notes, synonyms and SRS status are not included.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
+            relationSection(subject.componentSubjectIDs, title: "Components")
             meaningContent
             if subject.object != "radical" { readingContent }
             if !subject.partsOfSpeech.isEmpty {
@@ -30,6 +33,8 @@ struct OfflineReferenceDefinitionView: View {
                     }
                 }
             }
+            relationSection(subject.amalgamationSubjectIDs, title: "Found in")
+            relationSection(subject.visuallySimilarSubjectIDs, title: "Similar kanji")
             AppCard {
                 Label("Assets unavailable offline", systemImage: "speaker.slash")
                     .font(.headline)
@@ -42,6 +47,38 @@ struct OfflineReferenceDefinitionView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("offline-reference-definition-\(subject.id)")
+    }
+
+    @ViewBuilder
+    private func relationSection(_ ids: [Int], title: String) -> some View {
+        let unique = ids.reduce(into: [Int]()) { values, id in
+            if !values.contains(id) { values.append(id) }
+        }
+        if !unique.isEmpty {
+            AppSectionTitle(icon: "square.stack", text: title)
+            AppCard {
+                ForEach(unique, id: \.self) { id in
+                    if let snapshot = related[id] {
+                        Button { onOpenRelated(id) } label: {
+                            HStack {
+                                Text(snapshot.characters ?? snapshot.primaryMeaning ?? snapshot.slug)
+                                Text(snapshot.primaryMeaning ?? snapshot.slug)
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("offline-reference-related-\(id)")
+                    }
+                }
+                let missing = unique.filter { related[$0] == nil }.count
+                if missing > 0 {
+                    Text("\(missing) related subjects were not downloaded.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+        }
     }
 
     private var meaningContent: some View {

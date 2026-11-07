@@ -30,7 +30,9 @@ struct OfflineReferenceBrowserView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Int.self) { id in
                 if let snapshot = model.snapshot(id: id) {
-                    OfflineReferenceDefinitionView(subject: snapshot)
+                    OfflineReferenceDefinitionView(subject: snapshot, related: model.relatedSnapshots) { id in
+                        Task { await model.select(id: id) }
+                    }
                 } else {
                     Text("This definition is no longer available. Return to search and Retry Sync.")
                 }
@@ -85,7 +87,11 @@ struct OfflineReferenceBrowserView: View {
                         .accessibilityIdentifier("offline-reference-coverage")
                     Text("Saved \(receipt.completedAt.formatted(date: .abbreviated, time: .shortened))")
                         .font(.subheadline)
-                    Text("The source traversal contained \(receipt.sourceSubjectCount) subjects. Saved definitions reflect access through level \(receipt.evidence.access.maximumLevel); hidden and restricted subjects are omitted.")
+                    if receipt.downloadedSubjectCount < receipt.sourceSubjectCount {
+                        Text("\(receipt.downloadedSubjectCount) of \(receipt.sourceSubjectCount) subjects in this download are available to read.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("Only saved definitions are searchable. Access was checked through level \(receipt.evidence.access.maximumLevel); hidden and restricted subjects are not included.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 OfflineReferenceSearchContent(browser: model, search: search)

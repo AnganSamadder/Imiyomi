@@ -3,7 +3,7 @@ import WaniKaniCore
 
 @MainActor
 final class OfflineReferenceBrowserModel: ObservableObject {
-    enum State: Equatable {
+    enum State: Equatable, Sendable {
         case idle, opening, ready
         case unavailable(OfflineReferenceBrowserFailure)
     }
@@ -17,12 +17,16 @@ final class OfflineReferenceBrowserModel: ObservableObject {
     @Published private(set) var search: SubjectSearchViewModel?
     @Published var path: [Int] = []
     @Published var navigationMessage: String?
+    @Published private(set) var relatedSnapshots: [Int: SubjectSnapshot] = [:]
     private var snapshots: [Int: SubjectSnapshot] = [:]
     private var reader: (any OfflineReferenceReading)?
     private var request = UUID()
     private var owner: Identity?
     private var retainedRecovery: OfflineReferenceBrowserRecovery?
     private var navigationActivation: SubjectNavigationActivation?
+    private var expirationTask: Task<Void, Never>?
+    private let now: @Sendable () -> Date
+    private let expirationWait: @Sendable (TimeInterval) async throws -> Void
     private let access: OfflineReferenceBrowserAccess
     private let scope: () -> String?
     private let revision: () -> Int
@@ -31,13 +35,21 @@ final class OfflineReferenceBrowserModel: ObservableObject {
     init(
         access: OfflineReferenceBrowserAccess,
         accountScope: @escaping () -> String?, accountRevision: @escaping () -> Int,
-        navigation: SubjectNavigationRestorationCoordinator
+        navigation: SubjectNavigationRestorationCoordinator,
+        now: @escaping @Sendable () -> Date = { Date() },
+        expirationWait: @escaping @Sendable (TimeInterval) async throws -> Void = {
+            try await Task.sleep(for: .seconds($0))
+        }
     ) {
         self.access = access
         scope = accountScope
         revision = accountRevision
         self.navigation = navigation
+        self.now = now
+        self.expirationWait = expirationWait
     }
+
+    deinit { expirationTask?.cancel() }
 
     private var currentIdentity: Identity? {
         guard let scope = scope(), !scope.isEmpty else { return nil }
@@ -78,7 +90,7 @@ final class OfflineReferenceBrowserModel: ObservableObject {
                     guard let self else { throw OfflineReferenceError.accountChanged }
                     try self.check(attempt, owner: captured)
                 },
-                failed: { [weak self] error in self?.fail(error, attempt: attempt, owner: captured) }
+                failed: { [weak self] error in self?.fail(error, attempt: attempt, owner: captured) }, now: now
             )
             let restored = SubjectSearchRecoverySnapshot(
                 query: recoveredQuery, submittedQuery: recoveredSubmission, failure: nil, retryAt: nil,
@@ -89,12 +101,15 @@ final class OfflineReferenceBrowserModel: ObservableObject {
             }
             search = model
             state = .ready
+            scheduleExpiration(attempt: attempt, owner: captured)
             await model.resumeRecoveredSearchIfNeeded()
             try check(attempt, owner: captured)
             if let id = recovery?.selectedSubjectID {
                 await select(id: id)
             } else if case .id(let id) = navigation.state?.presentedSubject?.identifier {
                 await select(id: id)
+            } else if navigation.state?.presentedSubject != nil {
+                navigationMessage = "This link cannot be resolved from the saved reference. Search for its name instead."
             }
         } catch {
             if !(error is CancellationError) { fail(error, attempt: attempt, owner: captured) }
@@ -106,7 +121,7 @@ final class OfflineReferenceBrowserModel: ObservableObject {
         let attempt = request
         do {
             try check(attempt, owner: owner)
-            try await reader.validateAccess(at: Date())
+            try await reader.validateAccess(at: now())
             try check(attempt, owner: owner)
         } catch {
             if !(error is CancellationError) { fail(error, attempt: attempt, owner: owner) }
@@ -128,13 +143,18 @@ final class OfflineReferenceBrowserModel: ObservableObject {
         let attempt = request
         do {
             try check(attempt, owner: owner)
-            let subject = try await reader.subject(id: id, at: Date())
+            let subject = try await reader.subject(id: id, at: now())
             try check(attempt, owner: owner)
             guard let subject else {
                 navigationMessage = "This subject was not downloaded in the saved reference."
                 pathDidChange()
                 return
             }
+            let relatedIDs = Array(Set(subject.componentSubjectIDs + subject.amalgamationSubjectIDs
+                + subject.visuallySimilarSubjectIDs)).sorted()
+            let related = try await reader.subjects(ids: relatedIDs, at: now())
+            try check(attempt, owner: owner)
+            relatedSnapshots.merge(Dictionary(uniqueKeysWithValues: related.map { ($0.id, $0) })) { _, latest in latest }
             snapshots[id] = subject
             if path.last != id { path.append(id) }
             persistNavigation()
@@ -151,11 +171,14 @@ final class OfflineReferenceBrowserModel: ObservableObject {
     }
 
     func suspend() {
+        expirationTask?.cancel()
+        expirationTask = nil
         request = UUID()
         reader = nil
         receipt = nil
         search = nil
         snapshots = [:]
+        relatedSnapshots = [:]
         path = []
         navigationMessage = nil
         navigationActivation = nil
@@ -167,6 +190,27 @@ final class OfflineReferenceBrowserModel: ObservableObject {
         suspend()
         owner = nil
         retainedRecovery = nil
+    }
+
+}
+
+extension OfflineReferenceBrowserModel {
+    private func scheduleExpiration(attempt: UUID, owner: Identity) {
+        expirationTask?.cancel()
+        guard let end = receipt?.evidence.access.expiresAt else { return }
+        let delay = min(86_400, max(0, end.timeIntervalSince(now())))
+        let wait = expirationWait
+        expirationTask = Task { @MainActor [weak self] in
+            do { try await wait(delay) } catch { return }
+            guard let self, self.request == attempt, self.owner == owner, self.state == .ready else { return }
+            if self.now() >= end {
+                self.fail(OfflineReferenceError.expired, attempt: attempt, owner: owner)
+            } else {
+                await self.revalidate()
+                guard self.state == .ready else { return }
+                self.scheduleExpiration(attempt: attempt, owner: owner)
+            }
+        }
     }
 
     private func check(_ attempt: UUID, owner: Identity) throws {

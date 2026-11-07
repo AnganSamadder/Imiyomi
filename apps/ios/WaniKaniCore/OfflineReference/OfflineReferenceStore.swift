@@ -121,6 +121,14 @@ public actor OfflineReferenceReader {
         try authority.validate(receipt, at: now)
     }
 
+    public func subjects(ids: [Int], at now: Date) throws -> [SubjectSnapshot] {
+        try Task.checkCancellation()
+        try authority.validate(receipt, at: now)
+        let values = ids.compactMap { byID[$0] }
+        try authority.validate(receipt, at: now)
+        return values
+    }
+
     public func subject(id: Int, at now: Date) throws -> SubjectSnapshot? {
         try Task.checkCancellation()
         try authority.validate(receipt, at: now)

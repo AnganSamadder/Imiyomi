@@ -6,6 +6,7 @@ protocol OfflineReferenceReading: Sendable {
     func validateAccess(at now: Date) async throws
     func search(query: String, locale: Locale, at now: Date) async throws -> SubjectSearchResults
     func subject(id: Int, at now: Date) async throws -> SubjectSnapshot?
+    func subjects(ids: [Int], at now: Date) async throws -> [SubjectSnapshot]
 }
 
 extension OfflineReferenceReader: OfflineReferenceReading {}
@@ -30,16 +31,17 @@ struct OfflineReferenceBrowserAccess {
     )
 }
 
-enum OfflineReferenceBrowserFailure: Equatable {
-    case notDownloaded, unreadable, expired, pendingWork, verificationRequired, retired
+enum OfflineReferenceBrowserFailure: Equatable, Sendable {
+    case notDownloaded, unreadable, unsupported, expired, clockChanged, pendingWork, verificationRequired, retired
 
     init(_ error: Error) {
         switch error {
         case OfflineReferenceError.unavailable: self = .notDownloaded
         case OfflineReferenceError.expired: self = .expired
         case OfflineReferenceError.pendingMutations: self = .pendingWork
-        case OfflineReferenceError.corrupt, OfflineReferenceError.unsupportedVersion,
-             OfflineReferenceError.invalidSubjects: self = .unreadable
+        case OfflineReferenceError.corrupt, OfflineReferenceError.invalidSubjects: self = .unreadable
+        case OfflineReferenceError.unsupportedVersion: self = .unsupported
+        case OfflineReferenceError.clockChanged: self = .clockChanged
         case OfflineReferenceError.accountChanged, AccountRuntime.OwnershipError.retired: self = .retired
         default: self = .verificationRequired
         }
@@ -51,6 +53,10 @@ enum OfflineReferenceBrowserFailure: Equatable {
             "Definitions have not been downloaded for this account. Reconnect and Retry Sync to prepare them."
         case .unreadable:
             "The saved definitions could not be read safely. Retry Sync when connected."
+        case .unsupported:
+            "This download needs a newer app version. Update the app before opening it."
+        case .clockChanged:
+            "The device clock is earlier than this download. Check its date and time before retrying."
         case .expired:
             "Saved account access has expired. Reconnect and Retry Sync to verify access."
         case .pendingWork:
@@ -67,6 +73,7 @@ struct OfflineReferenceSearchRepository: SearchRepositoryProtocol {
     let reader: any OfflineReferenceReading
     let check: @MainActor @Sendable () throws -> Void
     let failed: @MainActor @Sendable (Error) -> Void
+    let now: @Sendable () -> Date
 
     func searchSubjects(query: String) async throws -> [SubjectSnapshot] {
         try await searchSubjectResults(query: query).subjects
@@ -75,7 +82,7 @@ struct OfflineReferenceSearchRepository: SearchRepositoryProtocol {
     func searchSubjectResults(query: String) async throws -> SubjectSearchResults {
         do {
             try await check()
-            let result = try await reader.search(query: query, locale: .current, at: Date())
+            let result = try await reader.search(query: query, locale: .current, at: now())
             try await check()
             return result
         } catch {

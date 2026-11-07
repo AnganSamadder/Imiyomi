@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import Testing
 @testable import WaniKani
 @testable import WaniKaniCore
@@ -92,6 +93,86 @@ struct OfflineReferenceBrowserTests {
     }
 
     @Test
+    func restoredDraftRetainsSubmittedResultsAndSelectedSubject() async throws {
+        let fixture = try BrowserFixture()
+        defer { fixture.dispose() }
+        let reader = try await fixture.publish()
+        let recovery = OfflineReferenceBrowserRecovery(query: "cliff draft", submittedQuery: "ground", selectedSubjectID: 2)
+        let model = OfflineReferenceBrowserModel(
+            access: OfflineReferenceBrowserAccess(open: { reader }, validate: { _ in }, loadRecovery: { recovery }),
+            accountScope: { "synthetic-scope" }, accountRevision: { 0 }, navigation: fixture.navigation
+        )
+        await model.open()
+        #expect(model.search?.query == "cliff draft")
+        #expect(model.search?.submittedQuery == "ground")
+        #expect(model.search?.results.map(\.id) == [2])
+        #expect(model.path == [2])
+        model.suspend()
+        await model.open()
+        #expect(model.search?.query == "cliff draft")
+        #expect(model.search?.results.map(\.id) == [2])
+        #expect(model.path == [2])
+    }
+
+    @Test
+    func relatedLookupUsesOnlySavedDefinitionsAndBackKeepsTheSearchOwner() async throws {
+        let fixture = try BrowserFixture()
+        defer { fixture.dispose() }
+        let reader = try await fixture.publish()
+        let model = OfflineReferenceBrowserModel(
+            access: OfflineReferenceBrowserAccess(open: { reader }, validate: { _ in }),
+            accountScope: { "synthetic-scope" }, accountRevision: { 0 }, navigation: fixture.navigation
+        )
+        await model.open()
+        model.search?.updateQuery("ground")
+        await model.submit()
+        await model.select(id: 2)
+        #expect(Set(model.relatedSnapshots.keys) == [3])
+        await model.select(id: 3)
+        #expect(model.path == [2, 3])
+        model.path.removeLast()
+        model.pathDidChange()
+        #expect(model.path == [2])
+        #expect(model.search?.submittedQuery == "ground")
+        await model.select(id: 999)
+        #expect(model.path == [2])
+        #expect(model.navigationMessage != nil)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func foregroundLeaseExpiryClearsAlreadyDisplayedContent() async throws {
+        let fixture = try BrowserFixture()
+        defer { fixture.dispose() }
+        let end = Date().addingTimeInterval(600)
+        let reader = try await fixture.publish(expiresAt: end)
+        let clock = BrowserClock(reader.receipt.completedAt)
+        let gate = BrowserExpirationGate()
+        let model = OfflineReferenceBrowserModel(
+            access: OfflineReferenceBrowserAccess(open: { reader }, validate: { _ in }),
+            accountScope: { "synthetic-scope" }, accountRevision: { 0 }, navigation: fixture.navigation,
+            now: { clock.read() }, expirationWait: { _ in await gate.wait() }
+        )
+        await model.open()
+        await gate.waitUntilStarted()
+        await model.select(id: 2)
+        #expect(model.snapshot(id: 2) != nil)
+        let events = AsyncStream<OfflineReferenceBrowserModel.State>.makeStream()
+        let subscription = model.$state.sink { events.continuation.yield($0) }
+        defer { subscription.cancel(); events.continuation.finish() }
+        clock.set(end.addingTimeInterval(1))
+        await gate.release()
+        var expired = false
+        for await state in events.stream {
+            if state == .unavailable(.expired) { expired = true; break }
+        }
+        #expect(expired)
+        #expect(model.path.isEmpty)
+        #expect(model.search == nil)
+        #expect(model.receipt == nil)
+        #expect(model.snapshot(id: 2) == nil)
+    }
+
+    @Test
     func revalidationClearsDisplayedDefinitionsAfterAuthorityRevocation() async throws {
         let fixture = try BrowserFixture()
         defer { fixture.dispose() }
@@ -119,23 +200,53 @@ private struct BrowserFixture {
     let store: OfflineReferenceStore
     init() throws { store = OfflineReferenceStore(directory: directory) }
     func dispose() { try? FileManager.default.removeItem(at: directory) }
-    func publish() async throws -> OfflineReferenceReader {
+    func publish(expiresAt: Date? = nil) async throws -> OfflineReferenceReader {
         let now = Date()
         let scope = OfflineReferenceIdentity.digest("synthetic-browser-token")
         let base = User.mock()
         let user = User(id: base.id, username: "synthetic", level: 1, profileURL: "", startedAt: now,
-            subscription: Subscription(active: false, type: .free, maxLevelGranted: 3), preferences: base.preferences)
+            subscription: Subscription(active: expiresAt != nil, type: expiresAt == nil ? .free : .recurring,
+                maxLevelGranted: 3, periodEndsAt: expiresAt), preferences: base.preferences)
         let attempt = try store.authority.begin(credentialScope: scope)
         try store.authority.observeAccess(OfflineReferenceAccess(user: user, observedAt: now), attempt: attempt)
         try store.authority.completeResetScan([], attempt: attempt)
         let source = SubjectData(id: 2, object: "radical", url: "", dataUpdatedAt: now,
             data: .radical(RadicalData(createdAt: now, level: 1, slug: "ground", documentURL: "", characters: "一",
                 characterImages: [], meanings: [Meaning(meaning: "Ground", primary: true, acceptedAnswer: true)],
-                auxiliaryMeanings: [], amalgamationSubjectIDs: [], meaningMnemonic: "Synthetic", lessonPosition: 1,
+                auxiliaryMeanings: [], amalgamationSubjectIDs: [3, 999], meaningMnemonic: "Synthetic", lessonPosition: 1,
+                spacedRepetitionSystemID: 1)))
+        let related = SubjectData(id: 3, object: "radical", url: "", dataUpdatedAt: now,
+            data: .radical(RadicalData(createdAt: now, level: 1, slug: "cliff", documentURL: "", characters: "厂",
+                characterImages: [], meanings: [Meaning(meaning: "Cliff", primary: true, acceptedAnswer: true)],
+                auxiliaryMeanings: [], amalgamationSubjectIDs: [], meaningMnemonic: "Synthetic", lessonPosition: 2,
                 spacedRepetitionSystemID: 1)))
         try await store.publish(attempt: attempt, evidence: store.authority.evidence(for: attempt),
-            subjects: [source], sourceStartedAt: now, completedAt: now)
+            subjects: [source, related], sourceStartedAt: now, completedAt: now)
         return try await store.open(credentialScope: scope,
             userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: Date())
     }
+}
+
+private final class BrowserClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Date
+    init(_ value: Date) { self.value = value }
+    func read() -> Date { lock.lock(); defer { lock.unlock() }; return value }
+    func set(_ value: Date) { lock.lock(); defer { lock.unlock() }; self.value = value }
+}
+
+private actor BrowserExpirationGate {
+    private var started = false
+    private var entered: CheckedContinuation<Void, Never>?
+    private var continuation: CheckedContinuation<Void, Never>?
+    func wait() async {
+        started = true
+        entered?.resume(); entered = nil
+        await withCheckedContinuation { continuation = $0 }
+    }
+    func waitUntilStarted() async {
+        if started { return }
+        await withCheckedContinuation { entered = $0 }
+    }
+    func release() { continuation?.resume(); continuation = nil }
 }
