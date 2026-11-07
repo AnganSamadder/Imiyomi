@@ -396,19 +396,18 @@ struct DashboardHomeView: View {
 
     @ViewBuilder
     private var reviewForecastWidget: some View {
-        AppCard {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: 12) {
-                    forecastConfigurationCopy
-                    Spacer(minLength: 8)
-                    forecastCustomizationMenu
-                }
-                VStack(alignment: .leading, spacing: 12) {
-                    forecastConfigurationCopy
-                    forecastCustomizationMenu
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 12) {
+                forecastConfigurationCopy
+                Spacer(minLength: 8)
+                forecastCustomizationMenu
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                forecastConfigurationCopy
+                forecastCustomizationMenu
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
 
         if viewModel.isForecastPeriodVisible(.next24Hours) {
             AppCard {
@@ -583,14 +582,10 @@ struct DashboardHomeView: View {
     }
 
     private var forecastConfigurationCopy: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Review Forecast")
-                .font(.headline.weight(.semibold))
-            Text("Choose the forecast periods shown on Today.")
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        Text("Review Forecast")
+            .font(.headline.weight(.semibold))
+            .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var forecastCustomizationMenu: some View {
@@ -623,6 +618,8 @@ struct DashboardHomeView: View {
             Label("Customize forecasts", systemImage: "slider.horizontal.3")
         }
         .buttonStyle(.bordered)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
         .accessibilityIdentifier("dashboard-customize-forecasts")
     }
 
