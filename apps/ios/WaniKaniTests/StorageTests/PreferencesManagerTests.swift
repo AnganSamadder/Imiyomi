@@ -222,6 +222,28 @@ final class PreferencesManagerTests: XCTestCase {
         XCTAssertEqual(snapshot.lastSyncDate, syncDate)
     }
 
+    func test_fullSave_refusesUnreadableAuthoritativeSettingsWithoutChangingBytesOrMirrors() throws {
+        let durable = makeStudySettings(lessonBatchSize: 5, reviewAudioAutoplay: false)
+        try sut.saveStudySettingsSnapshot(durable)
+        let valid = try XCTUnwrap(mockUserDefaults.data(forKey: "studySettingsSnapshot.v1"))
+        var future = try XCTUnwrap(JSONSerialization.jsonObject(with: valid) as? [String: Any])
+        future["version"] = 2
+        future["futureReminderPolicy"] = ["keep": "unchanged"]
+        var invalid = try XCTUnwrap(JSONSerialization.jsonObject(with: valid) as? [String: Any])
+        invalid["reviewPresentationOrder"] = "future-order"
+        let unreadable = [try JSONSerialization.data(withJSONObject: future),
+            Data("{invalid".utf8), try JSONSerialization.data(withJSONObject: invalid)]
+        for bytes in unreadable {
+            mockUserDefaults.set(bytes, forKey: "studySettingsSnapshot.v1")
+            XCTAssertThrowsError(try sut.loadStudySettingsSnapshot())
+            XCTAssertThrowsError(try sut.saveStudySettingsSnapshot(
+                makeStudySettings(lessonBatchSize: 9, reviewAudioAutoplay: true)))
+            XCTAssertEqual(mockUserDefaults.data(forKey: "studySettingsSnapshot.v1"), bytes)
+            XCTAssertEqual(sut.lessonsBatchSize, durable.lessonBatchSize)
+            XCTAssertEqual(sut.reviewAudioAutoplay, durable.reviewAudioAutoplay)
+        }
+    }
+
     func test_saveStudySettingsSnapshot_whenAtomicReplacementFails_preservesDurableSnapshot() throws {
         let dataStore = FaultInjectingStudySettingsSnapshotDataStore()
         sut = PreferencesManager(
@@ -283,6 +305,28 @@ final class PreferencesManagerTests: XCTestCase {
         XCTAssertEqual(try sut.loadStudySettingsSnapshot(), expected)
     }
 
+    func test_atomicFileStore_fullSavePreservesAFormatPromotedByAnotherWriter() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PreferencesManagerTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("study-settings.json")
+        let store = AtomicFileStudySettingsSnapshotDataStore(fileURL: fileURL)
+        sut = PreferencesManager(userDefaults: mockUserDefaults, studySettingsDataStore: store)
+        try sut.saveStudySettingsSnapshot(makeStudySettings(lessonBatchSize: 5, reviewAudioAutoplay: false))
+        var future = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fileURL)) as? [String: Any])
+        future["version"] = 2
+        future["futureReminderPolicy"] = ["keep": "unchanged"]
+        let promoted = try JSONSerialization.data(withJSONObject: future)
+        try promoted.write(to: fileURL, options: .atomic)
+        XCTAssertThrowsError(try sut.saveStudySettingsSnapshot(
+            makeStudySettings(lessonBatchSize: 9, reviewAudioAutoplay: true)))
+        XCTAssertEqual(try Data(contentsOf: fileURL), promoted)
+        XCTAssertEqual(sut.lessonsBatchSize, 5)
+        XCTAssertFalse(sut.reviewAudioAutoplay)
+        XCTAssertThrowsError(try sut.updateStudyNotificationsEnabled(true))
+        XCTAssertEqual(try Data(contentsOf: fileURL), promoted)
+    }
+
     func test_atomicFileStore_whenVerificationFails_restoresThePreviousSnapshot() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("PreferencesManagerTests-\(UUID().uuidString)", isDirectory: true)
@@ -340,6 +384,8 @@ final class PreferencesManagerTests: XCTestCase {
         try sut.saveStudySettingsSnapshot(
             makeStudySettings(lessonBatchSize: 8, reviewAudioAutoplay: true)
         )
+        XCTAssertEqual(dataStore.mutateCallCount, 1, "Full saves must validate and replace in one mutation")
+        dataStore.mutateCallCount = 0
         dataStore.replaceCallCount = 0
 
         try sut.updateStudyNotificationsEnabled(true)

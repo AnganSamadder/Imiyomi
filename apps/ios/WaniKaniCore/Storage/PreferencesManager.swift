@@ -650,7 +650,14 @@ public final class PreferencesManager {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(persisted)
-        try studySettingsDataStore.replace(with: data)
+        try studySettingsDataStore.mutate { current in
+            if let current {
+                let stored = try JSONDecoder().decode(PersistedStudySettings.self, from: current)
+                _ = try stored.snapshot(lastSyncDate: self.lastSyncDate,
+                    legacyReviewCorrectAnswerVisible: self.reviewCorrectAnswerVisible)
+            }
+            return data
+        }
         applyLegacyStudySettings(settings)
     }
 
