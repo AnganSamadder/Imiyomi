@@ -46,6 +46,8 @@ final class StudyHeaderUITests: XCTestCase {
     }
 
     func test_largestTextKeepsHeadersAndStudyControlsReachable() {
+        // This journey traverses long coverage and forecast text before entering lessons.
+        executionTimeAllowance = 180
         let app = launch(appearance: .dark, arguments: [
             "-UIPreferredContentSizeCategoryName",
             UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue
@@ -75,7 +77,8 @@ final class StudyHeaderUITests: XCTestCase {
         for _ in 0..<8 where !level.isHittable { app.swipeUp() }
         XCTAssertTrue(level.isHittable)
         let addPeriod = app.buttons["progress-add-review-period"]
-        for _ in 0..<12 where !addPeriod.isHittable { app.swipeUp() }
+        // The retained-history coverage card expands substantially at Accessibility XXXL.
+        for _ in 0..<32 where !addPeriod.isHittable { app.swipeUp() }
         XCTAssertTrue(addPeriod.isHittable, "Progress controls must remain reachable at largest text")
         app.tabBars.buttons["Today"].tap()
         let lessons = app.scrollViews.buttons["Today’s Lessons"]

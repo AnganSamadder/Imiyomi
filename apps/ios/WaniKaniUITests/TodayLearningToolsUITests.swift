@@ -175,7 +175,7 @@ final class TodayLearningToolsUITests: XCTestCase {
     private func openTool(_ name: String, in app: XCUIApplication, largerText: Bool) {
         let tool = app.buttons["today-tool-\(name)"]
         // Custom forecasts-first layouts can be taller than the ordinary Today layout.
-        reveal(tool, in: app, maxScrolls: largerText ? 6 : 3, scrollDown: name == "search")
+        reveal(tool, in: app, maxScrolls: largerText ? 16 : 3, scrollDown: name == "search")
         XCTAssertTrue(tool.exists)
         XCTAssertFalse(tool.label.isEmpty)
         tool.tap()
