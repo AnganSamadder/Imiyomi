@@ -388,6 +388,11 @@ struct AccountLessonBootstrapTests {
         let defaults = try #require(runtime.lessonFixture?.defaults)
         let original = defaults.data(forKey: "cachedAccountManifest.v1")
         #expect(runtime.makeCachedContinuationPolicy().isEligible)
+        let firstOfflineAttempt = try store.authority.begin(
+            credentialScope: CachedAccountIdentityHasher.hash("fixture-initial-token"))
+        try store.authority.finishFailure(firstOfflineAttempt, allowPrevious: true, at: Date())
+        #expect(runtime.makeCachedContinuationPolicy().isEligible)
+        #expect(defaults.data(forKey: "cachedAccountManifest.v1") == original)
         let attempt = try store.authority.begin(
             credentialScope: CachedAccountIdentityHasher.hash("fixture-initial-token"))
         #expect(runtime.makeCachedContinuationPolicy().state == .accessUnverified)

@@ -18,6 +18,7 @@ private struct ReferenceAuthorityRecord: Codable {
     var credentialScope: String
     var epoch: UUID
     var lastPublicationAt: Date?
+    var legacyPreviewAllowed: Bool?
     var publication: OfflineReferenceReceipt?
     var check: ReferenceCheck?
 }
@@ -120,9 +121,13 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
         try locked {
             guard OfflineReferenceIdentity.isDigest(credentialScope) else { throw OfflineReferenceError.accountChanged }
             let marker = try files.read(markerName)
+            let hadEpoch = try files.read(epochName) != nil
             var record: ReferenceAuthorityRecord
             do {
-                record = try readRecord() ?? ReferenceAuthorityRecord(credentialScope: credentialScope, epoch: UUID())
+                record = try readRecord() ?? ReferenceAuthorityRecord(
+                    credentialScope: credentialScope, epoch: UUID(),
+                    legacyPreviewAllowed: marker == nil && !hadEpoch
+                )
             } catch OfflineReferenceError.corrupt {
                 // Preserve unreadable authority; a fresh online traversal can
                 // recover it, but no prior permit is inferred from its bytes.
@@ -189,12 +194,14 @@ extension OfflineReferenceAuthority {
         try checkedWrite(
             ReferenceEpochRecord(epoch: record.epoch, lastPublicationAt: record.lastPublicationAt), name: epochName)
         record.publication = nil
+        record.legacyPreviewAllowed = false
         record.check?.denied = true
     }
 
     public func observeAccess(_ access: OfflineReferenceAccess, attempt: OfflineReferenceAttempt) throws {
         try locked {
             var record = try checking(attempt)
+            record.legacyPreviewAllowed = false
             if let prior = record.publication?.evidence.access ?? record.check?.access,
                 prior.userIdentityHash != access.userIdentityHash || access.level < prior.level
                     || access.maximumLevel < prior.maximumLevel || expiryNarrows(from: prior, to: access) {
@@ -208,6 +215,7 @@ extension OfflineReferenceAuthority {
     public func observeResetPage(_ resets: [AccountReset], attempt: OfflineReferenceAttempt) throws {
         try locked {
             var record = try checking(attempt)
+            record.legacyPreviewAllowed = false
             if let prior = record.publication?.evidence.confirmedResets {
                 let byID = Dictionary(uniqueKeysWithValues: prior.map { ($0.id, $0) })
                 if resets.contains(where: { $0.data.confirmedAt != nil && byID[$0.id] != $0 }) {
@@ -221,6 +229,7 @@ extension OfflineReferenceAuthority {
     public func completeResetScan(_ resets: [AccountReset], attempt: OfflineReferenceAttempt) throws {
         try locked {
             var record = try checking(attempt)
+            record.legacyPreviewAllowed = false
             let confirmed = resets.filter { $0.data.confirmedAt != nil }.sorted { $0.id < $1.id }
             guard Set(resets.map(\.id)).count == resets.count else { throw OfflineReferenceError.corrupt }
             if let prior = record.publication?.evidence.confirmedResets, prior != confirmed { try deny(&record) }
@@ -259,6 +268,7 @@ extension OfflineReferenceAuthority {
             try checkedWrite(
                 ReferenceEpochRecord(epoch: record.epoch, lastPublicationAt: receipt.completedAt), name: epochName)
             record.publication = receipt
+            record.legacyPreviewAllowed = false
             record.check = nil
             try checkedWrite(record, name: recordName)
             try clearMarker()
@@ -272,7 +282,8 @@ extension OfflineReferenceAuthority {
             let previousIsUsable =
                 record.publication.map {
                     (try? $0.validate(scope: attempt.credentialScope, userHash: nil, at: now)) != nil
-                } ?? false
+                } ?? (record.legacyPreviewAllowed == true && record.check?.access == nil
+                && record.check?.confirmedResets == nil)
             if !allowPrevious || record.check?.denied != false || !previousIsUsable {
                 try deny(&record)
             }
@@ -286,12 +297,9 @@ extension OfflineReferenceAuthority {
     /// leaves admission blocked even when credential or cache deletion also fails.
     public func revoke() throws {
         try locked {
-            let rawRecord = try files.read(recordName)
-            let rawEpoch = try files.read(epochName)
-            let rawMarker = try files.read(markerName)
-            guard rawRecord != nil || rawEpoch != nil || rawMarker != nil else { return }
             let check = ReferenceCheck(id: UUID(), processIdentity: processIdentity, denied: true)
             try checkedWrite(check, name: markerName)
+            let rawEpoch = try files.read(epochName)
             let record: ReferenceAuthorityRecord?
             do { record = try readRecord() } catch OfflineReferenceError.corrupt {
                 record = nil
@@ -344,14 +352,20 @@ extension OfflineReferenceAuthority {
         try held.validate(scope: held.credentialScope, userHash: nil, at: now)
     }
 
-    /// Legacy display-only caches keep their old admission rules until a new
-    /// authority record exists. An armed/corrupt/revoked record forbids fallback.
+    /// Legacy previews remain display-only. An ordinary first-request failure
+    /// can preserve their admission, but any new authority observation closes it.
     public func permitsLegacyPreview(credentialScope: String, at now: Date) -> Bool {
         do {
-            let hasRecord = try locked {
-                try files.read(recordName) != nil || files.read(markerName) != nil || files.read(epochName) != nil
+            let legacyAllowed = try locked {
+                guard try files.read(markerName) == nil else { return false }
+                guard let record = try readRecord() else { return try readEpoch() == nil }
+                guard record.credentialScope == credentialScope, record.check == nil,
+                      record.publication == nil, record.legacyPreviewAllowed == true,
+                      record.lastPublicationAt == nil, let epoch = try readEpoch(),
+                      epoch.epoch == record.epoch, epoch.lastPublicationAt == nil else { return false }
+                return try files.read(revokedName(record.epoch)) == nil
             }
-            guard hasRecord else { return true }
+            if legacyAllowed { return true }
             _ = try receipt(scope: credentialScope, userHash: nil, at: now)
             return true
         } catch { return false }

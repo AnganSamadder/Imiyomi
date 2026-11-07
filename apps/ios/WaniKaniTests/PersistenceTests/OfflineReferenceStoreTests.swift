@@ -16,7 +16,8 @@ final class OfflineReferenceStoreTests: XCTestCase {
             let held = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: now)
             let attempt = try store.authority.begin(credentialScope: scope)
             let restricted = user(expiresAt: now.addingTimeInterval(60))
-            try store.authority.observeAccess(OfflineReferenceAccess(user: restricted, observedAt: now), attempt: attempt)
+            try store.authority.observeAccess(
+                OfflineReferenceAccess(user: restricted, observedAt: now), attempt: attempt)
             try store.authority.finishFailure(attempt, allowPrevious: true, at: now)
             let reconstructed = OfflineReferenceStore(directory: directory)
             XCTAssertFalse(reconstructed.authority.permitsLegacyPreview(credentialScope: scope, at: now))
@@ -240,6 +241,51 @@ final class OfflineReferenceStoreTests: XCTestCase {
 }
 
 extension OfflineReferenceStoreTests {
+    func test_legacyMigrationCannotOutliveNewAuthorityOrCleanup() throws {
+        for change in ["access", "reset", "cleanup", "replacement", "interruption", "corrupt", "future"] {
+            let directory = temporaryDirectory()
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let store = OfflineReferenceStore(directory: directory)
+            let first = try store.authority.begin(credentialScope: scope)
+            try store.authority.finishFailure(first, allowPrevious: true, at: now)
+            XCTAssertTrue(store.authority.permitsLegacyPreview(credentialScope: scope, at: now), change)
+            switch change {
+            case "access":
+                let attempt = try store.authority.begin(credentialScope: scope)
+                try store.authority.observeAccess(OfflineReferenceAccess(user: user(), observedAt: now), attempt: attempt)
+                try store.authority.finishFailure(attempt, allowPrevious: true, at: now)
+            case "reset":
+                let attempt = try store.authority.begin(credentialScope: scope)
+                let reset = AccountReset(id: 1, object: "reset", data: .init(
+                    createdAt: now, originalLevel: 10, targetLevel: 10, confirmedAt: now))
+                try store.authority.observeResetPage([reset], attempt: attempt)
+                try store.authority.finishFailure(attempt, allowPrevious: true, at: now)
+            case "cleanup": try store.authority.revoke()
+            case "replacement":
+                let attempt = try store.authority.begin(credentialScope: OfflineReferenceIdentity.digest("replacement"))
+                try store.authority.finishFailure(attempt, allowPrevious: true, at: now)
+            case "interruption": _ = try store.authority.begin(credentialScope: scope)
+            default:
+                let bytes = change == "corrupt" ? Data([0, 255]) : Data("{\"version\":99}".utf8)
+                try bytes.write(to: directory.appendingPathComponent("authority-v1.json"), options: .atomic)
+            }
+            let reconstructed = OfflineReferenceStore(directory: directory)
+            XCTAssertFalse(reconstructed.authority.permitsLegacyPreview(credentialScope: scope, at: now), change)
+        }
+    }
+
+    func test_cleanupBeforeFirstReferenceAttemptDurablyClosesLegacyMigration() throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        try store.authority.revoke()
+        let reconstructed = OfflineReferenceStore(directory: directory)
+        XCTAssertFalse(reconstructed.authority.permitsLegacyPreview(credentialScope: scope, at: now))
+        let attempt = try reconstructed.authority.begin(credentialScope: scope)
+        try reconstructed.authority.finishFailure(attempt, allowPrevious: true, at: now)
+        XCTAssertFalse(reconstructed.authority.permitsLegacyPreview(credentialScope: scope, at: now))
+    }
+
     func test_overlappingAttemptAndChangedPostflightEvidenceCannotPublish() async throws {
         let directory = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

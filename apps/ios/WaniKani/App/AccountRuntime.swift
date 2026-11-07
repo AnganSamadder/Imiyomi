@@ -32,6 +32,7 @@ final class AccountSessionState: SessionClearing {
         search?.clearAccountState()
         coordinator?.accountDidChange()
         lessonOwner?.invalidateLessonAccount()
+        try offlineReferenceAuthority?.revoke()
         try additionalCleanup?()
         try persistentCleanup?.clearSession()
         lessonOwner?.removeRegisteredAccountState()
@@ -816,7 +817,7 @@ final class AccountRuntime: ObservableObject {
         let session = AccountSessionState(persistentCleanup: SessionManager(
             persistenceManager: persistence, preferencesManager: preferences,
             offlineReferenceAuthority: reference?.authority
-        ))
+        ), offlineReferenceAuthority: reference?.authority)
         return AccountRuntime(
             authentication: AuthenticationManager(keychain: KeychainWrapper(), sessionManager: session),
             validator: WaniKaniAPITokenValidator(), session: session,
