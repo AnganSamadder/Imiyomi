@@ -12,16 +12,24 @@ struct StudyReminderStatusView: View {
                 Text("The old app badge could not be cleared. Retry when notification access is available.")
             }
             ForEach(status.requests) { request in
-                Text("\(request.kind == .review ? "Reviews" : "Lessons"): \(request.date.formatted(date: .abbreviated, time: .shortened)) · \(request.count) at last refresh")
+                Text(requestLabel(request))
             }
-            if status.phase == .failed || status.phase == .stale || status.phase == .waitingForRefresh {
+            if status.issue != nil || status.phase == .failed || status.phase == .stale
+                || status.phase == .waitingForRefresh {
                 Button("Retry reminder check") { Task { await retry() } }
                     .accessibilityIdentifier("settings-reminder-retry")
             }
-            Text("Scheduled means accepted by iOS. Focus, notification settings and device availability can affect delivery.")
+            Text("Scheduled means accepted by iOS. "
+                + "Focus, notification settings and device availability can affect delivery.")
                 .foregroundStyle(.secondary)
         }
         .font(.caption)
+    }
+
+    private func requestLabel(_ request: StudyReminderRequest) -> String {
+        let kind = request.kind == .review ? "Reviews" : "Lessons"
+        let date = request.date.formatted(date: .abbreviated, time: .shortened)
+        return "\(kind): \(date) · \(request.count) at last refresh"
     }
 
     private var message: String {

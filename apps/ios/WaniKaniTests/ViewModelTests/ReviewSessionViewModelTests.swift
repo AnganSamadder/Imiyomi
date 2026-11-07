@@ -1600,6 +1600,8 @@ final class ReviewSessionViewModelTests: XCTestCase {
         subjectRepository.subjectsByID = [subject.id: subject]
         subjectRelationsRepository.subjectsByID = [subject.id: subject]
 
+        var confirmedChanges = 0
+        sut.onConfirmedStudyChange = { confirmedChanges += 1 }
         await sut.load()
         sut.userAnswer = "Speech"
         await sut.submitCurrentAnswer()
@@ -1652,6 +1654,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
 
         XCTAssertEqual(reviewRepository.submitReviewCalls.count, 1)
         XCTAssertEqual(reviewRepository.acceptedMutationFinalizationAttemptCount, 0)
+        XCTAssertEqual(confirmedChanges, 0)
     }
 
     func test_load_whenCooldownCurrentItemTypeMismatchesRecovery_doesNotPublishPromptOrRequest() async throws {

@@ -2217,7 +2217,8 @@ struct RootAppRuntime {
         }
         container.studyReminders = admissionConstruct(ledger: admissionLedger, surface: .studyReminders) {
             container.makeStudyReminders { [weak authentication] in
-                guard let authentication, authentication.isAuthenticated, let token = authentication.apiToken else { return nil }
+                guard let authentication, authentication.isAuthenticated,
+                      let token = authentication.apiToken else { return nil }
                 return StudyReminderAccount(scope: CachedAccountIdentityHasher.hash(token),
                     revision: authentication.accountRevision, accessIdentity: "synthetic-current-access")
             }

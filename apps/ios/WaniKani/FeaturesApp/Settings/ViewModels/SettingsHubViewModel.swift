@@ -1430,8 +1430,9 @@ final class SettingsHubViewModel: ObservableObject {
             return
         }
         guard let reminderOwner, reminderOwner == runtime.currentAccount else { return }
-        if !notificationsEnabled { runtime.coordinator.beginDisable(for: reminderOwner) }
-        else { runtime.coordinator.invalidateStudyData() }
+        if !notificationsEnabled { runtime.coordinator.beginDisable(for: reminderOwner) } else {
+            runtime.coordinator.invalidateStudyData()
+        }
     }
 
     private func reminderPreferenceDidCommit(_ snapshot: StudySettingsSnapshot) async {

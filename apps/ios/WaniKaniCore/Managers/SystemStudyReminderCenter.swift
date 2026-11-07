@@ -27,8 +27,10 @@ public final class SystemStudyReminderCenter: StudyReminderCenter {
         let content = UNMutableNotificationContent()
         content.title = request.kind == .review ? "Review reminder" : "Lesson reminder"
         content.body = request.kind == .review
-            ? "At the last refresh, \(request.count) reviews were expected by this time. Open the app for current availability."
-            : "At the last refresh, \(request.count) lessons were available. Open the app to check your current lessons."
+            ? "At the last refresh, \(request.count) reviews were expected by this time. "
+                + "Open the app for current availability."
+            : "At the last refresh, \(request.count) lessons were available. "
+                + "Open the app to check your current lessons."
         content.sound = .default
         // A forecast cannot establish the current SRS app-icon count.
         content.badge = nil

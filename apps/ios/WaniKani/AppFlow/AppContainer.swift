@@ -2150,7 +2150,7 @@ struct UITestDashboardAppContainer:
     let rootReviewFixtureLifecycleRuntime: RootReviewFixtureLifecycleRuntime?
     let settingsLoadGate: UITestFixtureLoadGate?
     let settingsSaveGate: UITestFixtureSettingsSaveGate?
-    var studyReminders: AppStudyReminders? = nil
+    var studyReminders: AppStudyReminders?
     let notificationPermissionControl: FixtureNotificationPermissionControl?
     let extraStudyReadGate: UITestFixtureLoadGate?
     let communityNavigationStorage: CommunityNavigationStorageOwner

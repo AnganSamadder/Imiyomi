@@ -92,17 +92,7 @@ public final class StudyReminderCoordinator: ObservableObject {
             status = StudyReminderStatus(.stale, issue: badgeIssue)
             return
         }
-        let enabled: Bool
-        do { enabled = try await preference() } catch {
-            guard check(attempt, owner: owner) else { return }
-            status = StudyReminderStatus(.failed, issue: .preferencesUnavailable)
-            return
-        }
-        guard check(attempt, owner: owner) else { return }
-        guard enabled, !sameOwner(suppressed, owner) else {
-            status = StudyReminderStatus(.disabled, issue: badgeIssue)
-            return
-        }
+        guard await preferenceAllowsScheduling(attempt, owner: owner, badgeIssue: badgeIssue) else { return }
         let permission = await center.permission()
         guard check(attempt, owner: owner) else { return }
         guard permission == .allowed else {
@@ -126,6 +116,22 @@ public final class StudyReminderCoordinator: ObservableObject {
         await schedule(plans, attempt: attempt, owner: owner, badgeIssue: badgeIssue)
     }
 
+    private func preferenceAllowsScheduling(_ attempt: UUID, owner: StudyReminderAccount,
+                                            badgeIssue: StudyReminderStatus.Issue?) async -> Bool {
+        let enabled: Bool
+        do { enabled = try await preference() } catch {
+            guard check(attempt, owner: owner) else { return false }
+            status = StudyReminderStatus(.failed, issue: .preferencesUnavailable)
+            return false
+        }
+        guard check(attempt, owner: owner) else { return false }
+        guard enabled, !sameOwner(suppressed, owner) else {
+            status = StudyReminderStatus(.disabled, issue: badgeIssue)
+            return false
+        }
+        return true
+    }
+
     private func schedule(_ plans: [StudyReminderRequest], attempt: UUID, owner: StudyReminderAccount,
                           badgeIssue: StudyReminderStatus.Issue?) async {
         var accepted: [StudyReminderRequest] = []
@@ -133,8 +139,10 @@ public final class StudyReminderCoordinator: ObservableObject {
         activeIDs = Set(plans.map(\.id))
         for plan in plans {
             guard checkScheduling(attempt, owner: owner) else { return }
-            do { try await center.add(plan, calendar: calendar()); accepted.append(plan) }
-            catch { issue = .schedulingFailed }
+            do {
+                try await center.add(plan, calendar: calendar())
+                accepted.append(plan)
+            } catch { issue = .schedulingFailed }
             guard checkScheduling(attempt, owner: owner) else {
                 center.removePending([plan.id])
                 center.removeDelivered([plan.id])
@@ -227,8 +235,7 @@ public final class StudyReminderCoordinator: ObservableObject {
         guard let date = owner.expiresAt else { return }
         let delay = max(0, date.timeIntervalSince(now()))
         expiryTask = Task { @MainActor [weak self] in
-            do { try await Task.sleep(for: .seconds(delay)) }
-            catch { return }
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
             guard let self, self.operation == attempt else { return }
             self.cancel(.stale)
         }

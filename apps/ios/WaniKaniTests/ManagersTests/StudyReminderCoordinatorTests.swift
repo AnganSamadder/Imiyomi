@@ -200,7 +200,8 @@ struct StudyReminderCoordinatorTests {
             reviewCount: 0, observedAt: fixture.date.addingTimeInterval(-86_400)), for: fixture.owner)
         #expect(fixture.coordinator.status.phase == .waitingForRefresh)
         await fixture.coordinator.update(StudyReminderInput(lessonCount: 0,
-            nextReviewAt: fixture.date.addingTimeInterval(-1), reviewCount: 42, observedAt: fixture.date), for: fixture.owner)
+            nextReviewAt: fixture.date.addingTimeInterval(-1), reviewCount: 42,
+            observedAt: fixture.date), for: fixture.owner)
         #expect(fixture.coordinator.status.phase == .empty)
     }
 
@@ -233,7 +234,8 @@ struct StudyReminderCoordinatorTests {
                 calendar: calendar).first)
             #expect(calendar.component(.hour, from: plan.date) == 9)
             #expect(calendar.component(.minute, from: plan.date) == 0)
-            #expect(calendar.isDate(plan.date, inSameDayAs: try #require(calendar.date(byAdding: .day, value: 1, to: now))))
+            let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: now))
+            #expect(calendar.isDate(plan.date, inSameDayAs: tomorrow))
         }
     }
 }
