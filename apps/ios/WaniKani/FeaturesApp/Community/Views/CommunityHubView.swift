@@ -9165,60 +9165,62 @@ private struct CommunityTopicDetailView: View {
                 .onAppear { revealPostLinkFeedback() }
         }
 
-        Button {
-            Task { await viewModel.toggleLike(for: post) }
-        } label: {
-            Label(
-                presentation.isLiked ? "Unlike" : "Like",
-                systemImage: presentation.isLiked ? "heart.fill" : "heart"
-            )
-        }
-        .buttonStyle(.bordered)
-        .frame(minHeight: 44)
-        .disabled(
-            viewModel.hasUnresolvedMutation(presentation.likeMutationState) ||
-                viewModel.isCommunityMutationPersistenceBlocked ||
-                presentation.likeCapability != .available
-        )
-        .accessibilityValue(presentation.isLiked ? "Liked" : "Not liked")
-        .accessibilityIdentifier("community-post-like-\(post.id)")
-
-        Button {
-            Task { await viewModel.toggleBookmark(for: post) }
-        } label: {
-            Label(
-                presentation.isBookmarked ? "Remove Bookmark" : "Bookmark",
-                systemImage: presentation.isBookmarked ? "bookmark.fill" : "bookmark"
-            )
-        }
-        .buttonStyle(.bordered)
-        .frame(minHeight: 44)
-        .disabled(
-            viewModel.hasUnresolvedMutation(presentation.bookmarkMutationState) ||
-                viewModel.isCommunityMutationPersistenceBlocked ||
-                presentation.bookmarkCapability != .available
-        )
-        .accessibilityValue(presentation.isBookmarked ? "Bookmarked" : "Not bookmarked")
-        .accessibilityIdentifier("community-post-bookmark-\(post.id)")
-
-        switch viewModel.postEditingCapability(for: post) {
-        case .available:
-            Button("Edit", systemImage: "square.and.pencil") {
-                Task { await viewModel.presentPostEditor(for: post) }
+        if viewModel.canUseCommunityMutations {
+            Button {
+                Task { await viewModel.toggleLike(for: post) }
+            } label: {
+                Label(
+                    presentation.isLiked ? "Unlike" : "Like",
+                    systemImage: presentation.isLiked ? "heart.fill" : "heart"
+                )
             }
             .buttonStyle(.bordered)
             .frame(minHeight: 44)
-            .accessibilityLabel("Edit post")
-            .accessibilityHint("Edits this post body in the isolated fixture")
-            .accessibilityIdentifier("community-post-edit-\(post.id)")
-        case .signedOut, .permissionDenied, .unavailable:
-            EmptyView()
-        }
+            .disabled(
+                viewModel.hasUnresolvedMutation(presentation.likeMutationState) ||
+                    viewModel.isCommunityMutationPersistenceBlocked ||
+                    presentation.likeCapability != .available
+            )
+            .accessibilityValue(presentation.isLiked ? "Liked" : "Not liked")
+            .accessibilityIdentifier("community-post-like-\(post.id)")
 
-        if presentation.hasPendingMutation {
-            ProgressView()
-                .controlSize(.small)
-                .accessibilityLabel("Community action in progress")
+            Button {
+                Task { await viewModel.toggleBookmark(for: post) }
+            } label: {
+                Label(
+                    presentation.isBookmarked ? "Remove Bookmark" : "Bookmark",
+                    systemImage: presentation.isBookmarked ? "bookmark.fill" : "bookmark"
+                )
+            }
+            .buttonStyle(.bordered)
+            .frame(minHeight: 44)
+            .disabled(
+                viewModel.hasUnresolvedMutation(presentation.bookmarkMutationState) ||
+                    viewModel.isCommunityMutationPersistenceBlocked ||
+                    presentation.bookmarkCapability != .available
+            )
+            .accessibilityValue(presentation.isBookmarked ? "Bookmarked" : "Not bookmarked")
+            .accessibilityIdentifier("community-post-bookmark-\(post.id)")
+
+            switch viewModel.postEditingCapability(for: post) {
+            case .available:
+                Button("Edit", systemImage: "square.and.pencil") {
+                    Task { await viewModel.presentPostEditor(for: post) }
+                }
+                .buttonStyle(.bordered)
+                .frame(minHeight: 44)
+                .accessibilityLabel("Edit post")
+                .accessibilityHint("Edits this post body in the isolated fixture")
+                .accessibilityIdentifier("community-post-edit-\(post.id)")
+            case .signedOut, .permissionDenied, .unavailable:
+                EmptyView()
+            }
+
+            if presentation.hasPendingMutation {
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityLabel("Community action in progress")
+            }
         }
     }
 

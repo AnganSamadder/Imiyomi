@@ -75,7 +75,9 @@ final class CommunityReaderUITests: XCTestCase {
         let copy = app.buttons["community-copy-post-link"].firstMatch
         reveal(copy, in: app)
         XCTAssertTrue(app.buttons["community-share-post"].firstMatch.exists)
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "community-post-like-")).count, 0)
+        XCTAssertEqual(
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "community-post-like-")).count, 0
+        )
         XCTAssertEqual(
             app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "community-post-bookmark-")).count, 0
         )
