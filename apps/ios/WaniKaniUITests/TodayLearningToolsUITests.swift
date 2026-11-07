@@ -277,7 +277,9 @@ extension TodayLearningToolsUITests {
             XCTAssertTrue(option.waitForExistence(timeout: 5))
             XCTAssertEqual(option.isSelected, selected, "Each period and overlay must restore independently.")
         }
-        app.staticTexts["app-screen-title"].tap()
+        // The native popup marks underlying elements non-hittable. Its visible
+        // Today heading is outside the popup and dismisses it without an edit.
+        app.staticTexts["app-screen-title"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons[expected[0].0].waitForNonExistence(timeout: 5))
         assertCustomLayout(in: app)
         capture("today-forecast-restored-custom-layout", in: app)
