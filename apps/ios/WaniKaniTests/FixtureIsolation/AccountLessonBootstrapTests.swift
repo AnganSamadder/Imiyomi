@@ -415,7 +415,13 @@ struct AccountLessonBootstrapTests {
             try await publishReference(store: store, attempt: store.authority.begin(credentialScope: scope))
             files.holdNextGenerationRead()
             let load = Task { try await runtime.openOfflineReference() }
-            await files.waitUntilHeld()
+            let held = await files.waitUntilHeld()
+            guard held else {
+                files.release()
+                _ = try? await load.value
+                Issue.record("Reference load did not reach the expected held read")
+                return
+            }
             let defaults = try #require(runtime.lessonFixture?.defaults)
             let journal = "WaniKani.Account.Community.PendingMutations.v1.synthetic"
             if replaceAccount {
@@ -792,7 +798,9 @@ private final class HeldNativeReferenceFiles: OfflineReferenceFiles, @unchecked 
     private let resumed = DispatchSemaphore(value: 0)
     init(directory: URL) { base = LocalOfflineReferenceFiles(directory: directory) }
     func holdNextGenerationRead() { lock.lock(); defer { lock.unlock() }; holdsNext = true }
-    func waitUntilHeld() async { await Task.detached { self.entered.wait() }.value }
+    func waitUntilHeld() async -> Bool {
+        await Task.detached { self.entered.wait(timeout: .now() + 10) == .success }.value
+    }
     func release() { resumed.signal() }
     func read(_ name: String) throws -> Data? {
         let bytes = try base.read(name)
@@ -802,7 +810,12 @@ private final class HeldNativeReferenceFiles: OfflineReferenceFiles, @unchecked 
             holdsNext = false
             return true
         }()
-        if shouldHold { entered.signal(); resumed.wait() }
+        if shouldHold {
+            entered.signal()
+            guard resumed.wait(timeout: .now() + 10) == .success else {
+                throw OfflineReferenceError.storageVerificationFailed
+            }
+        }
         return bytes
     }
     func write(_ name: String, data: Data) throws { try base.write(name, data: data) }

@@ -183,6 +183,46 @@ final class SyncManagerTests: XCTestCase {
         XCTAssertFalse(store.authority.permitsLegacyPreview(credentialScope: scope, at: now))
     }
 
+    func test_heldOldAccountSyncCannotReplaceNewAccountsPublishedGeneration() async throws {
+        let old = try SyncTestEnvironment()
+        let replacement = try SyncTestEnvironment()
+        defer { old.clean(); replacement.clean() }
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("SyncReference-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let user = referenceSyncUser()
+        let oldScope = OfflineReferenceIdentity.digest("synthetic-token")
+        let oldContext = OfflineReferenceSyncContext(store: store, credentialScope: oldScope, now: { now })
+        let held = ControlledSyncClient(responses: referenceSyncResponses(user), holdAt: 2)
+        let oldSync = old.makeSync(client: held, offlineReference: oldContext)
+        let task = Task { try await oldSync.syncEverything() }
+        await held.waitUntilHeld()
+        old.account.revision += 1
+        let newScope = OfflineReferenceIdentity.digest("replacement-token")
+        let newContext = OfflineReferenceSyncContext(store: store, credentialScope: newScope, now: { now })
+        do {
+            let api = WaniKaniAPI(networkClient: ReferenceSyncClient(user: user), apiToken: "replacement-token")
+            try await replacement.makeSync(api: api, offlineReference: newContext).syncEverything()
+        } catch {
+            await held.release()
+            _ = try? await task.value
+            throw error
+        }
+        let reader = try await store.open(credentialScope: newScope,
+            userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+        await held.release()
+        do {
+            try await task.value
+            XCTFail("Retired sync must not finish")
+        } catch { XCTAssertEqual(error as? SyncManagerError, .accountChanged) }
+        let reopened = try await store.open(credentialScope: newScope,
+            userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+        XCTAssertEqual(reopened.receipt, reader.receipt)
+        XCTAssertFalse(store.authority.permitsLegacyPreview(credentialScope: oldScope, at: now))
+    }
+
     func test_referenceArmFailureMakesNoAuthenticatedRequest() async throws {
         let environment = try SyncTestEnvironment()
         defer { environment.clean() }
@@ -714,7 +754,9 @@ private func referenceResetPage(_ resets: [AccountReset], next: String? = nil) -
 
 private func referenceSyncResponses(_ user: User) -> [Any] {
     [referenceUserEnvelope(user), referenceResetPage([]), subjectPage([syncTestSubject()], next: 2),
-     subjectPage([syncTestSubject(id: 3)]), assignmentPage([]), referenceUserEnvelope(user), referenceResetPage([])]
+     subjectPage([syncTestSubject(id: 3)]), assignmentPage([]),
+     subjectPage([syncTestSubject()], next: 2), subjectPage([syncTestSubject(id: 3)]),
+     referenceUserEnvelope(user), referenceResetPage([])]
 }
 
 private actor ReferenceSyncClient: NetworkClient {

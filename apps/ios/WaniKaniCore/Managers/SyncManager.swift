@@ -193,11 +193,7 @@ public actor SyncManager {
                 try Self.check(isCurrentAccount)
                 progress?(.syncingSubjects(0))
             }
-            // Full traversals avoid coupling offline publication to a mutable
-            // live watermark that may have advanced without a publication.
-            let source = try await syncSubjectValues(
-                updatedAfter: offlineReference == nil ? lastSyncDate : nil, progress: progress
-            )
+            let liveSource = try await syncSubjectValues(updatedAfter: lastSyncDate, progress: progress)
 
             try await MainActor.run {
                 try Self.check(isCurrentAccount)
@@ -206,6 +202,15 @@ public actor SyncManager {
             try await syncAssignments(updatedAfter: lastSyncDate, progress: progress)
 
             if let offlineReference, let referenceAttempt, let initialEvidence {
+                // A complete reference traversal is independent of the live
+                // watermark. Later traversals never rewrite full SwiftData pages.
+                let source: [SubjectData]
+                if lastSyncDate == nil {
+                    source = liveSource
+                } else {
+                    source = try await api.getAllSubjects()
+                    try await MainActor.run { try Self.check(isCurrentAccount) }
+                }
                 mayRestoreAfterContentFailure = false
                 let user = try await api.getUser()
                 try await MainActor.run { try Self.check(isCurrentAccount) }
