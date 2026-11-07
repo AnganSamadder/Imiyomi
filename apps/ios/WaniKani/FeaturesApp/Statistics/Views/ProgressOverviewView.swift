@@ -1137,7 +1137,10 @@ struct ProgressOverviewView: View {
         AppCard {
             ReviewHeatmapView(viewModel: viewModel.heatMapViewModel, isStale: viewModel.isSnapshotStale)
                 .padding(.vertical, 4)
-            Text("Color intensity combines recorded reviews and saved lesson starts. Tap a day or Year View month to lock recorded totals.")
+            Text(
+                "Color intensity combines recorded reviews and saved lesson starts. "
+                    + "Tap a day or Year View month to lock recorded totals."
+            )
                 .font(.caption)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         }

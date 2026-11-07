@@ -2,7 +2,6 @@ import Foundation
 import SwiftUI
 import WaniKaniCore
 
-
 /// Describes the source of the displayed facts without implying complete account history.
 struct ProgressCoverageNote: View {
     enum Source {
@@ -17,7 +16,8 @@ struct ProgressCoverageNote: View {
             case .reviewEvents:
                 "Reviews recorded on this device. Earlier or other-device reviews may be missing."
             case .mixedActivity:
-                "Device-retained reviews and saved lesson-start dates. Lesson starts may come from other devices; gaps are unknown."
+                "Device-retained reviews and saved lesson-start dates. "
+                    + "Lesson starts may come from other devices; gaps are unknown."
             }
         }
     }
