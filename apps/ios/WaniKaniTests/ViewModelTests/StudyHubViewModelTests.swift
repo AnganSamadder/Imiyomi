@@ -73,7 +73,7 @@ final class StudyHubViewModelTests: XCTestCase {
     }
 
     func test_notifications_enableWhenDeniedStaysOffAndExplainsSystemSettings() async {
-        let repository = MockSettingsRepository(settings: makeSettings(notificationsEnabled: true))
+        let repository = MockSettingsRepository(settings: makeSettings(notificationsEnabled: false))
         let notifications = MockNotificationPermissionManager(state: .denied, grantsRequest: false)
         let sut = SettingsHubViewModel(repository: repository, notificationManager: notifications)
 

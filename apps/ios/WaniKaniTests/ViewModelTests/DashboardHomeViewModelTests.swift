@@ -1615,7 +1615,8 @@ final class DashboardHomeViewModelTests: XCTestCase {
             DashboardNotificationReconciliation(
                 availableLessonsCount: 2,
                 nextReviewsAt: firstHour,
-                reviewCountAtNextAvailability: 5
+                reviewCountAtNextAvailability: 5,
+                observedAt: now
             )
         )
     }

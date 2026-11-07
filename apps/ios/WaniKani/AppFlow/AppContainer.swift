@@ -16,6 +16,7 @@ enum RuntimeDependencyMode: Equatable, Sendable {
 protocol AppContainerProtocol: Sendable {
     var routeCatalog: [AppRouteDescriptor] { get }
     var runtimeDependencyMode: RuntimeDependencyMode { get }
+    @MainActor var studyReminders: AppStudyReminders? { get }
     @MainActor
     func makeDashboardViewModel() -> DashboardHomeViewModel
     @MainActor
@@ -68,6 +69,7 @@ protocol AppContainerProtocol: Sendable {
 }
 
 extension AppContainerProtocol {
+    @MainActor var studyReminders: AppStudyReminders? { nil }
     @MainActor
     func makeReviewsViewModel() -> ReviewSessionViewModel {
         makeReviewsViewModel(effectLifecycle: ReviewSessionEffectLifecycle())
@@ -639,6 +641,7 @@ struct AppContainer: AppContainerProtocol {
 
     let routeCatalog: [AppRouteDescriptor]
     let runtimeDependencyMode = RuntimeDependencyMode.production
+    let studyReminders: AppStudyReminders?
     private let injectedProgressRepository: ProgressRepositoryProtocol?
     private let injectedCommunityReadClient: (any DiscourseReadAPIClientProtocol)?
     private let injectedCommunitySessionStore: (any CommunityAuthSessionStore)?
@@ -661,13 +664,15 @@ struct AppContainer: AppContainerProtocol {
             AccountGenerationStudyMaterialRepositoryFactory? = nil,
         communityReadClient: (any DiscourseReadAPIClientProtocol)? = nil,
         communitySessionStore: (any CommunityAuthSessionStore)? = nil,
-        offlineReferenceAuthority: OfflineReferenceAuthority? = nil
+        offlineReferenceAuthority: OfflineReferenceAuthority? = nil,
+        studyReminders: AppStudyReminders? = nil
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.appContainer)
         self.routeCatalog = AppRouteCatalog.all
         self.injectedProgressRepository = progressRepository
         self.injectedCommunityReadClient = communityReadClient
         self.injectedCommunitySessionStore = communitySessionStore
+        self.studyReminders = studyReminders
         self.injectedOfflineReferenceAuthority = offlineReferenceAuthority
         self.apiTokenProvider = apiTokenProvider
         self.accountValidity = accountValidity
@@ -683,24 +688,26 @@ struct AppContainer: AppContainerProtocol {
     @MainActor
     func makeDashboardViewModel() -> DashboardHomeViewModel {
         let extraStudySessionStore = makeAccountScopedExtraStudySessionStore()
-        return DashboardHomeViewModel(
+        let model = DashboardHomeViewModel(
             repository: dashboardRepository,
             lessonRepository: lessonSessionRepository,
             extraStudyRepository: extraStudyRepository,
-            notificationScheduler: DashboardNotificationScheduler(),
+            notificationScheduler: studyReminders?.makeScheduler(),
             forecastConfigurationStore: makeAccountScopedForecastConfigurationStore()
                 ?? InMemoryDashboardForecastConfigurationStore(),
             savedExtraStudySessionProvider: {
                 extraStudySessionStore?.loadSession()?.savedSessionProjection
             }
         )
+        studyReminders?.registerDashboard(model)
+        return model
     }
 
     @MainActor
     func makeReviewsViewModel(
         effectLifecycle: ReviewSessionEffectLifecycle
     ) -> ReviewSessionViewModel {
-        ReviewSessionViewModel(
+        let model = ReviewSessionViewModel(
             reviewSessionRepository: reviewSessionRepository,
             subjectDetailRepository: subjectDetailRepository,
             subjectRelationsRepository: subjectRelationsRepository,
@@ -708,15 +715,19 @@ struct AppContainer: AppContainerProtocol {
             settingsRepository: settingsRepository,
             effectLifecycle: effectLifecycle
         )
+        studyReminders?.observeConfirmedStudy(in: model)
+        return model
     }
 
     @MainActor
     func makeLessonsViewModel() -> LessonSessionViewModel {
-        LessonSessionViewModel(
+        let model = LessonSessionViewModel(
             repository: lessonSessionRepository,
             studyMaterialRepository: studyMaterialRepository,
             usagePatternRepository: usagePatternRepository
         )
+        studyReminders?.observeConfirmedStudy(in: model)
+        return model
     }
 
     @MainActor
@@ -969,7 +980,7 @@ struct AppContainer: AppContainerProtocol {
     @MainActor
     func makeSettingsHubViewModel() -> SettingsHubViewModel {
         let preferences = PreferencesManager()
-        return SettingsHubViewModel(
+        let model = SettingsHubViewModel(
             persistence: PreferencesSettingsPersistence(),
             notificationManager: SystemNotificationPermissionManager(),
             entitlementSourceState: currentSettingsEntitlementSourceState(),
@@ -980,6 +991,8 @@ struct AppContainer: AppContainerProtocol {
                 lastAttempt: currentSettingsSyncAttempt()
             )
         )
+        model.connectStudyReminders(studyReminders)
+        return model
     }
 
     @MainActor
@@ -2137,6 +2150,7 @@ struct UITestDashboardAppContainer:
     let rootReviewFixtureLifecycleRuntime: RootReviewFixtureLifecycleRuntime?
     let settingsLoadGate: UITestFixtureLoadGate?
     let settingsSaveGate: UITestFixtureSettingsSaveGate?
+    var studyReminders: AppStudyReminders? = nil
     let notificationPermissionControl: FixtureNotificationPermissionControl?
     let extraStudyReadGate: UITestFixtureLoadGate?
     let communityNavigationStorage: CommunityNavigationStorageOwner
@@ -2281,7 +2295,7 @@ struct UITestDashboardAppContainer:
                 hiddenWidgetFamilies: [.extraStudy]
             )), "Unable to seed the custom Today layout fixture.")
         }
-        return DashboardHomeViewModel(
+        let model = DashboardHomeViewModel(
             repository: UITestDashboardRepository(
                 summary: summary,
                 assignments: dashboardAssignments,
@@ -2303,11 +2317,14 @@ struct UITestDashboardAppContainer:
             extraStudyRepository: makeFixtureExtraStudyRepository(),
             clock: clock,
             calendar: studyProfile?.calendar ?? .current,
+            notificationScheduler: studyReminders?.makeScheduler(),
             forecastConfigurationStore: forecastStore,
             savedExtraStudySessionProvider: {
                 extraStudySessionStore.loadSession()?.savedSessionProjection
             }
         )
+        studyReminders?.registerDashboard(model)
+        return model
     }
 
     @MainActor
@@ -2330,7 +2347,7 @@ struct UITestDashboardAppContainer:
             detailRepository = repository
             relationsRepository = repository
         }
-        return ReviewSessionViewModel(
+        let model = ReviewSessionViewModel(
             reviewSessionRepository: repository,
             subjectDetailRepository: detailRepository,
             subjectRelationsRepository: relationsRepository,
@@ -2345,11 +2362,13 @@ struct UITestDashboardAppContainer:
             studyNow: fixtureStudyNow,
             now: now
         )
+        studyReminders?.observeConfirmedStudy(in: model)
+        return model
     }
 
     @MainActor
     func makeLessonsViewModel() -> LessonSessionViewModel {
-        return LessonSessionViewModel(
+        let model = LessonSessionViewModel(
             repository: makeFixtureLessonSessionRepository(),
             studyMaterialRepository: UITestLessonStudyMaterialRepository(
                 acceptedMaterialRepository: makeFixtureSubjectStudyMaterialRepository(),
@@ -2361,6 +2380,8 @@ struct UITestDashboardAppContainer:
             studyContentNotices: lessonContentNotices,
             studyNow: fixtureStudyNow
         )
+        studyReminders?.observeConfirmedStudy(in: model)
+        return model
     }
 
     @MainActor
@@ -2585,8 +2606,20 @@ struct UITestDashboardAppContainer:
     }
 
     @MainActor
+    func makeStudyReminders(account: @escaping () -> StudyReminderAccount?) -> AppStudyReminders {
+        let permission = UITestNotificationPermissionManager(
+            arguments: fixtureArguments, permissionControl: notificationPermissionControl)
+        return AppStudyReminders(center: FixtureStudyReminderCenter(permission: permission), account: account,
+            preference: {
+                let settings = UITestSettingsRepository(now: clock.date, defaults: fixtureDefaults,
+                    isolation: isolation)
+                return await settings.loadStudySettings().notificationsEnabled
+            }, verify: { _ in }, now: { clock.date })
+    }
+
+    @MainActor
     func makeSettingsHubViewModel() -> SettingsHubViewModel {
-        SettingsHubViewModel(
+        let model = SettingsHubViewModel(
             persistence: UITestSettingsPersistence(
                 now: clock.date,
                 defaults: fixtureDefaults,
@@ -2605,6 +2638,8 @@ struct UITestDashboardAppContainer:
             syncFreshnessSourceState: fixtureSettingsSyncFreshnessSourceState(),
             syncFreshnessClock: clock
         )
+        model.connectStudyReminders(studyReminders)
+        return model
     }
 
     @MainActor

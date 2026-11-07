@@ -134,6 +134,34 @@ final class DashboardRefreshOwnershipTests: XCTestCase {
         }
     }
 
+    func test_confirmedStudyDuringHeldReadFetchesANewReminderSnapshot() async throws {
+        let fixture = ReminderTestFixture()
+        let repository = HeldHeaderDashboardRepository(holdRead: 2)
+        let runtime = AppStudyReminders(center: fixture.center, account: { fixture.owner },
+            preference: { true }, verify: { _ in }, now: { fixture.date })
+        await runtime.bootstrapSucceeded()
+        let model = DashboardHomeViewModel(repository: repository,
+            clock: FixedDashboardClock(date: fixture.date), notificationScheduler: runtime.makeScheduler())
+        runtime.registerDashboard(model)
+        await model.load()
+        XCTAssertEqual(runtime.coordinator.status.requests.map(\.count), [1])
+        let oldRefresh = Task { await model.refresh() }
+        await waitForHeldRead(repository)
+        runtime.studyDidConverge(for: fixture.owner)
+        await waitForFetchWaiter(model)
+        await repository.release()
+        await oldRefresh.value
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(2))
+        while runtime.coordinator.status.phase != .scheduled, clock.now < deadline {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        let reads = await repository.readCount
+        XCTAssertEqual(reads, 3, "Confirmed study needs a new snapshot after the old read drains")
+        XCTAssertEqual(runtime.coordinator.status.phase, .scheduled)
+        XCTAssertEqual(runtime.coordinator.status.requests.map(\.count), [3])
+    }
+
     private func waitForHeldRead(_ repository: HeldHeaderDashboardRepository) async {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: .seconds(2))

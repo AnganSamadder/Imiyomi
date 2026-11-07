@@ -8,6 +8,8 @@ struct DashboardNotificationReconciliation: Equatable, Sendable {
     let availableLessonsCount: Int
     let nextReviewsAt: Date?
     let reviewCountAtNextAvailability: Int
+    var observedAt: Date = Date()
+    var studyRevision: UInt = 0
 }
 
 struct DashboardSessionMetricPresentation: Equatable, Sendable {
@@ -157,7 +159,12 @@ enum DashboardCommunityDestination: String, CaseIterable, Hashable, Identifiable
 
 @MainActor
 protocol DashboardNotificationScheduling {
+    func captureStudyRevision() -> UInt
     func reconcile(_ reconciliation: DashboardNotificationReconciliation) async
+}
+
+extension DashboardNotificationScheduling {
+    func captureStudyRevision() -> UInt { 0 }
 }
 
 @MainActor
@@ -352,6 +359,15 @@ final class DashboardHomeViewModel: ObservableObject {
         activeFetchCompletion = nil
         isFetching = false
         await completion.finish(wasCancelled: Task.isCancelled)
+    }
+
+    /// Confirmed study changes need a new snapshot even when an earlier read
+    /// completes normally. Ordinary foreground/route refreshes keep coalescing.
+    func refreshAfterConfirmedStudy() async {
+        while let completion = activeFetchCompletion {
+            guard await completion.wait() != nil, !Task.isCancelled else { return }
+        }
+        await refresh()
     }
 
     func refresh() async {
@@ -766,6 +782,7 @@ final class DashboardHomeViewModel: ObservableObject {
     }
 
     private func fetch(retainingLoadedDashboardOnFailure: Bool) async {
+        let reminderRevision = notificationScheduler?.captureStudyRevision() ?? 0
         do {
             let now = clock.currentDate()
             async let summaryRequest = repository.fetchDashboardSummary()
@@ -814,12 +831,16 @@ final class DashboardHomeViewModel: ObservableObject {
             state = .loaded
 
             if let notificationScheduler {
-                let firstUpcomingReviews = loadedForecast.hourlyReviews.first
+                let firstUpcomingReviews = loadedForecast.hourlyReviews.first {
+                    $0.availableAt > now && $0.cumulativeCount > 0
+                }
                 await notificationScheduler.reconcile(
                     DashboardNotificationReconciliation(
                         availableLessonsCount: loadedForecast.availableLessonsCount,
                         nextReviewsAt: firstUpcomingReviews?.availableAt,
-                        reviewCountAtNextAvailability: firstUpcomingReviews?.cumulativeCount ?? 0
+                        reviewCountAtNextAvailability: firstUpcomingReviews?.cumulativeCount ?? 0,
+                        observedAt: now,
+                        studyRevision: reminderRevision
                     )
                 )
             }

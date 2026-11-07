@@ -2368,6 +2368,8 @@ final class LessonSessionViewModel: ObservableObject {
         }
     }
 
+    var onConfirmedStudyChange: (() -> Void)?
+
     private func finishReconciledCompletion(assignmentID: Int) async {
         guard sessionIsActive else { return }
         pendingCompletionAssignmentID = nil
@@ -2377,6 +2379,7 @@ final class LessonSessionViewModel: ObservableObject {
             quizPrompts.removeFirst()
         }
         queue.removeAll { $0.assignmentID == assignmentID }
+        onConfirmedStudyChange?()
         await advanceAfterCompletedAssignment()
         guard sessionIsActive else { return }
     }

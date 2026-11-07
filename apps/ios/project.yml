@@ -45,6 +45,7 @@ targets:
       - WaniKani/AppFlow/CommunitySpoilerFixtureSelection.swift
       - WaniKani/AppFlow/HermeticFixtureScriptLaunchSelection.swift
       - WaniKani/AppFlow/Routing/AppRouteCatalog.swift
+      - WaniKani/AppFlow/AppStudyReminders.swift
       - WaniKani/AppFlow/AppContainer.swift
       - WaniKani/AppFlow/RootAppRuntime.swift
       - WaniKani/AppFlow/RootAppView.swift

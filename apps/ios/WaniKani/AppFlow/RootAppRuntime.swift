@@ -28,6 +28,7 @@ private enum HermeticFixtureRootAdmissionSurface: String, CaseIterable {
     case subjectNavigationCandidates
     case cachedContinuationPolicy
     case offlineReferenceBrowser
+    case studyReminders
     case communityRepository
     case communityViewModel
     case communitySessionViewModel
@@ -1914,10 +1915,13 @@ struct RootAppRuntime {
     static func production() -> RootAppRuntime {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.rootRuntime)
         let account = AccountRuntime.make()
+        let reminders = account.studyReminders
+        account.session.studyReminders = reminders
         let container = AppContainer(
             apiTokenProvider: { [weak account] in account?.authentication.apiToken },
             accountValidity: { [weak account] in account?.captureAccountValidity() ?? { false } },
-            offlineReferenceAuthority: account.offlineReferenceAuthority
+            offlineReferenceAuthority: account.offlineReferenceAuthority,
+            studyReminders: reminders
         )
         account.session.additionalCleanup = {
             // AccountSessionState has already retired its generation and latched
@@ -2205,10 +2209,18 @@ struct RootAppRuntime {
                     ? nil
                     : authenticationFailureScript.logoutFailure,
                 checkedAccountCleanup: {
+                    container.studyReminders?.invalidateAccount()
                     try offlineReferenceOwner.revoke()
                     try container.communityNavigationStorage.clear()
                 }
             )
+        }
+        container.studyReminders = admissionConstruct(ledger: admissionLedger, surface: .studyReminders) {
+            container.makeStudyReminders { [weak authentication] in
+                guard let authentication, authentication.isAuthenticated, let token = authentication.apiToken else { return nil }
+                return StudyReminderAccount(scope: CachedAccountIdentityHasher.hash(token),
+                    revision: authentication.accountRevision, accessIdentity: "synthetic-current-access")
+            }
         }
         let themeController = admissionConstruct(
             ledger: admissionLedger,
@@ -2610,6 +2622,26 @@ struct RootAppRuntime {
                 results.subjects.contains { $0.id == 9_900_001 } && subject?.characters == nil,
                 surface: .offlineReferenceBrowser,
                 detail: "Saved reference did not expose its synthetic local definition")
+        }
+        try await ledger.exercise(.studyReminders) {
+            guard let reminders = container.studyReminders, let owner = reminders.currentAccount else {
+                throw HermeticFixtureRootAdmissionError.missingConstruction([.studyReminders])
+            }
+            await reminders.bootstrapSucceeded()
+            await settings.setNotificationsEnabled(true)
+            let observedAt = fixtureContainer.clock.date
+            await reminders.update(StudyReminderInput(lessonCount: 0,
+                nextReviewAt: observedAt.addingTimeInterval(3_600), reviewCount: 3, observedAt: observedAt), for: owner)
+            try require(reminders.coordinator.status.phase == .scheduled
+                    && reminders.coordinator.status.requests.map(\.count) == [3],
+                surface: .studyReminders, detail: "Reminder request was not added and read back")
+            await settings.setNotificationsEnabled(false)
+            try require(reminders.coordinator.status.phase == .disabled
+                    && reminders.coordinator.status.requests.isEmpty,
+                surface: .studyReminders, detail: "Reminder preference did not cancel requests")
+            reminders.invalidateAccount()
+            try require(reminders.coordinator.status.phase == .stale,
+                surface: .studyReminders, detail: "Reminder owner was not revoked")
         }
         try await ledger.exercise(.communityRepository) {
             let categories = try await communityRepository.fetchCategories()

@@ -34,6 +34,7 @@ let coreTestSources: [String] = [
     "Helpers/MockUsagePatternRepository.swift",
     "Helpers/Mocks.swift",
     "Helpers/OfflineReferenceTestFiles.swift",
+    "Helpers/ReminderTestFixture.swift",
     "Helpers/RepositoryReadMockClient.swift",
     "Helpers/User+Mock.swift",
 
@@ -45,6 +46,7 @@ let coreTestSources: [String] = [
 
     // ManagersTests
     "ManagersTests/NotificationManagerTests.swift",
+    "ManagersTests/StudyReminderCoordinatorTests.swift",
     "ManagersTests/SyncManagerTests.swift",
 
     // ModelsTests
