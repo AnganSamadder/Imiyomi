@@ -2,6 +2,46 @@ import Foundation
 import SwiftUI
 import WaniKaniCore
 
+
+/// Describes the source of the displayed facts without implying complete account history.
+struct ProgressCoverageNote: View {
+    enum Source {
+        case savedAccountSnapshot
+        case reviewEvents
+        case mixedActivity
+
+        var explanation: String {
+            switch self {
+            case .savedAccountSnapshot:
+                "Saved level and SRS data. Core sync does not restore complete review history."
+            case .reviewEvents:
+                "Reviews recorded on this device. Earlier or other-device reviews may be missing."
+            case .mixedActivity:
+                "Device-retained reviews and saved lesson-start dates. Lesson starts may come from other devices; gaps are unknown."
+            }
+        }
+    }
+
+    let source: Source
+    var isStale = false
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if isStale {
+                Text("Last loaded data · refresh failed")
+                    .fontWeight(.semibold)
+            }
+            Text(source.explanation)
+        }
+        .font(.caption)
+        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 enum ProgressItemListEmptyMessagePolicy {
     /// Returns no empty copy for populated rows. Statistic presence does not prove
     /// complete account coverage, and absent statistics do not prove a fetch failure.
