@@ -100,7 +100,8 @@ struct OfflineReferenceNavigationTests {
         let fixture = try BrowserFixture()
         defer { fixture.dispose() }
         let reader = try await fixture.publish()
-        let recovery = OfflineReferenceBrowserRecovery(query: "ground", submittedQuery: "ground", selectedSubjectID: nil)
+        let recovery = OfflineReferenceBrowserRecovery(
+            query: "ground", submittedQuery: "ground", selectedSubjectID: nil)
         let model = OfflineReferenceBrowserModel(
             access: OfflineReferenceBrowserAccess(
                 open: { reader }, validate: { _ in }, loadRecovery: { _ in recovery }),
@@ -120,7 +121,8 @@ struct OfflineReferenceNavigationTests {
         let fixture = try BrowserFixture()
         defer { fixture.dispose() }
         let reader = try await fixture.publish()
-        var recovery = OfflineReferenceBrowserRecovery(query: "ground", submittedQuery: "ground", selectedSubjectID: nil)
+        var recovery = OfflineReferenceBrowserRecovery(
+            query: "ground", submittedQuery: "ground", selectedSubjectID: nil)
         let model = OfflineReferenceBrowserModel(
             access: OfflineReferenceBrowserAccess(
                 open: { reader }, validate: { _ in }, loadRecovery: { _ in recovery }),
@@ -129,7 +131,8 @@ struct OfflineReferenceNavigationTests {
         await model.open()
         model.leaveCachedMode()
         fixture.navigation.receive(.search(query: "cliff"))
-        recovery = OfflineReferenceBrowserRecovery(query: "cliff draft", submittedQuery: "cliff", selectedSubjectID: nil)
+        recovery = OfflineReferenceBrowserRecovery(
+            query: "cliff draft", submittedQuery: "cliff", selectedSubjectID: nil)
         await model.open()
         #expect(model.search?.query == "cliff draft")
         #expect(model.search?.submittedQuery == "cliff")
