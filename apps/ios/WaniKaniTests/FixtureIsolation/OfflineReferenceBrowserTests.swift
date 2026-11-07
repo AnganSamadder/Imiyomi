@@ -279,4 +279,3 @@ struct OfflineReferenceBrowserTests {
         #expect(model.snapshot(id: 2) == nil)
     }
 }
-
