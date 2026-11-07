@@ -137,7 +137,8 @@ final class TodayLearningToolsUITests: XCTestCase {
         reveal(reopen, in: app, scrollDown: true)
         reopen.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        reveal(field, in: app, maxScrolls: 6, scrollDown: true)
+        // Reopening starts at the header; accessibility text can put the field below it.
+        reveal(field, in: app, maxScrolls: 6)
         XCTAssertEqual(field.value as? String, "room")
         XCTAssertEqual(summary.label, originalSummary)
         reveal(room, in: app, maxScrolls: 6)
