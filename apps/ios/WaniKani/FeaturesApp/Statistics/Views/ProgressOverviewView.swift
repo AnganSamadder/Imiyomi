@@ -78,7 +78,7 @@ struct ProgressOverviewView: View {
     var body: some View {
         AppScreen(
             title: "Progress",
-            subtitle: "Read-only account trends from WaniKani",
+            subtitle: "Saved account data and recorded activity",
             scrollRequest: scrollRequest,
             onRefresh: { await viewModel.loadForRouteEntry() }
         ) {
@@ -282,6 +282,7 @@ struct ProgressOverviewView: View {
             .accessibilityHint("Retries loading progress while keeping the last loaded content available")
             .accessibilityIdentifier("progress-refresh-retry")
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-refresh-error")
     }
 
@@ -354,10 +355,10 @@ struct ProgressOverviewView: View {
             if let lastSyncDate = snapshot.lastSyncDate {
                 LabeledContent("Core data synced", value: lastSyncDate.formatted(date: .abbreviated, time: .shortened))
             }
-            Text("Review activity is retained on this device. Reviews completed elsewhere or before local history was saved may be missing. Core sync does not restore complete review history.")
-                .font(.caption)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            ProgressCoverageNote(source: .savedAccountSnapshot, isStale: viewModel.isSnapshotStale)
+                .accessibilityIdentifier("progress-account-coverage")
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-freshness")
     }
 
@@ -367,6 +368,8 @@ struct ProgressOverviewView: View {
             .accessibilityIdentifier("progress-level-card")
         levelOverview()
         AppCard {
+            ProgressCoverageNote(source: .savedAccountSnapshot, isStale: viewModel.isSnapshotStale)
+                .accessibilityIdentifier("progress-level-coverage")
             Picker("Level", selection: selectedLevelBinding) {
                 ForEach(viewModel.levelPresentations) { presentation in
                     Text(presentation.pickerTitle).tag(Optional(presentation.level))
@@ -526,6 +529,8 @@ struct ProgressOverviewView: View {
         AppSectionTitle(icon: "square.grid.3x3.fill", text: "Item Spread")
             .accessibilityIdentifier("progress-item-spread")
         AppCard {
+            ProgressCoverageNote(source: .savedAccountSnapshot, isStale: viewModel.isSnapshotStale)
+                .accessibilityIdentifier("progress-item-spread-coverage")
             Picker("Item Spread Display", selection: $viewModel.itemSpreadDisplay) {
                 ForEach(ProgressOverviewViewModel.ItemSpreadDisplay.allCases) { display in
                     Text(display.rawValue).tag(display)
@@ -759,13 +764,8 @@ struct ProgressOverviewView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(comparison.period.displayName)
                     .font(.headline)
-                Text(
-                    comparison.period == .allTime
-                        ? "Native Reviews Completed extension · all retained review activity"
-                        : "Correct Percentage period · retained activity compared with the previous period"
-                )
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                ProgressCoverageNote(source: .reviewEvents, isStale: viewModel.isSnapshotStale)
+                    .accessibilityIdentifier("progress-review-coverage-\(comparison.period.rawValue)")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -859,6 +859,7 @@ struct ProgressOverviewView: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-review-comparison-\(comparison.period.rawValue)")
     }
 
@@ -962,6 +963,9 @@ struct ProgressOverviewView: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .accessibilityIdentifier("progress-days-studied-preview")
 
+            ProgressCoverageNote(source: .mixedActivity, isStale: viewModel.isSnapshotStale)
+                .accessibilityIdentifier("progress-days-coverage")
+
             if let error = viewModel.daysStudiedAppearanceErrorMessage {
                 widgetConfigurationError(error)
                 Button("Retry appearance save") {
@@ -972,6 +976,7 @@ struct ProgressOverviewView: View {
                 .accessibilityIdentifier("progress-days-studied-appearance-retry")
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-days-studied-card")
     }
 
@@ -991,8 +996,6 @@ struct ProgressOverviewView: View {
                     .font(.caption)
                     .accessibilityIdentifier("progress-days-studied-origin-unavailable")
             }
-            Text("Based on retained reviews and available lesson start dates. Earlier activity may be missing.")
-                .font(.caption)
         }
         .foregroundStyle(.primary)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1032,7 +1035,7 @@ struct ProgressOverviewView: View {
                 Text(reason)
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                Text("No owner streak, today status, best streak, or offering balance has been inferred.")
+                Text("Recorded activity does not establish your official streak or offering balance.")
                     .font(.caption)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             case .available(let summary):
@@ -1136,12 +1139,16 @@ struct ProgressOverviewView: View {
     private var heatMapSection: some View {
         AppSectionTitle(icon: "calendar", text: "Activity Heat Map")
         AppCard {
-            ReviewHeatmapView(viewModel: viewModel.heatMapViewModel)
+            ReviewHeatmapView(viewModel: viewModel.heatMapViewModel, isStale: viewModel.isSnapshotStale)
                 .padding(.vertical, 4)
-            Text("Color intensity combines lessons and reviews. Tap a day or Year View month to lock exact totals.")
+            Text(
+                "Color intensity combines recorded reviews and saved lesson starts. "
+                    + "Tap a day or Year View month to lock recorded totals."
+            )
                 .font(.caption)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("progress-heat-map")
     }
 

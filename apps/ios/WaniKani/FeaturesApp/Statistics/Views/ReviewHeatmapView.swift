@@ -3,6 +3,7 @@ import WaniKaniCore
 
 struct ReviewHeatmapView: View {
     @ObservedObject var viewModel: ProgressHeatMapViewModel
+    var isStale = false
 
     @Environment(\.appColorTheme) private var appColorTheme
     @Environment(\.colorScheme) private var colorScheme
@@ -17,9 +18,8 @@ struct ReviewHeatmapView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Based on retained reviews and available lesson start dates. Earlier activity may be missing.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            ProgressCoverageNote(source: .mixedActivity, isStale: isStale)
+                .accessibilityIdentifier("progress-heatmap-coverage")
             modePicker
             navigationBar
             heatMap

@@ -1356,6 +1356,7 @@ final class ProgressOverviewViewModel: ObservableObject {
     @Published private(set) var state: State = .idle
     @Published private(set) var snapshot: ProgressSnapshot?
     @Published private(set) var errorMessage: String?
+    @Published private(set) var isSnapshotStale = false
     @Published private(set) var widgetConfigurationErrorMessage: String?
     @Published private(set) var widgetConfigurationErrorPeriod: ProgressPeriod?
     @Published private(set) var daysStudiedAppearance: ProgressDaysStudiedAppearance
@@ -1821,6 +1822,7 @@ final class ProgressOverviewViewModel: ObservableObject {
             try Task.checkCancellation()
             guard generation == fetchGeneration else { return false }
             snapshot = fetched
+            isSnapshotStale = false
             let previousSelection = selectedLevel
             let requestedLevel = selectedLevel ?? fetched.currentLevel
             let resolvedSelection = levelPresentations.contains(where: { $0.level == requestedLevel })
@@ -1851,6 +1853,7 @@ final class ProgressOverviewViewModel: ObservableObject {
             }
             let message = error.localizedDescription
             errorMessage = message
+            isSnapshotStale = snapshot != nil
             state = retainingSnapshotOnFailure ? .loaded : .failed(message)
             return false
         }
