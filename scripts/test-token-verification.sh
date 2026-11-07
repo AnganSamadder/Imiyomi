@@ -109,18 +109,4 @@ trap 'rm -f "${auth_output_path}"' EXIT
 
 # SwiftPM can return success for an unmatched filter. Require a completed case
 # from XCTest or Swift Testing; suite summaries and skipped cases do not count.
-python3 - "${auth_output_path}" <<'PY'
-from pathlib import Path
-import re
-import sys
-
-output = Path(sys.argv[1]).read_text()
-output = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", output)
-xctest_completed = re.search(r"^Test Case .+ passed \(", output, re.MULTILINE)
-swift_testing_completed = (
-    re.search(r"^[✔✓] Test (?!run with ).+ passed after ", output, re.MULTILINE)
-    and re.search(r"^[✔✓] Test run with [1-9][0-9]* tests? passed after ", output, re.MULTILINE)
-)
-if not (xctest_completed or swift_testing_completed):
-    raise SystemExit("No completed contract test cases; refusing a zero-start or skipped-only pass.")
-PY
+python3 "${auth_repo_root}/scripts/check-contract-test-execution.py" "${auth_output_path}"

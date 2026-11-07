@@ -171,6 +171,7 @@ let nativeTestSources: [String] = [
     "FixtureIsolation/HermeticFixturePlatformTests.swift",
     "FixtureIsolation/HermeticFixtureScriptRootAdoptionTests.swift",
     "FixtureIsolation/NativeAccountTransitionBoundaryTests.swift",
+    "FixtureIsolation/NativeAccountTransitionCancellationTests.swift",
     "FixtureIsolation/ReviewArchiveFixtureCASTests.swift",
     "FixtureIsolation/ReviewBatchFixtureAdmissionTests.swift",
     "FixtureIsolation/RootFactoryScenarioIsolationTests.swift",

@@ -163,7 +163,7 @@ struct NativeAccountTransitionBoundaryTests {
         #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
     }
 
-    private func readyFixture(
+    func readyFixture(
         runID: String,
         extraArguments: [String] = [],
         sourceLocation: SourceLocation = #_sourceLocation

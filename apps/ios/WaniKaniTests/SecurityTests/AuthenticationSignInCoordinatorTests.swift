@@ -125,6 +125,7 @@ struct AuthenticationSignInCoordinatorTests {
         await context.validator.waitForRequests(1)
         switch invalidation {
         case .taskCancellation: request.cancel()
+        case .verificationCancellation: context.sut.cancelVerification()
         case .dismissal: context.sut.dismiss()
         case .revisionOnly: context.revision.value += 1
         case .accountChange:
@@ -222,7 +223,7 @@ private struct PrivateError: LocalizedError {
 }
 
 private enum Invalidation: CaseIterable, Sendable {
-    case taskCancellation, dismissal, revisionOnly, accountChange, signOut, draftChange
+    case taskCancellation, verificationCancellation, dismissal, revisionOnly, accountChange, signOut, draftChange
 }
 
 private actor GatedValidator: APITokenValidating {

@@ -133,6 +133,8 @@ private struct AuthTokenForm: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("authentication-error")
                             .accessibilityFocused($isErrorFocused)
+                    }
+                    if coordinator.isSubmitting || coordinator.failureMessage(at: context.date) != nil {
                         Button {
                             submissionRequestID = nil
                             coordinator.cancelVerification()
@@ -144,7 +146,7 @@ private struct AuthTokenForm: View {
                                 .contentShape(Rectangle())
                         }
                         .accessibilityIdentifier("authentication-verification-cancel")
-                        .accessibilityHint("Clears the failed credential draft.")
+                        .accessibilityHint("Cancels verification and clears the credential draft.")
                     }
                     if coordinator.isSubmitting { ProgressView() }
                     AppPrimaryButton(
@@ -155,6 +157,9 @@ private struct AuthTokenForm: View {
                     .accessibilityIdentifier("authentication-continue")
                 }
                 .buttonStyle(.borderless)
+                Divider()
+                SecureExternalHandoffButton(destination: .apiTokens)
+                    .disabled(submissionRequestID != nil || coordinator.isSubmitting)
             }
             if let recovery = coordinator.recoveryPresentation {
                 AppSectionTitle(icon: "exclamationmark.triangle.fill", text: "Account Change Needs Attention")

@@ -185,6 +185,8 @@ final class AppAuthenticationSession: ObservableObject {
     private var fixtureLoginFailure: AuthenticationTransactionFailure?
     private var fixtureLogoutFailure: AuthenticationTransactionFailure?
     private var retainedSignInCoordinator: AuthenticationSignInCoordinator?
+    private var isPerformingAccountTransition = false
+    private var accountTransitionWaiters: [CheckedContinuation<Void, Never>] = []
     weak var reviewEffectCoordinator: RootReviewAccountEffectCoordinator?
 
     /// Native Account forms share the root's Review drain boundary. The supplied
@@ -192,8 +194,25 @@ final class AppAuthenticationSession: ObservableObject {
     func performAccountTransition(
         _ transition: @escaping @MainActor () -> AuthenticationTransactionResult?
     ) async -> AuthenticationTransactionResult? {
+        guard !Task.isCancelled else { return nil }
         let revision = accountRevision
-        guard !Task.isCancelled, let effects = reviewEffectCoordinator else { return nil }
+        // A cancelled drain still owns scope retirement until it returns. Keep
+        // later verified attempts out of that scope, including after form dismissal.
+        // Await in the caller's task so its cancellation still reaches the commit.
+        if isPerformingAccountTransition {
+            await withCheckedContinuation { accountTransitionWaiters.append($0) }
+        }
+        isPerformingAccountTransition = true
+        defer {
+            if accountTransitionWaiters.isEmpty {
+                isPerformingAccountTransition = false
+            } else {
+                // Transfer ownership without opening a gap for another caller.
+                accountTransitionWaiters.removeFirst().resume()
+            }
+        }
+        guard !Task.isCancelled, accountRevision == revision,
+              let effects = reviewEffectCoordinator else { return nil }
         guard let generation = effects.activeGeneration else {
             // Before verified startup there are no admitted Review effects.
             return transition()

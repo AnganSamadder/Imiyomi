@@ -229,6 +229,13 @@ final class OnboardingFlowViewModel: ObservableObject {
         return .skipped
     }
 
+    /// Reveals the root's token form without recording guide completion.
+    /// Settings is reference-only; the final guide step already exits through Done.
+    @discardableResult
+    func connectAccount() -> OnboardingFlowExit? {
+        skip()
+    }
+
     @discardableResult
     func done() -> OnboardingFlowExit {
         switch entryPoint {
