@@ -8,6 +8,12 @@ final class OfflineReferenceBrowserModel: ObservableObject {
         case idle, opening, ready
         case unavailable(OfflineReferenceBrowserFailure)
     }
+    private struct IncomingNavigation {
+        let identity: Identity
+        let state: SubjectNavigationRestorationState
+        let intent: SubjectNavigationIntent
+    }
+
     private struct RestoredSearch {
         let model: SubjectSearchViewModel
         let subjectID: Int?
@@ -35,7 +41,8 @@ final class OfflineReferenceBrowserModel: ObservableObject {
     private var expirationTask: Task<Void, Never>?
     private var navigationTask: Task<Void, Never>?
     private var navigationObservation: AnyCancellable?
-    private var incomingNavigation: (identity: Identity, state: SubjectNavigationRestorationState)?
+    private var incomingNavigation: IncomingNavigation?
+    private var acceptsIncomingNavigation = false
     private let now: @Sendable () -> Date
     private let expirationWait: @Sendable (TimeInterval) async throws -> Void
     private let access: OfflineReferenceBrowserAccess
@@ -76,6 +83,7 @@ final class OfflineReferenceBrowserModel: ObservableObject {
             state = .unavailable(.retired)
             return
         }
+        acceptsIncomingNavigation = true
         if owner == captured, reader != nil, state == .ready {
             await revalidate()
             return
@@ -101,7 +109,7 @@ final class OfflineReferenceBrowserModel: ObservableObject {
             await model.resumeRecoveredSearchIfNeeded()
             try check(attempt, owner: captured)
             if let id = restoration.subjectID {
-                await select(id: id)
+                await select(id: id, expectedFamily: restoration.family)
             } else if navigation.state?.presentedSubject != nil {
                 navigationMessage =
                     "This link cannot be resolved from the saved reference. Search for its name instead."
@@ -190,12 +198,21 @@ final class OfflineReferenceBrowserModel: ObservableObject {
         state = .idle
     }
 
+    func leaveCachedMode() {
+        acceptsIncomingNavigation = false
+        incomingNavigation = nil
+        navigationTask?.cancel()
+        navigationTask = nil
+        suspend()
+    }
+
     func invalidateAccount() {
         if owner?.scope == navigation.activeAccountScope { navigation.suspendActiveAccount() }
         suspend()
         owner = nil
         retainedRecovery = nil
         incomingNavigation = nil
+        acceptsIncomingNavigation = false
         navigationTask?.cancel()
         navigationTask = nil
     }
@@ -204,8 +221,10 @@ final class OfflineReferenceBrowserModel: ObservableObject {
 
 extension OfflineReferenceBrowserModel {
     private func receiveNavigation() {
-        guard let identity = currentIdentity, navigation.activeAccountScope == identity.scope else { return }
-        incomingNavigation = navigation.state.map { (identity, $0) }
+        guard acceptsIncomingNavigation, let identity = currentIdentity,
+            navigation.activeAccountScope == identity.scope,
+            let state = navigation.state, let intent = navigation.lastReceivedIntent else { return }
+        incomingNavigation = IncomingNavigation(identity: identity, state: state, intent: intent)
         guard state == .ready else { return }
         suspend()
         navigationTask?.cancel()
@@ -228,10 +247,12 @@ extension OfflineReferenceBrowserModel {
         } else {
             candidate = retainedRecovery ?? stored
         }
-        let incoming = incomingNavigation?.identity == owner ? incomingNavigation?.state : nil
+        let incoming = incomingNavigation.flatMap {
+            $0.identity == owner && $0.state == navigation.state ? $0 : nil
+        }
         incomingNavigation = nil
         let recovery: OfflineReferenceBrowserRecovery?
-        if case .search(let query) = incoming?.root {
+        if case .search(let query) = incoming?.intent {
             recovery = OfflineReferenceBrowserRecovery(query: query, submittedQuery: query, selectedSubjectID: nil,
                 onlineQueryAtSave: stored?.onlineQueryAtSave)
         } else { recovery = candidate?.version == 1 ? candidate : nil }

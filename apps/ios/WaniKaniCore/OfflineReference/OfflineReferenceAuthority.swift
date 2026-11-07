@@ -377,7 +377,8 @@ extension OfflineReferenceAuthority {
             return try files.read(revokedName(record.epoch)) == nil
         }
         if legacyAllowed { return }
-        do { _ = try receipt(scope: credentialScope, userHash: nil, at: now) }
-        catch OfflineReferenceError.unavailable { throw OfflineReferenceError.accessDenied }
+        do {
+            _ = try receipt(scope: credentialScope, userHash: nil, at: now)
+        } catch OfflineReferenceError.unavailable { throw OfflineReferenceError.accessDenied }
     }
 }

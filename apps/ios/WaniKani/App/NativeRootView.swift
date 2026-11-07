@@ -487,6 +487,7 @@ struct NativeRootView: View {
             }
             guard isCurrent() else { return }
             reviewEffectCoordinator.activateAccount(revision: revision)
+            offlineReferenceBrowser.leaveCachedMode()
             activateSubjectNavigation()
             preparedAccountRevision = revision
             bootstrapState = .ready

@@ -115,6 +115,27 @@ struct OfflineReferenceNavigationTests {
         #expect(model.search?.results.map(\.id) == [2])
     }
 
+    @Test
+    func successfulReconnectStopsCollectingRoutesHandledOnline() async throws {
+        let fixture = try BrowserFixture()
+        defer { fixture.dispose() }
+        let reader = try await fixture.publish()
+        var recovery = OfflineReferenceBrowserRecovery(query: "ground", submittedQuery: "ground", selectedSubjectID: nil)
+        let model = OfflineReferenceBrowserModel(
+            access: OfflineReferenceBrowserAccess(
+                open: { reader }, validate: { _ in }, loadRecovery: { _ in recovery }),
+            accountScope: { "synthetic-scope" }, accountRevision: { 0 }, navigation: fixture.navigation
+        )
+        await model.open()
+        model.leaveCachedMode()
+        fixture.navigation.receive(.search(query: "cliff"))
+        recovery = OfflineReferenceBrowserRecovery(query: "cliff draft", submittedQuery: "cliff", selectedSubjectID: nil)
+        await model.open()
+        #expect(model.search?.query == "cliff draft")
+        #expect(model.search?.submittedQuery == "cliff")
+        #expect(model.search?.results.map(\.id) == [3])
+    }
+
     private func waitForResults(in model: OfflineReferenceBrowserModel) async throws {
         let search = try #require(model.search)
         let events = AsyncStream<SubjectSearchViewModel.State>.makeStream()

@@ -47,7 +47,8 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(data.waitForExistence(timeout: 10))
         reveal(data, in: app)
         data.tap()
-        let retry = app.buttons["settings-sync-retry"]
+        // The freshness card supplies the identifier inherited by its children.
+        let retry = app.buttons["Retry Sync"]
         XCTAssertTrue(retry.waitForExistence(timeout: 10))
         reveal(retry, in: app)
         retry.tap()
