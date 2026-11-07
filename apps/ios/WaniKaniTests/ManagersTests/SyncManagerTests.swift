@@ -20,8 +20,14 @@ final class SyncManagerTests: XCTestCase {
 
         try await sync.syncEverything()
 
-        let reader = try await store.open(credentialScope: scope,
-            userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+        let reader: OfflineReferenceReader
+        do {
+            reader = try await store.open(credentialScope: scope,
+                userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+        } catch {
+            XCTFail("A completed sync must publish its immutable reference generation")
+            return
+        }
         XCTAssertEqual(reader.receipt.downloadedSubjectCount, 2)
         try environment.persistence.saveSubjectsOrThrow([syncTestSubject(meaning: "Mutable later row")])
         let frozen = try await reader.subject(id: 2, at: now)

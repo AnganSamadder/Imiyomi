@@ -33,7 +33,7 @@ struct LocalOfflineReferenceFiles: OfflineReferenceFiles {
                 throw OfflineReferenceError.corrupt
             }
             return try Data(contentsOf: file)
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
             return nil
         }
     }

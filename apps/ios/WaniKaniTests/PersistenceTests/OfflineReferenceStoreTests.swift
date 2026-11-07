@@ -6,6 +6,15 @@ final class OfflineReferenceStoreTests: XCTestCase {
     private var scope: String { OfflineReferenceIdentity.digest("synthetic-token-a") }
     private var userHash: String { OfflineReferenceIdentity.digest("synthetic-user-a") }
 
+    func test_missingGenerationRefusesPreciselyWithoutCreatingAStore() async {
+        let directory = temporaryDirectory()
+        let store = OfflineReferenceStore(directory: directory)
+        await expectFailure(.unavailable) { try await store.open(
+            credentialScope: self.scope, userIdentityHash: self.userHash, at: self.now
+        ) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+    }
+
     func test_completedGenerationIsImmutableAndOrdinaryFailureRetainsItsDate() async throws {
         let directory = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
