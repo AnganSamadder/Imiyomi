@@ -124,6 +124,21 @@ final class SettingsDestinationUITests: XCTestCase {
         XCTAssertEqual(reviews.value as? String, "0")
     }
 
+    func testUnsupportedReminderSettingsStayBlockedAfterRetry() {
+        let app = launchControlledSettings(extraArguments: ["-FixtureSettingsUnsupportedFormat"])
+        openPage("notifications", in: app)
+        let message = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "compatible app version"))
+            .firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["settings-study-notifications"].exists)
+        XCTAssertFalse(app.buttons["settings-reminder-apply"].exists)
+        let retry = app.buttons["settings-notification-load-retry"]
+        reveal(retry, in: app)
+        retry.tap()
+        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["settings-reminder-apply"].exists)
+    }
+
     func testAccountReplacementIsolatesHeldSaveSuccess() {
         exerciseHeldSaveAccountReplacement(fails: false)
     }
