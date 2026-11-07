@@ -205,6 +205,24 @@ final class OfflineReferenceStoreTests: XCTestCase {
         ) }
     }
 
+    func test_corruptAuthorityCanBeRevokedWithoutRestoringAnOlderPointer() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        _ = try await publish(store)
+        let pointer = directory.appendingPathComponent("authority-v1.json")
+        let original = try Data(contentsOf: pointer)
+        let corrupt = Data("corrupt authority".utf8)
+        try corrupt.write(to: pointer)
+        XCTAssertNoThrow(try store.authority.revoke(), "Corrupt reference metadata must not trap local sign-out")
+        XCTAssertEqual(try Data(contentsOf: pointer), corrupt, "Preserve unreadable evidence")
+        _ = try await publish(store)
+        try original.write(to: pointer, options: .atomic)
+        await expectFailure { try await store.open(
+            credentialScope: self.scope, userIdentityHash: self.userHash, at: self.now
+        ) }
+    }
+
     private func temporaryDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("OfflineReferenceTests-\(UUID().uuidString)")
     }
