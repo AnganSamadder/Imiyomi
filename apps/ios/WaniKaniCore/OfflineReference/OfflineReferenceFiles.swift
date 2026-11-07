@@ -1,5 +1,5 @@
-import Foundation
 import Darwin
+import Foundation
 
 protocol OfflineReferenceFiles: Sendable {
     func read(_ name: String) throws -> Data?
@@ -11,9 +11,11 @@ struct LocalOfflineReferenceFiles: OfflineReferenceFiles {
     let directory: URL
 
     private func url(_ name: String) throws -> URL {
-        guard !name.isEmpty, name.utf8.allSatisfy({
-            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 || $0 == 46
-        }), !name.hasPrefix(".") else { throw OfflineReferenceError.corrupt }
+        guard !name.isEmpty,
+            name.utf8.allSatisfy({
+                (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 || $0 == 46
+            }), !name.hasPrefix(".")
+        else { throw OfflineReferenceError.corrupt }
         return directory.appendingPathComponent(name, isDirectory: false)
     }
 
@@ -29,7 +31,8 @@ struct LocalOfflineReferenceFiles: OfflineReferenceFiles {
         do {
             let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
             guard attributes[.type] as? FileAttributeType == .typeRegular,
-                  let size = attributes[.size] as? NSNumber, size.intValue <= 64 * 1024 * 1024 else {
+                let size = attributes[.size] as? NSNumber, size.intValue <= 64 * 1024 * 1024
+            else {
                 throw OfflineReferenceError.corrupt
             }
             return try Data(contentsOf: file)
@@ -40,17 +43,18 @@ struct LocalOfflineReferenceFiles: OfflineReferenceFiles {
 
     func write(_ name: String, data: Data) throws {
         try checkDirectory()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
-                                                attributes: [.posixPermissions: 0o700])
+        try FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
         var directory = directory
         var resources = URLResourceValues()
         resources.isExcludedFromBackup = true
         try directory.setResourceValues(resources)
         let file = try url(name)
         #if os(iOS)
-        try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         #else
-        try data.write(to: file, options: .atomic)
+            try data.write(to: file, options: .atomic)
         #endif
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
         let handle = try FileHandle(forWritingTo: file)

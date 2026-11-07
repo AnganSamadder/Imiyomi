@@ -1259,7 +1259,8 @@ struct AppContainer: AppContainerProtocol {
         let accountScope = subjectNavigationAccountScope()
         let authority = injectedOfflineReferenceAuthority ?? (try? OfflineReferenceStore.production())?.authority
         guard let accountScope, let authority,
-              authority.permitsLegacyPreview(credentialScope: accountScope, at: Date()) else { return .accessUnverified }
+            authority.permitsLegacyPreview(credentialScope: accountScope, at: Date())
+        else { return .accessUnverified }
         let manifestStore = PreferencesCachedAccountManifestStore(
             preferences: PreferencesManager()
         )

@@ -19,10 +19,12 @@ public actor OfflineReferenceStore {
     }
 
     public static func production() throws -> OfflineReferenceStore {
-        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        else {
             throw OfflineReferenceError.unavailable
         }
-        return OfflineReferenceStore(directory: support.appendingPathComponent("OfflineReference-v1", isDirectory: true))
+        return OfflineReferenceStore(
+            directory: support.appendingPathComponent("OfflineReference-v1", isDirectory: true))
     }
 
     @discardableResult
@@ -62,10 +64,12 @@ public actor OfflineReferenceStore {
         try Task.checkCancellation()
         let receipt = try authority.receipt(scope: credentialScope, userHash: userIdentityHash, at: now)
         guard let bytes = try files.read(receipt.filename), bytes.count == receipt.byteCount,
-              Self.digest(bytes) == receipt.digest else { throw OfflineReferenceError.corrupt }
+            Self.digest(bytes) == receipt.digest
+        else { throw OfflineReferenceError.corrupt }
         let generation: OfflineReferenceGeneration
-        do { generation = try JSONDecoder().decode(OfflineReferenceGeneration.self, from: bytes) }
-        catch { throw OfflineReferenceError.corrupt }
+        do { generation = try JSONDecoder().decode(OfflineReferenceGeneration.self, from: bytes) } catch {
+            throw OfflineReferenceError.corrupt
+        }
         try generation.validate(receipt: receipt)
         try Task.checkCancellation()
         try authority.validate(receipt, at: now)

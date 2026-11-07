@@ -67,7 +67,8 @@ public actor SyncManager {
         try await syncUser(referenceAttempt: nil)
     }
 
-    private func syncUser(referenceAttempt: OfflineReferenceAttempt?, accessObserved: (() -> Void)? = nil) async throws {
+    private func syncUser(referenceAttempt: OfflineReferenceAttempt?, accessObserved: (() -> Void)? = nil) async throws
+    {
         do {
             try await MainActor.run { try Self.check(isCurrentAccount) }
             let user = try await api.getUser()
@@ -103,7 +104,8 @@ public actor SyncManager {
         }
         do {
             let isFullSync = updatedAfter == nil
-            let subjects = try await api.getAllSubjects(updatedAfter: updatedAfter) { [self] pageSubjects, totalFetched in
+            let subjects = try await api.getAllSubjects(updatedAfter: updatedAfter) {
+                [self] pageSubjects, totalFetched in
                 await MainActor.run {
                     guard state.error == nil else { return }
                     do {
@@ -173,7 +175,8 @@ public actor SyncManager {
                 guard offlineReference.credentialScope == api.credentialScopeDigest else {
                     throw OfflineReferenceError.accountChanged
                 }
-                referenceAttempt = try offlineReference.store.authority.begin(credentialScope: offlineReference.credentialScope)
+                referenceAttempt = try offlineReference.store.authority.begin(
+                    credentialScope: offlineReference.credentialScope)
             }
             try await MainActor.run {
                 try Self.check(isCurrentAccount)

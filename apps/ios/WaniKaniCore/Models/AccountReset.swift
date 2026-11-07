@@ -12,15 +12,18 @@ public struct AccountReset: Codable, Equatable, Hashable, Sendable, Identifiable
         public let targetLevel: Int
         public let confirmedAt: Date?
 
-        enum CodingKeys: String, CodingKey {
-            case createdAt = "created_at"
-            case originalLevel = "original_level"
-            case targetLevel = "target_level"
-            case confirmedAt = "confirmed_at"
-        }
     }
 }
 
 public enum AccountResetReadError: Error, Equatable {
     case invalidResponse
+}
+
+extension AccountReset.Details {
+    enum CodingKeys: String, CodingKey {
+        case createdAt = "created_at"
+        case originalLevel = "original_level"
+        case targetLevel = "target_level"
+        case confirmedAt = "confirmed_at"
+    }
 }

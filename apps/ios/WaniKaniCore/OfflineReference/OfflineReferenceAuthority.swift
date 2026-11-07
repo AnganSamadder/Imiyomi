@@ -68,17 +68,20 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             let version = try JSONDecoder().decode(ReferenceAuthorityVersion.self, from: bytes)
             guard version.version == 1 else { throw OfflineReferenceError.unsupportedVersion }
             record = try JSONDecoder().decode(ReferenceAuthorityRecord.self, from: bytes)
+        } catch OfflineReferenceError.unsupportedVersion { throw OfflineReferenceError.unsupportedVersion } catch {
+            throw OfflineReferenceError.corrupt
         }
-        catch OfflineReferenceError.unsupportedVersion { throw OfflineReferenceError.unsupportedVersion }
-        catch { throw OfflineReferenceError.corrupt }
         guard record.version == 1 else { throw OfflineReferenceError.unsupportedVersion }
         guard OfflineReferenceIdentity.isDigest(record.credentialScope),
-              record.publication == nil || (record.publication?.credentialScope == record.credentialScope
-                && record.publication?.evidence.epoch == record.epoch) else { throw OfflineReferenceError.corrupt }
+            record.publication == nil
+                || (record.publication?.credentialScope == record.credentialScope
+                    && record.publication?.evidence.epoch == record.epoch)
+        else { throw OfflineReferenceError.corrupt }
         if let resets = record.publication?.evidence.confirmedResets {
             guard Set(resets.map(\.id)).count == resets.count,
-                  resets == resets.sorted(by: { $0.id < $1.id }),
-                  resets.allSatisfy({ $0.id > 0 && $0.object == "reset" && $0.data.confirmedAt != nil }) else {
+                resets == resets.sorted(by: { $0.id < $1.id }),
+                resets.allSatisfy({ $0.id > 0 && $0.object == "reset" && $0.data.confirmedAt != nil })
+            else {
                 throw OfflineReferenceError.corrupt
             }
         }
@@ -93,8 +96,9 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             let version = try JSONDecoder().decode(ReferenceAuthorityVersion.self, from: bytes)
             guard version.version == 1 else { throw OfflineReferenceError.unsupportedVersion }
             return try JSONDecoder().decode(ReferenceEpochRecord.self, from: bytes)
-        } catch OfflineReferenceError.unsupportedVersion { throw OfflineReferenceError.unsupportedVersion }
-        catch { throw OfflineReferenceError.corrupt }
+        } catch OfflineReferenceError.unsupportedVersion { throw OfflineReferenceError.unsupportedVersion } catch {
+            throw OfflineReferenceError.corrupt
+        }
     }
 
     private func publicationFloor(_ record: ReferenceAuthorityRecord, epoch: ReferenceEpochRecord?) -> Date? {
@@ -128,16 +132,18 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
                 record = ReferenceAuthorityRecord(credentialScope: credentialScope, epoch: UUID())
             }
             let epoch: ReferenceEpochRecord?
-            do { epoch = try readEpoch() }
-            catch OfflineReferenceError.corrupt {
+            do { epoch = try readEpoch() } catch OfflineReferenceError.corrupt {
                 if let bytes = try files.read(epochName) {
                     try files.write("\(UUID().uuidString).corrupt-epoch.json", data: bytes)
                 }
                 epoch = nil
             }
             if marker != nil, record.credentialScope == credentialScope,
-               record.check?.processIdentity == processIdentity,
-               let id = record.check?.id, Self.activeChecks.contains(id) { throw OfflineReferenceError.busy }
+                record.check?.processIdentity == processIdentity,
+                let id = record.check?.id, Self.activeChecks.contains(id)
+            {
+                throw OfflineReferenceError.busy
+            }
             let check = ReferenceCheck(id: UUID(), processIdentity: processIdentity, denied: false)
             // Pre-arm independently of the publication pointer. Pointer rollback
             // or a failed denial write cannot erase this interrupted-check gate.
@@ -147,7 +153,8 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             if marker != nil || record.credentialScope != credentialScope || record.check != nil || epochMismatch {
                 try revokeEpoch(record.epoch)
                 if let epoch, epoch.epoch != record.epoch { try revokeEpoch(epoch.epoch) }
-                record = ReferenceAuthorityRecord(credentialScope: credentialScope, epoch: UUID(), lastPublicationAt: floor)
+                record = ReferenceAuthorityRecord(
+                    credentialScope: credentialScope, epoch: UUID(), lastPublicationAt: floor)
             }
             try checkedWrite(ReferenceEpochRecord(epoch: record.epoch, lastPublicationAt: floor), name: epochName)
             record.check = check
@@ -159,10 +166,11 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
 
     private func checking(_ attempt: OfflineReferenceAttempt) throws -> ReferenceAuthorityRecord {
         guard let bytes = try files.read(markerName),
-              let marker = try? JSONDecoder().decode(ReferenceCheck.self, from: bytes), marker.id == attempt.id,
-              marker.processIdentity == processIdentity, let record = try readRecord(),
-              record.credentialScope == attempt.credentialScope, record.check?.id == attempt.id,
-              record.check?.processIdentity == processIdentity else { throw OfflineReferenceError.accountChanged }
+            let marker = try? JSONDecoder().decode(ReferenceCheck.self, from: bytes), marker.id == attempt.id,
+            marker.processIdentity == processIdentity, let record = try readRecord(),
+            record.credentialScope == attempt.credentialScope, record.check?.id == attempt.id,
+            record.check?.processIdentity == processIdentity
+        else { throw OfflineReferenceError.accountChanged }
         return record
     }
 
@@ -170,7 +178,8 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
         record.lastPublicationAt = publicationFloor(record, epoch: try readEpoch())
         try revokeEpoch(record.epoch)
         record.epoch = UUID()
-        try checkedWrite(ReferenceEpochRecord(epoch: record.epoch, lastPublicationAt: record.lastPublicationAt), name: epochName)
+        try checkedWrite(
+            ReferenceEpochRecord(epoch: record.epoch, lastPublicationAt: record.lastPublicationAt), name: epochName)
         record.publication = nil
         record.check?.denied = true
     }
@@ -179,8 +188,9 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
         try locked {
             var record = try checking(attempt)
             if let prior = record.publication?.evidence.access ?? record.check?.access,
-               prior.userIdentityHash != access.userIdentityHash || access.level < prior.level
-                || access.maximumLevel < prior.maximumLevel {
+                prior.userIdentityHash != access.userIdentityHash || access.level < prior.level
+                    || access.maximumLevel < prior.maximumLevel
+            {
                 try deny(&record)
             }
             record.check?.access = access
@@ -227,16 +237,21 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             defer { Self.activeChecks.remove(attempt.id) }
             var record = try checking(attempt)
             guard receipt.credentialScope == record.credentialScope, receipt.evidence.epoch == record.epoch,
-                  receipt.evidence.access == record.check?.access,
-                  receipt.evidence.confirmedResets == record.check?.confirmedResets else {
+                receipt.evidence.access == record.check?.access,
+                receipt.evidence.confirmedResets == record.check?.confirmedResets
+            else {
                 throw OfflineReferenceError.evidenceChanged
             }
             let epoch = try readEpoch()
             guard epoch?.epoch == record.epoch else { throw OfflineReferenceError.accountChanged }
             if let floor = publicationFloor(record, epoch: epoch),
-               receipt.completedAt < floor { throw OfflineReferenceError.clockChanged }
+                receipt.completedAt < floor
+            {
+                throw OfflineReferenceError.clockChanged
+            }
             record.lastPublicationAt = receipt.completedAt
-            try checkedWrite(ReferenceEpochRecord(epoch: record.epoch, lastPublicationAt: receipt.completedAt), name: epochName)
+            try checkedWrite(
+                ReferenceEpochRecord(epoch: record.epoch, lastPublicationAt: receipt.completedAt), name: epochName)
             record.publication = receipt
             record.check = nil
             try checkedWrite(record, name: recordName)
@@ -248,9 +263,10 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
         try locked {
             defer { Self.activeChecks.remove(attempt.id) }
             var record = try checking(attempt)
-            let previousIsUsable = record.publication.map {
-                (try? $0.validate(scope: attempt.credentialScope, userHash: nil, at: now)) != nil
-            } ?? false
+            let previousIsUsable =
+                record.publication.map {
+                    (try? $0.validate(scope: attempt.credentialScope, userHash: nil, at: now)) != nil
+                } ?? false
             if !allowPrevious || record.check?.denied != false || !previousIsUsable {
                 try deny(&record)
             }
@@ -271,13 +287,13 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             let check = ReferenceCheck(id: UUID(), processIdentity: processIdentity, denied: true)
             try checkedWrite(check, name: markerName)
             let record: ReferenceAuthorityRecord?
-            do { record = try readRecord() }
-            catch OfflineReferenceError.corrupt { record = nil }
-            catch OfflineReferenceError.unsupportedVersion { return }
+            do { record = try readRecord() } catch OfflineReferenceError.corrupt {
+                record = nil
+            } catch OfflineReferenceError.unsupportedVersion { return }
             let epoch: ReferenceEpochRecord?
-            do { epoch = try readEpoch() }
-            catch OfflineReferenceError.corrupt { epoch = nil }
-            catch OfflineReferenceError.unsupportedVersion { return }
+            do { epoch = try readEpoch() } catch OfflineReferenceError.corrupt {
+                epoch = nil
+            } catch OfflineReferenceError.unsupportedVersion { return }
             let previousCheck = record?.check?.id
             defer { if let previousCheck { Self.activeChecks.remove(previousCheck) } }
             if var record, epoch?.epoch == record.epoch || rawEpoch == nil {
@@ -308,7 +324,9 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             guard try files.read(revokedName(receipt.evidence.epoch)) == nil else {
                 throw OfflineReferenceError.accessDenied
             }
-            if let floor = publicationFloor(record, epoch: epoch), now < floor { throw OfflineReferenceError.clockChanged }
+            if let floor = publicationFloor(record, epoch: epoch), now < floor {
+                throw OfflineReferenceError.clockChanged
+            }
             try receipt.validate(scope: scope, userHash: userHash, at: now)
             return receipt
         }

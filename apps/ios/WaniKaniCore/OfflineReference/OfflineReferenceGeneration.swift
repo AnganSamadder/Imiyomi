@@ -35,7 +35,8 @@ public struct OfflineReferenceAccess: Codable, Equatable, Sendable {
     public init(user: User, observedAt: Date) throws {
         let subscription = user.subscription
         guard !user.id.isEmpty, (1...60).contains(user.level),
-              (1...60).contains(subscription.maxLevelGranted), observedAt.timeIntervalSince1970.isFinite else {
+            (1...60).contains(subscription.maxLevelGranted), observedAt.timeIntervalSince1970.isFinite
+        else {
             throw OfflineReferenceError.accessDenied
         }
         switch subscription.type {
@@ -45,12 +46,15 @@ public struct OfflineReferenceAccess: Codable, Equatable, Sendable {
             }
             expiresAt = nil
         case .lifetime:
-            guard subscription.active, subscription.periodEndsAt == nil else { throw OfflineReferenceError.accessDenied }
+            guard subscription.active, subscription.periodEndsAt == nil else {
+                throw OfflineReferenceError.accessDenied
+            }
             expiresAt = nil
         case .recurring:
             if subscription.active {
                 guard let end = subscription.periodEndsAt, end > observedAt,
-                      end.timeIntervalSince1970.isFinite else { throw OfflineReferenceError.accessDenied }
+                    end.timeIntervalSince1970.isFinite
+                else { throw OfflineReferenceError.accessDenied }
                 expiresAt = end
             } else {
                 guard subscription.maxLevelGranted <= 3 else { throw OfflineReferenceError.accessDenied }
@@ -64,7 +68,8 @@ public struct OfflineReferenceAccess: Codable, Equatable, Sendable {
 
     func validate(at now: Date) throws {
         guard OfflineReferenceIdentity.isDigest(userIdentityHash), (1...60).contains(level),
-              (1...60).contains(maximumLevel), now.timeIntervalSince1970.isFinite else {
+            (1...60).contains(maximumLevel), now.timeIntervalSince1970.isFinite
+        else {
             throw OfflineReferenceError.accessDenied
         }
         if let expiresAt, now >= expiresAt { throw OfflineReferenceError.expired }
@@ -92,12 +97,14 @@ public struct OfflineReferenceReceipt: Codable, Equatable, Sendable {
 
     func validate(scope: String, userHash: String?, at now: Date) throws {
         guard credentialScope == scope, OfflineReferenceIdentity.isDigest(scope),
-              userHash == nil || userHash == evidence.access.userIdentityHash else {
+            userHash == nil || userHash == evidence.access.userIdentityHash
+        else {
             throw OfflineReferenceError.accountChanged
         }
         guard sourceStartedAt <= completedAt, downloadedSubjectCount > 0,
-              downloadedSubjectCount <= sourceSubjectCount, sourceSubjectCount <= 25_000,
-              byteCount > 0, byteCount <= 64 * 1024 * 1024, OfflineReferenceIdentity.isDigest(digest) else {
+            downloadedSubjectCount <= sourceSubjectCount, sourceSubjectCount <= 25_000,
+            byteCount > 0, byteCount <= 64 * 1024 * 1024, OfflineReferenceIdentity.isDigest(digest)
+        else {
             throw OfflineReferenceError.corrupt
         }
         guard now >= completedAt else { throw OfflineReferenceError.clockChanged }
@@ -125,12 +132,14 @@ struct OfflineReferenceGeneration: Codable, Sendable {
             }
             let subject = SubjectSnapshot(subject: value)
             guard subject.id > 0, SubjectType(rawValue: subject.object) != nil,
-                  (1...60).contains(subject.level) else { throw OfflineReferenceError.invalidSubjects }
+                (1...60).contains(subject.level)
+            else { throw OfflineReferenceError.invalidSubjects }
             guard !hidden, subject.level <= access.maximumLevel else { return nil }
             guard !subject.slug.isEmpty, subject.acceptedMeanings.contains(where: { !$0.isEmpty }),
-                  subject.object == "radical" || !(subject.characters ?? "").isEmpty,
-                  ["radical", "kana_vocabulary"].contains(subject.object)
-                    || subject.acceptedReadings.contains(where: { !$0.isEmpty }) else {
+                subject.object == "radical" || !(subject.characters ?? "").isEmpty,
+                ["radical", "kana_vocabulary"].contains(subject.object)
+                    || subject.acceptedReadings.contains(where: { !$0.isEmpty })
+            else {
                 throw OfflineReferenceError.invalidSubjects
             }
             // URLs describe remote resources, not downloaded files. The first
@@ -141,7 +150,8 @@ struct OfflineReferenceGeneration: Codable, Sendable {
                 readings: subject.readings, meaningMnemonic: subject.meaningMnemonic, meaningHint: subject.meaningHint,
                 readingMnemonic: subject.readingMnemonic, readingHint: subject.readingHint,
                 auxiliaryMeanings: subject.auxiliaryMeanings, contextSentences: subject.contextSentences,
-                componentSubjectIDs: subject.componentSubjectIDs, amalgamationSubjectIDs: subject.amalgamationSubjectIDs,
+                componentSubjectIDs: subject.componentSubjectIDs,
+                amalgamationSubjectIDs: subject.amalgamationSubjectIDs,
                 visuallySimilarSubjectIDs: subject.visuallySimilarSubjectIDs, partsOfSpeech: subject.partsOfSpeech
             )
         }.sorted { $0.id < $1.id }
@@ -150,13 +160,15 @@ struct OfflineReferenceGeneration: Codable, Sendable {
     func validate(receipt: OfflineReferenceReceipt) throws {
         guard version == 1 else { throw OfflineReferenceError.unsupportedVersion }
         guard generationID == receipt.generationID, credentialScope == receipt.credentialScope,
-              evidence == receipt.evidence, subjects.count == receipt.downloadedSubjectCount,
-              Set(subjects.map(\.id)).count == subjects.count,
-              subjects.allSatisfy({ subject in
-                  subject.id > 0 && (1...evidence.access.maximumLevel).contains(subject.level)
+            evidence == receipt.evidence, subjects.count == receipt.downloadedSubjectCount,
+            Set(subjects.map(\.id)).count == subjects.count,
+            subjects.allSatisfy({ subject in
+                subject.id > 0 && (1...evidence.access.maximumLevel).contains(subject.level)
                     && SubjectType(rawValue: subject.object) != nil && subject.catalogState == nil
-                    && subject.characterImages.isEmpty && subject.pronunciationAudios.isEmpty && subject.documentURL == nil
+                    && subject.characterImages.isEmpty && subject.pronunciationAudios.isEmpty
+                    && subject.documentURL == nil
                     && subject.acceptedMeanings.contains(where: { !$0.isEmpty })
-              }) else { throw OfflineReferenceError.corrupt }
+            })
+        else { throw OfflineReferenceError.corrupt }
     }
 }

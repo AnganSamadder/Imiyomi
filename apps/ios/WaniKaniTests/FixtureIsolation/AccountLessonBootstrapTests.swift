@@ -378,7 +378,8 @@ struct AccountLessonBootstrapTests {
 
     @Test
     func publishedAuthorityGatesLegacyPreviewWithoutRewritingItsManifest() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("NativeReference-\(UUID().uuidString)")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "NativeReference-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = OfflineReferenceStore(directory: directory)
         let runtime = referenceFixture(store: store)
@@ -387,7 +388,8 @@ struct AccountLessonBootstrapTests {
         let defaults = try #require(runtime.lessonFixture?.defaults)
         let original = defaults.data(forKey: "cachedAccountManifest.v1")
         #expect(runtime.makeCachedContinuationPolicy().isEligible)
-        let attempt = try store.authority.begin(credentialScope: CachedAccountIdentityHasher.hash("fixture-initial-token"))
+        let attempt = try store.authority.begin(
+            credentialScope: CachedAccountIdentityHasher.hash("fixture-initial-token"))
         #expect(runtime.makeCachedContinuationPolicy().state == .accessUnverified)
         try await publishReference(store: store, attempt: attempt)
         #expect(runtime.makeCachedContinuationPolicy().isEligible)
@@ -396,7 +398,9 @@ struct AccountLessonBootstrapTests {
         try store.authority.revoke()
         #expect(runtime.makeCachedContinuationPolicy().state == .accessUnverified)
         runtime.continueWithCachedLessons()
-        guard case .failed = runtime.bootstrapState else { Issue.record("Revoked authority reopened legacy preview"); return }
+        guard case .failed = runtime.bootstrapState else {
+            Issue.record("Revoked authority reopened legacy preview"); return
+        }
         #expect(defaults.data(forKey: "cachedAccountManifest.v1") == original)
         #expect(runtime.lessonViewModel == nil)
     }
@@ -404,7 +408,8 @@ struct AccountLessonBootstrapTests {
     @Test
     func heldReferenceLoadCannotEscapeNewPendingWorkOrAccountReplacement() async throws {
         for replaceAccount in [false, true] {
-            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("NativeReference-\(UUID().uuidString)")
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+                "NativeReference-\(UUID().uuidString)")
             defer { try? FileManager.default.removeItem(at: directory) }
             let files = HeldNativeReferenceFiles(directory: directory)
             let store = OfflineReferenceStore(files: files)

@@ -265,7 +265,8 @@ final class AccountRuntime: ObservableObject {
             return user.id
         } catch {
             try? authority.finishFailure(attempt,
-                allowPrevious: current() && !Task.isCancelled && OfflineReferenceFailurePolicy.isOrdinaryNetworkFailure(error),
+                allowPrevious: current() && !Task.isCancelled
+                    && OfflineReferenceFailurePolicy.isOrdinaryNetworkFailure(error),
                 at: Date())
             throw error
         }
