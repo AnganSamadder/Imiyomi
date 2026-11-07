@@ -10,10 +10,7 @@ final class OfflineReferenceRetentionTests: XCTestCase {
         let store = OfflineReferenceStore(directory: directory)
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let scope = OfflineReferenceIdentity.digest("synthetic-retention-token")
-        let base = User.mock()
-        let user = User(
-            id: base.id, username: "synthetic", level: 1, profileURL: "", startedAt: now,
-            subscription: Subscription(active: false, type: .free, maxLevelGranted: 3), preferences: base.preferences)
+        let user = referenceUser(now)
         var receipts: [OfflineReferenceReceipt] = []
         var held: OfflineReferenceReader?
         let preserved = directory.appendingPathComponent("owner-note.txt")
@@ -65,10 +62,7 @@ final class OfflineReferenceRetentionTests: XCTestCase {
         let store = OfflineReferenceStore(files: files)
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let scope = OfflineReferenceIdentity.digest("synthetic-retention-token")
-        let base = User.mock()
-        let user = User(
-            id: base.id, username: "synthetic", level: 1, profileURL: "", startedAt: now,
-            subscription: Subscription(active: false, type: .free, maxLevelGranted: 3), preferences: base.preferences)
+        let user = referenceUser(now)
         var receipts: [OfflineReferenceReceipt] = []
         for index in 1...4 {
             let attempt = try store.authority.begin(credentialScope: scope)
@@ -89,6 +83,12 @@ final class OfflineReferenceRetentionTests: XCTestCase {
             }
         }
         XCTAssertEqual(try files.payloadFilenames().sorted(), receipts.suffix(2).map(\.filename).sorted())
+    }
+
+    private func referenceUser(_ now: Date) -> User {
+        let base = User.mock()
+        return User(id: base.id, username: "synthetic", level: 1, profileURL: "", startedAt: now,
+            subscription: Subscription(active: false, type: .free, maxLevelGranted: 3), preferences: base.preferences)
     }
 
 }
