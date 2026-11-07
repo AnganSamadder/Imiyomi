@@ -219,6 +219,9 @@ final class OfflineReferenceStoreTests: XCTestCase {
         await expectFailure(.expired) { try await premium.subject(id: 1, at: self.now.addingTimeInterval(60)) }
     }
 
+}
+
+extension OfflineReferenceStoreTests {
     func test_overlappingAttemptAndChangedPostflightEvidenceCannotPublish() async throws {
         let directory = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -310,8 +313,7 @@ final class OfflineReferenceStoreTests: XCTestCase {
 
     @discardableResult
     private func publish(_ store: OfflineReferenceStore, subjects: [SubjectData]? = nil, user: User? = nil)
-        async throws -> OfflineReferenceReceipt
-    {
+        async throws -> OfflineReferenceReceipt {
         let attempt = try prepare(store, user: user)
         return try await store.publish(
             attempt: attempt, evidence: store.authority.evidence(for: attempt),

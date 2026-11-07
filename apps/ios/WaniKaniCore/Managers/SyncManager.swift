@@ -67,8 +67,9 @@ public actor SyncManager {
         try await syncUser(referenceAttempt: nil)
     }
 
-    private func syncUser(referenceAttempt: OfflineReferenceAttempt?, accessObserved: (() -> Void)? = nil) async throws
-    {
+    private func syncUser(
+        referenceAttempt: OfflineReferenceAttempt?, accessObserved: (() -> Void)? = nil
+    ) async throws {
         do {
             try await MainActor.run { try Self.check(isCurrentAccount) }
             let user = try await api.getUser()
@@ -104,8 +105,7 @@ public actor SyncManager {
         }
         do {
             let isFullSync = updatedAfter == nil
-            let subjects = try await api.getAllSubjects(updatedAfter: updatedAfter) {
-                [self] pageSubjects, totalFetched in
+            let subjects = try await api.getAllSubjects(updatedAfter: updatedAfter) { [self] pageSubjects, count in
                 await MainActor.run {
                     guard state.error == nil else { return }
                     do {
@@ -120,7 +120,7 @@ public actor SyncManager {
                             try persistence.saveSubjectsOrThrow(pageSubjects)
                         }
                         state.hasWrittenPage = true
-                        progress?(.syncingSubjects(totalFetched))
+                        progress?(.syncingSubjects(count))
                     } catch {
                         state.error = error
                     }

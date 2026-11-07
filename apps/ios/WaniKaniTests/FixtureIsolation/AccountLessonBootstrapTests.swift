@@ -439,8 +439,11 @@ struct AccountLessonBootstrapTests {
                 _ = try await load.value
                 Issue.record("A held reference load escaped a changed admission gate")
             } catch {
-                if replaceAccount { #expect(error as? AccountRuntime.OwnershipError == .retired) }
-                else { #expect(error as? OfflineReferenceError == .pendingMutations) }
+                if replaceAccount {
+                    #expect(error as? AccountRuntime.OwnershipError == .retired)
+                } else {
+                    #expect(error as? OfflineReferenceError == .pendingMutations)
+                }
             }
             if !replaceAccount { #expect(defaults.data(forKey: journal) == Data([0, 255])) }
         }

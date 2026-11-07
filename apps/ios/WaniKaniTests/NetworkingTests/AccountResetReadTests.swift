@@ -20,7 +20,7 @@ final class AccountResetReadTests: XCTestCase {
         let client = MockNetworkClient()
         client.responses = [
             page([reset(10)], next: "https://api.wanikani.com/v2/resets?page_after_id=10"),
-            NetworkError.serverError(statusCode: 503),
+            NetworkError.serverError(statusCode: 503)
         ]
         let api = WaniKaniAPI(networkClient: client, apiToken: "synthetic-token")
         var observed: [Int] = []
@@ -58,7 +58,7 @@ final class AccountResetReadTests: XCTestCase {
             "https://evil.invalid/v2/resets?page=2", "http://api.wanikani.com/v2/resets?page=2",
             "https://api.wanikani.com/v2/subjects?page=2",
             "https://secret@api.wanikani.com/v2/resets?page=2",
-            "https://api.wanikani.com/v2/resets?page=2&page=3",
+            "https://api.wanikani.com/v2/resets?page=2&page=3"
         ] {
             let client = MockNetworkClient()
             client.responses = [page([], next: next)]

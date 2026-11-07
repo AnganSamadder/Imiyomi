@@ -140,8 +140,7 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             }
             if marker != nil, record.credentialScope == credentialScope,
                 record.check?.processIdentity == processIdentity,
-                let id = record.check?.id, Self.activeChecks.contains(id)
-            {
+                let id = record.check?.id, Self.activeChecks.contains(id) {
                 throw OfflineReferenceError.busy
             }
             let check = ReferenceCheck(id: UUID(), processIdentity: processIdentity, denied: false)
@@ -162,6 +161,15 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             Self.activeChecks.insert(check.id)
             return OfflineReferenceAttempt(id: check.id, credentialScope: credentialScope)
         }
+    }
+
+}
+
+extension OfflineReferenceAuthority {
+    private func expiryNarrows(from prior: OfflineReferenceAccess, to next: OfflineReferenceAccess) -> Bool {
+        guard let nextEnd = next.expiresAt else { return false }
+        guard let priorEnd = prior.expiresAt else { return true }
+        return nextEnd < priorEnd
     }
 
     private func checking(_ attempt: OfflineReferenceAttempt) throws -> ReferenceAuthorityRecord {
@@ -189,8 +197,7 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             var record = try checking(attempt)
             if let prior = record.publication?.evidence.access ?? record.check?.access,
                 prior.userIdentityHash != access.userIdentityHash || access.level < prior.level
-                    || access.maximumLevel < prior.maximumLevel
-            {
+                    || access.maximumLevel < prior.maximumLevel || expiryNarrows(from: prior, to: access) {
                 try deny(&record)
             }
             record.check?.access = access
@@ -245,8 +252,7 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             let epoch = try readEpoch()
             guard epoch?.epoch == record.epoch else { throw OfflineReferenceError.accountChanged }
             if let floor = publicationFloor(record, epoch: epoch),
-                receipt.completedAt < floor
-            {
+                receipt.completedAt < floor {
                 throw OfflineReferenceError.clockChanged
             }
             record.lastPublicationAt = receipt.completedAt
