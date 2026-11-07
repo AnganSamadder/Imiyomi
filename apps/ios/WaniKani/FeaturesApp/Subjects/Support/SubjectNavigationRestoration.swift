@@ -535,6 +535,8 @@ final class InMemorySubjectNavigationRestorationStore: SubjectNavigationRestorat
 @MainActor
 final class SubjectNavigationRestorationCoordinator: ObservableObject {
     @Published private(set) var state: SubjectNavigationRestorationState?
+    /// Explicit incoming routes only; browser-authored restoration updates do not emit.
+    @Published private(set) var receivedIntentRevision: UInt64 = 0
     private(set) var pendingIntent: SubjectNavigationIntent?
     private(set) var activeAccountScope: String?
 
@@ -680,6 +682,7 @@ final class SubjectNavigationRestorationCoordinator: ObservableObject {
             ?? SubjectNavigationRestorationState.coldApplying(intent)
         state = nextState
         persist()
+        receivedIntentRevision &+= 1
     }
 
     private func persist() {

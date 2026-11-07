@@ -1259,8 +1259,9 @@ struct AppContainer: AppContainerProtocol {
         let accountScope = subjectNavigationAccountScope()
         let authority = injectedOfflineReferenceAuthority ?? (try? OfflineReferenceStore.production())?.authority
         guard let accountScope, let authority else { return .accessUnverified }
-        do { try authority.validateLegacyPreviewAdmission(credentialScope: accountScope, at: Date()) }
-        catch { return .verificationRequired(reason: OfflineReferenceBrowserFailure(error).message) }
+        do {
+            try authority.validateLegacyPreviewAdmission(credentialScope: accountScope, at: Date())
+        } catch { return .verificationRequired(reason: OfflineReferenceBrowserFailure(error).message) }
         let manifestStore = PreferencesCachedAccountManifestStore(
             preferences: PreferencesManager()
         )

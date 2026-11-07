@@ -14,7 +14,8 @@ struct OfflineReferenceBrowserView: View {
                 AppCard {
                     Label("Offline reference", systemImage: "lock.fill").font(.headline)
                     Text(
-                        "Search and read saved definitions. Study submissions, personal materials and Community actions "
+                        "Search and read saved definitions. Study submissions, personal materials "
+                            + "and Community actions "
                             + "require a connection."
                     )
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -97,14 +98,16 @@ struct OfflineReferenceBrowserView: View {
                         .font(.subheadline)
                     if receipt.downloadedSubjectCount < receipt.sourceSubjectCount {
                         Text(
-                            "\(receipt.downloadedSubjectCount) of \(receipt.sourceSubjectCount) subjects in this download are "
+                            "\(receipt.downloadedSubjectCount) of \(receipt.sourceSubjectCount) subjects "
+                                + "in this download are "
                                 + "available to read."
                         )
                         .font(.caption).foregroundStyle(.secondary)
                     }
                     Text(
                         "Only saved definitions are searchable. Access was checked through level "
-                            + "\(receipt.evidence.access.maximumLevel); hidden and restricted subjects are not included."
+                            + "\(receipt.evidence.access.maximumLevel); hidden and restricted subjects "
+                            + "are not included."
                     )
                     .font(.caption).foregroundStyle(.secondary)
                 }

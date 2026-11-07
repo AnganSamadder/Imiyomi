@@ -2232,8 +2232,8 @@ struct RootAppRuntime {
                 bootstrapBehaviorOverride: container.studyProfile?.accountKind
                     == FixtureAccountScenario.rateLimited.rawValue ? .ready : nil
             )
-            return FixtureOfflineReferenceBootstrapper(base: base, owner: offlineReferenceOwner,
-                authentication: authentication)
+            return FixtureOfflineReferenceBootstrapper(
+                base: base, owner: offlineReferenceOwner, authentication: authentication)
         }
         let tokenValidator = admissionConstruct(
             ledger: admissionLedger,
@@ -2600,10 +2600,13 @@ struct RootAppRuntime {
         }
         try await ledger.exercise(.offlineReferenceBrowser) {
             let reader = try await offlineReferenceBrowserAccess.open()
-            let results = try await reader.search(query: "Image Fixture", locale: Locale(identifier: "en_US_POSIX"), at: Date())
+            let results = try await reader.search(
+                query: "Image Fixture", locale: Locale(identifier: "en_US_POSIX"), at: Date())
             let subject = try await reader.subject(id: 9_900_001, at: Date())
-            try require(results.subjects.contains { $0.id == 9_900_001 } && subject?.characters == nil,
-                surface: .offlineReferenceBrowser, detail: "Saved reference did not expose its synthetic local definition")
+            try require(
+                results.subjects.contains { $0.id == 9_900_001 } && subject?.characters == nil,
+                surface: .offlineReferenceBrowser,
+                detail: "Saved reference did not expose its synthetic local definition")
         }
         try await ledger.exercise(.communityRepository) {
             let categories = try await communityRepository.fetchCategories()
@@ -2845,8 +2848,9 @@ struct RootAppRuntime {
         HermeticFixtureRootAdmissionRegistry.remove(runID: runID)
         let referenceDirectory = FixtureOfflineReferenceOwner.directory(runID: runID)
         if FileManager.default.fileExists(atPath: referenceDirectory.path) {
-            do { try FileManager.default.removeItem(at: referenceDirectory) }
-            catch { preconditionFailure("Unable to clear the exact offline reference fixture namespace.") }
+            do { try FileManager.default.removeItem(at: referenceDirectory) } catch {
+                preconditionFailure("Unable to clear the exact offline reference fixture namespace.")
+            }
         }
         do {
             try CommunityNavigationStorageOwner(

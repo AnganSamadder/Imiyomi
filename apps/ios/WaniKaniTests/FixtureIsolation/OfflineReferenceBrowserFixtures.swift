@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 @testable import WaniKani
 @testable import WaniKaniCore
 
@@ -9,9 +10,9 @@ struct BrowserFixture {
     let store: OfflineReferenceStore
     init() throws { store = OfflineReferenceStore(directory: directory) }
     func dispose() { try? FileManager.default.removeItem(at: directory) }
-    func publish(expiresAt: Date? = nil, token: String = "synthetic-browser-token") async throws
-        -> OfflineReferenceReader
-    {
+    func publish(
+        expiresAt: Date? = nil, token: String = "synthetic-browser-token"
+    ) async throws -> OfflineReferenceReader {
         let now = Date()
         let scope = OfflineReferenceIdentity.digest(token)
         let base = User.mock()
@@ -104,4 +105,72 @@ actor BrowserHeldSearch: OfflineReferenceReading {
     }
     func waitUntilStarted() async { await gate.waitUntilStarted() }
     func release() async { await gate.release() }
+}
+
+@MainActor
+struct OfflineReferenceFactoryTests {
+    @Test
+    func actualRootFixtureOpensTheRegisteredLocalReferenceFactory() async throws {
+        let runID = "reference-root-\(UUID().uuidString)"
+        let runtime = RootAppRuntime.make(
+            arguments: [
+                "WaniKani", "-UITesting", "-FixtureAccount",
+                "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "offline",
+                "-FixtureCachedManifestState", "fresh", "-FixtureOfflineReference", "available"
+            ],
+            environment: [
+                "WANIKANI_UI_TESTING": "1", "WANIKANI_NETWORK_DENY_ALL": "1",
+                "WANIKANI_UI_TEST_RUN_ID": runID
+            ])
+        defer { runtime.disposeFixtureState() }
+        let reader = try await runtime.offlineReferenceBrowserAccess.open()
+        let results = try await reader.search(
+            query: "Image Fixture", locale: Locale(identifier: "en_US_POSIX"), at: Date())
+        #expect(results.subjects.map(\.id) == [9_900_001])
+        let image = try await reader.subject(id: 9_900_001, at: Date())
+        #expect(image?.characters == nil)
+        #expect(image?.primaryMeaning == "Image Fixture")
+        #expect(runtime.isFixture)
+        let token = try #require(runtime.authentication.apiToken)
+        #expect(reader.receipt.credentialScope == OfflineReferenceIdentity.digest(token))
+        let isolation = try #require(runtime.fixtureIsolation)
+        #expect(isolation.snapshot().externalRequests.isEmpty)
+        #expect(isolation.snapshot().records.isEmpty)
+        #expect(runtime.authentication.logout() == .signedOut)
+        do {
+            _ = try await reader.subject(id: 9_900_001, at: Date())
+            Issue.record("Root account cleanup left its old reader admitted")
+        } catch { #expect(error as? OfflineReferenceError == .unavailable) }
+    }
+
+    @Test(arguments: ["reconnect", "warmOffline"])
+    func scriptedConnectivityUsesTheActualRootBootstrapAndPublishedReader(selection: String) async throws {
+        let runtime = RootAppRuntime.make(
+            arguments: [
+                "WaniKani", "-UITesting", "-FixtureAccount",
+                "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "offline",
+                "-FixtureCachedManifestState", "fresh", "-FixtureOfflineReference", selection
+            ],
+            environment: [
+                "WANIKANI_UI_TESTING": "1", "WANIKANI_NETWORK_DENY_ALL": "1",
+                "WANIKANI_UI_TEST_RUN_ID": "reference-connectivity-\(UUID().uuidString)"
+            ])
+        defer { runtime.disposeFixtureState() }
+        let token = try #require(runtime.authentication.apiToken)
+        for attempt in 1...2 {
+            let succeeds = selection == "reconnect" ? attempt == 2 : attempt == 1
+            do {
+                try await runtime.bootstrapper.bootstrap(apiToken: token) { _ in }
+                #expect(succeeds)
+            } catch {
+                #expect(!succeeds)
+                #expect(error as? NetworkError == .noConnection)
+            }
+            let reader = try await runtime.offlineReferenceBrowserAccess.open()
+            let image = try await reader.subject(id: 9_900_001, at: Date())
+            #expect(image?.primaryMeaning == "Image Fixture")
+        }
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+    }
+
 }

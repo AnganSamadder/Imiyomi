@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import WaniKaniCore
 
@@ -7,6 +8,12 @@ final class OfflineReferenceBrowserModel: ObservableObject {
         case idle, opening, ready
         case unavailable(OfflineReferenceBrowserFailure)
     }
+    private struct RestoredSearch {
+        let model: SubjectSearchViewModel
+        let subjectID: Int?
+        let family: SubjectNavigationFamily?
+    }
+
     private struct Identity: Equatable {
         let scope: String
         let revision: Int
@@ -26,6 +33,9 @@ final class OfflineReferenceBrowserModel: ObservableObject {
     private var retainedRecovery: OfflineReferenceBrowserRecovery?
     private var navigationActivation: SubjectNavigationActivation?
     private var expirationTask: Task<Void, Never>?
+    private var navigationTask: Task<Void, Never>?
+    private var navigationObservation: AnyCancellable?
+    private var incomingNavigation: (identity: Identity, state: SubjectNavigationRestorationState)?
     private let now: @Sendable () -> Date
     private let expirationWait: @Sendable (TimeInterval) async throws -> Void
     private let access: OfflineReferenceBrowserAccess
@@ -48,9 +58,12 @@ final class OfflineReferenceBrowserModel: ObservableObject {
         self.navigation = navigation
         self.now = now
         self.expirationWait = expirationWait
+        navigationObservation = navigation.$receivedIntentRevision.dropFirst().sink { [weak self] _ in
+            self?.receiveNavigation()
+        }
     }
 
-    deinit { expirationTask?.cancel() }
+    deinit { expirationTask?.cancel(); navigationTask?.cancel() }
 
     private var currentIdentity: Identity? {
         guard let scope = scope(), !scope.isEmpty else { return nil }
@@ -120,7 +133,7 @@ final class OfflineReferenceBrowserModel: ObservableObject {
         persistNavigation()
     }
 
-    func select(id: Int) async {
+    func select(id: Int, expectedFamily: SubjectNavigationFamily? = nil) async {
         guard let reader, let owner else { return }
         let attempt = request
         do {
@@ -130,6 +143,11 @@ final class OfflineReferenceBrowserModel: ObservableObject {
             guard let subject else {
                 navigationMessage = "This subject was not downloaded in the saved reference."
                 pathDidChange()
+                return
+            }
+            let family = subject.object == "kana_vocabulary" ? "vocabulary" : subject.object
+            guard expectedFamily == nil || expectedFamily?.rawValue == family else {
+                navigationMessage = "This link does not match the saved subject type. Search for its name instead."
                 return
             }
             let relatedIDs = Array(
@@ -177,14 +195,26 @@ final class OfflineReferenceBrowserModel: ObservableObject {
         suspend()
         owner = nil
         retainedRecovery = nil
+        incomingNavigation = nil
+        navigationTask?.cancel()
+        navigationTask = nil
     }
 
 }
 
 extension OfflineReferenceBrowserModel {
+    private func receiveNavigation() {
+        guard let identity = currentIdentity, navigation.activeAccountScope == identity.scope else { return }
+        incomingNavigation = navigation.state.map { (identity, $0) }
+        guard state == .ready else { return }
+        suspend()
+        navigationTask?.cancel()
+        navigationTask = Task { @MainActor [weak self] in await self?.open() }
+    }
+
     private func restoreSearch(
         reader: any OfflineReferenceReading, attempt: UUID, owner: Identity
-    ) -> (model: SubjectSearchViewModel, subjectID: Int?) {
+    ) -> RestoredSearch {
         let preferredQuery: String?
         if case .search(let query) = navigation.state?.root { preferredQuery = query } else { preferredQuery = nil }
         let stored = access.loadRecovery(preferredQuery)
@@ -198,7 +228,13 @@ extension OfflineReferenceBrowserModel {
         } else {
             candidate = retainedRecovery ?? stored
         }
-        let recovery = candidate?.version == 1 ? candidate : nil
+        let incoming = incomingNavigation?.identity == owner ? incomingNavigation?.state : nil
+        incomingNavigation = nil
+        let recovery: OfflineReferenceBrowserRecovery?
+        if case .search(let query) = incoming?.root {
+            recovery = OfflineReferenceBrowserRecovery(query: query, submittedQuery: query, selectedSubjectID: nil,
+                onlineQueryAtSave: stored?.onlineQueryAtSave)
+        } else { recovery = candidate?.version == 1 ? candidate : nil }
         retainedRecovery = recovery
         let query = recovery?.query ?? preferredQuery ?? ""
         let submitted = recovery?.submittedQuery ?? preferredQuery ?? ""
@@ -221,7 +257,7 @@ extension OfflineReferenceBrowserModel {
         } else {
             selected = recovery?.selectedSubjectID
         }
-        return (model, selected)
+        return RestoredSearch(model: model, subjectID: selected, family: navigation.state?.presentedSubject?.family)
     }
 
     private func scheduleExpiration(attempt: UUID, owner: Identity) {

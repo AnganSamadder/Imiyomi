@@ -48,6 +48,7 @@ final class OfflineReferenceUITests: XCTestCase {
         reveal(data, in: app)
         data.tap()
         let retry = app.buttons["settings-sync-retry"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 10))
         reveal(retry, in: app)
         retry.tap()
         enterReference(in: app)

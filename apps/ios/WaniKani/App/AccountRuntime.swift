@@ -694,8 +694,11 @@ final class AccountRuntime: ObservableObject {
         let accountScope = subjectNavigationAccountScope()
         if !isFixture || offlineReferenceAuthority != nil {
             guard let accountScope, let offlineReferenceAuthority else { return .accessUnverified }
-            do { try offlineReferenceAuthority.validateLegacyPreviewAdmission(credentialScope: accountScope, at: Date()) }
-            catch { return .verificationRequired(reason: OfflineReferenceBrowserFailure(error).message) }
+            do {
+                try offlineReferenceAuthority.validateLegacyPreviewAdmission(credentialScope: accountScope, at: Date())
+            } catch {
+                return .verificationRequired(reason: OfflineReferenceBrowserFailure(error).message)
+            }
         }
         let inspection: Result<CachedAccountInspection, CachedAccountInspectionFailure>
         do {
