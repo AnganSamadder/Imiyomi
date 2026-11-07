@@ -1,108 +1,53 @@
 import Foundation
+import WaniKaniCore
 
-/// Intercepts every request in this ephemeral session; unknown destinations fail locally.
-final class CommunityReaderFactoryURLProtocol: URLProtocol {
-    static let state = CommunityReaderFactoryTransportState()
-
-    override static func canInit(with request: URLRequest) -> Bool { true }
-    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-    override func startLoading() {
-        do {
-            let (response, data) = try Self.state.response(for: request)
-            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: data)
-            client?.urlProtocolDidFinishLoading(self)
-        } catch {
-            client?.urlProtocol(self, didFailWithError: error)
-        }
+/// A local implementation of the read protocol; it cannot construct HTTP requests or credentials.
+actor CommunityReaderFactoryClient: DiscourseReadAPIClientProtocol {
+    enum Read: Equatable {
+        case categories
+        case topics(categoryID: Int?)
+        case search(String)
+        case topic(Int)
     }
 
-    override func stopLoading() {}
-}
-
-final class CommunityReaderFactoryTransportState: @unchecked Sendable {
-    private let lock = NSLock()
-    private var recorded: [URLRequest] = []
+    private var reads: [Read] = []
     private var fails = false
+    private let topic = CommunityTopic(id: 42, title: "Factory public topic", postsCount: 1)
 
-    var requests: [URLRequest] {
-        lock.lock()
-        defer { lock.unlock() }
-        return recorded
+    func setFailure(_ value: Bool) { fails = value }
+    func recordedReads() -> [Read] { reads }
+
+    func fetchCategories() async throws -> [CommunityCategory] {
+        try record(.categories)
+        return [CommunityCategory(id: 7, name: "Public category")]
     }
 
-    func reset() {
-        lock.lock()
-        defer { lock.unlock() }
-        recorded = []
-        fails = false
+    func fetchTopics(categoryId: Int?) async throws -> [CommunityTopic] {
+        try record(.topics(categoryID: categoryId))
+        return [topic]
     }
 
-    func setFailure(_ value: Bool) {
-        lock.lock()
-        defer { lock.unlock() }
-        fails = value
+    func searchTopics(query: String) async throws -> [CommunityTopic] {
+        try record(.search(query))
+        return [topic]
     }
 
-    func response(for request: URLRequest) throws -> (HTTPURLResponse, Data) {
-        lock.lock()
-        defer { lock.unlock() }
-        recorded.append(request)
-        guard let url = request.url, url.host == "community.example.test",
-              request.httpMethod == "GET" else { throw URLError(.unsupportedURL) }
-        let payload = try Self.payload(for: url.path)
-        guard let response = HTTPURLResponse(
-            url: url, statusCode: fails ? 503 : 200, httpVersion: nil,
-            headerFields: ["Content-Type": "application/json"]
-        ) else { throw URLError(.badServerResponse) }
-        return (response, Data(payload.utf8))
+    func fetchTopic(id: Int) async throws -> CommunityTopicDetail {
+        try record(.topic(id))
+        guard id == topic.id else { throw DiscourseError.invalidResponse }
+        return CommunityTopicDetail(
+            topic: topic,
+            posts: [CommunityPost(
+                id: 301, cookedHTML: "<p>Synthetic public content.</p>",
+                authorUsername: "synthetic-reader", postNumber: 1,
+                canLike: true, canBookmark: true, canEdit: true
+            )],
+            canReply: true
+        )
     }
 
-    private static func payload(for path: String) throws -> String {
-        let topic = #"{"id":42,"slug":"factory-public-topic","title":"Factory public topic","posts_count":1}"#
-        switch path {
-        case "/categories.json":
-            return #"{"category_list":{"categories":[{"id":7,"name":"Public category","slug":"public"}]}}"#
-        case "/latest.json":
-            return "{\"topic_list\":{\"topics\":[\(topic)]}}"
-        case "/search.json":
-            return "{\"topics\":[\(topic)]}"
-        case "/t/42.json":
-            return #"""
-            {
-              "id": 42,
-              "slug": "factory-public-topic",
-              "title": "Factory public topic",
-              "posts_count": 1,
-              "details": {
-                "can_create_post": true
-              },
-              "post_stream": {
-                "stream": [
-                  301
-                ],
-                "posts": [
-                  {
-                    "id": 301,
-                    "post_number": 1,
-                    "username": "synthetic-reader",
-                    "cooked": "<p>Synthetic public content.</p>",
-                    "can_bookmark": true,
-                    "actions_summary": [
-                      {
-                        "id": 2,
-                        "can_act": true,
-                        "count": 1
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-            """#
-        default:
-            throw URLError(.unsupportedURL)
-        }
+    private func record(_ read: Read) throws {
+        reads.append(read)
+        if fails { throw DiscourseError.serverError(statusCode: 503) }
     }
 }

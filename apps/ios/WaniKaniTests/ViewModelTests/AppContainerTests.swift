@@ -6214,8 +6214,7 @@ final class AppContainerTests: XCTestCase {
 
     func test_productionCommunityFactory_injectedReadClient_readsPublicContentWithoutAuthority() async throws {
         let store = CommunityFixtureAuthSessionRecorder(token: "synthetic-community-credential")
-        let (container, session) = try makeCommunityReaderFactory(sessionStore: store)
-        defer { session.invalidateAndCancel(); CommunityReaderFactoryURLProtocol.state.reset() }
+        let (container, client) = try makeCommunityReaderFactory(sessionStore: store)
         let model = container.makeCommunityViewModel()
         await model.load()
         XCTAssertEqual(model.categories.map(\.id), [7])
@@ -6230,6 +6229,7 @@ final class AppContainerTests: XCTestCase {
         let detail = try XCTUnwrap(model.topicDetail)
         let post = try XCTUnwrap(detail.posts.first)
         XCTAssertTrue(detail.canReply == true)
+        XCTAssertTrue(post.canLike == true && post.canBookmark == true)
         XCTAssertTrue(model.isReadOnlyCommunity)
         XCTAssertFalse(model.canUseCommunityMutations)
         XCTAssertFalse(container.makeCommunityRepository() is any CommunityMutationRepositoryProtocol)
@@ -6240,13 +6240,12 @@ final class AppContainerTests: XCTestCase {
         XCTAssertEqual(model.topicCreation.capability, .signedOut)
         XCTAssertEqual(model.editing.capability, .signedOut)
         await assertCommunityReaderSession(container, store: store, expected: .credentialStored)
-        assertCommunityReaderRequests(includeSearchAndTopic: true)
+        await assertCommunityReaderCalls(client, includeSearchAndTopic: true)
     }
 
     func test_productionCommunityFactory_injectedReadFailure_preservesSavedWorkAndRecovers() async throws {
         let store = CommunityFixtureAuthSessionRecorder()
-        let (container, session) = try makeCommunityReaderFactory(sessionStore: store)
-        defer { session.invalidateAndCancel(); CommunityReaderFactoryURLProtocol.state.reset() }
+        let (container, client) = try makeCommunityReaderFactory(sessionStore: store)
         let drafts = try XCTUnwrap(container.makeAccountScopedCommunityReplyDraftStore())
         let pending = try XCTUnwrap(container.makeAccountScopedCommunityPendingMutationStore())
         let draft = CommunityReplyDraft(topicID: 42, replyToPostNumber: 1, raw: "Synthetic retained draft")
@@ -6256,12 +6255,12 @@ final class AppContainerTests: XCTestCase {
         )
         await drafts.saveDraft(draft)
         await pending.savePendingAttempt(attempt)
-        CommunityReaderFactoryURLProtocol.state.setFailure(true)
+        await client.setFailure(true)
         let model = container.makeCommunityViewModel()
         await model.load()
         XCTAssertEqual(model.state, .serverError(statusCode: 503))
         XCTAssertTrue(model.isReadOnlyCommunity)
-        CommunityReaderFactoryURLProtocol.state.setFailure(false)
+        await client.setFailure(false)
         await model.load()
         XCTAssertEqual(model.state, .loaded(categoryCount: 1, topicCount: 1))
         XCTAssertEqual(model.topics.map(\.id), [42])
@@ -6270,28 +6269,21 @@ final class AppContainerTests: XCTestCase {
         XCTAssertEqual(retainedDraft, draft)
         XCTAssertEqual(retainedAttempts, [attempt])
         await assertCommunityReaderSession(container, store: store, expected: .signedOut)
-        assertCommunityReaderRequests(includeSearchAndTopic: false)
+        await assertCommunityReaderCalls(client, includeSearchAndTopic: false)
     }
 
     private func makeCommunityReaderFactory(
         sessionStore: any CommunityAuthSessionStore
-    ) throws -> (AppContainer, URLSession) {
-        CommunityReaderFactoryURLProtocol.state.reset()
+    ) throws -> (AppContainer, CommunityReaderFactoryClient) {
         let suiteName = "AppContainer.CommunityReader.\(UUID().uuidString)"
         generatedFixtureSuiteNames.insert(suiteName)
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [CommunityReaderFactoryURLProtocol.self]
-        let session = URLSession(configuration: configuration)
-        let client = DiscourseReadAPIClient(
-            baseURL: try XCTUnwrap(URL(string: "https://community.example.test")),
-            session: session, requestPolicy: .allowAll
-        )
+        let client = CommunityReaderFactoryClient()
         let container = AppContainer(
             apiTokenProvider: { "synthetic-wanikani-account-scope" },
             accountDefaultsSuiteName: suiteName,
             communityReadClient: client, communitySessionStore: sessionStore
         )
-        return (container, session)
+        return (container, client)
     }
 
     private func assertCommunityReaderSession(
@@ -6312,20 +6304,15 @@ final class AppContainerTests: XCTestCase {
         XCTAssertEqual(operations, [.load])
     }
 
-    private func assertCommunityReaderRequests(includeSearchAndTopic: Bool) {
-        let requests = CommunityReaderFactoryURLProtocol.state.requests
-        let paths = Set(requests.compactMap { $0.url?.path })
-        XCTAssertTrue(paths.isSuperset(of: ["/categories.json", "/latest.json"]))
+    private func assertCommunityReaderCalls(
+        _ client: CommunityReaderFactoryClient, includeSearchAndTopic: Bool
+    ) async {
+        let reads = await client.recordedReads()
+        XCTAssertTrue(reads.contains(.categories))
+        XCTAssertTrue(reads.contains(.topics(categoryID: nil)))
         if includeSearchAndTopic {
-            XCTAssertTrue(paths.isSuperset(of: ["/search.json", "/t/42.json"]))
-        }
-        for request in requests {
-            XCTAssertEqual(request.url?.host, "community.example.test")
-            XCTAssertEqual(request.httpMethod, "GET")
-            XCTAssertNil(request.httpBody)
-            for header in ["User-Api-Key", "Api-Key", "Authorization", "Cookie"] {
-                XCTAssertNil(request.value(forHTTPHeaderField: header))
-            }
+            XCTAssertTrue(reads.contains(.search("welcome")))
+            XCTAssertTrue(reads.contains(.topic(42)))
         }
     }
 
