@@ -1822,6 +1822,7 @@ final class ProgressOverviewViewModel: ObservableObject {
             try Task.checkCancellation()
             guard generation == fetchGeneration else { return false }
             snapshot = fetched
+            isSnapshotStale = false
             let previousSelection = selectedLevel
             let requestedLevel = selectedLevel ?? fetched.currentLevel
             let resolvedSelection = levelPresentations.contains(where: { $0.level == requestedLevel })
@@ -1852,6 +1853,7 @@ final class ProgressOverviewViewModel: ObservableObject {
             }
             let message = error.localizedDescription
             errorMessage = message
+            isSnapshotStale = snapshot != nil
             state = retainingSnapshotOnFailure ? .loaded : .failed(message)
             return false
         }
