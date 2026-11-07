@@ -38,7 +38,7 @@ final class ProgressCoverageUITests: XCTestCase {
     func testFailedRefreshMarksRetainedCardsAndRetryClearsStaleState_darkLargerText() {
         let app = launch(probe: "refreshReadFailsOnce", appearance: .dark, largerText: true)
         let completed = element("progress-reviews-completed-today", in: app)
-        XCTAssertTrue(completed.waitForExistence(timeout: 5))
+        reveal(completed, in: app)
         XCTAssertTrue(completed.label.contains("2"))
         XCUIDevice.shared.press(.home)
         app.activate()
@@ -91,8 +91,10 @@ final class ProgressCoverageUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        XCTAssertTrue(element.waitForExistence(timeout: 5))
-        for _ in 0..<20 where !element.isHittable { app.scrollViews.firstMatch.swipeUp() }
-        XCTAssertTrue(element.isHittable)
+        for _ in 0..<20 {
+            if element.exists && element.isHittable { return }
+            app.scrollViews.firstMatch.swipeUp()
+        }
+        XCTAssertTrue(element.exists && element.isHittable)
     }
 }

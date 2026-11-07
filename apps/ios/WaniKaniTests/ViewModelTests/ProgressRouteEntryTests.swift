@@ -61,22 +61,7 @@ struct ProgressRouteEntryTests {
         try #require(before.summary(for: .today).completed == 1)
         try #require(before.srsCategories[.apprentice]?.total == 2)
         try #require(before != after)
-        let repository = RouteEntryProgressRepository(snapshot: before)
-        let model = makeModel(repository: repository)
-        #expect(model.isSnapshotStale == false)
-        #expect(model.snapshot == nil)
-        await enterRoute(model)
-        try #require(model.snapshot == before)
-        #expect(model.isSnapshotStale == false)
-        await repository.failReads()
-
-        await model.refresh()
-
-        #expect(model.snapshot == before)
-        #expect(model.isSnapshotStale)
-        #expect(model.state == .loaded)
-        #expect(model.errorMessage == NetworkError.noConnection.localizedDescription)
-        #expect(model.isRefreshing == false)
+        let (model, repository) = try await modelAfterFailedRefresh(snapshot: before)
         await repository.resumeReads()
         await repository.replaceSnapshot(after)
         await repository.holdNextRead()
@@ -101,12 +86,7 @@ struct ProgressRouteEntryTests {
         #expect(model.errorMessage == nil)
         #expect(await repository.readCount == 3)
 
-        let otherModel = makeModel(repository: RouteEntryProgressRepository(snapshot: after))
-        #expect(otherModel.snapshot == nil)
-        #expect(otherModel.isSnapshotStale == false)
-        await enterRoute(otherModel)
-        #expect(otherModel.snapshot == after)
-        #expect(otherModel.isSnapshotStale == false)
+        let otherModel = await independentLoadedModel(snapshot: after)
 
         retry.cancel()
         await repository.releaseHeldRead(with: after)
@@ -114,8 +94,7 @@ struct ProgressRouteEntryTests {
 
         #expect(model.snapshot == before)
         #expect(model.isSnapshotStale)
-        #expect(model.state == .loaded)
-        #expect(model.isRefreshing == false)
+        #expect(model.state == .loaded && model.isRefreshing == false)
         #expect(model.errorMessage == nil)
         #expect(otherModel.snapshot == after)
         #expect(otherModel.isSnapshotStale == false)
@@ -127,11 +106,43 @@ struct ProgressRouteEntryTests {
         #expect(model.snapshot?.activityCoverage == .retainedLocalHistory)
         #expect(model.snapshot?.lastSyncDate == before.lastSyncDate)
         #expect(model.isSnapshotStale == false)
-        #expect(model.state == .loaded)
-        #expect(model.isRefreshing == false)
+        #expect(model.state == .loaded && model.isRefreshing == false)
         #expect(model.errorMessage == nil)
         #expect(await repository.readCount == 4)
         #expect(await repository.maximumConcurrentReads == 1)
+    }
+
+    private func modelAfterFailedRefresh(
+        snapshot: ProgressSnapshot
+    ) async throws -> (ProgressOverviewViewModel, RouteEntryProgressRepository) {
+        let repository = RouteEntryProgressRepository(snapshot: snapshot)
+        let model = makeModel(repository: repository)
+        #expect(model.isSnapshotStale == false)
+        #expect(model.snapshot == nil)
+        await enterRoute(model)
+        try #require(model.snapshot == snapshot)
+        #expect(model.isSnapshotStale == false)
+        await repository.failReads()
+
+        await model.refresh()
+
+        #expect(model.snapshot == snapshot)
+        #expect(model.isSnapshotStale)
+        #expect(model.state == .loaded)
+        #expect(model.errorMessage == NetworkError.noConnection.localizedDescription)
+        #expect(model.isRefreshing == false)
+        return (model, repository)
+    }
+
+    private func independentLoadedModel(snapshot: ProgressSnapshot) async -> ProgressOverviewViewModel {
+        let model = makeModel(repository: RouteEntryProgressRepository(snapshot: snapshot))
+        #expect(model.snapshot == nil)
+        #expect(model.isSnapshotStale == false)
+        await enterRoute(model)
+        #expect(model.snapshot == snapshot)
+        #expect(model.isSnapshotStale == false)
+
+        return model
     }
 
     @Test(.timeLimit(.minutes(1)))
