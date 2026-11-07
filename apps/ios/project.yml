@@ -59,6 +59,7 @@ targets:
           PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.componentcontracts
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: WaniKani/App/Info.plist
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
