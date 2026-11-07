@@ -89,8 +89,7 @@ final class TodayLearningToolsUITests: XCTestCase {
         application = app
 
         if appearance == .light {
-            // Check the missing command before introducing the new fixture flag:
-            // accepted main must fail for the absent Search tool, not fixture admission.
+            // Check the ordinary account's header shortcut before loading a custom layout.
             app.launch()
             XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
             app.tabBars.buttons["Today"].tap()
@@ -174,7 +173,8 @@ final class TodayLearningToolsUITests: XCTestCase {
     private func openTool(_ name: String, in app: XCUIApplication, largerText: Bool) {
         let tool = app.buttons["today-tool-\(name)"]
         XCTAssertTrue(tool.waitForExistence(timeout: 5))
-        reveal(tool, in: app, maxScrolls: largerText ? 4 : 1)
+        // Custom forecasts-first layouts can be taller than the ordinary Today layout.
+        reveal(tool, in: app, maxScrolls: largerText ? 6 : 3, scrollDown: name == "search")
         XCTAssertFalse(tool.label.isEmpty)
         tool.tap()
         XCTAssertTrue(app.buttons["presented-route-dismiss"].waitForExistence(timeout: 5))
@@ -195,9 +195,16 @@ final class TodayLearningToolsUITests: XCTestCase {
         XCTAssertTrue(firstGroup.waitForExistence(timeout: 5))
         XCTAssertTrue(firstGroup.staticTexts["Review Forecast"].exists,
                       "The custom forecasts-first widget order must survive tool navigation.")
-        for name in ["search", "subjects", "extra-study"] {
-            XCTAssertLessThanOrEqual(app.buttons["today-tool-\(name)"].frame.maxY, firstGroup.frame.minY,
-                                     "Learning tools precede configurable widget groups.")
+        let search = app.buttons["today-tool-search"]
+        XCTAssertLessThanOrEqual(search.frame.maxY, firstGroup.frame.minY,
+                                 "The small Search icon belongs in the existing header.")
+        XCTAssertFalse(app.descendants(matching: .any)["today-learning-tools"].exists,
+                       "The prominent three-button row must not return.")
+        for name in ["subjects", "extra-study"] {
+            let link = app.buttons["today-tool-\(name)"]
+            XCTAssertGreaterThan(link.frame.minY, firstGroup.frame.minY,
+                                 "Secondary study links follow the first configured content.")
+            XCTAssertGreaterThanOrEqual(link.frame.height, 44)
         }
         // Today uses a VStack, so these widget controls are queryable even offscreen.
         XCTAssertFalse(app.buttons["dashboard-open-extra-study"].exists)

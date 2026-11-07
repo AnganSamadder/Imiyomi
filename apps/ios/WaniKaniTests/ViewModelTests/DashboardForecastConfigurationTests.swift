@@ -4,7 +4,7 @@ import XCTest
 
 @MainActor
 final class DashboardForecastConfigurationTests: XCTestCase {
-    func test_defaults_whenNoConfigurationIsSaved_placesPracticeBeforeReviewForecastWithoutSaving() throws {
+    func test_defaults_whenNoConfigurationIsSaved_restoresOriginalOrderWithoutSaving() throws {
         let suiteName = "DashboardForecastConfigurationTests.fresh.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -12,8 +12,8 @@ final class DashboardForecastConfigurationTests: XCTestCase {
         let configuration = UserDefaultsDashboardForecastConfigurationStore(defaults: defaults, key: key)
             .loadConfiguration()
         let expectedOrder: [DashboardWidgetFamily] = [
-            .sessionSummary, .upcoming, .recentMistakes, .extraStudy,
-            .reviewForecast, .progress, .itemLists, .community
+            .sessionSummary, .upcoming, .reviewForecast, .recentMistakes,
+            .extraStudy, .progress, .itemLists, .community
         ]
 
         XCTAssertEqual(DashboardForecastConfiguration.defaults.widgetOrder, expectedOrder)

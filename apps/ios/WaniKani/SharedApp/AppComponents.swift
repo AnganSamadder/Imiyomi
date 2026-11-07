@@ -26,6 +26,7 @@ struct AppScreen<Content: View>: View {
     let headerTint: Color?
     let headerTrailingText: String?
     let headerAction: AppHeroHeader.Action?
+    let headerSecondaryAction: AppHeroHeader.Action?
     let showsHeader: Bool
     private let protectsBottomSafeArea: Bool
     private let scrollTarget: Binding<String?>?
@@ -40,6 +41,7 @@ struct AppScreen<Content: View>: View {
         headerTint: Color? = nil,
         headerTrailingText: String? = nil,
         headerAction: AppHeroHeader.Action? = nil,
+        headerSecondaryAction: AppHeroHeader.Action? = nil,
         showsHeader: Bool = true,
         protectsBottomSafeArea: Bool = false,
         scrollTarget: Binding<String?>? = nil,
@@ -52,6 +54,7 @@ struct AppScreen<Content: View>: View {
         self.headerTint = headerTint
         self.headerTrailingText = headerTrailingText
         self.headerAction = headerAction
+        self.headerSecondaryAction = headerSecondaryAction
         self.showsHeader = showsHeader
         self.protectsBottomSafeArea = protectsBottomSafeArea
         self.scrollTarget = scrollTarget
@@ -71,7 +74,8 @@ struct AppScreen<Content: View>: View {
                             subtitle: subtitle,
                             tint: headerTint,
                             trailingText: headerTrailingText,
-                            action: headerAction
+                            action: headerAction,
+                            secondaryAction: headerSecondaryAction
                         )
                     }
                     content
@@ -250,6 +254,7 @@ struct AppHeroHeader: View {
     let tint: Color?
     let trailingText: String?
     var action: Action?
+    var secondaryAction: Action?
 
     private var backgroundGradient: LinearGradient {
         if let tint {
@@ -280,23 +285,8 @@ struct AppHeroHeader: View {
                         .background(Color.black.opacity(0.24))
                         .clipShape(Capsule())
                 }
-                if let action {
-                    Button(action: action.perform) {
-                        Label(action.title, systemImage: action.systemImage)
-                            .labelStyle(.iconOnly)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .background(.white.opacity(0.14), in: .rect(cornerRadius: 14))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 14)
-                                    .strokeBorder(.white.opacity(0.22), lineWidth: 1)
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(action.accessibilityHint)
-                    .accessibilityIdentifier(action.accessibilityIdentifier)
-                }
+                if let secondaryAction { actionButton(secondaryAction) }
+                if let action { actionButton(action) }
             }
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
@@ -312,6 +302,25 @@ struct AppHeroHeader: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous))
     }
+
+    private func actionButton(_ action: Action) -> some View {
+        Button(action: action.perform) {
+            Label(action.title, systemImage: action.systemImage)
+                .labelStyle(.iconOnly)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(.white.opacity(0.14), in: .rect(cornerRadius: 14))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14)
+                        .strokeBorder(.white.opacity(0.22), lineWidth: 1)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(action.accessibilityHint)
+        .accessibilityIdentifier(action.accessibilityIdentifier)
+    }
+
 }
 
 struct AppCard<Content: View>: View {

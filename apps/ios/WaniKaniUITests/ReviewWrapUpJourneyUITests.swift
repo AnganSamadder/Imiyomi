@@ -274,7 +274,7 @@ extension ReviewWrapUpJourneyUITests {
         try require(empty == "" || empty == field.placeholderValue, "Undo must restore the empty answer field.")
     }
 
-    func test_labeledActionsPreserveDraftAndWrapUpAcrossHistoryAndRelaunch() throws {
+    func test_iconActionsPreserveDraftAndWrapUpAcrossHistoryAndRelaunch() throws {
         let app = try launchCanonicalAccount(appearance: .light)
         defer { app.terminate() }
         try openReviews(app)
@@ -289,20 +289,19 @@ extension ReviewWrapUpJourneyUITests {
         try require(wrapUp.label == "Wrap Up" && history.label == "Last Answers",
                     "Both actions must retain their accessible names.")
         let labels = XCTAttachment(screenshot: app.screenshot())
-        labels.name = "Review action labels - normal text"
+        labels.name = "Original Review icons - normal text"
         labels.lifetime = .keepAlways
         add(labels)
-        let offWidth = wrapUp.frame.width
         wrapUp.tap()
         try require(wrapUp.value as? String == "10 reviews remaining", "Fresh Wrap Up selects ten whole subjects.")
-        let hasCountSpace = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in wrapUp.frame.width >= offWidth + 10 }, object: wrapUp
-        )
-        try require(XCTWaiter.wait(for: [hasCountSpace], timeout: 3) == .completed,
-                    "The toolbar must reserve space for the active two-digit count.")
+        try require(wrapUp.isHittable && history.isHittable,
+                    "The restored icon/count controls must remain reachable.")
+        try require(app.frame.contains(wrapUp.frame) && app.frame.contains(history.frame),
+                    "Both compact toolbar actions must fit within the screen.")
+        try require(!wrapUp.frame.intersects(history.frame), "Toolbar actions must not overlap.")
         try require(try readPrompt(app, questionsLeft: 24) == original, "Wrap Up must retain the exact prompt.")
         try require(field.value as? String == draft, "Wrap Up must retain the typed draft.")
-        try inspectWrapUpHelp(app)
+        try require(!app.buttons["review-wrap-up-help"].exists, "The added Wrap Up help row was removed.")
         history.tap()
         try waitFor(app.navigationBars["Last Answers"])
         try require(app.staticTexts["No attempts yet."].exists, "A draft must not become a graded answer.")
@@ -342,7 +341,7 @@ extension ReviewWrapUpJourneyUITests {
         wrapUp.tap()
         try require(wrapUp.value as? String == "1 review remaining", "Started work must finish as a whole subject.")
         try require(result.label == "Incorrect", "Toggling must retain feedback.")
-        try inspectWrapUpHelp(app)
+        try require(!app.buttons["review-wrap-up-help"].exists, "The added Wrap Up help row was removed.")
         history.tap()
         try waitFor(app.navigationBars["Last Answers"])
         app.buttons["review-history-done"].tap()
@@ -356,32 +355,5 @@ extension ReviewWrapUpJourneyUITests {
         let empty = field.value as? String
         try require(empty == "" || empty == field.placeholderValue,
                     "Undo must clear the answer field for a fresh answer, as before.")
-    }
-}
-
-private extension ReviewWrapUpJourneyUITests {
-    func wrapUpHelpHeader(_ app: XCUIApplication) -> XCUIElement {
-        // Expanded DisclosureGroup also exposes a container spanning its body.
-        // Activate its short label row, never the container midpoint under Submit.
-        app.buttons.matching(NSPredicate(format: "label == %@", "How Wrap Up works"))
-            .allElementsBoundByIndex.min { $0.frame.height < $1.frame.height }
-            ?? app.buttons["review-wrap-up-help"]
-    }
-
-    func inspectWrapUpHelp(_ app: XCUIApplication) throws {
-        let help = wrapUpHelpHeader(app)
-        for _ in 0..<4 {
-            if help.exists && help.isHittable { break }
-            app.scrollViews.firstMatch.swipeUp()
-        }
-        try require(help.exists && help.isHittable, "Wrap Up help must be reachable by natural scrolling.")
-        help.tap()
-        let explanation = app.staticTexts[
-            "Finish subjects you’ve already started, plus the current subject. " +
-            "If none are started, Wrap Up selects up to ten whole subjects."
-        ]
-        try waitFor(explanation)
-        wrapUpHelpHeader(app).tap()
-        try require(!explanation.exists, "Wrap Up help must collapse without changing the review.")
     }
 }

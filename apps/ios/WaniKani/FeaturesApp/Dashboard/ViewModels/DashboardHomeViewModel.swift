@@ -660,7 +660,7 @@ final class DashboardHomeViewModel: ObservableObject {
     func restoreDefaultWidgetLayout() {
         updateConfiguration {
             $0.replacing(
-                widgetOrder: DashboardWidgetFamily.freshAndResetOrder,
+                widgetOrder: DashboardWidgetFamily.defaultOrder,
                 hiddenWidgetFamilies: [],
                 widgetGroups: DashboardWidgetGroup.defaults
             )

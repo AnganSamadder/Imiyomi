@@ -53,17 +53,24 @@ struct DashboardHomeView: View {
                 accessibilityHint: "Opens visibility, ordering, and restore-default controls",
                 perform: { isShowingDashboardCustomization = true }
             ),
+            headerSecondaryAction: AppHeroHeader.Action(
+                title: "Search",
+                systemImage: "magnifyingglass",
+                accessibilityIdentifier: "today-tool-search",
+                accessibilityHint: "Search subjects",
+                perform: { onNavigateToTab(.search) }
+            ),
             onRefresh: { await refreshDashboard() }
         ) {
-            learningToolsRow
-
             if let errorMessage = viewModel.dashboardConfigurationErrorMessage {
                 dashboardConfigurationErrorCard(errorMessage)
             }
 
             ForEach(dashboardLayoutItems) { item in
                 dashboardLayoutItem(item)
+                if item.id == studyToolsAnchorID { secondaryStudyLinks }
             }
+            if dashboardLayoutItems.isEmpty { secondaryStudyLinks }
         }
         .tint(palette.accent)
         .navigationBarTitleDisplayMode(.inline)
@@ -110,41 +117,37 @@ struct DashboardHomeView: View {
         }
     }
 
-    private var learningToolsRow: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
-            learningToolButton("Search", systemImage: "magnifyingglass", route: .search, identifier: "search")
-            learningToolButton("Subjects", systemImage: "books.vertical", route: .subjects, identifier: "subjects")
-            learningToolButton("Extra Study", systemImage: "bolt.fill", route: .extraStudy, identifier: "extra-study")
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Learning tools")
-        .accessibilityIdentifier("today-learning-tools")
+    private var studyToolsAnchorID: String? {
+        dashboardLayoutItems.prefix(2).last?.id
     }
 
-    private func learningToolButton(
+    private var secondaryStudyLinks: some View {
+        AppCard {
+            VStack(spacing: 0) {
+                studyToolLink("Subjects", systemImage: "books.vertical", route: .subjects, identifier: "subjects")
+                Divider()
+                studyToolLink("Extra Study", systemImage: "bolt.fill", route: .extraStudy, identifier: "extra-study")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("today-study-links")
+    }
+
+    private func studyToolLink(
         _ title: String, systemImage: String, route: AppRoute, identifier: String
     ) -> some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(HStackLayout(spacing: 10))
-            : AnyLayout(VStackLayout(spacing: 6))
-        return Button {
-            onNavigateToTab(route)
-        } label: {
-            layout {
-                Image(systemName: systemImage)
-                    .font(.title3)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
+        Button { onNavigateToTab(route) } label: {
+            HStack(spacing: 10) {
+                Label(title, systemImage: systemImage)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.caption).accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 44 : 56)
+            .font(.subheadline)
+            .foregroundStyle(palette.accent)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
-        .tint(palette.accent)
+        .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityIdentifier("today-tool-\(identifier)")
     }
@@ -396,18 +399,19 @@ struct DashboardHomeView: View {
 
     @ViewBuilder
     private var reviewForecastWidget: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 12) {
-                forecastConfigurationCopy
-                Spacer(minLength: 8)
-                forecastCustomizationMenu
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                forecastConfigurationCopy
-                forecastCustomizationMenu
+        AppCard {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 12) {
+                    forecastConfigurationCopy
+                    Spacer(minLength: 8)
+                    forecastCustomizationMenu
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    forecastConfigurationCopy
+                    forecastCustomizationMenu
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
 
         if viewModel.isForecastPeriodVisible(.next24Hours) {
             AppCard {
@@ -582,10 +586,14 @@ struct DashboardHomeView: View {
     }
 
     private var forecastConfigurationCopy: some View {
-        Text("Review Forecast")
-            .font(.headline.weight(.semibold))
-            .foregroundStyle(AppTheme.primaryText(for: colorScheme))
-            .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Review Forecast")
+                .font(.headline.weight(.semibold))
+            Text("Choose the forecast periods shown on Today.")
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var forecastCustomizationMenu: some View {
