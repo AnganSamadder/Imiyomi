@@ -137,7 +137,7 @@ final class TodayLearningToolsUITests: XCTestCase {
         reveal(reopen, in: app, scrollDown: true)
         reopen.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        reveal(field, in: app, scrollDown: true)
+        reveal(field, in: app, maxScrolls: 6, scrollDown: true)
         XCTAssertEqual(field.value as? String, "room")
         XCTAssertEqual(summary.label, originalSummary)
         reveal(room, in: app, maxScrolls: 6)
@@ -227,9 +227,9 @@ final class TodayLearningToolsUITests: XCTestCase {
         for _ in 0..<maxScrolls {
             if element.exists && element.isHittable { break }
             if scrollDown {
-                app.scrollViews.firstMatch.swipeDown()
+                app.swipeDown()
             } else {
-                app.scrollViews.firstMatch.swipeUp()
+                app.swipeUp()
             }
         }
         XCTAssertTrue(element.exists && element.isHittable,
