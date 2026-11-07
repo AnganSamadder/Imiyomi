@@ -43,8 +43,8 @@ struct StudyReminderChoicesView: View {
                 editor
                     .disabled(disabled)
                 Text("When lessons are available, their reminder is planned for tomorrow. "
-                    + "Review alerts use the next eligible future hourly forecast; later refreshes can plan another alert. "
-                    + "Quiet hours defer either alert "
+                    + "Review alerts use the next eligible future hourly forecast; "
+                    + "later refreshes can plan another alert. Quiet hours defer either alert "
                     + "until the window ends. Times follow your local calendar when the app next checks them.")
                     .font(.caption).foregroundStyle(.secondary)
             }
