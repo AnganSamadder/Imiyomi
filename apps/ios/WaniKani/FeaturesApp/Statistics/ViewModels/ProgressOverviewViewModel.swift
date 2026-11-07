@@ -1356,6 +1356,7 @@ final class ProgressOverviewViewModel: ObservableObject {
     @Published private(set) var state: State = .idle
     @Published private(set) var snapshot: ProgressSnapshot?
     @Published private(set) var errorMessage: String?
+    @Published private(set) var isSnapshotStale = false
     @Published private(set) var widgetConfigurationErrorMessage: String?
     @Published private(set) var widgetConfigurationErrorPeriod: ProgressPeriod?
     @Published private(set) var daysStudiedAppearance: ProgressDaysStudiedAppearance
