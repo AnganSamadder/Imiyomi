@@ -1348,26 +1348,7 @@ struct AppContainer: AppContainerProtocol {
 
     @MainActor
     private func accountScopedPendingMutationCount() -> Int {
-        let defaults = accountDefaults
-        var count = 0
-        for key in defaults.stringArray(forKey: Self.communityPendingMutationRegistryKey) ?? [] {
-            guard let data = defaults.data(forKey: key) else { continue }
-            if let attempts = try? JSONDecoder().decode(
-                [String: CommunityMutationAttempt].self,
-                from: data
-            ) {
-                count += attempts.count
-            } else {
-                // Corrupt mutation state is unresolved work, so cached mode fails closed.
-                count += 1
-            }
-        }
-        for key in defaults.stringArray(
-            forKey: Self.subjectStudyMaterialMutationRegistryKey
-        ) ?? [] where defaults.object(forKey: key) != nil {
-            count += 1
-        }
-        return count
+        CachedAccountMutationInspection.pendingCount(in: accountDefaults)
     }
 
     @MainActor

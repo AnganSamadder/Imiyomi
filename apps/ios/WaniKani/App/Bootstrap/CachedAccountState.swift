@@ -3,6 +3,46 @@ import CryptoKit
 import Foundation
 import WaniKaniCore
 
+/// Reads one preferences snapshot without repairing or removing recovery evidence.
+/// A malformed registry is unresolved work, not an empty list of journals.
+@MainActor
+enum CachedAccountMutationInspection {
+    private static let communityRegistry = "WaniKani.Account.Community.PendingMutationKeys.v1"
+    private static let materialRegistry = "WaniKani.Account.Subject.StudyMaterialMutationKeys.v1"
+    private static let communityPrefix = "WaniKani.Account.Community.PendingMutations.v1."
+    private static let materialPrefix = "WaniKani.Account.Subject.StudyMaterialMutation.v1."
+
+    static func pendingCount(in defaults: UserDefaults) -> Int {
+        let values = defaults.dictionaryRepresentation()
+        func registeredKeys(_ registry: String) -> Set<String>? {
+            guard let raw = values[registry] else { return [] }
+            guard let keys = raw as? [String], keys.allSatisfy({ !$0.isEmpty }) else { return nil }
+            return Set(keys)
+        }
+        guard var communityKeys = registeredKeys(communityRegistry),
+              var materialKeys = registeredKeys(materialRegistry) else { return 1 }
+        // A missing or damaged registry must not hide a journal that still exists.
+        communityKeys.formUnion(values.keys.filter { $0.hasPrefix(communityPrefix) })
+        materialKeys.formUnion(values.keys.filter { $0.hasPrefix(materialPrefix) })
+        var count = 0
+        for key in communityKeys {
+            // Registration precedes the first save. No value is legitimately empty;
+            // an existing value of an unexpected type remains unresolved.
+            guard let raw = values[key] else { continue }
+            guard let data = raw as? Data,
+                  let attempts = try? JSONDecoder().decode([String: CommunityMutationAttempt].self, from: data) else {
+                count += 1
+                continue
+            }
+            count += attempts.count
+        }
+        // Keep the existing conservative rule for study-material journals: every
+        // retained value requires online reconciliation, regardless of raw type.
+        count += materialKeys.filter { values[$0] != nil }.count
+        return count
+    }
+}
+
 @MainActor
 protocol RootAppBootstrapping {
     func bootstrap(

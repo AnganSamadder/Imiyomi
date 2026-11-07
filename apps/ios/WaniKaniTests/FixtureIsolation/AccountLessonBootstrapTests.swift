@@ -285,6 +285,30 @@ struct AccountLessonBootstrapTests {
         }
     }
 
+    @Test
+    func warmCachedAdmissionAllowsMissingAndEmptyJournalsAndPreservesDrafts() async throws {
+        let runtime = fixture(.lessonsOfflineCache)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        let defaults = try #require(runtime.lessonFixture?.defaults)
+        await runtime.openLessons()
+        let prefix = "WaniKani.Account.Community.PendingMutations.v1."
+        defaults.set([prefix + "missing", prefix + "empty"],
+                     forKey: "WaniKani.Account.Community.PendingMutationKeys.v1")
+        defaults.set(Data("{}".utf8), forKey: prefix + "empty")
+        defaults.set(Data("{}".utf8), forKey: prefix + "unregistered-empty")
+        defaults.set(Data([0, 255]), forKey: "WaniKani.Account.Community.ReplyDrafts.v1.synthetic")
+        let original = NSDictionary(dictionary: defaults.dictionaryRepresentation())
+
+        #expect(runtime.makeCachedContinuationPolicy().isEligible)
+        runtime.continueWithCachedLessons()
+        guard case .cached = runtime.bootstrapState else {
+            Issue.record("Legitimate empty journals must not block read-only cached entry")
+            return
+        }
+        #expect(runtime.lessonViewModel == nil)
+        #expect(original.isEqual(to: defaults.dictionaryRepresentation()))
+    }
+
     @Test(arguments: [false, true])
     func retiredBootstrapCannotPublishSuccessFailureOrProgress(fails: Bool) async throws {
         let runtime = fixture(.lessonsReady)
