@@ -7,6 +7,23 @@ final class OfflineReferenceStoreTests: XCTestCase {
     private var scope: String { OfflineReferenceIdentity.digest("synthetic-token-a") }
     private var userHash: String { OfflineReferenceIdentity.digest("synthetic-user-a") }
 
+    func test_earlierObservedExpiryRevokesOldAndHeldReferenceBeforeLaterFailure() async throws {
+        for priorExpiry in [nil, now.addingTimeInterval(120)] {
+            let directory = temporaryDirectory()
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let store = OfflineReferenceStore(directory: directory)
+            _ = try await publish(store, user: user(expiresAt: priorExpiry))
+            let held = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: now)
+            let attempt = try store.authority.begin(credentialScope: scope)
+            let restricted = user(expiresAt: now.addingTimeInterval(60))
+            try store.authority.observeAccess(OfflineReferenceAccess(user: restricted, observedAt: now), attempt: attempt)
+            try store.authority.finishFailure(attempt, allowPrevious: true, at: now)
+            let reconstructed = OfflineReferenceStore(directory: directory)
+            XCTAssertFalse(reconstructed.authority.permitsLegacyPreview(credentialScope: scope, at: now))
+            await expectFailure { try await held.subject(id: 1, at: self.now.addingTimeInterval(61)) }
+        }
+    }
+
     func test_missingGenerationRefusesPreciselyWithoutCreatingAStore() async {
         let directory = temporaryDirectory()
         let store = OfflineReferenceStore(directory: directory)
