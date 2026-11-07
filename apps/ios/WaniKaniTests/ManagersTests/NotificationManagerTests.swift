@@ -119,6 +119,17 @@ final class NotificationManagerTests: XCTestCase {
         XCTAssertEqual(trigger.dateComponents.minute, 0)
     }
 
+    func test_syntheticReminderReplacementTracksChangedDueCountAndEmptyWork() async throws {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        for count in [42, 5, 0] {
+            sut.cancelAllNotifications()
+            if count > 0 { try await sut.scheduleReviewReminder(at: date, reviewCount: count) }
+            let pending = await sut.getPendingNotifications()
+            XCTAssertEqual(pending.count, count > 0 ? 1 : 0)
+            XCTAssertEqual(pending.first?.content.badge, count > 0 ? NSNumber(value: count) : nil)
+        }
+    }
+
     func test_cancelAllNotifications_removesAllPendingRequests() {
         sut.cancelAllNotifications()
 
@@ -170,17 +181,21 @@ final class MockNotificationCenter: NotificationCenterProtocol {
 
     func add(_ request: UNNotificationRequest) async throws {
         addedRequests.append(request)
+        pendingRequests.removeAll { $0.identifier == request.identifier }
+        pendingRequests.append(request)
     }
 
     func removeAllPendingNotificationRequests() {
         removeAllPendingRequestsCalled = true
         addedRequests.removeAll()
+        pendingRequests.removeAll()
     }
 
     func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
         removePendingRequestsCalled = true
         removedIdentifiers = identifiers
         addedRequests.removeAll { identifiers.contains($0.identifier) }
+        pendingRequests.removeAll { identifiers.contains($0.identifier) }
     }
 
     func pendingNotificationRequests() async -> [UNNotificationRequest] {

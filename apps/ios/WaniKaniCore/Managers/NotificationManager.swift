@@ -110,11 +110,6 @@ public final class NotificationManager {
     public func getPendingNotifications() async -> [UNNotificationRequest] {
         await center.pendingNotificationRequests()
     }
-
-    public func updateBadgeCount(_ count: Int) {
-        let content = UNMutableNotificationContent()
-        content.badge = NSNumber(value: count)
-    }
 }
 
 private enum NotificationSchedulingError: Error {
