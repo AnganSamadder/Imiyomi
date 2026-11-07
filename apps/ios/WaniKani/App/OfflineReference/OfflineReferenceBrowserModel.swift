@@ -198,6 +198,10 @@ final class OfflineReferenceBrowserModel: ObservableObject {
         state = .idle
     }
 
+    /// Keep unconsumed links while verified bootstrap replaces the online UI.
+    /// A successful bootstrap ends this ownership before online navigation resumes.
+    func prepareForBootstrap() { acceptsIncomingNavigation = true }
+
     func leaveCachedMode() {
         acceptsIncomingNavigation = false
         incomingNavigation = nil

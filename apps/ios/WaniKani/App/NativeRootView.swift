@@ -467,6 +467,7 @@ struct NativeRootView: View {
             return
         }
 
+        offlineReferenceBrowser.prepareForBootstrap()
         bootstrapState = .syncing("Starting sync...")
         let attempt = UUID()
         let revision = authSession.accountRevision
