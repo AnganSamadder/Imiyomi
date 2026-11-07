@@ -406,6 +406,37 @@ struct AccountLessonBootstrapTests {
     }
 
     @Test
+    func failedAdditionalCleanupRevokesReferenceBeforeAnyThrowingDeletion() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("NativeReference-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        let runtime = referenceFixture(store: store)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        await runtime.openLessons()
+        let scope = CachedAccountIdentityHasher.hash("fixture-initial-token")
+        try await publishReference(store: store, attempt: store.authority.begin(credentialScope: scope))
+        let held = try await runtime.openOfflineReference()
+        let defaults = try #require(runtime.lessonFixture?.defaults)
+        let journal = "WaniKani.Account.Community.PendingMutations.v1.synthetic"
+        let bytes = Data([0, 255])
+        defaults.set(bytes, forKey: journal)
+        runtime.session.additionalCleanup = { throw OfflineReferenceError.storageVerificationFailed }
+
+        #expect(throws: OfflineReferenceError.storageVerificationFailed) { try runtime.session.clearSession() }
+
+        #expect(runtime.session.cleanupIncomplete)
+        #expect(runtime.authentication.apiToken == "fixture-initial-token")
+        #expect(defaults.data(forKey: journal) == bytes)
+        let reconstructed = OfflineReferenceStore(directory: directory)
+        #expect(!reconstructed.authority.permitsLegacyPreview(credentialScope: scope, at: Date()))
+        do {
+            _ = try await held.subject(id: 101, at: Date())
+            Issue.record("Throwing navigation cleanup left a held reference authorized")
+        } catch { /* Revocation must precede the throwing hook. */ }
+    }
+
+    @Test
     func heldReferenceLoadCannotEscapeNewPendingWorkOrAccountReplacement() async throws {
         for replaceAccount in [false, true] {
             let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
@@ -750,7 +781,7 @@ struct AccountLessonBootstrapTests {
     }
 
     private func referenceFixture(store: OfflineReferenceStore) -> AccountRuntime {
-        let session = AccountSessionState()
+        let session = AccountSessionState(offlineReferenceAuthority: store.authority)
         let auth = AuthenticationManager.fixture(sessionManager: session)
         _ = auth.login(apiKey: "fixture-initial-token")
         let runtime = AccountRuntime(authentication: auth, validator: OwnerValidator(), session: session,

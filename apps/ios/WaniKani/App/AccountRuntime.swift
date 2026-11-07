@@ -13,11 +13,16 @@ final class AccountSessionState: SessionClearing {
     weak var search: SubjectSearchModel?
     weak var lessonOwner: AccountRuntime?
     private let persistentCleanup: (any SessionClearing)?
+    private let offlineReferenceAuthority: OfflineReferenceAuthority?
     private(set) var cleanupIncomplete = false
     var additionalCleanup: (@MainActor () throws -> Void)?
 
-    init(persistentCleanup: (any SessionClearing)? = nil) {
+    init(
+        persistentCleanup: (any SessionClearing)? = nil,
+        offlineReferenceAuthority: OfflineReferenceAuthority? = nil
+    ) {
         self.persistentCleanup = persistentCleanup
+        self.offlineReferenceAuthority = offlineReferenceAuthority
     }
 
     func clearSession() throws {

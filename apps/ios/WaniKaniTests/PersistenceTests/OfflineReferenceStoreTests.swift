@@ -24,6 +24,24 @@ final class OfflineReferenceStoreTests: XCTestCase {
         }
     }
 
+    func test_firstOrdinaryAuthorityFailureRetainsOnlyLegacyPreviewUntilAccessIsObserved() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        XCTAssertTrue(store.authority.permitsLegacyPreview(credentialScope: scope, at: now))
+        let attempt = try store.authority.begin(credentialScope: scope)
+        XCTAssertFalse(store.authority.permitsLegacyPreview(credentialScope: scope, at: now))
+        try store.authority.finishFailure(attempt, allowPrevious: true, at: now)
+        let reconstructed = OfflineReferenceStore(directory: directory)
+        XCTAssertTrue(reconstructed.authority.permitsLegacyPreview(credentialScope: scope, at: now))
+        await expectFailure(.unavailable) { try await reconstructed.open(
+            credentialScope: self.scope, userIdentityHash: self.userHash, at: self.now
+        ) }
+        let observed = try prepare(reconstructed)
+        try reconstructed.authority.finishFailure(observed, allowPrevious: true, at: now)
+        XCTAssertFalse(reconstructed.authority.permitsLegacyPreview(credentialScope: scope, at: now))
+    }
+
     func test_missingGenerationRefusesPreciselyWithoutCreatingAStore() async {
         let directory = temporaryDirectory()
         let store = OfflineReferenceStore(directory: directory)
