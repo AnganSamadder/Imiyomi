@@ -1,0 +1,111 @@
+import XCTest
+
+@MainActor
+final class PracticalOnboardingUITests: XCTestCase {
+    private var application: XCUIApplication?
+
+    override func setUpWithError() throws { continueAfterFailure = false }
+    override func tearDownWithError() throws { application?.terminate() }
+
+    func testConnectReachesSecureEntryAndRetainsSkippedOutcomeAfterRelaunch() {
+        let app = launch(state: "onboarding", extraArguments: ["-FixtureExternalHandoffDiscarded"])
+        let connect = app.buttons["onboarding-connect-account"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 5))
+        XCTAssertTrue(connect.isHittable, "Connect must be available on the opening screen")
+        connect.tap()
+        let field = app.secureTextFields["wanikani-api-token-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "One action must reach native token entry")
+        XCTAssertFalse(app.progressIndicators["onboarding-progress"].exists)
+
+        let submit = app.buttons["authentication-continue"]
+        reveal(submit, in: app)
+        submit.tap()
+        let error = app.staticTexts["authentication-error"]
+        XCTAssertTrue(error.waitForExistence(timeout: 5))
+        XCTAssertEqual(error.label, "Enter your API token to continue.")
+        reveal(field, in: app)
+        field.tap()
+        field.typeText("invalid-token")
+        XCTAssertFalse((field.value as? String ?? "").contains("invalid-token"))
+        app.keyboards.buttons["Go"].tap()
+        wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "That token isn’t valid. Check it in WaniKani and try again."),
+            object: error
+        )], timeout: 5)
+        let cancel = app.buttons["authentication-verification-cancel"]
+        reveal(cancel, in: app)
+        cancel.tap()
+        XCTAssertFalse(error.exists)
+        XCTAssertTrue(field.isEnabled)
+
+        // Only the guide outcome is durable; the credential draft is not.
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        app.launch()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.progressIndicators["onboarding-progress"].exists)
+        XCTAssertFalse(error.exists)
+        exerciseTokenHandoff(in: app, field: field)
+        XCTAssertFalse(app.tabBars.buttons["Today"].exists)
+    }
+
+    func testActiveVerificationCanBeCancelledAtTheSignedOutRoot() {
+        let app = launch(state: "verifying")
+        let field = app.secureTextFields["wanikani-api-token-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("fixture-sample")
+        app.keyboards.buttons["Go"].tap()
+        let submit = app.buttons["authentication-continue"]
+        wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "enabled == false"), object: submit
+        )], timeout: 5)
+        let cancel = app.buttons["authentication-verification-cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        reveal(cancel, in: app)
+        cancel.tap()
+        XCTAssertTrue(field.isEnabled)
+        XCTAssertTrue(submit.isEnabled)
+        XCTAssertFalse(cancel.exists)
+        XCTAssertFalse(app.staticTexts["authentication-error"].exists)
+        XCTAssertFalse(app.tabBars.buttons["Today"].exists)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+    }
+
+    private func exerciseTokenHandoff(in app: XCUIApplication, field: XCUIElement) {
+        let handoff = app.buttons["external-handoff-apiTokens"]
+        reveal(handoff, in: app)
+        handoff.tap()
+        let confirmation = app.alerts["Open Official WaniKani Site?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertTrue(field.exists)
+        handoff.tap()
+        confirmation.buttons["Continue in Browser"].tap()
+        let failure = app.alerts["Couldn’t Open Manage API Tokens"]
+        XCTAssertTrue(failure.waitForExistence(timeout: 5))
+        failure.buttons["Retry"].tap()
+        XCTAssertTrue(failure.waitForExistence(timeout: 5))
+        failure.buttons["Cancel"].tap()
+        XCTAssertTrue(field.exists)
+        XCTAssertTrue(field.isEnabled)
+        XCTAssertFalse(failure.exists)
+    }
+
+    private func launch(state: String, extraArguments: [String] = []) -> XCUIApplication {
+        let app = UITestApplicationFactory.make(authenticationState: state)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountScenario", "activeMidLevel",
+            "-FixtureResetPersistentState"
+        ] + extraArguments
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        application = app
+        app.launch()
+        return app
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<6 where !element.isHittable { app.swipeUp() }
+        XCTAssertTrue(element.isHittable)
+    }
+}
