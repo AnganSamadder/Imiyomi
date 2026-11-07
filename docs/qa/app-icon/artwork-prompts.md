@@ -13,4 +13,3 @@ Precise-object-edit, iOS app icon dark appearance. Preserve the attached icon's 
 ## tinted
 
 Precise-object-edit, iOS app icon tinted/luminosity source. Preserve the attached icon's exact open-book and floating study-card silhouette, positions, proportions, scale and margins. Change only colors to neutral grayscale: pure white book and study card with crisp silhouette on a full-bleed near-black charcoal background, almost flat with only a very subtle neutral central gray glow. Every pixel must be neutral grayscale, no chromatic color. No text, no added objects, no rounded outer corners, no inset tile, no transparency, no outside shadows. Actual square 1024x1024 opaque app icon asset, not a mockup.
-

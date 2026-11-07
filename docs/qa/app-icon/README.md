@@ -12,7 +12,7 @@ Only the three catalog filenames, their PNGs and `ASSETCATALOG_COMPILER_APPICON_
 
 All source images are 1024×1024 and opaque. Default/Dark are RGB, and Tinted is Gray. `assetutil --info` on the compiled Assets.car reports all three AppIcon renditions, including `UIAppearanceDark` and monochrome `ISAppearanceTintable`. The built Info.plist selects AppIcon for iPhone and iPad and retains the standard bundle identifier.
 
-There are no asset-catalog or missing-image warnings. The initial build reported an unrelated AppIntents metadata extraction warning because the app has no AppIntents.framework dependency. An independent actual-diff review found no actionable correctness, catalog, identity, privacy or integration defect.
+There are no asset-catalog or missing-image warnings. Both builds reported an unrelated AppIntents metadata extraction warning because the app has no AppIntents.framework dependency. An independent actual-diff review found no actionable correctness, catalog, identity, privacy or integration defect.
 
 This icon-only slice runs build, asset and manual appearance checks. It does not claim a new unit/UI test pass or broad study regression suite.
 
