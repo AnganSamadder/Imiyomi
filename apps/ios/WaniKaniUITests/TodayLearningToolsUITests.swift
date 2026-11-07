@@ -243,3 +243,61 @@ final class TodayLearningToolsUITests: XCTestCase {
         add(attachment)
     }
 }
+
+extension TodayLearningToolsUITests {
+    func testForecastControlsRetainIndependentChoicesAndCustomLayoutAcrossRelaunch() {
+        let app = launchActiveAccount(appearance: .dark, largerText: false)
+        assertCustomLayout(in: app)
+        setForecastOption("dashboard-forecast-toggle-next-24-hours", from: true, in: app)
+        setForecastOption("dashboard-forecast-toggle-next-5-days", from: true, in: app)
+        XCTAssertFalse(app.staticTexts["Next 24 Hours"].exists)
+        XCTAssertFalse(app.staticTexts["Next 5 Days"].exists)
+        XCTAssertTrue(forecastMenu(in: app).exists, "Both hidden periods must retain the recovery command.")
+        setForecastOption("dashboard-priority-toggle-next-24-hours", from: true, in: app)
+        setForecastOption("dashboard-priority-toggle-next-5-days", from: true, in: app)
+        setForecastOption("dashboard-forecast-toggle-next-24-hours", from: false, in: app)
+        XCTAssertTrue(app.staticTexts["Next 24 Hours"].exists)
+        XCTAssertFalse(app.staticTexts["Next 5 Days"].exists)
+        setForecastOption("dashboard-forecast-toggle-next-5-days", from: false, in: app)
+        setForecastOption("dashboard-priority-toggle-next-5-days", from: false, in: app)
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
+        assertCustomLayout(in: app)
+        forecastMenu(in: app).tap()
+        let expected = [
+            ("dashboard-forecast-toggle-next-24-hours", true),
+            ("dashboard-forecast-toggle-next-5-days", true),
+            ("dashboard-priority-toggle-next-24-hours", false),
+            ("dashboard-priority-toggle-next-5-days", true)
+        ]
+        for (identifier, selected) in expected {
+            let option = app.buttons[identifier]
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            XCTAssertEqual(option.isSelected, selected, "Each period and overlay must restore independently.")
+        }
+        app.staticTexts["app-screen-title"].tap()
+        XCTAssertTrue(app.buttons[expected[0].0].waitForNonExistence(timeout: 5))
+        assertCustomLayout(in: app)
+        capture("today-forecast-restored-custom-layout", in: app)
+    }
+}
+
+private extension TodayLearningToolsUITests {
+    func forecastMenu(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "dashboard-customize-forecasts").firstMatch
+    }
+
+    func setForecastOption(_ identifier: String, from selected: Bool, in app: XCUIApplication) {
+        let menu = forecastMenu(in: app)
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        reveal(menu, in: app)
+        menu.tap()
+        let option = app.buttons[identifier]
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        XCTAssertEqual(option.isSelected, selected, "The hidden period must retain its independent overlay state.")
+        option.tap()
+        XCTAssertTrue(option.waitForNonExistence(timeout: 5))
+    }
+}
