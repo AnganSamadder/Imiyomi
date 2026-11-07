@@ -71,6 +71,7 @@ if [[ ${#auth_filter_args[@]} -eq 0 ]]; then
     StudyMaterialRepositoryTests
     StudyMaterialUpsertAPITests
     SubjectBrowserRepositoryTests
+    SubjectSearchRefinementRepositoryTests
     SubjectCachedReadingContextTests
     SubjectReadTests
     SubjectReadTransportTests

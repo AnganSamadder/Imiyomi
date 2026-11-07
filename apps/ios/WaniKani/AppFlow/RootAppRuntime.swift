@@ -2578,6 +2578,16 @@ struct RootAppRuntime {
                 surface: .subjectSearch,
                 detail: "subject search did not return fixture data"
             )
+            guard let sample = subjectSearch.results.first, let type = SubjectSearchType(rawValue: sample.object) else {
+                throw HermeticFixtureRootAdmissionError.missingConstruction([.subjectSearch])
+            }
+            let filter = SubjectSearchFilter(type: type, level: sample.level)
+            subjectSearch.updateFilter(filter)
+            await subjectSearch.submitCurrentQuery()
+            try require(subjectSearch.submittedFilter == filter
+                    && subjectSearch.results.contains(where: { $0.id == sample.id })
+                    && subjectSearch.results.allSatisfy({ $0.object == sample.object && $0.level == sample.level }),
+                surface: .subjectSearch, detail: "Subject search refinement did not use its saved filter owner")
         }
         try await ledger.exercise(.subjectDetail) {
             await subjectDetail.load()

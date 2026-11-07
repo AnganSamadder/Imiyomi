@@ -903,7 +903,7 @@ struct AppContainer: AppContainerProtocol {
 
     @MainActor
     private var subjectBrowserRepository: SubjectBrowserRepository {
-        SubjectBrowserRepository(persistenceManager: persistenceManager, api: api)
+        SubjectBrowserRepository(persistenceManager: persistenceManager, api: api, isCurrentAccount: accountValidity())
     }
 
     @MainActor
@@ -5040,6 +5040,11 @@ private actor UITestSubjectBrowserRepository: SubjectCatalogRepositoryProtocol,
             subjects: Array(matchingSubjects.prefix(500)),
             totalCount: matchingSubjects.count
         )
+    }
+
+    func searchSubjectResults(query: String, filter: SubjectSearchFilter) async throws -> SubjectSearchResults {
+        guard filter != .all else { return try await searchSubjectResults(query: query) }
+        return try SubjectSearchMatcher.results(in: await searchSubjects(query: query), query: query, filter: filter)
     }
 
     func fetchSubjectDetail(id: Int) async throws -> SubjectSnapshot? {

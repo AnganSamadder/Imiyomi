@@ -111,6 +111,7 @@ let coreTestSources: [String] = [
     "RepositoryTests/StudyMaterialPreflightAccountTests.swift",
     "RepositoryTests/StudyMaterialRepositoryTests.swift",
     "RepositoryTests/SubjectBrowserRepositoryTests.swift",
+    "RepositoryTests/SubjectSearchRefinementRepositoryTests.swift",
     "RepositoryTests/SubjectRepositoryTests.swift",
     "RepositoryTests/SummaryRepositoryTests.swift",
     "RepositoryTests/UsagePatternRepositoryTests.swift",

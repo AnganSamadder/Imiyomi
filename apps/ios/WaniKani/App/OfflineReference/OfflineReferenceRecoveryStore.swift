@@ -25,7 +25,7 @@ final class OfflineReferenceRecoveryStore {
         guard let priorQueryKey, let raw = defaults.object(forKey: priorQueryKey) else { return .known(nil) }
         guard let bytes = raw as? Data, bytes.count <= 65_536,
             let value = try? JSONDecoder().decode(SubjectSearchRecoverySnapshot.self, from: bytes),
-            value.version == SubjectSearchRecoverySnapshot.currentVersion,
+            SubjectSearchRecoverySnapshot.supportsVersion(value.version),
             value.query.utf8.count <= 8_192, value.submittedQuery.utf8.count <= 8_192
         else { return .unreadable }
         return .known(value)

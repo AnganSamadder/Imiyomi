@@ -16,7 +16,8 @@ final class SubjectBrowserRepositoryTests: XCTestCase {
         sut = SubjectBrowserRepository(
             persistenceManager: persistenceManager,
             api: WaniKaniAPI(networkClient: RepositoryReadMockClient(), apiToken: "fixture-token"),
-            preferencesManager: PreferencesManager(userDefaults: userDefaults)
+            preferencesManager: PreferencesManager(userDefaults: userDefaults),
+            isCurrentAccount: { true }
         )
         persistenceManager.saveSubjects([
             makeRadical(id: 1, level: 1, characters: "一", slug: "ground", meaning: "Ground"),

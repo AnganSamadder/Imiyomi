@@ -2,12 +2,16 @@ import Foundation
 
 public enum SubjectSearchMatcher {
     public static func results(in subjects: [SubjectSnapshot], query: String,
-                               locale: Locale = .current) throws -> SubjectSearchResults {
+                               locale: Locale = .current,
+                               filter: SubjectSearchFilter = .all) throws -> SubjectSearchResults {
+        try filter.validate()
         let query = normalized(query, locale: locale)
         guard query.isEmpty == false else { return SubjectSearchResults(subjects: [], totalCount: 0) }
         var matches: [(subject: SubjectSnapshot, rank: Int)] = []
         for subject in subjects {
             try Task.checkCancellation()
+            guard filter.type.map({ $0.rawValue == subject.object }) ?? true,
+                  filter.level.map({ $0 == subject.level }) ?? true else { continue }
             let values = searchableValues(for: subject).map { normalized($0, locale: locale) }
             guard values.contains(where: { $0.contains(query) }) else { continue }
             let rank = values.contains(query) ? 0 : (values.contains(where: { $0.hasPrefix(query) }) ? 1 : 2)

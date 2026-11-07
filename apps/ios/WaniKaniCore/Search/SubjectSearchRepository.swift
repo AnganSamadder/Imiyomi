@@ -36,4 +36,6 @@ public actor SubjectSearchRepository: SearchRepositoryProtocol {
     }
 }
 
-public enum SubjectSearchReadError: Error, Equatable { case duplicateSubjectID }
+public enum SubjectSearchReadError: Error, Equatable {
+    case duplicateSubjectID, duplicateAssignmentSubjectID
+}

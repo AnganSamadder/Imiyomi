@@ -28,6 +28,11 @@ enum SubjectSearchFailure: Codable, Equatable, Sendable {
     case unavailable(message: String)
 
     init(error: Error) {
+        if error is SubjectSearchFilterError {
+            self = .unavailable(message: "These filters need a complete catalog. "
+                + "Clear filters or reconnect and search again.")
+            return
+        }
         guard let networkError = error as? NetworkError else {
             self = .unavailable(message: error.localizedDescription)
             return
@@ -101,7 +106,9 @@ enum SubjectSearchFailure: Codable, Equatable, Sendable {
 }
 
 struct SubjectSearchRecoverySnapshot: Codable, Equatable, Sendable {
-    static let currentVersion = 1
+    static let currentVersion = 2
+
+    static func supportsVersion(_ version: Int) -> Bool { version == 1 || version == currentVersion }
 
     enum CompletedState: String, Codable, Equatable, Sendable {
         case loaded
@@ -115,6 +122,8 @@ struct SubjectSearchRecoverySnapshot: Codable, Equatable, Sendable {
     let retryAt: Date?
     let completedState: CompletedState?
     let draftPreservesSubmittedOwner: Bool?
+    let filter: SubjectSearchFilter?
+    let submittedFilter: SubjectSearchFilter?
 
     init(
         version: Int = SubjectSearchRecoverySnapshot.currentVersion,
@@ -123,7 +132,9 @@ struct SubjectSearchRecoverySnapshot: Codable, Equatable, Sendable {
         failure: SubjectSearchFailure?,
         retryAt: Date?,
         completedState: CompletedState? = nil,
-        draftPreservesSubmittedOwner: Bool? = nil
+        draftPreservesSubmittedOwner: Bool? = nil,
+        filter: SubjectSearchFilter? = nil,
+        submittedFilter: SubjectSearchFilter? = nil
     ) {
         self.version = version
         self.query = query
@@ -132,6 +143,8 @@ struct SubjectSearchRecoverySnapshot: Codable, Equatable, Sendable {
         self.retryAt = retryAt
         self.completedState = completedState
         self.draftPreservesSubmittedOwner = draftPreservesSubmittedOwner
+        self.filter = filter
+        self.submittedFilter = submittedFilter
     }
 }
 
@@ -150,6 +163,8 @@ final class SubjectSearchViewModel: ObservableObject {
     @Published private(set) var results: [SubjectSnapshot] = []
     @Published private(set) var totalResultCount = 0
     @Published var query = ""
+    @Published private(set) var filter = SubjectSearchFilter.all
+    private(set) var submittedFilter = SubjectSearchFilter.all
     private(set) var submittedQuery = ""
     @Published private(set) var isRetryAvailable = true
     private(set) var recoverySnapshot: SubjectSearchRecoverySnapshot?
@@ -203,6 +218,7 @@ final class SubjectSearchViewModel: ObservableObject {
     private struct AuthoritativeSearch {
         let query: String
         let generation: UInt
+        let filter: SubjectSearchFilter
     }
 
     init(
@@ -290,6 +306,23 @@ final class SubjectSearchViewModel: ObservableObject {
         publishRecoverySnapshot()
     }
 
+    func updateFilter(_ value: SubjectSearchFilter) {
+        guard value != filter, (try? value.validate()) != nil else { return }
+        filter = value
+        pendingRecoveredSearchQuery = nil
+        recoveredCompletedState = nil
+        if isRetryAvailable, activeSearchQuery != nil || state == .searching {
+            searchTask?.cancel()
+            _ = beginSearchGeneration()
+            activeSearchQuery = nil
+            results = []
+            totalResultCount = 0
+            submittedQuery = ""
+            state = .idle
+        }
+        publishRecoverySnapshot()
+    }
+
     func searchImmediately(query: String) async {
         pendingRecoveredSearchQuery = nil
         recoveredCompletedState = nil
@@ -319,12 +352,13 @@ final class SubjectSearchViewModel: ObservableObject {
     func resumeRecoveredSearchIfNeeded() async {
         guard let query = pendingRecoveredSearchQuery else { return }
         pendingRecoveredSearchQuery = nil
-        guard let request = prepareAuthoritativeSearch(query: query) else { return }
+        guard let request = prepareAuthoritativeSearch(query: query, filter: submittedFilter) else { return }
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
             await self.performSearch(
                 query: request.query,
-                generation: request.generation
+                generation: request.generation,
+                filter: request.filter
             )
         }
         searchTask = task
@@ -340,14 +374,17 @@ final class SubjectSearchViewModel: ObservableObject {
             guard let self else { return }
             await self.performSearch(
                 query: request.query,
-                generation: request.generation
+                generation: request.generation,
+                filter: request.filter
             )
         }
         searchTask = task
         await task.value
     }
 
-    private func prepareAuthoritativeSearch(query: String) -> AuthoritativeSearch? {
+    private func prepareAuthoritativeSearch(
+        query: String, filter requestedFilter: SubjectSearchFilter? = nil
+    ) -> AuthoritativeSearch? {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard activeSearchQuery != trimmedQuery else { return nil }
         searchTask?.cancel()
@@ -355,7 +392,7 @@ final class SubjectSearchViewModel: ObservableObject {
         // Publish ownership before the child task can yield so SwiftUI's matching
         // binding onChange cannot cancel the explicit submission.
         activeSearchQuery = trimmedQuery
-        return AuthoritativeSearch(query: trimmedQuery, generation: generation)
+        return AuthoritativeSearch(query: trimmedQuery, generation: generation, filter: requestedFilter ?? filter)
     }
 
     private func beginSearchGeneration() -> UInt {
@@ -367,7 +404,7 @@ final class SubjectSearchViewModel: ObservableObject {
         return searchGeneration
     }
 
-    private func performSearch(query: String, generation: UInt) async {
+    private func performSearch(query: String, generation: UInt, filter: SubjectSearchFilter) async {
         guard generation == searchGeneration else { return }
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         defer {
@@ -393,11 +430,12 @@ final class SubjectSearchViewModel: ObservableObject {
         }
 
         submittedQuery = trimmedQuery
+        submittedFilter = filter
         activeSearchQuery = trimmedQuery
         state = .searching
         publishRecoverySnapshot()
         do {
-            let searchResults = try await repository.searchSubjectResults(query: trimmedQuery)
+            let searchResults = try await repository.searchSubjectResults(query: trimmedQuery, filter: filter)
             guard generation == searchGeneration, !Task.isCancelled else { return }
             results = searchResults.subjects
             totalResultCount = searchResults.totalCount
@@ -455,10 +493,15 @@ final class SubjectSearchViewModel: ObservableObject {
 
     private func restore(_ snapshot: SubjectSearchRecoverySnapshot?) {
         guard let snapshot else { return }
-        guard snapshot.version == SubjectSearchRecoverySnapshot.currentVersion else {
+        guard SubjectSearchRecoverySnapshot.supportsVersion(snapshot.version) else {
             recoveryDidChange(nil)
             return
         }
+
+        filter = snapshot.filter ?? .all
+        submittedFilter = snapshot.submittedFilter ?? .all
+        let filtersAreValid = (try? filter.validate()) != nil && (try? submittedFilter.validate()) != nil
+        if !filtersAreValid { filter = .all; submittedFilter = .all }
 
         let trimmedQuery = snapshot.query.trimmingCharacters(
             in: .whitespacesAndNewlines
@@ -469,7 +512,7 @@ final class SubjectSearchViewModel: ObservableObject {
         } else {
             restoresRateLimit = false
         }
-        guard !trimmedQuery.isEmpty || restoresRateLimit else {
+        guard !trimmedQuery.isEmpty || restoresRateLimit || filter != .all else {
             recoveryDidChange(nil)
             return
         }
@@ -485,7 +528,7 @@ final class SubjectSearchViewModel: ObservableObject {
         )
         if isSingleLatinCharacter(trimmedQuery), !restoresRateLimit {
             query = trimmedQuery
-            if snapshot.failure == nil,
+            if filtersAreValid, snapshot.failure == nil,
                let completedState = snapshot.completedState,
                !trimmedSubmittedQuery.isEmpty,
                !isSingleLatinCharacter(trimmedSubmittedQuery) {
@@ -508,12 +551,12 @@ final class SubjectSearchViewModel: ObservableObject {
             return
         }
 
-        if snapshot.failure == nil,
+        if filtersAreValid, snapshot.failure == nil,
            let completedState = snapshot.completedState,
            !trimmedSubmittedQuery.isEmpty,
            !isSingleLatinCharacter(trimmedSubmittedQuery),
-           (trimmedSubmittedQuery == trimmedQuery
-               || snapshot.draftPreservesSubmittedOwner == true) {
+           trimmedSubmittedQuery == trimmedQuery
+               || snapshot.draftPreservesSubmittedOwner == true {
             pendingRecoveredSearchQuery = snapshot.submittedQuery
             recoveredCompletedState = completedState
             state = .searching
@@ -601,12 +644,12 @@ final class SubjectSearchViewModel: ObservableObject {
         }
 
         let nextSnapshot: SubjectSearchRecoverySnapshot?
-        if query.isEmpty, submittedQuery.isEmpty, failure == nil {
+        if query.isEmpty, submittedQuery.isEmpty, failure == nil, filter == .all {
             nextSnapshot = nil
         } else {
             let draftPreservesSubmittedOwner: Bool? = if completedState != nil,
                 !submittedQuery.isEmpty,
-                normalizedQuery(query) != normalizedQuery(submittedQuery) {
+                (normalizedQuery(query) != normalizedQuery(submittedQuery) || filter != submittedFilter) {
                 true
             } else {
                 nil
@@ -617,7 +660,9 @@ final class SubjectSearchViewModel: ObservableObject {
                 failure: failure,
                 retryAt: rateLimitRetryAt,
                 completedState: completedState,
-                draftPreservesSubmittedOwner: draftPreservesSubmittedOwner
+                draftPreservesSubmittedOwner: draftPreservesSubmittedOwner,
+                filter: filter == .all ? nil : filter,
+                submittedFilter: submittedFilter == .all ? nil : submittedFilter
             )
         }
 

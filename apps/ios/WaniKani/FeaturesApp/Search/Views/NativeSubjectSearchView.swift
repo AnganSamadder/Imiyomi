@@ -37,6 +37,8 @@ struct NativeSubjectSearchView: View {
                     submitSearch()
                 }
 
+            SubjectSearchFiltersView(filter: viewModel.filter, update: viewModel.updateFilter)
+
             AppPrimaryButton(title: "Search") {
                 submitSearch()
             }
@@ -46,6 +48,11 @@ struct NativeSubjectSearchView: View {
             )
             .accessibilityIdentifier("subject-search-submit")
 
+            if viewModel.state == .loaded || viewModel.state == .empty {
+                Text("Results use: \(viewModel.submittedFilter.searchDescription)")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("subject-search-submitted-filters")
+            }
             searchContent
         }
         .navigationBarTitleDisplayMode(.inline)
