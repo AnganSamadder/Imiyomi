@@ -71,6 +71,7 @@ final class PracticalOnboardingUITests: XCTestCase {
         XCTAssertFalse(cancel.exists)
         XCTAssertFalse(app.staticTexts["authentication-error"].exists)
         XCTAssertFalse(app.tabBars.buttons["Today"].exists)
+        field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
     }
 
@@ -106,7 +107,7 @@ final class PracticalOnboardingUITests: XCTestCase {
             .allElementsBoundByIndex.min { $0.frame.height < $1.frame.height }
         XCTAssertNotNil(storyLabel)
         storyLabel?.tap()
-        XCTAssertTrue(app.staticTexts["onboarding-success-stories-heading"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Member Success Stories"].waitForExistence(timeout: 5))
         let skip = app.buttons["onboarding-skip"]
         XCTAssertTrue(skip.isHittable)
         skip.tap()
@@ -159,7 +160,7 @@ final class PracticalOnboardingUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<6 where !element.isHittable { app.swipeUp() }
+        for _ in 0..<6 where !element.isHittable { app.scrollViews.firstMatch.swipeUp() }
         XCTAssertTrue(element.isHittable)
     }
 }
