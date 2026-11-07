@@ -61,9 +61,9 @@ private struct SubjectContextualHelpButton: View {
                 .frame(minHeight: 44)
                 .padding(.horizontal, 14)
                 .background(Color(.tertiarySystemBackground))
-                .clipShape(Capsule())
+                .clipShape(.rect(cornerRadius: AppTheme.cardRadius))
                 .overlay {
-                    Capsule()
+                    RoundedRectangle(cornerRadius: AppTheme.cardRadius)
                         .stroke(.primary.opacity(0.35), lineWidth: 1)
                 }
         }

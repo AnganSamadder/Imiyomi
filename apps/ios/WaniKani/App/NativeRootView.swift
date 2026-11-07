@@ -78,6 +78,7 @@ struct NativeRootView: View {
             }
         }
         .preferredColorScheme(themeController.preferredColorScheme)
+        .buttonBorderShape(.roundedRectangle(radius: AppTheme.cardRadius))
         .environment(\.appColorTheme, themeController.colorTheme)
         .tint(themeController.colorTheme.palette(
             for: themeController.preferredColorScheme ?? colorScheme,

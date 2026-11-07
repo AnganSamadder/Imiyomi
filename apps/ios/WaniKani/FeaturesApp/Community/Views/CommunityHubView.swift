@@ -6126,7 +6126,7 @@ struct CommunityHubView: View {
                             .foregroundStyle(appearance.accent.legibleForeground)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 32)
-                            .background(appearance.accent, in: Capsule())
+                            .background(appearance.accent, in: .rect(cornerRadius: AppTheme.cardRadius))
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }

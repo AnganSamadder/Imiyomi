@@ -869,7 +869,7 @@ struct SubjectDetailView: View {
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
                                     .background(isSelected ? appearance.accent : appearance.accent.opacity(0.12))
-                                    .clipShape(Capsule())
+                                    .clipShape(.rect(cornerRadius: AppTheme.cardRadius))
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("subject-detail-pattern-\(index)")
