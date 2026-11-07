@@ -219,14 +219,14 @@ struct OfflineReferenceFactoryTests {
         let now = Date()
         let base = User.mock()
         let user = User(id: "synthetic-reference", username: "synthetic", level: 1, profileURL: "", startedAt: now,
-            subscription: Subscription(active: true, type: .lifetime, maxLevelGranted: 60), preferences: base.preferences)
+            subscription: Subscription(active: true, type: .lifetime, maxLevelGranted: 60),
+            preferences: base.preferences)
         let access = try OfflineReferenceAccess(user: user, observedAt: now)
         let source = FixtureOfflineReferenceSubjects.values(container.browserSubjects, now: now)
         #expect(!source.isEmpty)
         #expect(Set(source.map(\.id)).count == source.count)
         for value in source {
-            do { _ = try OfflineReferenceGeneration.project([value], access: access) }
-            catch {
+            do { _ = try OfflineReferenceGeneration.project([value], access: access) } catch {
                 Issue.record("Synthetic reference row \(value.id) (\(value.object)) is invalid: \(error)")
             }
         }
