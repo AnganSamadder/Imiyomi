@@ -21,3 +21,5 @@ A failing-before runtime regression was not practical for an unreachable method.
 On the owned iPhone 17 Simulator, a fresh denied-transport account opened Settings → Notifications. The synthetic reminder preference changed 0 → 1, remained 1 after Back/reopening, then returned to 0. Permission remained the fixture's Allowed state. Device control was closed. There is no changed UI in this cleanup, so no new appearance matrix is claimed.
 
 No live account, website handoff, real notification prompt, actual delivery, delivered badge reset or phone installation was exercised. External package consumers were not verified. Account-scoped scheduling, truthful status, cancellation and configurable reminders remain separate acceptance work.
+
+The subsequent [account reminder lifecycle](../account-study-reminders/README.md) replaces production scheduling with an account-owned coordinator and a testable supported badge-reset boundary. Its verification and OS limitations are recorded separately.
