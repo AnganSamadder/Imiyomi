@@ -94,7 +94,12 @@ final class CommunityReaderUITests: XCTestCase {
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, scrollingUp: Bool = true) {
         for _ in 0..<16 {
-            if element.exists && element.isHittable { return }
+            if element.exists && element.isHittable {
+                let navigationBottom = app.navigationBars.allElementsBoundByIndex
+                    .filter { $0.isHittable }.map { $0.frame.maxY }.max() ?? app.frame.minY
+                let center = element.frame.midY
+                if center > navigationBottom + 8 && center < app.frame.maxY - 40 { return }
+            }
             let scroll = app.scrollViews.firstMatch
             let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollingUp ? 0.8 : 0.2))
             let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollingUp ? 0.3 : 0.7))
