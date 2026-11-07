@@ -29,7 +29,9 @@ final class PracticalOnboardingUITests: XCTestCase {
         XCTAssertFalse((field.value as? String ?? "").contains("invalid-token"))
         app.keyboards.buttons["Go"].tap()
         wait(for: [XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label == %@", "That token isn’t valid. Check it in WaniKani and try again."),
+            predicate: NSPredicate(
+                format: "label == %@", "That token isn’t valid. Check it in WaniKani and try again."
+            ),
             object: error
         )], timeout: 5)
         let cancel = app.buttons["authentication-verification-cancel"]
@@ -72,7 +74,56 @@ final class PracticalOnboardingUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
     }
 
+    func testOptionalGuideRestoresItsStableStepAndSkipSurvivesRelaunch_darkLargerText() {
+        let app = launch(state: "onboarding", extraArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
+        ], appearance: .dark)
+        let learn = app.buttons["onboarding-learn-study"]
+        XCTAssertTrue(learn.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["onboarding-success-stories-heading"].exists)
+        reveal(learn, in: app)
+        learn.tap()
+        let heading = app.descendants(matching: .any)["onboarding-step-heading"].firstMatch
+        XCTAssertEqual(heading.label, "Build a Daily Learning Loop")
+        let primary = app.buttons["onboarding-primary-action"]
+        reveal(primary, in: app)
+        primary.tap()
+        XCTAssertEqual(heading.label, "Remember with Mnemonics and SRS")
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        app.launch()
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertEqual(heading.label, "Remember with Mnemonics and SRS")
+        let back = app.buttons["onboarding-back"]
+        reveal(back, in: app)
+        back.tap()
+        XCTAssertEqual(heading.label, "Build a Daily Learning Loop")
+        XCTAssertFalse(learn.exists)
+        let stories = app.descendants(matching: .any)["onboarding-success-stories-toggle"].firstMatch
+        reveal(stories, in: app)
+        // A disclosure's expanded body shares its container; tap the short label row.
+        let storyLabel = app.buttons.matching(NSPredicate(format: "label == %@", "Read member stories"))
+            .allElementsBoundByIndex.min { $0.frame.height < $1.frame.height }
+        XCTAssertNotNil(storyLabel)
+        storyLabel?.tap()
+        XCTAssertTrue(app.staticTexts["onboarding-success-stories-heading"].waitForExistence(timeout: 5))
+        let skip = app.buttons["onboarding-skip"]
+        XCTAssertTrue(skip.isHittable)
+        skip.tap()
+        let field = app.secureTextFields["wanikani-api-token-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.progressIndicators["onboarding-progress"].exists)
+    }
+
     private func exerciseTokenHandoff(in app: XCUIApplication, field: XCUIElement) {
+        reveal(field, in: app)
+        field.tap()
+        field.typeText("fixture-draft")
+        XCTAssertFalse((field.value as? String ?? "").contains("fixture-draft"))
+        let maskedDraft = field.value as? String
         let handoff = app.buttons["external-handoff-apiTokens"]
         reveal(handoff, in: app)
         handoff.tap()
@@ -89,11 +140,14 @@ final class PracticalOnboardingUITests: XCTestCase {
         failure.buttons["Cancel"].tap()
         XCTAssertTrue(field.exists)
         XCTAssertTrue(field.isEnabled)
+        XCTAssertEqual(field.value as? String, maskedDraft)
         XCTAssertFalse(failure.exists)
     }
 
-    private func launch(state: String, extraArguments: [String] = []) -> XCUIApplication {
-        let app = UITestApplicationFactory.make(authenticationState: state)
+    private func launch(
+        state: String, extraArguments: [String] = [], appearance: UITestAppearance = .light
+    ) -> XCUIApplication {
+        let app = UITestApplicationFactory.make(authenticationState: state, appearance: appearance)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountScenario", "activeMidLevel",
             "-FixtureResetPersistentState"
