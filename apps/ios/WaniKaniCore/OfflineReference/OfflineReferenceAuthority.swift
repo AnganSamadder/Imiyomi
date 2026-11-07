@@ -248,6 +248,10 @@ extension OfflineReferenceAuthority {
         }
     }
 
+    func previousPayloadFilename(for attempt: OfflineReferenceAttempt) throws -> String? {
+        try locked { try checking(attempt).publication?.filename }
+    }
+
     func publish(_ receipt: OfflineReferenceReceipt, attempt: OfflineReferenceAttempt) throws {
         try locked {
             defer { Self.activeChecks.remove(attempt.id) }

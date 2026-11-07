@@ -4,6 +4,9 @@ import Foundation
 /// Content work stays on this background actor. It never reads SwiftData, a
 /// token provider, settings, assignment state or a network/mutation repository.
 public actor OfflineReferenceStore {
+    // Serialize artifact creation/pruning across store instances. Authority
+    // checks keep their separate short lock; UI admission never takes this one.
+    private static let publicationLock = NSLock()
     public nonisolated let authority: OfflineReferenceAuthority
     private let files: any OfflineReferenceFiles
 
@@ -32,7 +35,10 @@ public actor OfflineReferenceStore {
         attempt: OfflineReferenceAttempt, evidence: OfflineReferenceEvidence, subjects: [SubjectData],
         sourceStartedAt: Date, completedAt: Date
     ) throws -> OfflineReferenceReceipt {
+        Self.publicationLock.lock()
+        defer { Self.publicationLock.unlock() }
         try Task.checkCancellation()
+        let previous = try authority.previousPayloadFilename(for: attempt)
         guard try authority.evidence(for: attempt) == evidence else { throw OfflineReferenceError.evidenceChanged }
         let projected = try OfflineReferenceGeneration.project(subjects, access: evidence.access)
         guard !projected.isEmpty else { throw OfflineReferenceError.invalidSubjects }
@@ -55,12 +61,15 @@ public actor OfflineReferenceStore {
         guard try files.read(receipt.filename) == bytes else { throw OfflineReferenceError.storageVerificationFailed }
         try Task.checkCancellation()
         try authority.publish(receipt, attempt: attempt)
+        pruneSupersededPayloads(keeping: Set([receipt.filename, previous].compactMap { $0 }))
         return receipt
     }
 
     public func open(
         credentialScope: String, userIdentityHash: String, at now: Date
     ) throws -> OfflineReferenceReader {
+        Self.publicationLock.lock()
+        defer { Self.publicationLock.unlock() }
         try Task.checkCancellation()
         let receipt = try authority.receipt(scope: credentialScope, userHash: userIdentityHash, at: now)
         guard let bytes = try files.read(receipt.filename), bytes.count == receipt.byteCount,
@@ -74,6 +83,19 @@ public actor OfflineReferenceStore {
         try Task.checkCancellation()
         try authority.validate(receipt, at: now)
         return OfflineReferenceReader(receipt: receipt, subjects: generation.subjects, authority: authority)
+    }
+
+    private func pruneSupersededPayloads(keeping retained: Set<String>) {
+        guard let names = try? files.payloadFilenames() else { return }
+        for name in names where !retained.contains(name) {
+            guard let bytes = try? files.read(name),
+                  let generation = try? JSONDecoder().decode(OfflineReferenceGeneration.self, from: bytes),
+                  generation.version == 1,
+                  name == "\(generation.generationID.uuidString).reference.json" else { continue }
+            // Unknown/corrupt entries remain evidence. Failed deletion never
+            // invalidates the new publication; a later publication retries it.
+            try? files.remove(name)
+        }
     }
 
     private static func digest(_ bytes: Data) -> String {

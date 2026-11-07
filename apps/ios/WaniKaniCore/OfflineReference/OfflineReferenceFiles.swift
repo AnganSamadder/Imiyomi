@@ -5,6 +5,11 @@ protocol OfflineReferenceFiles: Sendable {
     func read(_ name: String) throws -> Data?
     func write(_ name: String, data: Data) throws
     func remove(_ name: String) throws
+    func payloadFilenames() throws -> [String]
+}
+
+extension OfflineReferenceFiles {
+    func payloadFilenames() throws -> [String] { [] }
 }
 
 struct LocalOfflineReferenceFiles: OfflineReferenceFiles {
@@ -64,6 +69,14 @@ struct LocalOfflineReferenceFiles: OfflineReferenceFiles {
         guard descriptor >= 0 else { throw OfflineReferenceError.storageVerificationFailed }
         defer { close(descriptor) }
         guard fsync(descriptor) == 0 else { throw OfflineReferenceError.storageVerificationFailed }
+    }
+
+    func payloadFilenames() throws -> [String] {
+        try checkDirectory()
+        let suffix = ".reference.json"
+        return try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { name in
+            name.hasSuffix(suffix) && UUID(uuidString: String(name.dropLast(suffix.count))) != nil
+        }
     }
 
     func remove(_ name: String) throws {
