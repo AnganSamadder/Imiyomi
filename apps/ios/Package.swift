@@ -143,6 +143,7 @@ let nativeTestSources: [String] = [
     "FixtureIsolation/CommunityReaderFactoryTransport.swift",
     // FixtureIsolation
     "FixtureIsolation/AccountLessonBootstrapTests.swift",
+    "FixtureIsolation/OfflineReferenceBrowserTests.swift",
     "FixtureIsolation/AuthenticationFixtureRootStateTests.swift",
     "FixtureIsolation/CachedAccountStateTests.swift",
     "FixtureIsolation/CanonicalActiveAccountAdmissionTests.swift",

@@ -1752,6 +1752,7 @@ struct RootAppRuntime {
     let subjectNavigationAccountScope: @MainActor () -> String?
     let subjectNavigationCandidates: @MainActor () -> [SubjectNavigationCandidate]
     let cachedContinuationPolicy: @MainActor () -> CachedContinuationPolicy
+    let offlineReferenceBrowserAccess: OfflineReferenceBrowserAccess
     let pendingAuthenticationIntentStore: PendingAuthenticationIntentStoring
     let fixtureManualLoadingController: FixtureManualLoadingController?
     let fixtureScriptSelection: FixtureScriptLaunchSelection?
@@ -1797,6 +1798,7 @@ struct RootAppRuntime {
             .unavailable
         },
         pendingAuthenticationIntentStore: PendingAuthenticationIntentStoring,
+        offlineReferenceBrowserAccess: OfflineReferenceBrowserAccess = .unavailable,
         fixtureManualLoadingController: FixtureManualLoadingController? = nil,
         fixtureScriptSelection: FixtureScriptLaunchSelection? = nil,
         fixtureScriptExecutor: HermeticFixtureScriptExecutor? = nil
@@ -1853,6 +1855,7 @@ struct RootAppRuntime {
         self.subjectNavigationAccountScope = subjectNavigationAccountScope
         self.subjectNavigationCandidates = subjectNavigationCandidates
         self.cachedContinuationPolicy = cachedContinuationPolicy
+        self.offlineReferenceBrowserAccess = offlineReferenceBrowserAccess
         self.pendingAuthenticationIntentStore = pendingAuthenticationIntentStore
         self.fixtureManualLoadingController = fixtureManualLoadingController
         self.fixtureScriptSelection = fixtureScriptSelection
@@ -1944,7 +1947,8 @@ struct RootAppRuntime {
             subjectNavigationCandidates: container.makeSubjectNavigationCandidates,
             cachedContinuationPolicy: account.rootCachedContinuationPolicy,
             pendingAuthenticationIntentStore:
-                makeProductionPendingAuthenticationIntentStore()
+                makeProductionPendingAuthenticationIntentStore(),
+            offlineReferenceBrowserAccess: account.makeOfflineReferenceBrowserAccess()
         )
     }
 

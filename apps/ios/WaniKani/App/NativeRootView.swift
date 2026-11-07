@@ -8,6 +8,7 @@ struct NativeRootView: View {
     }
 
     @ObservedObject private var authSession: AppAuthenticationSession
+    @StateObject private var offlineReferenceBrowser: OfflineReferenceBrowserModel
     @StateObject private var signOutRecoveryController: RootSignOutRecoveryController
     @StateObject private var reviewEffectCoordinator: RootReviewAccountEffectCoordinator
     @Environment(\.colorScheme) private var colorScheme
@@ -38,6 +39,13 @@ struct NativeRootView: View {
     init(runtime: RootAppRuntime) {
         self.runtime = runtime
         _authSession = ObservedObject(wrappedValue: runtime.authentication)
+        let authentication = runtime.authentication
+        _offlineReferenceBrowser = StateObject(wrappedValue: OfflineReferenceBrowserModel(
+            access: runtime.offlineReferenceBrowserAccess,
+            accountScope: runtime.subjectNavigationAccountScope,
+            accountRevision: { authentication.accountRevision },
+            navigation: runtime.subjectNavigationCoordinator
+        ))
         _signOutRecoveryController = StateObject(
             wrappedValue: RootSignOutRecoveryController(
                 authentication: runtime.authentication,
@@ -158,6 +166,7 @@ struct NativeRootView: View {
                 revision: authSession.accountRevision
             )
         ) {
+            offlineReferenceBrowser.invalidateAccount()
             bootstrapAttempt = nil
             preparedAccountRevision = nil
             suspendSubjectNavigation()
@@ -251,16 +260,9 @@ struct NativeRootView: View {
             }
         case .cached(let snapshot, let presentation):
             if preparedAccountRevision == authSession.accountRevision {
-            CachedRootAppFlowView(
-                snapshot: snapshot,
-                presentation: presentation.cached,
-                syncFailureMessage: presentation.syncFailureMessage,
-                onRetrySync: {
-                    Task {
-                        await bootstrapIfNeeded(force: true)
-                    }
-                },
-                onSignOut: signOut
+            OfflineReferenceBrowserView(
+                model: offlineReferenceBrowser, preview: snapshot,
+                onRetrySync: retryCachedSynchronization, onSignOut: signOut
             )
             } else {
                 closingAccountView
@@ -431,6 +433,15 @@ struct NativeRootView: View {
         subjectNavigationCoordinator.clearActiveAccount()
         subjectNavigationActivation = nil
         activatedSubjectAccountScope = nil
+    }
+
+    @MainActor
+    private func retryCachedSynchronization() {
+        let revision = authSession.accountRevision
+        Task { @MainActor in
+            guard authSession.isAuthenticated, authSession.accountRevision == revision else { return }
+            await bootstrapIfNeeded(force: true)
+        }
     }
 
     @MainActor

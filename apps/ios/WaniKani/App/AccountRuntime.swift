@@ -489,6 +489,37 @@ final class AccountRuntime: ObservableObject {
         return reader
     }
 
+    func makeOfflineReferenceBrowserAccess() -> OfflineReferenceBrowserAccess {
+        OfflineReferenceBrowserAccess(
+            open: { [self] in try await openOfflineReference() },
+            validate: { [self] receipt in
+                guard rootRetainedAccountVerified || retainedAccountVerified,
+                      !session.cleanupIncomplete, authentication.isAuthenticated,
+                      let scope = subjectNavigationAccountScope() else { throw OwnershipError.retired }
+                let inspection = try cachedAccountInspection()
+                guard inspection.pendingMutationCount == 0 else { throw OfflineReferenceError.pendingMutations }
+                if let receipt {
+                    guard receipt.credentialScope == scope,
+                          receipt.evidence.access.userIdentityHash == inspection.userIdentityHash else {
+                        throw OwnershipError.wrongAccount
+                    }
+                }
+            },
+            loadRecovery: { [self] in offlineReferenceRecoveryStore()?.load() },
+            saveRecovery: { [self] value in _ = offlineReferenceRecoveryStore()?.save(value) }
+        )
+    }
+
+    private func offlineReferenceRecoveryStore() -> OfflineReferenceRecoveryStore? {
+        guard !session.cleanupIncomplete, authentication.isAuthenticated,
+              let scope = subjectNavigationAccountScope() else { return nil }
+        return OfflineReferenceRecoveryStore(
+            defaults: accountDefaults, key: "WaniKani.Account.OfflineReference.SearchRecovery.v1.\(scope)",
+            registry: Self.subjectSearchRecoveryRegistryKey,
+            priorQueryKey: "WaniKani.Account.Subject.SearchRecovery.v1.\(scope)"
+        )
+    }
+
     func captureAccountValidity() -> @MainActor @Sendable () -> Bool {
         let revision = session.revision
         return { [weak self] in

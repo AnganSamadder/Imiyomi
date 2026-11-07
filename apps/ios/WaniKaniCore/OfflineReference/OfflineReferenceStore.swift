@@ -116,6 +116,11 @@ public actor OfflineReferenceReader {
         self.authority = authority
     }
 
+    public func validateAccess(at now: Date) throws {
+        try Task.checkCancellation()
+        try authority.validate(receipt, at: now)
+    }
+
     public func subject(id: Int, at now: Date) throws -> SubjectSnapshot? {
         try Task.checkCancellation()
         try authority.validate(receipt, at: now)
