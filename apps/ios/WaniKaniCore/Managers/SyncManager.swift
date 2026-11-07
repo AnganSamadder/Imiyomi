@@ -67,7 +67,7 @@ public actor SyncManager {
         try await syncUser(referenceAttempt: nil)
     }
 
-    private func syncUser(referenceAttempt: OfflineReferenceAttempt?) async throws {
+    private func syncUser(referenceAttempt: OfflineReferenceAttempt?, accessObserved: (() -> Void)? = nil) async throws {
         do {
             try await MainActor.run { try Self.check(isCurrentAccount) }
             let user = try await api.getUser()
@@ -76,6 +76,7 @@ public actor SyncManager {
                 try offlineReference.store.authority.observeAccess(
                     OfflineReferenceAccess(user: user, observedAt: offlineReference.now()), attempt: referenceAttempt
                 )
+                accessObserved?()
             }
             try await MainActor.run {
                 try Self.check(isCurrentAccount)
@@ -178,10 +179,11 @@ public actor SyncManager {
                 try Self.check(isCurrentAccount)
                 progress?(.syncingUser)
             }
-            try await syncUser(referenceAttempt: referenceAttempt)
+            try await syncUser(referenceAttempt: referenceAttempt) { mayRestoreAfterContentFailure = true }
 
             var initialEvidence: OfflineReferenceEvidence?
             if let offlineReference, let referenceAttempt {
+                mayRestoreAfterContentFailure = false
                 try await observeReferenceResets(offlineReference, attempt: referenceAttempt)
                 initialEvidence = try offlineReference.store.authority.evidence(for: referenceAttempt)
                 mayRestoreAfterContentFailure = true

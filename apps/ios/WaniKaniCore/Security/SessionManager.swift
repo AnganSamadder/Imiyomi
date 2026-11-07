@@ -15,31 +15,38 @@ public final class SessionManager: SessionClearing {
 
     private let persistenceManager: PersistenceManager
     private let preferencesManager: PreferencesManager
+    private let offlineReferenceAuthority: OfflineReferenceAuthority?
 
     init(
         persistenceManager: PersistenceManager? = nil,
-        preferencesManager: PreferencesManager? = nil
+        preferencesManager: PreferencesManager? = nil,
+        offlineReferenceAuthority: OfflineReferenceAuthority? = nil
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.sessionManager)
         self.persistenceManager = persistenceManager ?? .shared
         self.preferencesManager = preferencesManager ?? PreferencesManager()
+        self.offlineReferenceAuthority = offlineReferenceAuthority
+            ?? (persistenceManager == nil ? (try? OfflineReferenceStore.production())?.authority : nil)
     }
 
     /// Binds cleanup to the same explicit store and preferences owned by the account.
     /// The delegated initializer retains the production construction audit.
     public convenience init(
         persistenceManager: PersistenceManager,
-        preferencesManager: PreferencesManager
+        preferencesManager: PreferencesManager,
+        offlineReferenceAuthority: OfflineReferenceAuthority? = nil
     ) {
         self.init(
             persistenceManager: Optional(persistenceManager),
-            preferencesManager: Optional(preferencesManager)
+            preferencesManager: Optional(preferencesManager),
+            offlineReferenceAuthority: offlineReferenceAuthority
         )
     }
 
     public func clearSession() throws {
         // Revoke cached-mode eligibility before account clearing begins. If persistence
         // clearing fails partway through, the remaining local data cannot be reopened.
+        try offlineReferenceAuthority?.revoke()
         preferencesManager.cachedAccountManifestData = nil
         try persistenceManager.clearAccountData()
         try preferencesManager.clearLessonSessionAccountData()

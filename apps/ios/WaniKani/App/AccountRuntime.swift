@@ -50,6 +50,8 @@ final class AccountRuntime: ObservableObject {
     private let persistenceManager: PersistenceManager?
     private let preferencesManager: PreferencesManager?
     private let productionDefaults: UserDefaults?
+    private let offlineReferenceStore: OfflineReferenceStore?
+    var offlineReferenceAuthority: OfflineReferenceAuthority? { offlineReferenceStore?.authority }
     #if DEBUG
     var todayFixture: TodayFixtureController?
     var searchFixture: SearchFixtureController?
@@ -62,11 +64,13 @@ final class AccountRuntime: ObservableObject {
          isFixture: Bool = false,
          persistenceManager: PersistenceManager? = nil,
          preferencesManager: PreferencesManager? = nil,
-         accountDefaults: UserDefaults? = nil) {
+         accountDefaults: UserDefaults? = nil,
+         offlineReferenceStore: OfflineReferenceStore? = nil) {
         self.authentication = authentication
         self.persistenceManager = persistenceManager
         self.preferencesManager = preferencesManager
         self.productionDefaults = accountDefaults
+        self.offlineReferenceStore = offlineReferenceStore
         self.session = session
         self.isFixture = isFixture
         self.summaryRepository = summaryRepository
@@ -248,7 +252,23 @@ final class AccountRuntime: ObservableObject {
         if let lessonFixture { return try await lessonFixture.verifyUserID() }
         #endif
         let api = WaniKaniAPI(networkClient: URLSessionNetworkClient(), apiToken: token)
-        return try await api.getUser().id
+        guard let offlineReferenceStore else { throw OfflineReferenceError.unavailable }
+        let authority = offlineReferenceStore.authority
+        let attempt = try authority.begin(credentialScope: CachedAccountIdentityHasher.hash(token))
+        let current = captureAccountValidity()
+        do {
+            let user = try await api.getUser()
+            try Task.checkCancellation()
+            guard current(), authentication.apiToken == token else { throw OwnershipError.retired }
+            try authority.observeAccess(OfflineReferenceAccess(user: user, observedAt: Date()), attempt: attempt)
+            try authority.finishFailure(attempt, allowPrevious: true, at: Date())
+            return user.id
+        } catch {
+            try? authority.finishFailure(attempt,
+                allowPrevious: current() && !Task.isCancelled && OfflineReferenceFailurePolicy.isOrdinaryNetworkFailure(error),
+                at: Date())
+            throw error
+        }
     }
 
     /// Checks the real retained metadata before any sync or recorder side effect.
@@ -431,6 +451,29 @@ final class AccountRuntime: ObservableObject {
         evaluateCachedContinuationPolicy(ownershipVerified: rootRetainedAccountVerified)
     }
 
+    /// Admits only the published local generation, with checked mutation gates
+    /// and ownership rechecked after background file decoding has completed.
+    func openOfflineReference() async throws -> OfflineReferenceReader {
+        guard rootRetainedAccountVerified || retainedAccountVerified,
+              !session.cleanupIncomplete, authentication.isAuthenticated,
+              let scope = subjectNavigationAccountScope(), let offlineReferenceStore else {
+            throw OwnershipError.retired
+        }
+        let revision = session.revision
+        let inspection = try cachedAccountInspection()
+        guard inspection.pendingMutationCount == 0 else { throw OfflineReferenceError.pendingMutations }
+        let reader = try await offlineReferenceStore.open(
+            credentialScope: scope, userIdentityHash: inspection.userIdentityHash, at: Date()
+        )
+        try Task.checkCancellation()
+        guard session.revision == revision, !session.cleanupIncomplete, authentication.isAuthenticated,
+              subjectNavigationAccountScope() == scope else { throw OwnershipError.retired }
+        let current = try cachedAccountInspection()
+        guard current.userIdentityHash == inspection.userIdentityHash else { throw OwnershipError.wrongAccount }
+        guard current.pendingMutationCount == 0 else { throw OfflineReferenceError.pendingMutations }
+        return reader
+    }
+
     func captureAccountValidity() -> @MainActor @Sendable () -> Bool {
         let revision = session.revision
         return { [weak self] in
@@ -444,9 +487,13 @@ final class AccountRuntime: ObservableObject {
         token: String, isCurrent: @escaping @MainActor @Sendable () -> Bool,
         progress: @escaping @MainActor (String) -> Void
     ) async throws {
-        guard let persistenceManager, let preferencesManager else { throw OwnershipError.unidentifiedStorage }
+        guard let persistenceManager, let preferencesManager, let offlineReferenceStore else {
+            throw OwnershipError.unidentifiedStorage
+        }
         let api = WaniKaniAPI(networkClient: URLSessionNetworkClient(), apiToken: token)
         let sync = SyncManager(api: api, persistence: persistenceManager, preferences: preferencesManager,
+                               offlineReference: OfflineReferenceSyncContext(store: offlineReferenceStore,
+                                   credentialScope: CachedAccountIdentityHasher.hash(token)),
                                isCurrentAccount: isCurrent)
         let bootstrapper = ProductionRootAppBootstrapper(
             performSync: { report in try await sync.syncEverything(progress: report) },
@@ -597,6 +644,12 @@ final class AccountRuntime: ObservableObject {
         guard ownershipVerified, !session.cleanupIncomplete,
               authentication.isAuthenticated else { return .unavailable }
         let accountScope = subjectNavigationAccountScope()
+        if !isFixture || offlineReferenceAuthority != nil {
+            guard let accountScope, let offlineReferenceAuthority,
+                  offlineReferenceAuthority.permitsLegacyPreview(credentialScope: accountScope, at: Date()) else {
+                return .accessUnverified
+            }
+        }
         let inspection: Result<CachedAccountInspection, CachedAccountInspectionFailure>
         do {
             inspection = .success(try cachedAccountInspection())
@@ -753,8 +806,10 @@ final class AccountRuntime: ObservableObject {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.rootRuntime)
         let persistence = PersistenceManager.shared
         let preferences = PreferencesManager()
+        let reference = try? OfflineReferenceStore.production()
         let session = AccountSessionState(persistentCleanup: SessionManager(
-            persistenceManager: persistence, preferencesManager: preferences
+            persistenceManager: persistence, preferencesManager: preferences,
+            offlineReferenceAuthority: reference?.authority
         ))
         return AccountRuntime(
             authentication: AuthenticationManager(keychain: KeychainWrapper(), sessionManager: session),
@@ -765,7 +820,8 @@ final class AccountRuntime: ObservableObject {
             },
             searchRepository: { token in
                 SubjectSearchRepository(api: WaniKaniAPI(networkClient: URLSessionNetworkClient(), apiToken: token))
-            }, persistenceManager: persistence, preferencesManager: preferences, accountDefaults: .standard
+            }, persistenceManager: persistence, preferencesManager: preferences, accountDefaults: .standard,
+            offlineReferenceStore: reference
         )
     }
 }

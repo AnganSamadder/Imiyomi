@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import WaniKaniCore
+@testable import WaniKaniCore
 @testable import WaniKani
 
 @MainActor
@@ -376,6 +376,65 @@ struct AccountLessonBootstrapTests {
         }
     }
 
+    @Test
+    func publishedAuthorityGatesLegacyPreviewWithoutRewritingItsManifest() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("NativeReference-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        let runtime = referenceFixture(store: store)
+        defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+        await runtime.openLessons()
+        let defaults = try #require(runtime.lessonFixture?.defaults)
+        let original = defaults.data(forKey: "cachedAccountManifest.v1")
+        #expect(runtime.makeCachedContinuationPolicy().isEligible)
+        let attempt = try store.authority.begin(credentialScope: CachedAccountIdentityHasher.hash("fixture-initial-token"))
+        #expect(runtime.makeCachedContinuationPolicy().state == .accessUnverified)
+        try await publishReference(store: store, attempt: attempt)
+        #expect(runtime.makeCachedContinuationPolicy().isEligible)
+        let reader = try await runtime.openOfflineReference()
+        #expect(reader.receipt.downloadedSubjectCount == 1)
+        try store.authority.revoke()
+        #expect(runtime.makeCachedContinuationPolicy().state == .accessUnverified)
+        runtime.continueWithCachedLessons()
+        guard case .failed = runtime.bootstrapState else { Issue.record("Revoked authority reopened legacy preview"); return }
+        #expect(defaults.data(forKey: "cachedAccountManifest.v1") == original)
+        #expect(runtime.lessonViewModel == nil)
+    }
+
+    @Test
+    func heldReferenceLoadCannotEscapeNewPendingWorkOrAccountReplacement() async throws {
+        for replaceAccount in [false, true] {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("NativeReference-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let files = HeldNativeReferenceFiles(directory: directory)
+            let store = OfflineReferenceStore(files: files)
+            let runtime = referenceFixture(store: store)
+            defer { runtime.closeLessons(); runtime.lessonFixture?.dispose() }
+            await runtime.openLessons()
+            let scope = CachedAccountIdentityHasher.hash("fixture-initial-token")
+            try await publishReference(store: store, attempt: store.authority.begin(credentialScope: scope))
+            files.holdNextGenerationRead()
+            let load = Task { try await runtime.openOfflineReference() }
+            await files.waitUntilHeld()
+            let defaults = try #require(runtime.lessonFixture?.defaults)
+            let journal = "WaniKani.Account.Community.PendingMutations.v1.synthetic"
+            if replaceAccount {
+                _ = runtime.authentication.login(apiKey: "fixture-replacement-token")
+            } else {
+                defaults.set(Data([0, 255]), forKey: journal)
+            }
+            files.release()
+            do {
+                _ = try await load.value
+                Issue.record("A held reference load escaped a changed admission gate")
+            } catch {
+                if replaceAccount { #expect(error as? AccountRuntime.OwnershipError == .retired) }
+                else { #expect(error as? OfflineReferenceError == .pendingMutations) }
+            }
+            if !replaceAccount { #expect(defaults.data(forKey: journal) == Data([0, 255])) }
+        }
+    }
+
     @Test(arguments: [false, true])
     func retiredBootstrapCannotPublishSuccessFailureOrProgress(fails: Bool) async throws {
         let runtime = fixture(.lessonsReady)
@@ -675,6 +734,34 @@ struct AccountLessonBootstrapTests {
         AccountRuntime.fixture(arguments: ["WaniKani", "-UITesting", "-FixtureAccountScenario", scenario.rawValue],
             environment: ["WANIKANI_UI_TESTING": "1", "WANIKANI_NETWORK_DENY_ALL": "1", "WANIKANI_UI_TEST_RUN_ID": UUID().uuidString])
     }
+
+    private func referenceFixture(store: OfflineReferenceStore) -> AccountRuntime {
+        let session = AccountSessionState()
+        let auth = AuthenticationManager.fixture(sessionManager: session)
+        _ = auth.login(apiKey: "fixture-initial-token")
+        let runtime = AccountRuntime(authentication: auth, validator: OwnerValidator(), session: session,
+            clock: SystemTodayCountsClock(), summaryRepository: { _ in OwnerUnusedSummary() },
+            isFixture: true, offlineReferenceStore: store)
+        runtime.lessonFixture = LessonFixtureController(scenario: .lessonsOfflineCache)
+        return runtime
+    }
+
+    private func publishReference(store: OfflineReferenceStore, attempt: OfflineReferenceAttempt) async throws {
+        let now = Date()
+        let value = User.mock(id: "fixture-lesson-user", level: 1)
+        let user = User(id: value.id, username: "synthetic", level: 1, profileURL: "", startedAt: now,
+            subscription: Subscription(active: false, type: .free, maxLevelGranted: 3), preferences: value.preferences)
+        let access = try OfflineReferenceAccess(user: user, observedAt: now)
+        try store.authority.observeAccess(access, attempt: attempt)
+        try store.authority.completeResetScan([], attempt: attempt)
+        let source = SubjectData(id: 101, object: "radical", url: "", dataUpdatedAt: now,
+            data: .radical(RadicalData(createdAt: now, level: 1, slug: "one", documentURL: "", characters: "一",
+                characterImages: [], meanings: [Meaning(meaning: "One", primary: true, acceptedAnswer: true)],
+                auxiliaryMeanings: [], amalgamationSubjectIDs: [], meaningMnemonic: "One", lessonPosition: 1,
+                spacedRepetitionSystemID: 1)))
+        try await store.publish(attempt: attempt, evidence: store.authority.evidence(for: attempt), subjects: [source],
+            sourceStartedAt: now, completedAt: now)
+    }
     private func verify(_ defaults: UserDefaults, users: [String], counts: AccountPersistenceModelReadback,
                         fetch: @MainActor () async throws -> String) async throws {
         try await AccountRuntime.verifyRetainedAccount(token: "token", defaults: defaults, readback: counts,
@@ -695,6 +782,31 @@ struct AccountLessonBootstrapTests {
         try JSONEncoder().encode(CachedAccountManifest(accountScope: CachedAccountIdentityHasher.hash(token),
             userIdentityHash: CachedAccountIdentityHasher.hash(user), successfulSyncAt: Date(), displaySnapshot: nil))
     }
+}
+
+private final class HeldNativeReferenceFiles: OfflineReferenceFiles, @unchecked Sendable {
+    private let base: LocalOfflineReferenceFiles
+    private let lock = NSLock()
+    private var holdsNext = false
+    private let entered = DispatchSemaphore(value: 0)
+    private let resumed = DispatchSemaphore(value: 0)
+    init(directory: URL) { base = LocalOfflineReferenceFiles(directory: directory) }
+    func holdNextGenerationRead() { lock.lock(); defer { lock.unlock() }; holdsNext = true }
+    func waitUntilHeld() async { await Task.detached { self.entered.wait() }.value }
+    func release() { resumed.signal() }
+    func read(_ name: String) throws -> Data? {
+        let bytes = try base.read(name)
+        let shouldHold = { () -> Bool in
+            lock.lock(); defer { lock.unlock() }
+            guard holdsNext, name.hasSuffix(".reference.json") else { return false }
+            holdsNext = false
+            return true
+        }()
+        if shouldHold { entered.signal(); resumed.wait() }
+        return bytes
+    }
+    func write(_ name: String, data: Data) throws { try base.write(name, data: data) }
+    func remove(_ name: String) throws { try base.remove(name) }
 }
 
 private final class OwnerTestDefaults {

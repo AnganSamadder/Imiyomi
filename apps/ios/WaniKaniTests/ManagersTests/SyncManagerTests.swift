@@ -35,6 +35,141 @@ final class SyncManagerTests: XCTestCase {
         XCTAssertEqual(reader.receipt.completedAt, now)
     }
 
+    func test_ordinaryUserPersistenceFailurePreservesPublishedReference() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("SyncReference-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let context = OfflineReferenceSyncContext(store: store, credentialScope: scope, now: { now })
+        let user = referenceSyncUser()
+        try await environment.makeSync(client: ReferenceSyncClient(user: user), offlineReference: context).syncEverything()
+        let original = try await store.open(credentialScope: scope,
+            userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+        environment.faults.failSaveAt = environment.faults.saveCount + 1
+        do {
+            try await environment.makeSync(client: ReferenceSyncClient(user: user), offlineReference: context).syncEverything()
+            XCTFail("Injected user save failure must not complete sync")
+        } catch { /* The observed identity/access was compatible before this storage failure. */ }
+        let retained: OfflineReferenceReader
+        do {
+            retained = try await store.open(credentialScope: scope,
+                userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+        } catch {
+            XCTFail("A compatible user-save failure must retain the previously published reference")
+            return
+        }
+        XCTAssertEqual(retained.receipt, original.receipt)
+    }
+
+    func test_partialSyncFailuresNeverReplacePublishedReferenceBytes() async throws {
+        for failureIndex in [1, 3, 5] {
+            let environment = try SyncTestEnvironment()
+            defer { environment.clean() }
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("SyncReference-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let store = OfflineReferenceStore(directory: directory)
+            let now = Date(timeIntervalSince1970: 1_800_000_000)
+            let scope = OfflineReferenceIdentity.digest("synthetic-token")
+            let context = OfflineReferenceSyncContext(store: store, credentialScope: scope, now: { now })
+            let user = referenceSyncUser()
+            try await environment.makeSync(client: ReferenceSyncClient(user: user), offlineReference: context).syncEverything()
+            let first = try await store.open(credentialScope: scope,
+                userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+            let original = try Data(contentsOf: directory.appendingPathComponent(first.receipt.filename))
+            let watermark = environment.preferences.lastSyncDate
+            var responses = referenceSyncResponses(user)
+            responses[2] = subjectPage([syncTestSubject(meaning: "Partly refreshed")], next: 2)
+            responses[failureIndex] = NetworkError.serverError(statusCode: 503)
+            do {
+                try await environment.makeSync(client: ControlledSyncClient(responses: responses), offlineReference: context)
+                    .syncEverything()
+                XCTFail("Injected partial sync must fail")
+            } catch { /* Preserve the old coherent generation, not the mutable partial rows. */ }
+            let retained = try await store.open(credentialScope: scope,
+                userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+            XCTAssertEqual(retained.receipt, first.receipt)
+            XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(first.receipt.filename)), original)
+            let value = try await retained.subject(id: 2, at: now)
+            XCTAssertEqual(value?.primaryMeaning, "Ground")
+            XCTAssertEqual(environment.preferences.lastSyncDate, watermark)
+        }
+    }
+
+    func test_confirmedSameLevelResetBeforeLaterPageFailureDeniesReferenceAcrossRelaunch() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("SyncReference-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let context = OfflineReferenceSyncContext(store: store, credentialScope: scope, now: { now })
+        let user = referenceSyncUser()
+        try await environment.makeSync(client: ReferenceSyncClient(user: user), offlineReference: context).syncEverything()
+        let first = try await store.open(credentialScope: scope,
+            userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+        let reset = AccountReset(id: 10, object: "reset", data: .init(
+            createdAt: now, originalLevel: user.level, targetLevel: user.level, confirmedAt: now))
+        let client = ControlledSyncClient(responses: [referenceUserEnvelope(user),
+            referenceResetPage([reset], next: "https://api.wanikani.com/v2/resets?page_after_id=10"),
+            NetworkError.serverError(statusCode: 503)])
+        do {
+            try await environment.makeSync(client: client, offlineReference: context).syncEverything()
+            XCTFail("Incomplete reset scan must fail")
+        } catch { /* Confirmation was persisted before the failing next page. */ }
+        let reconstructed = OfflineReferenceStore(directory: directory)
+        do {
+            _ = try await reconstructed.open(credentialScope: scope,
+                userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: now)
+            XCTFail("A later reset-page failure must not restore the old permit")
+        } catch { /* Durable refusal survives reconstruction. */ }
+        XCTAssertFalse(reconstructed.authority.permitsLegacyPreview(credentialScope: scope, at: now))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent(first.receipt.filename).path))
+    }
+
+    func test_restrictionObservationOutranksFailedUserPersistence() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("SyncReference-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = OfflineReferenceStore(directory: directory)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let context = OfflineReferenceSyncContext(store: store, credentialScope: scope, now: { now })
+        let user = referenceSyncUser()
+        try await environment.makeSync(client: ReferenceSyncClient(user: user), offlineReference: context).syncEverything()
+        environment.faults.failSaveAt = environment.faults.saveCount + 1
+        let restricted = User(id: user.id, username: user.username, level: user.level, profileURL: user.profileURL,
+            startedAt: user.startedAt, subscription: Subscription(active: false, type: .free, maxLevelGranted: 2),
+            preferences: user.preferences)
+        do {
+            try await environment.makeSync(client: ReferenceSyncClient(user: restricted), offlineReference: context).syncEverything()
+            XCTFail("Injected user persistence failure must fail")
+        } catch { /* The lower grant must already deny the previous generation. */ }
+        XCTAssertFalse(store.authority.permitsLegacyPreview(credentialScope: scope, at: now))
+    }
+
+    func test_referenceArmFailureMakesNoAuthenticatedRequest() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("SyncReference-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try Data("not a directory".utf8).write(to: directory)
+        let client = ControlledSyncClient(responses: referenceSyncResponses(referenceSyncUser()))
+        let context = OfflineReferenceSyncContext(store: OfflineReferenceStore(directory: directory),
+            credentialScope: OfflineReferenceIdentity.digest("synthetic-token"))
+        do {
+            try await environment.makeSync(client: client, offlineReference: context).syncEverything()
+            XCTFail("Failed durable arming must stop before transport")
+        } catch { /* Refusal precedes any authenticated read. */ }
+        let paths = await client.paths()
+        XCTAssertTrue(paths.isEmpty)
+        XCTAssertEqual(environment.faults.saveCount, 0)
+    }
+
     func test_cancelledUserResponseCannotRepopulateStore() async throws {
         let persistence = PersistenceManager(inMemory: true)
         persistence.context.autosaveEnabled = false
@@ -535,6 +670,20 @@ private func referenceSyncUser() -> User {
     return User(id: value.id, username: value.username, level: value.level, profileURL: value.profileURL,
         startedAt: value.startedAt, subscription: Subscription(active: false, type: .free, maxLevelGranted: 3),
         preferences: value.preferences)
+}
+
+private func referenceUserEnvelope(_ user: User) -> ResourceEnvelope<User> {
+    ResourceEnvelope(object: "user", url: "https://api.wanikani.com/v2/user", dataUpdatedAt: nil, data: user)
+}
+
+private func referenceResetPage(_ resets: [AccountReset], next: String? = nil) -> CollectionEnvelope<AccountReset> {
+    CollectionEnvelope(object: "collection", url: "https://api.wanikani.com/v2/resets",
+        pages: CollectionPage(perPage: 500, nextURL: next, previousURL: nil), totalCount: resets.count, dataUpdatedAt: nil, data: resets)
+}
+
+private func referenceSyncResponses(_ user: User) -> [Any] {
+    [referenceUserEnvelope(user), referenceResetPage([]), subjectPage([syncTestSubject()], next: 2),
+     subjectPage([syncTestSubject(id: 3)]), assignmentPage([]), referenceUserEnvelope(user), referenceResetPage([])]
 }
 
 private actor ReferenceSyncClient: NetworkClient {

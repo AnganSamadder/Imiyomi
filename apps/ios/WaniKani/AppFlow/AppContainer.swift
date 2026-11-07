@@ -89,7 +89,7 @@ enum SettingsEntitlementAuthority {
         case .stale:
             return .stale
         case .missingManifest, .missingSyncTime, .wrongAccount, .partial, .corrupt,
-             .pendingMutation, .unreadable:
+             .pendingMutation, .unreadable, .accessUnverified:
             return .unavailable
         }
     }
@@ -142,7 +142,7 @@ enum SettingsSyncFreshnessAuthority {
             guard legacyLastSyncDate == nil else { return nil }
             return .neverSynced(context: context)
         case .missingSyncTime, .wrongAccount, .partial, .corrupt, .pendingMutation,
-             .unreadable:
+             .unreadable, .accessUnverified:
             return nil
         }
     }
@@ -642,6 +642,7 @@ struct AppContainer: AppContainerProtocol {
     private let injectedProgressRepository: ProgressRepositoryProtocol?
     private let injectedCommunityReadClient: (any DiscourseReadAPIClientProtocol)?
     private let injectedCommunitySessionStore: (any CommunityAuthSessionStore)?
+    private let injectedOfflineReferenceAuthority: OfflineReferenceAuthority?
     private let apiTokenProvider: @MainActor @Sendable () -> String?
     private let accountValidity: @MainActor @Sendable () -> @MainActor @Sendable () -> Bool
     private let accountDefaultsSuiteName: String?
@@ -659,13 +660,15 @@ struct AppContainer: AppContainerProtocol {
         studyMaterialRepositoryFactory:
             AccountGenerationStudyMaterialRepositoryFactory? = nil,
         communityReadClient: (any DiscourseReadAPIClientProtocol)? = nil,
-        communitySessionStore: (any CommunityAuthSessionStore)? = nil
+        communitySessionStore: (any CommunityAuthSessionStore)? = nil,
+        offlineReferenceAuthority: OfflineReferenceAuthority? = nil
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.appContainer)
         self.routeCatalog = AppRouteCatalog.all
         self.injectedProgressRepository = progressRepository
         self.injectedCommunityReadClient = communityReadClient
         self.injectedCommunitySessionStore = communitySessionStore
+        self.injectedOfflineReferenceAuthority = offlineReferenceAuthority
         self.apiTokenProvider = apiTokenProvider
         self.accountValidity = accountValidity
         self.accountDefaultsSuiteName = accountDefaultsSuiteName
@@ -1254,6 +1257,9 @@ struct AppContainer: AppContainerProtocol {
     @MainActor
     func makeCachedContinuationPolicy() -> CachedContinuationPolicy {
         let accountScope = subjectNavigationAccountScope()
+        let authority = injectedOfflineReferenceAuthority ?? (try? OfflineReferenceStore.production())?.authority
+        guard let accountScope, let authority,
+              authority.permitsLegacyPreview(credentialScope: accountScope, at: Date()) else { return .accessUnverified }
         let manifestStore = PreferencesCachedAccountManifestStore(
             preferences: PreferencesManager()
         )

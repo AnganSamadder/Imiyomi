@@ -17,6 +17,7 @@ private struct ReferenceAuthorityRecord: Codable {
     var version = 1
     var credentialScope: String
     var epoch: UUID
+    var lastPublicationAt: Date?
     var publication: OfflineReferenceReceipt?
     var check: ReferenceCheck?
 }
@@ -113,8 +114,9 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             // or a failed denial write cannot erase this interrupted-check gate.
             try checkedWrite(check, name: markerName)
             if marker != nil || record.credentialScope != credentialScope || record.check != nil {
+                let floor = record.lastPublicationAt ?? record.publication?.completedAt
                 try revokeEpoch(record.epoch)
-                record = ReferenceAuthorityRecord(credentialScope: credentialScope, epoch: UUID())
+                record = ReferenceAuthorityRecord(credentialScope: credentialScope, epoch: UUID(), lastPublicationAt: floor)
             }
             record.check = check
             try checkedWrite(record, name: recordName)
@@ -133,6 +135,7 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
     }
 
     private func deny(_ record: inout ReferenceAuthorityRecord) throws {
+        record.lastPublicationAt = record.lastPublicationAt ?? record.publication?.completedAt
         try revokeEpoch(record.epoch)
         record.epoch = UUID()
         record.publication = nil
@@ -195,6 +198,9 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
                   receipt.evidence.confirmedResets == record.check?.confirmedResets else {
                 throw OfflineReferenceError.evidenceChanged
             }
+            if let floor = record.lastPublicationAt ?? record.publication?.completedAt,
+               receipt.completedAt < floor { throw OfflineReferenceError.clockChanged }
+            record.lastPublicationAt = receipt.completedAt
             record.publication = receipt
             record.check = nil
             try checkedWrite(record, name: recordName)
@@ -244,6 +250,7 @@ public final class OfflineReferenceAuthority: @unchecked Sendable {
             guard try files.read(revokedName(receipt.evidence.epoch)) == nil else {
                 throw OfflineReferenceError.accessDenied
             }
+            if let floor = record.lastPublicationAt, now < floor { throw OfflineReferenceError.clockChanged }
             try receipt.validate(scope: scope, userHash: userHash, at: now)
             return receipt
         }

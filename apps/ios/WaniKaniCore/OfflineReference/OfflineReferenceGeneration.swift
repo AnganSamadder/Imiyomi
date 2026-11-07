@@ -13,6 +13,7 @@ public enum OfflineReferenceError: Error, Equatable, Sendable {
     case evidenceChanged
     case invalidSubjects
     case storageVerificationFailed
+    case pendingMutations
 }
 
 public enum OfflineReferenceIdentity {
