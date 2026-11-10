@@ -104,26 +104,26 @@ struct ReviewWrapUpTransitionTests {
         await sut.setWrapUpEnabled(true)
 
         #expect(sut.isWrapUpEnabled)
-        #expect(sut.wrapUpRemainingCount == 1)
+        #expect(sut.wrapUpRemainingCount == min(10, count))
         #expect(repository.submitReviewCalls.isEmpty)
         #expect(repository.reviewMutations.isEmpty)
         let restored = makeSUT()
         await restored.load()
         try #require(restored.state == .ready)
         try #require(restored.phase == .feedback)
-        #expect(restored.wrapUpRemainingCount == 1)
+        #expect(restored.wrapUpRemainingCount == min(10, count))
         #expect(restored.canUndo)
 
         await restored.undo()
 
         #expect(restored.phase == .answering)
-        #expect(restored.wrapUpRemainingCount == 1)
+        #expect(restored.wrapUpRemainingCount == min(10, count))
         #expect(repository.reviewSessionSnapshot?.pendingCommitAssignmentID == nil)
         #expect(repository.submitReviewCalls.isEmpty)
         try await answerAndAccept(restored, assignmentID: 1)
-        #expect(restored.wrapUpRemainingCount == 0)
+        #expect(restored.wrapUpRemainingCount == min(10, count) - 1)
         #expect(repository.submitReviewCalls.count == 1)
-        #expect(restored.navigateToTab == .dashboard)
+        #expect(restored.navigateToTab == (count == 1 ? .dashboard : nil))
     }
 
     @Test
@@ -247,7 +247,7 @@ struct ReviewWrapUpTransitionTests {
         try #require(restored.state == .ready)
         try #require(restored.phase == .feedback)
         #expect(restored.canUndo)
-        #expect(restored.wrapUpRemainingCount == 1)
+        #expect(restored.wrapUpRemainingCount == 2)
         #expect(repository.submitReviewCalls.isEmpty)
         #expect(repository.reviewMutations.isEmpty)
         repository.mockReview = Review(
@@ -261,9 +261,9 @@ struct ReviewWrapUpTransitionTests {
 
         await restored.next()
 
-        #expect(restored.navigateToTab == .dashboard)
+        #expect(restored.navigateToTab == nil)
         #expect(repository.submitReviewCalls.count == 1)
-        #expect(restored.wrapUpRemainingCount == 0)
+        #expect(restored.wrapUpRemainingCount == 1)
         #expect(restored.phase == .answering)
         #expect(restored.currentSubject?.id == 102)
         #expect(repository.pendingReviews[1] == nil)

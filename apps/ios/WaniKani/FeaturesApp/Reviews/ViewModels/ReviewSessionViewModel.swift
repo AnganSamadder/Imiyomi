@@ -2635,21 +2635,16 @@ final class ReviewSessionViewModel: ObservableObject {
         return started
     }
 
-    /// Keep the queue, prompt, and retry clock intact. Finish started subjects,
-    /// or select ten whole subjects from the existing order when none have started.
+    private static let unfinishedReviewLimit = 10
+
+    /// Keep started work and the current prompt, then fill to ten whole reviews.
+    /// Historical overflow drains intact rather than discarding saved answers.
     private func selectedWrapUpAssignments() -> Set<Int> {
-        var started = startedWrapUpAssignments()
-        if !started.isEmpty {
-            if let currentItem, sessionItems[currentItem.assignment.id] != nil {
-                started.insert(currentItem.assignment.id)
-            }
-            return started
-        }
-        var selected: Set<Int> = []
+        var selected = startedWrapUpAssignments()
         if let currentItem, sessionItems[currentItem.assignment.id] != nil {
             selected.insert(currentItem.assignment.id)
         }
-        for item in unseenQueue where selected.count < 10 {
+        for item in unseenQueue where selected.count < Self.unfinishedReviewLimit {
             selected.insert(item.assignment.id)
         }
         return selected
@@ -2679,6 +2674,13 @@ final class ReviewSessionViewModel: ObservableObject {
 
     private func isEligibleForWrapUp(_ assignmentID: Int) -> Bool {
         !isWrapUpEnabled || wrapUpAssignmentIDs?.contains(assignmentID) != false
+    }
+
+    /// At capacity, serve only already-started subjects until one is accepted.
+    /// Apply this to both new-prompt selection and retry-gap exhaustion checks.
+    private func isEligibleForServing(_ assignmentID: Int, started: Set<Int>) -> Bool {
+        isEligibleForWrapUp(assignmentID) &&
+            (started.count < Self.unfinishedReviewLimit || started.contains(assignmentID))
     }
 
     /// Mode changes only update durable batch metadata, never the serving queue.
@@ -3886,10 +3888,13 @@ final class ReviewSessionViewModel: ObservableObject {
     /// Choose fairly between eligible new/retry pools, then randomize retries.
     /// Prefer a different subject across both pools before flipping the coin.
     private func pickNormalItem(avoiding previousSubjectID: Int?) {
-        let eligibleUnseenIndex = unseenQueue.firstIndex { isEligibleForWrapUp($0.assignment.id) }
+        let started = startedWrapUpAssignments()
+        let eligibleUnseenIndex = unseenQueue.firstIndex {
+            isEligibleForServing($0.assignment.id, started: started)
+        }
         let eligibleReadyKeys = readyPool.filter { isEligibleForWrapUp($0.assignmentID) }
         let differentUnseenIndex = unseenQueue.firstIndex {
-            isEligibleForWrapUp($0.assignment.id) && $0.subject.id != previousSubjectID
+            isEligibleForServing($0.assignment.id, started: started) && $0.subject.id != previousSubjectID
         }
         let differentReadyKeys = eligibleReadyKeys.filter { key in
             guard let item = activeMap[key] else { return false }
@@ -3935,7 +3940,8 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         // Normal mode: Next has already advanced the completed-question clock.
-        if !unseenQueue.contains(where: { isEligibleForWrapUp($0.assignment.id) }) &&
+        let started = startedWrapUpAssignments()
+        if !unseenQueue.contains(where: { isEligibleForServing($0.assignment.id, started: started) }) &&
             !readyPool.contains(where: { isEligibleForWrapUp($0.assignmentID) }) {
             // A short queue can exhaust its unseen items before an incorrect answer's
             // retry TTL expires. With no filler work available, advance directly to the

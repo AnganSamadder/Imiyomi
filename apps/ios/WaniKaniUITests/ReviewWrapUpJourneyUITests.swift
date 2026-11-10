@@ -11,8 +11,8 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
         try completeTwoBatches(appearance: .light)
     }
 
-    func test_darkFreshTenThenRemainingTwoReturnToToday() throws {
-        try completeTwoBatches(appearance: .dark)
+    func test_darkStartedReviewIncludedInTenThenRemainingTwoReturnToToday() throws {
+        try completeTwoBatches(appearance: .dark, startsWithHalfReview: true)
     }
 
     private func launchCanonicalAccount(
@@ -52,14 +52,24 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
         }
     }
 
-    private func completeTwoBatches(appearance: UITestAppearance) throws {
+    private func completeTwoBatches(appearance: UITestAppearance, startsWithHalfReview: Bool = false) throws {
         let app = try launchCanonicalAccount(appearance: appearance)
         defer { app.terminate() }
         try openReviews(app)
-        let original = try readPrompt(app, questionsLeft: 24)
-        try preserveDraftWhileToggling(app, prompt: original)
+        var initialAnswered: [String: Set<Question>] = [:]
+        let questionsLeft = startsWithHalfReview ? 23 : 24
+        if startsWithHalfReview {
+            let first = try readPrompt(app, questionsLeft: 24)
+            try answerCorrectly(app, prompt: first, questionsLeftAfter: 23)
+            initialAnswered[first.glyph] = [first.question]
+            app.buttons["review-next-button"].tap()
+        }
+        let original = try readPrompt(app, questionsLeft: questionsLeft)
+        try preserveDraftWhileToggling(app, prompt: original, questionsLeft: questionsLeft)
 
-        let first = try completeBatch(app, subjects: 10, initialQuestions: 24)
+        let first = try completeBatch(
+            app, subjects: 10, initialQuestions: questionsLeft, initialAnswered: initialAnswered
+        )
         try require(first.count == 10, "The first batch must finish ten distinct subjects, both sides each.")
         try assertTodaySelected(app)
 
@@ -79,7 +89,7 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
                     "The journey must use fixture transport.")
     }
 
-    private func preserveDraftWhileToggling(_ app: XCUIApplication, prompt: Prompt) throws {
+    private func preserveDraftWhileToggling(_ app: XCUIApplication, prompt: Prompt, questionsLeft: Int) throws {
         let field = app.textFields["review-answer-field"]
         field.tap()
         try waitFor(app.keyboards.firstMatch)
@@ -94,7 +104,8 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
             try require(wrapUp.label == (enabled ? "Cancel Wrap Up" : "Wrap Up"), "Toggle label must match.")
             try require(wrapUp.value as? String == (enabled ? "10 reviews remaining" : "Off"),
                         "Toggling before grading must select ten full subjects.")
-            try require(try readPrompt(app, questionsLeft: 24) == prompt, "Toggling must preserve the exact prompt.")
+            try require(try readPrompt(app, questionsLeft: questionsLeft) == prompt,
+                        "Toggling must preserve the exact prompt.")
             try require(field.value as? String == draft, "Toggling must preserve the exact partial answer.")
         }
         // The draft is one word in either script. Select it, use Select All if
@@ -110,14 +121,17 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
         let emptyValue = field.value as? String
         let placeholder = prompt.question == .meaning ? "Enter meaning" : "Enter reading"
         try require(emptyValue == "" || emptyValue == placeholder, "The partial answer must be fully cleared.")
-        try require(try readPrompt(app, questionsLeft: 24) == prompt, "Clearing must leave the question ungraded.")
+        try require(try readPrompt(app, questionsLeft: questionsLeft) == prompt,
+                    "Clearing must leave the question ungraded.")
     }
 
     private func completeBatch(
-        _ app: XCUIApplication, subjects: Int, initialQuestions: Int
+        _ app: XCUIApplication, subjects: Int, initialQuestions: Int,
+        initialAnswered: [String: Set<Question>] = [:]
     ) throws -> Set<String> {
-        var answered: [String: Set<Question>] = [:]
-        for index in 0..<(subjects * 2) {
+        var answered = initialAnswered
+        let questionCount = subjects * 2 - initialAnswered.values.reduce(0) { $0 + $1.count }
+        for index in 0..<questionCount {
             let prompt = try readPrompt(app, questionsLeft: initialQuestions - index)
             try require(answered[prompt.glyph]?.contains(prompt.question) != true, "A correct side must not repeat.")
             let completedBefore = answered.values.filter { $0 == Set(Question.allCases) }.count
@@ -132,7 +146,7 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
             try waitFor(next)
             try require(next.isEnabled && next.isHittable, "Next must be actionable after correct feedback.")
             next.tap()
-            if index == subjects * 2 - 1 { try assertTodaySelected(app) }
+            if index == questionCount - 1 { try assertTodaySelected(app) }
         }
         try require(answered.count == subjects && answered.values.allSatisfy { $0 == Set(Question.allCases) },
                     "Every subject in this batch must finish both Meaning and Reading.")
@@ -339,7 +353,8 @@ extension ReviewWrapUpJourneyUITests {
         let history = app.buttons["review-last-answers-button"]
         try require(wrapUp.isHittable && history.isHittable, "Both actions must remain reachable at larger text.")
         wrapUp.tap()
-        try require(wrapUp.value as? String == "1 review remaining", "Started work must finish as a whole subject.")
+        try require(wrapUp.value as? String == "10 reviews remaining",
+                    "Started work must be included in a ten-subject batch.")
         try require(result.label == "Incorrect", "Toggling must retain feedback.")
         try require(!app.buttons["review-wrap-up-help"].exists, "The added Wrap Up help row was removed.")
         history.tap()
