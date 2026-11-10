@@ -76,9 +76,12 @@ final class LessonReplayNavigationUITests: XCTestCase {
             redo.tap()
         } else {
             if !app.buttons["extra-study-redo-lessons"].exists {
-                let tool = app.buttons["today-tool-extra-study"]
-                reveal(tool, in: app)
-                tool.tap()
+                app.tabBars.buttons["Settings"].tap()
+                if !app.buttons["extra-study-redo-lessons"].exists {
+                    let tool = app.buttons["settings-extra-study"]
+                    reveal(tool, in: app)
+                    tool.tap()
+                }
             }
             if completePractice { finishPractice(in: app) }
             let redo = app.buttons["extra-study-redo-lessons"]

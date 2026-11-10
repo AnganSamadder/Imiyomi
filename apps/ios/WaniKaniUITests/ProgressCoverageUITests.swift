@@ -104,8 +104,11 @@ final class ProgressCoverageUITests: XCTestCase {
         XCTAssertFalse(burned.exists)
         // Keep Radicals closed while browsing Vocabulary, then navigate and return.
         radicals.tap()
+        // Collapsing the grid moves Vocabulary above the previous scroll position.
+        reveal(vocabulary, in: app, scrollingUp: false)
         vocabulary.tap()
         let room = app.buttons["progress-subject-301"]
+        XCTAssertTrue(room.waitForExistence(timeout: 5))
         reveal(room, in: app)
         room.tap()
         XCTAssertTrue(element("subject-detail-identity", in: app).waitForExistence(timeout: 5))
