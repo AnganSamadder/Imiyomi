@@ -243,7 +243,7 @@ struct DashboardHomeView: View {
         Button("Dismiss") {
             viewModel.dismissDashboardConfigurationError()
         }
-        .buttonStyle(.bordered)
+        .appSecondaryButtonStyle()
         .accessibilityIdentifier("dashboard-configuration-save-dismiss")
     }
 
@@ -381,7 +381,7 @@ struct DashboardHomeView: View {
                     .foregroundStyle(.red)
                     .accessibilityIdentifier("dashboard-refresh-error")
                 Button("Try Again") { Task { await refreshDashboard() } }
-                    .buttonStyle(.bordered)
+                    .appSecondaryButtonStyle()
                     .disabled(viewModel.isRefreshing)
                     .accessibilityIdentifier("dashboard-refresh-retry")
             }
@@ -539,7 +539,7 @@ struct DashboardHomeView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
-        .buttonStyle(.bordered)
+        .appSecondaryButtonStyle()
         .tint(palette.accent)
         .disabled(isAvailable == false)
         .accessibilityLabel(destination.displayName)
@@ -625,7 +625,7 @@ struct DashboardHomeView: View {
         } label: {
             Label("Customize forecasts", systemImage: "slider.horizontal.3")
         }
-        .buttonStyle(.bordered)
+        .appSecondaryButtonStyle()
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityIdentifier("dashboard-customize-forecasts")
@@ -703,7 +703,7 @@ struct DashboardHomeView: View {
             Button("Try Again") {
                 Task { await viewModel.retryExtraStudy() }
             }
-            .buttonStyle(.bordered)
+            .appSecondaryButtonStyle()
             .accessibilityIdentifier("dashboard-recent-mistakes-retry")
         case .loaded:
             if let card = viewModel.recentMistakesCard {
@@ -744,7 +744,7 @@ struct DashboardHomeView: View {
                         Button("Redo Lessons") {
                             onPresentLessonContentReplay(request)
                         }
-                        .buttonStyle(.bordered)
+                        .appSecondaryButtonStyle()
                         .frame(minHeight: 44)
                         .accessibilityLabel("Redo lessons for Recent Mistakes")
                         .accessibilityHint(
@@ -756,7 +756,7 @@ struct DashboardHomeView: View {
                     Button("Refresh Practice Counts") {
                         Task { await viewModel.retryExtraStudy() }
                     }
-                    .buttonStyle(.bordered)
+                    .appSecondaryButtonStyle()
                     .accessibilityIdentifier("dashboard-recent-mistakes-refresh-expired")
                 }
             }
@@ -833,7 +833,7 @@ struct DashboardHomeView: View {
             Button("Try Again") {
                 Task { await viewModel.retryExtraStudy() }
             }
-            .buttonStyle(.bordered)
+            .appSecondaryButtonStyle()
             .frame(minHeight: 44)
             .accessibilityHint("Reloads availability for all Extra Study modes")
             .accessibilityIdentifier("dashboard-extra-study-retry")
@@ -859,7 +859,7 @@ struct DashboardHomeView: View {
                 Button("Refresh Practice Counts") {
                     Task { await viewModel.retryExtraStudy() }
                 }
-                .buttonStyle(.bordered)
+                .appSecondaryButtonStyle()
                 .accessibilityIdentifier("dashboard-extra-study-refresh-expired")
             }
         }
@@ -1040,7 +1040,7 @@ struct DashboardHomeView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
-        .buttonStyle(.bordered)
+        .appSecondaryButtonStyle()
         .tint(palette.accent)
         .accessibilityIdentifier(accessibilityIdentifier)
     }
@@ -1062,7 +1062,7 @@ struct DashboardHomeView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
-        .buttonStyle(.bordered)
+        .appSecondaryButtonStyle()
         .tint(palette.accent)
         .accessibilityIdentifier(accessibilityIdentifier)
     }
@@ -1098,7 +1098,7 @@ struct DashboardHomeView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
-        .buttonStyle(.bordered)
+        .appSecondaryButtonStyle()
         .tint(palette.accent)
         .accessibilityLabel("\(title), \(countDescription)")
         .accessibilityHint(
@@ -1458,7 +1458,7 @@ private struct DashboardRecentMistakesFlashcard: View {
             Label("Previous", systemImage: "chevron.backward")
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .appSecondaryButtonStyle()
         .disabled(!state.canGoPrevious)
         .accessibilityIdentifier("dashboard-recent-mistakes-flashcard-previous")
     }
@@ -1470,7 +1470,7 @@ private struct DashboardRecentMistakesFlashcard: View {
             Label(state.canGoNext ? "Next" : "Finish", systemImage: "chevron.forward")
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .appSecondaryButtonStyle()
         .accessibilityIdentifier("dashboard-recent-mistakes-flashcard-next")
     }
 
@@ -1504,7 +1504,7 @@ private struct DashboardRecentMistakesFlashcard: View {
             Label("Restart", systemImage: "arrow.counterclockwise")
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .appSecondaryButtonStyle()
         .accessibilityIdentifier("dashboard-recent-mistakes-flashcard-restart")
     }
 
@@ -1965,7 +1965,7 @@ private struct DashboardCustomizationView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .appSecondaryButtonStyle()
         .disabled(isDisabled)
         .accessibilityLabel(title)
         .accessibilityIdentifier(
@@ -1985,7 +1985,7 @@ private struct DashboardCustomizationView: View {
             Label(title, systemImage: systemImage)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .appSecondaryButtonStyle()
         .disabled(isMoveUnavailable(family, direction: direction))
         .accessibilityLabel("Move \(family.displayName) \(direction == .earlier ? "earlier" : "later")")
         .accessibilityIdentifier(
@@ -2056,7 +2056,7 @@ private struct DashboardWidgetPickerView: View {
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 120)
                             }
-                            .buttonStyle(.bordered)
+                            .appSecondaryButtonStyle()
                             .accessibilityIdentifier("dashboard-gallery-add-\(family.rawValue)")
                         }
                     }

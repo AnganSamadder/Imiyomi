@@ -42,23 +42,24 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
         if dark {
             return AppPalette(
                 accent: increased ? 0xFFA0D8 : 0xF28BCB,
-                screenBackground: increased ? 0x0B080E : 0x17111E,
-                cardBackground: increased ? 0x17101E : 0x251C30,
-                cardBorder: increased ? 0xA28EB2 : 0x51415F,
-                headerStart: increased ? 0x361047 : 0x4D2269,
-                headerEnd: increased ? 0x20082E : 0x2D173E,
+                screenBackground: increased ? 0x09070F : 0x100D17,
+                cardBackground: increased ? 0x282332 : 0x322D3D,
+                cardBorder: increased ? 0xB8A5C7 : 0x64566F,
+                headerStart: increased ? 0x382445 : 0x603D7A,
+                headerEnd: increased ? 0x21162F : 0x3E2651,
                 decoration: increased ? 0xBD8DDD : 0x80569E,
                 activityPeak: increased ? 0xE4C0FF : 0xC89DE8,
-                increasedContrast: increased
+                increasedContrast: increased,
+                secondaryControlBorder: increased ? 0xCEB3CD : 0x916E90
             )
         }
         return AppPalette(
             accent: increased ? 0x97005D : 0xBE167F,
-            screenBackground: increased ? 0xF9F5FC : 0xF3EDF8,
+            screenBackground: increased ? 0xFAF8FC : 0xF3F1F6,
             cardBackground: 0xFFFFFF,
-            cardBorder: increased ? 0x6E5A7B : 0xD8C9E3,
-            headerStart: increased ? 0x441063 : 0x7028A0,
-            headerEnd: increased ? 0x2F0A49 : 0x48206B,
+            cardBorder: increased ? 0x6E5A7B : 0xDCD7E3,
+            headerStart: increased ? 0x3B1E50 : 0x45265A,
+            headerEnd: increased ? 0x251233 : 0x2B183B,
             decoration: increased ? 0xA35CC7 : 0xD2A6EE,
             activityPeak: increased ? 0x470E6B : 0x7028A0,
             increasedContrast: increased
@@ -158,6 +159,7 @@ public struct AppPalette {
     public let screenBackground: Color
     public let cardBackground: Color
     public let cardBorder: Color
+    public let secondaryControlBorder: Color
     public let headerStart: Color
     public let headerEnd: Color
     public let decoration: Color
@@ -191,12 +193,14 @@ public struct AppPalette {
         headerEnd: UInt32,
         decoration: UInt32,
         activityPeak: UInt32,
-        increasedContrast: Bool
+        increasedContrast: Bool,
+        secondaryControlBorder: UInt32? = nil
     ) {
         self.accent = PaletteRGB(accent).color
         self.screenBackground = PaletteRGB(screenBackground).color
         self.cardBackground = PaletteRGB(cardBackground).color
         self.cardBorder = PaletteRGB(cardBorder).color
+        self.secondaryControlBorder = PaletteRGB(secondaryControlBorder ?? cardBorder).color
         self.headerStart = PaletteRGB(headerStart).color
         self.headerEnd = PaletteRGB(headerEnd).color
         self.decoration = PaletteRGB(decoration).color
