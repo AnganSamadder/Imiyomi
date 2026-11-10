@@ -52,3 +52,11 @@ screenshot is excluded.
 
 Spoken VoiceOver, landscape, and physical-device visual acceptance were not run.
 Phone installation is a separate delivery check.
+
+## Integration check
+
+Included accepted main `8c9aed93`, which changes Settings category icons and
+Appearance row alignment. Re-ran the light Search / Settings catalog / retained
+review-draft journey against that combined source: passed in 71.291 seconds,
+with the complete focused wrapper passing. No Today production code changed
+between the earlier acceptance runs and this integration check.
