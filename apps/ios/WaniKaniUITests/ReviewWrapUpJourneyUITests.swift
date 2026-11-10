@@ -67,7 +67,9 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
         let original = try readPrompt(app, questionsLeft: questionsLeft)
         try preserveDraftWhileToggling(app, prompt: original, questionsLeft: questionsLeft)
 
-        let first = try completeBatch(app, subjects: 10, initialQuestions: questionsLeft, initialAnswered: initialAnswered)
+        let first = try completeBatch(
+            app, subjects: 10, initialQuestions: questionsLeft, initialAnswered: initialAnswered
+        )
         try require(first.count == 10, "The first batch must finish ten distinct subjects, both sides each.")
         try assertTodaySelected(app)
 
@@ -102,7 +104,8 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
             try require(wrapUp.label == (enabled ? "Cancel Wrap Up" : "Wrap Up"), "Toggle label must match.")
             try require(wrapUp.value as? String == (enabled ? "10 reviews remaining" : "Off"),
                         "Toggling before grading must select ten full subjects.")
-            try require(try readPrompt(app, questionsLeft: questionsLeft) == prompt, "Toggling must preserve the exact prompt.")
+            try require(try readPrompt(app, questionsLeft: questionsLeft) == prompt,
+                        "Toggling must preserve the exact prompt.")
             try require(field.value as? String == draft, "Toggling must preserve the exact partial answer.")
         }
         // The draft is one word in either script. Select it, use Select All if
@@ -118,7 +121,8 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
         let emptyValue = field.value as? String
         let placeholder = prompt.question == .meaning ? "Enter meaning" : "Enter reading"
         try require(emptyValue == "" || emptyValue == placeholder, "The partial answer must be fully cleared.")
-        try require(try readPrompt(app, questionsLeft: questionsLeft) == prompt, "Clearing must leave the question ungraded.")
+        try require(try readPrompt(app, questionsLeft: questionsLeft) == prompt,
+                    "Clearing must leave the question ungraded.")
     }
 
     private func completeBatch(
@@ -349,7 +353,8 @@ extension ReviewWrapUpJourneyUITests {
         let history = app.buttons["review-last-answers-button"]
         try require(wrapUp.isHittable && history.isHittable, "Both actions must remain reachable at larger text.")
         wrapUp.tap()
-        try require(wrapUp.value as? String == "10 reviews remaining", "Started work must be included in a ten-subject batch.")
+        try require(wrapUp.value as? String == "10 reviews remaining",
+                    "Started work must be included in a ten-subject batch.")
         try require(result.label == "Incorrect", "Toggling must retain feedback.")
         try require(!app.buttons["review-wrap-up-help"].exists, "The added Wrap Up help row was removed.")
         history.tap()
