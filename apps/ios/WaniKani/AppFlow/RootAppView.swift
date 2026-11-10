@@ -554,7 +554,6 @@ struct RootAppFlowView: View {
                 onCommunityRevocationBoundary: container.handleCommunityRevocationBoundary,
                 entitlementSourceState: container.currentSettingsEntitlementSourceState,
                 onOpenSubjects: openSubjectCatalog,
-                onOpenSearch: openSubjectSearch,
                 onOpenCommunity: { navigate(to: .community) },
                 onSignOut: onSignOut,
                 extraStudyLessonReplayRouting: lessonReplayRouting,

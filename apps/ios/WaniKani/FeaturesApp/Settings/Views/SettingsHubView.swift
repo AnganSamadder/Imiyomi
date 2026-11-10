@@ -116,7 +116,6 @@ struct SettingsHubView: View {
     private let extraStudyLessonReplayRouting: ExtraStudyLessonReplayRouting?
     private let notificationSettingsRecoveryRecorder: any NotificationSettingsRecoveryRecording
     let onOpenSubjects: @MainActor () -> Void
-    let onOpenSearch: @MainActor () -> Void
     let onOpenCommunity: @MainActor () -> Void
     let onSignOut: @MainActor () -> Void
     private let onRetrySync: @MainActor () async -> Void
@@ -142,7 +141,6 @@ struct SettingsHubView: View {
         onCommunityRevocationBoundary: @escaping (CommunityRevocationBoundaryIntent) -> Void,
         entitlementSourceState: @escaping @MainActor () -> WaniKaniEntitlementSourceState?,
         onOpenSubjects: @escaping @MainActor () -> Void,
-        onOpenSearch: @escaping @MainActor () -> Void,
         onOpenCommunity: @escaping @MainActor () -> Void = {},
         onSignOut: @escaping @MainActor () -> Void,
         extraStudyLessonReplayRouting: ExtraStudyLessonReplayRouting? = nil,
@@ -162,7 +160,6 @@ struct SettingsHubView: View {
         self.onCommunityRevocationBoundary = onCommunityRevocationBoundary
         self.entitlementSourceState = entitlementSourceState
         self.onOpenSubjects = onOpenSubjects
-        self.onOpenSearch = onOpenSearch
         self.onOpenCommunity = onOpenCommunity
         self.onSignOut = onSignOut
         self.extraStudyLessonReplayRouting = extraStudyLessonReplayRouting
@@ -307,12 +304,6 @@ struct SettingsHubView: View {
             .foregroundStyle(.primary)
             .tint(Color.primary)
             .accessibilityIdentifier("settings-subjects")
-            Button("Search") {
-                onOpenSearch()
-            }
-            .foregroundStyle(.primary)
-            .tint(Color.primary)
-            .accessibilityIdentifier("settings-subject-search")
             NavigationLink("Extra Study") {
                 existingDestination(.extraStudy) {
                     ExtraStudyView(
