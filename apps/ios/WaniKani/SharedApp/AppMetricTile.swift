@@ -4,7 +4,13 @@ struct AppMetricTile: View {
     let label: String
     let value: String
     let tint: Color
+    @AppAppearance private var appearance
+    @Environment(\.appColorTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
+
+    private var usesNeutralSurface: Bool {
+        theme == .wanikani && colorScheme == .dark && tint == appearance.accent
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -17,7 +23,14 @@ struct AppMetricTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(tint.opacity(colorScheme == .dark ? 0.16 : 0.08))
+        .background(usesNeutralSurface ? appearance.cardBackground : tint.opacity(colorScheme == .dark ? 0.16 : 0.08))
+        .overlay {
+            if usesNeutralSurface {
+                RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 4), style: .continuous)
+                    .strokeBorder(appearance.cardBorder, lineWidth: AppTheme.strokeWidth)
+                    .allowsHitTesting(false)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 4), style: .continuous))
     }
 }

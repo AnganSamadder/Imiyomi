@@ -44,7 +44,34 @@ private struct AppProminentButtonAppearance: ViewModifier {
     }
 }
 
+/// Adds a gentle boundary without replacing native pressed, disabled or sizing behavior.
+private struct AppSecondaryButtonAppearance: ViewModifier {
+    @AppAppearance private var appearance
+    @Environment(\.appColorTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.bordered)
+            .overlay {
+                if theme == .wanikani && colorScheme == .dark {
+                    RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
+                        .strokeBorder(
+                            appearance.secondaryControlBorder.opacity(isEnabled ? 1 : 0.35),
+                            lineWidth: AppTheme.strokeWidth
+                        )
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+}
+
 extension View {
+    func appSecondaryButtonStyle() -> some View {
+        modifier(AppSecondaryButtonAppearance())
+    }
+
     func appProminentButtonStyle() -> some View {
         modifier(AppProminentButtonAppearance())
     }

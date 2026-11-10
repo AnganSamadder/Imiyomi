@@ -581,7 +581,7 @@ struct ReviewSessionView: View {
                     .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .appSecondaryButtonStyle()
             .disabled(viewModel.isClearingSessionForNavigation)
             .accessibilityIdentifier("review-completion-recent-mistakes-button")
             .accessibilityHint("Opens optional practice modes, including Recent Mistakes, without changing SRS stages")
@@ -741,7 +741,7 @@ struct ReviewSessionView: View {
                 Label("Kana Chart", systemImage: "character.book.closed")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .appSecondaryButtonStyle()
             .tint(subjectTint)
             .accessibilityIdentifier("review-kana-chart-button")
             .disabled(viewModel.isSubmitting)
@@ -761,7 +761,7 @@ struct ReviewSessionView: View {
                 )
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .appSecondaryButtonStyle()
             .tint(subjectTint)
             .accessibilityIdentifier("review-pronunciation-audio-button")
             .accessibilityHint("Plays the vocabulary reading you answered correctly")
@@ -977,7 +977,7 @@ struct ReviewSessionView: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.bordered)
+                    .appSecondaryButtonStyle()
                     .tint(.primary)
                     .accessibilityLabel("Undo last answer")
                     .accessibilityIdentifier("review-undo-button")

@@ -631,7 +631,7 @@ struct ProgressOverviewView: View {
                             Label("Details", systemImage: "list.bullet")
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         }
-                        .buttonStyle(.bordered)
+                        .appSecondaryButtonStyle()
                         .accessibilityLabel("Details for \(stage.displayName)")
                         .accessibilityHint("Shows radical, kanji, vocabulary and total counts for this stage")
                         .accessibilityIdentifier("progress-item-spread-stage-details-\(stage.id)")
@@ -1027,7 +1027,7 @@ struct ProgressOverviewView: View {
                 Button("Retry appearance save") {
                     viewModel.retryDaysStudiedAppearanceSave()
                 }
-                .buttonStyle(.bordered)
+                .appSecondaryButtonStyle()
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("progress-days-studied-appearance-retry")
             }
@@ -1173,7 +1173,7 @@ struct ProgressOverviewView: View {
                 Button("Retry Study Streak preference save") {
                     viewModel.retryStudyStreakPreferenceSave()
                 }
-                .buttonStyle(.bordered)
+                .appSecondaryButtonStyle()
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("progress-study-streak-preference-retry")
             }
@@ -1236,7 +1236,7 @@ struct ProgressOverviewView: View {
                     Text("Retry Item List save")
                         .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                 }
-                .buttonStyle(.bordered)
+                .appSecondaryButtonStyle()
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("progress-item-list-save-retry")
             }
@@ -1303,7 +1303,7 @@ struct ProgressOverviewView: View {
                         .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .appSecondaryButtonStyle()
                 .controlSize(.large)
                 .accessibilityLabel("Show all \(configuration.category.officialDisplayName)")
                 .accessibilityValue("\(items.count) items")

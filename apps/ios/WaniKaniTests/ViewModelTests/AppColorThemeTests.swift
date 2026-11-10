@@ -8,6 +8,14 @@ final class AppColorThemeTests: XCTestCase {
     private let contrasts: [ColorSchemeContrast] = [.standard, .increased]
     private let binCounts = [0, 1, 4, 10, 30]
 
+    func test_wanikaniDarkCardsHaveDistinctLuminanceAboveThePage() {
+        for contrast in contrasts {
+            let palette = AppColorTheme.wanikani.palette(for: .dark, contrast: contrast)
+            XCTAssertGreaterThan(luminance(palette.cardBackground), luminance(palette.screenBackground))
+            XCTAssertGreaterThanOrEqual(contrastRatio(palette.cardBackground, palette.screenBackground), 1.3)
+        }
+    }
+
     func test_activityBins_includeBoundariesAndClampNonpositiveCounts() {
         for preset in AppColorTheme.allCases {
             for scheme in schemes {
