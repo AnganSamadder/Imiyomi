@@ -277,6 +277,7 @@ struct SettingsHubView: View {
     private func destinationLabel(_ title: String, detail: String, icon: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
+                .font(.system(size: 20))
                 .frame(width: 24)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
