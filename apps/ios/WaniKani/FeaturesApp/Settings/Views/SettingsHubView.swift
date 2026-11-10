@@ -201,22 +201,11 @@ struct SettingsHubView: View {
                     AppearanceSettingsView(themeController: themeController)
                 }
             } label: {
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Appearance")
-                            .font(.headline)
-                        Text("\(themeController.colorTheme.displayName) · \(themeController.themeMode.displayName)")
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                destinationLabel(
+                    "Appearance",
+                    detail: "\(themeController.colorTheme.displayName) · \(themeController.themeMode.displayName)",
+                    icon: "paintpalette.fill"
+                )
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Appearance")
@@ -229,7 +218,7 @@ struct SettingsHubView: View {
             NavigationLink {
                 studyDestination
             } label: {
-                destinationLabel("Study", detail: "Lessons and reviews", icon: "gearshape.fill")
+                destinationLabel("Study", detail: "Lessons and reviews", icon: "graduationcap.fill")
             }
             .accessibilityIdentifier("settings-study")
             Divider()
@@ -252,7 +241,7 @@ struct SettingsHubView: View {
             } label: {
                 destinationLabel(
                     "Data and Account", detail: "Sync, access, and account tools",
-                    icon: "person.crop.circle"
+                    icon: "person.crop.rectangle.fill"
                 )
             }
             .accessibilityIdentifier("settings-data-account")
@@ -276,7 +265,7 @@ struct SettingsHubView: View {
             .accessibilityIdentifier("settings-help-guide")
             Divider()
             Button(action: onOpenCommunity) {
-                destinationLabel("Community", detail: "WaniKani discussions", icon: "person.2.fill")
+                destinationLabel("Community", detail: "WaniKani discussions", icon: "bubble.left.and.bubble.right.fill")
             }
             .accessibilityIdentifier("settings-community")
         }
