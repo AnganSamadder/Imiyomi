@@ -7,6 +7,9 @@ No active dependency on a stale checkout or old PR URL remains. No Android or CI
 
 ## Behavior
 
+The [November 10 ten-item boundary fix](ten-item-boundary.md) supersedes the
+started-only activation behavior below. The recovery evidence here remains historical.
+
 The real 10-review control selects whole subjects. With no graded work it takes
 the next ten distinct subjects using the existing serving order and completes
 both required sides. With started work it finishes those subjects and preserves
