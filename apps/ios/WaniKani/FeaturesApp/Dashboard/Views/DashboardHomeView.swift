@@ -68,9 +68,7 @@ struct DashboardHomeView: View {
 
             ForEach(dashboardLayoutItems) { item in
                 dashboardLayoutItem(item)
-                if item.id == studyToolsAnchorID { secondaryStudyLinks }
             }
-            if dashboardLayoutItems.isEmpty { secondaryStudyLinks }
         }
         .tint(palette.accent)
         .navigationBarTitleDisplayMode(.inline)
@@ -115,41 +113,6 @@ struct DashboardHomeView: View {
         .sheet(isPresented: $isShowingDashboardCustomization) {
             DashboardCustomizationView(viewModel: viewModel)
         }
-    }
-
-    private var studyToolsAnchorID: String? {
-        dashboardLayoutItems.prefix(2).last?.id
-    }
-
-    private var secondaryStudyLinks: some View {
-        AppCard {
-            VStack(spacing: 0) {
-                studyToolLink("Subjects", systemImage: "books.vertical", route: .subjects, identifier: "subjects")
-                Divider()
-                studyToolLink("Extra Study", systemImage: "bolt.fill", route: .extraStudy, identifier: "extra-study")
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("today-study-links")
-    }
-
-    private func studyToolLink(
-        _ title: String, systemImage: String, route: AppRoute, identifier: String
-    ) -> some View {
-        Button { onNavigateToTab(route) } label: {
-            HStack(spacing: 10) {
-                Label(title, systemImage: systemImage)
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.caption).accessibilityHidden(true)
-            }
-            .font(.subheadline)
-            .foregroundStyle(palette.accent)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityIdentifier("today-tool-\(identifier)")
     }
 
     private func requestPendingForegroundRefresh() {

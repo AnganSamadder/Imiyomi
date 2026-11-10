@@ -6,7 +6,7 @@ final class TodayLearningToolsUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        // This journey crosses all three tools and restores an unfinished review.
+        // Search and catalog navigation must preserve an unfinished review.
         executionTimeAllowance = 180
     }
     override func tearDownWithError() throws { application?.terminate() }
@@ -56,8 +56,6 @@ final class TodayLearningToolsUITests: XCTestCase {
         reveal(catalog, in: app)
         dismissTool(in: app, waitingFor: catalog)
 
-        openTool("extra-study", in: app, largerText: largerText)
-        exerciseLocalPractice(in: app, largerText: largerText)
         assertCustomLayout(in: app)
         assertFiveTabs(in: app)
         capture("today-tools-\(appearance.rawValue)-\(largerText ? "AXXXXL" : "standard")", in: app)
@@ -73,7 +71,7 @@ final class TodayLearningToolsUITests: XCTestCase {
     }
 
     private func launchActiveAccount(
-        appearance: UITestAppearance, largerText: Bool
+        appearance: UITestAppearance, largerText: Bool, customLayout: Bool = true
     ) -> XCUIApplication {
         let app = UITestApplicationFactory.make(appearance: appearance)
         app.launchArguments += [
@@ -98,7 +96,7 @@ final class TodayLearningToolsUITests: XCTestCase {
             app.terminate()
         }
 
-        app.launchArguments.append("-FixtureTodayToolsCustomLayout")
+        if customLayout { app.launchArguments.append("-FixtureTodayToolsCustomLayout") }
         app.launch()
         return app
     }
@@ -146,12 +144,14 @@ final class TodayLearningToolsUITests: XCTestCase {
         dismissTool(in: app, waitingFor: field)
     }
 
-    private func exerciseLocalPractice(in app: XCUIApplication, largerText: Bool) {
-        let recentLessons = app.buttons["extra-study-recentLessons"]
-        XCTAssertTrue(recentLessons.waitForExistence(timeout: 5))
-        reveal(recentLessons, in: app)
-        XCTAssertTrue(recentLessons.isEnabled, "The canonical active account has practice-eligible assignments.")
-        recentLessons.tap()
+    func testDefaultTodayExtraStudyRetainsSessionWithoutDuplicateLinks() {
+        let app = launchActiveAccount(appearance: .light, largerText: false, customLayout: false)
+        assertNoDuplicateLinks(in: app)
+        let practice = app.buttons["dashboard-extra-study-recentLessons"]
+        XCTAssertTrue(practice.waitForExistence(timeout: 5))
+        reveal(practice, in: app, maxScrolls: 16)
+        XCTAssertTrue(practice.isEnabled)
+        practice.tap()
         let prompt = app.descendants(matching: .any)
             .matching(identifier: "extra-study-prompt").firstMatch
         let progress = app.staticTexts["extra-study-item-progress"]
@@ -161,19 +161,30 @@ final class TodayLearningToolsUITests: XCTestCase {
         let originalProgress = progress.label
         XCTAssertFalse(originalPrompt.isEmpty)
         XCTAssertFalse(originalProgress.isEmpty)
-        // No answer or primary action: this exercises only local session retention.
         dismissTool(in: app, waitingFor: prompt)
-        openTool("extra-study", in: app, largerText: largerText)
+        let resume = app.buttons["dashboard-extra-study-recentLessons"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 5))
+        reveal(resume, in: app, maxScrolls: 16)
+        resume.tap()
         XCTAssertTrue(prompt.waitForExistence(timeout: 5))
         XCTAssertEqual(prompt.label, originalPrompt)
         XCTAssertEqual(progress.label, originalProgress)
         XCTAssertFalse(app.staticTexts["extra-study-correct"].exists)
         XCTAssertFalse(app.staticTexts["extra-study-incorrect"].exists)
         dismissTool(in: app, waitingFor: prompt)
+        assertNoDuplicateLinks(in: app)
+        capture("today-extra-study-without-duplicate-links", in: app)
+    }
+
+    private func assertNoDuplicateLinks(in app: XCUIApplication) {
+        XCTAssertFalse(app.descendants(matching: .any)["today-study-links"].exists)
+        XCTAssertFalse(app.buttons["today-tool-subjects"].exists)
+        XCTAssertFalse(app.buttons["today-tool-extra-study"].exists)
     }
 
     private func openTool(_ name: String, in app: XCUIApplication, largerText: Bool) {
-        let tool = app.buttons["today-tool-\(name)"]
+        if name == "subjects" { app.tabBars.buttons["Settings"].tap() }
+        let tool = app.buttons[name == "subjects" ? "settings-subjects" : "today-tool-\(name)"]
         // Custom forecasts-first layouts can be taller than the ordinary Today layout.
         reveal(tool, in: app, maxScrolls: largerText ? 16 : 3, scrollDown: name == "search")
         XCTAssertTrue(tool.exists)
@@ -187,6 +198,7 @@ final class TodayLearningToolsUITests: XCTestCase {
         XCTAssertTrue(done.isHittable)
         done.tap()
         XCTAssertTrue(content.waitForNonExistence(timeout: 5))
+        app.tabBars.buttons["Today"].tap()
         XCTAssertTrue(app.tabBars.buttons["Today"].isSelected)
     }
 
@@ -202,12 +214,7 @@ final class TodayLearningToolsUITests: XCTestCase {
                                  "The small Search icon belongs in the existing header.")
         XCTAssertFalse(app.descendants(matching: .any)["today-learning-tools"].exists,
                        "The prominent three-button row must not return.")
-        for name in ["subjects", "extra-study"] {
-            let link = app.buttons["today-tool-\(name)"]
-            XCTAssertGreaterThan(link.frame.minY, firstGroup.frame.minY,
-                                 "Secondary study links follow the first configured content.")
-            XCTAssertGreaterThanOrEqual(link.frame.height, 44)
-        }
+        assertNoDuplicateLinks(in: app)
         // Today uses a VStack, so these widget controls are queryable even offscreen.
         XCTAssertFalse(app.buttons["dashboard-open-extra-study"].exists)
         XCTAssertFalse(app.buttons["dashboard-extra-study-recentLessons"].exists)
@@ -283,14 +290,15 @@ extension TodayLearningToolsUITests {
             ("dashboard-priority-toggle-next-5-days", true)
         ]
         for (identifier, selected) in expected {
-            let option = app.buttons[identifier]
+            let option = forecastOption(identifier, in: app)
             XCTAssertTrue(option.waitForExistence(timeout: 5))
             XCTAssertEqual(option.isSelected, selected, "Each period and overlay must restore independently.")
         }
+        let firstOption = forecastOption(expected[0].0, in: app)
         // The native popup marks underlying elements non-hittable. Its visible
         // Today heading is outside the popup and dismisses it without an edit.
         app.staticTexts["app-screen-title"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(app.buttons[expected[0].0].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(firstOption.waitForNonExistence(timeout: 5))
         assertCustomLayout(in: app)
         capture("today-forecast-restored-custom-layout", in: app)
     }
@@ -306,10 +314,22 @@ private extension TodayLearningToolsUITests {
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         reveal(menu, in: app)
         menu.tap()
-        let option = app.buttons[identifier]
+        let option = forecastOption(identifier, in: app)
         XCTAssertTrue(option.waitForExistence(timeout: 5))
         XCTAssertEqual(option.isSelected, selected, "The hidden period must retain its independent overlay state.")
         option.tap()
         XCTAssertTrue(option.waitForNonExistence(timeout: 5))
+    }
+
+    func forecastOption(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let identified = app.buttons[identifier]
+        if identified.exists { return identified }
+        // iOS 27's native menu drops Toggle identifiers but retains titles,
+        // selection state, and the Next 24 Hours / Next 5 Days section order.
+        let title = identifier.contains("priority-toggle") ? "Show Priority Reviews" : "Show Forecast"
+        let options = app.buttons.matching(NSPredicate(format: "label == %@", title))
+        XCTAssertTrue(options.element(boundBy: 1).waitForExistence(timeout: 5))
+        XCTAssertEqual(options.count, 2)
+        return options.element(boundBy: identifier.hasSuffix("next-5-days") ? 1 : 0)
     }
 }
