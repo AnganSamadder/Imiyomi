@@ -523,8 +523,8 @@ final class DashboardHomeViewModelTests: XCTestCase {
             forecastConfigurationStore: configurationStore
         )
         let expectedOrder: [DashboardWidgetFamily] = [
-            .sessionSummary, .upcoming, .recentMistakes, .extraStudy,
-            .reviewForecast, .progress, .itemLists, .community
+            .sessionSummary, .upcoming, .reviewForecast, .recentMistakes,
+            .extraStudy, .progress, .itemLists, .community
         ]
         let expected = initial.replacing(
             widgetOrder: expectedOrder,
@@ -1948,8 +1948,8 @@ extension DashboardHomeViewModelTests {
         line: UInt = #line
     ) {
         let order: [DashboardWidgetFamily] = [
-            .sessionSummary, .upcoming, .recentMistakes, .extraStudy,
-            .reviewForecast, .progress, .itemLists, .community
+            .sessionSummary, .upcoming, .reviewForecast, .recentMistakes,
+            .extraStudy, .progress, .itemLists, .community
         ]
         XCTAssertEqual(viewModel.widgetOrder, order, file: file, line: line)
         XCTAssertEqual(viewModel.visibleWidgetFamilies, order, file: file, line: line)

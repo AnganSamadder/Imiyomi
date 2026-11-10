@@ -29,13 +29,7 @@ enum DashboardWidgetFamily: String, CaseIterable, Codable, Hashable, Identifiabl
     case itemLists
     case community
 
-    // Legacy decoding and omitted-family normalization retain the original order.
     static let defaultOrder = allCases
-
-    static let freshAndResetOrder: [Self] = [
-        .sessionSummary, .upcoming, .recentMistakes, .extraStudy,
-        .reviewForecast, .progress, .itemLists, .community
-    ]
 
     var id: Self { self }
 
@@ -141,7 +135,7 @@ struct DashboardWidgetGroup: Codable, Equatable, Hashable, Identifiable, Sendabl
     }
 
     static var defaults: [Self] {
-        DashboardWidgetFamily.freshAndResetOrder.map {
+        DashboardWidgetFamily.defaultOrder.map {
             Self(id: "default-\($0.rawValue)", layout: .single, widgets: [$0])
         }
     }
@@ -160,7 +154,7 @@ struct DashboardForecastConfiguration: Codable, Equatable, Sendable {
         showsAvailablePriorityReviews: false,
         recentMistakesWidgetStyle: .itemList,
         themesByPeriod: defaultThemesByPeriod,
-        widgetOrder: DashboardWidgetFamily.freshAndResetOrder,
+        widgetOrder: DashboardWidgetFamily.defaultOrder,
         hiddenWidgetFamilies: [],
         widgetGroups: DashboardWidgetGroup.defaults
     )

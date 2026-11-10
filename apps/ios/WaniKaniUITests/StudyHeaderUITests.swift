@@ -20,6 +20,13 @@ final class StudyHeaderUITests: XCTestCase {
             XCTAssertEqual(customize.frame.minY, todayY, accuracy: 2)
             XCTAssertGreaterThanOrEqual(customize.frame.width, 44)
             XCTAssertGreaterThanOrEqual(customize.frame.height, 44)
+            let search = app.buttons["today-tool-search"]
+            XCTAssertTrue(search.isHittable)
+            XCTAssertGreaterThanOrEqual(search.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(search.frame.height, 44)
+            XCTAssertEqual(search.frame.minY, todayY, accuracy: 2)
+            XCTAssertFalse(search.frame.intersects(customize.frame))
+            XCTAssertFalse(search.frame.intersects(title.frame))
             customize.tap()
             XCTAssertTrue(app.navigationBars["Customize Today"].waitForExistence(timeout: 5))
             app.buttons["Done"].tap()
@@ -39,6 +46,8 @@ final class StudyHeaderUITests: XCTestCase {
     }
 
     func test_largestTextKeepsHeadersAndStudyControlsReachable() {
+        // This journey traverses long coverage and forecast text before entering lessons.
+        executionTimeAllowance = 180
         let app = launch(appearance: .dark, arguments: [
             "-UIPreferredContentSizeCategoryName",
             UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue
@@ -49,6 +58,11 @@ final class StudyHeaderUITests: XCTestCase {
         XCTAssertTrue(customize.isHittable)
         XCTAssertTrue(title.isHittable)
         XCTAssertFalse(title.frame.intersects(customize.frame))
+        let search = app.buttons["today-tool-search"]
+        XCTAssertTrue(search.isHittable)
+        XCTAssertFalse(search.frame.intersects(title.frame))
+        XCTAssertFalse(search.frame.intersects(customize.frame))
+        XCTAssertTrue(app.frame.contains(search.frame))
         XCTAssertTrue(app.frame.contains(customize.frame))
         customize.tap()
         XCTAssertTrue(app.navigationBars["Customize Today"].waitForExistence(timeout: 5))
@@ -63,7 +77,8 @@ final class StudyHeaderUITests: XCTestCase {
         for _ in 0..<8 where !level.isHittable { app.swipeUp() }
         XCTAssertTrue(level.isHittable)
         let addPeriod = app.buttons["progress-add-review-period"]
-        for _ in 0..<12 where !addPeriod.isHittable { app.swipeUp() }
+        // The retained-history coverage card expands substantially at Accessibility XXXL.
+        for _ in 0..<32 where !addPeriod.isHittable { app.swipeUp() }
         XCTAssertTrue(addPeriod.isHittable, "Progress controls must remain reachable at largest text")
         app.tabBars.buttons["Today"].tap()
         let lessons = app.scrollViews.buttons["Today’s Lessons"]
