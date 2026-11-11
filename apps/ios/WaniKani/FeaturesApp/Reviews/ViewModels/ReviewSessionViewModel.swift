@@ -1530,7 +1530,7 @@ final class ReviewSessionViewModel: ObservableObject {
             return
         }
 
-        let answer = userAnswer
+        var answer = userAnswer
         isSubmitting = true
         defer { isSubmitting = false }
         await waitForVisibleSessionPersistence()
@@ -1616,6 +1616,15 @@ final class ReviewSessionViewModel: ObservableObject {
             phase = .answering
             await persistVisibleSession()
             return
+        }
+
+        // Retry guidance keeps the editable draft. Graded feedback and its
+        // durable history must show the same finalized reading as the checker.
+        if activeItem.questionType == .reading {
+            let primaryType = activeItem.subject.readings.first(where: \.primary)?.type
+            let script: RomajiKanaConverter.KanaScript = primaryType == "onyomi" ? .katakana : .hiragana
+            answer = RomajiKanaConverter.convert(answer, targetScript: script)
+            userAnswer = answer
         }
 
         let isCorrect = evaluation.isCorrect

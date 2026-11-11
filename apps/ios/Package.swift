@@ -265,6 +265,7 @@ let nativeTestSources: [String] = [
     "ViewModelTests/ReviewDetailsPronunciationTests.swift",
     "ViewModelTests/ReviewLegacyWrapUpMigrationTests.swift",
     "ViewModelTests/ReviewRemainingQuestionCountTests.swift",
+    "ViewModelTests/ReadingSubmissionTests.swift",
     "ViewModelTests/ReviewServingPolicyTests.swift",
     "ViewModelTests/ReviewSessionAccessibilityFocusPolicyTests.swift",
     "ViewModelTests/ReviewSessionCooldownIntervalRecoveryTests.swift",

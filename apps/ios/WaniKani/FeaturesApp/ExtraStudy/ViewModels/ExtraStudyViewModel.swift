@@ -1160,6 +1160,9 @@ final class ExtraStudyViewModel: ObservableObject {
         )
 
         applySessionTransition {
+            if !evaluation.requiresNonGradedRetry, let script = readingInputScript {
+                userAnswer = RomajiKanaConverter.convert(userAnswer, targetScript: script)
+            }
             switch evaluation {
             case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo:
                 feedback = .correct
