@@ -37,6 +37,7 @@ enum UITestApplicationFactory {
         authenticated: Bool = false,
         initialProgress: Bool = false,
         initialSettings: Bool = false,
+        initialExtraStudy: Bool = false,
         scenario: String? = nil,
         authenticationState: String? = nil,
         automaticallyReleaseAuthenticationGate: Bool = false,
@@ -72,6 +73,9 @@ enum UITestApplicationFactory {
         }
         if initialSettings {
             app.launchArguments.append("-UITestingInitialSettings")
+        }
+        if initialExtraStudy {
+            app.launchArguments.append("-UITestingInitialExtraStudy")
         }
         if let scenario {
             app.launchArguments += ["-UITestScenario", scenario]
@@ -2512,7 +2516,7 @@ final class WaniKaniUITests: XCTestCase {
 
     @MainActor
     func test_extraStudyFixture_keyboardAccessoryDismissal_neverGradesDrafts() throws {
-        let app = UITestApplicationFactory.make(initialSettings: true)
+        let app = UITestApplicationFactory.make(initialExtraStudy: true)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "activeMidLevel"
@@ -2523,11 +2527,6 @@ final class WaniKaniUITests: XCTestCase {
         let primaryAction = app.buttons["extra-study-primary-action"]
         let dismissKeyboard = app.buttons["reading-keyboard-dismiss"]
 
-        func openExtraStudy() {
-            let link = app.buttons["settings-extra-study"]
-            XCTAssertTrue(link.waitForExistence(timeout: 5))
-            link.tap()
-        }
         func dismissWithoutGrading(draft: String, progress: String) {
             XCTAssertTrue(dismissKeyboard.waitForExistence(timeout: 5))
             dismissKeyboard.tap()
@@ -2540,7 +2539,6 @@ final class WaniKaniUITests: XCTestCase {
         }
 
         app.launch()
-        openExtraStudy()
         app.buttons["extra-study-recentMistakes"].tap()
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
         answer.tap()
@@ -2549,7 +2547,6 @@ final class WaniKaniUITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        openExtraStudy()
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
         XCTAssertEqual(answer.value as? String, "Room")
         answer.tap()
@@ -2569,7 +2566,7 @@ final class WaniKaniUITests: XCTestCase {
 
     @MainActor
     func test_extraStudyFixture_corruptRecovery_requiresExplicitResetAndNeverReseeds() throws {
-        let app = UITestApplicationFactory.make(initialSettings: true, appearance: .dark)
+        let app = UITestApplicationFactory.make(initialExtraStudy: true, appearance: .dark)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "activeMidLevel",
@@ -2580,17 +2577,11 @@ final class WaniKaniUITests: XCTestCase {
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-corrupt-ui-\(UUID().uuidString)"
         defer { XCUIDevice.shared.orientation = .portrait }
 
-        func openExtraStudy() {
-            let link = app.buttons["settings-extra-study"]
-            XCTAssertTrue(link.waitForExistence(timeout: 5))
-            link.tap()
-        }
         let recovery = app.buttons["extra-study-session-corruption-reset"]
         let recentMistakes = app.buttons["extra-study-recentMistakes"]
         let confirmation = app.scrollViews["extra-study-corruption-reset-confirmation"]
 
         app.launch()
-        openExtraStudy()
         XCTAssertTrue(recovery.waitForExistence(timeout: 5))
         XCTAssertFalse(recentMistakes.isEnabled)
         recovery.tap()
@@ -2606,7 +2597,6 @@ final class WaniKaniUITests: XCTestCase {
         app.terminate()
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        openExtraStudy()
         XCTAssertTrue(recovery.waitForExistence(timeout: 5))
         XCTAssertFalse(recentMistakes.isEnabled)
         recovery.tap()
@@ -2618,7 +2608,6 @@ final class WaniKaniUITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        openExtraStudy()
         XCTAssertTrue(recentMistakes.waitForExistence(timeout: 5))
         XCTAssertTrue(recentMistakes.isEnabled)
         XCTAssertFalse(recovery.exists)
@@ -2626,7 +2615,7 @@ final class WaniKaniUITests: XCTestCase {
 
     @MainActor
     func test_extraStudyFixture_legacyRecovery_requiresExplicitDiscardAndNeverReseeds() throws {
-        let app = UITestApplicationFactory.make(initialSettings: true, appearance: .dark)
+        let app = UITestApplicationFactory.make(initialExtraStudy: true, appearance: .dark)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "activeMidLevel",
@@ -2637,11 +2626,6 @@ final class WaniKaniUITests: XCTestCase {
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-legacy-ui-\(UUID().uuidString)"
         defer { XCUIDevice.shared.orientation = .portrait }
 
-        func openExtraStudy() {
-            let link = app.buttons["settings-extra-study"]
-            XCTAssertTrue(link.waitForExistence(timeout: 5))
-            link.tap()
-        }
         let protectedSession = app.staticTexts["An older Recent Mistakes session with 1 subject is still saved."]
         let recentMistakes = app.buttons["extra-study-recentMistakes"]
         let confirmation = app.scrollViews["extra-study-legacy-discard-confirmation"]
@@ -2653,7 +2637,6 @@ final class WaniKaniUITests: XCTestCase {
         }
 
         app.launch()
-        openExtraStudy()
         XCTAssertTrue(protectedSession.waitForExistence(timeout: 5))
         app.buttons["Try Loading Again"].tap()
         XCTAssertTrue(protectedSession.waitForExistence(timeout: 5))
@@ -2670,7 +2653,6 @@ final class WaniKaniUITests: XCTestCase {
         app.terminate()
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        openExtraStudy()
         XCTAssertTrue(protectedSession.waitForExistence(timeout: 5))
         requestDiscard()
         confirmation.buttons["Discard Saved Session"].tap()
@@ -2680,14 +2662,13 @@ final class WaniKaniUITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        openExtraStudy()
         XCTAssertTrue(recentMistakes.waitForExistence(timeout: 5))
         XCTAssertFalse(protectedSession.exists)
     }
 
     @MainActor
     func test_extraStudyFixture_endConfirmation_preservesOrDiscardsOnlyOnChoice() throws {
-        let app = UITestApplicationFactory.make(initialSettings: true)
+        let app = UITestApplicationFactory.make(initialExtraStudy: true)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "activeMidLevel"
@@ -2695,11 +2676,6 @@ final class WaniKaniUITests: XCTestCase {
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-end-test-\(UUID().uuidString)"
 
-        func openExtraStudy() {
-            let link = app.buttons["settings-extra-study"]
-            XCTAssertTrue(link.waitForExistence(timeout: 5))
-            link.tap()
-        }
         let answer = app.textFields["extra-study-answer"]
         let primaryAction = app.buttons["extra-study-primary-action"]
         let confirmation = app.scrollViews["extra-study-end-confirmation"]
@@ -2719,7 +2695,6 @@ final class WaniKaniUITests: XCTestCase {
         }
 
         app.launch()
-        openExtraStudy()
         app.buttons["extra-study-recentMistakes"].tap()
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
         answer.typeText("room")
@@ -2739,15 +2714,15 @@ final class WaniKaniUITests: XCTestCase {
         openConfirmation()
         confirmation.buttons["Keep and Exit"].tap()
         XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
-        openExtraStudy()
-        let resume = app.buttons["Resume Session"]
+        let resume = app.buttons["dashboard-extra-study-saved-session"]
         XCTAssertTrue(resume.waitForExistence(timeout: 5))
+        for _ in 0..<16 where !resume.isHittable { app.swipeUp() }
+        XCTAssertTrue(resume.isHittable)
         resume.tap()
         assertDraftPreserved()
 
         app.terminate()
         app.launch()
-        openExtraStudy()
         assertDraftPreserved()
         openConfirmation()
         confirmation.buttons["Discard Session"].tap()
@@ -2756,14 +2731,13 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertFalse(answer.exists)
         app.terminate()
         app.launch()
-        openExtraStudy()
         XCTAssertTrue(app.buttons["extra-study-recentMistakes"].waitForExistence(timeout: 5))
         XCTAssertFalse(answer.exists)
     }
 
     @MainActor
     func test_extraStudyFixture_kanaChartEditsAndRestoresReadingWithoutGrading() throws {
-        let app = UITestApplicationFactory.make(initialSettings: true)
+        let app = UITestApplicationFactory.make(initialExtraStudy: true)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "activeMidLevel"
@@ -2771,11 +2745,6 @@ final class WaniKaniUITests: XCTestCase {
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-kana-test-\(UUID().uuidString)"
 
-        func openExtraStudy() {
-            let link = app.buttons["settings-extra-study"]
-            XCTAssertTrue(link.waitForExistence(timeout: 5))
-            link.tap()
-        }
         let answer = app.textFields["extra-study-answer"]
         let primaryAction = app.buttons["extra-study-primary-action"]
         let chart = app.buttons["extra-study-kana-chart-button"]
@@ -2814,7 +2783,6 @@ final class WaniKaniUITests: XCTestCase {
         }
 
         app.launch()
-        openExtraStudy()
         app.buttons["extra-study-recentMistakes"].tap()
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
         XCTAssertFalse(chart.exists, "Kana assistance is for Reading, not Meaning.")
@@ -2839,7 +2807,6 @@ final class WaniKaniUITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        openExtraStudy()
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
         XCTAssertEqual(answer.value as? String, "へ")
         XCTAssertEqual(app.staticTexts["extra-study-question"].label, "Reading")
@@ -2883,7 +2850,7 @@ final class WaniKaniUITests: XCTestCase {
     func test_extraStudyFixture_completesReadOnlyMeaningAndReadingPractice() throws {
         let app = UITestApplicationFactory.make(
             authenticated: true,
-            initialSettings: true,
+            initialExtraStudy: true,
             scenario: "activeMidLevel",
             colorTheme: "sakura"
         )
@@ -2895,12 +2862,6 @@ final class WaniKaniUITests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
 
 
-        let extraStudyLink = app.buttons["settings-extra-study"]
-        XCTAssertTrue(extraStudyLink.waitForExistence(timeout: 5))
-        if !extraStudyLink.isHittable {
-            app.swipeUp()
-        }
-        extraStudyLink.tap()
         let recentMistakes = app.buttons["extra-study-recentMistakes"]
         XCTAssertTrue(recentMistakes.waitForExistence(timeout: 5))
         XCTAssertEqual(recentMistakes.label, "Recent Mistakes, 1 mistake in the last 24 hours")
@@ -3017,12 +2978,6 @@ final class WaniKaniUITests: XCTestCase {
         app.terminate()
         app.launch()
 
-        XCTAssertTrue(app.buttons["settings-extra-study"].waitForExistence(timeout: 5))
-        let restoredExtraStudyLink = app.buttons["settings-extra-study"]
-        if !restoredExtraStudyLink.isHittable {
-            app.swipeUp()
-        }
-        restoredExtraStudyLink.tap()
         assertCompletionSummaryVisible()
         XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
     }
@@ -3031,18 +2986,12 @@ final class WaniKaniUITests: XCTestCase {
     func test_extraStudyFixture_retryingVerbPrefixWithAcceptedMeaning_isCorrect() {
         let app = UITestApplicationFactory.make(
             authenticated: true,
-            initialSettings: true,
+            initialExtraStudy: true,
             scenario: "activeMidLevel"
         )
         app.launchArguments.append("-FixtureExtraStudyAnswerVariants")
         app.launch()
 
-        let extraStudyLink = app.buttons["settings-extra-study"]
-        XCTAssertTrue(extraStudyLink.waitForExistence(timeout: 5))
-        if !extraStudyLink.isHittable {
-            app.swipeUp()
-        }
-        extraStudyLink.tap()
         let recentLessons = app.buttons["extra-study-recentLessons"]
         XCTAssertTrue(recentLessons.waitForExistence(timeout: 5))
         recentLessons.tap()
@@ -3302,8 +3251,7 @@ final class WaniKaniUITests: XCTestCase {
                 // Failure attachments show explicit primary text on white; XCTest misclassifies it.
                 return true
             }
-            return issue.element?.identifier == "settings-extra-study" &&
-                issue.element?.isHittable == false
+            return false
         }
 
         XCTAssertTrue(

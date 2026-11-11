@@ -101,7 +101,6 @@ final class SettingsLoadTaskOwner: ObservableObject {
 struct SettingsHubView: View {
     @AppAppearance private var appearance
     @ObservedObject var viewModel: SettingsHubViewModel
-    @ObservedObject var extraStudyViewModel: ExtraStudyViewModel
     @ObservedObject private var themeController: ThemeController
     @ObservedObject private var authSession: AppAuthenticationSession
     private let tokenValidator: any APITokenValidating
@@ -113,9 +112,7 @@ struct SettingsHubView: View {
     private let onCommunityAuthorizationBoundary: (CommunityAuthorizationBoundaryIntent) -> Void
     private let onCommunityRevocationBoundary: (CommunityRevocationBoundaryIntent) -> Void
     private let entitlementSourceState: @MainActor () -> WaniKaniEntitlementSourceState?
-    private let extraStudyLessonReplayRouting: ExtraStudyLessonReplayRouting?
     private let notificationSettingsRecoveryRecorder: any NotificationSettingsRecoveryRecording
-    let onOpenSubjects: @MainActor () -> Void
     let onOpenCommunity: @MainActor () -> Void
     let onSignOut: @MainActor () -> Void
     private let onRetrySync: @MainActor () async -> Void
@@ -130,7 +127,6 @@ struct SettingsHubView: View {
     init(
         viewModel: SettingsHubViewModel,
         loadTaskOwner: SettingsLoadTaskOwner,
-        extraStudyViewModel: ExtraStudyViewModel,
         themeController: ThemeController,
         authSession: AppAuthenticationSession,
         tokenValidator: any APITokenValidating,
@@ -140,16 +136,13 @@ struct SettingsHubView: View {
         onCommunityAuthorizationBoundary: @escaping (CommunityAuthorizationBoundaryIntent) -> Void,
         onCommunityRevocationBoundary: @escaping (CommunityRevocationBoundaryIntent) -> Void,
         entitlementSourceState: @escaping @MainActor () -> WaniKaniEntitlementSourceState?,
-        onOpenSubjects: @escaping @MainActor () -> Void,
         onOpenCommunity: @escaping @MainActor () -> Void = {},
         onSignOut: @escaping @MainActor () -> Void,
-        extraStudyLessonReplayRouting: ExtraStudyLessonReplayRouting? = nil,
         notificationSettingsRecoveryRecorder: (any NotificationSettingsRecoveryRecording)? = nil,
         onRetrySync: @escaping @MainActor () async -> Void = {}
     ) {
         self.viewModel = viewModel
         self.loadTaskOwner = loadTaskOwner
-        self.extraStudyViewModel = extraStudyViewModel
         self.themeController = themeController
         self.authSession = authSession
         self.tokenValidator = tokenValidator
@@ -159,10 +152,8 @@ struct SettingsHubView: View {
         self.onCommunityAuthorizationBoundary = onCommunityAuthorizationBoundary
         self.onCommunityRevocationBoundary = onCommunityRevocationBoundary
         self.entitlementSourceState = entitlementSourceState
-        self.onOpenSubjects = onOpenSubjects
         self.onOpenCommunity = onOpenCommunity
         self.onSignOut = onSignOut
-        self.extraStudyLessonReplayRouting = extraStudyLessonReplayRouting
         self.notificationSettingsRecoveryRecorder = notificationSettingsRecoveryRecorder
             ?? InMemoryNotificationSettingsRecoveryRecorder()
         self.onRetrySync = onRetrySync
@@ -170,7 +161,7 @@ struct SettingsHubView: View {
 
     private enum Page: Hashable {
         case hub, appearance, study, audio, notifications, dataAccount, help
-        case authentication, onboarding, extraStudy
+        case authentication, onboarding
 
         var loadRetryIdentifier: String {
             switch self {
@@ -186,7 +177,6 @@ struct SettingsHubView: View {
             AppScreen(title: "Settings", subtitle: "App and study controls") {
                 sharedPreferenceStatus(for: .hub)
                 preferenceDestinations
-                studyShortcuts
             }
         }
     }
@@ -295,29 +285,6 @@ struct SettingsHubView: View {
     }
 
     @ViewBuilder
-    private var studyShortcuts: some View {
-        AppSectionTitle(icon: "square.grid.2x2.fill", text: "Study and Content")
-        AppCard {
-            Button("Subjects") {
-                onOpenSubjects()
-            }
-            .foregroundStyle(.primary)
-            .tint(Color.primary)
-            .accessibilityIdentifier("settings-subjects")
-            NavigationLink("Extra Study") {
-                existingDestination(.extraStudy) {
-                    ExtraStudyView(
-                        viewModel: extraStudyViewModel,
-                        lessonReplayRouting: extraStudyLessonReplayRouting
-                    )
-                }
-            }
-            .foregroundStyle(.primary)
-            .tint(Color.primary)
-            .accessibilityIdentifier("settings-extra-study")
-        }
-    }
-
     private var studyDestination: some View {
         pageLifecycle(.study) {
             AppScreen(title: "Study", showsHeader: false) {
