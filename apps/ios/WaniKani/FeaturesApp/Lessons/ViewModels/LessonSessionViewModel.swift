@@ -1974,6 +1974,9 @@ final class LessonSessionViewModel: ObservableObject {
             return
         }
 
+        if let script = readingInputScript {
+            userAnswer = RomajiKanaConverter.convert(userAnswer, targetScript: script)
+        }
         let answer = userAnswer
         quizReferenceQuestionType = questionType
 
