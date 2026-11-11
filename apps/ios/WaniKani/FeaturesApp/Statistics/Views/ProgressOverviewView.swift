@@ -45,6 +45,7 @@ struct ProgressOverviewView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @ScaledMetric(relativeTo: .body) private var compactHeightTabBarClearance = 64.0
     private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
+    private let onOpenSubjects: (@MainActor () -> Void)?
     private let isRouteActive: Bool
     @Binding private var requestedDestination: ProgressDestination?
     @State private var scrollRequest: AppScreenScrollRequest?
@@ -62,11 +63,13 @@ struct ProgressOverviewView: View {
     init(
         viewModel: ProgressOverviewViewModel,
         makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil,
+        onOpenSubjects: (@MainActor () -> Void)? = nil,
         requestedDestination: Binding<ProgressDestination?> = .constant(nil),
         isRouteActive: Bool = true
     ) {
         _viewModel = StateObject(wrappedValue: viewModel)
         self.makeSubjectDetailViewModel = makeSubjectDetailViewModel
+        self.onOpenSubjects = onOpenSubjects
         self.isRouteActive = isRouteActive
         _requestedDestination = requestedDestination
     }
@@ -82,6 +85,9 @@ struct ProgressOverviewView: View {
             scrollRequest: scrollRequest,
             onRefresh: { await viewModel.loadForRouteEntry() }
         ) {
+            if let onOpenSubjects {
+                subjectBrowserShortcut(action: onOpenSubjects)
+            }
             content
         }
         .overlayPreferenceValue(ProgressRecoveryAnchorKey.self) { anchor in
@@ -211,6 +217,38 @@ struct ProgressOverviewView: View {
                 )
             }
         }
+    }
+
+    private func subjectBrowserShortcut(action: @escaping @MainActor () -> Void) -> some View {
+        Button(action: action) {
+            AppCard {
+                HStack(spacing: 12) {
+                    Image(systemName: "text.book.closed.fill")
+                        .font(.title2)
+                        .foregroundStyle(palette.accent)
+                        .frame(width: 32)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Browse Subjects")
+                            .font(.headline)
+                            .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+                        Text("Radicals, kanji, and vocabulary by level")
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Browse Subjects")
+        .accessibilityHint("Browse radicals, kanji, and vocabulary across all levels")
+        .accessibilityIdentifier("progress-browse-subjects")
     }
 
     @ViewBuilder

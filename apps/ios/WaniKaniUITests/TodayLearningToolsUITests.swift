@@ -27,6 +27,45 @@ final class TodayLearningToolsUITests: XCTestCase {
         exercise(appearance: .dark, largerText: true)
     }
 
+    func testProgressSubjectsReplacesSettingsShortcuts() {
+        let app = launchActiveAccount(appearance: .light, largerText: false)
+        app.tabBars.buttons["Progress"].tap()
+        let browse = app.buttons["progress-browse-subjects"]
+        XCTAssertTrue(browse.waitForExistence(timeout: 5),
+                      "Progress must expose Subjects even when Today’s study widgets are hidden.")
+        XCTAssertTrue(browse.isHittable)
+        browse.tap()
+        let catalog = app.descendants(matching: .any)
+            .matching(identifier: "subject-catalog-type-picker").firstMatch
+        XCTAssertTrue(catalog.waitForExistence(timeout: 5))
+        app.buttons["presented-route-dismiss"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Progress"].isSelected)
+        XCTAssertTrue(browse.isHittable)
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["settings-study"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["settings-subjects"].exists)
+        XCTAssertFalse(app.buttons["settings-extra-study"].exists)
+        XCTAssertFalse(app.staticTexts["Study and Content"].exists)
+    }
+
+    func testProgressSubjectsRemainsAvailableWhenProgressFails() {
+        let app = UITestApplicationFactory.make(authenticated: true, scenario: "progressRecovery", appearance: .dark)
+        app.launchArguments += ["-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState"]
+        application = app
+        app.launch()
+        app.tabBars.buttons["Progress"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["progress-error"].waitForExistence(timeout: 5))
+        let browse = app.buttons["progress-browse-subjects"]
+        XCTAssertTrue(browse.isHittable)
+        browse.tap()
+        let catalog = app.descendants(matching: .any)
+            .matching(identifier: "subject-catalog-type-picker").firstMatch
+        XCTAssertTrue(catalog.waitForExistence(timeout: 5))
+        app.buttons["presented-route-dismiss"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Progress"].isSelected)
+        XCTAssertTrue(browse.isHittable)
+    }
+
     private func exercise(appearance: UITestAppearance, largerText: Bool = false) {
         let app = launchActiveAccount(appearance: appearance, largerText: largerText)
         assertFiveTabs(in: app)
@@ -183,8 +222,8 @@ final class TodayLearningToolsUITests: XCTestCase {
     }
 
     private func openTool(_ name: String, in app: XCUIApplication, largerText: Bool) {
-        if name == "subjects" { app.tabBars.buttons["Settings"].tap() }
-        let tool = app.buttons[name == "subjects" ? "settings-subjects" : "today-tool-\(name)"]
+        if name == "subjects" { app.tabBars.buttons["Progress"].tap() }
+        let tool = app.buttons[name == "subjects" ? "progress-browse-subjects" : "today-tool-\(name)"]
         // Custom forecasts-first layouts can be taller than the ordinary Today layout.
         reveal(tool, in: app, maxScrolls: largerText ? 16 : 3, scrollDown: name == "search")
         XCTAssertTrue(tool.exists)

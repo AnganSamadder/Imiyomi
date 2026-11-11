@@ -536,6 +536,7 @@ struct RootAppFlowView: View {
             ProgressOverviewView(
                 viewModel: progressViewModel,
                 makeSubjectDetailViewModel: container.makeSubjectDetailViewModel,
+                onOpenSubjects: openSubjectCatalog,
                 requestedDestination: $requestedProgressDestination,
                 isRouteActive: selectedTab == .statistics
             )
@@ -543,7 +544,6 @@ struct RootAppFlowView: View {
             SettingsHubView(
                 viewModel: settingsViewModel,
                 loadTaskOwner: settingsLoadTaskOwner,
-                extraStudyViewModel: extraStudyViewModel,
                 themeController: themeController,
                 authSession: authSession,
                 tokenValidator: tokenValidator,
@@ -553,10 +553,8 @@ struct RootAppFlowView: View {
                 onCommunityAuthorizationBoundary: container.handleCommunityAuthorizationBoundary,
                 onCommunityRevocationBoundary: container.handleCommunityRevocationBoundary,
                 entitlementSourceState: container.currentSettingsEntitlementSourceState,
-                onOpenSubjects: openSubjectCatalog,
                 onOpenCommunity: { navigate(to: .community) },
                 onSignOut: onSignOut,
-                extraStudyLessonReplayRouting: lessonReplayRouting,
                 notificationSettingsRecoveryRecorder: notificationSettingsRecoveryRecorder,
                 onRetrySync: onRetrySync
             )

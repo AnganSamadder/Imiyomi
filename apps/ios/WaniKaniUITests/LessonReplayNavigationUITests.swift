@@ -38,7 +38,7 @@ final class LessonReplayNavigationUITests: XCTestCase {
         assertSubject("2/3", in: app)
         app.terminate()
         app.launch()
-        openReplay(entry, in: app)
+        openReplay(.today, in: app)
         assertSubject("2/3", in: app)
         app.buttons["lesson-next-subject-button"].tap()
         assertSubject("3/3", in: app)
@@ -50,7 +50,7 @@ final class LessonReplayNavigationUITests: XCTestCase {
         reveal(returnToToday, in: app)
         returnToToday.tap()
         XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
-        openReplay(entry, in: app)
+        openReplay(.today, in: app)
         assertSubject("1/3", in: app)
         dismissReplay(in: app)
     }
@@ -76,12 +76,10 @@ final class LessonReplayNavigationUITests: XCTestCase {
             redo.tap()
         } else {
             if !app.buttons["extra-study-redo-lessons"].exists {
-                app.tabBars.buttons["Settings"].tap()
-                if !app.buttons["extra-study-redo-lessons"].exists {
-                    let tool = app.buttons["settings-extra-study"]
-                    reveal(tool, in: app)
-                    tool.tap()
-                }
+                app.tabBars.buttons["Today"].tap()
+                let practice = app.buttons["dashboard-extra-study-recentMistakes"]
+                reveal(practice, in: app)
+                practice.tap()
             }
             if completePractice { finishPractice(in: app) }
             let redo = app.buttons["extra-study-redo-lessons"]
@@ -93,9 +91,6 @@ final class LessonReplayNavigationUITests: XCTestCase {
     }
 
     private func finishPractice(in app: XCUIApplication) {
-        let mistakes = app.buttons["extra-study-recentMistakes"]
-        reveal(mistakes, in: app)
-        mistakes.tap()
         let answers = ["ground", "school", "kou", "school", "gakkou"]
         for answer in answers {
             let input = app.textFields["extra-study-answer"]
