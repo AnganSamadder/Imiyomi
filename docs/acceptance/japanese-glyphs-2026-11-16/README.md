@@ -51,8 +51,14 @@ All app screenshots below use standard text size. They are native screenshots, n
 
 Additional captures: [Review input](review-input-dark.png), [Review Details](review-details-dark.png), [Today](today-light.png), [Progress](progress-light.png), [Settings light](settings-light.png).
 
+## Additional read-only display coverage
+
+The lesson-quiz reference's User Synonyms, locked editor's Unadded synonym and kana chart's Current answer also use the same Japanese text initializer. Existing modifiers and state behavior are unchanged. After these additions, the 4 unit tests and the supported native quiz-to-kana-chart UI test passed again, with clean executed-count/runtime-warning and transport checks. The distinct passing-test count above is unchanged because this repeats existing checks.
+
+Three additional legacy/accessibility checks were attempted and failed. The legacy kana-chart test requests the retired `signedOut` account scenario and stops during fixture admission before reaching the chart; its test and selector source are unchanged from main. The frozen-save Accessibility XXXL test fails to scroll the saved-change note into view. The full lesson reference audit flags contrast on the native Done button. Both latter failures reproduced at the same assertion/control on the clean pre-addition commit `0414dc80`, with the same fixture and Simulator. They remain inherited test limitations; no audit rules or test assertions were weakened, and the failed runs are not counted as passes.
+
 ## Limits
 
 The repository test wrapper cannot import on this Mac because `os.waitid` is unavailable. The changed-line lint helper also requires a newer Python than the installed 3.9. Direct Xcode and SwiftLint checks plus separate result/transport checks passed; these are not wrapper-pass claims.
 
-Rendered website comparison was unavailable because the Computer Use browser host was unavailable. The public WaniKani 新 page and the supplied reference screenshots informed the glyph comparison. Physical-device installation, spoken VoiceOver, other orientations and exhaustive device coverage were not performed. Community content and editable UIKit-backed fields are outside this study-display glyph change. Corrected Japanese glyph advances can affect mixed-language line wrapping; the pixel-preservation checks apply to English text.
+Rendered website comparison was unavailable because the Computer Use browser host was unavailable. The public WaniKani 新 page and the supplied reference screenshots informed the glyph comparison. Physical-device installation, iOS 17 runtime rendering, spoken VoiceOver, other orientations and exhaustive device coverage were not performed. SDK availability was checked for the iOS 17 deployment target. Community content and editable UIKit-backed fields are outside this study-display glyph change. Corrected Japanese glyph advances can affect mixed-language line wrapping; the pixel-preservation checks apply to English text.

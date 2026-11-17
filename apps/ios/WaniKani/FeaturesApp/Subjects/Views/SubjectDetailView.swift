@@ -1095,9 +1095,9 @@ struct SubjectStudyMaterialEditorView: View {
                     }
 
                     if viewModel.isStudyMaterialDraftLocked {
-                        LabeledContent(
-                            "Unadded synonym", value: draft.synonymInput.isEmpty ? "None" : draft.synonymInput
-                        )
+                        LabeledContent("Unadded synonym") {
+                            Text(japanese: draft.synonymInput.isEmpty ? "None" : draft.synonymInput)
+                        }
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("subject-detail-synonym-field")
                     } else {

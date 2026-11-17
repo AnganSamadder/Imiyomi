@@ -2640,7 +2640,7 @@ private struct LessonQuizReferenceSheet: View {
                 .accessibilityElement(children: .combine)
             AppCard {
                 Text(
-                    material.meaningSynonyms.isEmpty
+                    japanese: material.meaningSynonyms.isEmpty
                         ? "No user synonyms added"
                         : material.meaningSynonyms.joined(separator: " • ")
                 )
