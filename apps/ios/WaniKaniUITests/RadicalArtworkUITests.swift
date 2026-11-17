@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 @MainActor
 final class RadicalArtworkUITests: XCTestCase {
@@ -18,6 +19,38 @@ final class RadicalArtworkUITests: XCTestCase {
             capture.lifetime = .keepAlways
             add(capture)
         }
+    }
+
+    func test_imageRadicalRemainsVisibleAfterKeyboardDismissal() throws {
+        let app = launch(arguments: ["-AppleInterfaceStyle", "Dark"])
+        defer { app.terminate() }
+        let heading = app.descendants(matching: .any).matching(identifier: "app-screen-title").firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(try glyphInk(in: heading.frame, app: app), 30)
+        let start = heading.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 120)))
+        let dismissed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch)
+        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 3), .completed)
+        XCTAssertGreaterThan(try glyphInk(in: heading.frame, app: app), 30,
+                             "The radical must remain visible after keyboard dismissal")
+        XCTAssertFalse(app.staticTexts["字"].exists)
+    }
+
+    private func glyphInk(in frame: CGRect, app: XCUIApplication) throws -> Int {
+        let screenshot = try XCTUnwrap(app.screenshot().image.cgImage)
+        let scale = CGFloat(screenshot.width) / app.frame.width
+        let image = try XCTUnwrap(screenshot.cropping(to: CGRect(
+            x: frame.minX * scale, y: frame.minY * scale,
+            width: frame.width * scale, height: frame.height * scale)))
+        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let context = try XCTUnwrap(CGContext(data: &bytes, width: image.width, height: image.height,
+            bitsPerComponent: 8, bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return stride(from: 0, to: bytes.count, by: 4).filter {
+            bytes[$0] > 220 && bytes[$0 + 1] > 220 && bytes[$0 + 2] > 220
+        }.count
     }
 
     func test_corruptImageExposesAccessibleRetryWithoutRevealingAnswer() {

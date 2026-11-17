@@ -120,6 +120,28 @@ final class SubjectArtworkTests: XCTestCase {
         }
     }
 
+    func test_reviewImageGlyphPreservesExistingHeaderHeightAcrossTextSizes() throws {
+        let url = temporaryURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { context in
+            context.fill(CGRect(x: 12, y: 12, width: 40, height: 40))
+        }
+        try XCTUnwrap(image.pngData()).write(to: url)
+        for size in [DynamicTypeSize.large, .accessibility3] {
+            func render(subject: SubjectSnapshot?) throws -> UIImage {
+                let renderer = ImageRenderer(content: AppHeroHeader(
+                    title: "言", subtitle: "Radical Meaning", tint: WKColor.radical,
+                    trailingText: "12 questions left", subject: subject)
+                    .frame(width: 350).environment(\.colorScheme, .dark).dynamicTypeSize(size))
+                return try XCTUnwrap(renderer.uiImage)
+            }
+            let existing = try render(subject: nil)
+            let artwork = try render(subject: makeSubject(url: url))
+            XCTAssertEqual(artwork.size.height, existing.size.height,
+                           "Replacing the glyph must preserve the existing header layout")
+        }
+    }
+
     private func temporaryURL() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     }

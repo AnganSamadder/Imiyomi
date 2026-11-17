@@ -279,9 +279,15 @@ struct AppHeroHeader: View {
                 Group {
                     if let subject,
                        subject.characters?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
-                        SubjectGlyphView(subject: subject, foregroundColor: .white,
-                                         fallbackText: "Character unavailable", allowsRetry: true)
-                            .frame(width: 72, height: 72)
+                        // Measure with the existing title font so artwork changes no header layout.
+                        Text("字")
+                            .font(.largeTitle.bold())
+                            .foregroundStyle(.clear)
+                            .accessibilityLabel("")
+                            .overlay {
+                                SubjectGlyphView(subject: subject, foregroundColor: .white,
+                                                 fallbackText: "Character unavailable", allowsRetry: true)
+                            }
                             .accessibilityElement(children: .contain)
                             .accessibilityLabel("Radical, image character")
                     } else {
