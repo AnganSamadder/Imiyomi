@@ -12,6 +12,10 @@ final class ReadingSubmissionUITests: XCTestCase {
         exerciseSubmission(appearance: .light, keyboardReturn: true)
     }
 
+    func test_darkStandardTextKeyboardReturnFinalizesReadingAndUndo() {
+        exerciseSubmission(appearance: .dark, keyboardReturn: true)
+    }
+
     func test_darkLargeTextSubmitFinalizesReadingAndUndo() {
         exerciseSubmission(appearance: .dark, keyboardReturn: false)
     }

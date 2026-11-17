@@ -1,36 +1,58 @@
-# Japanese kanji glyphs
+# Japanese study glyphs
 
-Native study text now explicitly uses Japanese typesetting. The app retains its existing system fonts, weights, English locale and Dynamic Type sizes. This prevents regional fallback from drawing Chinese forms of shared Han characters.
+Japanese study text now marks Japanese graphemes with `languageIdentifier = "ja"`. `Text(japanese:)` handles ordinary study text; `WKMarkupText` preserves its existing highlights while adding the same language attributes. This selects Japanese forms of shared Han characters without changing fonts, weights, text sizes, English language metadata or English paragraph wrapping.
 
-These images were rendered by the same Simulator test at the same size and weight. The control forces a surrounding Chinese typesetting context; the result adds the production Japanese modifier. They contain only the character 新, with no account data.
+The study glyph, reading, mnemonic, context, history, note, catalog and saved-definition paths use this rendering. Existing layout, navigation and grading behavior remains in place.
+
+## Glyph comparison
+
+Native iOS renders at the same size and weight. The control supplies a surrounding Chinese typesetting context; the result uses the production Japanese text initializer. These are synthetic character samples, not phone screenshots.
 
 | Chinese fallback control | Japanese result |
 | --- | --- |
 | ![Chinese form of 新](chinese-control.png) | ![Japanese form of 新](japanese.png) |
 
-## Verification
+## Automated verification
 
-- The regression failed before the language hint, with 16 Japanese-form mismatches across 新, 直, 骨 and 新しい, light/dark appearances and standard/accessibility text sizes. The Chinese control differed from the Japanese reference in every case.
-- After the fix, both `JapaneseTypographyTests` methods passed. English text retained identical rendered font output, and accessibility text grew in both dimensions.
-- Both `ReadingSubmissionUITests` methods passed. They exercised keyboard Return and Submit, kana finalization and Undo in light and dark/larger text. Their retained screenshots were visually checked for Japanese and English readability.
-- No xcresult runtime warnings or test-run transport-violation markers were found. SwiftLint and diff checks passed.
+The direct hermetic Xcode runs passed **4 distinct unit tests and 10 distinct UI tests** on an isolated iPhone 18 Pro Simulator running iOS 27.2, with external network transport denied.
 
-The focused run used the hermetic WaniKani scheme with `WANIKANI_NETWORK_DENY_ALL=1` and a unique fixture run ID:
+| Check | Result |
+| --- | --- |
+| Regional glyph rendering | 新, 直, 骨, 令, 道, 海, 者, 都, 真, 角, 冷, 誤 and 新しい matched the Japanese reference and differed from the Chinese control in light/dark and standard/accessibility text sizes, 52 combinations. The original missing hint failed the 16 original combinations before the fix. |
+| English text | Single-line title and 16 wrapped-paragraph comparisons retained identical pixels and dimensions at body/footnote sizes, widths 280/340, and standard/accessibility Dynamic Type. Larger text still grows. |
+| Mixed attributed text | Characters, supplementary Han, variation selectors, existing English language metadata, font and highlight colors were preserved. Only Japanese graphemes gained Japanese language metadata. |
+| Reading submission | Standard light, standard dark and larger dark: keyboard Return/Submit, kana finalization, feedback and Undo passed. |
+| Lessons and reference navigation | Light/dark examples and components, nested definitions, back navigation and retained study position passed. |
+| Reviews and reference navigation | Light/dark related definitions, back navigation, feedback preservation and Undo passed. |
+| Screen headers and quiz | Light/dark Today/Progress/Lesson header geometry, quiz navigation and kana chart entry/return passed. |
+| Offline references | Dark/larger-text search, definition navigation and missing-asset fallback passed. |
 
-```sh
-xcodebuild test -project apps/ios/WaniKani.xcodeproj -scheme WaniKani \
-  -destination 'platform=iOS Simulator,id=<isolated-simulator>' \
-  -derivedDataPath <derived-data> -resultBundlePath <result.xcresult> \
-  -only-testing:WaniKaniTests/JapaneseTypographyTests \
-  -only-testing:WaniKaniUITests/ReadingSubmissionUITests \
-  -parallel-testing-enabled NO -jobs 2 \
-  WANIKANI_UI_TEST_RUN_ID=<unique-run-id>
-```
+The main scoped batch executed 4 unit and 9 UI tests with no failures. After one additional cached-list label received the same initializer and a line was wrapped for lint, the follow-up executed the same 4 unit tests plus the offline UI test, also without failures. The unaffected study results were retained. No whole-product suite pass is claimed.
 
-## Remaining acceptance
+Both result bundles passed separate executed-count and runtime-warning checks. Neither run produced a transport-violation marker. Changed-line SwiftLint across 22 Swift files, adaptive foreground audit and diff checks passed.
 
-The repository wrapper could not import on this Mac because `os.waitid` is unavailable. The direct Xcode run passed 2 unit and 2 UI tests; this is not a wrapper pass. Result counts, runtime warnings and the transport marker were checked separately.
+## Manual acceptance and screenshots
 
-Manual Device-panel interaction remains blocked. The available device was held by another session, and the Device panel did not discover a separate newly created Simulator. That unused Simulator was removed; the other session was left intact. The public WaniKani 新 page was fetched, but rendered website comparison was unavailable because the Computer Use browser host was unavailable. The supplied reference images and native renderings were compared instead.
+Fresh final-source Device-panel acceptance used the synthetic active account, standard iOS text size, and English with Chinese in the language preferences. The owner's account and phone were untouched.
 
-Physical-device installation, spoken VoiceOver and orientation checks were not performed. UIKit-backed Community text is outside this SwiftUI glyph check. Japanese typesetting can also affect paragraph wrapping or spacing; English localization and font choice are unchanged.
+- Light: Today, Lesson study, readings and highlighted mixed mnemonics/notes, component definition and back, Progress, subject catalog, Settings.
+- Dark: actual Appearance menu selection, Settings, Review keyboard/input, incorrect feedback, Details and Undo. Undo returned the same subject/count with a blank answer field.
+- Light/dark automated navigation screenshots were independently inspected as well. An early definition capture missed the glyph during navigation; a settled manual recapture confirmed it visible. The settled screenshot below is the accepted evidence.
+
+All app screenshots below use standard text size. They are native screenshots, not mockups. Fixtures contain synthetic content and account state.
+
+| Review, dark | Lesson, light | Reading and notes, light |
+| --- | --- | --- |
+| ![Review feedback](review-feedback-dark.png) | ![Lesson study](lesson-light.png) | ![Reading details](lesson-reading-light.png) |
+
+| Definition, light | Subject catalog, light | Settings, dark |
+| --- | --- | --- |
+| ![Definition](definition-light.png) | ![Subject catalog](catalog-light.png) | ![Settings](settings-dark.png) |
+
+Additional captures: [Review input](review-input-dark.png), [Review Details](review-details-dark.png), [Today](today-light.png), [Progress](progress-light.png), [Settings light](settings-light.png).
+
+## Limits
+
+The repository test wrapper cannot import on this Mac because `os.waitid` is unavailable. The changed-line lint helper also requires a newer Python than the installed 3.9. Direct Xcode and SwiftLint checks plus separate result/transport checks passed; these are not wrapper-pass claims.
+
+Rendered website comparison was unavailable because the Computer Use browser host was unavailable. The public WaniKani 新 page and the supplied reference screenshots informed the glyph comparison. Physical-device installation, spoken VoiceOver, other orientations and exhaustive device coverage were not performed. Community content and editable UIKit-backed fields are outside this study-display glyph change. Corrected Japanese glyph advances can affect mixed-language line wrapping; the pixel-preservation checks apply to English text.

@@ -92,9 +92,9 @@ struct SubjectSearchView: View {
                 }
                 ForEach(model.results) { subject in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(subject.characters ?? subject.slug).font(.title2)
-                        Text(subject.primaryMeaning ?? subject.slug).font(.headline)
-                        if let reading = subject.primaryReading { Text(reading) }
+                        Text(japanese: subject.characters ?? subject.slug).font(.title2)
+                        Text(japanese: subject.primaryMeaning ?? subject.slug).font(.headline)
+                        if let reading = subject.primaryReading { Text(japanese: reading) }
                         Text("\(subject.object.replacingOccurrences(of: "_", with: " ").capitalized) · Level \(subject.level)")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }

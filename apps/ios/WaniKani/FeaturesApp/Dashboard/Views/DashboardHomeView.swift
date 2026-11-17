@@ -1252,12 +1252,12 @@ private struct DashboardRecentMistakesItemList: View {
                             Text(subjectTypeLabel(for: subject))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                            Text(subject.primaryMeaning ?? subject.slug)
+                            Text(japanese: subject.primaryMeaning ?? subject.slug)
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(.primary)
                                 .fixedSize(horizontal: false, vertical: true)
                             if let reading = subject.primaryReading {
-                                Text(reading)
+                                Text(japanese: reading)
                                     .font(.subheadline)
                                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                                     .fixedSize(horizontal: false, vertical: true)
@@ -1365,9 +1365,9 @@ private struct DashboardRecentMistakesFlashcard: View {
 
                 if state.isAnswerRevealed {
                     VStack(alignment: .leading, spacing: 8) {
-                        LabeledContent("Meaning", value: subject.primaryMeaning ?? subject.slug)
+                        LabeledContent("Meaning") { Text(japanese: subject.primaryMeaning ?? subject.slug) }
                         if let reading = subject.primaryReading {
-                            LabeledContent("Reading", value: reading)
+                            LabeledContent("Reading") { Text(japanese: reading) }
                         }
                     }
                     .font(.body)

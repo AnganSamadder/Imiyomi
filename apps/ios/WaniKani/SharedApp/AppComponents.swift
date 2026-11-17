@@ -270,7 +270,7 @@ struct AppHeroHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
-                Text(title)
+                Text(japanese: title)
                     .font(.largeTitle.bold())
                     .foregroundStyle(.white)
                     .accessibilityAddTraits(.isHeader)
@@ -391,7 +391,7 @@ struct AppPrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
+            Text(japanese: title)
                 .font(.headline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)

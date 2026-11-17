@@ -99,7 +99,7 @@ struct StudyReadingsContent: View {
                     }
                     ForEach(group.readings) { presentation in
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(presentation.reading.reading)
+                            Text(japanese: presentation.reading.reading)
                                 .font(presentation.reading.primary ? .body.weight(.semibold) : .body)
                                 .fixedSize(horizontal: false, vertical: true)
                             if let status = presentation.statusLabel {

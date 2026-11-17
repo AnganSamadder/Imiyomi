@@ -52,7 +52,7 @@ struct CachedRootAppFlowView: View {
                     AppCard {
                         ForEach(snapshot.subjects) { subject in
                             HStack {
-                                Text(subject.characters ?? "—")
+                                Text(japanese: subject.characters ?? "—")
                                     .font(.title3.weight(.bold))
                                 VStack(alignment: .leading) {
                                     Text(subject.primaryMeaning)
