@@ -99,6 +99,86 @@ final class SubjectArtworkTests: XCTestCase {
         }
     }
 
+    func test_artworkUsesTheSameFontMetricsAsUnicodeAcrossDisplaySizes() async throws {
+        let url = temporaryURL()
+        try Data(svg.utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        for pointSize in [24.0, 64.0] {
+            let font = Font.system(size: pointSize, weight: .bold)
+            let reference = try XCTUnwrap(ImageRenderer(content: Text("字").font(font)).uiImage)
+            let host = UIHostingController(rootView:
+                SubjectGlyphView(subject: makeSubject(url: url), font: font)
+                    .frame(width: 180, height: 160))
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 200, height: 200)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true; window.rootViewController = nil }
+            let webView = try await waitForArtwork(in: host.view)
+            XCTAssertEqual(webView.bounds.width, reference.size.width, accuracy: 1)
+            XCTAssertEqual(webView.bounds.height, reference.size.width, accuracy: 1,
+                           "Artwork must use the character's em square rather than fill its card")
+        }
+    }
+
+    func test_svgBoldWeightAddsInkWithoutChangingCanvasOrClipping() async throws {
+        var ink: [Int] = []
+        for weight in [SubjectArtworkWeight.regular, .bold] {
+            let host = UIHostingController(rootView:
+                SubjectSVGArtwork(data: Data(svg.utf8), foregroundColor: .white, weight: weight)
+                    .frame(width: 100, height: 100))
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 200, height: 200)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true; window.rootViewController = nil }
+            let web = try await waitForArtwork(in: host.view)
+            var image = try await web.takeSnapshot(configuration: nil)
+            for _ in 0..<40 {
+                if try pixel(image, x: 0.5, y: 0.5).alpha > 240 { break }
+                try await Task.sleep(for: .milliseconds(50))
+                image = try await web.takeSnapshot(configuration: nil)
+            }
+            XCTAssertEqual(web.bounds.size, CGSize(width: 100, height: 100))
+            XCTAssertLessThan(try pixel(image, x: 0.1, y: 0.5).alpha, 10)
+            ink.append(try centerStrokePixels(image))
+        }
+        XCTAssertGreaterThan(Double(ink[1]), Double(ink[0]) * 1.2,
+                             "Image radicals must receive the same bold treatment as text")
+    }
+
+    func test_rasterArtworkUsesFontMetricsAndTheSameBoldTreatment() throws {
+        let url = temporaryURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let raster = UIGraphicsImageRenderer(size: CGSize(width: 100, height: 100)).image { context in
+            context.fill(CGRect(x: 20, y: 45, width: 60, height: 10))
+        }
+        try XCTUnwrap(raster.pngData()).write(to: url)
+        let font = Font.system(size: 64, weight: .bold)
+        let referenceRenderer = ImageRenderer(content: Text("字").font(font))
+        referenceRenderer.scale = 3
+        let reference = try XCTUnwrap(referenceRenderer.uiImage)
+        var ink: [Int] = []
+        for weight in [SubjectArtworkWeight.regular, .bold] {
+            let renderer = ImageRenderer(content: SubjectGlyphView(
+                subject: makeSubject(url: url), font: font, foregroundColor: .white, artworkWeight: weight))
+            renderer.scale = 3
+            let image = try XCTUnwrap(renderer.uiImage)
+            XCTAssertEqual(image.size, reference.size)
+            ink.append(try centerStrokePixels(image))
+        }
+        XCTAssertGreaterThan(ink[1], ink[0])
+    }
+
+    private func centerStrokePixels(_ image: UIImage) throws -> Int {
+        let cg = try XCTUnwrap(image.cgImage)
+        return try (0..<cg.height).filter { row in
+            try pixel(image, x: 0.5, y: (Double(row) + 0.5) / Double(cg.height)).alpha > 240
+        }.count
+    }
+
     func test_reviewHeroDoesNotRevealImageRadicalMeaningOrMissingArtworkSlug() throws {
         for images in [true, false] {
             let url = temporaryURL()
@@ -136,9 +216,11 @@ final class SubjectArtworkTests: XCTestCase {
                 return try XCTUnwrap(renderer.uiImage)
             }
             let existing = try render(subject: nil)
-            let artwork = try render(subject: makeSubject(url: url))
-            XCTAssertEqual(artwork.size.height, existing.size.height,
-                           "Replacing the glyph must preserve the existing header layout")
+            for imageURL in [url, nil] as [URL?] {
+                let artwork = try render(subject: makeSubject(url: imageURL))
+                XCTAssertEqual(artwork.size.height, existing.size.height,
+                               "Artwork and missing-artwork states must preserve the existing header layout")
+            }
         }
     }
 

@@ -279,13 +279,13 @@ struct AppHeroHeader: View {
                 Group {
                     if let subject,
                        subject.characters?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
-                        // Measure with the existing title font so artwork changes no header layout.
+                        // Preserve the one-glyph footprint even if artwork is unavailable.
                         Text("字")
                             .font(.largeTitle.bold())
                             .foregroundStyle(.clear)
                             .accessibilityLabel("")
                             .overlay {
-                                SubjectGlyphView(subject: subject, foregroundColor: .white,
+                                SubjectGlyphView(subject: subject, font: .largeTitle.bold(), foregroundColor: .white,
                                                  fallbackText: "Character unavailable", allowsRetry: true)
                             }
                             .accessibilityElement(children: .contain)

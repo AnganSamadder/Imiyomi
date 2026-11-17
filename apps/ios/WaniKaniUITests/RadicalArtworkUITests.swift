@@ -26,13 +26,18 @@ final class RadicalArtworkUITests: XCTestCase {
         defer { app.terminate() }
         let heading = app.descendants(matching: .any).matching(identifier: "app-screen-title").firstMatch
         XCTAssertTrue(heading.waitForExistence(timeout: 5))
-        XCTAssertGreaterThan(try glyphInk(in: heading.frame, app: app), 30)
+        let artwork = app.webViews.firstMatch
+        XCTAssertTrue(artwork.waitForExistence(timeout: 5))
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            ((try? self.glyphInk(in: artwork.frame, app: app)) ?? 0) > 30
+        }, object: artwork)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
         let start = heading.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 120)))
         let dismissed = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch)
         XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 3), .completed)
-        XCTAssertGreaterThan(try glyphInk(in: heading.frame, app: app), 30,
+        XCTAssertGreaterThan(try glyphInk(in: artwork.frame, app: app), 30,
                              "The radical must remain visible after keyboard dismissal")
         XCTAssertFalse(app.staticTexts["字"].exists)
     }
@@ -59,6 +64,8 @@ final class RadicalArtworkUITests: XCTestCase {
         let retry = app.buttons["Retry character image"]
         XCTAssertTrue(retry.waitForExistence(timeout: 5))
         XCTAssertTrue(retry.isHittable)
+        XCTAssertGreaterThanOrEqual(retry.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(retry.frame.height, 44)
         retry.tap()
         XCTAssertTrue(retry.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["pope"].exists)

@@ -3,6 +3,11 @@ import UIKit
 import WebKit
 import WaniKaniCore
 
+enum SubjectArtworkWeight: Double {
+    case regular = 0
+    case bold = 0.016
+}
+
 struct SubjectGlyphView: View {
     let subject: SubjectSnapshot
     var font: Font = .title2.weight(.bold)
@@ -10,6 +15,8 @@ struct SubjectGlyphView: View {
     var foregroundColor: Color = WKColor.textPrimary
     var fallbackText: String? = nil
     var allowsRetry = false
+    /// Artwork has no font weight; match the bold subject typography by default.
+    var artworkWeight: SubjectArtworkWeight = .bold
 
     var body: some View {
         Group {
@@ -19,7 +26,21 @@ struct SubjectGlyphView: View {
                     .font(font)
                     .accessibilityHidden(true)
             } else if let imageURL = subject.preferredCharacterImageURL {
-                SubjectCharacterArtwork(url: imageURL, foregroundColor: foregroundColor, allowsRetry: allowsRetry)
+                // A text-measured em square keeps artwork aligned with Japanese text at every size.
+                Text("字")
+                    .font(font)
+                    .foregroundStyle(.clear)
+                    .accessibilityLabel("")
+                    .overlay {
+                        GeometryReader { geometry in
+                            let em = min(geometry.size.width, geometry.size.height)
+                            SubjectCharacterArtwork(url: imageURL, foregroundColor: foregroundColor,
+                                                    allowsRetry: allowsRetry, weight: artworkWeight,
+                                                    strokeExpansion: em * CGFloat(artworkWeight.rawValue))
+                                .frame(width: em, height: em)
+                                .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+                        }
+                    }
                     .id(imageURL)
             } else {
                 Text(fallbackText ?? subject.slug)
@@ -37,6 +58,8 @@ private struct SubjectCharacterArtwork: View {
     let url: URL
     let foregroundColor: Color
     let allowsRetry: Bool
+    let weight: SubjectArtworkWeight
+    let strokeExpansion: CGFloat
     @State private var data: Data?
     @State private var failed = false
     @State private var attempt = 0
@@ -49,14 +72,10 @@ private struct SubjectCharacterArtwork: View {
     var body: some View {
         Group {
             if let image = localRasterImage ?? data.flatMap({ UIImage(data: $0) }) {
-                Image(uiImage: image)
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(foregroundColor)
+                weightedRaster(Image(uiImage: image))
                     .accessibilityHidden(true)
             } else if let data {
-                SubjectSVGArtwork(data: data, foregroundColor: foregroundColor)
+                SubjectSVGArtwork(data: data, foregroundColor: foregroundColor, weight: weight)
                     .accessibilityHidden(true)
             } else if failed && allowsRetry {
                 Button {
@@ -65,6 +84,7 @@ private struct SubjectCharacterArtwork: View {
                     Image(systemName: "arrow.clockwise")
                         .font(.title2.weight(.semibold))
                         .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Retry character image")
@@ -84,6 +104,21 @@ private struct SubjectCharacterArtwork: View {
                 guard !Task.isCancelled else { return }
                 failed = true
             }
+        }
+    }
+
+    @ViewBuilder
+    private func weightedRaster(_ image: Image) -> some View {
+        let glyph = image.renderingMode(.template).resizable().scaledToFit()
+            .foregroundStyle(foregroundColor)
+        if strokeExpansion > 0 {
+            glyph
+                .shadow(color: foregroundColor, radius: 0, x: strokeExpansion)
+                .shadow(color: foregroundColor, radius: 0, x: -strokeExpansion)
+                .shadow(color: foregroundColor, radius: 0, y: strokeExpansion)
+                .shadow(color: foregroundColor, radius: 0, y: -strokeExpansion)
+        } else {
+            glyph
         }
     }
 }
@@ -122,7 +157,7 @@ enum SubjectSVGDocument {
         return parser.parse() && delegate.isSVG
     }
 
-    static func html(data: Data, color: UIColor) -> String {
+    static func html(data: Data, color: UIColor, weight: SubjectArtworkWeight = .bold) -> String {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         let ink = "rgba(\(Int(red * 255)),\(Int(green * 255)),\(Int(blue * 255)),\(alpha))"
@@ -133,8 +168,14 @@ enum SubjectSVGDocument {
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
         <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+        #weight{width:100%;height:100%;filter:url('#glyph-weight')}
         #glyph{width:100%;height:100%;background:\(ink);mask:url('\(source)') center/contain no-repeat}</style>
-        </head><body><div id="glyph"></div></body></html>
+        </head><body>
+        <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs><filter id="glyph-weight" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="objectBoundingBox">
+        <feMorphology in="SourceGraphic" operator="dilate" radius="\(weight.rawValue)"/>
+        </filter></defs></svg>
+        <div id="weight"><div id="glyph"></div></div></body></html>
         """
     }
 }
@@ -157,6 +198,7 @@ private final class SVGRootValidator: NSObject, XMLParserDelegate {
 struct SubjectSVGArtwork: UIViewRepresentable {
     let data: Data
     let foregroundColor: Color
+    var weight: SubjectArtworkWeight = .bold
     @Environment(\.self) private var environment
 
     func makeUIView(context: Context) -> WKWebView {
@@ -185,7 +227,7 @@ struct SubjectSVGArtwork: UIViewRepresentable {
         let resolved = foregroundColor.resolve(in: environment)
         let color = UIColor(red: CGFloat(resolved.red), green: CGFloat(resolved.green),
                             blue: CGFloat(resolved.blue), alpha: CGFloat(resolved.opacity))
-        let html = SubjectSVGDocument.html(data: data, color: color)
+        let html = SubjectSVGDocument.html(data: data, color: color, weight: weight)
         guard context.coordinator.html != html else { return }
         context.coordinator.html = html
         view.loadHTMLString(html, baseURL: nil)
