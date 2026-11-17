@@ -206,6 +206,7 @@ struct ReviewSessionView: View {
             subtitle: viewModel.prompt?.title ?? "Session",
             headerTint: headerTint,
             headerTrailingText: dynamicTypeSize.isAccessibilitySize ? nil : headerTrailingText,
+            headerSubject: viewModel.currentSubject,
             showsHeader: viewModel.state != .complete
         ) {
             switch viewModel.state {

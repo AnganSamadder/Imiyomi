@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WaniKaniCore
 
 struct AppScreenScrollRequest: Equatable {
     let target: String
@@ -27,6 +28,7 @@ struct AppScreen<Content: View>: View {
     let headerTrailingText: String?
     let headerAction: AppHeroHeader.Action?
     let headerSecondaryAction: AppHeroHeader.Action?
+    let headerSubject: SubjectSnapshot?
     let showsHeader: Bool
     private let protectsBottomSafeArea: Bool
     private let scrollTarget: Binding<String?>?
@@ -42,6 +44,7 @@ struct AppScreen<Content: View>: View {
         headerTrailingText: String? = nil,
         headerAction: AppHeroHeader.Action? = nil,
         headerSecondaryAction: AppHeroHeader.Action? = nil,
+        headerSubject: SubjectSnapshot? = nil,
         showsHeader: Bool = true,
         protectsBottomSafeArea: Bool = false,
         scrollTarget: Binding<String?>? = nil,
@@ -55,6 +58,7 @@ struct AppScreen<Content: View>: View {
         self.headerTrailingText = headerTrailingText
         self.headerAction = headerAction
         self.headerSecondaryAction = headerSecondaryAction
+        self.headerSubject = headerSubject
         self.showsHeader = showsHeader
         self.protectsBottomSafeArea = protectsBottomSafeArea
         self.scrollTarget = scrollTarget
@@ -75,7 +79,8 @@ struct AppScreen<Content: View>: View {
                             tint: headerTint,
                             trailingText: headerTrailingText,
                             action: headerAction,
-                            secondaryAction: headerSecondaryAction
+                            secondaryAction: headerSecondaryAction,
+                            subject: headerSubject
                         )
                     }
                     content
@@ -255,6 +260,7 @@ struct AppHeroHeader: View {
     let trailingText: String?
     var action: Action?
     var secondaryAction: Action?
+    var subject: SubjectSnapshot? = nil
 
     private var backgroundGradient: LinearGradient {
         if let tint {
@@ -270,11 +276,28 @@ struct AppHeroHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
-                Text(japanese: title)
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(.white)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("app-screen-title")
+                Group {
+                    if let subject,
+                       subject.characters?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
+                        // Preserve the one-glyph footprint even if artwork is unavailable.
+                        Text(japanese: "字")
+                            .font(.largeTitle.bold())
+                            .foregroundStyle(.clear)
+                            .accessibilityLabel("")
+                            .overlay {
+                                SubjectGlyphView(subject: subject, font: .largeTitle.bold(), foregroundColor: .white,
+                                                 fallbackText: "Character unavailable", allowsRetry: true)
+                            }
+                            .accessibilityElement(children: .contain)
+                            .accessibilityLabel("Radical, image character")
+                    } else {
+                        Text(japanese: title)
+                            .font(.largeTitle.bold())
+                            .foregroundStyle(.white)
+                    }
+                }
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("app-screen-title")
                 Spacer(minLength: 0)
                 if let trailingText, !trailingText.isEmpty {
                     Text(trailingText)
