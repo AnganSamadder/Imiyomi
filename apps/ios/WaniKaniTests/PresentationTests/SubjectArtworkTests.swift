@@ -1,0 +1,158 @@
+import SwiftUI
+import UIKit
+import WebKit
+import XCTest
+import WaniKaniCore
+@testable import WaniKani
+
+@MainActor
+final class SubjectArtworkTests: XCTestCase {
+    // CSS variables, clipping and transparency, as used by Pope's public glyph.
+    private let svg = """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <defs><clipPath id="clip"><path d="M20 20h60v60H20z"/></clipPath>
+    <style>.line{fill:none;stroke:var(--color-text, #000);stroke-width:10}</style></defs>
+    <path d="M0 50h100" class="line" clip-path="url(#clip)"/>
+    </svg>
+    """
+
+    func test_loaderAcceptsExtensionlessSVGAndLegacyPNG() async throws {
+        let url = temporaryURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let svgData = Data(svg.utf8)
+        try svgData.write(to: url)
+        let loadedSVG = try await SubjectArtworkLoader.load(url: url)
+        XCTAssertEqual(loadedSVG, svgData)
+        let png = try XCTUnwrap(UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10))
+            .image { context in context.fill(CGRect(x: 0, y: 0, width: 10, height: 10)) }.pngData())
+        try png.write(to: url)
+        let loadedPNG = try await SubjectArtworkLoader.load(url: url)
+        XCTAssertEqual(loadedPNG, png)
+    }
+
+    func test_loaderRejectsCorruptDataAndCanRetryAfterRepair() async throws {
+        let url = temporaryURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        for invalid in ["not an image", "<html></html>", "<svg xmlns=\"http://www.w3.org/2000/svg\">"] {
+            try Data(invalid.utf8).write(to: url)
+            do {
+                _ = try await SubjectArtworkLoader.load(url: url)
+                XCTFail("Corrupt artwork should fail decoding")
+            } catch {
+                XCTAssertEqual((error as? URLError)?.code, .cannotDecodeContentData)
+            }
+        }
+        try Data(svg.utf8).write(to: url)
+        _ = try await SubjectArtworkLoader.load(url: url)
+    }
+
+    func test_fixturePolicyRejectsExternalArtworkBeforeTransport() async {
+        do {
+            _ = try await SubjectArtworkLoader.load(url: URL(string: "https://example.invalid/glyph")!)
+            XCTFail("Fixture artwork must never use external transport")
+        } catch {
+            XCTAssertEqual((error as? URLError)?.code, .notConnectedToInternet)
+        }
+    }
+
+    func test_sharedGlyphRendersSVGClippingAndInkAcrossAppearancesAndLargerText() async throws {
+        let url = temporaryURL()
+        try Data(svg.utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        for scheme in [ColorScheme.light, .dark] {
+            for size in [DynamicTypeSize.large, .accessibility3] {
+                let subject = makeSubject(url: url)
+                let host = UIHostingController(rootView:
+                    SubjectGlyphView(subject: subject)
+                        .frame(width: 100, height: 100)
+                        .environment(\.colorScheme, scheme)
+                        .dynamicTypeSize(size))
+                let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+                let window = UIWindow(windowScene: scene)
+                window.frame = CGRect(x: 0, y: 0, width: 200, height: 200)
+                window.rootViewController = host
+                window.makeKeyAndVisible()
+                defer { window.isHidden = true; window.rootViewController = nil }
+                let webView = try await waitForArtwork(in: host.view)
+                XCTAssertFalse(webView.configuration.defaultWebpagePreferences.allowsContentJavaScript)
+                XCTAssertFalse(webView.configuration.websiteDataStore.isPersistent)
+                let configuration = WKSnapshotConfiguration()
+                configuration.afterScreenUpdates = true
+                var image = try await webView.takeSnapshot(configuration: configuration)
+                // Document navigation can finish before WebKit composites its data-URL mask.
+                for _ in 0..<40 {
+                    if try pixel(image, x: 0.5, y: 0.5).alpha > 240 { break }
+                    try await Task.sleep(for: .milliseconds(50))
+                    image = try await webView.takeSnapshot(configuration: configuration)
+                }
+                let attachment = XCTAttachment(image: image)
+                attachment.name = "SVG glyph \(scheme) \(size)"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+                let center = try pixel(image, x: 0.5, y: 0.5)
+                let clipped = try pixel(image, x: 0.1, y: 0.5)
+                XCTAssertGreaterThan(center.alpha, 240)
+                XCTAssertLessThan(clipped.alpha, 10, "SVG clip paths must trim the stroke")
+                if scheme == .dark { XCTAssertGreaterThan(center.red, 180) }
+                else { XCTAssertLessThan(center.red, 100) }
+            }
+        }
+    }
+
+    func test_reviewHeroDoesNotRevealImageRadicalMeaningOrMissingArtworkSlug() throws {
+        for images in [true, false] {
+            let url = temporaryURL()
+            let png = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { context in
+                context.fill(CGRect(x: 12, y: 12, width: 40, height: 40))
+            }
+            try XCTUnwrap(png.pngData()).write(to: url)
+            defer { try? FileManager.default.removeItem(at: url) }
+            var captures: [Data] = []
+            for answer in ["pope", "another-secret-answer"] {
+                let subject = makeSubject(url: images ? url : nil, slug: answer)
+                let renderer = ImageRenderer(content: AppHeroHeader(
+                    title: answer, subtitle: "Radical Meaning", tint: WKColor.radical,
+                    trailingText: "12 questions left", subject: subject)
+                    .frame(width: 350).environment(\.colorScheme, .dark))
+                captures.append(try XCTUnwrap(renderer.uiImage?.pngData()))
+            }
+            XCTAssertEqual(captures[0], captures[1], "The unanswered header must not contain the meaning")
+        }
+    }
+
+    private func temporaryURL() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    }
+
+    private func makeSubject(url: URL?, slug: String = "pope") -> SubjectSnapshot {
+        SubjectSnapshot(id: 1, object: "radical", characters: nil,
+                        characterImages: url.map { [CharacterImage(url: $0.absoluteString,
+                                                                  contentType: "image/svg+xml")] } ?? [],
+                        slug: slug, level: 10, meanings: [], readings: [])
+    }
+
+    private func waitForArtwork(in view: UIView) async throws -> WKWebView {
+        func find(_ view: UIView) -> WKWebView? {
+            if let web = view as? WKWebView { return web }
+            return view.subviews.lazy.compactMap { find($0) }.first
+        }
+        for _ in 0..<200 {
+            view.layoutIfNeeded()
+            if let web = find(view), !web.isLoading, web.estimatedProgress >= 1 { return web }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTFail("SVG web view did not finish loading within 10 seconds: found=\(find(view) != nil), progress=\(find(view)?.estimatedProgress ?? -1), loading=\(find(view)?.isLoading ?? false)")
+        throw URLError(.timedOut)
+    }
+
+    private func pixel(_ image: UIImage, x: Double, y: Double) throws -> (red: UInt8, alpha: UInt8) {
+        let cg = try XCTUnwrap(image.cgImage)
+        var bytes = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
+        let context = try XCTUnwrap(CGContext(data: &bytes, width: cg.width, height: cg.height,
+            bitsPerComponent: 8, bytesPerRow: cg.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+        let offset = (Int(Double(cg.height) * y) * cg.width + Int(Double(cg.width) * x)) * 4
+        return (bytes[offset], bytes[offset + 3])
+    }
+}

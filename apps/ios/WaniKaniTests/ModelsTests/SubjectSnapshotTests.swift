@@ -68,6 +68,30 @@ struct SubjectSnapshotTests {
         #expect(subject.characterImages[1].metadata?.inlineStyles == true)
     }
 
+    @Test func artworkSelectionSupportsSVGOnlyAndExtensionlessURLs() {
+        let subject = SubjectSnapshot(
+            id: 1, object: "radical", characters: nil,
+            characterImages: [CharacterImage(
+                url: "https://files.wanikani.com/extensionless-glyph", contentType: "image/svg+xml"
+            )], slug: "pope", level: 10, meanings: [], readings: []
+        )
+        #expect(subject.preferredCharacterImageURL?.absoluteString ==
+                "https://files.wanikani.com/extensionless-glyph")
+    }
+
+    @Test func artworkSelectionSkipsInvalidAndUnsupportedEntries() {
+        let subject = SubjectSnapshot(
+            id: 1, object: "radical", characters: "",
+            characterImages: [
+                CharacterImage(url: "relative.png", contentType: "image/png"),
+                CharacterImage(url: "javascript:alert(1)", contentType: "image/png"),
+                CharacterImage(url: "https://example.invalid/art.gif", contentType: "image/gif"),
+                CharacterImage(url: "https://example.invalid/art", contentType: "IMAGE/SVG+XML")
+            ], slug: "pope", level: 10, meanings: [], readings: []
+        )
+        #expect(subject.preferredCharacterImageURL?.absoluteString == "https://example.invalid/art")
+    }
+
     // Preserves the isolated assertions in SubjectBrowserRepositoryTests.swift156–174.
     @Test func subjectCatalogStateClassifiesAssignmentLifecycle() {
         let inLessons = makeAssignment(srsStage: 0, startedAt: nil)

@@ -9147,6 +9147,10 @@ enum UITestDashboardFixture {
             arguments: arguments,
             audioAssetProvider: audioAssetProvider
         )
+        if arguments.contains("-FixtureReviewImageRadical"), let subject = resolvedReviewFixture?.subject {
+            resolvedBrowserSubjects.removeAll { $0.id == subject.id }
+            resolvedBrowserSubjects.append(subject)
+        }
         var resolvedSummary = summary(for: accountContentScenario)
         let initialLessonQueue = resolvedLessonQueue
 
@@ -10754,6 +10758,17 @@ enum UITestDashboardFixture {
         return url.absoluteString
     }
 
+    private static func imageRadicalSVGFixtureURL(arguments: [String]) throws -> String {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("wanikani-radical-svg-fixture")
+        // Public Pope glyph, including the clip paths and CSS used by the current API.
+        let svg = """
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><clipPath id="a"><path d="M179.5 340.5h640v560h-640z" class="a"/></clipPath><clipPath id="b"><path d="M179.5-215.5h640v556h-640z" class="a"/></clipPath><style>.a,.b{fill:none}.b{stroke:var(--color-text, #000);stroke-linecap:square;stroke-miterlimit:2;stroke-width:68px}</style></defs><path d="M180 340h640v560H180zM60 180h880" class="b"/><g style="clip-path:url(#a)"><path d="M820 527H180M820 713H180" class="b"/></g><path d="M500 60v280" class="b" style="clip-path:url(#b)"/></svg>
+        """
+        let contents = arguments.contains("-FixtureReviewImageRadicalCorrupt") ? "invalid artwork" : svg
+        try Data(contents.utf8).write(to: url, options: .atomic)
+        return url.absoluteString
+    }
+
     private static func reviewFixture(
         for scenario: UITestScenario,
         arguments: [String],
@@ -10761,6 +10776,7 @@ enum UITestDashboardFixture {
     ) throws -> UITestReviewFixture? {
         switch scenario {
         case .activeMidLevel:
+            let usesImageRadical = arguments.contains("-FixtureReviewImageRadical")
             return UITestReviewFixture(
                 assignment: AssignmentSnapshot(
                     id: 51,
@@ -10777,14 +10793,19 @@ enum UITestDashboardFixture {
                 subject: SubjectSnapshot(
                     id: 151,
                     object: "radical",
-                    characters: "言",
-                    slug: "speech",
+                    characters: usesImageRadical ? nil : "言",
+                    characterImages: usesImageRadical ? [CharacterImage(
+                        url: try imageRadicalSVGFixtureURL(arguments: arguments), contentType: "image/svg+xml"
+                    )] : [],
+                    slug: usesImageRadical ? "pope" : "speech",
                     level: 1,
                     meanings: [
-                        MeaningSnapshot(meaning: "Speech", primary: true, acceptedAnswer: true)
+                        MeaningSnapshot(meaning: usesImageRadical ? "Pope" : "Speech", primary: true, acceptedAnswer: true)
                     ],
                     readings: [],
-                    meaningMnemonic: "Words leave your mouth when you make a speech."
+                    meaningMnemonic: usesImageRadical
+                        ? "This radical looks like a pope hat with a cross on top."
+                        : "Words leave your mouth when you make a speech."
                 )
             )
         case .reviewVocabulary:

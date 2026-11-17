@@ -201,6 +201,7 @@ let nativeTestSources: [String] = [
 
     // PresentationTests
     "PresentationTests/AdaptiveForegroundTests.swift",
+    "PresentationTests/SubjectArtworkTests.swift",
     "PresentationTests/AppForegroundRefreshIntentTests.swift",
     "PresentationTests/AppScreenRefreshTests.swift",
     "PresentationTests/DashboardRecoveryRefreshControlTests.swift",

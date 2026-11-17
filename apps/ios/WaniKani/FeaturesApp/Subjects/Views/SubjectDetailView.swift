@@ -201,8 +201,9 @@ struct SubjectDetailView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityHidden(true)
             SubjectGlyphView(
-                subject: subject, font: .system(size: 64, weight: .bold), foregroundColor: .white
+                subject: subject, font: .system(size: 64, weight: .bold), foregroundColor: .white, allowsRetry: true
             )
                 .frame(maxWidth: .infinity)
                 .frame(height: 112)
@@ -212,8 +213,9 @@ struct SubjectDetailView: View {
             Text(identity.primaryMeaning)
                 .font(.title3.weight(.semibold))
                 .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
         }
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(identity.accessibilityLabel)
         .accessibilityIdentifier("subject-detail-identity")
 

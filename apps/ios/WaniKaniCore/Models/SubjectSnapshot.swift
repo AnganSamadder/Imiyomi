@@ -133,11 +133,17 @@ public struct SubjectSnapshot: Sendable, Identifiable, Codable, Hashable {
         readings.first(where: { $0.primary })?.reading
     }
 
-    /// Preferred raster artwork for radicals that do not have Unicode characters.
+    /// Prefer legacy PNG artwork when available; current API radicals use SVG.
     public var preferredCharacterImageURL: URL? {
-        characterImages
-            .first(where: { $0.contentType.lowercased() == "image/png" })
-            .flatMap { URL(string: $0.url) }
+        for contentType in ["image/png", "image/svg+xml"] {
+            for image in characterImages where image.contentType.lowercased() == contentType {
+                guard let url = URL(string: image.url),
+                      url.isFileURL || (url.scheme?.lowercased() == "https" && url.host != nil)
+                else { continue }
+                return url
+            }
+        }
+        return nil
     }
 
     /// Whether this subject has readings (kanji/vocabulary)
