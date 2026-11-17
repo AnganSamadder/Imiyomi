@@ -116,9 +116,9 @@ final class SubjectArtworkTests: XCTestCase {
             window.makeKeyAndVisible()
             defer { window.isHidden = true; window.rootViewController = nil }
             let webView = try await waitForArtwork(in: host.view)
-            XCTAssertEqual(webView.bounds.width, reference.size.width, accuracy: 1)
-            XCTAssertEqual(webView.bounds.height, reference.size.width, accuracy: 1,
-                           "Artwork must use the character's em square rather than fill its card")
+            XCTAssertEqual(webView.bounds.width / SubjectArtworkMetrics.canvasScale, reference.size.width, accuracy: 1)
+            XCTAssertEqual(webView.bounds.height / SubjectArtworkMetrics.canvasScale, reference.size.width, accuracy: 1,
+                           "The padded rendering canvas must retain the character's em size")
         }
     }
 
@@ -170,6 +170,116 @@ final class SubjectArtworkTests: XCTestCase {
             ink.append(try centerStrokePixels(image))
         }
         XCTAssertGreaterThan(ink[1], ink[0])
+    }
+
+    func test_publicArtworkPreservesCountersBlankSpaceAndEdges() async throws {
+        for fixture in UITestDashboardFixture.radicalArtworkFixtures {
+            let host = UIHostingController(rootView:
+                SubjectSVGArtwork(data: Data(fixture.svg.utf8), foregroundColor: .white)
+                    .frame(width: 108, height: 108))
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 160, height: 160)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true; window.rootViewController = nil }
+            let web = try await waitForArtwork(in: host.view)
+            var image = try await web.takeSnapshot(configuration: nil)
+            for _ in 0..<40 {
+                if try centerStrokePixels(image) > 0 { break }
+                try await Task.sleep(for: .milliseconds(50))
+                image = try await web.takeSnapshot(configuration: nil)
+            }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "Public artwork — \(fixture.name)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            for fraction in stride(from: 0.05, through: 0.95, by: 0.05) {
+                XCTAssertLessThan(try pixel(image, x: 0, y: fraction).alpha, 10, fixture.name)
+                XCTAssertLessThan(try pixel(image, x: 0.999, y: fraction).alpha, 10, fixture.name)
+            }
+            if fixture.slug == "pope" {
+                // At this column, the crossbar and four box bars must remain
+                // separate. Detect their actual positions instead of assuming
+                // a CSS-to-snapshot pixel mapping.
+                let height = try XCTUnwrap(image.cgImage).height
+                var runs: [Range<Int>] = []
+                var start: Int?
+                for row in 0...height {
+                    let opaque = row < height
+                        ? try pixel(image, x: 0.30, y: (Double(row) + 0.5) / Double(height)).alpha > 240
+                        : false
+                    if opaque, start == nil { start = row }
+                    if !opaque, let first = start { runs.append(first..<row); start = nil }
+                }
+                XCTAssertEqual(runs.count, 5, "The cross/body gap and three counters must remain open")
+                for pair in zip(runs, runs.dropFirst()) {
+                    XCTAssertGreaterThan(pair.1.lowerBound - pair.0.upperBound, height / 50)
+                }
+            }
+            if fixture.slug == "kick" || fixture.slug == "rib-cage" {
+                XCTAssertLessThan(try pixel(image, x: 0.5, y: 0.9).alpha, 10,
+                                  "Intentional lower whitespace must remain")
+            }
+        }
+    }
+
+    func test_nativeArtworkComparisonAtCompactReviewAndDetailSizes() async throws {
+        let fixtures = UITestDashboardFixture.radicalArtworkFixtures
+        let urls = try fixtures.map { fixture -> URL in
+            let url = temporaryURL()
+            try Data(fixture.svg.utf8).write(to: url)
+            return url
+        }
+        defer { for url in urls { try? FileManager.default.removeItem(at: url) } }
+        for pointSize in [22.0, 34.0, 64.0] {
+            let root = VStack(spacing: 12) {
+                ForEach(Array(fixtures.enumerated()), id: \.element.slug) { index, fixture in
+                    HStack(spacing: 0) {
+                        Text(fixture.name).font(.system(size: 14)).frame(width: 90, alignment: .leading)
+                        SubjectGlyphView(subject: self.makeSubject(url: urls[index]),
+                                         font: .system(size: pointSize, weight: .bold), foregroundColor: .white)
+                            .frame(width: 100, height: 100).background(Color.blue)
+                        Text(["音", "九", "大", "生", "冂"][index])
+                            .font(.system(size: pointSize, weight: .bold))
+                            .frame(width: 100, height: 100).background(Color.blue)
+                    }
+                }
+            }.padding(16).foregroundStyle(.white).background(Color.black)
+            let host = UIHostingController(rootView: root)
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 340, height: 610)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true; window.rootViewController = nil }
+            _ = try await waitForArtwork(in: host.view)
+            var ready = false
+            for _ in 0..<40 {
+                let webs = allWebViews(in: host.view)
+                if webs.count == fixtures.count {
+                    ready = true
+                    for web in webs {
+                        let snapshot = try await web.takeSnapshot(configuration: nil)
+                        if try centerStrokePixels(snapshot) == 0 { ready = false }
+                    }
+                    if ready { break }
+                }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            XCTAssertTrue(ready, "Every artwork must finish rendering")
+            let capture = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+                host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+            }
+            let attachment = XCTAttachment(image: capture)
+            attachment.name = "Native optical comparison \(Int(pointSize))pt"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    private func allWebViews(in view: UIView) -> [WKWebView] {
+        (view as? WKWebView).map { [$0] } ?? view.subviews.flatMap(allWebViews)
     }
 
     private func centerStrokePixels(_ image: UIImage) throws -> Int {

@@ -3,9 +3,20 @@ import UIKit
 import WebKit
 import WaniKaniCore
 
-enum SubjectArtworkWeight: Double {
-    case regular = 0
-    case bold = 0.016
+enum SubjectArtworkWeight {
+    case regular, bold
+
+    // Japanese bold type has stronger vertical stems than horizontal bars.
+    var horizontalExpansion: CGFloat { self == .bold ? 0.030 : 0 }
+    var verticalExpansion: CGFloat { self == .bold ? 0.014 : 0 }
+}
+
+enum SubjectArtworkMetrics {
+    // Keep the source em, including intentional blank space in Kick and Rib Cage.
+    // The extra canvas contains emboldened edge strokes without clipping them.
+    static let canvasScale: CGFloat = 1.08
+    static let widthScale: CGFloat = 0.90
+    static let baselineOffset: CGFloat = 0.03
 }
 
 struct SubjectGlyphView: View {
@@ -36,8 +47,9 @@ struct SubjectGlyphView: View {
                             let em = min(geometry.size.width, geometry.size.height)
                             SubjectCharacterArtwork(url: imageURL, foregroundColor: foregroundColor,
                                                     allowsRetry: allowsRetry, weight: artworkWeight,
-                                                    strokeExpansion: em * CGFloat(artworkWeight.rawValue))
-                                .frame(width: em, height: em)
+                                                    em: em)
+                                .frame(width: em * SubjectArtworkMetrics.canvasScale,
+                                       height: em * SubjectArtworkMetrics.canvasScale)
                                 .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
                         }
                     }
@@ -59,7 +71,7 @@ private struct SubjectCharacterArtwork: View {
     let foregroundColor: Color
     let allowsRetry: Bool
     let weight: SubjectArtworkWeight
-    let strokeExpansion: CGFloat
+    let em: CGFloat
     @State private var data: Data?
     @State private var failed = false
     @State private var attempt = 0
@@ -73,9 +85,13 @@ private struct SubjectCharacterArtwork: View {
         Group {
             if let image = localRasterImage ?? data.flatMap({ UIImage(data: $0) }) {
                 weightedRaster(Image(uiImage: image))
+                    .scaleEffect(x: SubjectArtworkMetrics.widthScale, y: 1)
+                    .offset(y: em * SubjectArtworkMetrics.baselineOffset)
                     .accessibilityHidden(true)
             } else if let data {
                 SubjectSVGArtwork(data: data, foregroundColor: foregroundColor, weight: weight)
+                    .scaleEffect(x: SubjectArtworkMetrics.widthScale, y: 1)
+                    .offset(y: em * SubjectArtworkMetrics.baselineOffset)
                     .accessibilityHidden(true)
             } else if failed && allowsRetry {
                 Button {
@@ -111,12 +127,13 @@ private struct SubjectCharacterArtwork: View {
     private func weightedRaster(_ image: Image) -> some View {
         let glyph = image.renderingMode(.template).resizable().scaledToFit()
             .foregroundStyle(foregroundColor)
-        if strokeExpansion > 0 {
+            .padding(em * (SubjectArtworkMetrics.canvasScale - 1) / 2)
+        if weight == .bold {
             glyph
-                .shadow(color: foregroundColor, radius: 0, x: strokeExpansion)
-                .shadow(color: foregroundColor, radius: 0, x: -strokeExpansion)
-                .shadow(color: foregroundColor, radius: 0, y: strokeExpansion)
-                .shadow(color: foregroundColor, radius: 0, y: -strokeExpansion)
+                .shadow(color: foregroundColor, radius: 0, x: em * weight.horizontalExpansion)
+                .shadow(color: foregroundColor, radius: 0, x: -em * weight.horizontalExpansion)
+                .shadow(color: foregroundColor, radius: 0, y: em * weight.verticalExpansion)
+                .shadow(color: foregroundColor, radius: 0, y: -em * weight.verticalExpansion)
         } else {
             glyph
         }
@@ -168,12 +185,12 @@ enum SubjectSVGDocument {
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
         <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
-        #weight{width:100%;height:100%;filter:url('#glyph-weight')}
+        #weight{position:absolute;left:3.7037037%;top:3.7037037%;width:92.5925926%;height:92.5925926%;filter:url('#glyph-weight')}
         #glyph{width:100%;height:100%;background:\(ink);mask:url('\(source)') center/contain no-repeat}</style>
         </head><body>
         <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
         <defs><filter id="glyph-weight" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="objectBoundingBox">
-        <feMorphology in="SourceGraphic" operator="dilate" radius="\(weight.rawValue)"/>
+        <feMorphology in="SourceGraphic" operator="dilate" radius="\(weight.horizontalExpansion) \(weight.verticalExpansion)"/>
         </filter></defs></svg>
         <div id="weight"><div id="glyph"></div></div></body></html>
         """

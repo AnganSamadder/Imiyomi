@@ -9151,6 +9151,18 @@ enum UITestDashboardFixture {
             resolvedBrowserSubjects.removeAll { $0.id == subject.id }
             resolvedBrowserSubjects.append(subject)
         }
+        if arguments.contains("-FixtureArtworkCatalog") {
+            for (index, artwork) in radicalArtworkFixtures.enumerated() {
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("artwork-\(artwork.slug).svg")
+                try Data(artwork.svg.utf8).write(to: url, options: .atomic)
+                resolvedBrowserSubjects.append(SubjectSnapshot(
+                    id: 990_000 + index, object: "radical", characters: nil,
+                    characterImages: [CharacterImage(url: url.absoluteString, contentType: "image/svg+xml")],
+                    slug: artwork.slug, level: 1,
+                    meanings: [MeaningSnapshot(meaning: artwork.name, primary: true, acceptedAnswer: true)],
+                    readings: []))
+            }
+        }
         var resolvedSummary = summary(for: accountContentScenario)
         let initialLessonQueue = resolvedLessonQueue
 
@@ -10758,12 +10770,18 @@ enum UITestDashboardFixture {
         return url.absoluteString
     }
 
+    // Public WaniKani artwork, retained verbatim for offline visual regression coverage.
+    static let radicalArtworkFixtures: [(slug: String, name: String, svg: String)] = [
+        ("pope", "Pope", #"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><clipPath id="a"><path d="M179.5 340.5h640v560h-640z" class="a"/></clipPath><clipPath id="b"><path d="M179.5-215.5h640v556h-640z" class="a"/></clipPath><style>.a,.b{fill:none}.b{stroke:var(--color-text, #000);stroke-linecap:square;stroke-miterlimit:2;stroke-width:68px}</style></defs><path d="M180 340h640v560H180zM60 180h880" class="b"/><g style="clip-path:url(#a)"><path d="M820 527H180M820 713H180" class="b"/></g><path d="M500 60v280" class="b" style="clip-path:url(#b)"/></svg>"#),
+        ("beggar", "Beggar", #"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><clipPath id="a"><path d="M1286.01-6.82 902.14 1340.24 49.66 1078.31 433.53-268.75 1286.01-6.82z" style="fill:none"/></clipPath><style>.b{fill:none;stroke:var(--color-text, #000);stroke-linecap:square;stroke-miterlimit:2;stroke-width:68px}</style></defs><path d="M341 60 220 480" class="b"/><g style="clip-path:url(#a)"><path d="M241 420h519c-40 480-79 520-220 520-40 0-160-10-160-10M820 200H302" class="b"/></g></svg>"#),
+        ("kick", "Kick", #"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><clipPath id="a"><path d="M-70 160h582v508H-70z" class="a"/></clipPath><clipPath id="b"><path d="M1000 660V140H500v293.82L759.53 660H1000z" class="a"/></clipPath><style>.a,.b{fill:none}.b{stroke:var(--color-text, #000);stroke-linecap:square;stroke-miterlimit:2;stroke-width:68px}</style></defs><path d="M940 700c-200-60-360-158-480-340M60 700c160-27 280-60 400-100" class="b"/><path d="M220 360v308.25" class="b" style="clip-path:url(#a)"/><path d="M820 360c-69 75-171 156.86-200 178.43" class="b" style="clip-path:url(#b)"/></svg>"#),
+        ("rib-cage", "Rib Cage", #"<?xml version="1.0" encoding="UTF-8"?><svg id="a" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><style>.b{fill:none;stroke:var(--color-text, #000);stroke-linecap:square;stroke-miterlimit:2;stroke-width:68px;}</style></defs><line class="b" x1="35" y1="482.15" x2="966" y2="482.15"/><line class="b" x1="496.28" y1="36" x2="496.28" y2="479.15"/><line class="b" x1="77.96" y1="149" x2="921.96" y2="149"/><line class="b" x1="140.89" y1="299.96" x2="857.78" y2="299.96"/></svg>"#),
+        ("yurt", "Yurt", #"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><clipPath id="a"><path d="M140-149h800v309H140z" class="a"/></clipPath><clipPath id="b"><path d="M140 160h1072v362H140z" class="a"/></clipPath><style>.a,.b{fill:none}.b{stroke:var(--color-text, #000);stroke-linecap:square;stroke-miterlimit:2;stroke-width:68px}</style></defs><path d="M60 940c80-240 80-440 80-600V160l800-1" class="b"/><path d="M380 240v240h360V240" class="b"/><path d="M540 60v99" class="b" style="clip-path:url(#a)"/><path d="M140 340h800" class="b" style="clip-path:url(#b)"/></svg>"#),
+    ]
+
     private static func imageRadicalSVGFixtureURL(arguments: [String]) throws -> String {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("wanikani-radical-svg-fixture")
-        // Public Pope glyph, including the clip paths and CSS used by the current API.
-        let svg = """
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><clipPath id="a"><path d="M179.5 340.5h640v560h-640z" class="a"/></clipPath><clipPath id="b"><path d="M179.5-215.5h640v556h-640z" class="a"/></clipPath><style>.a,.b{fill:none}.b{stroke:var(--color-text, #000);stroke-linecap:square;stroke-miterlimit:2;stroke-width:68px}</style></defs><path d="M180 340h640v560H180zM60 180h880" class="b"/><g style="clip-path:url(#a)"><path d="M820 527H180M820 713H180" class="b"/></g><path d="M500 60v280" class="b" style="clip-path:url(#b)"/></svg>
-        """
+        let svg = radicalArtworkFixtures.first { $0.slug == "pope" }!.svg
         let contents = arguments.contains("-FixtureReviewImageRadicalCorrupt") ? "invalid artwork" : svg
         try Data(contents.utf8).write(to: url, options: .atomic)
         return url.absoluteString
