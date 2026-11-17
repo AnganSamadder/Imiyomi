@@ -1243,7 +1243,7 @@ struct LessonSessionView: View {
                 .accessibilityLabel(accessibilityPresentation.accessibilityLabel)
                 .accessibilityIdentifier("lesson-subject-identity")
                 .accessibilityFocused($isStudySubjectAccessibilityFocused)
-            Text(subject.primaryMeaning ?? subject.slug)
+            Text(japanese: subject.primaryMeaning ?? subject.slug)
                 .font(.title2.weight(.bold))
             HStack(spacing: 10) {
                 AppTagPill(
@@ -1701,7 +1701,7 @@ struct LessonSessionView: View {
                         .font(.headline.weight(.semibold))
                     ForEach(selectedPattern.combinations, id: \.self) { combination in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(combination.japanese)
+                            Text(japanese: combination.japanese)
                                 .font(.headline)
                             Text(combination.meaning)
                                 .font(.subheadline)
@@ -1722,7 +1722,7 @@ struct LessonSessionView: View {
             Button {
                 viewModel.selectUsagePattern(named: pattern.name)
             } label: {
-                Text(pattern.name)
+                Text(japanese: pattern.name)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(
                         isSelected ? appearance.accent.legibleForeground : AppTheme.primaryText(for: colorScheme)
@@ -1820,7 +1820,7 @@ struct LessonSessionView: View {
             Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-            Text(value)
+            Text(japanese: value)
                 .font(.subheadline)
         }
         .accessibilityElement(children: .combine)
@@ -2368,7 +2368,7 @@ private struct LessonContextSentenceCard: View {
 
     var body: some View {
         AppCard {
-            Text(presentation.japanese)
+            Text(japanese: presentation.japanese)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
             Text(presentation.english)
@@ -2522,12 +2522,12 @@ private struct LessonSubjectIdentityView: View {
         Group {
             switch presentation.identity {
             case .characters(let characters):
-                Text(characters)
+                Text(japanese: characters)
                     .font(font)
             case .artwork:
                 SubjectGlyphView(subject: presentation.subject, font: font)
             case .slug(let slug):
-                Text(slug)
+                Text(japanese: slug)
                     .font(font)
                     .minimumScaleFactor(0.6)
             }
@@ -2557,9 +2557,9 @@ private struct LessonQuizReferenceSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     AppCard {
-                        Text(subject.characters ?? subject.slug)
+                        Text(japanese: subject.characters ?? subject.slug)
                             .font(.largeTitle.weight(.bold))
-                        Text(subject.primaryMeaning ?? subject.slug)
+                        Text(japanese: subject.primaryMeaning ?? subject.slug)
                             .font(.headline)
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
@@ -2631,7 +2631,7 @@ private struct LessonQuizReferenceSheet: View {
 
         if let note = studyMaterial?.meaningNote, !note.isEmpty {
             AppSectionTitle(icon: "note.text", text: "Your Note")
-            AppCard { Text(note) }
+            AppCard { Text(japanese: note) }
         }
 
         // Missing or foreign-subject material does not establish an empty list.
@@ -2640,7 +2640,7 @@ private struct LessonQuizReferenceSheet: View {
                 .accessibilityElement(children: .combine)
             AppCard {
                 Text(
-                    material.meaningSynonyms.isEmpty
+                    japanese: material.meaningSynonyms.isEmpty
                         ? "No user synonyms added"
                         : material.meaningSynonyms.joined(separator: " • ")
                 )
@@ -2675,7 +2675,7 @@ private struct LessonQuizReferenceSheet: View {
 
         if let note = studyMaterial?.readingNote, !note.isEmpty {
             AppSectionTitle(icon: "note.text", text: "Your Note")
-            AppCard { Text(note) }
+            AppCard { Text(japanese: note) }
         }
     }
 }
@@ -2718,7 +2718,7 @@ private struct LessonStudyMaterialSheet: View {
                 Section {
                     ForEach(meaningSynonyms, id: \.self) { synonym in
                         HStack {
-                            Text(synonym)
+                            Text(japanese: synonym)
                             Spacer()
                             Button {
                                 meaningSynonyms.removeAll { $0.caseInsensitiveCompare(synonym) == .orderedSame }
@@ -2953,10 +2953,10 @@ private struct LessonPickerView: View {
                             : "circle")
                             .foregroundStyle(WKColor.forSubjectType(item.subject.object))
                             .accessibilityHidden(true)
-                        Text(item.subject.characters ?? item.subject.slug)
+                        Text(japanese: item.subject.characters ?? item.subject.slug)
                             .font(.title3.weight(.semibold))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(item.subject.primaryMeaning ?? item.subject.slug)
+                            Text(japanese: item.subject.primaryMeaning ?? item.subject.slug)
                                 .foregroundStyle(.primary)
                             Text(LessonSubjectTypePresentation.itemTitle(for: item.subject.object))
                                 .font(.caption)

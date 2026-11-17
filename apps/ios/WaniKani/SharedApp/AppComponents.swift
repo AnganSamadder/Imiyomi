@@ -280,7 +280,7 @@ struct AppHeroHeader: View {
                     if let subject,
                        subject.characters?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
                         // Preserve the one-glyph footprint even if artwork is unavailable.
-                        Text("字")
+                        Text(japanese: "字")
                             .font(.largeTitle.bold())
                             .foregroundStyle(.clear)
                             .accessibilityLabel("")
@@ -291,7 +291,7 @@ struct AppHeroHeader: View {
                             .accessibilityElement(children: .contain)
                             .accessibilityLabel("Radical, image character")
                     } else {
-                        Text(title)
+                        Text(japanese: title)
                             .font(.largeTitle.bold())
                             .foregroundStyle(.white)
                     }
@@ -414,7 +414,7 @@ struct AppPrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
+            Text(japanese: title)
                 .font(.headline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)

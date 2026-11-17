@@ -33,12 +33,12 @@ struct SubjectGlyphView: View {
         Group {
             if let characters = subject.characters?.trimmingCharacters(in: .whitespacesAndNewlines),
                !characters.isEmpty {
-                Text(characters)
+                Text(japanese: characters)
                     .font(font)
                     .accessibilityHidden(true)
             } else if let imageURL = subject.preferredCharacterImageURL {
                 // A text-measured em square keeps artwork aligned with Japanese text at every size.
-                Text("字")
+                Text(japanese: "字")
                     .font(font)
                     .foregroundStyle(.clear)
                     .accessibilityLabel("")
@@ -55,7 +55,7 @@ struct SubjectGlyphView: View {
                     }
                     .id(imageURL)
             } else {
-                Text(fallbackText ?? subject.slug)
+                Text(japanese: fallbackText ?? subject.slug)
                     .font(font)
                     .minimumScaleFactor(0.6)
                     .accessibilityHidden(true)

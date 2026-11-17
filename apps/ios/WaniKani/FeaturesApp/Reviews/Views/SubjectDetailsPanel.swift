@@ -396,11 +396,11 @@ struct SubjectDetailsPanel: View {
             synonymSection
             if let note = detailsViewModel.studyMaterial?.meaningNote, !note.isEmpty {
                 Text("Meaning Note").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                Text(note).font(.caption)
+                Text(japanese: note).font(.caption)
             }
             if let note = detailsViewModel.studyMaterial?.readingNote, !note.isEmpty {
                 Text("Reading Note").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                Text(note).font(.caption)
+                Text(japanese: note).font(.caption)
             }
         }
     }
@@ -410,7 +410,7 @@ struct SubjectDetailsPanel: View {
             Text("User Synonyms")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text(userSynonyms.isEmpty ? "No synonyms" : userSynonyms.joined(separator: ", "))
+            Text(japanese: userSynonyms.isEmpty ? "No synonyms" : userSynonyms.joined(separator: ", "))
                 .font(.caption)
                 .accessibilityIdentifier("review-user-synonyms")
 
@@ -463,7 +463,7 @@ struct SubjectDetailsPanel: View {
                     patterns: effectiveEnrichment.pitchPatterns
                 )
                 let isBold = reading.primary
-                let readingLabel = Text(readingText)
+                let readingLabel = Text(japanese: readingText)
                     .font(isBold ? .body.weight(.semibold) : .body)
                 Group {
                     if displayAccents.isEmpty {
@@ -563,7 +563,7 @@ struct SubjectDetailsPanel: View {
                 .foregroundStyle(.secondary)
             ForEach(displaySubject.contextSentences, id: \.ja) { sentence in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(sentence.ja)
+                    Text(japanese: sentence.ja)
                         .font(.body)
                     Text(sentence.en)
                         .font(.caption)
@@ -657,15 +657,15 @@ struct SubjectDetailsPanel: View {
     private func relatedSubjectTile(_ related: SubjectSnapshot) -> some View {
         VStack(spacing: 2) {
             if let reading = SubjectRelatedCardPresentation.vocabularyReading(for: related) {
-                Text(verbatim: reading)
+                Text(japanese: reading)
                     .font(.caption2)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("review-related-reading-\(related.id)")
             }
-            Text(related.characters ?? related.slug)
+            Text(japanese: related.characters ?? related.slug)
                 .font(.headline)
                 .frame(maxWidth: .infinity)
-            Text(related.primaryMeaning ?? related.slug)
+            Text(japanese: related.primaryMeaning ?? related.slug)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
@@ -849,7 +849,7 @@ private struct PitchAccentContourView: View {
             }
 
             ForEach(Array(moras.enumerated()), id: \.offset) { _, mora in
-                Text(verbatim: mora)
+                Text(japanese: mora)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize()

@@ -105,7 +105,7 @@ final class SubjectArtworkTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: url) }
         for pointSize in [24.0, 64.0] {
             let font = Font.system(size: pointSize, weight: .bold)
-            let reference = try XCTUnwrap(ImageRenderer(content: Text("字").font(font)).uiImage)
+            let reference = try XCTUnwrap(ImageRenderer(content: Text(japanese: "字").font(font)).uiImage)
             let host = UIHostingController(rootView:
                 SubjectGlyphView(subject: makeSubject(url: url), font: font)
                     .frame(width: 180, height: 160))
@@ -157,7 +157,7 @@ final class SubjectArtworkTests: XCTestCase {
         }
         try XCTUnwrap(raster.pngData()).write(to: url)
         let font = Font.system(size: 64, weight: .bold)
-        let referenceRenderer = ImageRenderer(content: Text("字").font(font))
+        let referenceRenderer = ImageRenderer(content: Text(japanese: "字").font(font))
         referenceRenderer.scale = 3
         let reference = try XCTUnwrap(referenceRenderer.uiImage)
         var ink: [Int] = []
@@ -240,7 +240,7 @@ final class SubjectArtworkTests: XCTestCase {
                         SubjectGlyphView(subject: self.makeSubject(url: urls[index]),
                                          font: .system(size: pointSize, weight: .bold), foregroundColor: .white)
                             .frame(width: 100, height: 100).background(Color.blue)
-                        Text(["音", "九", "大", "生", "冂"][index])
+                        Text(japanese: ["音", "九", "大", "生", "冂"][index])
                             .font(.system(size: pointSize, weight: .bold))
                             .frame(width: 100, height: 100).background(Color.blue)
                     }

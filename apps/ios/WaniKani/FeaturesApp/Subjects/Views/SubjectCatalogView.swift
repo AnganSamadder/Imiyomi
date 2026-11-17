@@ -252,12 +252,12 @@ struct SubjectResultCard: View {
                 .background(WKColor.forSubjectType(subject.object))
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             if let displayedReading {
-                Text(displayedReading)
+                Text(japanese: displayedReading)
                     .font(.caption2)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     .lineLimit(1)
             }
-            Text(subject.primaryMeaning ?? subject.slug)
+            Text(japanese: subject.primaryMeaning ?? subject.slug)
                 .font(.caption)
                 .foregroundStyle(.primary)
                 .lineLimit(2)

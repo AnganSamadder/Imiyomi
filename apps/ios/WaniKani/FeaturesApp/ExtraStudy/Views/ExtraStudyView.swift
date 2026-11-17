@@ -1098,10 +1098,10 @@ private struct ExtraStudySubjectDetailView: View {
         answer: ExtraStudySubjectPresentation.ReadingAnswer
     ) -> some View {
         if let label {
-            LabeledContent(label, value: answer.text)
+            LabeledContent(label) { Text(japanese: answer.text) }
                 .accessibilityElement(children: .combine)
         } else {
-            Text(answer.text)
+            Text(japanese: answer.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -1166,7 +1166,7 @@ private struct ExtraStudySubjectDetailView: View {
             AppSectionTitle(icon: "text.quote", text: "Context Sentences")
             ForEach(subject.contextSentences, id: \.self) { sentence in
                 AppCard {
-                    Text(sentence.ja)
+                    Text(japanese: sentence.ja)
                         .font(.headline)
                     Text(sentence.en)
                         .font(.subheadline)

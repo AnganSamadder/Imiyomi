@@ -86,7 +86,7 @@ struct OfflineReferenceBrowserView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                     ForEach(preview.subjects) { subject in
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(subject.characters ?? subject.primaryMeaning).font(.headline)
+                            Text(japanese: subject.characters ?? subject.primaryMeaning).font(.headline)
                             Text(subject.primaryMeaning).font(.subheadline)
                         }
                     }
@@ -151,9 +151,9 @@ private struct OfflineReferenceSearchContent: View {
                     Task { await browser.select(id: subject.id) }
                 } label: {
                     HStack(alignment: .top, spacing: 12) {
-                        Text(subject.characters ?? "◇").font(.title2.weight(.bold))
+                        Text(japanese: subject.characters ?? "◇").font(.title2.weight(.bold))
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(subject.primaryMeaning ?? subject.slug).font(.headline)
+                            Text(japanese: subject.primaryMeaning ?? subject.slug).font(.headline)
                             Text(SubjectDetailIdentityPresentation(subject: subject).contextText)
                                 .font(.caption).foregroundStyle(.secondary)
                         }
