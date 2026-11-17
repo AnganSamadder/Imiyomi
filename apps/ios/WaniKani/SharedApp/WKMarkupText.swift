@@ -6,7 +6,7 @@ struct WKMarkupText: View {
     var readingForeground: Color? = nil
 
     var body: some View {
-        Text(renderedText)
+        Text(JapaneseTypography.applying(to: renderedText))
             .font(font)
     }
 

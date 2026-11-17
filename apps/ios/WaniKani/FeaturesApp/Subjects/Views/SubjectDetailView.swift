@@ -117,7 +117,7 @@ struct SubjectDetailView: View {
             detailContent
                 .foregroundStyle(AppTheme.primaryText(for: colorScheme))
         }
-        .navigationTitle(navigationTitle)
+        .navigationTitle(Text(japanese: navigationTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
@@ -327,7 +327,7 @@ struct SubjectDetailView: View {
             AppSectionTitle(icon: "text.quote", text: "Context")
             ForEach(Array(subject.contextSentences.enumerated()), id: \.offset) { index, sentence in
                 AppCard {
-                    Text(sentence.ja)
+                    Text(japanese: sentence.ja)
                         .font(.headline)
                         .accessibilityIdentifier("subject-detail-context-japanese-\(index)")
                     Text(sentence.en)
@@ -604,7 +604,7 @@ struct SubjectDetailView: View {
                 Text(direction == .previous ? "Previous" : "Next")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                Text("\(title), \(meaning)")
+                Text(japanese: "\(title), \(meaning)")
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
             }
@@ -825,7 +825,7 @@ struct SubjectDetailView: View {
             Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-            Text(value)
+            Text(japanese: value)
                 .font(.subheadline)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -861,7 +861,7 @@ struct SubjectDetailView: View {
                             Button {
                                 viewModel.selectUsagePattern(named: pattern.name)
                             } label: {
-                                Text(pattern.name)
+                                Text(japanese: pattern.name)
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(
                                         isSelected ? appearance.accent.legibleForeground : appearance.accent
@@ -884,7 +884,7 @@ struct SubjectDetailView: View {
                         .font(.headline.weight(.semibold))
                     ForEach(Array(pattern.combinations.enumerated()), id: \.element) { index, combination in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(combination.japanese)
+                            Text(japanese: combination.japanese)
                                 .font(.headline)
                                 .accessibilityIdentifier("subject-detail-pattern-combination-japanese-\(index)")
                             Text(combination.meaning)
@@ -1079,7 +1079,7 @@ struct SubjectStudyMaterialEditorView: View {
                     sectionHeading("User Synonyms")
                     ForEach(draft.meaningSynonyms, id: \.self) { synonym in
                         HStack {
-                            Text(synonym)
+                            Text(japanese: synonym)
                             Spacer()
                             Button {
                                 draft.meaningSynonyms.removeAll {
@@ -1095,9 +1095,9 @@ struct SubjectStudyMaterialEditorView: View {
                     }
 
                     if viewModel.isStudyMaterialDraftLocked {
-                        LabeledContent(
-                            "Unadded synonym", value: draft.synonymInput.isEmpty ? "None" : draft.synonymInput
-                        )
+                        LabeledContent("Unadded synonym") {
+                            Text(japanese: draft.synonymInput.isEmpty ? "None" : draft.synonymInput)
+                        }
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("subject-detail-synonym-field")
                     } else {
@@ -1191,7 +1191,7 @@ struct SubjectStudyMaterialEditorView: View {
     private func noteEditor(_ note: Binding<String>, identifier: String) -> some View {
         if viewModel.isStudyMaterialDraftLocked {
             let isEmpty = note.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            Text(isEmpty ? "No note" : note.wrappedValue)
+            Text(japanese: isEmpty ? "No note" : note.wrappedValue)
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
@@ -1347,14 +1347,14 @@ private struct SubjectStudyMaterialMutationStatusView: View {
         Group {
             Text("Change for This Save")
                 .font(.caption.weight(.semibold))
-            LabeledContent("Meaning Note", value: payload.meaningNote ?? "None")
+            LabeledContent("Meaning Note") { Text(japanese: payload.meaningNote ?? "None") }
                 .accessibilityIdentifier("subject-detail-saved-change-meaning-note")
-            LabeledContent("Reading Note", value: payload.readingNote ?? "None")
+            LabeledContent("Reading Note") { Text(japanese: payload.readingNote ?? "None") }
                 .accessibilityIdentifier("subject-detail-saved-change-reading-note")
-            LabeledContent(
-                "Synonyms",
-                value: payload.meaningSynonyms.isEmpty ? "None" : payload.meaningSynonyms.joined(separator: ", ")
-            )
+            LabeledContent("Synonyms") {
+                Text(japanese: payload.meaningSynonyms.isEmpty
+                    ? "None" : payload.meaningSynonyms.joined(separator: ", "))
+            }
             .accessibilityIdentifier("subject-detail-saved-change-synonyms")
         }
         .font(.caption)

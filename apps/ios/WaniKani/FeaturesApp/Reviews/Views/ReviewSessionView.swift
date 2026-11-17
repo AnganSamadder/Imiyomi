@@ -469,7 +469,7 @@ struct ReviewSessionView: View {
                         : AppTheme.errorText(for: colorScheme)
                 )
 
-                Text("Your answer: \(context.userAnswer)")
+                Text(japanese: "Your answer: \(context.userAnswer)")
                     .font(.subheadline.weight(.medium))
                     .accessibilityIdentifier("review-cooldown-saved-answer")
 
@@ -906,7 +906,7 @@ struct ReviewSessionView: View {
                 .accessibilityValue("Your answer: \(answer)")
                 .accessibilityFocused($focusedAnswerFeedback, equals: .result)
 
-            Text(viewModel.userAnswer.isEmpty ? "—" : viewModel.userAnswer)
+            Text(japanese: viewModel.userAnswer.isEmpty ? "—" : viewModel.userAnswer)
                 .font(.title3.weight(.medium))
                 .accessibilityHidden(true)
 
@@ -922,7 +922,7 @@ struct ReviewSessionView: View {
                     case .none:    return "—"
                     }
                 }()
-                Text("Correct: \(expected)")
+                Text(japanese: "Correct: \(expected)")
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }

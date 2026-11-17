@@ -39,7 +39,7 @@ struct AccountFoundationRootView: View {
         NavigationStack(path: $path) {
             Form {
                 Section("Current answer") {
-                    Text(answer.isEmpty ? "Tap kana in the chart to compose text." : answer)
+                    Text(japanese: answer.isEmpty ? "Tap kana in the chart to compose text." : answer)
                         .accessibilityIdentifier("kana-chart-answer")
                 }
                 if authentication.isAuthenticated {

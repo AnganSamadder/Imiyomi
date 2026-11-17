@@ -11,12 +11,12 @@ struct SubjectGlyphView: View {
     var body: some View {
         Group {
             if let characters = subject.characters, !characters.isEmpty {
-                Text(characters)
+                Text(japanese: characters)
                     .font(font)
             } else if let imageURL = subject.preferredCharacterImageURL {
                 SubjectCharacterArtwork(url: imageURL, foregroundColor: foregroundColor)
             } else {
-                Text(subject.slug)
+                Text(japanese: subject.slug)
                     .font(font)
                     .minimumScaleFactor(0.6)
             }

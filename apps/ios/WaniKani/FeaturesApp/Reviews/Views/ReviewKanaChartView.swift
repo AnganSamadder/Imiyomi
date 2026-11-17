@@ -48,7 +48,7 @@ struct ReviewKanaChartView: View {
                         Text("Current answer")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Color.primary)
-                        Text(answer.isEmpty ? "Tap kana below" : answer)
+                        Text(japanese: answer.isEmpty ? "Tap kana below" : answer)
                             .font(.title2.weight(.semibold))
                             .accessibilityIdentifier("review-kana-current-answer")
                     }

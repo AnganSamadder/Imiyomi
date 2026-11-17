@@ -61,9 +61,9 @@ struct SessionHistoryPanel: View {
                         } label: {
                             HStack(alignment: .center, spacing: 12) {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(record.characters)
+                                    Text(japanese: record.characters)
                                         .font(.headline)
-                                    Text("\(record.questionType.rawValue): \(record.userAnswer)")
+                                    Text(japanese: "\(record.questionType.rawValue): \(record.userAnswer)")
                                         .font(.subheadline)
                                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                                     if reviewViewModel.shouldDisplaySRSIndicator,
@@ -215,9 +215,9 @@ private struct CooldownHistoryRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(record.characters)
+                Text(japanese: record.characters)
                     .font(.headline)
-                Text("\(record.questionType.rawValue): \(record.userAnswer)")
+                Text(japanese: "\(record.questionType.rawValue): \(record.userAnswer)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 if displaysSRSIndicator, let transition = record.srsTransitionText {

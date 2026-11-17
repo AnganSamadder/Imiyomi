@@ -32,7 +32,7 @@ struct OfflineReferenceDefinitionView: View {
                 AppCard {
                     ForEach(Array(subject.contextSentences.enumerated()), id: \.offset) { _, sentence in
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(sentence.ja)
+                            Text(japanese: sentence.ja)
                             Text(sentence.en).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -70,8 +70,8 @@ struct OfflineReferenceDefinitionView: View {
                             onOpenRelated(id)
                         } label: {
                             HStack {
-                                Text(snapshot.characters ?? snapshot.primaryMeaning ?? snapshot.slug)
-                                Text(snapshot.primaryMeaning ?? snapshot.slug)
+                                Text(japanese: snapshot.characters ?? snapshot.primaryMeaning ?? snapshot.slug)
+                                Text(japanese: snapshot.primaryMeaning ?? snapshot.slug)
                                 Spacer()
                                 Image(systemName: "chevron.right").font(.caption)
                             }

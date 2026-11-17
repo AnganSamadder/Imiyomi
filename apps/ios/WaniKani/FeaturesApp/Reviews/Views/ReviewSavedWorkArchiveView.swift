@@ -70,13 +70,13 @@ struct ReviewSavedWorkArchiveView: View {
     private func originalSession(_ evidence: ReviewRecoverySessionEvidence) -> some View {
         if let session = try? JSONDecoder().decode(ReviewSessionSnapshot.self, from: evidence.snapshotData) {
             if !session.userAnswer.isEmpty {
-                Text("Saved answer or draft: \(session.userAnswer)")
+                Text(japanese: "Saved answer or draft: \(session.userAnswer)")
                     .accessibilityIdentifier("review-archived-draft")
             }
             ForEach(session.attemptHistory, id: \.id) { attempt in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(attempt.characters) · \(attempt.questionType)")
-                    Text("Answer: \(attempt.userAnswer)")
+                    Text(japanese: "\(attempt.characters) · \(attempt.questionType)")
+                    Text(japanese: "Answer: \(attempt.userAnswer)")
                     Text(attempt.wasCorrect ? "Correct" : "Incorrect")
                         .foregroundStyle(.secondary)
                 }

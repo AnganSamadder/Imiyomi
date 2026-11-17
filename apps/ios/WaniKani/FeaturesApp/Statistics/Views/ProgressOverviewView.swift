@@ -1532,7 +1532,7 @@ struct ProgressOverviewView: View {
         HStack(spacing: 12) {
             ProgressItemListGlyph(subject: item.subject)
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.subject.primaryMeaning ?? item.subject.slug)
+                Text(japanese: item.subject.primaryMeaning ?? item.subject.slug)
                     .font(.subheadline.weight(.semibold))
                 Text("Level \(item.subject.level) · \(item.subject.object.capitalized)")
                     .font(.caption)
@@ -1687,7 +1687,7 @@ private struct ProgressItemListAllView: View {
         HStack(spacing: 12) {
             ProgressItemListGlyph(subject: item.subject)
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.subject.primaryMeaning ?? item.subject.slug)
+                Text(japanese: item.subject.primaryMeaning ?? item.subject.slug)
                     .font(.headline)
                 Text(SubjectDetailIdentityPresentation(subject: item.subject).contextText)
                     .font(.caption)
