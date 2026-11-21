@@ -56,7 +56,8 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertEqual(field.value as? String, draft)
-        try captureLandscape(subject: originalSubject, isMeaning: isMeaning, checkRenderedPrompt: largerText)
+        try capturePrompt("review-landscape-draft-and-submit", subject: originalSubject,
+                          isMeaning: isMeaning, checkRenderedPrompt: largerText)
         assertStudyColumn(in: app, field: field, submit: submit, largerText: largerText)
         assertPromptVisible(in: app, subject: originalSubject, isMeaning: isMeaning)
         app.typeText(isMeaning ? "d" : "ka")
@@ -114,10 +115,10 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         }
     }
 
-    private func captureLandscape(subject: String, isMeaning: Bool, checkRenderedPrompt: Bool) throws {
-        let landscape = XCUIScreen.main.screenshot()
-        let screenshot = XCTAttachment(screenshot: landscape)
-        screenshot.name = "review-landscape-draft-and-submit"
+    private func capturePrompt(_ name: String, subject: String, isMeaning: Bool, checkRenderedPrompt: Bool) throws {
+        let image = XCUIScreen.main.screenshot()
+        let screenshot = XCTAttachment(screenshot: image)
+        screenshot.name = name
         screenshot.lifetime = .keepAlways
         add(screenshot)
         guard checkRenderedPrompt else { return }
@@ -126,7 +127,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["ja-JP"]
-        try VNImageRequestHandler(data: landscape.pngRepresentation).perform([request])
+        try VNImageRequestHandler(data: image.pngRepresentation).perform([request])
         let rendered = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
         for word in [subject, "Vocabulary", isMeaning ? "Meaning" : "Reading"] {
             XCTAssertTrue(rendered.contains(word), "Expected \(word) in the screenshot. OCR read: \(rendered)")
@@ -201,6 +202,10 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         field.tap()
         field.typeText(isMeaning ? "unrelated" : "hoka")
         let draft = field.value as? String
+        if largerText {
+            try capturePrompt("review-largest-text-draft-and-submit", subject: subject,
+                              isMeaning: isMeaning, checkRenderedPrompt: true)
+        }
         assertPromptVisible(in: app, subject: subject, isMeaning: isMeaning)
         let submit = app.buttons["review-submit-button"]
         XCTAssertTrue(submit.isHittable, "Submit must remain usable above the keyboard.")
