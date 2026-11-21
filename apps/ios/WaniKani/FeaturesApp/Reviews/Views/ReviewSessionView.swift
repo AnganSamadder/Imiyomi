@@ -108,21 +108,25 @@ enum ReviewAnswerInputFocusPolicy {
     }
 }
 
+private extension VerticalAlignment {
+    // Keep the prompt beside the field even when a correction appears beneath it.
+    enum ReviewEditorCenter: AlignmentID {
+        static func defaultValue(in dimensions: ViewDimensions) -> CGFloat { dimensions[VerticalAlignment.center] }
+    }
+
+    static let reviewEditorCenter = VerticalAlignment(ReviewEditorCenter.self)
+}
+
 @MainActor
 struct ReviewSessionView: View {
     private static let maximumStudyWidth: CGFloat = 600
 
     private enum PromptPlacement: Equatable {
-        case fullHeader, aboveAnswer, besideAnswer(availableHeight: CGFloat)
-
-        var availableRowHeight: CGFloat? {
-            guard case let .besideAnswer(height) = self else { return nil }
-            return height
-        }
+        case fullHeader, aboveAnswer, besideAnswer
 
         var layout: AnyLayout {
             switch self {
-            case .besideAnswer: AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+            case .besideAnswer: AnyLayout(HStackLayout(alignment: .reviewEditorCenter, spacing: 8))
             case .aboveAnswer: AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             case .fullHeader: AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.spacing))
             }
@@ -235,7 +239,7 @@ struct ReviewSessionView: View {
         let width = geometry.size.width - insets.leading - insets.trailing
         // Accessibility text uses the full column when Submit must stay below the field.
         if showsInlineSubmit || (height < 150 && width > height && !dynamicTypeSize.isAccessibilitySize) {
-            return .besideAnswer(availableHeight: max(0, height))
+            return .besideAnswer
         }
         if height < fullPromptMinimumHeight {
             return .aboveAnswer
@@ -254,7 +258,7 @@ struct ReviewSessionView: View {
             headerSubject: viewModel.currentSubject,
             showsHeader: viewModel.state != .complete && viewModel.state != .ready,
             maximumContentWidth: Self.maximumStudyWidth,
-            contentTopPadding: placement == .fullHeader ? nil : 0
+            contentTopPadding: placement == .aboveAnswer ? 0 : nil
         ) {
             switch viewModel.state {
             case .idle, .loading:
@@ -754,9 +758,9 @@ struct ReviewSessionView: View {
                 readyStatus(showsCount: dynamicTypeSize.isAccessibilitySize)
             }
 
-            AppCard(verticalPadding: placement.availableRowHeight != nil ? 0 : 16) {
+            AppCard(verticalPadding: placement == .besideAnswer ? 0 : 16) {
                 if viewModel.phase == .answering {
-                    answeringInput(showsCaption: placement == .fullHeader)
+                    answeringInput(placement: placement)
                 } else {
                     feedbackDisplay
                 }
@@ -803,14 +807,13 @@ struct ReviewSessionView: View {
             )
         )
         // Share the row evenly so a long subject or draft leaves room for the other.
+        .lineLimit(showsInlineSubmit ? 2 : nil)
         .minimumScaleFactor(showsInlineSubmit ? 0.65 : 1)
         .frame(
             minWidth: showsInlineSubmit ? 0 : nil,
             maxWidth: showsInlineSubmit ? .infinity : nil,
-            maxHeight: showsInlineSubmit ? placement.availableRowHeight : nil,
             alignment: .leading
         )
-        .padding(.top, placement.availableRowHeight != nil && !showsInlineSubmit ? 6 : 0)
     }
 
     @ViewBuilder
@@ -878,15 +881,15 @@ struct ReviewSessionView: View {
     // MARK: - Answering input
 
     @ViewBuilder
-    private func answeringInput(showsCaption: Bool) -> some View {
+    private func answeringInput(placement: PromptPlacement) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            if showsCaption {
+            if placement == .fullHeader {
                 Text(viewModel.prompt?.placeholder ?? "Enter answer")
                     .font(.caption)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
 
-            answerEntryRow
+            answerEntryRow(placement: placement)
 
             if let submissionError = viewModel.submissionError {
                 Label(submissionError, systemImage: "externaldrive.badge.exclamationmark")
@@ -936,16 +939,17 @@ struct ReviewSessionView: View {
         }
     }
 
-    private var answerEntryRow: some View {
+    private func answerEntryRow(placement: PromptPlacement) -> some View {
         HStack(spacing: 8) {
-            answerEntryField
+            answerEntryField(placement: placement)
             if showsInlineSubmit {
                 submitButton(inline: true)
             }
         }
+        .alignmentGuide(.reviewEditorCenter) { $0[VerticalAlignment.center] }
     }
 
-    private var answerEntryField: some View {
+    private func answerEntryField(placement: PromptPlacement) -> some View {
         Group {
             if viewModel.prompt?.questionType == .reading {
                 RomajiTextField(
@@ -973,7 +977,7 @@ struct ReviewSessionView: View {
         .accessibilityIdentifier("review-answer-field")
         .disabled(viewModel.isSubmitting)
         .font(.title3)
-        .padding(.vertical, 10)
+        .padding(.vertical, placement == .besideAnswer ? 2 : 10)
         .padding(.horizontal, 12)
         .background(Color(.tertiarySystemBackground))
         .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2), style: .continuous))

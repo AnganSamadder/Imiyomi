@@ -1,4 +1,5 @@
 import UIKit
+import Vision
 import XCTest
 
 @MainActor
@@ -52,10 +53,19 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertEqual(field.value as? String, draft)
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        let landscape = XCUIScreen.main.screenshot()
+        let screenshot = XCTAttachment(screenshot: landscape)
         screenshot.name = "review-landscape-draft-and-submit"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+        if largerText {
+            // AX labels can remain complete even when the navigation bar covers the glyphs.
+            let observations = try DashboardRenderedImage.recognize(landscape.pngRepresentation)
+            let rendered = observations.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+            for word in ["Vocabulary", isMeaning ? "Meaning" : "Reading"] {
+                XCTAssertTrue(rendered.contains(word), "Expected \(word) in the screenshot. OCR read: \(rendered)")
+            }
+        }
         assertStudyColumn(in: app, field: field, submit: submit, largerText: largerText)
         assertPromptVisible(in: app, subject: originalSubject, isMeaning: isMeaning)
         app.typeText(isMeaning ? "d" : "ka")
