@@ -139,17 +139,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         // Compare the empty screen margin with the margin beside and below Submit.
         // Relative positions avoid depending on a particular device or palette RGB value.
         let image = try XCTUnwrap(screenshot.image.cgImage)
-        let visibleContent = studyViewport(in: app)
-        for x in [visibleContent.minX + 4, visibleContent.maxX - 4] {
-            let screen = try rgb(image, at: CGPoint(x: x, y: submit.frame.minY - 20), frame: app.frame)
-            for y in [submit.frame.midY, submit.frame.maxY + 4] {
-                let bar = try rgb(image, at: CGPoint(x: x, y: y), frame: app.frame)
-                for channel in 0..<3 {
-                    XCTAssertEqual(bar[channel], screen[channel], accuracy: 3,
-                                   "The Submit surround must continue the screen background.")
-                }
-            }
-        }
+        try assertSubmitBackground(in: app, image: image, submit: submit.frame)
 
         submit.tap()
         XCTAssertTrue(app.staticTexts["review-answer-result"].waitForExistence(timeout: 5))
@@ -165,6 +155,20 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         undo.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
+    }
+
+    private func assertSubmitBackground(in app: XCUIApplication, image: CGImage, submit: CGRect) throws {
+        let viewport = studyViewport(in: app)
+        for sampleX in [viewport.minX + 4, viewport.maxX - 4] {
+            let screen = try rgb(image, at: CGPoint(x: sampleX, y: submit.minY - 20), frame: app.frame)
+            for sampleY in [submit.midY, submit.maxY + 4] {
+                let bar = try rgb(image, at: CGPoint(x: sampleX, y: sampleY), frame: app.frame)
+                for channel in 0..<3 {
+                    XCTAssertEqual(bar[channel], screen[channel], accuracy: 3,
+                                   "The Submit surround must continue the screen background.")
+                }
+            }
+        }
     }
 
     private func studyViewport(in app: XCUIApplication) -> CGRect {
