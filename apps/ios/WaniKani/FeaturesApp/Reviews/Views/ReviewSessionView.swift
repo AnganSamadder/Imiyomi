@@ -112,8 +112,13 @@ enum ReviewAnswerInputFocusPolicy {
 struct ReviewSessionView: View {
     private static let maximumStudyWidth: CGFloat = 600
 
-    private enum PromptPlacement {
-        case fullHeader, aboveAnswer, besideAnswer
+    private enum PromptPlacement: Equatable {
+        case fullHeader, aboveAnswer, besideAnswer(availableHeight: CGFloat)
+
+        var availableRowHeight: CGFloat? {
+            guard case let .besideAnswer(height) = self else { return nil }
+            return height
+        }
 
         var layout: AnyLayout {
             switch self {
@@ -190,6 +195,12 @@ struct ReviewSessionView: View {
             && viewModel.submissionError != nil
     }
 
+    // Use the size class and focus because moving Submit changes the available height.
+    private var showsInlineSubmit: Bool {
+        verticalSizeClass == .compact && dynamicTypeSize.isAccessibilitySize && isInputFocused
+            && viewModel.phase == .answering && viewModel.submissionError == nil
+    }
+
     private var headerTint: Color? {
         guard let type = viewModel.currentSubject?.object ?? viewModel.prompt?.subjectType else {
             return nil
@@ -222,8 +233,8 @@ struct ReviewSessionView: View {
         let insets = geometry.safeAreaInsets
         let height = geometry.size.height - insets.top - insets.bottom
         let width = geometry.size.width - insets.leading - insets.trailing
-        if height < 150, width > height {
-            return .besideAnswer
+        if showsInlineSubmit || (height < 150 && width > height) {
+            return .besideAnswer(availableHeight: max(0, height))
         }
         if height < fullPromptMinimumHeight {
             return .aboveAnswer
@@ -319,7 +330,7 @@ struct ReviewSessionView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if viewModel.state == .ready,
                viewModel.phase == .answering,
-               !isAnswerRecoveryPresented {
+               !isAnswerRecoveryPresented, !showsInlineSubmit {
                 // Keep Submit visible and continue its fill behind the keyboard's rounded corners.
                 actionButtons
                     .centeredContentColumn(maxWidth: Self.maximumStudyWidth)
@@ -748,19 +759,28 @@ struct ReviewSessionView: View {
                     subtitleIdentifier: "review-active-question-kind"
                 )
             )
-            .padding(.top, placement == .besideAnswer ? 6 : 0)
+            // Share the row evenly so a long subject or draft leaves room for the other.
+            .minimumScaleFactor(showsInlineSubmit ? 0.65 : 1)
+            .frame(
+                minWidth: showsInlineSubmit ? 0 : nil,
+                maxWidth: showsInlineSubmit ? .infinity : nil,
+                maxHeight: showsInlineSubmit ? placement.availableRowHeight : nil,
+                alignment: .leading
+            )
+            .padding(.top, placement.availableRowHeight != nil && !showsInlineSubmit ? 6 : 0)
 
             if placement == .fullHeader {
                 readyStatus(showsCount: dynamicTypeSize.isAccessibilitySize)
             }
 
-            AppCard(verticalPadding: placement == .besideAnswer ? 0 : 16) {
+            AppCard(verticalPadding: placement.availableRowHeight != nil ? 0 : 16) {
                 if viewModel.phase == .answering {
                     answeringInput(showsCaption: placement == .fullHeader)
                 } else {
                     feedbackDisplay
                 }
             }
+            .frame(minWidth: showsInlineSubmit ? 0 : nil, maxWidth: showsInlineSubmit ? .infinity : nil)
         }
 
         if placement != .fullHeader {
@@ -861,7 +881,12 @@ struct ReviewSessionView: View {
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
 
-            answerEntryField
+            HStack(spacing: 8) {
+                answerEntryField
+                if showsInlineSubmit {
+                    submitButton(inline: true)
+                }
+            }
 
             if let submissionError = viewModel.submissionError {
                 Label(submissionError, systemImage: "externaldrive.badge.exclamationmark")
@@ -1037,17 +1062,32 @@ struct ReviewSessionView: View {
 
     // MARK: - Action buttons
 
+    private func submitButton(inline: Bool = false) -> some View {
+        let title = viewModel.answerSubmissionActionTitle
+        let submit: () -> Void = { Task { await viewModel.submitCurrentAnswer() } }
+        return Group {
+            if inline {
+                Button(action: submit) {
+                    Label(title, systemImage: "arrow.forward")
+                        .labelStyle(.iconOnly)
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(actionTint.legibleForeground)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .background(actionTint, in: .rect(cornerRadius: AppTheme.cardRadius))
+                }
+                .buttonStyle(.plain)
+            } else {
+                AppPrimaryButton(title: title, tint: actionTint, action: submit)
+            }
+        }
+        .disabled(viewModel.isSubmitting)
+        .accessibilityIdentifier("review-submit-button")
+    }
+
     @ViewBuilder
     private var actionButtons: some View {
         if viewModel.phase == .answering {
-            AppPrimaryButton(
-                title: viewModel.answerSubmissionActionTitle,
-                tint: actionTint
-            ) {
-                Task { await viewModel.submitCurrentAnswer() }
-            }
-            .disabled(viewModel.isSubmitting)
-            .accessibilityIdentifier("review-submit-button")
+            submitButton()
         } else {
             feedbackActionsLayout {
                 if viewModel.canUndo && viewModel.isUndoEnabled {
