@@ -204,21 +204,33 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         assertPromptVisible(in: app, subject: subject, isMeaning: isMeaning)
         let submit = app.buttons["review-submit-button"]
         XCTAssertTrue(submit.isHittable, "Submit must remain usable above the keyboard.")
-        XCTAssertEqual(submit.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 2)
+        let editor = field.frame
+        let action = submit.frame
+        let isInline = (editor.minY..<editor.maxY).contains(action.midY)
+        let windowCenter = app.windows.firstMatch.frame.midX
+        if isInline {
+            assertStudyColumn(in: app, field: field, submit: submit, largerText: largerText)
+            // Only the editable text is inset an additional 12 points inside its container.
+            XCTAssertEqual(editor.union(action).midX, windowCenter, accuracy: 8)
+        } else {
+            XCTAssertEqual(action.midX, windowCenter, accuracy: 2)
+        }
         // Start inside the balanced study column. The scroll view's full frame
         // includes the padding beside it and can also extend beneath the side rail.
         let viewport = studyViewport(in: app)
         let top = max(app.frame.minY, viewport.minY) + 25
         let bottom = app.keyboards.firstMatch.frame.minY - 25
+        let dragX = (isInline ? editor.minX : action.minX) + 8
         XCTAssertGreaterThan(bottom, top + 40)
         let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
-            CGVector(dx: submit.frame.minX - app.frame.minX + 8, dy: top - app.frame.minY)
+            CGVector(dx: dragX - app.frame.minX, dy: top - app.frame.minY)
         )
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: bottom - top)))
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         XCTAssertEqual(field.value as? String, draft, "Dismissing the keyboard must preserve the draft.")
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
         XCTAssertTrue(submit.isHittable)
+        XCTAssertEqual(submit.frame.midX, windowCenter, accuracy: 2)
 
         let screenshot = app.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
