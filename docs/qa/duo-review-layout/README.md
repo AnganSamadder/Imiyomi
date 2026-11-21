@@ -1,6 +1,6 @@
 # iPhone Duo Review screenshots
 
-Captured on iOS 27.2 Simulator from app commit `0ae9c771` with a synthetic review. Each row uses the same vocabulary, 部屋. The layout comparisons use Matcha, at the default iOS text size. All landscape captures use the left orientation. Previews use the same scale across devices and show the full active display. Select an image to open the full-resolution PNG.
+Captured on iOS 27.2 Simulator with a synthetic review. The iPhone 18 Pro landscape meaning screenshots and the Duo outer landscape meaning and reading screenshots use app commit `24062c48`. The other captures use `0ae9c771`. Each row uses the same vocabulary, 部屋. The layout comparisons use Matcha, at the default iOS text size. All landscape captures use the left orientation. Previews use the same scale across devices and show the full active display. Select an image to open the full-resolution PNG.
 
 ### Meaning entry across all poses
 
