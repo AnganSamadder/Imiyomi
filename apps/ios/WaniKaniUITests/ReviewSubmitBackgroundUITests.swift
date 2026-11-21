@@ -204,14 +204,15 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         assertPromptVisible(in: app, subject: subject, isMeaning: isMeaning)
         let submit = app.buttons["review-submit-button"]
         XCTAssertTrue(submit.isHittable, "Submit must remain usable above the keyboard.")
-        // The keyboard's prediction strip is also a ScrollView. Use screen
-        // coordinates to drag the review content rather than the prediction strip.
+        XCTAssertEqual(submit.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 2)
+        // Start inside the balanced study column. The scroll view's full frame
+        // includes the padding beside it and can also extend beneath the side rail.
         let viewport = studyViewport(in: app)
         let top = max(app.frame.minY, viewport.minY) + 25
         let bottom = app.keyboards.firstMatch.frame.minY - 25
         XCTAssertGreaterThan(bottom, top + 40)
         let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
-            CGVector(dx: viewport.minX - app.frame.minX + 8, dy: top - app.frame.minY)
+            CGVector(dx: submit.frame.minX - app.frame.minX + 8, dy: top - app.frame.minY)
         )
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: bottom - top)))
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))

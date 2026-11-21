@@ -3,20 +3,26 @@ import Testing
 @testable import WaniKani
 
 struct ReviewStudyColumnTests {
+    private struct Example {
+        let window: ClosedRange<CGFloat>
+        let usable: ClosedRange<CGFloat>
+        let expectedWidth: CGFloat
+    }
+
     @Test(arguments: [LayoutDirection.leftToRight, .rightToLeft])
     func centersWithinTheWindowAndClearsEitherRail(direction: LayoutDirection) {
-        // Window origin, width, physical left/right obstructions, expected card width.
-        let cases: [(CGFloat, CGFloat, CGFloat, CGFloat, CGFloat)] = [
-            (0, 951, 0, 84, 600),
-            (0, 466, 0, 84, 266),
-            (0, 678, 84, 0, 478),
-            (0, 402, 0, 0, 370),
-            (0, 874, 60, 60, 600),
-            (475, 450, 15, 65, 288)
+        let cases = [
+            Example(window: 0...951, usable: 0...867, expectedWidth: 600),
+            Example(window: 0...466, usable: 0...382, expectedWidth: 266),
+            Example(window: 0...678, usable: 84...678, expectedWidth: 478),
+            Example(window: 0...402, usable: 0...402, expectedWidth: 370),
+            Example(window: 0...874, usable: 60...814, expectedWidth: 600),
+            Example(window: 475...925, usable: 490...860, expectedWidth: 288)
         ]
-        for (origin, width, left, right, expectedWidth) in cases {
-            let safe = CGRect(x: origin + left, y: 20, width: width - left - right, height: 300)
-            let windowMidX = origin + width / 2
+        for example in cases {
+            let safe = CGRect(x: example.usable.lowerBound, y: 20,
+                              width: example.usable.upperBound - example.usable.lowerBound, height: 300)
+            let windowMidX = (example.window.lowerBound + example.window.upperBound) / 2
             let column = ReviewStudyColumn(safeFrame: safe, windowMidX: windowMidX, layoutDirection: direction)
             let insets = column.balancingInsets
             let leftPadding = direction == .leftToRight ? insets.leading : insets.trailing
@@ -24,7 +30,7 @@ struct ReviewStudyColumnTests {
             let midpoint = (safe.minX + leftPadding + safe.maxX - rightPadding) / 2
 
             #expect(midpoint == windowMidX)
-            #expect(column.width == expectedWidth)
+            #expect(column.width == example.expectedWidth)
             #expect(midpoint - column.width / 2 >= safe.minX + AppTheme.screenPadding)
             #expect(midpoint + column.width / 2 <= safe.maxX - AppTheme.screenPadding)
             #expect(insets.top == 0 && insets.bottom == 0)
