@@ -76,7 +76,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertLessThanOrEqual(submit.frame.width, 601, "Keep Submit within the readable column.")
         XCTAssertEqual(field.frame.minX - submit.frame.minX, fieldInset, accuracy: 2)
         XCTAssertEqual(field.frame.midX, submit.frame.midX, accuracy: 2)
-        XCTAssertEqual(submit.frame.midX, studyViewport(in: app).midX, accuracy: 8,
+        XCTAssertEqual(submit.frame.midX, studyScrollView(in: app).frame.midX, accuracy: 8,
                        "Center the study controls in the scroll viewport.")
         XCTAssertTrue(field.isHittable)
         XCTAssertLessThanOrEqual(field.frame.maxY, submit.frame.minY + 1)
@@ -173,9 +173,13 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         }
     }
 
+    private func studyScrollView(in app: XCUIApplication) -> XCUIElement {
+        app.scrollViews.containing(.textField, identifier: "review-answer-field").firstMatch
+    }
+
     private func studyViewport(in app: XCUIApplication) -> CGRect {
         let answerID = "review-answer-field"
-        let scrollView = app.scrollViews.containing(.textField, identifier: answerID).firstMatch
+        let scrollView = studyScrollView(in: app)
         // The ScrollView can extend behind the Duo's side bar. Its content uses the safe area.
         let content = scrollView.children(matching: .other).containing(.textField, identifier: answerID).firstMatch
         return content.exists ? content.frame : scrollView.frame
