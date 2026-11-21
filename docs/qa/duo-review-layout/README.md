@@ -1,6 +1,6 @@
 # iPhone Duo Review screenshots
 
-Captured on iOS 27.2 Simulator with a synthetic review. Duo captures use app commit `4cef7ed8`. Standard iPhone and theme captures use `6d8f6781`. Each row uses the same vocabulary, 部屋. The layout comparisons use Matcha, at the default iOS text size. All landscape captures use the left orientation. Previews use the same scale across devices and show the full active display. Select an image to open the full-resolution PNG. [Screenshot-by-screenshot audit and before captures](review-audit.md)
+Captured on iOS 27.2 Simulator with a synthetic review. Duo pose captures use app commit `4cef7ed8`. The WaniKani, Sakura, and Ink captures use `61f56555`. Standard iPhone captures use `6d8f6781`. Each row uses the same vocabulary, 部屋. The layout comparisons use Matcha, at the default iOS text size. All landscape captures use the left orientation. Previews use the same scale across devices and show the full active display. Select an image to open the full-resolution PNG. [Screenshot-by-screenshot audit and before captures](review-audit.md)
 
 The study cards and action row share the center of the app window. On the outer display, the study column narrows to keep clear of the native side controls.
 
@@ -51,14 +51,14 @@ Next advances to Vocabulary Reading. The Japanese editor shows `へや` with the
 
 ### All four themes, light and dark
 
-The same meaning prompt and draft on iPhone 18 Pro in portrait.
+The same meaning prompt, draft, and open keyboard on the closed Duo outer display in portrait.
 
 | Theme | Light | Dark |
 | --- | --- | --- |
-| WaniKani | <a href="screenshots/iphone-theme-wanikani-light.png"><img src="screenshots/iphone-theme-wanikani-light.png" width="113" alt="WaniKani theme, light"></a> | <a href="screenshots/iphone-theme-wanikani-dark.png"><img src="screenshots/iphone-theme-wanikani-dark.png" width="113" alt="WaniKani theme, dark"></a> |
-| Matcha | <a href="screenshots/iphone-portrait-meaning.png"><img src="screenshots/iphone-portrait-meaning.png" width="113" alt="Matcha theme, light"></a> | <a href="screenshots/iphone-portrait-meaning-dark.png"><img src="screenshots/iphone-portrait-meaning-dark.png" width="113" alt="Matcha theme, dark"></a> |
-| Sakura | <a href="screenshots/iphone-theme-sakura-light.png"><img src="screenshots/iphone-theme-sakura-light.png" width="113" alt="Sakura theme, light"></a> | <a href="screenshots/iphone-theme-sakura-dark.png"><img src="screenshots/iphone-theme-sakura-dark.png" width="113" alt="Sakura theme, dark"></a> |
-| Ink | <a href="screenshots/iphone-theme-ink-light.png"><img src="screenshots/iphone-theme-ink-light.png" width="113" alt="Ink theme, light"></a> | <a href="screenshots/iphone-theme-ink-dark.png"><img src="screenshots/iphone-theme-ink-dark.png" width="113" alt="Ink theme, dark"></a> |
+| WaniKani | <a href="screenshots/duo-closed-portrait-theme-wanikani-light.png"><img src="screenshots/duo-closed-portrait-theme-wanikani-light.png" width="130" alt="WaniKani theme, light"></a> | <a href="screenshots/duo-closed-portrait-theme-wanikani-dark.png"><img src="screenshots/duo-closed-portrait-theme-wanikani-dark.png" width="130" alt="WaniKani theme, dark"></a> |
+| Matcha | <a href="screenshots/duo-closed-portrait-meaning.png"><img src="screenshots/duo-closed-portrait-meaning.png" width="130" alt="Matcha theme, light"></a> | <a href="screenshots/duo-closed-portrait-meaning-dark.png"><img src="screenshots/duo-closed-portrait-meaning-dark.png" width="130" alt="Matcha theme, dark"></a> |
+| Sakura | <a href="screenshots/duo-closed-portrait-theme-sakura-light.png"><img src="screenshots/duo-closed-portrait-theme-sakura-light.png" width="130" alt="Sakura theme, light"></a> | <a href="screenshots/duo-closed-portrait-theme-sakura-dark.png"><img src="screenshots/duo-closed-portrait-theme-sakura-dark.png" width="130" alt="Sakura theme, dark"></a> |
+| Ink | <a href="screenshots/duo-closed-portrait-theme-ink-light.png"><img src="screenshots/duo-closed-portrait-theme-ink-light.png" width="130" alt="Ink theme, light"></a> | <a href="screenshots/duo-closed-portrait-theme-ink-dark.png"><img src="screenshots/duo-closed-portrait-theme-ink-dark.png" width="130" alt="Ink theme, dark"></a> |
 
 ### Details and answer history
 
