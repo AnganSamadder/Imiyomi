@@ -29,7 +29,6 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
     }
 
     private func exerciseResizeReview(startOnReading: Bool = false, largerText: Bool = false) throws {
-        XCUIDevice.shared.orientation = .portrait
         let app = launchReview(appearance: .light, largerText: largerText)
         defer {
             app.terminate()
@@ -102,7 +101,12 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertEqual(undo.frame.minY, next.frame.minY, accuracy: 1)
         XCTAssertEqual(undo.frame.height, next.frame.height, accuracy: 1)
         XCTAssertGreaterThanOrEqual(undo.frame.height, 44)
-        for tab in app.tabBars.buttons.allElementsBoundByIndex where tab.isHittable {
+        for name in ["Today", "Reviews", "Lessons", "Progress", "Settings"] {
+            let tab = app.tabBars.buttons[name]
+            guard tab.exists, tab.isHittable else {
+                XCTFail("The \(name) tab must remain visible and tappable in landscape feedback.")
+                continue
+            }
             XCTAssertFalse(tab.frame.intersects(undo.frame) || tab.frame.intersects(next.frame),
                            "Feedback actions must clear the system tabs.")
         }
