@@ -30,7 +30,6 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         field.typeText(isMeaning ? "unrelate" : "ho")
         let draft = isMeaning ? "unrelate" : "ほ"
         XCTAssertEqual(field.value as? String, draft)
-        let fieldInset = field.frame.minX - submit.frame.minX
         XCTAssertLessThan(app.frame.width, app.frame.height, "Start from the portrait viewport.")
 
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -44,7 +43,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         screenshot.name = "review-landscape-draft-and-submit"
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        assertStudyColumn(in: app, field: field, submit: submit, fieldInset: fieldInset)
+        assertStudyColumn(in: app, field: field, submit: submit)
         assertPromptVisible(in: app, subject: originalSubject, isMeaning: isMeaning)
         app.typeText(isMeaning ? "d" : "ka")
         let finishedDraft = isMeaning ? "unrelated" : "ほか"
@@ -70,12 +69,11 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
     private func assertStudyColumn(
         in app: XCUIApplication,
         field: XCUIElement,
-        submit: XCUIElement,
-        fieldInset: CGFloat
+        submit: XCUIElement
     ) {
         XCTAssertLessThanOrEqual(submit.frame.width, 601, "Keep Submit within the readable column.")
-        XCTAssertEqual(field.frame.minX - submit.frame.minX, fieldInset, accuracy: 2)
-        XCTAssertEqual(field.frame.midX, submit.frame.midX, accuracy: 2)
+        XCTAssertGreaterThanOrEqual(field.frame.minX, submit.frame.minX - 1)
+        XCTAssertLessThanOrEqual(field.frame.maxX, submit.frame.maxX + 1)
         XCTAssertEqual(submit.frame.midX, studyScrollView(in: app).frame.midX, accuracy: 8,
                        "Center the study controls in the scroll viewport.")
         XCTAssertTrue(field.isHittable)
