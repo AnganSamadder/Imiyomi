@@ -233,7 +233,8 @@ struct ReviewSessionView: View {
         let insets = geometry.safeAreaInsets
         let height = geometry.size.height - insets.top - insets.bottom
         let width = geometry.size.width - insets.leading - insets.trailing
-        if showsInlineSubmit || (height < 150 && width > height) {
+        // Accessibility text uses the full column when Submit must stay below the field.
+        if showsInlineSubmit || (height < 150 && width > height && !dynamicTypeSize.isAccessibilitySize) {
             return .besideAnswer(availableHeight: max(0, height))
         }
         if height < fullPromptMinimumHeight {
