@@ -46,6 +46,9 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let draft = isMeaning ? "unrelate" : "ほn"
         XCTAssertEqual(field.value as? String, draft)
         XCTAssertLessThan(app.frame.width, app.frame.height, "Start from the portrait viewport.")
+        if !largerText {
+            assertFullPortraitPrompt(in: app, field: field, submit: submit)
+        }
 
         XCUIDevice.shared.orientation = .landscapeLeft
         let resized = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
@@ -66,18 +69,43 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let result = app.descendants(matching: .any)["review-answer-result"]
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertEqual(result.value as? String, "Your answer: \(finishedDraft)")
+        let undo = app.buttons["review-undo-button"]
         if !largerText {
-            XCTAssertEqual(app.buttons["review-next-button"].frame.maxX, column.maxX, accuracy: 2)
+            assertLandscapeFeedback(in: app, undo: undo, column: column)
         }
         XCUIDevice.shared.orientation = .portrait
-        let undo = app.buttons["review-undo-button"]
         if !undo.isHittable { app.scrollViews.firstMatch.swipeUp() }
         XCTAssertTrue(undo.isHittable)
         undo.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertEqual(activeSubject(in: app).label, originalSubject)
         XCTAssertEqual(field.placeholderValue, question)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(result.exists)
+    }
+
+    private func assertFullPortraitPrompt(in app: XCUIApplication, field: XCUIElement, submit: XCUIElement) {
+        XCTAssertTrue(app.keyboards.firstMatch.exists)
+        let hero = app.staticTexts["app-screen-title"]
+        XCTAssertTrue(hero.isHittable, "The focused portrait review has room for its full subject header.")
+        XCTAssertLessThanOrEqual(hero.frame.maxY, field.frame.minY)
+        XCTAssertEqual(field.frame.midX, submit.frame.midX, accuracy: 2)
+        // The card and field each inset the editable text from the study column.
+        XCTAssertGreaterThanOrEqual(field.frame.width, submit.frame.width - 60)
+    }
+
+    private func assertLandscapeFeedback(in app: XCUIApplication, undo: XCUIElement, column: CGRect) {
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        let next = app.buttons["review-next-button"]
+        XCTAssertTrue(undo.isHittable && next.isHittable)
+        XCTAssertEqual(next.frame.maxX, column.maxX, accuracy: 2)
+        XCTAssertEqual(undo.frame.minY, next.frame.minY, accuracy: 1)
+        XCTAssertEqual(undo.frame.height, next.frame.height, accuracy: 1)
+        XCTAssertGreaterThanOrEqual(undo.frame.height, 44)
+        for tab in app.tabBars.buttons.allElementsBoundByIndex where tab.isHittable {
+            XCTAssertFalse(tab.frame.intersects(undo.frame) || tab.frame.intersects(next.frame),
+                           "Feedback actions must clear the system tabs.")
+        }
     }
 
     private func captureLandscape(subject: String, isMeaning: Bool, checkRenderedPrompt: Bool) throws {

@@ -446,6 +446,23 @@ struct AppSectionTitle: View {
     }
 }
 
+struct AppActionButtonLabel: View {
+    static var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous)
+    }
+
+    let title: String
+    var expands = true
+
+    var body: some View {
+        Text(japanese: title)
+            .font(.headline.weight(.semibold))
+            .frame(minWidth: 44, maxWidth: expands ? .infinity : nil)
+            .padding(.vertical, 14)
+            .frame(minHeight: 44)
+    }
+}
+
 struct AppPrimaryButton: View {
     @AppAppearance private var appearance
     let title: String
@@ -460,13 +477,10 @@ struct AppPrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(japanese: title)
-                .font(.headline.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
+            AppActionButtonLabel(title: title)
                 .foregroundStyle(foregroundStyle)
                 .background(tint ?? appearance.accent)
-                .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
+                .clipShape(AppActionButtonLabel.shape)
         }
         .buttonStyle(.plain)
     }
