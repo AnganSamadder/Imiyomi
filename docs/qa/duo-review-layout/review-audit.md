@@ -2,7 +2,7 @@
 
 The 58 captures reviewed here come from the gallery at `5f73bcee`. They use the default iOS text size and a synthetic vocabulary review of 部屋. The compact boxes appear on the answer-entry screen with the keyboard open. The larger purple card in the comparison appears on the graded-answer screen with Details expanded. Feedback has its full subject header, the result, and Undo and Next. The answer editor used the compact header even when there was space above the keyboard. [Updated screenshot gallery](README.md)
 
-## Verified changes
+## Prompt and feedback changes
 
 | Matched default-size image | Before | After |
 | --- | --- | --- |
@@ -11,7 +11,15 @@ The 58 captures reviewed here come from the gallery at `5f73bcee`. They use the 
 | Duo inner landscape while typing | About 175 × 28 pt purple prompt | About 600 × 107 pt full card |
 | iPhone landscape after grading | Undo about 10 pt taller than Next, with the native tabs crossing the action row | Matching action heights in a footer above the tabs |
 
-Short focused layouts keep the prompt beside the editor. In the shortest reading layout, the toolbar book button opens Kana Chart and returns to the same draft. On Duo, the controls still share the center of the area available to study.
+Short focused layouts keep the prompt beside the editor. In the shortest reading layout, the toolbar book button opens Kana Chart and returns to the same draft. Those changes still left the column centered inside the safe area, so the Duo rail shifted it sideways. The current build aligns the study cards and action row to the window midpoint.
+
+## Half-folded Review concept
+
+At a verified Simulator hinge angle of about 90°, the tabletop meaning-entry capture has roughly 31 points between the midpoint of the display and the top of the software keyboard. The prompt, field, and Submit sit above the hinge while typing. Turn the device to book orientation and iOS splits the keyboard around the fold. If Last Answers is open, iOS fits the sheet on one side. [Apple’s guidance on reserved regions](https://developer.apple.com/documentation/uikit/uiview/reservedregion)
+
+The tabletop layout would keep the prompt and draft on the upright half. Once an answer is graded and the keyboard disappears, the result stays on the upper half and the lower half becomes a place to browse Details and tap Undo or Next. This gives the lower display a job in both phases and keeps the question in the same place.
+
+The design would follow the active horizontal division the system reports. Unfolding would return to the regular Review layout with the same draft. With very large text or a keyboard that leaves less room, the regular scrollable layout would remain available. In book orientation, a later variation could place the prompt on one side and the editor and actions on the other. The screenshots show the current app and native controls. This section describes the proposed arrangement. [Simulator captures at about 90°](README.md#half-folded-at-about-90)
 
 ## Main Review flow
 
@@ -46,18 +54,20 @@ In all 16 feedback captures and both expanded-Details captures, Undo measures ab
 
 ## Study column alignment
 
-The Submit button shares the study column’s edges in the saved captures. The Duo side rails reserve space on different sides depending on the pose. The study column moves with that usable area. The numbers below are approximate horizontal midpoints in points, measured from the left edge of the display. [Apple’s iPhone Duo layout guidance](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo)
+The old gallery shifted 24 Duo captures by about 42 points, including both appearances of meaning, reading, and feedback. A rail on the right shifted the column left. A rail on the left shifted it right. The current build balances the margins around the app window and uses the same centerline for the prompt, editor, result, Details, and bottom actions. The column narrows on the outer display to keep the rail clear.
 
-| Display and pose | Study midpoint of panel width |
-| --- | --- |
-| iPhone 18 Pro portrait | 201 of 402 pt |
-| iPhone 18 Pro landscape | 437 of 874 pt |
-| Duo closed, outer portrait | 191 of 466 pt |
-| Duo closed, outer landscape | 381 of 678 pt |
-| Duo half-open, inner portrait | 334.5 of 669 pt |
-| Duo half-open, inner landscape | 433.5 of 951 pt |
-| Duo fully open, inner portrait | 334.5 of 669 pt |
-| Duo fully open, inner landscape | 433.5 of 951 pt |
+| Display and pose | Before midpoint | Current midpoint | Current column width |
+| --- | ---: | ---: | ---: |
+| iPhone 18 Pro portrait, 402 pt | 201 pt | 201 pt | 370 pt |
+| iPhone 18 Pro landscape, 874 pt | 437 pt | 437 pt | 600 pt |
+| Duo closed, outer portrait, 466 pt | 191 pt | 233 pt | 266 pt |
+| Duo closed, outer landscape, 678 pt | 381 pt | 339 pt | 478 pt |
+| Duo half-open, inner portrait, 669 pt | 334.5 pt | 334.5 pt | 600 pt |
+| Duo half-open, inner landscape, 951 pt | 434 pt | 475.5 pt | 600 pt |
+| Duo fully open, inner portrait, 669 pt | 334.5 pt | 334.5 pt | 600 pt |
+| Duo fully open, inner landscape, 951 pt | 434 pt | 475.5 pt | 600 pt |
+
+Midpoints are measured from the left edge and rounded to the nearest half point. Native controls retain their system positions. The Last Answers sheet follows the pane it opens in.
 
 ## Theme, details, and history
 

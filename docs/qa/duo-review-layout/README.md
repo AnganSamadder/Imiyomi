@@ -1,6 +1,8 @@
 # iPhone Duo Review screenshots
 
-Captured on iOS 27.2 Simulator from app commit `6d8f6781` with a synthetic review. Each row uses the same vocabulary, 部屋. The layout comparisons use Matcha, at the default iOS text size. All landscape captures use the left orientation. Previews use the same scale across devices and show the full active display. Select an image to open the full-resolution PNG. [Screenshot-by-screenshot audit and before captures](review-audit.md)
+Captured on iOS 27.2 Simulator with a synthetic review. Duo captures use app commit `4cef7ed8`. Standard iPhone and theme captures use `6d8f6781`. Each row uses the same vocabulary, 部屋. The layout comparisons use Matcha, at the default iOS text size. All landscape captures use the left orientation. Previews use the same scale across devices and show the full active display. Select an image to open the full-resolution PNG. [Screenshot-by-screenshot audit and before captures](review-audit.md)
+
+The study cards and action row share the center of the app window. On the outer display, the study column narrows to keep clear of the native side controls.
 
 ### Meaning entry across all poses
 
@@ -62,10 +64,10 @@ The same meaning prompt and draft on iPhone 18 Pro in portrait.
 
 Expanded details and the answer history sheet after grading the same response.
 
-| Review view | iPhone 18 Pro · portrait | Duo fully open · inner portrait |
-| --- | --- | --- |
-| Expanded details | <a href="screenshots/iphone-portrait-expanded-details.png"><img src="screenshots/iphone-portrait-expanded-details.png" width="113" alt="Expanded details on iPhone 18 Pro"></a> | <a href="screenshots/duo-open-portrait-expanded-details.png"><img src="screenshots/duo-open-portrait-expanded-details.png" width="187" alt="Expanded details on the Duo inner display"></a> |
-| Last Answers | <a href="screenshots/iphone-portrait-last-answers.png"><img src="screenshots/iphone-portrait-last-answers.png" width="113" alt="Last Answers on iPhone 18 Pro"></a> | <a href="screenshots/duo-open-portrait-last-answers.png"><img src="screenshots/duo-open-portrait-last-answers.png" width="187" alt="Last Answers on the Duo inner display"></a> |
+| Review view | iPhone 18 Pro · light | Duo open · light | Duo open · dark |
+| --- | --- | --- | --- |
+| Expanded details | <a href="screenshots/iphone-portrait-expanded-details.png"><img src="screenshots/iphone-portrait-expanded-details.png" width="113" alt="Expanded details on iPhone 18 Pro"></a> | <a href="screenshots/duo-open-portrait-expanded-details.png"><img src="screenshots/duo-open-portrait-expanded-details.png" width="187" alt="Expanded details on the Duo inner display"></a> | <a href="screenshots/duo-open-portrait-expanded-details-dark.png"><img src="screenshots/duo-open-portrait-expanded-details-dark.png" width="187" alt="Expanded Details on the Duo inner display in dark mode"></a> |
+| Last Answers | <a href="screenshots/iphone-portrait-last-answers.png"><img src="screenshots/iphone-portrait-last-answers.png" width="113" alt="Last Answers on iPhone 18 Pro"></a> | <a href="screenshots/duo-open-portrait-last-answers.png"><img src="screenshots/duo-open-portrait-last-answers.png" width="187" alt="Last Answers on the Duo inner display"></a> | <a href="screenshots/duo-open-portrait-last-answers-dark.png"><img src="screenshots/duo-open-portrait-last-answers-dark.png" width="187" alt="Last Answers on the Duo inner display in dark mode"></a> |
 
 ### Duo-specific controls
 
@@ -74,3 +76,14 @@ All three Duo poses use the same Review screens. On the outer display in landsca
 | iPhone 18 Pro · landscape | Duo closed · outer landscape |
 | --- | --- |
 | <a href="screenshots/iphone-landscape-feedback.png"><img src="screenshots/iphone-landscape-feedback.png" width="245" alt="iPhone 18 Pro landscape with the navigation bar and bottom tabs"></a> | <a href="screenshots/duo-closed-landscape-feedback.png"><img src="screenshots/duo-closed-landscape-feedback.png" width="190" alt="Duo outer landscape with the side tab rail and More button"></a> |
+
+### Half folded at about 90°
+
+The rows above use the Simulator’s half-open preset. The four captures below show the same review at about 90° and the default text size. The tabletop position puts the system keyboard on the lower half. The book position uses the native split keyboard and places Last Answers in one pane.
+
+| | Typing | After grading |
+| --- | --- | --- |
+| Tabletop | <a href="half-fold/half-fold-tabletop-typing.png"><img src="half-fold/half-fold-tabletop-typing.png" width="187" alt="Tabletop Review meaning entry with the system keyboard below the hinge"></a> | <a href="half-fold/half-fold-tabletop-feedback.png"><img src="half-fold/half-fold-tabletop-feedback.png" width="187" alt="Tabletop Review feedback after the keyboard closes"></a> |
+| Book | <a href="half-fold/half-fold-book-typing.png"><img src="half-fold/half-fold-book-typing.png" width="266" alt="Book Review meaning entry and split system keyboard"></a> | <a href="half-fold/half-fold-book-history.png"><img src="half-fold/half-fold-book-history.png" width="266" alt="Book Review with Last Answers in one pane"></a> |
+
+For a dedicated tabletop layout, keep the question and draft on the upright half. After grading, leave the result there and use the lower half for Details, Undo, and Next. [Half-fold design notes](review-audit.md#half-folded-review-concept)
