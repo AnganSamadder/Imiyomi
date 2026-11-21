@@ -138,6 +138,7 @@ struct ReviewSessionView: View {
     @AccessibilityFocusState private var focusedAnswerFeedback: ReviewAnswerAccessibilityFocusTarget?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var fullPromptMinimumHeight: CGFloat = 235
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     let onNavigateToTab: ((AppRoute) -> Void)?
@@ -224,7 +225,7 @@ struct ReviewSessionView: View {
         if height < 150, width > height {
             return .besideAnswer
         }
-        if dynamicTypeSize.isAccessibilitySize, height < 350 {
+        if height < fullPromptMinimumHeight {
             return .aboveAnswer
         }
         return .fullHeader
@@ -737,7 +738,7 @@ struct ReviewSessionView: View {
         placement.layout {
             AppHeroHeader(
                 title: viewModel.prompt?.subjectCharacters ?? "Reviews",
-                subtitle: placement == .fullHeader ? viewModel.prompt?.title : viewModel.prompt?.questionType.rawValue,
+                subtitle: viewModel.prompt?.title,
                 tint: headerTint,
                 trailingText: placement == .fullHeader && !dynamicTypeSize.isAccessibilitySize
                     ? headerTrailingText : nil,

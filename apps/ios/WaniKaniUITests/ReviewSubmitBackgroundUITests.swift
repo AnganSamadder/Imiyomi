@@ -16,6 +16,14 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
     }
 
     func test_resizingReviewPreservesDraftAndCentersStudyColumn() throws {
+        try exerciseResizeReview()
+    }
+
+    func test_resizingReviewPreservesReadingComposition() throws {
+        try exerciseResizeReview(startOnReading: true)
+    }
+
+    private func exerciseResizeReview(startOnReading: Bool = false) throws {
         let app = launchReview(appearance: .light)
         defer {
             app.terminate()
@@ -23,12 +31,13 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         }
         let field = app.textFields["review-answer-field"]
         let submit = app.buttons["review-submit-button"]
+        if startOnReading { advanceToReading(in: app, field: field, submit: submit) }
         let originalSubject = activeSubject(in: app).label
         let question = try XCTUnwrap(field.placeholderValue)
         let isMeaning = question == "Enter meaning"
         field.tap()
-        field.typeText(isMeaning ? "unrelate" : "ho")
-        let draft = isMeaning ? "unrelate" : "ほ"
+        field.typeText(isMeaning ? "unrelate" : "hon")
+        let draft = isMeaning ? "unrelate" : "ほn"
         XCTAssertEqual(field.value as? String, draft)
         XCTAssertLessThan(app.frame.width, app.frame.height, "Start from the portrait viewport.")
 
@@ -46,7 +55,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         assertStudyColumn(in: app, field: field, submit: submit)
         assertPromptVisible(in: app, subject: originalSubject, isMeaning: isMeaning)
         app.typeText(isMeaning ? "d" : "ka")
-        let finishedDraft = isMeaning ? "unrelated" : "ほか"
+        let finishedDraft = isMeaning ? "unrelated" : "ほんか"
         XCTAssertEqual(field.value as? String, finishedDraft, "Editing should continue without refocusing.")
         let column = submit.frame
         submit.tap()
@@ -64,6 +73,18 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertEqual(activeSubject(in: app).label, originalSubject)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertFalse(result.exists)
+    }
+
+    private func advanceToReading(in app: XCUIApplication, field: XCUIElement, submit: XCUIElement) {
+        if field.placeholderValue == "Enter meaning" {
+            field.tap()
+            field.typeText("Room")
+            submit.tap()
+            XCTAssertTrue(app.buttons["review-next-button"].waitForExistence(timeout: 5))
+            app.buttons["review-next-button"].tap()
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+        }
+        XCTAssertEqual(field.placeholderValue, "Enter reading")
     }
 
     private func assertStudyColumn(
@@ -192,11 +213,12 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let character = activeSubject(in: app)
         let question = isMeaning ? "Meaning" : "Reading"
         let compactKind = app.descendants(matching: .any)["review-active-question-kind"].firstMatch
-        let kind = compactKind.exists ? compactKind : app.staticTexts["Vocabulary \(question)"]
+        let expectedKind = "Vocabulary \(question)"
+        let kind = compactKind.exists ? compactKind : app.staticTexts[expectedKind]
         let keyboard = app.keyboards.firstMatch
         XCTAssertFalse(subject.isEmpty)
         XCTAssertEqual(character.label, subject)
-        XCTAssertTrue(kind.label.localizedCaseInsensitiveContains(question))
+        XCTAssertEqual(kind.label, expectedKind)
         for cue in [character, kind] {
             XCTAssertTrue(cue.isHittable, "\(cue.label) must stay visible while typing.")
             XCTAssertGreaterThanOrEqual(cue.frame.minY, app.frame.minY)
