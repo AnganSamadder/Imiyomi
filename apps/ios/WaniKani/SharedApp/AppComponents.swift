@@ -19,6 +19,18 @@ enum AppScreenScrollAnchor {
     static let contentTop = "app-screen-content-top"
 }
 
+extension View {
+    @ViewBuilder
+    func centeredContentColumn(maxWidth: CGFloat?) -> some View {
+        if let maxWidth {
+            self.frame(maxWidth: maxWidth)
+                .frame(maxWidth: .infinity)
+        } else {
+            self
+        }
+    }
+}
+
 @MainActor
 struct AppScreen<Content: View>: View {
     @AppAppearance private var appearance
@@ -30,6 +42,7 @@ struct AppScreen<Content: View>: View {
     let headerSecondaryAction: AppHeroHeader.Action?
     let headerSubject: SubjectSnapshot?
     let showsHeader: Bool
+    private let maximumContentWidth: CGFloat?
     private let protectsBottomSafeArea: Bool
     private let scrollTarget: Binding<String?>?
     private let scrollRequest: AppScreenScrollRequest?
@@ -46,6 +59,7 @@ struct AppScreen<Content: View>: View {
         headerSecondaryAction: AppHeroHeader.Action? = nil,
         headerSubject: SubjectSnapshot? = nil,
         showsHeader: Bool = true,
+        maximumContentWidth: CGFloat? = nil,
         protectsBottomSafeArea: Bool = false,
         scrollTarget: Binding<String?>? = nil,
         scrollRequest: AppScreenScrollRequest? = nil,
@@ -60,6 +74,7 @@ struct AppScreen<Content: View>: View {
         self.headerSecondaryAction = headerSecondaryAction
         self.headerSubject = headerSubject
         self.showsHeader = showsHeader
+        self.maximumContentWidth = maximumContentWidth
         self.protectsBottomSafeArea = protectsBottomSafeArea
         self.scrollTarget = scrollTarget
         self.scrollRequest = scrollRequest
@@ -85,6 +100,7 @@ struct AppScreen<Content: View>: View {
                     }
                     content
                 }
+                .centeredContentColumn(maxWidth: maximumContentWidth)
                 .padding(AppTheme.screenPadding)
                 .padding(.bottom, 80)
                 .id(AppScreenScrollAnchor.contentTop)

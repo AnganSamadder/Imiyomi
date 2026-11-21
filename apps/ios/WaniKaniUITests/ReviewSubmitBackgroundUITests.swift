@@ -15,7 +15,62 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         try exerciseSubmitBackground(appearance: .dark, largerText: true)
     }
 
-    private func exerciseSubmitBackground(appearance: UITestAppearance, largerText: Bool = false) throws {
+    func test_resizingReviewPreservesDraftAndCentersStudyColumn() throws {
+        let app = launchReview(appearance: .light)
+        defer {
+            app.terminate()
+            XCUIDevice.shared.orientation = .portrait
+        }
+        let field = app.textFields["review-answer-field"]
+        let subject = app.staticTexts["app-screen-title"]
+        let submit = app.buttons["review-submit-button"]
+        let originalSubject = subject.label
+        let question = try XCTUnwrap(field.placeholderValue)
+        let isMeaning = question == "Enter meaning"
+        field.tap()
+        field.typeText(isMeaning ? "unrelated" : "hoka")
+        let draft = isMeaning ? "unrelated" : "ほか"
+        XCTAssertEqual(field.value as? String, draft)
+        let fieldInset = field.frame.minX - submit.frame.minX
+        let originalWidth = app.frame.width
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let resized = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            app.frame.width != originalWidth
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed)
+        XCTAssertEqual(field.placeholderValue, question)
+        XCTAssertEqual(field.value as? String, draft)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "review-landscape-draft-and-submit"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        XCTAssertLessThanOrEqual(submit.frame.width, 601, "Keep Submit within the readable column.")
+        XCTAssertEqual(field.frame.minX - submit.frame.minX, fieldInset, accuracy: 2)
+        XCTAssertEqual(field.frame.midX, submit.frame.midX, accuracy: 2)
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.exists)
+        XCTAssertLessThanOrEqual(submit.frame.maxY, keyboard.frame.minY + 1)
+        XCTAssertTrue(submit.isHittable)
+        let column = submit.frame
+        submit.tap()
+
+        let result = app.staticTexts["review-answer-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.value as? String, "Your answer: \(draft)")
+        XCTAssertEqual(app.buttons["review-next-button"].frame.maxX, column.maxX, accuracy: 2)
+        XCUIDevice.shared.orientation = .portrait
+        let undo = app.buttons["review-undo-button"]
+        if !undo.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(undo.isHittable)
+        undo.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(subject.label, originalSubject)
+        XCTAssertEqual(field.placeholderValue, question)
+        XCTAssertFalse(result.exists)
+    }
+
+    private func launchReview(appearance: UITestAppearance, largerText: Bool = false) -> XCUIApplication {
         let app = UITestApplicationFactory.make(
             authenticated: true, scenario: "reviewVocabulary", colorTheme: "matcha", appearance: appearance
         )
@@ -30,12 +85,18 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         }
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launch()
-        defer { app.terminate() }
         let reviews = app.tabBars.buttons["Reviews"]
         XCTAssertTrue(reviews.waitForExistence(timeout: 5))
         reviews.tap()
         let field = app.textFields["review-answer-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        return app
+    }
+
+    private func exerciseSubmitBackground(appearance: UITestAppearance, largerText: Bool = false) throws {
+        let app = launchReview(appearance: appearance, largerText: largerText)
+        defer { app.terminate() }
+        let field = app.textFields["review-answer-field"]
         field.tap()
         field.typeText(field.placeholderValue == "Enter meaning" ? "unrelated" : "hoka")
         let draft = field.value as? String

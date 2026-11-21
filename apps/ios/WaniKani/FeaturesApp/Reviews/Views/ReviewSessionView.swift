@@ -110,6 +110,8 @@ enum ReviewAnswerInputFocusPolicy {
 
 @MainActor
 struct ReviewSessionView: View {
+    private static let maximumStudyWidth: CGFloat = 600
+
     @AppAppearance private var appearance
     @StateObject private var viewModel: ReviewSessionViewModel
     @StateObject private var audioService: AudioPlaybackService
@@ -124,6 +126,7 @@ struct ReviewSessionView: View {
     @AccessibilityFocusState private var focusedAnswerFeedback: ReviewAnswerAccessibilityFocusTarget?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     let onNavigateToTab: ((AppRoute) -> Void)?
 
@@ -207,7 +210,8 @@ struct ReviewSessionView: View {
             headerTint: headerTint,
             headerTrailingText: dynamicTypeSize.isAccessibilitySize ? nil : headerTrailingText,
             headerSubject: viewModel.currentSubject,
-            showsHeader: viewModel.state != .complete
+            showsHeader: viewModel.state != .complete,
+            maximumContentWidth: Self.maximumStudyWidth
         ) {
             switch viewModel.state {
             case .idle, .loading:
@@ -277,8 +281,9 @@ struct ReviewSessionView: View {
                !isAnswerRecoveryPresented {
                 // Keep Submit visible and continue its fill behind the keyboard's rounded corners.
                 actionButtons
+                    .centeredContentColumn(maxWidth: Self.maximumStudyWidth)
                     .padding(.horizontal, AppTheme.screenPadding)
-                    .padding(.vertical, 10)
+                    .padding(.vertical, verticalSizeClass == .compact ? 2 : 10)
                     .background {
                         if isInputFocused {
                             Color(uiColor: ReviewKeyboardAppearance.backgroundColor)
@@ -969,13 +974,17 @@ struct ReviewSessionView: View {
             .disabled(viewModel.isSubmitting)
             .accessibilityIdentifier("review-submit-button")
         } else {
-            HStack(spacing: 12) {
+            feedbackActionsLayout {
                 if viewModel.canUndo && viewModel.isUndoEnabled {
                     Button {
                         Task { await viewModel.undo() }
                     } label: {
                         Text("← Undo")
-                            .frame(minWidth: 44, minHeight: 44)
+                            .frame(
+                                minWidth: 44,
+                                maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil,
+                                minHeight: 44
+                            )
                             .contentShape(Rectangle())
                     }
                     .appSecondaryButtonStyle()
@@ -1000,6 +1009,12 @@ struct ReviewSessionView: View {
                 }
             }
         }
+    }
+
+    private var feedbackActionsLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
     }
 
     private func restoreAnswerInputFocus() {
