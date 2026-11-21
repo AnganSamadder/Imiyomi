@@ -49,11 +49,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
             assertFullPortraitPrompt(in: app, field: field, submit: submit)
         }
 
-        XCUIDevice.shared.orientation = .landscapeLeft
-        let resized = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            app.frame.width > app.frame.height
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed)
+        rotate(to: .landscapeLeft, in: app)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertEqual(field.value as? String, draft)
         try capturePrompt("review-landscape-draft-and-submit", subject: subject, meaning: isMeaning, ocr: largerText)
@@ -72,8 +68,10 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         if !largerText {
             assertLandscapeFeedback(in: app, undo: undo, column: column)
         }
-        XCUIDevice.shared.orientation = .portrait
-        if !undo.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        rotate(to: .portrait, in: app)
+        let feedback = app.scrollViews.containing(.button, identifier: "review-undo-button").firstMatch
+        XCTAssertTrue(feedback.waitForExistence(timeout: 5), "Portrait feedback places Undo in the scroll view.")
+        if undo.frame.isEmpty || !feedback.frame.contains(undo.frame) || !undo.isHittable { feedback.swipeUp() }
         XCTAssertTrue(undo.isHittable)
         undo.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -81,6 +79,15 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(result.exists)
+    }
+
+    private func rotate(to orientation: UIDeviceOrientation, in app: XCUIApplication) {
+        XCUIDevice.shared.orientation = orientation
+        let resized = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let window = app.frame
+            return orientation.isLandscape ? window.width > window.height : window.height > window.width
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed)
     }
 
     private func assertFullPortraitPrompt(in app: XCUIApplication, field: XCUIElement, submit: XCUIElement) {
