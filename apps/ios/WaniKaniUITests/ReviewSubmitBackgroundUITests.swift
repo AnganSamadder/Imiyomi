@@ -22,9 +22,8 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
             XCUIDevice.shared.orientation = .portrait
         }
         let field = app.textFields["review-answer-field"]
-        let subject = app.staticTexts["app-screen-title"]
         let submit = app.buttons["review-submit-button"]
-        let originalSubject = subject.label
+        let originalSubject = activeSubject(in: app).label
         let question = try XCTUnwrap(field.placeholderValue)
         let isMeaning = question == "Enter meaning"
         field.tap()
@@ -39,7 +38,6 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
             app.frame.width > app.frame.height
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed)
-        XCTAssertEqual(subject.label, originalSubject)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertEqual(field.value as? String, draft)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -47,6 +45,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         assertStudyColumn(in: app, field: field, submit: submit, fieldInset: fieldInset)
+        assertPromptVisible(in: app, subject: originalSubject, isMeaning: isMeaning)
         app.typeText(isMeaning ? "d" : "ka")
         let finishedDraft = isMeaning ? "unrelated" : "ほか"
         XCTAssertEqual(field.value as? String, finishedDraft, "Editing should continue without refocusing.")
@@ -63,7 +62,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertTrue(undo.isHittable)
         undo.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertEqual(subject.label, originalSubject)
+        XCTAssertEqual(activeSubject(in: app).label, originalSubject)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertFalse(result.exists)
     }
@@ -111,9 +110,12 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let app = launchReview(appearance: appearance, largerText: largerText)
         defer { app.terminate() }
         let field = app.textFields["review-answer-field"]
+        let subject = activeSubject(in: app).label
+        let isMeaning = field.placeholderValue == "Enter meaning"
         field.tap()
-        field.typeText(field.placeholderValue == "Enter meaning" ? "unrelated" : "hoka")
+        field.typeText(isMeaning ? "unrelated" : "hoka")
         let draft = field.value as? String
+        assertPromptVisible(in: app, subject: subject, isMeaning: isMeaning)
         let submit = app.buttons["review-submit-button"]
         XCTAssertTrue(submit.isHittable, "Submit must remain usable above the keyboard.")
         // The keyboard's prediction strip is also a ScrollView. Use screen
@@ -172,8 +174,32 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
     }
 
     private func studyViewport(in app: XCUIApplication) -> CGRect {
+        let answerID = "review-answer-field"
+        let scrollView = app.scrollViews.containing(.textField, identifier: answerID).firstMatch
         // The ScrollView can extend behind the Duo's side bar. Its content uses the safe area.
-        app.scrollViews.firstMatch.children(matching: .other).firstMatch.frame
+        let content = scrollView.children(matching: .other).containing(.textField, identifier: answerID).firstMatch
+        return content.exists ? content.frame : scrollView.frame
+    }
+
+    private func activeSubject(in app: XCUIApplication) -> XCUIElement {
+        let compactSubject = app.descendants(matching: .any)["review-active-subject"].firstMatch
+        return compactSubject.exists ? compactSubject : app.staticTexts["app-screen-title"]
+    }
+
+    private func assertPromptVisible(in app: XCUIApplication, subject: String, isMeaning: Bool) {
+        let character = activeSubject(in: app)
+        let question = isMeaning ? "Meaning" : "Reading"
+        let compactKind = app.descendants(matching: .any)["review-active-question-kind"].firstMatch
+        let kind = compactKind.exists ? compactKind : app.staticTexts["Vocabulary \(question)"]
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertFalse(subject.isEmpty)
+        XCTAssertEqual(character.label, subject)
+        XCTAssertTrue(kind.label.localizedCaseInsensitiveContains(question))
+        for cue in [character, kind] {
+            XCTAssertTrue(cue.isHittable, "\(cue.label) must stay visible while typing.")
+            XCTAssertGreaterThanOrEqual(cue.frame.minY, app.frame.minY)
+            XCTAssertLessThanOrEqual(cue.frame.maxY, keyboard.frame.minY)
+        }
     }
 
     private func rgb(_ image: CGImage, at point: CGPoint, frame: CGRect) throws -> [Double] {
