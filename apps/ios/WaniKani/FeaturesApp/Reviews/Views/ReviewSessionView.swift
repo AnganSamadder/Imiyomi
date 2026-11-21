@@ -150,6 +150,8 @@ struct ReviewSessionView: View {
 
         var isBesideAnswer: Bool { self == .besideAnswer || self == .besideAnswerWithSubmit }
 
+        var showsKanaChartInToolbar: Bool { isBesideAnswer || self == .narrowAboveAnswerWithSubmit }
+
         var layout: AnyLayout {
             switch self {
             case .besideAnswer, .besideAnswerWithSubmit:
@@ -303,7 +305,8 @@ struct ReviewSessionView: View {
             headerSubject: viewModel.currentSubject,
             showsHeader: viewModel.state != .complete && viewModel.state != .ready,
             maximumContentWidth: ReviewStudyColumn.maximumWidth,
-            contentTopPadding: placement == .fullHeader || placement == .besideAnswerWithSubmit ? nil : 0
+            contentTopPadding: placement == .fullHeader || placement == .besideAnswerWithSubmit ? nil : 0,
+            addsScrollTail: placement != .narrowAboveAnswerWithSubmit
         ) {
             switch viewModel.state {
             case .idle, .loading:
@@ -744,7 +747,7 @@ struct ReviewSessionView: View {
     @ToolbarContentBuilder
     private func toolbarContent(placement: PromptPlacement) -> some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            if placement.isBesideAnswer, viewModel.prompt?.questionType == .reading {
+            if placement.showsKanaChartInToolbar, viewModel.prompt?.questionType == .reading {
                 kanaChartButton(inToolbar: true)
                     .labelStyle(.iconOnly)
             }
@@ -918,7 +921,7 @@ struct ReviewSessionView: View {
     @ViewBuilder
     private func reviewInputHelpers(placement: PromptPlacement) -> some View {
         if viewModel.phase == .answering, viewModel.prompt?.questionType == .reading {
-            if !placement.isBesideAnswer {
+            if !placement.showsKanaChartInToolbar {
                 kanaChartButton(inToolbar: false)
                     .appSecondaryButtonStyle()
                     .tint(subjectTint)

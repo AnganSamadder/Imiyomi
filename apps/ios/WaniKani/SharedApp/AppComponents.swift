@@ -43,6 +43,7 @@ struct AppScreen<Content: View>: View {
     let headerSubject: SubjectSnapshot?
     let showsHeader: Bool
     private let maximumContentWidth: CGFloat?
+    private let addsScrollTail: Bool
     private let contentTopPadding: CGFloat?
     private let protectsBottomSafeArea: Bool
     private let scrollTarget: Binding<String?>?
@@ -62,6 +63,7 @@ struct AppScreen<Content: View>: View {
         showsHeader: Bool = true,
         maximumContentWidth: CGFloat? = nil,
         contentTopPadding: CGFloat? = nil,
+        addsScrollTail: Bool = true,
         protectsBottomSafeArea: Bool = false,
         scrollTarget: Binding<String?>? = nil,
         scrollRequest: AppScreenScrollRequest? = nil,
@@ -77,6 +79,7 @@ struct AppScreen<Content: View>: View {
         self.headerSubject = headerSubject
         self.showsHeader = showsHeader
         self.maximumContentWidth = maximumContentWidth
+        self.addsScrollTail = addsScrollTail
         self.contentTopPadding = contentTopPadding
         self.protectsBottomSafeArea = protectsBottomSafeArea
         self.scrollTarget = scrollTarget
@@ -106,7 +109,7 @@ struct AppScreen<Content: View>: View {
                 .centeredContentColumn(maxWidth: maximumContentWidth)
                 .padding([.horizontal, .bottom], AppTheme.screenPadding)
                 .padding(.top, contentTopPadding ?? AppTheme.screenPadding)
-                .padding(.bottom, 80)
+                .padding(.bottom, addsScrollTail ? 80 : 0)
                 .id(AppScreenScrollAnchor.contentTop)
                 .background {
                     if let onRefresh {
