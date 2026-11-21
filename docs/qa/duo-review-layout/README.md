@@ -1,0 +1,76 @@
+# iPhone Duo Review screenshots
+
+Captured on iOS 27.2 Simulator from app commit `0ae9c771` with a synthetic review. Each row uses the same vocabulary, 部屋. The layout comparisons use Matcha, at the default iOS text size. All landscape captures use the left orientation. Previews use the same scale across devices and show the full active display. Select an image to open the full-resolution PNG.
+
+### Meaning entry across all poses
+
+The English draft `Room` is in the field and the keyboard is open.
+
+| Display and panel size | Light | Dark |
+| --- | --- | --- |
+| iPhone 18 Pro · portrait<br>402 × 874 pt | <a href="screenshots/iphone-portrait-meaning.png"><img src="screenshots/iphone-portrait-meaning.png" width="113" alt="iPhone 18 Pro · portrait · meaning draft with keyboard · light"></a> | <a href="screenshots/iphone-portrait-meaning-dark.png"><img src="screenshots/iphone-portrait-meaning-dark.png" width="113" alt="iPhone 18 Pro · portrait · meaning draft with keyboard · dark"></a> |
+| iPhone 18 Pro · landscape<br>874 × 402 pt | <a href="screenshots/iphone-landscape-meaning.png"><img src="screenshots/iphone-landscape-meaning.png" width="245" alt="iPhone 18 Pro · landscape · meaning draft with keyboard · light"></a> | <a href="screenshots/iphone-landscape-meaning-dark.png"><img src="screenshots/iphone-landscape-meaning-dark.png" width="245" alt="iPhone 18 Pro · landscape · meaning draft with keyboard · dark"></a> |
+| Duo closed · outer portrait<br>466 × 678 pt | <a href="screenshots/duo-closed-portrait-meaning.png"><img src="screenshots/duo-closed-portrait-meaning.png" width="130" alt="Duo closed · outer portrait · meaning draft with keyboard · light"></a> | <a href="screenshots/duo-closed-portrait-meaning-dark.png"><img src="screenshots/duo-closed-portrait-meaning-dark.png" width="130" alt="Duo closed · outer portrait · meaning draft with keyboard · dark"></a> |
+| Duo closed · outer landscape<br>678 × 466 pt | <a href="screenshots/duo-closed-landscape-meaning.png"><img src="screenshots/duo-closed-landscape-meaning.png" width="190" alt="Duo closed · outer landscape · meaning draft with keyboard · light"></a> | <a href="screenshots/duo-closed-landscape-meaning-dark.png"><img src="screenshots/duo-closed-landscape-meaning-dark.png" width="190" alt="Duo closed · outer landscape · meaning draft with keyboard · dark"></a> |
+| Duo half-open · inner portrait<br>669 × 951 pt | <a href="screenshots/duo-half-portrait-meaning.png"><img src="screenshots/duo-half-portrait-meaning.png" width="187" alt="Duo half-open · inner portrait · meaning draft with keyboard · light"></a> | <a href="screenshots/duo-half-portrait-meaning-dark.png"><img src="screenshots/duo-half-portrait-meaning-dark.png" width="187" alt="Duo half-open · inner portrait · meaning draft with keyboard · dark"></a> |
+| Duo half-open · inner landscape<br>951 × 669 pt | <a href="screenshots/duo-half-landscape-meaning.png"><img src="screenshots/duo-half-landscape-meaning.png" width="266" alt="Duo half-open · inner landscape · meaning draft with keyboard · light"></a> | <a href="screenshots/duo-half-landscape-meaning-dark.png"><img src="screenshots/duo-half-landscape-meaning-dark.png" width="266" alt="Duo half-open · inner landscape · meaning draft with keyboard · dark"></a> |
+| Duo fully open · inner portrait<br>669 × 951 pt | <a href="screenshots/duo-open-portrait-meaning.png"><img src="screenshots/duo-open-portrait-meaning.png" width="187" alt="Duo fully open · inner portrait · meaning draft with keyboard · light"></a> | <a href="screenshots/duo-open-portrait-meaning-dark.png"><img src="screenshots/duo-open-portrait-meaning-dark.png" width="187" alt="Duo fully open · inner portrait · meaning draft with keyboard · dark"></a> |
+| Duo fully open · inner landscape<br>951 × 669 pt | <a href="screenshots/duo-open-landscape-meaning.png"><img src="screenshots/duo-open-landscape-meaning.png" width="266" alt="Duo fully open · inner landscape · meaning draft with keyboard · light"></a> | <a href="screenshots/duo-open-landscape-meaning-dark.png"><img src="screenshots/duo-open-landscape-meaning-dark.png" width="266" alt="Duo fully open · inner landscape · meaning draft with keyboard · dark"></a> |
+
+### Graded feedback across all poses
+
+The same `Room` answer has been graded and the keyboard is closed. In the shortest iPhone viewport, the tab bar overlaps the actions at first. Scroll to reach Undo and Next.
+
+| Display and panel size | Light | Dark |
+| --- | --- | --- |
+| iPhone 18 Pro · portrait<br>402 × 874 pt | <a href="screenshots/iphone-portrait-feedback.png"><img src="screenshots/iphone-portrait-feedback.png" width="113" alt="iPhone 18 Pro · portrait · graded meaning feedback · light"></a> | <a href="screenshots/iphone-portrait-feedback-dark.png"><img src="screenshots/iphone-portrait-feedback-dark.png" width="113" alt="iPhone 18 Pro · portrait · graded meaning feedback · dark"></a> |
+| iPhone 18 Pro · landscape<br>874 × 402 pt | <a href="screenshots/iphone-landscape-feedback.png"><img src="screenshots/iphone-landscape-feedback.png" width="245" alt="iPhone 18 Pro · landscape · graded meaning feedback · light"></a> | <a href="screenshots/iphone-landscape-feedback-dark.png"><img src="screenshots/iphone-landscape-feedback-dark.png" width="245" alt="iPhone 18 Pro · landscape · graded meaning feedback · dark"></a> |
+| Duo closed · outer portrait<br>466 × 678 pt | <a href="screenshots/duo-closed-portrait-feedback.png"><img src="screenshots/duo-closed-portrait-feedback.png" width="130" alt="Duo closed · outer portrait · graded meaning feedback · light"></a> | <a href="screenshots/duo-closed-portrait-feedback-dark.png"><img src="screenshots/duo-closed-portrait-feedback-dark.png" width="130" alt="Duo closed · outer portrait · graded meaning feedback · dark"></a> |
+| Duo closed · outer landscape<br>678 × 466 pt | <a href="screenshots/duo-closed-landscape-feedback.png"><img src="screenshots/duo-closed-landscape-feedback.png" width="190" alt="Duo closed · outer landscape · graded meaning feedback · light"></a> | <a href="screenshots/duo-closed-landscape-feedback-dark.png"><img src="screenshots/duo-closed-landscape-feedback-dark.png" width="190" alt="Duo closed · outer landscape · graded meaning feedback · dark"></a> |
+| Duo half-open · inner portrait<br>669 × 951 pt | <a href="screenshots/duo-half-portrait-feedback.png"><img src="screenshots/duo-half-portrait-feedback.png" width="187" alt="Duo half-open · inner portrait · graded meaning feedback · light"></a> | <a href="screenshots/duo-half-portrait-feedback-dark.png"><img src="screenshots/duo-half-portrait-feedback-dark.png" width="187" alt="Duo half-open · inner portrait · graded meaning feedback · dark"></a> |
+| Duo half-open · inner landscape<br>951 × 669 pt | <a href="screenshots/duo-half-landscape-feedback.png"><img src="screenshots/duo-half-landscape-feedback.png" width="266" alt="Duo half-open · inner landscape · graded meaning feedback · light"></a> | <a href="screenshots/duo-half-landscape-feedback-dark.png"><img src="screenshots/duo-half-landscape-feedback-dark.png" width="266" alt="Duo half-open · inner landscape · graded meaning feedback · dark"></a> |
+| Duo fully open · inner portrait<br>669 × 951 pt | <a href="screenshots/duo-open-portrait-feedback.png"><img src="screenshots/duo-open-portrait-feedback.png" width="187" alt="Duo fully open · inner portrait · graded meaning feedback · light"></a> | <a href="screenshots/duo-open-portrait-feedback-dark.png"><img src="screenshots/duo-open-portrait-feedback-dark.png" width="187" alt="Duo fully open · inner portrait · graded meaning feedback · dark"></a> |
+| Duo fully open · inner landscape<br>951 × 669 pt | <a href="screenshots/duo-open-landscape-feedback.png"><img src="screenshots/duo-open-landscape-feedback.png" width="266" alt="Duo fully open · inner landscape · graded meaning feedback · light"></a> | <a href="screenshots/duo-open-landscape-feedback-dark.png"><img src="screenshots/duo-open-landscape-feedback-dark.png" width="266" alt="Duo fully open · inner landscape · graded meaning feedback · dark"></a> |
+
+### Reading entry across all poses
+
+Next advances to Vocabulary Reading. The Japanese editor shows `へや` with the keyboard open.
+
+| Display and panel size | Light | Dark |
+| --- | --- | --- |
+| iPhone 18 Pro · portrait<br>402 × 874 pt | <a href="screenshots/iphone-portrait-reading.png"><img src="screenshots/iphone-portrait-reading.png" width="113" alt="iPhone 18 Pro · portrait · reading draft with keyboard · light"></a> | <a href="screenshots/iphone-portrait-reading-dark.png"><img src="screenshots/iphone-portrait-reading-dark.png" width="113" alt="iPhone 18 Pro · portrait · reading draft with keyboard · dark"></a> |
+| iPhone 18 Pro · landscape<br>874 × 402 pt | <a href="screenshots/iphone-landscape-reading.png"><img src="screenshots/iphone-landscape-reading.png" width="245" alt="iPhone 18 Pro · landscape · reading draft with keyboard · light"></a> | <a href="screenshots/iphone-landscape-reading-dark.png"><img src="screenshots/iphone-landscape-reading-dark.png" width="245" alt="iPhone 18 Pro · landscape · reading draft with keyboard · dark"></a> |
+| Duo closed · outer portrait<br>466 × 678 pt | <a href="screenshots/duo-closed-portrait-reading.png"><img src="screenshots/duo-closed-portrait-reading.png" width="130" alt="Duo closed · outer portrait · reading draft with keyboard · light"></a> | <a href="screenshots/duo-closed-portrait-reading-dark.png"><img src="screenshots/duo-closed-portrait-reading-dark.png" width="130" alt="Duo closed · outer portrait · reading draft with keyboard · dark"></a> |
+| Duo closed · outer landscape<br>678 × 466 pt | <a href="screenshots/duo-closed-landscape-reading.png"><img src="screenshots/duo-closed-landscape-reading.png" width="190" alt="Duo closed · outer landscape · reading draft with keyboard · light"></a> | <a href="screenshots/duo-closed-landscape-reading-dark.png"><img src="screenshots/duo-closed-landscape-reading-dark.png" width="190" alt="Duo closed · outer landscape · reading draft with keyboard · dark"></a> |
+| Duo half-open · inner portrait<br>669 × 951 pt | <a href="screenshots/duo-half-portrait-reading.png"><img src="screenshots/duo-half-portrait-reading.png" width="187" alt="Duo half-open · inner portrait · reading draft with keyboard · light"></a> | <a href="screenshots/duo-half-portrait-reading-dark.png"><img src="screenshots/duo-half-portrait-reading-dark.png" width="187" alt="Duo half-open · inner portrait · reading draft with keyboard · dark"></a> |
+| Duo half-open · inner landscape<br>951 × 669 pt | <a href="screenshots/duo-half-landscape-reading.png"><img src="screenshots/duo-half-landscape-reading.png" width="266" alt="Duo half-open · inner landscape · reading draft with keyboard · light"></a> | <a href="screenshots/duo-half-landscape-reading-dark.png"><img src="screenshots/duo-half-landscape-reading-dark.png" width="266" alt="Duo half-open · inner landscape · reading draft with keyboard · dark"></a> |
+| Duo fully open · inner portrait<br>669 × 951 pt | <a href="screenshots/duo-open-portrait-reading.png"><img src="screenshots/duo-open-portrait-reading.png" width="187" alt="Duo fully open · inner portrait · reading draft with keyboard · light"></a> | <a href="screenshots/duo-open-portrait-reading-dark.png"><img src="screenshots/duo-open-portrait-reading-dark.png" width="187" alt="Duo fully open · inner portrait · reading draft with keyboard · dark"></a> |
+| Duo fully open · inner landscape<br>951 × 669 pt | <a href="screenshots/duo-open-landscape-reading.png"><img src="screenshots/duo-open-landscape-reading.png" width="266" alt="Duo fully open · inner landscape · reading draft with keyboard · light"></a> | <a href="screenshots/duo-open-landscape-reading-dark.png"><img src="screenshots/duo-open-landscape-reading-dark.png" width="266" alt="Duo fully open · inner landscape · reading draft with keyboard · dark"></a> |
+
+### All four themes, light and dark
+
+The same meaning prompt and draft on iPhone 18 Pro in portrait.
+
+| Theme | Light | Dark |
+| --- | --- | --- |
+| WaniKani | <a href="screenshots/iphone-theme-wanikani-light.png"><img src="screenshots/iphone-theme-wanikani-light.png" width="113" alt="WaniKani theme, light"></a> | <a href="screenshots/iphone-theme-wanikani-dark.png"><img src="screenshots/iphone-theme-wanikani-dark.png" width="113" alt="WaniKani theme, dark"></a> |
+| Matcha | <a href="screenshots/iphone-portrait-meaning.png"><img src="screenshots/iphone-portrait-meaning.png" width="113" alt="Matcha theme, light"></a> | <a href="screenshots/iphone-portrait-meaning-dark.png"><img src="screenshots/iphone-portrait-meaning-dark.png" width="113" alt="Matcha theme, dark"></a> |
+| Sakura | <a href="screenshots/iphone-theme-sakura-light.png"><img src="screenshots/iphone-theme-sakura-light.png" width="113" alt="Sakura theme, light"></a> | <a href="screenshots/iphone-theme-sakura-dark.png"><img src="screenshots/iphone-theme-sakura-dark.png" width="113" alt="Sakura theme, dark"></a> |
+| Ink | <a href="screenshots/iphone-theme-ink-light.png"><img src="screenshots/iphone-theme-ink-light.png" width="113" alt="Ink theme, light"></a> | <a href="screenshots/iphone-theme-ink-dark.png"><img src="screenshots/iphone-theme-ink-dark.png" width="113" alt="Ink theme, dark"></a> |
+
+### Details and answer history
+
+Expanded details and the answer history sheet after grading the same response.
+
+| Review view | iPhone 18 Pro · portrait | Duo fully open · inner portrait |
+| --- | --- | --- |
+| Expanded details | <a href="screenshots/iphone-portrait-expanded-details.png"><img src="screenshots/iphone-portrait-expanded-details.png" width="113" alt="Expanded details on iPhone 18 Pro"></a> | <a href="screenshots/duo-open-portrait-expanded-details.png"><img src="screenshots/duo-open-portrait-expanded-details.png" width="187" alt="Expanded details on the Duo inner display"></a> |
+| Last Answers | <a href="screenshots/iphone-portrait-last-answers.png"><img src="screenshots/iphone-portrait-last-answers.png" width="113" alt="Last Answers on iPhone 18 Pro"></a> | <a href="screenshots/duo-open-portrait-last-answers.png"><img src="screenshots/duo-open-portrait-last-answers.png" width="187" alt="Last Answers on the Duo inner display"></a> |
+
+### Duo-specific controls
+
+All three Duo poses use the same Review screens. On the outer display in landscape, iOS shows the tab bar as a side rail with a More button above it. The standard iPhone shows tabs along the bottom and Review actions in the navigation bar.
+
+| iPhone 18 Pro · landscape | Duo closed · outer landscape |
+| --- | --- |
+| <a href="screenshots/iphone-landscape-feedback.png"><img src="screenshots/iphone-landscape-feedback.png" width="245" alt="iPhone 18 Pro landscape with the navigation bar and bottom tabs"></a> | <a href="screenshots/duo-closed-landscape-feedback.png"><img src="screenshots/duo-closed-landscape-feedback.png" width="190" alt="Duo outer landscape with the side tab rail and More button"></a> |
