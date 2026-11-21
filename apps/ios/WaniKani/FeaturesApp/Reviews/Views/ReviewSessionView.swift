@@ -747,27 +747,7 @@ struct ReviewSessionView: View {
         // The layout moves the same header (including loaded radical artwork) and editor.
         // Rotation must not recreate the native field while it holds marked text or a selection.
         placement.layout {
-            AppHeroHeader(
-                title: viewModel.prompt?.subjectCharacters ?? "Reviews",
-                subtitle: viewModel.prompt?.title,
-                tint: headerTint,
-                trailingText: placement == .fullHeader && !dynamicTypeSize.isAccessibilitySize
-                    ? headerTrailingText : nil,
-                subject: viewModel.currentSubject,
-                compactPresentation: placement == .fullHeader ? nil : .init(
-                    titleIdentifier: "review-active-subject",
-                    subtitleIdentifier: "review-active-question-kind"
-                )
-            )
-            // Share the row evenly so a long subject or draft leaves room for the other.
-            .minimumScaleFactor(showsInlineSubmit ? 0.65 : 1)
-            .frame(
-                minWidth: showsInlineSubmit ? 0 : nil,
-                maxWidth: showsInlineSubmit ? .infinity : nil,
-                maxHeight: showsInlineSubmit ? placement.availableRowHeight : nil,
-                alignment: .leading
-            )
-            .padding(.top, placement.availableRowHeight != nil && !showsInlineSubmit ? 6 : 0)
+            promptHeader(placement: placement)
 
             if placement == .fullHeader {
                 readyStatus(showsCount: dynamicTypeSize.isAccessibilitySize)
@@ -806,6 +786,30 @@ struct ReviewSessionView: View {
                 makeSubjectDetailViewModel: makeSubjectDetailViewModel
             )
         }
+    }
+
+    private func promptHeader(placement: PromptPlacement) -> some View {
+        AppHeroHeader(
+            title: viewModel.prompt?.subjectCharacters ?? "Reviews",
+            subtitle: viewModel.prompt?.title,
+            tint: headerTint,
+            trailingText: placement == .fullHeader && !dynamicTypeSize.isAccessibilitySize
+                ? headerTrailingText : nil,
+            subject: viewModel.currentSubject,
+            compactPresentation: placement == .fullHeader ? nil : .init(
+                titleIdentifier: "review-active-subject",
+                subtitleIdentifier: "review-active-question-kind"
+            )
+        )
+        // Share the row evenly so a long subject or draft leaves room for the other.
+        .minimumScaleFactor(showsInlineSubmit ? 0.65 : 1)
+        .frame(
+            minWidth: showsInlineSubmit ? 0 : nil,
+            maxWidth: showsInlineSubmit ? .infinity : nil,
+            maxHeight: showsInlineSubmit ? placement.availableRowHeight : nil,
+            alignment: .leading
+        )
+        .padding(.top, placement.availableRowHeight != nil && !showsInlineSubmit ? 6 : 0)
     }
 
     @ViewBuilder
@@ -881,12 +885,7 @@ struct ReviewSessionView: View {
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
 
-            HStack(spacing: 8) {
-                answerEntryField
-                if showsInlineSubmit {
-                    submitButton(inline: true)
-                }
-            }
+            answerEntryRow
 
             if let submissionError = viewModel.submissionError {
                 Label(submissionError, systemImage: "externaldrive.badge.exclamationmark")
@@ -932,6 +931,15 @@ struct ReviewSessionView: View {
                             ? "review-answer-auxiliary-warning"
                             : "review-answer-kind-correction"
                     )
+            }
+        }
+    }
+
+    private var answerEntryRow: some View {
+        HStack(spacing: 8) {
+            answerEntryField
+            if showsInlineSubmit {
+                submitButton(inline: true)
             }
         }
     }
