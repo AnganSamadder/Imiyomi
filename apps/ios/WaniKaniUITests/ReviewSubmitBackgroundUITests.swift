@@ -92,7 +92,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
             authenticated: true, scenario: "reviewVocabulary", colorTheme: "matcha", appearance: appearance
         )
         app.launchArguments += [
-            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-UITestingInitialReviews",
             "-FixtureReviewSubjectNavigation", "-FixtureResetPersistentState"
         ]
         if largerText {
@@ -102,9 +102,6 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         }
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launch()
-        let reviews = app.tabBars.buttons["Reviews"]
-        XCTAssertTrue(reviews.waitForExistence(timeout: 5))
-        reviews.tap()
         let field = app.textFields["review-answer-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         return app
