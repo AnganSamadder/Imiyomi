@@ -286,7 +286,7 @@ struct AppHeroHeader: View {
     var action: Action?
     var secondaryAction: Action?
     var subject: SubjectSnapshot? = nil
-    var compactPresentation: CompactPresentation? = nil
+    var compactPresentation: CompactPresentation?
 
     private var titleFont: Font {
         compactPresentation == nil ? .largeTitle.bold() : .headline.bold()

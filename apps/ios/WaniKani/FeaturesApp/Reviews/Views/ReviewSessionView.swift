@@ -278,31 +278,35 @@ struct ReviewSessionView: View {
                 reconciliationRequiredContent(message: message)
 
             case .failed(let message):
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    AppCard {
-                        Text("Unable to start reviews")
-                            .font(.headline.weight(.semibold))
-                        Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                        retryButton(
-                            title: viewModel.loadUnavailableReason == nil ? "Retry" : "Retry unavailable",
-                            accessibilityIdentifier: "review-load-retry-button"
-                        ) {
-                            await viewModel.retryLoad()
-                        }
-                        .disabled(!viewModel.canRetryLoad(at: context.date))
-                        .accessibilityHint(viewModel.loadUnavailableReason ?? "")
-                        if viewModel.staleReviewCount > 0 {
-                            Button("Archive stale work and continue") {
-                                confirmingStaleArchive = true
-                            }
-                            .disabled(viewModel.isArchivingStaleWork)
-                            .accessibilityIdentifier("review-archive-stale-work-button")
-                        }
-                        sessionPersistenceNotice
-                    }
+                loadFailureContent(message: message)
+            }
+        }
+    }
+
+    private func loadFailureContent(message: String) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            AppCard {
+                Text("Unable to start reviews")
+                    .font(.headline.weight(.semibold))
+                Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                retryButton(
+                    title: viewModel.loadUnavailableReason == nil ? "Retry" : "Retry unavailable",
+                    accessibilityIdentifier: "review-load-retry-button"
+                ) {
+                    await viewModel.retryLoad()
                 }
+                .disabled(!viewModel.canRetryLoad(at: context.date))
+                .accessibilityHint(viewModel.loadUnavailableReason ?? "")
+                if viewModel.staleReviewCount > 0 {
+                    Button("Archive stale work and continue") {
+                        confirmingStaleArchive = true
+                    }
+                    .disabled(viewModel.isArchivingStaleWork)
+                    .accessibilityIdentifier("review-archive-stale-work-button")
+                }
+                sessionPersistenceNotice
             }
         }
     }
@@ -735,7 +739,8 @@ struct ReviewSessionView: View {
                 title: viewModel.prompt?.subjectCharacters ?? "Reviews",
                 subtitle: placement == .fullHeader ? viewModel.prompt?.title : viewModel.prompt?.questionType.rawValue,
                 tint: headerTint,
-                trailingText: placement == .fullHeader && !dynamicTypeSize.isAccessibilitySize ? headerTrailingText : nil,
+                trailingText: placement == .fullHeader && !dynamicTypeSize.isAccessibilitySize
+                    ? headerTrailingText : nil,
                 subject: viewModel.currentSubject,
                 compactPresentation: placement == .fullHeader ? nil : .init(
                     titleIdentifier: "review-active-subject",
@@ -855,40 +860,7 @@ struct ReviewSessionView: View {
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
 
-            Group {
-                if viewModel.prompt?.questionType == .reading {
-                    RomajiTextField(
-                        text: $viewModel.userAnswer,
-                        placeholder: viewModel.prompt?.placeholder ?? "Enter reading",
-                        targetScript: readingScript,
-                        onSubmit: {
-                            Task { await viewModel.submitCurrentAnswer() }
-                        },
-                        onDismiss: { isInputFocused = false }
-                    )
-                    .focused($isInputFocused)
-                } else {
-                    TextField(
-                        viewModel.prompt?.placeholder ?? "Enter meaning",
-                        text: $viewModel.userAnswer,
-                        prompt: Text(viewModel.prompt?.placeholder ?? "Enter meaning")
-                            .foregroundStyle(AppTheme.primaryText(for: colorScheme))
-                    )
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .focused($isInputFocused)
-                }
-            }
-            .accessibilityIdentifier("review-answer-field")
-            .disabled(viewModel.isSubmitting)
-            .font(.title3)
-            .padding(.vertical, 10)
-            .padding(.horizontal, 12)
-            .background(Color(.tertiarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2), style: .continuous))
-            .onSubmit {
-                Task { await viewModel.submitCurrentAnswer() }
-            }
+            answerEntryField
 
             if let submissionError = viewModel.submissionError {
                 Label(submissionError, systemImage: "externaldrive.badge.exclamationmark")
@@ -935,6 +907,43 @@ struct ReviewSessionView: View {
                             : "review-answer-kind-correction"
                     )
             }
+        }
+    }
+
+    private var answerEntryField: some View {
+        Group {
+            if viewModel.prompt?.questionType == .reading {
+                RomajiTextField(
+                    text: $viewModel.userAnswer,
+                    placeholder: viewModel.prompt?.placeholder ?? "Enter reading",
+                    targetScript: readingScript,
+                    onSubmit: {
+                        Task { await viewModel.submitCurrentAnswer() }
+                    },
+                    onDismiss: { isInputFocused = false }
+                )
+                .focused($isInputFocused)
+            } else {
+                TextField(
+                    viewModel.prompt?.placeholder ?? "Enter meaning",
+                    text: $viewModel.userAnswer,
+                    prompt: Text(viewModel.prompt?.placeholder ?? "Enter meaning")
+                        .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+                )
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($isInputFocused)
+            }
+        }
+        .accessibilityIdentifier("review-answer-field")
+        .disabled(viewModel.isSubmitting)
+        .font(.title3)
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .background(Color(.tertiarySystemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2), style: .continuous))
+        .onSubmit {
+            Task { await viewModel.submitCurrentAnswer() }
         }
     }
 
