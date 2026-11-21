@@ -141,7 +141,9 @@ struct ReviewSessionView: View {
     private static let minimumWidthForSideBySidePrompt: CGFloat = 260
 
     private enum PromptPlacement: Equatable {
-        case fullHeader, aboveAnswer, besideAnswer, besideAnswerWithSubmit
+        case fullHeader, aboveAnswer, aboveAnswerWithSubmit, besideAnswer, besideAnswerWithSubmit
+
+        var hasInlineSubmit: Bool { self == .aboveAnswerWithSubmit || self == .besideAnswerWithSubmit }
 
         var isBesideAnswer: Bool { self == .besideAnswer || self == .besideAnswerWithSubmit }
 
@@ -149,7 +151,7 @@ struct ReviewSessionView: View {
             switch self {
             case .besideAnswer, .besideAnswerWithSubmit:
                 AnyLayout(HStackLayout(alignment: .reviewEditorCenter, spacing: 8))
-            case .aboveAnswer: AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            case .aboveAnswer, .aboveAnswerWithSubmit: AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             case .fullHeader: AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.spacing))
             }
         }
@@ -229,8 +231,9 @@ struct ReviewSessionView: View {
 
     // Decide before reserving footer space so moving Submit cannot change this decision.
     private func needsInlineSubmit(in availableSize: CGSize, columnWidth: CGFloat) -> Bool {
-        verticalSizeClass == .compact && dynamicTypeSize.isAccessibilitySize && isInputFocused
-            && availableSize.height < stackedPromptMinimumHeight && columnWidth >= Self.minimumWidthForSideBySidePrompt
+        let constrainedHeight = verticalSizeClass == .compact ? stackedPromptMinimumHeight : fullPromptMinimumHeight
+        return dynamicTypeSize.isAccessibilitySize && isInputFocused
+            && availableSize.height < constrainedHeight && columnWidth >= Self.minimumWidthForSideBySidePrompt
             && viewModel.phase == .answering && viewModel.submissionError == nil
     }
 
@@ -271,7 +274,7 @@ struct ReviewSessionView: View {
         guard viewModel.state == .ready, viewModel.phase == .answering, isInputFocused else {
             return .fullHeader
         }
-        if inlineSubmit { return .besideAnswerWithSubmit }
+        if inlineSubmit { return verticalSizeClass == .compact ? .besideAnswerWithSubmit : .aboveAnswerWithSubmit }
         if studySize.height >= fullPromptMinimumHeight { return .fullHeader }
         if studySize.height < stackedPromptMinimumHeight, studySize.width >= Self.minimumWidthForSideBySidePrompt,
            studySize.width > studySize.height,
@@ -810,7 +813,7 @@ struct ReviewSessionView: View {
                 readyStatus(showsCount: showsCountBelowHeader)
             }
 
-            AppCard(verticalPadding: placement.isBesideAnswer ? 0 : 16) {
+            AppCard(verticalPadding: placement.isBesideAnswer || placement.hasInlineSubmit ? 0 : 16) {
                 if viewModel.phase == .answering {
                     answeringInput(placement: placement)
                 } else {
@@ -1003,7 +1006,7 @@ struct ReviewSessionView: View {
     private func answerEntryRow(placement: PromptPlacement) -> some View {
         HStack(spacing: 8) {
             answerEntryField(placement: placement)
-            if placement == .besideAnswerWithSubmit {
+            if placement.hasInlineSubmit {
                 submitButton(inline: true)
             }
         }
@@ -1037,9 +1040,9 @@ struct ReviewSessionView: View {
         }
         .accessibilityIdentifier("review-answer-field")
         .font(.title3)
-        .padding(.vertical, placement.isBesideAnswer ? 2 : 10)
+        .padding(.vertical, placement.isBesideAnswer || placement.hasInlineSubmit ? 2 : 10)
         .padding(.horizontal, 12)
-        .frame(minHeight: placement.isBesideAnswer ? 44 : nil)
+        .frame(minHeight: placement.isBesideAnswer || placement.hasInlineSubmit ? 44 : nil)
         .background {
             // Padding taps focus the same editor. Taps on its text retain native cursor and selection handling.
             Color(.tertiarySystemBackground)
