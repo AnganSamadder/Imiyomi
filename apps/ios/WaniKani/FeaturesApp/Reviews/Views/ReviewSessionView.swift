@@ -108,6 +108,25 @@ enum ReviewAnswerInputFocusPolicy {
     }
 }
 
+struct ReviewStudyColumn {
+    static let maximumWidth: CGFloat = 600
+
+    let balancingInsets: EdgeInsets
+    let width: CGFloat
+
+    init(safeFrame: CGRect, windowMidX: CGFloat, layoutDirection: LayoutDirection) {
+        // Padding one side moves the midpoint by half the padding.
+        let imbalance = 2 * (windowMidX - safeFrame.midX)
+        // In a sliver of a window, leave room for the card, editor and a tappable action.
+        let minimumWidthWithMargins = 160 + 2 * AppTheme.screenPadding
+        let amount = min(abs(imbalance), max(0, safeFrame.width - minimumWidthWithMargins))
+        let padLeading = (imbalance > 0) == (layoutDirection == .leftToRight)
+        balancingInsets = EdgeInsets(top: 0, leading: padLeading ? amount : 0,
+                                     bottom: 0, trailing: padLeading ? 0 : amount)
+        width = min(Self.maximumWidth, max(0, safeFrame.width - amount - 2 * AppTheme.screenPadding))
+    }
+}
+
 private extension VerticalAlignment {
     // Keep the prompt beside the field even when a correction appears beneath it.
     enum ReviewEditorCenter: AlignmentID {
@@ -119,7 +138,7 @@ private extension VerticalAlignment {
 
 @MainActor
 struct ReviewSessionView: View {
-    private static let maximumStudyWidth: CGFloat = 600
+    private static let minimumWidthForSideBySidePrompt: CGFloat = 260
 
     private enum PromptPlacement: Equatable {
         case fullHeader, aboveAnswer, besideAnswer, besideAnswerWithSubmit
@@ -136,6 +155,8 @@ struct ReviewSessionView: View {
         }
     }
 
+    private let windowMidX: CGFloat?
+    @Environment(\.layoutDirection) private var layoutDirection
     @AppAppearance private var appearance
     @StateObject private var viewModel: ReviewSessionViewModel
     @StateObject private var audioService: AudioPlaybackService
@@ -150,6 +171,7 @@ struct ReviewSessionView: View {
     @AccessibilityFocusState private var focusedAnswerFeedback: ReviewAnswerAccessibilityFocusTarget?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var minimumWidthForInlineCount: CGFloat = 260
     @ScaledMetric(relativeTo: .body) private var fullPromptMinimumHeight: CGFloat = 235
     @ScaledMetric(relativeTo: .body) private var stackedPromptMinimumHeight: CGFloat = 150
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -157,12 +179,14 @@ struct ReviewSessionView: View {
     let onNavigateToTab: ((AppRoute) -> Void)?
 
     init(
+        windowMidX: CGFloat?,
         viewModel: ReviewSessionViewModel,
         presentationDependencies: ReviewPresentationDependencies,
         makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil,
         historyLessonReplayRouting: ReviewHistoryLessonReplayRouting? = nil,
         onNavigateToTab: ((AppRoute) -> Void)? = nil
     ) {
+        self.windowMidX = windowMidX
         _viewModel = StateObject(wrappedValue: viewModel)
         _audioService = StateObject(wrappedValue: presentationDependencies.audioService)
         let effects = ReviewPresentationEffects(
@@ -204,9 +228,9 @@ struct ReviewSessionView: View {
     }
 
     // Decide before reserving footer space so moving Submit cannot change this decision.
-    private func needsInlineSubmit(in availableSize: CGSize) -> Bool {
+    private func needsInlineSubmit(in availableSize: CGSize, columnWidth: CGFloat) -> Bool {
         verticalSizeClass == .compact && dynamicTypeSize.isAccessibilitySize && isInputFocused
-            && availableSize.height < stackedPromptMinimumHeight
+            && availableSize.height < stackedPromptMinimumHeight && columnWidth >= Self.minimumWidthForSideBySidePrompt
             && viewModel.phase == .answering && viewModel.submissionError == nil
     }
 
@@ -249,7 +273,8 @@ struct ReviewSessionView: View {
         }
         if inlineSubmit { return .besideAnswerWithSubmit }
         if studySize.height >= fullPromptMinimumHeight { return .fullHeader }
-        if studySize.height < stackedPromptMinimumHeight, studySize.width > studySize.height,
+        if studySize.height < stackedPromptMinimumHeight, studySize.width >= Self.minimumWidthForSideBySidePrompt,
+           studySize.width > studySize.height,
            !dynamicTypeSize.isAccessibilitySize {
             return .besideAnswer
         }
@@ -258,7 +283,7 @@ struct ReviewSessionView: View {
 
     // MARK: - Body
 
-    private func sessionScreen(placement: PromptPlacement) -> some View {
+    private func sessionScreen(placement: PromptPlacement, showsCountBelowHeader: Bool) -> some View {
         AppScreen(
             title: viewModel.prompt?.subjectCharacters ?? "Reviews",
             subtitle: viewModel.prompt?.title ?? "Session",
@@ -266,7 +291,7 @@ struct ReviewSessionView: View {
             headerTrailingText: dynamicTypeSize.isAccessibilitySize ? nil : headerTrailingText,
             headerSubject: viewModel.currentSubject,
             showsHeader: viewModel.state != .complete && viewModel.state != .ready,
-            maximumContentWidth: Self.maximumStudyWidth,
+            maximumContentWidth: ReviewStudyColumn.maximumWidth,
             contentTopPadding: placement == .fullHeader || placement == .besideAnswerWithSubmit ? nil : 0
         ) {
             switch viewModel.state {
@@ -276,7 +301,7 @@ struct ReviewSessionView: View {
                     .padding(.top, 24)
 
             case .ready:
-                readyContent(placement: placement)
+                readyContent(placement: placement, showsCountBelowHeader: showsCountBelowHeader)
 
             case .empty:
                 AppCard {
@@ -339,12 +364,18 @@ struct ReviewSessionView: View {
 
     var body: some View {
         GeometryReader { available in
-            let inlineSubmit = needsInlineSubmit(in: available.size)
+            let safeFrame = available.frame(in: .global)
+            let column = ReviewStudyColumn(
+                safeFrame: safeFrame, windowMidX: windowMidX ?? safeFrame.midX, layoutDirection: layoutDirection
+            )
+            let inlineSubmit = needsInlineSubmit(in: available.size, columnWidth: column.width)
+            let showsCountBelowHeader = dynamicTypeSize.isAccessibilitySize || column.width < minimumWidthForInlineCount
             VStack(spacing: 0) {
                 // This proposal already excludes system chrome, the keyboard and the footer below.
                 GeometryReader { study in
-                    let placement = promptPlacement(in: study.size, inlineSubmit: inlineSubmit)
-                    sessionScreen(placement: placement)
+                    let placement = promptPlacement(in: CGSize(width: column.width, height: study.size.height),
+                                                    inlineSubmit: inlineSubmit)
+                    sessionScreen(placement: placement, showsCountBelowHeader: showsCountBelowHeader)
                         .toolbar { toolbarContent(placement: placement) }
                 }
                 let pinsSubmit = viewModel.phase == .answering && !isAnswerRecoveryPresented && !inlineSubmit
@@ -352,6 +383,7 @@ struct ReviewSessionView: View {
                     actionFooter
                 }
             }
+            .safeAreaPadding(column.balancingInsets)
         }
         .scrollDismissesKeyboard(isAnswerRecoveryPresented ? .never : .immediately)
         .navigationBarTitleDisplayMode(.inline)
@@ -458,7 +490,7 @@ struct ReviewSessionView: View {
 
     private var actionFooter: some View {
         actionButtons
-            .centeredContentColumn(maxWidth: Self.maximumStudyWidth)
+            .centeredContentColumn(maxWidth: ReviewStudyColumn.maximumWidth)
             .padding(.horizontal, AppTheme.screenPadding)
             .padding(.vertical, footerPadding)
             .fixedSize(horizontal: false, vertical: true)
@@ -768,14 +800,14 @@ struct ReviewSessionView: View {
     // MARK: - Ready content
 
     @ViewBuilder
-    private func readyContent(placement: PromptPlacement) -> some View {
+    private func readyContent(placement: PromptPlacement, showsCountBelowHeader: Bool) -> some View {
         // The layout moves the same header (including loaded radical artwork) and editor.
         // Rotation must not recreate the native field while it holds marked text or a selection.
         placement.layout {
-            promptHeader(placement: placement)
+            promptHeader(placement: placement, showsCountBelowHeader: showsCountBelowHeader)
 
             if placement == .fullHeader {
-                readyStatus(showsCount: dynamicTypeSize.isAccessibilitySize)
+                readyStatus(showsCount: showsCountBelowHeader)
             }
 
             AppCard(verticalPadding: placement.isBesideAnswer ? 0 : 16) {
@@ -816,12 +848,12 @@ struct ReviewSessionView: View {
         }
     }
 
-    private func promptHeader(placement: PromptPlacement) -> some View {
+    private func promptHeader(placement: PromptPlacement, showsCountBelowHeader: Bool) -> some View {
         AppHeroHeader(
             title: viewModel.prompt?.subjectCharacters ?? "Reviews",
             subtitle: viewModel.prompt?.title,
             tint: headerTint,
-            trailingText: placement == .fullHeader && !dynamicTypeSize.isAccessibilitySize
+            trailingText: placement == .fullHeader && !showsCountBelowHeader
                 ? headerTrailingText : nil,
             subject: viewModel.currentSubject,
             compactPresentation: placement == .fullHeader ? nil : .init(
