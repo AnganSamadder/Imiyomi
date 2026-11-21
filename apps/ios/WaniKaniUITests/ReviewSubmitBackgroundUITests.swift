@@ -234,10 +234,13 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertFalse(subject.isEmpty)
         XCTAssertEqual(character.label, subject)
         XCTAssertEqual(kind.label, expectedKind)
+        let editor = app.textFields["review-answer-field"].frame
+        let submit = app.buttons["review-submit-button"].frame
         for cue in [character, kind] {
             XCTAssertTrue(cue.isHittable, "\(cue.label) must stay visible while typing.")
             XCTAssertGreaterThanOrEqual(cue.frame.minY, app.frame.minY)
             XCTAssertLessThanOrEqual(cue.frame.maxY, keyboard.frame.minY)
+            XCTAssertFalse(cue.frame.intersects(editor) || cue.frame.intersects(submit))
         }
     }
 
