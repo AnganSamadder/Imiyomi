@@ -37,7 +37,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let field = app.textFields["review-answer-field"]
         let submit = app.buttons["review-submit-button"]
         if startOnReading { advanceToReading(in: app, field: field, submit: submit) }
-        let originalSubject = activeSubject(in: app).label
+        let subject = activeSubject(in: app).label
         let question = try XCTUnwrap(field.placeholderValue)
         let isMeaning = question == "Enter meaning"
         field.tap()
@@ -56,10 +56,9 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertEqual(field.value as? String, draft)
-        try capturePrompt("review-landscape-draft-and-submit", subject: originalSubject,
-                          isMeaning: isMeaning, checkRenderedPrompt: largerText)
+        try capturePrompt("review-landscape-draft-and-submit", subject: subject, meaning: isMeaning, ocr: largerText)
         assertStudyColumn(in: app, field: field, submit: submit, largerText: largerText)
-        assertPromptVisible(in: app, subject: originalSubject, isMeaning: isMeaning)
+        assertPromptVisible(in: app, subject: subject, isMeaning: isMeaning)
         app.typeText(isMeaning ? "d" : "ka")
         let finishedDraft = isMeaning ? "unrelated" : "ほんか"
         XCTAssertEqual(field.value as? String, finishedDraft, "Editing should continue without refocusing.")
@@ -78,7 +77,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertTrue(undo.isHittable)
         undo.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertEqual(activeSubject(in: app).label, originalSubject)
+        XCTAssertEqual(activeSubject(in: app).label, subject)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(result.exists)
@@ -115,13 +114,13 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         }
     }
 
-    private func capturePrompt(_ name: String, subject: String, isMeaning: Bool, checkRenderedPrompt: Bool) throws {
+    private func capturePrompt(_ name: String, subject: String, meaning: Bool, ocr: Bool) throws {
         let image = XCUIScreen.main.screenshot()
         let screenshot = XCTAttachment(screenshot: image)
         screenshot.name = name
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        guard checkRenderedPrompt else { return }
+        guard ocr else { return }
 
         // AX labels can remain complete even when the navigation bar covers the glyphs.
         let request = VNRecognizeTextRequest()
@@ -129,7 +128,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         request.recognitionLanguages = ["ja-JP"]
         try VNImageRequestHandler(data: image.pngRepresentation).perform([request])
         let rendered = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
-        for word in [subject, "Vocabulary", isMeaning ? "Meaning" : "Reading"] {
+        for word in [subject, "Vocabulary", meaning ? "Meaning" : "Reading"] {
             XCTAssertTrue(rendered.contains(word), "Expected \(word) in the screenshot. OCR read: \(rendered)")
         }
     }
@@ -203,8 +202,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         field.typeText(isMeaning ? "unrelated" : "hoka")
         let draft = field.value as? String
         if largerText {
-            try capturePrompt("review-largest-text-draft-and-submit", subject: subject,
-                              isMeaning: isMeaning, checkRenderedPrompt: true)
+            try capturePrompt("review-largest-text-draft-and-submit", subject: subject, meaning: isMeaning, ocr: true)
         }
         assertPromptVisible(in: app, subject: subject, isMeaning: isMeaning)
         let submit = app.buttons["review-submit-button"]
@@ -220,18 +218,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         } else {
             XCTAssertEqual(action.midX, windowCenter, accuracy: 2)
         }
-        // Start inside the balanced study column. The scroll view's full frame
-        // includes the padding beside it and can also extend beneath the side rail.
-        let viewport = studyViewport(in: app)
-        let top = max(app.frame.minY, viewport.minY) + 25
-        let bottom = app.keyboards.firstMatch.frame.minY - 25
-        let dragX = (isInline ? editor.minX : action.minX) + 8
-        XCTAssertGreaterThan(bottom, top + 40)
-        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
-            CGVector(dx: dragX - app.frame.minX, dy: top - app.frame.minY)
-        )
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: bottom - top)))
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        dismissKeyboard(in: app, columnMinX: isInline ? editor.minX : action.minX)
         XCTAssertEqual(field.value as? String, draft, "Dismissing the keyboard must preserve the draft.")
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
         XCTAssertTrue(submit.isHittable)
@@ -261,6 +248,20 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         undo.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
+    }
+
+    private func dismissKeyboard(in app: XCUIApplication, columnMinX: CGFloat) {
+        // Start inside the balanced study column. The scroll view's full frame
+        // includes the padding beside it and can also extend beneath the side rail.
+        let viewport = studyViewport(in: app)
+        let top = max(app.frame.minY, viewport.minY) + 25
+        let bottom = app.keyboards.firstMatch.frame.minY - 25
+        XCTAssertGreaterThan(bottom, top + 40)
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: columnMinX + 8 - app.frame.minX, dy: top - app.frame.minY)
+        )
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: bottom - top)))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
     }
 
     private func assertSubmitBackground(in app: XCUIApplication, image: CGImage, submit: CGRect) throws {
