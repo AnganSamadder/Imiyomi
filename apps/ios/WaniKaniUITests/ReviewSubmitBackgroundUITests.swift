@@ -23,8 +23,12 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         try exerciseResizeReview(startOnReading: true)
     }
 
-    private func exerciseResizeReview(startOnReading: Bool = false) throws {
-        let app = launchReview(appearance: .light)
+    func test_resizingReviewWithLargestTextKeepsPromptAndFieldUsable() throws {
+        try exerciseResizeReview(largerText: true)
+    }
+
+    private func exerciseResizeReview(startOnReading: Bool = false, largerText: Bool = false) throws {
+        let app = launchReview(appearance: .light, largerText: largerText)
         defer {
             app.terminate()
             XCUIDevice.shared.orientation = .portrait
@@ -52,7 +56,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         screenshot.name = "review-landscape-draft-and-submit"
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        assertStudyColumn(in: app, field: field, submit: submit)
+        assertStudyColumn(in: app, field: field, submit: submit, largerText: largerText)
         assertPromptVisible(in: app, subject: originalSubject, isMeaning: isMeaning)
         app.typeText(isMeaning ? "d" : "ka")
         let finishedDraft = isMeaning ? "unrelated" : "ほんか"
@@ -63,7 +67,9 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let result = app.descendants(matching: .any)["review-answer-result"]
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertEqual(result.value as? String, "Your answer: \(finishedDraft)")
-        XCTAssertEqual(app.buttons["review-next-button"].frame.maxX, column.maxX, accuracy: 2)
+        if !largerText {
+            XCTAssertEqual(app.buttons["review-next-button"].frame.maxX, column.maxX, accuracy: 2)
+        }
         XCUIDevice.shared.orientation = .portrait
         let undo = app.buttons["review-undo-button"]
         if !undo.isHittable { app.scrollViews.firstMatch.swipeUp() }
@@ -90,19 +96,28 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
     private func assertStudyColumn(
         in app: XCUIApplication,
         field: XCUIElement,
-        submit: XCUIElement
+        submit: XCUIElement,
+        largerText: Bool
     ) {
-        XCTAssertLessThanOrEqual(submit.frame.width, 601, "Keep Submit within the readable column.")
-        XCTAssertGreaterThanOrEqual(field.frame.minX, submit.frame.minX - 1)
-        XCTAssertLessThanOrEqual(field.frame.maxX, submit.frame.maxX + 1)
-        XCTAssertEqual(submit.frame.midX, studyScrollView(in: app).frame.midX, accuracy: 8,
-                       "Center the study controls in the scroll viewport.")
+        let editor = field.frame
+        let action = submit.frame
+        XCTAssertLessThanOrEqual(action.width, 601, "Keep Submit within the readable column.")
+        if largerText {
+            XCTAssertEqual(submit.label, "Submit")
+            XCTAssertGreaterThanOrEqual(action.width, 44)
+            XCTAssertGreaterThanOrEqual(action.height, 44)
+        } else {
+            XCTAssertGreaterThanOrEqual(editor.minX, action.minX - 1)
+            XCTAssertLessThanOrEqual(editor.maxX, action.maxX + 1)
+            XCTAssertEqual(action.midX, studyScrollView(in: app).frame.midX, accuracy: 8,
+                           "Center the study controls in the scroll viewport.")
+        }
         XCTAssertTrue(field.isHittable)
-        XCTAssertLessThanOrEqual(field.frame.maxY, submit.frame.minY + 1)
+        XCTAssertTrue(submit.isHittable)
+        XCTAssertFalse(editor.intersects(action), "Submit must leave the focused editor visible.")
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.exists)
-        XCTAssertLessThanOrEqual(submit.frame.maxY, keyboard.frame.minY + 1)
-        XCTAssertTrue(submit.isHittable)
+        XCTAssertLessThanOrEqual(max(editor.maxY, action.maxY), keyboard.frame.minY + 1)
     }
 
     private func launchReview(appearance: UITestAppearance, largerText: Bool = false) -> XCUIApplication {
