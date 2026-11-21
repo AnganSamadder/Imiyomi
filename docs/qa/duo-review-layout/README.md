@@ -1,10 +1,10 @@
 # iPhone Duo Review screenshots
 
-Captured on iOS 27.2 Simulator with a synthetic review. The iPhone 18 Pro landscape meaning screenshots and the Duo outer landscape meaning and reading screenshots use app commit `24062c48`. The other captures use `0ae9c771`. Each row uses the same vocabulary, 部屋. The layout comparisons use Matcha, at the default iOS text size. All landscape captures use the left orientation. Previews use the same scale across devices and show the full active display. Select an image to open the full-resolution PNG.
+Captured on iOS 27.2 Simulator from app commit `6d8f6781` with a synthetic review. Each row uses the same vocabulary, 部屋. The layout comparisons use Matcha, at the default iOS text size. All landscape captures use the left orientation. Previews use the same scale across devices and show the full active display. Select an image to open the full-resolution PNG. [Screenshot-by-screenshot audit and before captures](review-audit.md)
 
 ### Meaning entry across all poses
 
-The English draft `Room` is in the field and the keyboard is open.
+The English draft `Room` is in the field and the keyboard is open. Roomy views show the full purple subject card above the editor. Short views place the prompt beside the editor.
 
 | Display and panel size | Light | Dark |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ The English draft `Room` is in the field and the keyboard is open.
 
 ### Graded feedback across all poses
 
-The same `Room` answer has been graded and the keyboard is closed. In the shortest iPhone viewport, the tab bar overlaps the actions at first. Scroll to reach Undo and Next.
+The same `Room` answer has been graded and the keyboard is closed. Undo and Next have matching heights. At compact height they sit above the tabs while Details scrolls.
 
 | Display and panel size | Light | Dark |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ The same `Room` answer has been graded and the keyboard is closed. In the shorte
 
 ### Reading entry across all poses
 
-Next advances to Vocabulary Reading. The Japanese editor shows `へや` with the keyboard open.
+Next advances to Vocabulary Reading. The Japanese editor shows `へや` with the keyboard open. The book icon in the toolbar opens Kana Chart in the shortest focused layouts.
 
 | Display and panel size | Light | Dark |
 | --- | --- | --- |
