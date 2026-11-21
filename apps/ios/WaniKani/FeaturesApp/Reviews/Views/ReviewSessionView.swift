@@ -112,6 +112,18 @@ enum ReviewAnswerInputFocusPolicy {
 struct ReviewSessionView: View {
     private static let maximumStudyWidth: CGFloat = 600
 
+    private enum PromptPlacement {
+        case fullHeader, aboveAnswer, besideAnswer
+
+        var layout: AnyLayout {
+            switch self {
+            case .besideAnswer: AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+            case .aboveAnswer: AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            case .fullHeader: AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.spacing))
+            }
+        }
+    }
+
     @AppAppearance private var appearance
     @StateObject private var viewModel: ReviewSessionViewModel
     @StateObject private var audioService: AudioPlaybackService
@@ -201,17 +213,35 @@ struct ReviewSessionView: View {
         return reading.applyingTransform(.hiraganaToKatakana, reverse: false) ?? reading
     }
 
+    /// Measure the study viewport after system bars, keyboard and Submit take their space.
+    private func promptPlacement(in geometry: GeometryProxy) -> PromptPlacement {
+        guard viewModel.state == .ready, viewModel.phase == .answering, isInputFocused else {
+            return .fullHeader
+        }
+        let insets = geometry.safeAreaInsets
+        let height = geometry.size.height - insets.top - insets.bottom
+        let width = geometry.size.width - insets.leading - insets.trailing
+        if height < 150, width > height {
+            return .besideAnswer
+        }
+        if dynamicTypeSize.isAccessibilitySize, height < 350 {
+            return .aboveAnswer
+        }
+        return .fullHeader
+    }
+
     // MARK: - Body
 
-    var body: some View {
+    private func sessionScreen(placement: PromptPlacement) -> some View {
         AppScreen(
             title: viewModel.prompt?.subjectCharacters ?? "Reviews",
             subtitle: viewModel.prompt?.title ?? "Session",
             headerTint: headerTint,
             headerTrailingText: dynamicTypeSize.isAccessibilitySize ? nil : headerTrailingText,
             headerSubject: viewModel.currentSubject,
-            showsHeader: viewModel.state != .complete,
-            maximumContentWidth: Self.maximumStudyWidth
+            showsHeader: viewModel.state != .complete && viewModel.state != .ready,
+            maximumContentWidth: Self.maximumStudyWidth,
+            contentTopPadding: placement == .fullHeader ? nil : 0
         ) {
             switch viewModel.state {
             case .idle, .loading:
@@ -220,7 +250,7 @@ struct ReviewSessionView: View {
                     .padding(.top, 24)
 
             case .ready:
-                readyContent
+                readyContent(placement: placement)
 
             case .empty:
                 AppCard {
@@ -274,6 +304,12 @@ struct ReviewSessionView: View {
                     }
                 }
             }
+        }
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            sessionScreen(placement: promptPlacement(in: geometry))
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if viewModel.state == .ready,
@@ -691,29 +727,38 @@ struct ReviewSessionView: View {
     // MARK: - Ready content
 
     @ViewBuilder
-    private var readyContent: some View {
-        if dynamicTypeSize.isAccessibilitySize, let count = headerTrailingText {
-            Text(count)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("review-question-count")
-        }
+    private func readyContent(placement: PromptPlacement) -> some View {
+        // The layout moves the same header (including loaded radical artwork) and editor.
+        // Rotation must not recreate the native field while it holds marked text or a selection.
+        placement.layout {
+            AppHeroHeader(
+                title: viewModel.prompt?.subjectCharacters ?? "Reviews",
+                subtitle: placement == .fullHeader ? viewModel.prompt?.title : viewModel.prompt?.questionType.rawValue,
+                tint: headerTint,
+                trailingText: placement == .fullHeader && !dynamicTypeSize.isAccessibilitySize ? headerTrailingText : nil,
+                subject: viewModel.currentSubject,
+                compactPresentation: placement == .fullHeader ? nil : .init(
+                    titleIdentifier: "review-active-subject",
+                    subtitleIdentifier: "review-active-question-kind"
+                )
+            )
+            .padding(.top, placement == .besideAnswer ? 6 : 0)
 
-        if viewModel.sessionPersistenceNotice != nil {
-            AppCard {
-                sessionPersistenceNotice
+            if placement == .fullHeader {
+                readyStatus(showsCount: dynamicTypeSize.isAccessibilitySize)
+            }
+
+            AppCard(verticalPadding: placement == .besideAnswer ? 0 : 16) {
+                if viewModel.phase == .answering {
+                    answeringInput(showsCaption: placement == .fullHeader)
+                } else {
+                    feedbackDisplay
+                }
             }
         }
 
-        // Answer / feedback card
-        AppCard {
-            if viewModel.phase == .answering {
-                answeringInput
-            } else {
-                feedbackDisplay
-            }
+        if placement != .fullHeader {
+            readyStatus(showsCount: true)
         }
 
         reviewInputHelpers
@@ -734,6 +779,24 @@ struct ReviewSessionView: View {
                 presentationEffects: presentationEffects,
                 makeSubjectDetailViewModel: makeSubjectDetailViewModel
             )
+        }
+    }
+
+    @ViewBuilder
+    private func readyStatus(showsCount: Bool) -> some View {
+        if showsCount, let count = headerTrailingText {
+            Text(count)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("review-question-count")
+        }
+
+        if viewModel.sessionPersistenceNotice != nil {
+            AppCard {
+                sessionPersistenceNotice
+            }
         }
     }
 
@@ -784,11 +847,13 @@ struct ReviewSessionView: View {
     // MARK: - Answering input
 
     @ViewBuilder
-    private var answeringInput: some View {
+    private func answeringInput(showsCaption: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(viewModel.prompt?.placeholder ?? "Enter answer")
-                .font(.caption)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            if showsCaption {
+                Text(viewModel.prompt?.placeholder ?? "Enter answer")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            }
 
             Group {
                 if viewModel.prompt?.questionType == .reading {

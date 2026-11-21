@@ -43,6 +43,7 @@ struct AppScreen<Content: View>: View {
     let headerSubject: SubjectSnapshot?
     let showsHeader: Bool
     private let maximumContentWidth: CGFloat?
+    private let contentTopPadding: CGFloat?
     private let protectsBottomSafeArea: Bool
     private let scrollTarget: Binding<String?>?
     private let scrollRequest: AppScreenScrollRequest?
@@ -60,6 +61,7 @@ struct AppScreen<Content: View>: View {
         headerSubject: SubjectSnapshot? = nil,
         showsHeader: Bool = true,
         maximumContentWidth: CGFloat? = nil,
+        contentTopPadding: CGFloat? = nil,
         protectsBottomSafeArea: Bool = false,
         scrollTarget: Binding<String?>? = nil,
         scrollRequest: AppScreenScrollRequest? = nil,
@@ -75,6 +77,7 @@ struct AppScreen<Content: View>: View {
         self.headerSubject = headerSubject
         self.showsHeader = showsHeader
         self.maximumContentWidth = maximumContentWidth
+        self.contentTopPadding = contentTopPadding
         self.protectsBottomSafeArea = protectsBottomSafeArea
         self.scrollTarget = scrollTarget
         self.scrollRequest = scrollRequest
@@ -101,7 +104,8 @@ struct AppScreen<Content: View>: View {
                     content
                 }
                 .centeredContentColumn(maxWidth: maximumContentWidth)
-                .padding(AppTheme.screenPadding)
+                .padding([.horizontal, .bottom], AppTheme.screenPadding)
+                .padding(.top, contentTopPadding ?? AppTheme.screenPadding)
                 .padding(.bottom, 80)
                 .id(AppScreenScrollAnchor.contentTop)
                 .background {
@@ -270,6 +274,11 @@ struct AppHeroHeader: View {
         let perform: () -> Void
     }
 
+    struct CompactPresentation {
+        let titleIdentifier: String
+        let subtitleIdentifier: String
+    }
+
     let title: String
     let subtitle: String?
     let tint: Color?
@@ -277,6 +286,17 @@ struct AppHeroHeader: View {
     var action: Action?
     var secondaryAction: Action?
     var subject: SubjectSnapshot? = nil
+    var compactPresentation: CompactPresentation? = nil
+
+    private var titleFont: Font {
+        compactPresentation == nil ? .largeTitle.bold() : .headline.bold()
+    }
+
+    private var headerLayout: AnyLayout {
+        compactPresentation == nil
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+    }
 
     private var backgroundGradient: LinearGradient {
         if let tint {
@@ -290,31 +310,31 @@ struct AppHeroHeader: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        headerLayout {
             HStack(alignment: .top, spacing: 12) {
                 Group {
                     if let subject,
                        subject.characters?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
                         // Preserve the one-glyph footprint even if artwork is unavailable.
                         Text(japanese: "字")
-                            .font(.largeTitle.bold())
+                            .font(titleFont)
                             .foregroundStyle(.clear)
                             .accessibilityLabel("")
                             .overlay {
-                                SubjectGlyphView(subject: subject, font: .largeTitle.bold(), foregroundColor: .white,
+                                SubjectGlyphView(subject: subject, font: titleFont, foregroundColor: .white,
                                                  fallbackText: "Character unavailable", allowsRetry: true)
                             }
                             .accessibilityElement(children: .contain)
                             .accessibilityLabel("Radical, image character")
                     } else {
                         Text(japanese: title)
-                            .font(.largeTitle.bold())
+                            .font(titleFont)
                             .foregroundStyle(.white)
                     }
                 }
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("app-screen-title")
-                Spacer(minLength: 0)
+                .accessibilityIdentifier(compactPresentation?.titleIdentifier ?? "app-screen-title")
+                if compactPresentation == nil { Spacer(minLength: 0) }
                 if let trailingText, !trailingText.isEmpty {
                     Text(trailingText)
                         .font(.caption.weight(.semibold))
@@ -327,14 +347,20 @@ struct AppHeroHeader: View {
                 if let secondaryAction { actionButton(secondaryAction) }
                 if let action { actionButton(action) }
             }
-            if let subtitle, !subtitle.isEmpty {
+            if let compactPresentation, let subtitle {
+                Text(subtitle)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .accessibilityIdentifier(compactPresentation.subtitleIdentifier)
+            } else if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.white)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
+        .frame(maxWidth: compactPresentation == nil ? .infinity : nil, alignment: .leading)
+        .padding(.horizontal, compactPresentation == nil ? 20 : 8)
+        .padding(.vertical, compactPresentation == nil ? 20 : 4)
         .background {
             backgroundGradient
                 .overlay(Color.black.opacity(0.34))
@@ -367,7 +393,10 @@ struct AppCard<Content: View>: View {
     @ViewBuilder let content: () -> Content
     @Environment(\.colorScheme) private var colorScheme
 
-    init(@ViewBuilder content: @escaping () -> Content) {
+    private let verticalPadding: CGFloat
+
+    init(verticalPadding: CGFloat = 16, @ViewBuilder content: @escaping () -> Content) {
+        self.verticalPadding = verticalPadding
         self.content = content
     }
 
@@ -376,7 +405,8 @@ struct AppCard<Content: View>: View {
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, verticalPadding)
         .background(appearance.cardBackground)
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
