@@ -205,6 +205,12 @@ struct ReviewSessionView: View {
             && viewModel.phase == .answering && viewModel.submissionError == nil
     }
 
+    private var pinnedSubmitPadding: CGFloat {
+        guard verticalSizeClass == .compact else { return 10 }
+        // In landscape the keyboard and pinned button can leave just 44 pt for the editor.
+        return isInputFocused ? 0 : 2
+    }
+
     private var headerTint: Color? {
         guard let type = viewModel.currentSubject?.object ?? viewModel.prompt?.subjectType else {
             return nil
@@ -258,7 +264,7 @@ struct ReviewSessionView: View {
             headerSubject: viewModel.currentSubject,
             showsHeader: viewModel.state != .complete && viewModel.state != .ready,
             maximumContentWidth: Self.maximumStudyWidth,
-            contentTopPadding: placement == .aboveAnswer ? 0 : nil
+            contentTopPadding: placement == .fullHeader || showsInlineSubmit ? nil : 0
         ) {
             switch viewModel.state {
             case .idle, .loading:
@@ -340,7 +346,7 @@ struct ReviewSessionView: View {
                 actionButtons
                     .centeredContentColumn(maxWidth: Self.maximumStudyWidth)
                     .padding(.horizontal, AppTheme.screenPadding)
-                    .padding(.vertical, verticalSizeClass == .compact ? 2 : 10)
+                    .padding(.vertical, pinnedSubmitPadding)
                     .background {
                         if isInputFocused {
                             Color(uiColor: ReviewKeyboardAppearance.backgroundColor)
@@ -975,11 +981,17 @@ struct ReviewSessionView: View {
             }
         }
         .accessibilityIdentifier("review-answer-field")
-        .disabled(viewModel.isSubmitting)
         .font(.title3)
         .padding(.vertical, placement == .besideAnswer ? 2 : 10)
         .padding(.horizontal, 12)
-        .background(Color(.tertiarySystemBackground))
+        .frame(minHeight: placement == .besideAnswer ? 44 : nil)
+        .background {
+            // Padding taps focus the same editor. Taps on its text retain native cursor and selection handling.
+            Color(.tertiarySystemBackground)
+                .onTapGesture { isInputFocused = true }
+                .accessibilityHidden(true)
+        }
+        .disabled(viewModel.isSubmitting)
         .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2), style: .continuous))
         .onSubmit {
             Task { await viewModel.submitCurrentAnswer() }

@@ -29,6 +29,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
     }
 
     private func exerciseResizeReview(startOnReading: Bool = false, largerText: Bool = false) throws {
+        XCUIDevice.shared.orientation = .portrait
         let app = launchReview(appearance: .light, largerText: largerText)
         defer {
             app.terminate()
@@ -53,19 +54,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertEqual(field.value as? String, draft)
-        let landscape = XCUIScreen.main.screenshot()
-        let screenshot = XCTAttachment(screenshot: landscape)
-        screenshot.name = "review-landscape-draft-and-submit"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        if largerText {
-            // AX labels can remain complete even when the navigation bar covers the glyphs.
-            let observations = try DashboardRenderedImage.recognize(landscape.pngRepresentation)
-            let rendered = observations.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
-            for word in ["Vocabulary", isMeaning ? "Meaning" : "Reading"] {
-                XCTAssertTrue(rendered.contains(word), "Expected \(word) in the screenshot. OCR read: \(rendered)")
-            }
-        }
+        try captureLandscape(subject: originalSubject, isMeaning: isMeaning, checkRenderedPrompt: largerText)
         assertStudyColumn(in: app, field: field, submit: submit, largerText: largerText)
         assertPromptVisible(in: app, subject: originalSubject, isMeaning: isMeaning)
         app.typeText(isMeaning ? "d" : "ka")
@@ -89,6 +78,25 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertEqual(activeSubject(in: app).label, originalSubject)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertFalse(result.exists)
+    }
+
+    private func captureLandscape(subject: String, isMeaning: Bool, checkRenderedPrompt: Bool) throws {
+        let landscape = XCUIScreen.main.screenshot()
+        let screenshot = XCTAttachment(screenshot: landscape)
+        screenshot.name = "review-landscape-draft-and-submit"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        guard checkRenderedPrompt else { return }
+
+        // AX labels can remain complete even when the navigation bar covers the glyphs.
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.recognitionLanguages = ["ja-JP"]
+        try VNImageRequestHandler(data: landscape.pngRepresentation).perform([request])
+        let rendered = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+        for word in [subject, "Vocabulary", isMeaning ? "Meaning" : "Reading"] {
+            XCTAssertTrue(rendered.contains(word), "Expected \(word) in the screenshot. OCR read: \(rendered)")
+        }
     }
 
     private func advanceToReading(in app: XCUIApplication, field: XCUIElement, submit: XCUIElement) {
