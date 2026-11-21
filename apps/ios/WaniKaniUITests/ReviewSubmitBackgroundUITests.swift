@@ -46,17 +46,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         screenshot.name = "review-landscape-draft-and-submit"
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        XCTAssertLessThanOrEqual(submit.frame.width, 601, "Keep Submit within the readable column.")
-        XCTAssertEqual(field.frame.minX - submit.frame.minX, fieldInset, accuracy: 2)
-        XCTAssertEqual(field.frame.midX, submit.frame.midX, accuracy: 2)
-        XCTAssertEqual(submit.frame.midX, app.scrollViews.firstMatch.frame.midX, accuracy: 8,
-                       "Center the study controls in the scroll viewport.")
-        XCTAssertTrue(field.isHittable)
-        XCTAssertLessThanOrEqual(field.frame.maxY, submit.frame.minY + 1)
-        let keyboard = app.keyboards.firstMatch
-        XCTAssertTrue(keyboard.exists)
-        XCTAssertLessThanOrEqual(submit.frame.maxY, keyboard.frame.minY + 1)
-        XCTAssertTrue(submit.isHittable)
+        assertStudyColumn(in: app, field: field, submit: submit, fieldInset: fieldInset)
         app.typeText(isMeaning ? "d" : "ka")
         let finishedDraft = isMeaning ? "unrelated" : "ほか"
         XCTAssertEqual(field.value as? String, finishedDraft, "Editing should continue without refocusing.")
@@ -76,6 +66,25 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertEqual(subject.label, originalSubject)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertFalse(result.exists)
+    }
+
+    private func assertStudyColumn(
+        in app: XCUIApplication,
+        field: XCUIElement,
+        submit: XCUIElement,
+        fieldInset: CGFloat
+    ) {
+        XCTAssertLessThanOrEqual(submit.frame.width, 601, "Keep Submit within the readable column.")
+        XCTAssertEqual(field.frame.minX - submit.frame.minX, fieldInset, accuracy: 2)
+        XCTAssertEqual(field.frame.midX, submit.frame.midX, accuracy: 2)
+        XCTAssertEqual(submit.frame.midX, app.scrollViews.firstMatch.frame.midX, accuracy: 8,
+                       "Center the study controls in the scroll viewport.")
+        XCTAssertTrue(field.isHittable)
+        XCTAssertLessThanOrEqual(field.frame.maxY, submit.frame.minY + 1)
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.exists)
+        XCTAssertLessThanOrEqual(submit.frame.maxY, keyboard.frame.minY + 1)
+        XCTAssertTrue(submit.isHittable)
     }
 
     private func launchReview(appearance: UITestAppearance, largerText: Bool = false) -> XCUIApplication {
