@@ -28,17 +28,18 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let question = try XCTUnwrap(field.placeholderValue)
         let isMeaning = question == "Enter meaning"
         field.tap()
-        field.typeText(isMeaning ? "unrelated" : "hoka")
-        let draft = isMeaning ? "unrelated" : "ほか"
+        field.typeText(isMeaning ? "unrelate" : "ho")
+        let draft = isMeaning ? "unrelate" : "ほ"
         XCTAssertEqual(field.value as? String, draft)
         let fieldInset = field.frame.minX - submit.frame.minX
-        let originalWidth = app.frame.width
+        XCTAssertLessThan(app.frame.width, app.frame.height, "Start from the portrait viewport.")
 
         XCUIDevice.shared.orientation = .landscapeLeft
         let resized = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            app.frame.width != originalWidth
+            app.frame.width > app.frame.height
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed)
+        XCTAssertEqual(subject.label, originalSubject)
         XCTAssertEqual(field.placeholderValue, question)
         XCTAssertEqual(field.value as? String, draft)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -48,16 +49,23 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertLessThanOrEqual(submit.frame.width, 601, "Keep Submit within the readable column.")
         XCTAssertEqual(field.frame.minX - submit.frame.minX, fieldInset, accuracy: 2)
         XCTAssertEqual(field.frame.midX, submit.frame.midX, accuracy: 2)
+        XCTAssertEqual(submit.frame.midX, app.scrollViews.firstMatch.frame.midX, accuracy: 8,
+                       "Center the study controls in the scroll viewport.")
+        XCTAssertTrue(field.isHittable)
+        XCTAssertLessThanOrEqual(field.frame.maxY, submit.frame.minY + 1)
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.exists)
         XCTAssertLessThanOrEqual(submit.frame.maxY, keyboard.frame.minY + 1)
         XCTAssertTrue(submit.isHittable)
+        app.typeText(isMeaning ? "d" : "ka")
+        let finishedDraft = isMeaning ? "unrelated" : "ほか"
+        XCTAssertEqual(field.value as? String, finishedDraft, "Editing should continue without refocusing.")
         let column = submit.frame
         submit.tap()
 
-        let result = app.staticTexts["review-answer-result"]
+        let result = app.descendants(matching: .any)["review-answer-result"]
         XCTAssertTrue(result.waitForExistence(timeout: 5))
-        XCTAssertEqual(result.value as? String, "Your answer: \(draft)")
+        XCTAssertEqual(result.value as? String, "Your answer: \(finishedDraft)")
         XCTAssertEqual(app.buttons["review-next-button"].frame.maxX, column.maxX, accuracy: 2)
         XCUIDevice.shared.orientation = .portrait
         let undo = app.buttons["review-undo-button"]
@@ -138,6 +146,12 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         submit.tap()
         XCTAssertTrue(app.staticTexts["review-answer-result"].waitForExistence(timeout: 5))
         let undo = app.buttons["review-undo-button"]
+        if largerText {
+            let next = app.buttons["review-next-button"]
+            XCTAssertTrue(next.exists)
+            XCTAssertLessThanOrEqual(undo.frame.maxY, next.frame.minY,
+                                     "Stack the feedback actions at accessibility text sizes.")
+        }
         if !undo.isHittable { app.scrollViews.firstMatch.swipeUp() }
         XCTAssertTrue(undo.isHittable)
         undo.tap()
