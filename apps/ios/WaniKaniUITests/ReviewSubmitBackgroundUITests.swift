@@ -77,7 +77,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertLessThanOrEqual(submit.frame.width, 601, "Keep Submit within the readable column.")
         XCTAssertEqual(field.frame.minX - submit.frame.minX, fieldInset, accuracy: 2)
         XCTAssertEqual(field.frame.midX, submit.frame.midX, accuracy: 2)
-        XCTAssertEqual(submit.frame.midX, app.scrollViews.firstMatch.frame.midX, accuracy: 8,
+        XCTAssertEqual(submit.frame.midX, studyViewport(in: app).midX, accuracy: 8,
                        "Center the study controls in the scroll viewport.")
         XCTAssertTrue(field.isHittable)
         XCTAssertLessThanOrEqual(field.frame.maxY, submit.frame.minY + 1)
@@ -118,11 +118,12 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertTrue(submit.isHittable, "Submit must remain usable above the keyboard.")
         // The keyboard's prediction strip is also a ScrollView. Use screen
         // coordinates to drag the review content rather than the prediction strip.
-        let top = app.navigationBars.firstMatch.frame.maxY + 25
+        let viewport = studyViewport(in: app)
+        let top = max(app.frame.minY, viewport.minY) + 25
         let bottom = app.keyboards.firstMatch.frame.minY - 25
         XCTAssertGreaterThan(bottom, top + 40)
         let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
-            CGVector(dx: 8, dy: top)
+            CGVector(dx: viewport.minX - app.frame.minX + 8, dy: top - app.frame.minY)
         )
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: bottom - top)))
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
@@ -138,7 +139,8 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         // Compare the empty screen margin with the margin beside and below Submit.
         // Relative positions avoid depending on a particular device or palette RGB value.
         let image = try XCTUnwrap(screenshot.image.cgImage)
-        for x in [app.frame.minX + 4, app.frame.maxX - 4] {
+        let visibleContent = studyViewport(in: app)
+        for x in [visibleContent.minX + 4, visibleContent.maxX - 4] {
             let screen = try rgb(image, at: CGPoint(x: x, y: submit.frame.minY - 20), frame: app.frame)
             for y in [submit.frame.midY, submit.frame.maxY + 4] {
                 let bar = try rgb(image, at: CGPoint(x: x, y: y), frame: app.frame)
@@ -163,6 +165,11 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         undo.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
+    }
+
+    private func studyViewport(in app: XCUIApplication) -> CGRect {
+        // The ScrollView can extend behind the Duo's side bar. Its content uses the safe area.
+        app.scrollViews.firstMatch.children(matching: .other).firstMatch.frame
     }
 
     private func rgb(_ image: CGImage, at point: CGPoint, frame: CGRect) throws -> [Double] {
