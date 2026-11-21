@@ -141,9 +141,12 @@ struct ReviewSessionView: View {
     private static let minimumWidthForSideBySidePrompt: CGFloat = 260
 
     private enum PromptPlacement: Equatable {
-        case fullHeader, aboveAnswer, aboveAnswerWithSubmit, besideAnswer, besideAnswerWithSubmit
+        case fullHeader, aboveAnswer, aboveAnswerWithSubmit, narrowAboveAnswerWithSubmit
+        case besideAnswer, besideAnswerWithSubmit
 
-        var hasInlineSubmit: Bool { self == .aboveAnswerWithSubmit || self == .besideAnswerWithSubmit }
+        var hasInlineSubmit: Bool {
+            self == .aboveAnswerWithSubmit || self == .narrowAboveAnswerWithSubmit || self == .besideAnswerWithSubmit
+        }
 
         var isBesideAnswer: Bool { self == .besideAnswer || self == .besideAnswerWithSubmit }
 
@@ -151,7 +154,8 @@ struct ReviewSessionView: View {
             switch self {
             case .besideAnswer, .besideAnswerWithSubmit:
                 AnyLayout(HStackLayout(alignment: .reviewEditorCenter, spacing: 8))
-            case .aboveAnswer, .aboveAnswerWithSubmit: AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            case .aboveAnswer, .aboveAnswerWithSubmit, .narrowAboveAnswerWithSubmit:
+                AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             case .fullHeader: AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.spacing))
             }
         }
@@ -274,7 +278,11 @@ struct ReviewSessionView: View {
         guard viewModel.state == .ready, viewModel.phase == .answering, isInputFocused else {
             return .fullHeader
         }
-        if inlineSubmit { return verticalSizeClass == .compact ? .besideAnswerWithSubmit : .aboveAnswerWithSubmit }
+        if inlineSubmit {
+            if verticalSizeClass == .compact { return .besideAnswerWithSubmit }
+            // At 350 points the accessibility prompt fits beside its subject.
+            return studySize.width < 350 ? .narrowAboveAnswerWithSubmit : .aboveAnswerWithSubmit
+        }
         if studySize.height >= fullPromptMinimumHeight { return .fullHeader }
         if studySize.height < stackedPromptMinimumHeight, studySize.width >= Self.minimumWidthForSideBySidePrompt,
            studySize.width > studySize.height,
@@ -827,7 +835,7 @@ struct ReviewSessionView: View {
         }
 
         if placement != .fullHeader {
-            readyStatus(showsCount: true)
+            readyStatus(showsCount: true, abbreviatesCount: placement == .narrowAboveAnswerWithSubmit)
         }
 
         reviewInputHelpers(placement: placement)
@@ -861,7 +869,8 @@ struct ReviewSessionView: View {
             subject: viewModel.currentSubject,
             compactPresentation: placement == .fullHeader ? nil : .init(
                 titleIdentifier: "review-active-subject",
-                subtitleIdentifier: "review-active-question-kind"
+                subtitleIdentifier: "review-active-question-kind",
+                stacksSubtitle: placement == .narrowAboveAnswerWithSubmit
             )
         )
         // Share the row evenly so a long subject or draft leaves room for the other.
@@ -875,9 +884,10 @@ struct ReviewSessionView: View {
     }
 
     @ViewBuilder
-    private func readyStatus(showsCount: Bool) -> some View {
+    private func readyStatus(showsCount: Bool, abbreviatesCount: Bool = false) -> some View {
         if showsCount, let count = headerTrailingText {
-            Text(count)
+            Text(abbreviatesCount ? "\(viewModel.remainingQuestionCount) left" : count)
+                .accessibilityLabel(count)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)

@@ -277,6 +277,7 @@ struct AppHeroHeader: View {
     struct CompactPresentation {
         let titleIdentifier: String
         let subtitleIdentifier: String
+        var stacksSubtitle = false
     }
 
     let title: String
@@ -293,9 +294,13 @@ struct AppHeroHeader: View {
     }
 
     private var headerLayout: AnyLayout {
-        compactPresentation == nil
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 8))
+        guard let compactPresentation else {
+            return AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+        }
+        if compactPresentation.stacksSubtitle {
+            return AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+        }
+        return AnyLayout(HStackLayout(spacing: 8))
     }
 
     private var backgroundGradient: LinearGradient {
@@ -358,7 +363,10 @@ struct AppHeroHeader: View {
                     .foregroundStyle(.white)
             }
         }
-        .frame(maxWidth: compactPresentation == nil ? .infinity : nil, alignment: .leading)
+        .frame(
+            maxWidth: compactPresentation == nil || compactPresentation?.stacksSubtitle == true ? .infinity : nil,
+            alignment: .leading
+        )
         .padding(.horizontal, compactPresentation == nil ? 20 : 8)
         .padding(.vertical, compactPresentation == nil ? 20 : 4)
         .background {
