@@ -43,6 +43,7 @@ struct AppScreen<Content: View>: View {
     let headerSubject: SubjectSnapshot?
     let showsHeader: Bool
     private let maximumContentWidth: CGFloat?
+    private let contentInsets: EdgeInsets
     private let addsScrollTail: Bool
     private let contentTopPadding: CGFloat?
     private let protectsBottomSafeArea: Bool
@@ -62,6 +63,7 @@ struct AppScreen<Content: View>: View {
         headerSubject: SubjectSnapshot? = nil,
         showsHeader: Bool = true,
         maximumContentWidth: CGFloat? = nil,
+        contentInsets: EdgeInsets = EdgeInsets(),
         contentTopPadding: CGFloat? = nil,
         addsScrollTail: Bool = true,
         protectsBottomSafeArea: Bool = false,
@@ -79,6 +81,7 @@ struct AppScreen<Content: View>: View {
         self.headerSubject = headerSubject
         self.showsHeader = showsHeader
         self.maximumContentWidth = maximumContentWidth
+        self.contentInsets = contentInsets
         self.addsScrollTail = addsScrollTail
         self.contentTopPadding = contentTopPadding
         self.protectsBottomSafeArea = protectsBottomSafeArea
@@ -108,6 +111,7 @@ struct AppScreen<Content: View>: View {
                 }
                 .centeredContentColumn(maxWidth: maximumContentWidth)
                 .padding([.horizontal, .bottom], AppTheme.screenPadding)
+                .padding(contentInsets)
                 .padding(.top, contentTopPadding ?? AppTheme.screenPadding)
                 .padding(.bottom, addsScrollTail ? 80 : 0)
                 .id(AppScreenScrollAnchor.contentTop)

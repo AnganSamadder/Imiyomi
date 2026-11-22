@@ -217,19 +217,21 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let editor = field.frame
         let action = submit.frame
         let isInline = (editor.minY..<editor.maxY).contains(action.midY)
-        let windowCenter = app.windows.firstMatch.frame.midX
+        let expectedColumn = expectedStudyColumn(in: app)
         if isInline {
             assertStudyColumn(in: app, field: field, submit: submit, largerText: largerText)
             // Only the editable text is inset an additional 12 points inside its container.
-            XCTAssertEqual(editor.union(action).midX, windowCenter, accuracy: 8)
+            XCTAssertEqual(editor.union(action).midX, expectedColumn.midX, accuracy: 8)
         } else {
-            XCTAssertEqual(action.midX, windowCenter, accuracy: 2)
+            XCTAssertEqual(action.midX, expectedColumn.midX, accuracy: 2)
+            XCTAssertEqual(action.width, expectedColumn.width, accuracy: 2)
         }
         dismissKeyboard(in: app, columnMinX: isInline ? editor.minX : action.minX)
         XCTAssertEqual(field.value as? String, draft, "Dismissing the keyboard must preserve the draft.")
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
         XCTAssertTrue(submit.isHittable)
-        XCTAssertEqual(submit.frame.midX, windowCenter, accuracy: 2)
+        XCTAssertEqual(submit.frame.midX, expectedColumn.midX, accuracy: 2)
+        XCTAssertEqual(submit.frame.width, expectedColumn.width, accuracy: 2)
 
         let screenshot = app.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
@@ -287,6 +289,14 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
 
     private func studyScrollView(in app: XCUIApplication) -> XCUIElement {
         app.scrollViews.containing(.textField, identifier: "review-answer-field").firstMatch
+    }
+
+    private func expectedStudyColumn(in app: XCUIApplication) -> CGRect {
+        let usable = studyViewport(in: app).insetBy(dx: 16, dy: 0)
+        let width = min(usable.width, 600)
+        let windowCenter = app.windows.firstMatch.frame.midX
+        let left = min(max(windowCenter - width / 2, usable.minX), usable.maxX - width)
+        return CGRect(x: left, y: usable.minY, width: width, height: usable.height)
     }
 
     private func studyViewport(in app: XCUIApplication) -> CGRect {
