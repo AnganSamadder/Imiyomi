@@ -117,9 +117,10 @@ struct ReviewStudyColumn {
     init(safeFrame: CGRect, windowMidX: CGFloat, layoutDirection: LayoutDirection) {
         // Padding one side moves the midpoint by half the padding.
         let imbalance = 2 * (windowMidX - safeFrame.midX)
-        // In a sliver of a window, leave room for the card, editor and a tappable action.
-        let minimumWidthWithMargins = 160 + 2 * AppTheme.screenPadding
-        let amount = min(abs(imbalance), max(0, safeFrame.width - minimumWidthWithMargins))
+        // Center a capped column when it fits. On narrow displays, use the safe width
+        // for studying instead of reserving a second rail's worth of empty space.
+        let cappedWidthWithMargins = Self.maximumWidth + 2 * AppTheme.screenPadding
+        let amount = min(abs(imbalance), max(0, safeFrame.width - cappedWidthWithMargins))
         let padLeading = (imbalance > 0) == (layoutDirection == .leftToRight)
         balancingInsets = EdgeInsets(top: 0, leading: padLeading ? amount : 0,
                                      bottom: 0, trailing: padLeading ? 0 : amount)
@@ -296,7 +297,9 @@ struct ReviewSessionView: View {
 
     // MARK: - Body
 
-    private func sessionScreen(placement: PromptPlacement, showsCountBelowHeader: Bool) -> some View {
+    private func sessionScreen(
+        placement: PromptPlacement, showsCountBelowHeader: Bool, columnInsets: EdgeInsets
+    ) -> some View {
         AppScreen(
             title: viewModel.prompt?.subjectCharacters ?? "Reviews",
             subtitle: viewModel.prompt?.title ?? "Session",
@@ -305,6 +308,7 @@ struct ReviewSessionView: View {
             headerSubject: viewModel.currentSubject,
             showsHeader: viewModel.state != .complete && viewModel.state != .ready,
             maximumContentWidth: ReviewStudyColumn.maximumWidth,
+            contentInsets: columnInsets,
             contentTopPadding: placement == .fullHeader || placement == .besideAnswerWithSubmit ? nil : 0,
             addsScrollTail: placement != .narrowAboveAnswerWithSubmit
         ) {
@@ -389,15 +393,15 @@ struct ReviewSessionView: View {
                 GeometryReader { study in
                     let placement = promptPlacement(in: CGSize(width: column.width, height: study.size.height),
                                                     inlineSubmit: inlineSubmit)
-                    sessionScreen(placement: placement, showsCountBelowHeader: showsCountBelowHeader)
+                    sessionScreen(placement: placement, showsCountBelowHeader: showsCountBelowHeader,
+                                  columnInsets: column.balancingInsets)
                         .toolbar { toolbarContent(placement: placement) }
                 }
                 let pinsSubmit = viewModel.phase == .answering && !isAnswerRecoveryPresented && !inlineSubmit
                 if viewModel.state == .ready, pinsSubmit || pinsFeedbackActions {
-                    actionFooter
+                    actionFooter(columnInsets: column.balancingInsets)
                 }
             }
-            .safeAreaPadding(column.balancingInsets)
         }
         .scrollDismissesKeyboard(isAnswerRecoveryPresented ? .never : .immediately)
         .navigationBarTitleDisplayMode(.inline)
@@ -502,10 +506,11 @@ struct ReviewSessionView: View {
         .environmentObject(audioService)
     }
 
-    private var actionFooter: some View {
+    private func actionFooter(columnInsets: EdgeInsets) -> some View {
         actionButtons
             .centeredContentColumn(maxWidth: ReviewStudyColumn.maximumWidth)
             .padding(.horizontal, AppTheme.screenPadding)
+            .padding(columnInsets)
             .padding(.vertical, footerPadding)
             .fixedSize(horizontal: false, vertical: true)
             .background {
@@ -746,10 +751,18 @@ struct ReviewSessionView: View {
 
     @ToolbarContentBuilder
     private func toolbarContent(placement: PromptPlacement) -> some ToolbarContent {
+        if #available(iOS 27.1, *) {
+            // The active Wrap Up label is a short number that also fits in the vertical bar.
+            reviewToolbarItems(placement: placement).axisBehavior(.verticalPreferred)
+        } else {
+            reviewToolbarItems(placement: placement)
+        }
+    }
+
+    private func reviewToolbarItems(placement: PromptPlacement) -> some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if placement.showsKanaChartInToolbar, viewModel.prompt?.questionType == .reading {
-                kanaChartButton(inToolbar: true)
-                    .labelStyle(.iconOnly)
+                kanaChartToolbarButton
             }
 
             Button {
@@ -757,22 +770,9 @@ struct ReviewSessionView: View {
                     await viewModel.setWrapUpEnabled(!viewModel.isWrapUpEnabled)
                 }
             } label: {
-                Group {
-                    if viewModel.isWrapUpEnabled {
-                        Text("\(viewModel.wrapUpRemainingCount)")
-                            .font(.body.monospacedDigit().weight(.semibold))
-                            .padding(6)
-                            .background(Color.primary.opacity(0.1), in: Circle())
-                    } else {
-                        Image(systemName: "clock")
-                    }
-                }
-                .foregroundStyle(Color.primary)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+                wrapUpToolbarLabel
             }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
+            .foregroundStyle(Color.primary)
             .disabled(viewModel.state != .ready || viewModel.isSubmitting)
             .accessibilityIdentifier("review-wrap-up-button")
             .accessibilityLabel(viewModel.isWrapUpEnabled ? "Cancel Wrap Up" : "Wrap Up")
@@ -784,20 +784,26 @@ struct ReviewSessionView: View {
                         "then return to Today"
             )
 
-            // Session history
-            Button {
+            Button("Last Answers", systemImage: "checkmark.circle") {
                 showingHistory = true
-            } label: {
-                Image(systemName: "checkmark.circle")
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
             }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            .foregroundStyle(actionTint)
+            .tint(actionTint)
             .accessibilityIdentifier("review-last-answers-button")
-            .accessibilityLabel("Last Answers")
             .accessibilityHint(lastAnswersAccessibilityHint)
+        }
+    }
+
+    private var wrapUpToolbarLabel: some View {
+        // Keep one toolbar label so both states expose the same accessibility value contract.
+        ZStack {
+            if viewModel.isWrapUpEnabled {
+                Text(viewModel.wrapUpRemainingCount, format: .number)
+                    .font(.body.monospacedDigit().weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            } else {
+                Image(systemName: "clock")
+            }
         }
     }
 
@@ -905,24 +911,33 @@ struct ReviewSessionView: View {
         }
     }
 
-    private func kanaChartButton(inToolbar: Bool) -> some View {
-        Button {
-            isInputFocused = false
-            showingKanaChart = true
-        } label: {
+    private var kanaChartToolbarButton: some View {
+        Button("Kana Chart", systemImage: "character.book.closed", action: showKanaChart)
+            .accessibilityIdentifier("review-kana-chart-button")
+            .disabled(viewModel.isSubmitting)
+            .accessibilityHint("Opens a tappable hiragana reference for this answer")
+    }
+
+    private var kanaChartButton: some View {
+        Button(action: showKanaChart) {
             Label("Kana Chart", systemImage: "character.book.closed")
-                .frame(minWidth: 44, maxWidth: inToolbar ? nil : .infinity, minHeight: inToolbar ? 44 : nil)
+                .frame(minWidth: 44, maxWidth: .infinity)
         }
         .accessibilityIdentifier("review-kana-chart-button")
         .disabled(viewModel.isSubmitting)
         .accessibilityHint("Opens a tappable hiragana reference for this answer")
     }
 
+    private func showKanaChart() {
+        isInputFocused = false
+        showingKanaChart = true
+    }
+
     @ViewBuilder
     private func reviewInputHelpers(placement: PromptPlacement) -> some View {
         if viewModel.phase == .answering, viewModel.prompt?.questionType == .reading {
             if !placement.showsKanaChartInToolbar {
-                kanaChartButton(inToolbar: false)
+                kanaChartButton
                     .appSecondaryButtonStyle()
                     .tint(subjectTint)
             }

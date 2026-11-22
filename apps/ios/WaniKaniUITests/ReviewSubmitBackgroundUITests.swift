@@ -36,7 +36,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         }
         let field = app.textFields["review-answer-field"]
         let submit = app.buttons["review-submit-button"]
-        if startOnReading { advanceToReading(in: app, field: field, submit: submit) }
+        if startOnReading { advanceToReading(in: app, field: field) }
         let subject = activeSubject(in: app).label
         let question = try XCTUnwrap(field.placeholderValue)
         let isMeaning = question == "Enter meaning"
@@ -95,7 +95,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let hero = app.staticTexts["app-screen-title"]
         XCTAssertTrue(hero.isHittable, "The focused portrait review has room for its full subject header.")
         XCTAssertLessThanOrEqual(hero.frame.maxY, field.frame.minY)
-        XCTAssertEqual(submit.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 2)
+        XCTAssertEqual(submit.frame.midX, expectedStudyColumn(in: app).midX, accuracy: 2)
         XCTAssertEqual(field.frame.midX, submit.frame.midX, accuracy: 2)
         // The card and field each inset the editable text from the study column.
         XCTAssertGreaterThanOrEqual(field.frame.width, submit.frame.width - 60)
@@ -105,7 +105,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         let next = app.buttons["review-next-button"]
         XCTAssertTrue(undo.isHittable && next.isHittable)
-        XCTAssertEqual(undo.frame.union(next.frame).midX, app.windows.firstMatch.frame.midX, accuracy: 2)
+        XCTAssertEqual(undo.frame.union(next.frame).midX, column.midX, accuracy: 2)
         XCTAssertEqual(next.frame.maxX, column.maxX, accuracy: 2)
         XCTAssertEqual(undo.frame.minY, next.frame.minY, accuracy: 1)
         XCTAssertEqual(undo.frame.height, next.frame.height, accuracy: 1)
@@ -140,11 +140,13 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         }
     }
 
-    private func advanceToReading(in app: XCUIApplication, field: XCUIElement, submit: XCUIElement) {
+    private func advanceToReading(in app: XCUIApplication, field: XCUIElement) {
         if field.placeholderValue == "Enter meaning" {
             field.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
             field.typeText("Room")
-            submit.tap()
+            XCTAssertEqual(field.value as? String, "Room")
+            field.typeText("\n")
             XCTAssertTrue(app.buttons["review-next-button"].waitForExistence(timeout: 5))
             app.buttons["review-next-button"].tap()
             XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -168,8 +170,8 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         } else {
             XCTAssertGreaterThanOrEqual(editor.minX, action.minX - 1)
             XCTAssertLessThanOrEqual(editor.maxX, action.maxX + 1)
-            XCTAssertEqual(action.midX, app.windows.firstMatch.frame.midX, accuracy: 2,
-                           "Center the study controls in the app window.")
+            XCTAssertEqual(action.midX, expectedStudyColumn(in: app).midX, accuracy: 2,
+                           "Align the study controls within the usable area.")
         }
         XCTAssertTrue(field.isHittable)
         XCTAssertTrue(submit.isHittable)
@@ -217,19 +219,21 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let editor = field.frame
         let action = submit.frame
         let isInline = (editor.minY..<editor.maxY).contains(action.midY)
-        let windowCenter = app.windows.firstMatch.frame.midX
+        let expectedColumn = expectedStudyColumn(in: app)
         if isInline {
             assertStudyColumn(in: app, field: field, submit: submit, largerText: largerText)
             // Only the editable text is inset an additional 12 points inside its container.
-            XCTAssertEqual(editor.union(action).midX, windowCenter, accuracy: 8)
+            XCTAssertEqual(editor.union(action).midX, expectedColumn.midX, accuracy: 8)
         } else {
-            XCTAssertEqual(action.midX, windowCenter, accuracy: 2)
+            XCTAssertEqual(action.midX, expectedColumn.midX, accuracy: 2)
+            XCTAssertEqual(action.width, expectedColumn.width, accuracy: 2)
         }
         dismissKeyboard(in: app, columnMinX: isInline ? editor.minX : action.minX)
         XCTAssertEqual(field.value as? String, draft, "Dismissing the keyboard must preserve the draft.")
         XCTAssertFalse(app.staticTexts["review-answer-result"].exists)
         XCTAssertTrue(submit.isHittable)
-        XCTAssertEqual(submit.frame.midX, windowCenter, accuracy: 2)
+        XCTAssertEqual(submit.frame.midX, expectedColumn.midX, accuracy: 2)
+        XCTAssertEqual(submit.frame.width, expectedColumn.width, accuracy: 2)
 
         let screenshot = app.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
@@ -287,6 +291,14 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
 
     private func studyScrollView(in app: XCUIApplication) -> XCUIElement {
         app.scrollViews.containing(.textField, identifier: "review-answer-field").firstMatch
+    }
+
+    private func expectedStudyColumn(in app: XCUIApplication) -> CGRect {
+        let usable = studyViewport(in: app).insetBy(dx: 16, dy: 0)
+        let width = min(usable.width, 600)
+        let windowCenter = app.windows.firstMatch.frame.midX
+        let left = min(max(windowCenter - width / 2, usable.minX), usable.maxX - width)
+        return CGRect(x: left, y: usable.minY, width: width, height: usable.height)
     }
 
     private func studyViewport(in app: XCUIApplication) -> CGRect {

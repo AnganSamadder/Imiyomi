@@ -209,6 +209,17 @@ final class ReviewWrapUpJourneyUITests: XCTestCase {
         try require(element.exists || element.waitForExistence(timeout: 5), "Expected journey control is missing.")
     }
 
+    private func tapWrapUpAndWait(_ button: XCUIElement, value: String) throws {
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            button.isEnabled && button.isHittable
+        }, object: nil)
+        try require(XCTWaiter.wait(for: [ready], timeout: 5) == .completed, "Wrap Up must be ready before tapping.")
+        button.tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: button)
+        try require(XCTWaiter.wait(for: [changed], timeout: 5) == .completed,
+                    "Expected Wrap Up to report \(value), saw \(String(describing: button.value)).")
+    }
+
     private func require(_ condition: @autoclosure () throws -> Bool, _ message: String) throws {
         guard try condition() else {
             XCTFail(message)
@@ -306,8 +317,7 @@ extension ReviewWrapUpJourneyUITests {
         labels.name = "Original Review icons - normal text"
         labels.lifetime = .keepAlways
         add(labels)
-        wrapUp.tap()
-        try require(wrapUp.value as? String == "10 reviews remaining", "Fresh Wrap Up selects ten whole subjects.")
+        try tapWrapUpAndWait(wrapUp, value: "10 reviews remaining")
         try require(wrapUp.isHittable && history.isHittable,
                     "The restored icon/count controls must remain reachable.")
         try require(app.frame.contains(wrapUp.frame) && app.frame.contains(history.frame),
@@ -329,8 +339,7 @@ extension ReviewWrapUpJourneyUITests {
         try require(try readPrompt(app, questionsLeft: 24) == original, "Relaunch must retain the prompt.")
         try require(field.value as? String == draft, "Relaunch must restore the exact draft.")
         try require(wrapUp.value as? String == "10 reviews remaining", "Relaunch must restore the same batch.")
-        wrapUp.tap()
-        try require(wrapUp.value as? String == "Off", "Cancel Wrap Up must resume the full session.")
+        try tapWrapUpAndWait(wrapUp, value: "Off")
         try require(field.value as? String == draft, "Cancel must not clear the draft.")
     }
 
