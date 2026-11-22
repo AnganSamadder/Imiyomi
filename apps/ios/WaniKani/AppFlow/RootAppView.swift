@@ -197,6 +197,7 @@ struct RootAppFlowView: View {
     @StateObject private var sharedAudioService: AudioPlaybackService
     @StateObject private var subjectNavigationProjectionOwner: SubjectNavigationProjectionOwner
     private let reviewPresentationDependencies: ReviewPresentationDependencies
+    @State private var reviewWindowMidX: CGFloat?
     @State private var selectedTab: AppRoute
     @State private var presentedRoute: PresentedRoute?
     @State private var requestedProgressDestination: ProgressDestination?
@@ -303,6 +304,14 @@ struct RootAppFlowView: View {
                 }
                 .tag(descriptor.route)
             }
+        }
+        .background {
+            // Measure outside the tab and navigation containers that reserve space for side controls.
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midX } action: {
+                    reviewWindowMidX = $0
+                }
+                .ignoresSafeArea(.container, edges: .horizontal)
         }
         .tint(appearance.accent)
         .environmentObject(sharedAudioService)
@@ -493,6 +502,7 @@ struct RootAppFlowView: View {
             // removing it. A drained scope must not be required or recreated.
             if let reviewScope = reviewEffectCoordinator.activeScope {
                 ReviewSessionView(
+                    windowMidX: reviewWindowMidX,
                     viewModel: reviewScope.viewModel,
                     presentationDependencies: reviewPresentationDependencies,
                     makeSubjectDetailViewModel: container.makeSubjectDetailViewModel,

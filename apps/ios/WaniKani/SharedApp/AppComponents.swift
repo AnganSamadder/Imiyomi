@@ -19,6 +19,18 @@ enum AppScreenScrollAnchor {
     static let contentTop = "app-screen-content-top"
 }
 
+extension View {
+    @ViewBuilder
+    func centeredContentColumn(maxWidth: CGFloat?) -> some View {
+        if let maxWidth {
+            self.frame(maxWidth: maxWidth)
+                .frame(maxWidth: .infinity)
+        } else {
+            self
+        }
+    }
+}
+
 @MainActor
 struct AppScreen<Content: View>: View {
     @AppAppearance private var appearance
@@ -30,6 +42,9 @@ struct AppScreen<Content: View>: View {
     let headerSecondaryAction: AppHeroHeader.Action?
     let headerSubject: SubjectSnapshot?
     let showsHeader: Bool
+    private let maximumContentWidth: CGFloat?
+    private let addsScrollTail: Bool
+    private let contentTopPadding: CGFloat?
     private let protectsBottomSafeArea: Bool
     private let scrollTarget: Binding<String?>?
     private let scrollRequest: AppScreenScrollRequest?
@@ -46,6 +61,9 @@ struct AppScreen<Content: View>: View {
         headerSecondaryAction: AppHeroHeader.Action? = nil,
         headerSubject: SubjectSnapshot? = nil,
         showsHeader: Bool = true,
+        maximumContentWidth: CGFloat? = nil,
+        contentTopPadding: CGFloat? = nil,
+        addsScrollTail: Bool = true,
         protectsBottomSafeArea: Bool = false,
         scrollTarget: Binding<String?>? = nil,
         scrollRequest: AppScreenScrollRequest? = nil,
@@ -60,6 +78,9 @@ struct AppScreen<Content: View>: View {
         self.headerSecondaryAction = headerSecondaryAction
         self.headerSubject = headerSubject
         self.showsHeader = showsHeader
+        self.maximumContentWidth = maximumContentWidth
+        self.addsScrollTail = addsScrollTail
+        self.contentTopPadding = contentTopPadding
         self.protectsBottomSafeArea = protectsBottomSafeArea
         self.scrollTarget = scrollTarget
         self.scrollRequest = scrollRequest
@@ -85,8 +106,10 @@ struct AppScreen<Content: View>: View {
                     }
                     content
                 }
-                .padding(AppTheme.screenPadding)
-                .padding(.bottom, 80)
+                .centeredContentColumn(maxWidth: maximumContentWidth)
+                .padding([.horizontal, .bottom], AppTheme.screenPadding)
+                .padding(.top, contentTopPadding ?? AppTheme.screenPadding)
+                .padding(.bottom, addsScrollTail ? 80 : 0)
                 .id(AppScreenScrollAnchor.contentTop)
                 .background {
                     if let onRefresh {
@@ -254,6 +277,12 @@ struct AppHeroHeader: View {
         let perform: () -> Void
     }
 
+    struct CompactPresentation {
+        let titleIdentifier: String
+        let subtitleIdentifier: String
+        var stacksSubtitle = false
+    }
+
     let title: String
     let subtitle: String?
     let tint: Color?
@@ -261,6 +290,21 @@ struct AppHeroHeader: View {
     var action: Action?
     var secondaryAction: Action?
     var subject: SubjectSnapshot? = nil
+    var compactPresentation: CompactPresentation?
+
+    private var titleFont: Font {
+        compactPresentation == nil ? .largeTitle.bold() : .headline.bold()
+    }
+
+    private var headerLayout: AnyLayout {
+        guard let compactPresentation else {
+            return AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+        }
+        if compactPresentation.stacksSubtitle {
+            return AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+        }
+        return AnyLayout(HStackLayout(spacing: 8))
+    }
 
     private var backgroundGradient: LinearGradient {
         if let tint {
@@ -274,31 +318,31 @@ struct AppHeroHeader: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        headerLayout {
             HStack(alignment: .top, spacing: 12) {
                 Group {
                     if let subject,
                        subject.characters?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
                         // Preserve the one-glyph footprint even if artwork is unavailable.
                         Text(japanese: "字")
-                            .font(.largeTitle.bold())
+                            .font(titleFont)
                             .foregroundStyle(.clear)
                             .accessibilityLabel("")
                             .overlay {
-                                SubjectGlyphView(subject: subject, font: .largeTitle.bold(), foregroundColor: .white,
+                                SubjectGlyphView(subject: subject, font: titleFont, foregroundColor: .white,
                                                  fallbackText: "Character unavailable", allowsRetry: true)
                             }
                             .accessibilityElement(children: .contain)
                             .accessibilityLabel("Radical, image character")
                     } else {
                         Text(japanese: title)
-                            .font(.largeTitle.bold())
+                            .font(titleFont)
                             .foregroundStyle(.white)
                     }
                 }
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("app-screen-title")
-                Spacer(minLength: 0)
+                .accessibilityIdentifier(compactPresentation?.titleIdentifier ?? "app-screen-title")
+                if compactPresentation == nil { Spacer(minLength: 0) }
                 if let trailingText, !trailingText.isEmpty {
                     Text(trailingText)
                         .font(.caption.weight(.semibold))
@@ -311,14 +355,23 @@ struct AppHeroHeader: View {
                 if let secondaryAction { actionButton(secondaryAction) }
                 if let action { actionButton(action) }
             }
-            if let subtitle, !subtitle.isEmpty {
+            if let compactPresentation, let subtitle {
+                Text(subtitle)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .accessibilityIdentifier(compactPresentation.subtitleIdentifier)
+            } else if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.white)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
+        .frame(
+            maxWidth: compactPresentation == nil || compactPresentation?.stacksSubtitle == true ? .infinity : nil,
+            alignment: .leading
+        )
+        .padding(.horizontal, compactPresentation == nil ? 20 : 8)
+        .padding(.vertical, compactPresentation == nil ? 20 : 4)
         .background {
             backgroundGradient
                 .overlay(Color.black.opacity(0.34))
@@ -351,7 +404,10 @@ struct AppCard<Content: View>: View {
     @ViewBuilder let content: () -> Content
     @Environment(\.colorScheme) private var colorScheme
 
-    init(@ViewBuilder content: @escaping () -> Content) {
+    private let verticalPadding: CGFloat
+
+    init(verticalPadding: CGFloat = 16, @ViewBuilder content: @escaping () -> Content) {
+        self.verticalPadding = verticalPadding
         self.content = content
     }
 
@@ -360,7 +416,8 @@ struct AppCard<Content: View>: View {
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, verticalPadding)
         .background(appearance.cardBackground)
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous)
@@ -400,6 +457,23 @@ struct AppSectionTitle: View {
     }
 }
 
+struct AppActionButtonLabel: View {
+    static var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous)
+    }
+
+    let title: String
+    var expands = true
+
+    var body: some View {
+        Text(japanese: title)
+            .font(.headline.weight(.semibold))
+            .frame(minWidth: 44, maxWidth: expands ? .infinity : nil)
+            .padding(.vertical, 14)
+            .frame(minHeight: 44)
+    }
+}
+
 struct AppPrimaryButton: View {
     @AppAppearance private var appearance
     let title: String
@@ -414,13 +488,10 @@ struct AppPrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(japanese: title)
-                .font(.headline.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
+            AppActionButtonLabel(title: title)
                 .foregroundStyle(foregroundStyle)
                 .background(tint ?? appearance.accent)
-                .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
+                .clipShape(AppActionButtonLabel.shape)
         }
         .buttonStyle(.plain)
     }

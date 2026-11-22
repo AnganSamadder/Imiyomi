@@ -108,8 +108,63 @@ enum ReviewAnswerInputFocusPolicy {
     }
 }
 
+struct ReviewStudyColumn {
+    static let maximumWidth: CGFloat = 600
+
+    let balancingInsets: EdgeInsets
+    let width: CGFloat
+
+    init(safeFrame: CGRect, windowMidX: CGFloat, layoutDirection: LayoutDirection) {
+        // Padding one side moves the midpoint by half the padding.
+        let imbalance = 2 * (windowMidX - safeFrame.midX)
+        // In a sliver of a window, leave room for the card, editor and a tappable action.
+        let minimumWidthWithMargins = 160 + 2 * AppTheme.screenPadding
+        let amount = min(abs(imbalance), max(0, safeFrame.width - minimumWidthWithMargins))
+        let padLeading = (imbalance > 0) == (layoutDirection == .leftToRight)
+        balancingInsets = EdgeInsets(top: 0, leading: padLeading ? amount : 0,
+                                     bottom: 0, trailing: padLeading ? 0 : amount)
+        width = min(Self.maximumWidth, max(0, safeFrame.width - amount - 2 * AppTheme.screenPadding))
+    }
+}
+
+private extension VerticalAlignment {
+    // Keep the prompt beside the field even when a correction appears beneath it.
+    enum ReviewEditorCenter: AlignmentID {
+        static func defaultValue(in dimensions: ViewDimensions) -> CGFloat { dimensions[VerticalAlignment.center] }
+    }
+
+    static let reviewEditorCenter = VerticalAlignment(ReviewEditorCenter.self)
+}
+
 @MainActor
 struct ReviewSessionView: View {
+    private static let minimumWidthForSideBySidePrompt: CGFloat = 260
+
+    private enum PromptPlacement: Equatable {
+        case fullHeader, aboveAnswer, aboveAnswerWithSubmit, narrowAboveAnswerWithSubmit
+        case besideAnswer, besideAnswerWithSubmit
+
+        var hasInlineSubmit: Bool {
+            self == .aboveAnswerWithSubmit || self == .narrowAboveAnswerWithSubmit || self == .besideAnswerWithSubmit
+        }
+
+        var isBesideAnswer: Bool { self == .besideAnswer || self == .besideAnswerWithSubmit }
+
+        var showsKanaChartInToolbar: Bool { isBesideAnswer || self == .narrowAboveAnswerWithSubmit }
+
+        var layout: AnyLayout {
+            switch self {
+            case .besideAnswer, .besideAnswerWithSubmit:
+                AnyLayout(HStackLayout(alignment: .reviewEditorCenter, spacing: 8))
+            case .aboveAnswer, .aboveAnswerWithSubmit, .narrowAboveAnswerWithSubmit:
+                AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            case .fullHeader: AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.spacing))
+            }
+        }
+    }
+
+    private let windowMidX: CGFloat?
+    @Environment(\.layoutDirection) private var layoutDirection
     @AppAppearance private var appearance
     @StateObject private var viewModel: ReviewSessionViewModel
     @StateObject private var audioService: AudioPlaybackService
@@ -124,16 +179,22 @@ struct ReviewSessionView: View {
     @AccessibilityFocusState private var focusedAnswerFeedback: ReviewAnswerAccessibilityFocusTarget?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var minimumWidthForInlineCount: CGFloat = 260
+    @ScaledMetric(relativeTo: .body) private var fullPromptMinimumHeight: CGFloat = 235
+    @ScaledMetric(relativeTo: .body) private var stackedPromptMinimumHeight: CGFloat = 150
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     let onNavigateToTab: ((AppRoute) -> Void)?
 
     init(
+        windowMidX: CGFloat?,
         viewModel: ReviewSessionViewModel,
         presentationDependencies: ReviewPresentationDependencies,
         makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil,
         historyLessonReplayRouting: ReviewHistoryLessonReplayRouting? = nil,
         onNavigateToTab: ((AppRoute) -> Void)? = nil
     ) {
+        self.windowMidX = windowMidX
         _viewModel = StateObject(wrappedValue: viewModel)
         _audioService = StateObject(wrappedValue: presentationDependencies.audioService)
         let effects = ReviewPresentationEffects(
@@ -174,6 +235,23 @@ struct ReviewSessionView: View {
             && viewModel.submissionError != nil
     }
 
+    // Decide before reserving footer space so moving Submit cannot change this decision.
+    private func needsInlineSubmit(in availableSize: CGSize, columnWidth: CGFloat) -> Bool {
+        let constrainedHeight = verticalSizeClass == .compact ? stackedPromptMinimumHeight : fullPromptMinimumHeight
+        return dynamicTypeSize.isAccessibilitySize && isInputFocused
+            && availableSize.height < constrainedHeight && columnWidth >= Self.minimumWidthForSideBySidePrompt
+            && viewModel.phase == .answering && viewModel.submissionError == nil
+    }
+
+    private var pinsFeedbackActions: Bool {
+        viewModel.phase == .feedback && verticalSizeClass == .compact && !dynamicTypeSize.isAccessibilitySize
+    }
+
+    private var footerPadding: CGFloat {
+        guard verticalSizeClass == .compact else { return 10 }
+        return isInputFocused ? 0 : 2
+    }
+
     private var headerTint: Color? {
         guard let type = viewModel.currentSubject?.object ?? viewModel.prompt?.subjectType else {
             return nil
@@ -198,16 +276,37 @@ struct ReviewSessionView: View {
         return reading.applyingTransform(.hiraganaToKatakana, reverse: false) ?? reading
     }
 
+    private func promptPlacement(in studySize: CGSize, inlineSubmit: Bool) -> PromptPlacement {
+        guard viewModel.state == .ready, viewModel.phase == .answering, isInputFocused else {
+            return .fullHeader
+        }
+        if inlineSubmit {
+            if verticalSizeClass == .compact { return .besideAnswerWithSubmit }
+            // At 350 points the accessibility prompt fits beside its subject.
+            return studySize.width < 350 ? .narrowAboveAnswerWithSubmit : .aboveAnswerWithSubmit
+        }
+        if studySize.height >= fullPromptMinimumHeight { return .fullHeader }
+        if studySize.height < stackedPromptMinimumHeight, studySize.width >= Self.minimumWidthForSideBySidePrompt,
+           studySize.width > studySize.height,
+           !dynamicTypeSize.isAccessibilitySize {
+            return .besideAnswer
+        }
+        return .aboveAnswer
+    }
+
     // MARK: - Body
 
-    var body: some View {
+    private func sessionScreen(placement: PromptPlacement, showsCountBelowHeader: Bool) -> some View {
         AppScreen(
             title: viewModel.prompt?.subjectCharacters ?? "Reviews",
             subtitle: viewModel.prompt?.title ?? "Session",
             headerTint: headerTint,
             headerTrailingText: dynamicTypeSize.isAccessibilitySize ? nil : headerTrailingText,
             headerSubject: viewModel.currentSubject,
-            showsHeader: viewModel.state != .complete
+            showsHeader: viewModel.state != .complete && viewModel.state != .ready,
+            maximumContentWidth: ReviewStudyColumn.maximumWidth,
+            contentTopPadding: placement == .fullHeader || placement == .besideAnswerWithSubmit ? nil : 0,
+            addsScrollTail: placement != .narrowAboveAnswerWithSubmit
         ) {
             switch viewModel.state {
             case .idle, .loading:
@@ -216,7 +315,7 @@ struct ReviewSessionView: View {
                     .padding(.top, 24)
 
             case .ready:
-                readyContent
+                readyContent(placement: placement, showsCountBelowHeader: showsCountBelowHeader)
 
             case .empty:
                 AppCard {
@@ -244,61 +343,67 @@ struct ReviewSessionView: View {
                 reconciliationRequiredContent(message: message)
 
             case .failed(let message):
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    AppCard {
-                        Text("Unable to start reviews")
-                            .font(.headline.weight(.semibold))
-                        Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                        retryButton(
-                            title: viewModel.loadUnavailableReason == nil ? "Retry" : "Retry unavailable",
-                            accessibilityIdentifier: "review-load-retry-button"
-                        ) {
-                            await viewModel.retryLoad()
-                        }
-                        .disabled(!viewModel.canRetryLoad(at: context.date))
-                        .accessibilityHint(viewModel.loadUnavailableReason ?? "")
-                        if viewModel.staleReviewCount > 0 {
-                            Button("Archive stale work and continue") {
-                                confirmingStaleArchive = true
-                            }
-                            .disabled(viewModel.isArchivingStaleWork)
-                            .accessibilityIdentifier("review-archive-stale-work-button")
-                        }
-                        sessionPersistenceNotice
-                    }
-                }
+                loadFailureContent(message: message)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if viewModel.state == .ready,
-               viewModel.phase == .answering,
-               !isAnswerRecoveryPresented {
-                // Keep Submit visible and continue its fill behind the keyboard's rounded corners.
-                actionButtons
-                    .padding(.horizontal, AppTheme.screenPadding)
-                    .padding(.vertical, 10)
-                    .background {
-                        if isInputFocused {
-                            Color(uiColor: ReviewKeyboardAppearance.backgroundColor)
-                                .ignoresSafeArea(.all, edges: [.bottom, .horizontal])
-                        } else {
-                            appearance.screenBackground
-                                .ignoresSafeArea(.container, edges: [.bottom, .horizontal])
-                        }
+    }
+
+    private func loadFailureContent(message: String) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            AppCard {
+                Text("Unable to start reviews")
+                    .font(.headline.weight(.semibold))
+                Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                retryButton(
+                    title: viewModel.loadUnavailableReason == nil ? "Retry" : "Retry unavailable",
+                    accessibilityIdentifier: "review-load-retry-button"
+                ) {
+                    await viewModel.retryLoad()
+                }
+                .disabled(!viewModel.canRetryLoad(at: context.date))
+                .accessibilityHint(viewModel.loadUnavailableReason ?? "")
+                if viewModel.staleReviewCount > 0 {
+                    Button("Archive stale work and continue") {
+                        confirmingStaleArchive = true
                     }
-                    .overlay(alignment: .top) {
-                        Divider()
-                    }
+                    .disabled(viewModel.isArchivingStaleWork)
+                    .accessibilityIdentifier("review-archive-stale-work-button")
+                }
+                sessionPersistenceNotice
             }
+        }
+    }
+
+    var body: some View {
+        GeometryReader { available in
+            let safeFrame = available.frame(in: .global)
+            let column = ReviewStudyColumn(
+                safeFrame: safeFrame, windowMidX: windowMidX ?? safeFrame.midX, layoutDirection: layoutDirection
+            )
+            let inlineSubmit = needsInlineSubmit(in: available.size, columnWidth: column.width)
+            let showsCountBelowHeader = dynamicTypeSize.isAccessibilitySize || column.width < minimumWidthForInlineCount
+            VStack(spacing: 0) {
+                // This proposal already excludes system chrome, the keyboard and the footer below.
+                GeometryReader { study in
+                    let placement = promptPlacement(in: CGSize(width: column.width, height: study.size.height),
+                                                    inlineSubmit: inlineSubmit)
+                    sessionScreen(placement: placement, showsCountBelowHeader: showsCountBelowHeader)
+                        .toolbar { toolbarContent(placement: placement) }
+                }
+                let pinsSubmit = viewModel.phase == .answering && !isAnswerRecoveryPresented && !inlineSubmit
+                if viewModel.state == .ready, pinsSubmit || pinsFeedbackActions {
+                    actionFooter
+                }
+            }
+            .safeAreaPadding(column.balancingInsets)
         }
         .scrollDismissesKeyboard(isAnswerRecoveryPresented ? .never : .immediately)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
-        .toolbar { toolbarContent }
         .toolbar(viewModel.state == .complete ? .hidden : .visible, for: .tabBar)
         .confirmationDialog(
             "Archive stale review work?", isPresented: $confirmingStaleArchive, titleVisibility: .visible
@@ -395,6 +500,24 @@ struct ReviewSessionView: View {
             }
         }
         .environmentObject(audioService)
+    }
+
+    private var actionFooter: some View {
+        actionButtons
+            .centeredContentColumn(maxWidth: ReviewStudyColumn.maximumWidth)
+            .padding(.horizontal, AppTheme.screenPadding)
+            .padding(.vertical, footerPadding)
+            .fixedSize(horizontal: false, vertical: true)
+            .background {
+                if isInputFocused {
+                    Color(uiColor: ReviewKeyboardAppearance.backgroundColor)
+                        .ignoresSafeArea(.all, edges: [.bottom, .horizontal])
+                } else {
+                    appearance.screenBackground
+                        .ignoresSafeArea(.container, edges: [.bottom, .horizontal])
+                }
+            }
+            .overlay(alignment: .top) { Divider() }
     }
 
     private func pendingSubmissionContent(message: String) -> some View {
@@ -622,8 +745,13 @@ struct ReviewSessionView: View {
     // MARK: - Toolbar
 
     @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
+    private func toolbarContent(placement: PromptPlacement) -> some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
+            if placement.showsKanaChartInToolbar, viewModel.prompt?.questionType == .reading {
+                kanaChartButton(inToolbar: true)
+                    .labelStyle(.iconOnly)
+            }
+
             Button {
                 Task {
                     await viewModel.setWrapUpEnabled(!viewModel.isWrapUpEnabled)
@@ -686,35 +814,37 @@ struct ReviewSessionView: View {
     // MARK: - Ready content
 
     @ViewBuilder
-    private var readyContent: some View {
-        if dynamicTypeSize.isAccessibilitySize, let count = headerTrailingText {
-            Text(count)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("review-question-count")
-        }
+    private func readyContent(placement: PromptPlacement, showsCountBelowHeader: Bool) -> some View {
+        // The layout moves the same header (including loaded radical artwork) and editor.
+        // Rotation must not recreate the native field while it holds marked text or a selection.
+        placement.layout {
+            promptHeader(placement: placement, showsCountBelowHeader: showsCountBelowHeader)
 
-        if viewModel.sessionPersistenceNotice != nil {
-            AppCard {
-                sessionPersistenceNotice
+            if placement == .fullHeader {
+                readyStatus(showsCount: showsCountBelowHeader)
             }
-        }
 
-        // Answer / feedback card
-        AppCard {
-            if viewModel.phase == .answering {
-                answeringInput
-            } else {
-                feedbackDisplay
+            AppCard(verticalPadding: placement.isBesideAnswer || placement.hasInlineSubmit ? 0 : 16) {
+                if viewModel.phase == .answering {
+                    answeringInput(placement: placement)
+                } else {
+                    feedbackDisplay
+                }
             }
+            .frame(
+                minWidth: placement == .besideAnswerWithSubmit ? 0 : nil,
+                maxWidth: placement == .besideAnswerWithSubmit ? .infinity : nil
+            )
         }
 
-        reviewInputHelpers
+        if placement != .fullHeader {
+            readyStatus(showsCount: true, abbreviatesCount: placement == .narrowAboveAnswerWithSubmit)
+        }
+
+        reviewInputHelpers(placement: placement)
 
         // Keep navigation actions above details so answer flow stays primary.
-        if viewModel.phase == .feedback {
+        if viewModel.phase == .feedback, !pinsFeedbackActions {
             actionButtons
         }
 
@@ -732,21 +862,70 @@ struct ReviewSessionView: View {
         }
     }
 
+    private func promptHeader(placement: PromptPlacement, showsCountBelowHeader: Bool) -> some View {
+        AppHeroHeader(
+            title: viewModel.prompt?.subjectCharacters ?? "Reviews",
+            subtitle: viewModel.prompt?.title,
+            tint: headerTint,
+            trailingText: placement == .fullHeader && !showsCountBelowHeader
+                ? headerTrailingText : nil,
+            subject: viewModel.currentSubject,
+            compactPresentation: placement == .fullHeader ? nil : .init(
+                titleIdentifier: "review-active-subject",
+                subtitleIdentifier: "review-active-question-kind",
+                stacksSubtitle: placement == .narrowAboveAnswerWithSubmit
+            )
+        )
+        // Share the row evenly so a long subject or draft leaves room for the other.
+        .lineLimit(placement == .besideAnswerWithSubmit ? 2 : nil)
+        .minimumScaleFactor(placement == .besideAnswerWithSubmit ? 0.65 : 1)
+        .frame(
+            minWidth: placement == .besideAnswerWithSubmit ? 0 : nil,
+            maxWidth: placement == .besideAnswerWithSubmit ? .infinity : nil,
+            alignment: .leading
+        )
+    }
+
     @ViewBuilder
-    private var reviewInputHelpers: some View {
-        if viewModel.phase == .answering, viewModel.prompt?.questionType == .reading {
-            Button {
-                isInputFocused = false
-                showingKanaChart = true
-            } label: {
-                Label("Kana Chart", systemImage: "character.book.closed")
-                    .frame(maxWidth: .infinity)
+    private func readyStatus(showsCount: Bool, abbreviatesCount: Bool = false) -> some View {
+        if showsCount, let count = headerTrailingText {
+            Text(abbreviatesCount ? "\(viewModel.remainingQuestionCount) left" : count)
+                .accessibilityLabel(count)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("review-question-count")
+        }
+
+        if viewModel.sessionPersistenceNotice != nil {
+            AppCard {
+                sessionPersistenceNotice
             }
-            .appSecondaryButtonStyle()
-            .tint(subjectTint)
-            .accessibilityIdentifier("review-kana-chart-button")
-            .disabled(viewModel.isSubmitting)
-            .accessibilityHint("Opens a tappable hiragana reference for this answer")
+        }
+    }
+
+    private func kanaChartButton(inToolbar: Bool) -> some View {
+        Button {
+            isInputFocused = false
+            showingKanaChart = true
+        } label: {
+            Label("Kana Chart", systemImage: "character.book.closed")
+                .frame(minWidth: 44, maxWidth: inToolbar ? nil : .infinity, minHeight: inToolbar ? 44 : nil)
+        }
+        .accessibilityIdentifier("review-kana-chart-button")
+        .disabled(viewModel.isSubmitting)
+        .accessibilityHint("Opens a tappable hiragana reference for this answer")
+    }
+
+    @ViewBuilder
+    private func reviewInputHelpers(placement: PromptPlacement) -> some View {
+        if viewModel.phase == .answering, viewModel.prompt?.questionType == .reading {
+            if !placement.showsKanaChartInToolbar {
+                kanaChartButton(inToolbar: false)
+                    .appSecondaryButtonStyle()
+                    .tint(subjectTint)
+            }
         } else if viewModel.isPronunciationAudioAvailable,
                   let url = viewModel.pronunciationAudioURL {
             Button {
@@ -779,46 +958,15 @@ struct ReviewSessionView: View {
     // MARK: - Answering input
 
     @ViewBuilder
-    private var answeringInput: some View {
+    private func answeringInput(placement: PromptPlacement) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(viewModel.prompt?.placeholder ?? "Enter answer")
-                .font(.caption)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            if placement == .fullHeader {
+                Text(viewModel.prompt?.placeholder ?? "Enter answer")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            }
 
-            Group {
-                if viewModel.prompt?.questionType == .reading {
-                    RomajiTextField(
-                        text: $viewModel.userAnswer,
-                        placeholder: viewModel.prompt?.placeholder ?? "Enter reading",
-                        targetScript: readingScript,
-                        onSubmit: {
-                            Task { await viewModel.submitCurrentAnswer() }
-                        },
-                        onDismiss: { isInputFocused = false }
-                    )
-                    .focused($isInputFocused)
-                } else {
-                    TextField(
-                        viewModel.prompt?.placeholder ?? "Enter meaning",
-                        text: $viewModel.userAnswer,
-                        prompt: Text(viewModel.prompt?.placeholder ?? "Enter meaning")
-                            .foregroundStyle(AppTheme.primaryText(for: colorScheme))
-                    )
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .focused($isInputFocused)
-                }
-            }
-            .accessibilityIdentifier("review-answer-field")
-            .disabled(viewModel.isSubmitting)
-            .font(.title3)
-            .padding(.vertical, 10)
-            .padding(.horizontal, 12)
-            .background(Color(.tertiarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2), style: .continuous))
-            .onSubmit {
-                Task { await viewModel.submitCurrentAnswer() }
-            }
+            answerEntryRow(placement: placement)
 
             if let submissionError = viewModel.submissionError {
                 Label(submissionError, systemImage: "externaldrive.badge.exclamationmark")
@@ -865,6 +1013,59 @@ struct ReviewSessionView: View {
                             : "review-answer-kind-correction"
                     )
             }
+        }
+    }
+
+    private func answerEntryRow(placement: PromptPlacement) -> some View {
+        HStack(spacing: 8) {
+            answerEntryField(placement: placement)
+            if placement.hasInlineSubmit {
+                submitButton(inline: true)
+            }
+        }
+        .alignmentGuide(.reviewEditorCenter) { $0[VerticalAlignment.center] }
+    }
+
+    private func answerEntryField(placement: PromptPlacement) -> some View {
+        Group {
+            if viewModel.prompt?.questionType == .reading {
+                RomajiTextField(
+                    text: $viewModel.userAnswer,
+                    placeholder: viewModel.prompt?.placeholder ?? "Enter reading",
+                    targetScript: readingScript,
+                    onSubmit: {
+                        Task { await viewModel.submitCurrentAnswer() }
+                    },
+                    onDismiss: { isInputFocused = false }
+                )
+                .focused($isInputFocused)
+            } else {
+                TextField(
+                    viewModel.prompt?.placeholder ?? "Enter meaning",
+                    text: $viewModel.userAnswer,
+                    prompt: Text(viewModel.prompt?.placeholder ?? "Enter meaning")
+                        .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+                )
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($isInputFocused)
+            }
+        }
+        .accessibilityIdentifier("review-answer-field")
+        .font(.title3)
+        .padding(.vertical, placement.isBesideAnswer || placement.hasInlineSubmit ? 2 : 10)
+        .padding(.horizontal, 12)
+        .frame(minHeight: placement.isBesideAnswer || placement.hasInlineSubmit ? 44 : nil)
+        .background {
+            // Padding taps focus the same editor. Taps on its text retain native cursor and selection handling.
+            Color(.tertiarySystemBackground)
+                .onTapGesture { isInputFocused = true }
+                .accessibilityHidden(true)
+        }
+        .disabled(viewModel.isSubmitting)
+        .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2), style: .continuous))
+        .onSubmit {
+            Task { await viewModel.submitCurrentAnswer() }
         }
     }
 
@@ -957,29 +1158,48 @@ struct ReviewSessionView: View {
 
     // MARK: - Action buttons
 
+    private func submitButton(inline: Bool = false) -> some View {
+        let title = viewModel.answerSubmissionActionTitle
+        let submit: () -> Void = { Task { await viewModel.submitCurrentAnswer() } }
+        return Group {
+            if inline {
+                Button(action: submit) {
+                    Label(title, systemImage: "arrow.forward")
+                        .labelStyle(.iconOnly)
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(actionTint.legibleForeground)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .background(actionTint, in: .rect(cornerRadius: AppTheme.cardRadius))
+                }
+                .buttonStyle(.plain)
+            } else {
+                AppPrimaryButton(title: title, tint: actionTint, action: submit)
+            }
+        }
+        .disabled(viewModel.isSubmitting)
+        .accessibilityIdentifier("review-submit-button")
+    }
+
     @ViewBuilder
     private var actionButtons: some View {
         if viewModel.phase == .answering {
-            AppPrimaryButton(
-                title: viewModel.answerSubmissionActionTitle,
-                tint: actionTint
-            ) {
-                Task { await viewModel.submitCurrentAnswer() }
-            }
-            .disabled(viewModel.isSubmitting)
-            .accessibilityIdentifier("review-submit-button")
+            submitButton()
         } else {
-            HStack(spacing: 12) {
+            feedbackActionsLayout {
                 if viewModel.canUndo && viewModel.isUndoEnabled {
                     Button {
                         Task { await viewModel.undo() }
                     } label: {
-                        Text("← Undo")
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
+                        AppActionButtonLabel(title: "← Undo", expands: dynamicTypeSize.isAccessibilitySize)
+                            .padding(.horizontal, 12)
+                            .foregroundStyle(.primary)
+                            .background(.quaternary, in: AppActionButtonLabel.shape)
+                            .overlay {
+                                AppActionButtonLabel.shape
+                                    .strokeBorder(appearance.secondaryControlBorder, lineWidth: AppTheme.strokeWidth)
+                            }
                     }
-                    .appSecondaryButtonStyle()
-                    .tint(.primary)
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Undo last answer")
                     .accessibilityIdentifier("review-undo-button")
                 }
@@ -1000,6 +1220,12 @@ struct ReviewSessionView: View {
                 }
             }
         }
+    }
+
+    private var feedbackActionsLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
     }
 
     private func restoreAnswerInputFocus() {
