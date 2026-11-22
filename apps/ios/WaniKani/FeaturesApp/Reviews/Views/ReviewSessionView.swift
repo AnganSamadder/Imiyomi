@@ -793,15 +793,17 @@ struct ReviewSessionView: View {
         }
     }
 
-    @ViewBuilder
     private var wrapUpToolbarLabel: some View {
-        if viewModel.isWrapUpEnabled {
-            Text(viewModel.wrapUpRemainingCount, format: .number)
-                .font(.body.monospacedDigit().weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-        } else {
-            Label("Wrap Up", systemImage: "clock")
+        // Keep one toolbar label so both states expose the same accessibility value contract.
+        ZStack {
+            if viewModel.isWrapUpEnabled {
+                Text(viewModel.wrapUpRemainingCount, format: .number)
+                    .font(.body.monospacedDigit().weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            } else {
+                Image(systemName: "clock")
+            }
         }
     }
 
