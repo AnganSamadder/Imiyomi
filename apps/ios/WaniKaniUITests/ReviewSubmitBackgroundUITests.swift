@@ -36,7 +36,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         }
         let field = app.textFields["review-answer-field"]
         let submit = app.buttons["review-submit-button"]
-        if startOnReading { advanceToReading(in: app, field: field, submit: submit) }
+        if startOnReading { advanceToReading(in: app, field: field) }
         let subject = activeSubject(in: app).label
         let question = try XCTUnwrap(field.placeholderValue)
         let isMeaning = question == "Enter meaning"
@@ -140,11 +140,13 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         }
     }
 
-    private func advanceToReading(in app: XCUIApplication, field: XCUIElement, submit: XCUIElement) {
+    private func advanceToReading(in app: XCUIApplication, field: XCUIElement) {
         if field.placeholderValue == "Enter meaning" {
             field.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
             field.typeText("Room")
-            submit.tap()
+            XCTAssertEqual(field.value as? String, "Room")
+            field.typeText("\n")
             XCTAssertTrue(app.buttons["review-next-button"].waitForExistence(timeout: 5))
             app.buttons["review-next-button"].tap()
             XCTAssertTrue(field.waitForExistence(timeout: 5))
