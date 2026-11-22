@@ -779,7 +779,7 @@ struct ReviewSessionView: View {
             Button("Last Answers", systemImage: "checkmark.circle") {
                 showingHistory = true
             }
-            .foregroundStyle(actionTint)
+            .tint(actionTint)
             .accessibilityIdentifier("review-last-answers-button")
             .accessibilityHint(lastAnswersAccessibilityHint)
         }
