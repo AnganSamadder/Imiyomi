@@ -95,7 +95,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         let hero = app.staticTexts["app-screen-title"]
         XCTAssertTrue(hero.isHittable, "The focused portrait review has room for its full subject header.")
         XCTAssertLessThanOrEqual(hero.frame.maxY, field.frame.minY)
-        XCTAssertEqual(submit.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 2)
+        XCTAssertEqual(submit.frame.midX, expectedStudyColumn(in: app).midX, accuracy: 2)
         XCTAssertEqual(field.frame.midX, submit.frame.midX, accuracy: 2)
         // The card and field each inset the editable text from the study column.
         XCTAssertGreaterThanOrEqual(field.frame.width, submit.frame.width - 60)
@@ -105,7 +105,7 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         let next = app.buttons["review-next-button"]
         XCTAssertTrue(undo.isHittable && next.isHittable)
-        XCTAssertEqual(undo.frame.union(next.frame).midX, app.windows.firstMatch.frame.midX, accuracy: 2)
+        XCTAssertEqual(undo.frame.union(next.frame).midX, column.midX, accuracy: 2)
         XCTAssertEqual(next.frame.maxX, column.maxX, accuracy: 2)
         XCTAssertEqual(undo.frame.minY, next.frame.minY, accuracy: 1)
         XCTAssertEqual(undo.frame.height, next.frame.height, accuracy: 1)
@@ -168,8 +168,8 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         } else {
             XCTAssertGreaterThanOrEqual(editor.minX, action.minX - 1)
             XCTAssertLessThanOrEqual(editor.maxX, action.maxX + 1)
-            XCTAssertEqual(action.midX, app.windows.firstMatch.frame.midX, accuracy: 2,
-                           "Center the study controls in the app window.")
+            XCTAssertEqual(action.midX, expectedStudyColumn(in: app).midX, accuracy: 2,
+                           "Align the study controls within the usable area.")
         }
         XCTAssertTrue(field.isHittable)
         XCTAssertTrue(submit.isHittable)

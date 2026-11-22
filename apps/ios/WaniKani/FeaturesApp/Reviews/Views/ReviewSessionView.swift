@@ -266,6 +266,11 @@ struct ReviewSessionView: View {
         return "\(viewModel.remainingQuestionCount) \(noun) left"
     }
 
+    private var wrapUpBadge: Text? {
+        guard viewModel.isWrapUpEnabled else { return nil }
+        return Text(viewModel.wrapUpRemainingCount, format: .number).accessibilityLabel(wrapUpAccessibilityValue)
+    }
+
     private var wrapUpAccessibilityValue: String {
         guard viewModel.isWrapUpEnabled else { return "Off" }
         let noun = viewModel.wrapUpRemainingCount == 1 ? "review" : "reviews"
@@ -763,7 +768,7 @@ struct ReviewSessionView: View {
             } label: {
                 wrapUpToolbarLabel
             }
-            .badge(viewModel.isWrapUpEnabled ? viewModel.wrapUpRemainingCount : 0)
+            .badge(wrapUpBadge)
             .foregroundStyle(Color.primary)
             .disabled(viewModel.state != .ready || viewModel.isSubmitting)
             .accessibilityIdentifier("review-wrap-up-button")
