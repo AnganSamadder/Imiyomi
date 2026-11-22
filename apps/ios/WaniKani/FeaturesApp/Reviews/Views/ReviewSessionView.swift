@@ -266,11 +266,6 @@ struct ReviewSessionView: View {
         return "\(viewModel.remainingQuestionCount) \(noun) left"
     }
 
-    private var wrapUpBadge: Text? {
-        guard viewModel.isWrapUpEnabled else { return nil }
-        return Text(viewModel.wrapUpRemainingCount, format: .number).accessibilityLabel(wrapUpAccessibilityValue)
-    }
-
     private var wrapUpAccessibilityValue: String {
         guard viewModel.isWrapUpEnabled else { return "Off" }
         let noun = viewModel.wrapUpRemainingCount == 1 ? "review" : "reviews"
@@ -756,6 +751,15 @@ struct ReviewSessionView: View {
 
     @ToolbarContentBuilder
     private func toolbarContent(placement: PromptPlacement) -> some ToolbarContent {
+        if #available(iOS 27.1, *) {
+            // The active Wrap Up label is a short number that also fits in the vertical bar.
+            reviewToolbarItems(placement: placement).axisBehavior(.verticalPreferred)
+        } else {
+            reviewToolbarItems(placement: placement)
+        }
+    }
+
+    private func reviewToolbarItems(placement: PromptPlacement) -> some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if placement.showsKanaChartInToolbar, viewModel.prompt?.questionType == .reading {
                 kanaChartToolbarButton
@@ -768,7 +772,6 @@ struct ReviewSessionView: View {
             } label: {
                 wrapUpToolbarLabel
             }
-            .badge(wrapUpBadge)
             .foregroundStyle(Color.primary)
             .disabled(viewModel.state != .ready || viewModel.isSubmitting)
             .accessibilityIdentifier("review-wrap-up-button")
@@ -792,11 +795,11 @@ struct ReviewSessionView: View {
 
     @ViewBuilder
     private var wrapUpToolbarLabel: some View {
-        if #available(iOS 26, *) {
-            Label(viewModel.isWrapUpEnabled ? "Cancel Wrap Up" : "Wrap Up", systemImage: "clock")
-        } else if viewModel.isWrapUpEnabled {
-            Text("\(viewModel.wrapUpRemainingCount)")
+        if viewModel.isWrapUpEnabled {
+            Text(viewModel.wrapUpRemainingCount, format: .number)
                 .font(.body.monospacedDigit().weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
         } else {
             Label("Wrap Up", systemImage: "clock")
         }
