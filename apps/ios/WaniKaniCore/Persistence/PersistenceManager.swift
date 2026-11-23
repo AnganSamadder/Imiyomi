@@ -1136,7 +1136,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         let selected = request.selectedAssignmentIDs
         do {
             context.insert(PersistentReviewSession(
-                id: "quarantine.\(archive.id.uuidString)", version: archive.version,
+                id: reviewArchiveStorageID(archive), version: archive.version,
                 snapshotData: try encoder.encode(archive), updatedAt: archive.quarantinedAt
             ))
             for pending in pending where selected.contains(pending.assignmentID) {
@@ -1194,17 +1194,33 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
 
     public func fetchReviewQuarantines() throws -> [ReviewRecoveryQuarantine] {
         let descriptor = FetchDescriptor<PersistentReviewSession>(sortBy: [SortDescriptor(\.updatedAt)])
-        return try context.fetch(descriptor).filter { $0.id.hasPrefix("quarantine.") }.map { row in
-            guard row.version == ReviewRecoveryQuarantine.currentVersion else {
-                throw ReviewRecoveryQuarantineError.unsupportedArchiveVersion(row.version)
-            }
-            let archive = try JSONDecoder().decode(ReviewRecoveryQuarantine.self, from: row.snapshotData)
-            guard archive.version == row.version, row.id == "quarantine.\(archive.id.uuidString)",
-                  archive.quarantinedAt == row.updatedAt else {
-                throw ReviewRecoveryQuarantineError.evidenceChanged
-            }
-            return archive
+        return try context.fetch(descriptor).filter {
+            $0.id.hasPrefix("quarantine.") || $0.id.hasPrefix("deferred-review.")
+        }.map(decodeReviewArchive)
+    }
+
+    public func fetchDeferredReviewCutoffs() throws -> [Int: Date] {
+        let descriptor = FetchDescriptor<PersistentReviewSession>(
+            predicate: #Predicate<PersistentReviewSession> { $0.id.starts(with: "deferred-review.") }
+        )
+        return try ReviewRecoveryQuarantine.deferredCutoffs(in: context.fetch(descriptor).map(decodeReviewArchive))
+    }
+
+    private func decodeReviewArchive(_ row: PersistentReviewSession) throws -> ReviewRecoveryQuarantine {
+        guard row.version == ReviewRecoveryQuarantine.currentVersion else {
+            throw ReviewRecoveryQuarantineError.unsupportedArchiveVersion(row.version)
         }
+        let archive = try JSONDecoder().decode(ReviewRecoveryQuarantine.self, from: row.snapshotData)
+        guard archive.version == row.version, row.id == reviewArchiveStorageID(archive),
+              archive.quarantinedAt == row.updatedAt else {
+            throw ReviewRecoveryQuarantineError.evidenceChanged
+        }
+        return archive
+    }
+
+    private func reviewArchiveStorageID(_ archive: ReviewRecoveryQuarantine) -> String {
+        let prefix = archive.deferredThrough == nil ? "quarantine." : "deferred-review."
+        return prefix + archive.id.uuidString
     }
 
     // MARK: - Active Queue

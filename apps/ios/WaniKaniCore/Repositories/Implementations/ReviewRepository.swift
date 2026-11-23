@@ -9,6 +9,10 @@ public final class ReviewRepository: ReviewRepositoryProtocol {
         self.api = api
     }
 
+    public func fetchCurrentAssignment(id: Int) async throws -> Assignment {
+        try await api.getAssignmentForReviewRecovery(id: id)
+    }
+
     public func submitReview(
         assignmentId: Int,
         incorrectMeaningAnswers: Int,

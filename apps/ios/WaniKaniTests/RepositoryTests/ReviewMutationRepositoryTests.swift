@@ -58,15 +58,18 @@ struct ReviewMutationRepositoryTests {
         #expect(restored.phase == .reconciliationRequired)
         #expect(remote.submitReviewCallCount == 1)
 
+        remote.currentAssignment = makeAssignment(stage: 5, availableAt: .distantPast)
         let check = try await repository.reconcileReviewMutation(restored)
-        guard case .unknown = check else {
+        guard case .unknown(let checked) = check else {
             Issue.record("Deprecated Review reads must not manufacture acceptance")
             return
         }
+        #expect(checked.statusMessage?.contains("You can continue") == true)
+        #expect(remote.checkedAssignmentIDs == [42])
         #expect(remote.submitReviewCallCount == 1)
 
         await #expect(throws: ReviewMutationError.postForbidden(.reconciliationRequired)) {
-            _ = try await repository.submitReviewMutation(restored)
+            _ = try await repository.submitReviewMutation(checked)
         }
         #expect(remote.submitReviewCallCount == 1)
     }
@@ -431,7 +434,8 @@ struct ReviewMutationRepositoryTests {
         id: Int = 42,
         subjectID: Int = 420,
         subjectType: SubjectType = .kanji,
-        stage: Int
+        stage: Int,
+        availableAt: Date? = nil
     ) -> Assignment {
         Assignment(
             id: id,
@@ -444,7 +448,8 @@ struct ReviewMutationRepositoryTests {
                 subjectType: subjectType,
                 srsStage: stage,
                 unlockedAt: Date(timeIntervalSince1970: 1_600_000_000),
-                startedAt: Date(timeIntervalSince1970: 1_600_000_000)
+                startedAt: Date(timeIntervalSince1970: 1_600_000_000),
+                availableAt: availableAt
             )
         )
     }
