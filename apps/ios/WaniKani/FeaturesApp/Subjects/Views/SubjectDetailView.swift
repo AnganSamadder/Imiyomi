@@ -266,10 +266,9 @@ struct SubjectDetailView: View {
         }
 
         AppCard(verticalPadding: 12) {
+            SubjectStudySynonymsView(viewModel: viewModel, identifiers: .subject)
             if viewModel.isStudyMaterialLoading {
                 ProgressView("Loading synonyms…")
-            } else {
-                SubjectStudySynonymsView(viewModel: viewModel, identifiers: .subject)
             }
         }
         .id(subject.id)
@@ -1026,17 +1025,20 @@ struct SubjectNotesEditorView: View {
     let subject: SubjectSnapshot
     @ObservedObject var viewModel: SubjectDetailViewModel
     private let isAllowed: @MainActor () -> Bool
+    private let performSave: @MainActor (StudyMaterialSaveAction) async -> Bool
 
     @State private var draft: SubjectNotesEditorDraft
 
     init(
         subject: SubjectSnapshot,
         viewModel: SubjectDetailViewModel,
-        isAllowed: @escaping @MainActor () -> Bool = { true }
+        isAllowed: @escaping @MainActor () -> Bool = { true },
+        performSave: @escaping @MainActor (StudyMaterialSaveAction) async -> Bool = { await $0() }
     ) {
         self.subject = subject
         self.viewModel = viewModel
         self.isAllowed = isAllowed
+        self.performSave = performSave
         _draft = State(initialValue: SubjectNotesEditorDraft(
             material: viewModel.studyMaterial, frozen: viewModel.frozenStudyMaterialPayload
         ))
@@ -1071,7 +1073,9 @@ struct SubjectNotesEditorView: View {
                 if viewModel.studyMaterialMutationState.shouldPresentStatus {
                     Section {
                         sectionHeading("Save Status")
-                        SubjectStudyMaterialMutationStatusView(viewModel: viewModel, layout: .form)
+                        SubjectStudyMaterialMutationStatusView(
+                            viewModel: viewModel, layout: .form, isAllowed: isAllowed, performSave: performSave
+                        )
                     }
                 }
 
@@ -1088,7 +1092,9 @@ struct SubjectNotesEditorView: View {
                     viewModel.canCancelStudyMaterialMutation {
                     VStack(spacing: 0) {
                         Divider()
-                        SubjectStudyMaterialMutationStatusView(viewModel: viewModel, layout: .actions)
+                        SubjectStudyMaterialMutationStatusView(
+                            viewModel: viewModel, layout: .actions, isAllowed: isAllowed, performSave: performSave
+                        )
                             .padding()
                     }
                     .background(.regularMaterial)
@@ -1103,15 +1109,19 @@ struct SubjectNotesEditorView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(viewModel.isStudyMaterialSaving ? "Saving..." : "Save") {
                         Task {
-                            guard isAllowed() else { return }
-                            await viewModel.saveStudyMaterial(
-                                meaningNote: draft.meaningNote,
-                                readingNote: subject.hasReadings ? draft.readingNote : nil,
-                                meaningSynonyms: draft.baseline.meaningSynonyms,
-                                baseline: draft.baseline,
-                                isAllowed: isAllowed
-                            )
-                            if viewModel.canDismissStudyMaterialEditorAfterSave { dismiss() }
+                            let saved = await performSave {
+                                guard isAllowed() else { return false }
+                                await viewModel.saveStudyMaterial(
+                                    meaningNote: draft.meaningNote,
+                                    readingNote: subject.hasReadings ? draft.readingNote : nil,
+                                    meaningSynonyms: draft.baseline.meaningSynonyms,
+                                    baseline: draft.baseline,
+                                    refreshBeforeSave: true,
+                                    isAllowed: isAllowed
+                                )
+                                return viewModel.canDismissStudyMaterialEditorAfterSave
+                            }
+                            if saved { dismiss() }
                         }
                     }
                     .disabled(
@@ -1149,25 +1159,35 @@ struct SubjectNotesEditorView: View {
     }
 }
 
+typealias StudyMaterialSaveAction = @MainActor () async -> Bool
+
 struct SubjectStudySynonymsView: View {
     @ObservedObject var viewModel: SubjectDetailViewModel
     let identifiers: StudySynonymsView.Identifiers
     var isAllowed: @MainActor () -> Bool = { true }
+    var performSave: @MainActor (StudyMaterialSaveAction) async -> Bool = { await $0() }
+    var showsRecovery = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             StudySynonymsView(
                 synonyms: viewModel.studyMaterial?.meaningSynonyms ?? [],
                 identifiers: identifiers,
-                isLocked: viewModel.isStudyMaterialDraftLocked || !isAllowed(),
-                save: { await viewModel.saveStudySynonym($0, isAllowed: isAllowed) }
+                isLocked: viewModel.isStudyMaterialDraftLocked || viewModel.isStudyMaterialLoading || !isAllowed(),
+                save: { edit in
+                    await performSave { await viewModel.saveStudySynonym(edit, isAllowed: isAllowed) }
+                }
             )
 
-            switch viewModel.studyMaterialMutationState {
-            case .idle, .pending, .succeeded:
-                EmptyView()
-            default:
-                SubjectStudyMaterialMutationStatusView(viewModel: viewModel)
+            if showsRecovery {
+                switch viewModel.studyMaterialMutationState {
+                case .idle, .pending, .succeeded:
+                    EmptyView()
+                default:
+                    SubjectStudyMaterialMutationStatusView(
+                        viewModel: viewModel, isAllowed: isAllowed, performSave: performSave
+                    )
+                }
             }
 
             if let message = viewModel.studyMaterialError {
@@ -1183,11 +1203,20 @@ private struct SubjectStudyMaterialMutationStatusView: View {
     @ObservedObject var viewModel: SubjectDetailViewModel
     enum Layout { case card, form, actions }
     let layout: Layout
+    let isAllowed: @MainActor () -> Bool
+    let performSave: @MainActor (StudyMaterialSaveAction) async -> Bool
     @State private var isConfirmingCancellation = false
 
-    init(viewModel: SubjectDetailViewModel, layout: Layout = .card) {
+    init(
+        viewModel: SubjectDetailViewModel,
+        layout: Layout = .card,
+        isAllowed: @escaping @MainActor () -> Bool,
+        performSave: @escaping @MainActor (StudyMaterialSaveAction) async -> Bool = { await $0() }
+    ) {
         self.viewModel = viewModel
         self.layout = layout
+        self.isAllowed = isAllowed
+        self.performSave = performSave
     }
 
     @ViewBuilder
@@ -1258,7 +1287,12 @@ private struct SubjectStudyMaterialMutationStatusView: View {
     private var recoveryActions: some View {
         if viewModel.canRetryStudyMaterialMutation {
             Button {
-                Task { await viewModel.retryStudyMaterialMutation() }
+                Task {
+                    await performSave {
+                        await viewModel.retryStudyMaterialMutation(isAllowed: isAllowed)
+                        return true
+                    }
+                }
             } label: {
                 Text(retryTitle)
                     .frame(maxWidth: .infinity)
@@ -1269,7 +1303,12 @@ private struct SubjectStudyMaterialMutationStatusView: View {
 
         if viewModel.canReconcileStudyMaterialMutation {
             Button {
-                Task { await viewModel.reconcileStudyMaterialMutation() }
+                Task {
+                    await performSave {
+                        await viewModel.reconcileStudyMaterialMutation(isAllowed: isAllowed)
+                        return true
+                    }
+                }
             } label: {
                 Text(viewModel.isStudyMaterialReconciling ? "Checking..." : "Check Status")
                     .frame(maxWidth: .infinity)

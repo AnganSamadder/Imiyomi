@@ -1756,18 +1756,17 @@ struct LessonSessionView: View {
             save = { edit in await viewModel.saveStudySynonym(edit, subjectID: subject.id) }
         }
         return AppCard(verticalPadding: 12) {
+            StudySynonymsView(
+                synonyms: viewModel.studyMaterial?.meaningSynonyms ?? [],
+                identifiers: .lesson,
+                isLocked: viewModel.isStudyMaterialSaving || viewModel.isStudyMaterialLoading,
+                save: save
+            )
             if viewModel.isStudyMaterialLoading {
                 ProgressView("Loading synonyms…")
-            } else {
-                StudySynonymsView(
-                    synonyms: viewModel.studyMaterial?.meaningSynonyms ?? [],
-                    identifiers: .lesson,
-                    isLocked: viewModel.isStudyMaterialSaving,
-                    save: save
-                )
-                if let message = viewModel.studyMaterialError {
-                    Text(message).font(.caption).foregroundStyle(WKColor.error)
-                }
+            }
+            if let message = viewModel.studyMaterialError {
+                Text(message).font(.caption).foregroundStyle(WKColor.error)
             }
         }
         .id(subject.id)
@@ -1921,7 +1920,7 @@ struct LessonSessionView: View {
             AppPrimaryButton(title: "Next Subject") {
                 Task { await viewModel.showNextStudySubject() }
             }
-            .disabled(viewModel.isStudyNavigationInFlight)
+            .disabled(viewModel.isStudyNavigationBlocked)
             .lessonStudyNavigationLoadingTreatment(
                 isLoading: viewModel.isStudyNavigationInFlight,
                 indicatorTint: primaryNavigationIndicatorTint
@@ -1932,7 +1931,7 @@ struct LessonSessionView: View {
             AppPrimaryButton(title: "Start Lesson Quiz") {
                 Task { await viewModel.startQuiz() }
             }
-            .disabled(viewModel.isStudyNavigationInFlight)
+            .disabled(viewModel.isStudyNavigationBlocked)
             .lessonStudyNavigationLoadingTreatment(
                 isLoading: viewModel.isStudyNavigationInFlight,
                 indicatorTint: primaryNavigationIndicatorTint

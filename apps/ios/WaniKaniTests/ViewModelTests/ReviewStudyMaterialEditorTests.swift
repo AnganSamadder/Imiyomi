@@ -166,6 +166,23 @@ struct ReviewStudyMaterialEditorTests {
         #expect(materials.upsertedSubjectIDs == [151, 151, 151])
     }
 
+    @Test func inlineAddPreservesWebsiteEditsWhenLocalMaterialIsOlder() async throws {
+        materials.materialsBySubjectID[151] = confirmedMaterial
+        let sut = makeSUT()
+        try #require(await sut.loadStudyMaterialEditor())
+        materials.materialOnSync = StudyMaterialSnapshot(
+            subjectID: 151, meaningNote: "Website meaning note", readingNote: "Website reading note",
+            meaningSynonyms: ["Place", "Website synonym"], updatedAt: now
+        )
+
+        #expect(await sut.saveStudySynonym(.add("Spot")))
+
+        let saved = try #require(materials.materialsBySubjectID[151])
+        #expect(saved.meaningNote == "Website meaning note")
+        #expect(saved.readingNote == "Website reading note")
+        #expect(saved.meaningSynonyms == ["Place", "Website synonym", "Spot"])
+    }
+
     @Test func openDraftKeepsItsBaselineWhenMaterialRefreshes() async throws {
         materials.materialsBySubjectID[151] = confirmedMaterial
         let sut = makeSUT()

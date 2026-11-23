@@ -108,6 +108,45 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         XCTAssertTrue(app.buttons["Remove Chamber"].exists)
     }
 
+    func test_retryingInlineSynonymInNotesUpdatesTheSameReviewEditor() {
+        let app = launchReview(appearance: .light, extraArguments: ["-FixtureSubjectStudyMaterialOfflineOnce"])
+        defer { app.terminate() }
+        let submitted = enterIncorrectFeedback(in: app)
+        openReviewDetails(in: app)
+        if !submitted.isMeaning {
+            let meaning = disclosure("review-meaning-details", in: app)
+            bringIntoView(meaning, in: app)
+            meaning.tap()
+        }
+        let open = app.buttons["review-edit-synonyms"]
+        bringIntoView(open, in: app)
+        open.tap()
+        let input = synonymInput(in: app)
+        bringIntoView(input, in: app)
+        input.tap()
+        input.typeText("Private room")
+        let add = app.buttons["subject-detail-add-synonym-button"]
+        bringIntoView(add, in: app)
+        add.tap()
+        let editNotes = app.buttons["review-edit-notes"]
+        bringIntoView(editNotes, in: app)
+        editNotes.tap()
+
+        let notes = app.navigationBars["Notes"]
+        XCTAssertTrue(notes.waitForExistence(timeout: 5))
+        let retry = app.buttons["subject-detail-study-material-mutation-retry"]
+        bringIntoView(retry, in: app)
+        retry.tap()
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 5))
+        notes.buttons["Cancel"].tap()
+
+        let summary = app.descendants(matching: .any)["review-user-synonyms"]
+        bringIntoView(summary, in: app, scrollDown: true)
+        XCTAssertTrue(summary.label.contains("Private room"))
+        XCTAssertTrue(open.isEnabled)
+        XCTAssertFalse(input.exists)
+    }
+
     func test_savedWork_opensFromHistoryWithCompactToolbar_atLargerText() {
         let app = launchReview(appearance: .dark, extraArguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"

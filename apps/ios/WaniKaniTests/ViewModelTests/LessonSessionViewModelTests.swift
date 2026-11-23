@@ -2728,6 +2728,44 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertEqual(sut.feedback, .correct)
     }
 
+    func test_startQuizWaitsForInlineSynonymSaveAndGradesConfirmedAnswer() async {
+        repository.mockQueue = [
+            makeLessonQueueItem(assignmentID: 44, subjectID: 102, object: "radical", level: 1, meaning: "Ground")
+        ]
+        studyMaterialRepository.materialsBySubjectID[102] = StudyMaterialSnapshot(
+            subjectID: 102, meaningNote: "Cached ground note", readingNote: nil,
+            meaningSynonyms: ["Floor"], updatedAt: Date()
+        )
+        await sut.load()
+        studyMaterialRepository.materialOnSync = StudyMaterialSnapshot(
+            subjectID: 102, meaningNote: "Website ground note", readingNote: nil,
+            meaningSynonyms: ["Floor", "Soil"], updatedAt: Date()
+        )
+        let writeStarted = expectation(description: "synonym write started")
+        let continuation = AsyncStream<Void>.makeStream()
+        studyMaterialRepository.beforeUpsert = {
+            writeStarted.fulfill()
+            for await _ in continuation.stream { break }
+        }
+        let save = Task { await sut.saveStudySynonym(.add("Terrain"), subjectID: 102) }
+        await fulfillment(of: [writeStarted], timeout: 5)
+
+        let pendingTransition = await sut.startQuiz()
+        XCTAssertEqual(pendingTransition, .unavailable)
+        XCTAssertEqual(sut.state, .studying)
+        continuation.continuation.finish()
+        let saved = await save.value
+        XCTAssertTrue(saved)
+        XCTAssertEqual(sut.studyMaterial?.meaningNote, "Website ground note")
+        XCTAssertEqual(sut.studyMaterial?.meaningSynonyms, ["Floor", "Soil", "Terrain"])
+
+        let transition = await sut.startQuiz()
+        XCTAssertEqual(transition, .beganQuiz)
+        sut.userAnswer = "Terrain"
+        await sut.submitCurrentAnswer()
+        XCTAssertEqual(sut.feedback, .correct)
+    }
+
     func test_startQuiz_beforeLastStudySubject_keepsStudying() async {
         repository.mockQueue = [
             LessonQueueItemSnapshot(

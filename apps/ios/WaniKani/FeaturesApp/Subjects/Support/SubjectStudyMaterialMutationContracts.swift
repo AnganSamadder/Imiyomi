@@ -71,6 +71,19 @@ struct SubjectStudyMaterialMutationAttempt: Codable, Equatable, Identifiable, Se
     let id: String
     let payload: SubjectStudyMaterialMutationPayload
     let createdAt: Date
+    let originalPayload: SubjectStudyMaterialMutationPayload?
+
+    init(
+        id: String,
+        payload: SubjectStudyMaterialMutationPayload,
+        createdAt: Date,
+        originalPayload: SubjectStudyMaterialMutationPayload? = nil
+    ) {
+        self.id = id
+        self.payload = payload
+        self.createdAt = createdAt
+        self.originalPayload = originalPayload
+    }
 }
 
 struct SubjectStudyMaterialMutationResult: Codable, Equatable, Sendable {

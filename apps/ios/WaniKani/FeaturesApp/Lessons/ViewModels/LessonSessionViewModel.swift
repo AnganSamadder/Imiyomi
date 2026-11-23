@@ -651,8 +651,12 @@ final class LessonSessionViewModel: ObservableObject {
         return "\(questionPosition)/\(questionCount)"
     }
 
+    var isStudyNavigationBlocked: Bool {
+        isStudyNavigationInFlight || isStudyMaterialSaving
+    }
+
     var canStudyPreviousSubject: Bool {
-        state == .studying && !isStudyNavigationInFlight && studyIndex > 0
+        state == .studying && !isStudyNavigationBlocked && studyIndex > 0
     }
 
     var isPreviousStudyNavigationLoading: Bool {
@@ -660,13 +664,14 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     var canStudyNextSubject: Bool {
-        state == .studying && !isStudyNavigationInFlight && studyIndex + 1 < queue.count
+        state == .studying && !isStudyNavigationBlocked && studyIndex + 1 < queue.count
     }
 
     var previousStudyAccessibilityHint: String {
         guard studyIndex > 0 else {
             return "There is no previous subject available."
         }
+        if isStudyMaterialSaving { return "Wait for the study material to finish saving." }
         if isStudyNavigationInFlight {
             return "Wait for the current subject content to finish loading."
         }
@@ -674,6 +679,7 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     var primaryStudyAccessibilityHint: String {
+        if isStudyMaterialSaving { return "Wait for the study material to finish saving." }
         if isStudyNavigationInFlight {
             return "Wait for the current subject content to finish loading."
         }
@@ -695,7 +701,7 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     var canOpenLessonPicker: Bool {
-        contentReplayRequest == nil && (
+        contentReplayRequest == nil && !isStudyMaterialSaving && (
             (state == .studying && studyIndex == 0)
                 || (state == .empty && isDailyLessonAllowanceExhausted)
         )
@@ -1305,7 +1311,7 @@ final class LessonSessionViewModel: ObservableObject {
         guard sessionIsActive else { return .unavailable }
         guard contentReplayRequest == nil,
               state == .studying,
-              !isStudyNavigationInFlight else {
+              !isStudyNavigationBlocked else {
             return .unavailable
         }
         guard currentSubject != nil else {
@@ -1982,13 +1988,9 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     private func studyMaterialBeforeEdit(subjectID: Int) async throws -> StudyMaterialSnapshot? {
-        var material = try await studyMaterialRepository.fetchStudyMaterial(subjectID: subjectID)
-        if material == nil, studyMaterialReadySubjectID != subjectID {
-            guard sessionIsActive, currentSubject?.id == subjectID else { throw CancellationError() }
-            try await studyMaterialRepository.syncStudyMaterials(subjectIDs: [subjectID])
-            guard sessionIsActive, currentSubject?.id == subjectID else { throw CancellationError() }
-            material = try await studyMaterialRepository.fetchStudyMaterial(subjectID: subjectID)
-        }
+        try await studyMaterialRepository.syncStudyMaterials(subjectIDs: [subjectID])
+        guard sessionIsActive, currentSubject?.id == subjectID else { throw CancellationError() }
+        let material = try await studyMaterialRepository.fetchStudyMaterial(subjectID: subjectID)
         guard material == nil || material?.subjectID == subjectID else {
             throw SubjectStudyMaterialMutationLocalError.mismatchedIdentity
         }
@@ -2000,7 +2002,8 @@ final class LessonSessionViewModel: ObservableObject {
         makePayload: () async throws -> SubjectStudyMaterialMutationPayload?
     ) async -> Bool {
         guard sessionIsActive, contentReplayRequest == nil,
-              currentSubject?.id == subjectID, !isStudyMaterialSaving else { return false }
+              currentSubject?.id == subjectID, !isStudyNavigationBlocked,
+              !isStudyMaterialLoading else { return false }
         isStudyMaterialSaving = true
         studyMaterialError = nil
         defer { if !isRetired { isStudyMaterialSaving = false } }
