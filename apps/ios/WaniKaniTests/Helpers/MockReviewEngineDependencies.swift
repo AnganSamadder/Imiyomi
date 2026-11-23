@@ -44,9 +44,27 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public private(set) var acceptedMutationPersistenceAttemptCount = 0
     public private(set) var acceptedMutationFinalizationAttemptCount = 0
     public var startReviewSessionDelayNanoseconds: UInt64 = 0
+    public var offlineCompletions: [OfflineReviewCompletion] = []
 
     public func fetchDeferredReviewCutoffs() async throws -> [Int: Date] {
         ReviewRecoveryQuarantine.deferredCutoffs(in: reviewQuarantines)
+    }
+
+    public func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion] {
+        offlineCompletions
+    }
+
+    public func finalizeOfflineReview(
+        pending: PendingReviewSnapshot, expected: ReviewSessionSnapshot, successor: ReviewSessionSnapshot
+    ) async throws -> OfflineReviewCompletion {
+        guard reviewSessionSnapshot == expected, pendingReviews[pending.assignmentID] == pending,
+              reviewMutations[pending.assignmentID] == nil else { throw ReviewMutationError.journalMismatch }
+        try expected.validateLocalFeedbackRecovery(pending: pending, mutations: [])
+        let completion = try OfflineReviewCompletion(expected: expected, pending: pending)
+        offlineCompletions.append(completion)
+        pendingReviews[pending.assignmentID] = nil
+        reviewSessionSnapshot = successor
+        return completion
     }
 
     public init() {}

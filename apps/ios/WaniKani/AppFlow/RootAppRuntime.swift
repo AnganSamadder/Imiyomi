@@ -1755,6 +1755,7 @@ struct RootAppRuntime {
     let subjectNavigationCandidates: @MainActor () -> [SubjectNavigationCandidate]
     let cachedContinuationPolicy: @MainActor () -> CachedContinuationPolicy
     let offlineReferenceBrowserAccess: OfflineReferenceBrowserAccess
+    let makeOfflineReviewAuthorization: @MainActor () throws -> OfflineReviewAuthorization
     let pendingAuthenticationIntentStore: PendingAuthenticationIntentStoring
     let fixtureManualLoadingController: FixtureManualLoadingController?
     let fixtureScriptSelection: FixtureScriptLaunchSelection?
@@ -1801,6 +1802,9 @@ struct RootAppRuntime {
         },
         pendingAuthenticationIntentStore: PendingAuthenticationIntentStoring,
         offlineReferenceBrowserAccess: OfflineReferenceBrowserAccess? = nil,
+        makeOfflineReviewAuthorization: @escaping @MainActor () throws -> OfflineReviewAuthorization = {
+            throw OfflineReferenceError.unavailable
+        },
         fixtureManualLoadingController: FixtureManualLoadingController? = nil,
         fixtureScriptSelection: FixtureScriptLaunchSelection? = nil,
         fixtureScriptExecutor: HermeticFixtureScriptExecutor? = nil
@@ -1858,6 +1862,7 @@ struct RootAppRuntime {
         self.subjectNavigationCandidates = subjectNavigationCandidates
         self.cachedContinuationPolicy = cachedContinuationPolicy
         self.offlineReferenceBrowserAccess = offlineReferenceBrowserAccess ?? .unavailable
+        self.makeOfflineReviewAuthorization = makeOfflineReviewAuthorization
         self.pendingAuthenticationIntentStore = pendingAuthenticationIntentStore
         self.fixtureManualLoadingController = fixtureManualLoadingController
         self.fixtureScriptSelection = fixtureScriptSelection
@@ -1953,7 +1958,8 @@ struct RootAppRuntime {
             cachedContinuationPolicy: account.rootCachedContinuationPolicy,
             pendingAuthenticationIntentStore:
                 makeProductionPendingAuthenticationIntentStore(),
-            offlineReferenceBrowserAccess: account.makeOfflineReferenceBrowserAccess()
+            offlineReferenceBrowserAccess: account.makeOfflineReferenceBrowserAccess(),
+            makeOfflineReviewAuthorization: account.makeOfflineReviewAuthorization
         )
     }
 
@@ -2324,6 +2330,16 @@ struct RootAppRuntime {
             offlineReferenceBrowserAccess: offlineReferenceOwner.makeAccess(
                 authentication: authentication, policy: cachedContinuationPolicy,
                 navigationScope: subjectNavigationAccountScope),
+            makeOfflineReviewAuthorization: {
+                guard arguments.contains("-FixtureOfflineReview") else { throw OfflineReferenceError.unavailable }
+                let revision = authentication.accountRevision
+                return {
+                    guard authentication.isAuthenticated, authentication.accountRevision == revision else {
+                        throw OfflineReferenceError.accountChanged
+                    }
+                    return 60
+                }
+            },
             fixtureManualLoadingController: manualLoadingController,
             fixtureScriptSelection: fixtureScriptSelection,
             fixtureScriptExecutor: fixtureScriptExecutor

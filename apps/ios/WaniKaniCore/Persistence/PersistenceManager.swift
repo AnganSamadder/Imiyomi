@@ -1223,6 +1223,48 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         return prefix + archive.id.uuidString
     }
 
+    public func fetchOfflineReviewCompletions() throws -> [OfflineReviewCompletion] {
+        let descriptor = FetchDescriptor<PersistentReviewSession>(
+            predicate: #Predicate<PersistentReviewSession> { $0.id.starts(with: "offline-review.") }
+        )
+        return try context.fetch(descriptor).map { row in
+            guard row.version == 1 else { throw ReviewMutationError.unsupportedVersion(row.version) }
+            let completion = try JSONDecoder().decode(OfflineReviewCompletion.self, from: row.snapshotData)
+            guard row.id == "offline-review.\(completion.id.uuidString)" else {
+                throw ReviewMutationError.journalMismatch
+            }
+            return completion
+        }
+    }
+
+    public func finalizeOfflineReview(
+        pending: PendingReviewSnapshot, expected: ReviewSessionSnapshot, successor: ReviewSessionSnapshot
+    ) throws -> OfflineReviewCompletion {
+        guard !context.hasChanges else { throw ReviewAnswerPersistenceError.dirtyPersistenceContext }
+        guard try fetchReviewSession() == expected,
+              try fetchPendingReviewsChecked().first(where: { $0.assignmentID == pending.assignmentID }) == pending,
+              try fetchReviewMutation(assignmentID: pending.assignmentID) == nil,
+              successor.pendingCommitAssignmentID == nil, successor.undo == nil, !successor.canUndo,
+              successor.currentItem == expected.currentItem, successor.attemptHistory == expected.attemptHistory else {
+            throw ReviewMutationError.journalMismatch
+        }
+        try expected.validateLocalFeedbackRecovery(pending: pending, mutations: [])
+        let completion = try OfflineReviewCompletion(expected: expected, pending: pending)
+        do {
+            context.insert(PersistentReviewSession(
+                id: "offline-review.\(completion.id.uuidString)", version: 1,
+                snapshotData: try JSONEncoder().encode(completion), updatedAt: pending.updatedAt
+            ))
+            _ = try applyPendingReviewDelete(assignmentID: pending.assignmentID)
+            try applyReviewSession(successor)
+            try save()
+            return completion
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
     // MARK: - Active Queue
 
     public func upsertActiveQueueItem(assignmentID: Int, subjectID: Int,
@@ -1475,10 +1517,41 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             for material in materials {
                 upsertStudyMaterial(material)
             }
+            if returnedSubjectIDSet.isSubset(of: requestedSubjectIDSet),
+               returnedSubjectIDSet.count == materials.count, !requestedSubjectIDSet.isEmpty {
+                var known = (try? fetchOfflineReviewSynonyms()) ?? [:]
+                for id in requestedSubjectIDSet { known[id] = [] }
+                for material in materials { known[material.data.subjectID] = material.data.meaningSynonyms }
+                try saveOfflineReviewSynonyms(known)
+            }
             try save()
         } catch {
             context.rollback()
             throw error
+        }
+    }
+
+    public func fetchOfflineReviewSynonyms() throws -> [Int: [String]] {
+        guard let row = try offlineReviewSynonymRow() else { return [:] }
+        guard row.version == 1 else { throw ReviewMutationError.unsupportedVersion(row.version) }
+        return try JSONDecoder().decode([Int: [String]].self, from: row.snapshotData)
+    }
+
+    private func offlineReviewSynonymRow() throws -> PersistentReviewSession? {
+        try context.fetch(FetchDescriptor<PersistentReviewSession>(
+            predicate: #Predicate<PersistentReviewSession> { $0.id == "offline-review-synonyms" }
+        )).first
+    }
+
+    private func saveOfflineReviewSynonyms(_ values: [Int: [String]]) throws {
+        let bytes = try JSONEncoder().encode(values)
+        if let existing = try offlineReviewSynonymRow() {
+            existing.snapshotData = bytes
+            existing.updatedAt = Date()
+        } else {
+            context.insert(PersistentReviewSession(
+                id: "offline-review-synonyms", version: 1, snapshotData: bytes, updatedAt: Date()
+            ))
         }
     }
 
@@ -1501,7 +1574,15 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
                 updatedAt: snapshot.updatedAt
             ))
         }
-        try save()
+        do {
+            var known = (try? fetchOfflineReviewSynonyms()) ?? [:]
+            known[subjectID] = snapshot.meaningSynonyms
+            try saveOfflineReviewSynonyms(known)
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     private func upsertStudyMaterial(_ studyMaterial: StudyMaterial) {

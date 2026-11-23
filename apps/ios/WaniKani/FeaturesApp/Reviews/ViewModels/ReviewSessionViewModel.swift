@@ -3,6 +3,8 @@ import Foundation
 import SwiftUI
 import WaniKaniCore
 
+typealias OfflineReviewAuthorization = @MainActor () throws -> Int
+
 /// The algorithm and state are persisted together by the session format.
 /// Keep this sequence stable so a resumed session makes the same future draws.
 private struct ReviewQueueRandomGenerator: RandomNumberGenerator {
@@ -391,7 +393,20 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var currentSubject: SubjectSnapshot?
     @Published private(set) var isArchivingStaleWork = false
     @Published private(set) var archivedReviewWork: [ReviewRecoveryQuarantine] = []
+    @Published private(set) var savedOfflineReviewWork: [OfflineReviewCompletion] = []
     @Published private(set) var archiveReadError: String?
+    @Published private(set) var isReviewingOffline = false
+    @Published private(set) var offlineReviewsSaved = 0
+    private var offlineAuthorization: OfflineReviewAuthorization?
+    private var offlineSynonyms: [Int: [String]] = [:]
+    private var offlineCompletionAttemptIDs: Set<UUID> = []
+
+    func setOfflineReviewAuthorization(_ authorization: OfflineReviewAuthorization?) {
+        offlineAuthorization = authorization
+        isReviewingOffline = authorization != nil
+        archivedReviewWork = []
+        savedOfflineReviewWork = []
+    }
     @Published private var staleRecoveryRequest: ReviewRecoveryQuarantineRequest?
     var staleReviewCount: Int { staleRecoveryRequest?.selectedAssignmentIDs.count ?? 0 }
     private var pendingHalfCompletionCountNotice: String?
@@ -600,10 +615,18 @@ final class ReviewSessionViewModel: ObservableObject {
             retrySecondsRemaining(at: now()) == 0
     }
 
+    var pendingSubmissionNeedsConnection: Bool {
+        isReviewingOffline && pendingMutation?.phase != .accepted
+    }
+
     var presentationEffectsAllowed: Bool {
         state == .ready &&
             currentItem != nil &&
             retrySecondsRemaining(at: now()) == 0
+    }
+
+    var remotePresentationEffectsAllowed: Bool {
+        presentationEffectsAllowed && !isReviewingOffline
     }
 
     var answerSubmissionActionTitle: String {
@@ -712,6 +735,7 @@ final class ReviewSessionViewModel: ObservableObject {
               prompt?.questionType == .reading else {
             return
         }
+
         // An explicit kana selection ends the pending romaji segment, unlike
         // merely opening/dismissing the chart. Keep ho+n + や as ほんや.
         userAnswer = RomajiKanaConverter.convert(userAnswer, targetScript: .hiragana) + kana
@@ -872,6 +896,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
         var savedSession: ReviewSessionSnapshot?
         do {
+            let maximumOfflineLevel = try offlineAuthorization?()
             // Read local recovery before any queue request. A prior 429 may
             // prohibit that request until the server's absolute reset boundary.
             savedSession = restoreSavedSession
@@ -893,7 +918,7 @@ final class ReviewSessionViewModel: ObservableObject {
                     mutationByAssignment: validatedJournals.mutationByAssignment
                 )
             }
-            if let savedSession,
+            if !isReviewingOffline, let savedSession,
                let savedRetryAt = savedSession.retryAvailableAt,
                savedRetryAt > now() {
                 retryAvailableAt = savedRetryAt
@@ -925,10 +950,43 @@ final class ReviewSessionViewModel: ObservableObject {
             // mutation/pending identity has passed the fail-closed boundary.
             try Task.checkCancellation()
             let dueAssignments = try await reviewSessionRepository.startReviewSession()
-            let deferred = try await reviewSessionRepository.fetchDeferredReviewCutoffs()
-            let assignments = dueAssignments.filter { assignment in
+            var deferred = try await reviewSessionRepository.fetchDeferredReviewCutoffs()
+            let offlineCompletions = isReviewingOffline
+                ? try await reviewSessionRepository.fetchOfflineReviewCompletions()
+                : (try? await reviewSessionRepository.fetchOfflineReviewCompletions()) ?? []
+            offlineReviewsSaved = offlineCompletions.count
+            offlineCompletionAttemptIDs = Set(offlineCompletions.map(\.id))
+            var offlineSubjectIDs: Set<Int> = []
+            if let maximumOfflineLevel {
+                offlineSynonyms = try await studyMaterialRepository.fetchOfflineReviewSynonyms()
+                let eligible = dueAssignments.map(\.subjectID).filter { offlineSynonyms[$0] != nil }
+                let cached = try await subjectRelationsRepository.fetchCachedSubjectDetails(ids: eligible)
+                offlineSubjectIDs = Set(cached.filter { $0.level <= maximumOfflineLevel }.map(\.id))
+                guard try offlineAuthorization?() == maximumOfflineLevel else {
+                    throw OfflineReferenceError.accessDenied
+                }
+                for completion in offlineCompletions {
+                    guard let cutoff = completion.interval.availableAt else { continue }
+                    let id = completion.interval.assignmentID
+                    deferred[id] = max(deferred[id] ?? cutoff, cutoff)
+                }
+            }
+            let availableAssignments = dueAssignments.filter { assignment in
                 guard let cutoff = deferred[assignment.id] else { return true }
                 return assignment.availableAt.map { $0 > cutoff } ?? false
+            }
+            let assignments = isReviewingOffline
+                ? availableAssignments.filter { offlineSubjectIDs.contains($0.subjectID) }
+                : availableAssignments
+            if isReviewingOffline, assignments.count != availableAssignments.count {
+                let missing = Set(availableAssignments.map(\.id)).subtracting(assignments.map(\.id))
+                let queued = (savedSession?.unseenQueue ?? []) + (savedSession?.activeQueue ?? [])
+                if queued.contains(where: { missing.contains($0.assignmentID) }) ||
+                    savedSession?.currentItem.map({ missing.contains($0.assignmentID) }) == true ||
+                    !missing.isDisjoint(with: pendingByAssignment.keys) {
+                    state = .failed("Reconnect to restore reviews whose grading data isn’t available offline.")
+                    return
+                }
             }
             let assignmentIDs = Set(assignments.map(\.id))
 
@@ -971,7 +1029,7 @@ final class ReviewSessionViewModel: ObservableObject {
                 try validateWrapUpRecoveryBoundary(savedSession, mutationByAssignment: mutationByAssignment)
             }
             let staleIDs = recoveryIntervalMismatches(
-                assignments: assignments,
+                assignments: availableAssignments,
                 savedSession: savedSession,
                 pendingByAssignment: pendingByAssignment,
                 mutationByAssignment: mutationByAssignment
@@ -992,7 +1050,9 @@ final class ReviewSessionViewModel: ObservableObject {
             for mutation in legacyUnknownMutations {
                 try await reviewSessionRepository.saveReviewMutation(mutation)
             }
-            try await reviewSessionRepository.pruneActiveQueue(validAssignmentIDs: assignmentIDs)
+            if !isReviewingOffline {
+                try await reviewSessionRepository.pruneActiveQueue(validAssignmentIDs: assignmentIDs)
+            }
 
             let recoveredMutationPairs = mutationByAssignment.values
                 .sorted(by: { $0.payload.createdAt < $1.payload.createdAt })
@@ -1003,6 +1063,10 @@ final class ReviewSessionViewModel: ObservableObject {
                     return (mutation, pending)
                 }
             if assignments.isEmpty && completedPendingReviews.isEmpty && savedSession == nil {
+                if isReviewingOffline && dueAssignments.contains(where: { !offlineSubjectIDs.contains($0.subjectID) }) {
+                    state = .failed("Connect to WaniKani to prepare more reviews for offline use.")
+                    return
+                }
                 state = .empty
                 pendingHalfCompletionCount = 0
                 await persistVisibleSession()
@@ -1025,13 +1089,18 @@ final class ReviewSessionViewModel: ObservableObject {
             let requiredSubjectIDs = uniqueInOrder(
                 assignments.map(\.subjectID) + savedSubjectIDs + recoverySubjectIDs
             )
-            try? await syncStudyMaterialsAndRecord(subjectIDs: requiredSubjectIDs)
-            let fetchedSubjects: [SubjectSnapshot] = try await subjectRelationsRepository
-                .fetchSubjectDetails(ids: requiredSubjectIDs)
+            let fetchedSubjects: [SubjectSnapshot]
+            if isReviewingOffline {
+                fetchedSubjects = try await subjectRelationsRepository.fetchCachedSubjectDetails(ids: requiredSubjectIDs)
+                    .filter { $0.level <= (maximumOfflineLevel ?? 0) }
+            } else {
+                try? await syncStudyMaterialsAndRecord(subjectIDs: requiredSubjectIDs)
+                fetchedSubjects = try await subjectRelationsRepository.fetchSubjectDetails(ids: requiredSubjectIDs)
+            }
             var subjectsByID: [Int: SubjectSnapshot] = Dictionary(
                 uniqueKeysWithValues: fetchedSubjects.map { ($0.id, $0) }
             )
-            for subjectID in requiredSubjectIDs where subjectsByID[subjectID] == nil {
+            for subjectID in requiredSubjectIDs where subjectsByID[subjectID] == nil && !isReviewingOffline {
                 if let fallback = try await subjectDetailRepository.fetchSubjectDetail(id: subjectID) {
                     subjectsByID[subjectID] = fallback
                 }
@@ -1065,7 +1134,8 @@ final class ReviewSessionViewModel: ObservableObject {
                 let subject: SubjectSnapshot
                 if let batchedSubject = subjectsByID[assignment.subjectID] {
                     subject = batchedSubject
-                } else if let fallbackSubject = try await subjectDetailRepository.fetchSubjectDetail(id: assignment.subjectID) {
+                } else if !isReviewingOffline,
+                          let fallbackSubject = try await subjectDetailRepository.fetchSubjectDetail(id: assignment.subjectID) {
                     subject = fallbackSubject
                 } else {
                     continue
@@ -1541,6 +1611,14 @@ final class ReviewSessionViewModel: ObservableObject {
             return
         }
 
+        do {
+            if let maximumLevel = try offlineAuthorization?(), activeItem.subject.level > maximumLevel {
+                throw OfflineReferenceError.accessDenied
+            }
+        } catch {
+            submissionError = "Reconnect to WaniKani to continue reviewing."
+            return
+        }
         var answer = userAnswer
         isSubmitting = true
         defer { isSubmitting = false }
@@ -1866,6 +1944,7 @@ final class ReviewSessionViewModel: ObservableObject {
     // MARK: - Next
 
     func next() async {
+        let startedOffline = isReviewingOffline
         if requiresSessionReloadBeforePendingAction || pendingActionRequiresIntervalCheck {
             guard retrySecondsRemaining(at: now()) == 0 else { return }
             await load()
@@ -1887,67 +1966,73 @@ final class ReviewSessionViewModel: ObservableObject {
         if let commit = pendingCommit {
             do {
                 let journals = try await fetchValidatedRecoveryJournals()
+                guard isReviewingOffline == startedOffline else { return }
                 try validateCurrentRecoveryAction(in: journals)
-                let mutation: ReviewMutationSnapshot
-                if let pendingMutation {
-                    mutation = pendingMutation
+                if isReviewingOffline, pendingMutation == nil {
+                    try await finishOfflineReview(commit)
                 } else {
-                    mutation = try await reviewSessionRepository.prepareReviewMutation(
-                        ReviewMutationPayload(
-                            assignmentID: commit.assignmentID,
-                            subjectID: commit.subjectID,
-                            subjectType: commit.subjectType,
-                            incorrectMeaningAnswers: commit.incorrectMeaningAnswers,
-                            incorrectReadingAnswers: commit.incorrectReadingAnswers,
-                            createdAt: commit.updatedAt
+                    if isReviewingOffline, pendingMutation?.phase != .accepted { return }
+                    let mutation: ReviewMutationSnapshot
+                    if let pendingMutation {
+                        mutation = pendingMutation
+                    } else {
+                        mutation = try await reviewSessionRepository.prepareReviewMutation(
+                            ReviewMutationPayload(
+                                assignmentID: commit.assignmentID,
+                                subjectID: commit.subjectID,
+                                subjectType: commit.subjectType,
+                                incorrectMeaningAnswers: commit.incorrectMeaningAnswers,
+                                incorrectReadingAnswers: commit.incorrectReadingAnswers,
+                                createdAt: commit.updatedAt
+                            )
                         )
-                    )
-                    pendingMutation = mutation
-                    await persistVisibleSession()
-                }
-
-                switch mutation.phase {
-                case .accepted:
-                    try await finishAcceptedMutation(mutation)
-
-                case .prepared, .retryable:
-                    let result = try await reviewSessionRepository.submitReviewMutation(mutation)
-                    switch result {
-                    case .accepted(let accepted):
-                        pendingMutation = accepted
-                        undoCheckpoint = nil
-                        canUndo = false
-                        try await finishAcceptedMutation(accepted)
-
-                    case .retryable(let retryable):
-                        pendingMutation = retryable
-                        undoCheckpoint = nil
-                        canUndo = false
-                        retryAvailableAt = retryable.retryAvailableAt
-                        let message = retryable.statusMessage ?? "The review was not sent. Retry when you’re ready."
-                        submissionError = message
-                        state = .pendingSubmission(message)
+                        pendingMutation = mutation
                         await persistVisibleSession()
-                        return
+                    }
 
-                    case .reconciliationRequired(let ambiguous):
-                        pendingMutation = ambiguous
-                        undoCheckpoint = nil
-                        canUndo = false
-                        retryAvailableAt = ambiguous.retryAvailableAt
-                        let message = ambiguous.statusMessage ?? "The server response was lost. Check status before doing anything else."
+                    switch mutation.phase {
+                    case .accepted:
+                        try await finishAcceptedMutation(mutation)
+
+                    case .prepared, .retryable:
+                        let result = try await reviewSessionRepository.submitReviewMutation(mutation)
+                        switch result {
+                        case .accepted(let accepted):
+                            pendingMutation = accepted
+                            undoCheckpoint = nil
+                            canUndo = false
+                            try await finishAcceptedMutation(accepted)
+
+                        case .retryable(let retryable):
+                            pendingMutation = retryable
+                            undoCheckpoint = nil
+                            canUndo = false
+                            retryAvailableAt = retryable.retryAvailableAt
+                            let message = retryable.statusMessage ?? "The review was not sent. Retry when you’re ready."
+                            submissionError = message
+                            state = .pendingSubmission(message)
+                            await persistVisibleSession()
+                            return
+
+                        case .reconciliationRequired(let ambiguous):
+                            pendingMutation = ambiguous
+                            undoCheckpoint = nil
+                            canUndo = false
+                            retryAvailableAt = ambiguous.retryAvailableAt
+                            let message = ambiguous.statusMessage ?? "The server response was lost. Check status before doing anything else."
+                            submissionError = message
+                            state = .reconciliationRequired(message)
+                            await persistVisibleSession()
+                            return
+                        }
+
+                    case .reconciliationRequired:
+                        let message = mutation.statusMessage ?? "The server response is uncertain. Check status; this review will not be sent again."
                         submissionError = message
                         state = .reconciliationRequired(message)
                         await persistVisibleSession()
                         return
                     }
-
-                case .reconciliationRequired:
-                    let message = mutation.statusMessage ?? "The server response is uncertain. Check status; this review will not be sent again."
-                    submissionError = message
-                    state = .reconciliationRequired(message)
-                    await persistVisibleSession()
-                    return
                 }
             } catch is CancellationError {
                 // A process/task interruption after an atomic local transaction
@@ -2031,6 +2116,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     func checkSubmissionStatus() async {
+        guard !isReviewingOffline else { return }
         if requiresSessionReloadBeforePendingAction || pendingActionRequiresIntervalCheck {
             guard retrySecondsRemaining(at: now()) == 0 else { return }
             await load()
@@ -2149,7 +2235,7 @@ final class ReviewSessionViewModel: ObservableObject {
         let projectedWrapUpRemainingCount = isWrapUpEnabled
             ? max(0, wrapUpRemainingCount - 1)
             : wrapUpRemainingCount
-        let finalizationSnapshot = makeAcceptedFinalizationSnapshot(
+        let finalizationSnapshot = makeCompletionSnapshot(
             attemptHistory: projectedHistory,
             wrapUpRemainingCount: projectedWrapUpRemainingCount,
             savedAt: now()
@@ -2172,9 +2258,35 @@ final class ReviewSessionViewModel: ObservableObject {
         onConfirmedStudyChange?()
     }
 
-    private func makeAcceptedFinalizationSnapshot(
+    private func finishOfflineReview(_ pending: PendingReviewSnapshot) async throws {
+        guard let offlineAuthorization else { throw CancellationError() }
+        _ = try offlineAuthorization()
+        guard let expected = try await reviewSessionRepository.fetchReviewSession() else {
+            throw ReviewMutationError.journalMismatch
+        }
+        let historyIDs = Set(attemptHistory.filter {
+            $0.assignmentID == pending.assignmentID && $0.endingSRSStage == nil
+        }.map(\.id))
+        let remaining = isWrapUpEnabled ? max(0, wrapUpRemainingCount - 1) : wrapUpRemainingCount
+        let successor = makeCompletionSnapshot(
+            attemptHistory: attemptHistory, wrapUpRemainingCount: remaining,
+            localAttemptIDs: historyIDs, savedAt: now()
+        )
+        guard isReviewingOffline else { throw CancellationError() }
+        _ = try offlineAuthorization()
+        let completion = try await reviewSessionRepository.finalizeOfflineReview(
+            pending: pending, expected: expected, successor: successor
+        )
+        offlineCompletionAttemptIDs.insert(completion.id)
+        quarantinedAttemptIDs.formUnion(historyIDs)
+        offlineReviewsSaved += 1
+        wrapUpRemainingCount = remaining
+    }
+
+    private func makeCompletionSnapshot(
         attemptHistory projectedHistory: [ReviewAttemptRecord],
         wrapUpRemainingCount projectedWrapUpRemainingCount: Int,
+        localAttemptIDs: Set<UUID> = [],
         savedAt: Date
     ) -> ReviewSessionSnapshot {
         let current = makeSessionSnapshot()
@@ -2225,7 +2337,8 @@ final class ReviewSessionViewModel: ObservableObject {
             pronunciationRandomOffset: current.pronunciationRandomOffset,
             queueRandomState: current.queueRandomState,
             localResourceBundle: current.localResourceBundle,
-            quarantinedAttemptIDs: current.quarantinedAttemptIDs,
+            quarantinedAttemptIDs: localAttemptIDs.isEmpty ? current.quarantinedAttemptIDs :
+                quarantinedAttemptIDs.union(localAttemptIDs).sorted { $0.uuidString < $1.uuidString },
             needsQueueRebuildAfterQuarantine: current.needsQueueRebuildAfterQuarantine,
             savedAt: savedAt
         )
@@ -2791,7 +2904,15 @@ final class ReviewSessionViewModel: ObservableObject {
         guard let effectLease = effectLifecycle.acquire(.subjectRead) else { return [] }
         defer { effectLifecycle.release(effectLease) }
         guard !ids.isEmpty else { return [] }
-        let subjects = (try? await subjectRelationsRepository.fetchSubjectDetails(ids: ids)) ?? []
+        let subjects: [SubjectSnapshot]
+        if isReviewingOffline {
+            guard let maximumLevel = try? offlineAuthorization?() else { return [] }
+            subjects = ((try? await subjectRelationsRepository.fetchCachedSubjectDetails(ids: ids)) ?? [])
+                .filter { $0.level <= maximumLevel }
+            guard (try? offlineAuthorization?()) == maximumLevel else { return [] }
+        } else {
+            subjects = (try? await subjectRelationsRepository.fetchSubjectDetails(ids: ids)) ?? []
+        }
         guard presentationEffectsAllowed, !Task.isCancelled else { return [] }
         return subjects
     }
@@ -2800,13 +2921,23 @@ final class ReviewSessionViewModel: ObservableObject {
         guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
         guard let effectLease = effectLifecycle.acquire(.subjectRead) else { return nil }
         defer { effectLifecycle.release(effectLease) }
-        let subject = try? await subjectDetailRepository.fetchSubjectDetail(id: id)
+        let subject: SubjectSnapshot?
+        if isReviewingOffline {
+            guard let maximumLevel = try? offlineAuthorization?() else { return nil }
+            subject = try? await subjectRelationsRepository.fetchCachedSubjectDetails(ids: [id]).first {
+                $0.level <= maximumLevel
+            }
+            guard (try? offlineAuthorization?()) == maximumLevel else { return nil }
+        } else {
+            subject = try? await subjectDetailRepository.fetchSubjectDetail(id: id)
+        }
         guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
         return subject
     }
 
     func fetchStudyMaterial(subjectID: Int) async -> StudyMaterialSnapshot? {
         guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
+        if isReviewingOffline, await fetchSubjectDetail(id: subjectID) == nil { return nil }
         guard let effectLease = effectLifecycle.acquire(.studyMaterialRead) else { return nil }
         defer { effectLifecycle.release(effectLease) }
         let existing = try? await studyMaterialRepository.fetchStudyMaterial(subjectID: subjectID)
@@ -2814,6 +2945,7 @@ final class ReviewSessionViewModel: ObservableObject {
         if let existing {
             return existing
         }
+        guard !isReviewingOffline else { return nil }
         guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
         try? await syncStudyMaterialsAndRecord(subjectIDs: [subjectID])
         guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
@@ -2830,7 +2962,7 @@ final class ReviewSessionViewModel: ObservableObject {
         readingNote: String?,
         meaningSynonyms: [String]
     ) async -> StudyMaterialSnapshot? {
-        guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
+        guard remotePresentationEffectsAllowed, !Task.isCancelled else { return nil }
         guard let effectLease = effectLifecycle.acquire(.studyMaterialWrite) else { return nil }
         defer { effectLifecycle.release(effectLease) }
         let snapshot = try? await studyMaterialRepository.upsertStudyMaterial(
@@ -3166,10 +3298,25 @@ final class ReviewSessionViewModel: ObservableObject {
         defer { effectLifecycle.release(lease) }
         do {
             let archives = try await reviewSessionRepository.fetchReviewQuarantines()
+            let offline = try await reviewSessionRepository.fetchOfflineReviewCompletions()
             try Task.checkCancellation()
-            archivedReviewWork = archives
+            if let maximumLevel = try offlineAuthorization?() {
+                let subjectIDs = Set(offline.map { $0.interval.subjectID })
+                let subjects = try await subjectRelationsRepository.fetchCachedSubjectDetails(ids: Array(subjectIDs))
+                guard try offlineAuthorization?() == maximumLevel else { throw OfflineReferenceError.accessDenied }
+                let visible = Set(subjects.filter { $0.level <= maximumLevel }.map(\.id))
+                savedOfflineReviewWork = offline.filter { visible.contains($0.interval.subjectID) }
+                archivedReviewWork = []
+            } else {
+                savedOfflineReviewWork = offline
+                archivedReviewWork = archives
+            }
             archiveReadError = nil
         } catch {
+            if isReviewingOffline {
+                savedOfflineReviewWork = []
+                archivedReviewWork = []
+            }
             archiveReadError = "Saved review archives could not be read. \(error.localizedDescription)"
         }
     }
@@ -3302,7 +3449,8 @@ final class ReviewSessionViewModel: ObservableObject {
               attempt.assignmentID == current.assignmentID, attempt.subjectID == current.subjectID,
               attempt.questionType == current.questionType, attempt.wasCorrect,
               attempt.userAnswer == snapshot.userAnswer,
-              attempt.startingSRSStage == current.srsStage, attempt.endingSRSStage != nil else {
+              (attempt.startingSRSStage == current.srsStage && attempt.endingSRSStage != nil) ||
+                offlineCompletionAttemptIDs.contains(attempt.id) else {
             return false
         }
         return true
@@ -3799,6 +3947,13 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     private func fetchMeaningSynonyms(for subjectID: Int) async throws -> [String] {
+        if isReviewingOffline {
+            _ = try offlineAuthorization?()
+            guard let synonyms = offlineSynonyms[subjectID] else {
+                throw OfflineReferenceError.unavailable
+            }
+            return synonyms
+        }
         if !syncedStudyMaterialSubjectIDs.contains(subjectID) {
             try await syncStudyMaterialsAndRecord(subjectIDs: [subjectID])
         }

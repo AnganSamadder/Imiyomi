@@ -55,6 +55,11 @@ public final class StudyMaterialRepository: StudyMaterialRepositoryProtocol {
         return snapshot
     }
 
+    public func fetchOfflineReviewSynonyms() async throws -> [Int: [String]] {
+        try requireCurrentAccount()
+        return try persistenceManager.fetchOfflineReviewSynonyms()
+    }
+
     public func upsertStudyMaterial(
         subjectID: Int,
         meaningNote: String?,

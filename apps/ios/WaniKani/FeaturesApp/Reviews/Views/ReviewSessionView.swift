@@ -186,6 +186,7 @@ struct ReviewSessionView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     let onNavigateToTab: ((AppRoute) -> Void)?
+    private let onReviewOffline: (@MainActor () -> Void)?
 
     init(
         windowMidX: CGFloat?,
@@ -193,7 +194,8 @@ struct ReviewSessionView: View {
         presentationDependencies: ReviewPresentationDependencies,
         makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)? = nil,
         historyLessonReplayRouting: ReviewHistoryLessonReplayRouting? = nil,
-        onNavigateToTab: ((AppRoute) -> Void)? = nil
+        onNavigateToTab: ((AppRoute) -> Void)? = nil,
+        onReviewOffline: (@MainActor () -> Void)? = nil
     ) {
         self.windowMidX = windowMidX
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -202,13 +204,14 @@ struct ReviewSessionView: View {
             audioService: presentationDependencies.audioService,
             enrichmentProvider: presentationDependencies.enrichmentProvider,
             isAllowed: { [weak viewModel] in
-                viewModel?.presentationEffectsAllowed ?? false
+                viewModel?.remotePresentationEffectsAllowed ?? false
             }
         )
         presentationEffects = effects
         self.makeSubjectDetailViewModel = makeSubjectDetailViewModel
         self.historyLessonReplayRouting = historyLessonReplayRouting
         self.onNavigateToTab = onNavigateToTab
+        self.onReviewOffline = onReviewOffline
     }
 
     // MARK: - Computed
@@ -323,13 +326,14 @@ struct ReviewSessionView: View {
 
             case .empty:
                 AppCard {
-                    Text("No reviews are ready yet.")
+                    Text(viewModel.isReviewingOffline ? "No more offline reviews are ready." : "No reviews are ready yet.")
                         .font(.headline.weight(.semibold))
-                    Text("Check Today for your next review time, or complete lessons to schedule new reviews.")
+                    Text(viewModel.isReviewingOffline ? "Reconnect to check for more reviews." :
+                            "Check Today for your next review time, or complete lessons to schedule new reviews.")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
-                    AppPrimaryButton(title: "Return to Today") {
+                    AppPrimaryButton(title: viewModel.isReviewingOffline ? "Done" : "Return to Today") {
                         Task { await viewModel.returnToToday() }
                     }
                     .disabled(viewModel.isClearingSessionForNavigation)
@@ -389,6 +393,14 @@ struct ReviewSessionView: View {
             let inlineSubmit = needsInlineSubmit(in: available.size, columnWidth: column.width)
             let showsCountBelowHeader = dynamicTypeSize.isAccessibilitySize || column.width < minimumWidthForInlineCount
             VStack(spacing: 0) {
+                if viewModel.isReviewingOffline {
+                    Text(viewModel.offlineReviewsSaved == 0 ? "Offline reviews stay on this device" :
+                            "Offline · \(viewModel.offlineReviewsSaved) saved on this device")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 6)
+                        .accessibilityIdentifier("offline-review-status")
+                }
                 // This proposal already excludes system chrome, the keyboard and the footer below.
                 GeometryReader { study in
                     let placement = promptPlacement(in: CGSize(width: column.width, height: study.size.height),
@@ -538,11 +550,17 @@ struct ReviewSessionView: View {
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.errorText(for: colorScheme))
                         .accessibilityIdentifier("review-submission-error")
-                    retryButton(
-                        title: viewModel.pendingSubmissionActionTitle,
-                        accessibilityIdentifier: "review-retry-save-button"
-                    ) {
-                        await viewModel.retrySubmission()
+                    if viewModel.pendingSubmissionNeedsConnection {
+                        Text("Reconnect to finish sending this review.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        retryButton(
+                            title: viewModel.pendingSubmissionActionTitle,
+                            accessibilityIdentifier: "review-retry-save-button"
+                        ) {
+                            await viewModel.retrySubmission()
+                        }
                     }
                 }
             }
@@ -565,17 +583,23 @@ struct ReviewSessionView: View {
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.errorText(for: colorScheme))
                         .accessibilityIdentifier("review-reconciliation-status")
-                    retryButton(
-                        title: viewModel.pendingSubmissionActionTitle,
-                        accessibilityIdentifier: "review-check-status-button"
-                    ) {
-                        await viewModel.retrySubmission()
+                    if !viewModel.isReviewingOffline {
+                        retryButton(
+                            title: viewModel.pendingSubmissionActionTitle,
+                            accessibilityIdentifier: "review-check-status-button"
+                        ) {
+                            await viewModel.retrySubmission()
+                        }
                     }
                     Button("Continue reviews") {
                         Task { await viewModel.continuePastUnconfirmedReview() }
                     }
                     .disabled(!viewModel.canContinuePastUnconfirmedReview)
                     .accessibilityIdentifier("review-continue-past-unconfirmed")
+                    if let onReviewOffline {
+                        Button("Review offline", action: onReviewOffline)
+                            .disabled(!viewModel.canContinuePastUnconfirmedReview)
+                    }
                 }
             }
             cooldownAnswerContextCard
@@ -666,7 +690,8 @@ struct ReviewSessionView: View {
             Label("Review session complete", systemImage: "checkmark.seal.fill")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(AppTheme.successText(for: colorScheme))
-            Text("Your progress is saved. Check Today for remaining and upcoming reviews.")
+            Text(viewModel.isReviewingOffline ? "Your offline reviews are saved on this device." :
+                    "Your progress is saved. Check Today for remaining and upcoming reviews.")
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
@@ -698,27 +723,29 @@ struct ReviewSessionView: View {
             }
             .accessibilityIdentifier("review-completion-summary")
 
-            AppPrimaryButton(title: "Return to Today") {
+            AppPrimaryButton(title: viewModel.isReviewingOffline ? "Done" : "Return to Today") {
                 Task { await viewModel.returnToToday() }
             }
             .disabled(viewModel.isClearingSessionForNavigation)
             .accessibilityIdentifier("review-completion-today-button")
 
-            Text("Want to revisit missed items? Recent Mistakes is available in Extra Study.")
-                .font(.footnote)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            if !viewModel.isReviewingOffline {
+                Text("Want to revisit missed items? Recent Mistakes is available in Extra Study.")
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
-            Button {
-                Task { await viewModel.showExtraStudy() }
-            } label: {
-                Label("Open Extra Study", systemImage: "arrow.counterclockwise")
-                    .foregroundStyle(AppTheme.primaryText(for: colorScheme))
-                    .frame(maxWidth: .infinity)
+                Button {
+                    Task { await viewModel.showExtraStudy() }
+                } label: {
+                    Label("Open Extra Study", systemImage: "arrow.counterclockwise")
+                        .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+                        .frame(maxWidth: .infinity)
+                }
+                .appSecondaryButtonStyle()
+                .disabled(viewModel.isClearingSessionForNavigation)
+                .accessibilityIdentifier("review-completion-recent-mistakes-button")
+                .accessibilityHint("Opens optional practice modes, including Recent Mistakes, without changing SRS stages")
             }
-            .appSecondaryButtonStyle()
-            .disabled(viewModel.isClearingSessionForNavigation)
-            .accessibilityIdentifier("review-completion-recent-mistakes-button")
-            .accessibilityHint("Opens optional practice modes, including Recent Mistakes, without changing SRS stages")
             sessionPersistenceNotice
         }
     }

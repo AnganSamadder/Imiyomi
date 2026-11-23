@@ -4,6 +4,56 @@ import XCTest
 
 @MainActor
 final class ReviewStaleWorkRecoveryTests: XCTestCase {
+    func test_offlineMissingGradingDataPreservesAnExistingReviewDraft() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let visible = makeSUT(repository)
+        await visible.load()
+        visible.userAnswer = "saved draft"
+        await visible.persistVisibleSessionFromView()
+        let saved = try XCTUnwrap(repository.reviewSessionSnapshot)
+
+        let offline = makeSUT(repository)
+        offline.setOfflineReviewAuthorization { 60 }
+        await offline.load()
+
+        guard case .failed(let message) = offline.state else { return XCTFail("Expected a local preparation failure") }
+        XCTAssertTrue(message.contains("grading data"))
+        XCTAssertEqual(offline.staleReviewCount, 0)
+        XCTAssertEqual(repository.reviewSessionSnapshot, saved)
+        XCTAssertTrue(repository.quarantineStaleReviewWorkRequests.isEmpty)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_offlineReviewsGradeCachedSynonymsAndSaveAcrossRelaunchWithoutPosting() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let materials = MockStudyMaterialRepository()
+        materials.offlineSynonyms = [420: ["Learning"]]
+        let first = makeSUT(repository, materials: materials)
+        first.setOfflineReviewAuthorization { 60 }
+        await first.load()
+        for _ in 0..<2 {
+            first.userAnswer = first.prompt?.questionType == .meaning ? "Learning" : "がく"
+            await first.submitCurrentAnswer()
+            XCTAssertEqual(first.lastAnswerCorrect, true)
+            await first.next()
+        }
+
+        XCTAssertEqual(first.state, .complete)
+        XCTAssertEqual(first.offlineReviewsSaved, 1)
+        XCTAssertEqual(repository.offlineCompletions.count, 1)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+        XCTAssertTrue(repository.reviewMutations.isEmpty)
+        let recovered = makeSUT(repository, materials: materials)
+        recovered.setOfflineReviewAuthorization { 60 }
+        await recovered.load()
+        XCTAssertEqual(recovered.offlineReviewsSaved, 1)
+        XCTAssertNil(recovered.prompt)
+        XCTAssertEqual(recovered.remainingQuestionCount, 0)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
     func test_lostSubmissionCanBeSetAsideWithoutRepostingItsInterval() async throws {
         let repository = MockReviewSessionRepository()
         repository.mockAssignments = [assignment(stage: 4)]
@@ -273,7 +323,8 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
 
     private func makeSUT(
         _ repository: MockReviewSessionRepository, order: ReviewPresentationOrder = .shuffled,
-        lifecycle: ReviewSessionEffectLifecycle? = nil
+        lifecycle: ReviewSessionEffectLifecycle? = nil,
+        materials: MockStudyMaterialRepository = MockStudyMaterialRepository()
     ) -> ReviewSessionViewModel {
         let subjects = [420, 430].map { id in SubjectSnapshot(
             id: id, object: "kanji", characters: "学", slug: "study", level: 1,
@@ -286,7 +337,7 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         relations.subjectsByID = details.subjectsByID
         return ReviewSessionViewModel(
             reviewSessionRepository: repository, subjectDetailRepository: details,
-            subjectRelationsRepository: relations, studyMaterialRepository: MockStudyMaterialRepository(),
+            subjectRelationsRepository: relations, studyMaterialRepository: materials,
             settingsRepository: MockStudySettingsRepository(settings: .init(
                 autoplayAudio: false, lessonBatchSize: 5, reviewPresentationOrder: order,
                 undoButtonEnabled: true, lastSyncDate: nil

@@ -2,6 +2,9 @@ import Foundation
 import WaniKaniCore
 
 public final class MockStudyMaterialRepository: StudyMaterialRepositoryProtocol, @unchecked Sendable {
+    public var offlineSynonyms: [Int: [String]] = [:]
+
+    public func fetchOfflineReviewSynonyms() async throws -> [Int: [String]] { offlineSynonyms }
     public var materialsBySubjectID: [Int: StudyMaterialSnapshot] = [:]
     public var error: Error?
     public var syncCallCount = 0
