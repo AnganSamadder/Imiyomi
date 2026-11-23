@@ -131,12 +131,17 @@ enum ReviewRequestTimestamp {
         formatter().string(from: date)
     }
 
+    static func wireDate(from date: Date) -> Date? {
+        let formatter = formatter()
+        return formatter.date(from: formatter.string(from: date))
+    }
+
     static func matches(_ returnedDate: Date, frozenDate: Date) -> Bool {
         // Existing journals and fixtures may retain the original Date directly.
         if returnedDate == frozenDate { return true }
         // Accept only the exact decoded wire value, not other dates that round
         // into the same millisecond or fall within a general time tolerance.
-        guard let wireDate = formatter().date(from: string(from: frozenDate)) else { return false }
+        guard let wireDate = wireDate(from: frozenDate) else { return false }
         return returnedDate == wireDate
     }
 

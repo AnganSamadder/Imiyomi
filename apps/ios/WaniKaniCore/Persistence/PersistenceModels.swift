@@ -249,6 +249,7 @@ public final class PersistentAssignment {
     public var passedAt: Date?
     public var burnedAt: Date?
     public var hidden: Bool
+    public var serverRevision: Date?
 
     public init(from assignment: Assignment) {
         self.id = assignment.id
@@ -261,6 +262,7 @@ public final class PersistentAssignment {
         self.passedAt = assignment.data.passedAt
         self.burnedAt = assignment.data.burnedAt
         self.hidden = assignment.data.hidden
+        self.serverRevision = assignment.dataUpdatedAt
     }
 }
 

@@ -507,6 +507,9 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             predicate: #Predicate<PersistentAssignment> { $0.id == assignmentID }
         )
         if let existing = try assignmentFetcher(context, descriptor).first {
+            if let current = existing.serverRevision, let incoming = assignment.dataUpdatedAt, current > incoming {
+                return
+            }
             // Update existing properties
             existing.subjectID = assignment.data.subjectID
             existing.subjectType = assignment.data.subjectType.rawValue
@@ -517,6 +520,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             existing.passedAt = assignment.data.passedAt
             existing.burnedAt = assignment.data.burnedAt
             existing.hidden = assignment.data.hidden
+            existing.serverRevision = assignment.dataUpdatedAt
         } else {
             // Insert new
             let persistentAssignment = PersistentAssignment(from: assignment)
@@ -1249,7 +1253,10 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             throw ReviewMutationError.journalMismatch
         }
         try expected.validateLocalFeedbackRecovery(pending: pending, mutations: [])
-        let completion = try OfflineReviewCompletion(expected: expected, pending: pending)
+        let cachedAssignment = fetchAssignment(id: pending.assignmentID)
+        let revision = cachedAssignment?.availableAt == pending.originalAvailableAt &&
+            cachedAssignment?.srsStage == pending.originalSRSStage ? cachedAssignment?.serverRevision : nil
+        let completion = try OfflineReviewCompletion(expected: expected, pending: pending, assignmentRevision: revision)
         do {
             context.insert(PersistentReviewSession(
                 id: "offline-review.\(completion.id.uuidString)", version: 1,
@@ -1259,6 +1266,42 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             try applyReviewSession(successor)
             try save()
             return completion
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    /// Commits transitions before transport and records a matching receipt with local activity in one save.
+    func updateOfflineReview(
+        _ expected: OfflineReviewCompletion,
+        to updated: OfflineReviewCompletion,
+        receipt: ReviewSubmission? = nil,
+        observedAssignment: Assignment? = nil
+    ) throws {
+        guard !context.hasChanges else { throw ReviewAnswerPersistenceError.dirtyPersistenceContext }
+        let id = "offline-review.\(expected.id.uuidString)"
+        let descriptor = FetchDescriptor<PersistentReviewSession>(
+            predicate: #Predicate<PersistentReviewSession> { $0.id == id }
+        )
+        guard let row = try context.fetch(descriptor).first, row.version == 1,
+              try JSONDecoder().decode(OfflineReviewCompletion.self, from: row.snapshotData) == expected else {
+            throw ReviewMutationError.journalMismatch
+        }
+        let assignmentID = expected.interval.assignmentID
+        if expected.syncStatus == .waiting && updated.syncStatus == .unconfirmed {
+            guard try fetchReviewMutation(assignmentID: assignmentID) == nil,
+                  !(try fetchPendingReviewsChecked()).contains(where: { $0.assignmentID == assignmentID }) else {
+                throw ReviewMutationError.journalMismatch
+            }
+        }
+        do {
+            row.snapshotData = try JSONEncoder().encode(updated)
+            if let receipt { insertSubmittedReviewIfNeeded(receipt.review) }
+            if let assignment = receipt?.updatedAssignment ?? observedAssignment, assignment.dataUpdatedAt != nil {
+                try upsertAssignment(assignment)
+            }
+            try save()
         } catch {
             context.rollback()
             throw error

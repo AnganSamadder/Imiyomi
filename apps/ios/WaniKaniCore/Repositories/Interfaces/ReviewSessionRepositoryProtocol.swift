@@ -66,6 +66,8 @@ public protocol ReviewSessionRepositoryProtocol: Sendable {
     func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine]
     func fetchDeferredReviewCutoffs() async throws -> [Int: Date]
     func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion]
+    /// Returns the earliest instant to resume after a rate limit.
+    func syncOfflineReviewBacklog() async throws -> Date?
     func finalizeOfflineReview(
         pending: PendingReviewSnapshot, expected: ReviewSessionSnapshot, successor: ReviewSessionSnapshot
     ) async throws -> OfflineReviewCompletion
@@ -173,6 +175,7 @@ public extension ReviewSessionRepositoryProtocol {
     }
     func fetchDeferredReviewCutoffs() async throws -> [Int: Date] { [:] }
     func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion] { [] }
+    func syncOfflineReviewBacklog() async throws -> Date? { nil }
     func finalizeOfflineReview(
         pending _: PendingReviewSnapshot, expected _: ReviewSessionSnapshot, successor _: ReviewSessionSnapshot
     ) async throws -> OfflineReviewCompletion {

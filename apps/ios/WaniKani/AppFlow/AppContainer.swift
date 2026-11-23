@@ -7840,6 +7840,29 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         try await loadPersistenceState().offlineReviewCompletions ?? []
     }
 
+    func syncOfflineReviewBacklog() async throws -> Date? {
+        for completion in try await fetchOfflineReviewCompletions() where completion.syncStatus == .waiting {
+            let payload = completion.payload
+            try await setOfflineReviewSyncStatus(.unconfirmed, for: completion.id)
+            _ = try await submitReview(
+                assignmentId: payload.assignmentID, incorrectMeaningAnswers: payload.incorrectMeaningAnswers,
+                incorrectReadingAnswers: payload.incorrectReadingAnswers, createdAt: payload.createdAt
+            )
+            try await setOfflineReviewSyncStatus(.synced, for: completion.id)
+        }
+        return nil
+    }
+
+    private func setOfflineReviewSyncStatus(_ status: OfflineReviewSyncStatus, for id: UUID) async throws {
+        var state = try await loadPersistenceState()
+        guard let index = state.offlineReviewCompletions?.firstIndex(where: { $0.id == id }) else {
+            throw ReviewMutationError.journalMismatch
+        }
+        guard let completion = state.offlineReviewCompletions?[index] else { return }
+        state.offlineReviewCompletions?[index] = completion.transitioning(to: status)
+        try await savePersistenceState(state)
+    }
+
     func finalizeOfflineReview(
         pending: PendingReviewSnapshot, expected: ReviewSessionSnapshot, successor: ReviewSessionSnapshot
     ) async throws -> OfflineReviewCompletion {
@@ -9351,6 +9374,9 @@ enum UITestDashboardFixture {
 
         if arguments.contains("-FixtureReviewReconciliationNotAccepted") {
             resolvedReviewFixture?.reconciliationOutcome = .notAccepted
+        }
+        if arguments.contains("-FixtureOfflineReview") {
+            resolvedReviewFixture?.submissionFailuresBeforeSuccess = 0
         }
         if arguments.contains("-FixtureReviewSubmissionRateLimitedOnce") {
             resolvedReviewFixture?.submissionFailuresBeforeSuccess = 1

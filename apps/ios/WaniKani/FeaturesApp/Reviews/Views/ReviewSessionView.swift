@@ -394,12 +394,21 @@ struct ReviewSessionView: View {
             let showsCountBelowHeader = dynamicTypeSize.isAccessibilitySize || column.width < minimumWidthForInlineCount
             VStack(spacing: 0) {
                 if viewModel.isReviewingOffline {
-                    Text(viewModel.offlineReviewsSaved == 0 ? "Offline reviews stay on this device" :
+                    Text(viewModel.offlineReviewsSaved == 0 ? "Offline reviews sync when you reconnect" :
                             "Offline · \(viewModel.offlineReviewsSaved) saved on this device")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 6)
                         .accessibilityIdentifier("offline-review-status")
+                }
+                if let message = viewModel.offlineSyncMessage {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
+                        .accessibilityIdentifier("offline-review-sync-status")
                 }
                 // This proposal already excludes system chrome, the keyboard and the footer below.
                 GeometryReader { study in
@@ -690,7 +699,7 @@ struct ReviewSessionView: View {
             Label("Review session complete", systemImage: "checkmark.seal.fill")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(AppTheme.successText(for: colorScheme))
-            Text(viewModel.isReviewingOffline ? "Your offline reviews are saved on this device." :
+            Text(viewModel.isReviewingOffline ? "Your answers are saved and will sync when you reconnect." :
                     "Your progress is saved. Check Today for remaining and upcoming reviews.")
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))

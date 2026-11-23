@@ -109,9 +109,14 @@ struct NativeRootView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            if bootstrapState == .offlineReviews, let state = reviewEffectCoordinator.activeScope?.viewModel.state {
-                automaticReconnectIfFinished(state)
+            let review = reviewEffectCoordinator.activeScope?.viewModel
+            guard phase == .active else {
+                review?.updateOfflineSyncConnection(reachable: false)
+                return
+            }
+            if bootstrapState == .offlineReviews, let review {
+                review.updateOfflineSyncConnection(reachable: offlineConnectionRestored)
+                automaticReconnectIfFinished(review.state)
             } else {
                 Task { await runtime.container.studyReminders?.foreground() }
             }
@@ -182,6 +187,9 @@ struct NativeRootView: View {
                 reviewEffectPreparationMessage
                     ?? "The active study work could not be closed safely. Please try again."
             )
+        }
+        .task(id: bootstrapState == .ready && scenePhase == .active ? reviewEffectCoordinator.activeGeneration : nil) {
+            await monitorOnlineReviewConnection()
         }
         .task(
             id: AccountTaskID(
@@ -397,7 +405,9 @@ struct NativeRootView: View {
             runtime.container.studyReminders?.suspend()
             suspendSubjectNavigation()
             reviewEffectCoordinator.activateAccount(revision: revision)
-            reviewEffectCoordinator.activeScope?.viewModel.setOfflineReviewAuthorization(authorization)
+            let review = reviewEffectCoordinator.activeScope?.viewModel
+            review?.updateOfflineSyncConnection(reachable: false)
+            review?.setOfflineReviewAuthorization(authorization)
             preparedAccountRevision = revision
             offlineReviewAdmissionMessage = nil
             offlineConnectionRestored = false
@@ -408,10 +418,12 @@ struct NativeRootView: View {
     }
 
     private func monitorOfflineReviewConnection() async {
-        guard !runtime.isFixture else { return }
+        guard !runtime.isFixture, let scope = reviewEffectCoordinator.activeScope else { return }
         var observedOutage = false
         for await reachable in Self.networkAvailability() {
-            guard !Task.isCancelled, bootstrapState == .offlineReviews else { return }
+            guard !Task.isCancelled, bootstrapState == .offlineReviews,
+                  reviewEffectCoordinator.activeScope === scope else { return }
+            scope.viewModel.updateOfflineSyncConnection(reachable: reachable && scenePhase == .active)
             if !reachable {
                 observedOutage = true
                 offlineConnectionRestored = false
@@ -421,6 +433,20 @@ struct NativeRootView: View {
                     automaticReconnectIfFinished(state)
                 }
             }
+        }
+    }
+
+    private func monitorOnlineReviewConnection() async {
+        guard bootstrapState == .ready, scenePhase == .active,
+              let scope = reviewEffectCoordinator.activeScope else { return }
+        if runtime.isFixture {
+            scope.viewModel.updateOfflineSyncConnection(reachable: true)
+            return
+        }
+        for await reachable in Self.networkAvailability() {
+            guard !Task.isCancelled, bootstrapState == .ready, scenePhase == .active,
+                  reviewEffectCoordinator.activeScope === scope else { return }
+            scope.viewModel.updateOfflineSyncConnection(reachable: reachable)
         }
     }
 

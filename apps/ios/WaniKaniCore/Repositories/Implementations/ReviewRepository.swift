@@ -13,6 +13,10 @@ public final class ReviewRepository: ReviewRepositoryProtocol {
         try await api.getAssignmentForReviewRecovery(id: id)
     }
 
+    public func fetchCurrentReviewUser() async throws -> User {
+        try await api.getUser()
+    }
+
     public func submitReview(
         assignmentId: Int,
         incorrectMeaningAnswers: Int,

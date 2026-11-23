@@ -22,11 +22,10 @@ struct ReviewSavedWorkArchiveView: View {
                 }
                 if !offlineReviews.isEmpty {
                     Section("Saved offline") {
-                        Text("These answers are stored on this device.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                         ForEach(offlineReviews.sorted { $0.payload.createdAt > $1.payload.createdAt }) { completion in
                             VStack(alignment: .leading, spacing: 4) {
+                                Text(syncStatus(for: completion.syncStatus))
+                                    .font(.subheadline.weight(.medium))
                                 Text(completion.payload.createdAt.formatted())
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
@@ -84,6 +83,16 @@ struct ReviewSavedWorkArchiveView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .accessibilityIdentifier("review-saved-work-list")
+        }
+    }
+
+    private func syncStatus(for status: OfflineReviewSyncStatus) -> LocalizedStringKey {
+        switch status {
+        case .waiting: "Waiting to sync"
+        case .synced: "Synced to WaniKani"
+        case .scheduleChanged: "WaniKani schedule changed"
+        case .unconfirmed: "Upload could not be confirmed"
+        case .needsReview: "Could not sync this answer"
         }
     }
 

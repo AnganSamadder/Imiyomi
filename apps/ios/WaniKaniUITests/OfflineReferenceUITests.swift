@@ -109,6 +109,15 @@ final class OfflineReferenceUITests: XCTestCase {
         enter.tap()
         app.buttons["review-offline-reconnect"].tap()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        app.tabBars.buttons["Reviews"].tap()
+        let synced = app.staticTexts["offline-review-sync-status"]
+        XCTAssertTrue(synced.waitForExistence(timeout: 10))
+        XCTAssertEqual(synced.label, "Offline reviews synced")
+        let history = app.buttons["review-last-answers-button"]
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
+        history.tap()
+        app.buttons["review-saved-work-button"].tap()
+        XCTAssertTrue(app.staticTexts["Synced to WaniKani"].waitForExistence(timeout: 5))
     }
 
     private func relaunch(_ app: XCUIApplication) {
