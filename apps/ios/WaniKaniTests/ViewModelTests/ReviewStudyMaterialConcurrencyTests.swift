@@ -185,16 +185,14 @@ struct ReviewStudyMaterialConcurrencyTests {
         let writer = EditorRecordingWriter(succeeds: true)
         let sut = makeSUT(store: store, writer: writer)
         try #require(await sut.loadStudyMaterialEditor())
-        var draft = SubjectStudyMaterialEditorDraft(material: sut.studyMaterial)
+        var draft = SubjectNotesEditorDraft(material: sut.studyMaterial)
         draft.meaningNote = "My unsaved draft"
         draft.readingNote = "My reading draft"
-        draft.meaningSynonyms = ["My draft synonym"]
-        draft.synonymInput = "Still typing"
         let frozen = pendingTransaction(subjectID: 151).attempt
         try await store.saveTransaction(SubjectStudyMaterialMutationTransaction(attempt: frozen, phase: .offline))
         await sut.saveStudyMaterial(
             meaningNote: draft.meaningNote, readingNote: draft.readingNote,
-            meaningSynonyms: draft.meaningSynonyms, baseline: draft.baseline
+            meaningSynonyms: draft.baseline.meaningSynonyms, baseline: draft.baseline
         )
         #expect(sut.studyMaterialMutationState == .offline(frozen))
         #expect(draft.differs(from: frozen, hasReadings: true))
@@ -205,8 +203,6 @@ struct ReviewStudyMaterialConcurrencyTests {
         #expect(sut.studyMaterial?.meaningNote == frozen.payload.meaningNote)
         #expect(draft.meaningNote == "My unsaved draft")
         #expect(draft.readingNote == "My reading draft")
-        #expect(draft.meaningSynonyms == ["My draft synonym"])
-        #expect(draft.synonymInput == "Still typing")
         #expect(draft.differs(from: frozen, hasReadings: true))
     }
 
@@ -214,10 +210,9 @@ struct ReviewStudyMaterialConcurrencyTests {
         let cleared = SubjectStudyMaterialMutationPayload(
             subjectID: 151, meaningNote: nil, readingNote: nil, meaningSynonyms: []
         )
-        let draft = SubjectStudyMaterialEditorDraft(material: confirmedMaterial, frozen: cleared)
+        let draft = SubjectNotesEditorDraft(material: confirmedMaterial, frozen: cleared)
         #expect(draft.meaningNote.isEmpty)
         #expect(draft.readingNote.isEmpty)
-        #expect(draft.meaningSynonyms.isEmpty)
     }
 
     private var confirmedMaterial: StudyMaterialSnapshot {

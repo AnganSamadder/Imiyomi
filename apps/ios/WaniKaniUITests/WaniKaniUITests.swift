@@ -833,11 +833,11 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(studyMaterialButton.isHittable)
         XCTAssertLessThan(studyMaterialButton.frame.maxY, studyNavigationTop)
         studyMaterialButton.tap()
-        XCTAssertTrue(app.navigationBars["Study Material"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Notes"].waitForExistence(timeout: 5))
         let meaningNoteEditor = app.textViews["lesson-meaning-note-editor"]
         XCTAssertTrue(meaningNoteEditor.waitForExistence(timeout: 5))
         XCTAssertEqual(meaningNoteEditor.value as? String, "Picture the ground beneath the line.")
-        XCTAssertTrue(app.staticTexts["Floor"].exists)
+        XCTAssertFalse(app.textFields["lesson-synonym-field"].exists)
         XCTAssertTrue(app.buttons["lesson-save-study-material-button"].exists)
         app.buttons["Cancel"].tap()
 
@@ -2232,7 +2232,7 @@ final class WaniKaniUITests: XCTestCase {
             "A room has distinct parts and a roof.",
             "Reading Explanation",
             "Remember the reading へや.",
-            "Your Study Material",
+            "Your Notes",
             "Patterns of Use",
             "Common Word Combinations",
             "Parts of Speech",
@@ -2258,10 +2258,10 @@ final class WaniKaniUITests: XCTestCase {
         }
         XCTAssertTrue(editStudyMaterial.isHittable)
         editStudyMaterial.tap()
-        XCTAssertTrue(app.navigationBars["Study Material"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Notes"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.textViews["subject-detail-meaning-note-editor"].exists)
         XCTAssertTrue(app.textViews["subject-detail-reading-note-editor"].exists)
-        XCTAssertTrue(app.textFields["subject-detail-synonym-field"].exists)
+        XCTAssertFalse(app.textFields["subject-detail-synonym-field"].exists)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts["部屋, Room"].waitForExistence(timeout: 5))
         contextJump.tap()

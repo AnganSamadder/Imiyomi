@@ -2706,6 +2706,28 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertNil(sut.studyMaterialError)
     }
 
+    func test_addSynonymPreservesNotesAndIsAcceptedInLessonQuiz() async {
+        repository.mockQueue = [
+            makeLessonQueueItem(assignmentID: 44, subjectID: 102, object: "radical", level: 1, meaning: "Ground")
+        ]
+        studyMaterialRepository.materialsBySubjectID[102] = StudyMaterialSnapshot(
+            subjectID: 102, meaningNote: "Picture the ground.", readingNote: nil,
+            meaningSynonyms: ["Floor"], updatedAt: Date()
+        )
+        await sut.load()
+        let saved = await sut.saveStudySynonym(.add(" Terrain "), subjectID: 102)
+
+        XCTAssertTrue(saved)
+        XCTAssertEqual(studyMaterialRepository.upsertedSubjectIDs, [102])
+        XCTAssertEqual(sut.studyMaterial?.meaningNote, "Picture the ground.")
+        XCTAssertEqual(sut.studyMaterial?.meaningSynonyms, ["Floor", "Terrain"])
+
+        _ = await sut.startQuiz()
+        sut.userAnswer = "Terrain"
+        await sut.submitCurrentAnswer()
+        XCTAssertEqual(sut.feedback, .correct)
+    }
+
     func test_startQuiz_beforeLastStudySubject_keepsStudying() async {
         repository.mockQueue = [
             LessonQueueItemSnapshot(

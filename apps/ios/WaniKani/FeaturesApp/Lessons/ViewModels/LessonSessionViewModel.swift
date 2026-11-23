@@ -1940,30 +1940,92 @@ final class LessonSessionViewModel: ObservableObject {
         readingNote: String?,
         meaningSynonyms: [String]
     ) async {
-        guard sessionIsActive else { return }
-        guard contentReplayRequest == nil,
-              let subjectID = currentSubject?.id,
-              !isStudyMaterialSaving else {
-            return
+        guard let subjectID = currentSubject?.id else { return }
+        _ = await performStudyMaterialSave(subjectID: subjectID) {
+            SubjectStudyMaterialMutationPayload(
+                subjectID: subjectID, meaningNote: meaningNote,
+                readingNote: readingNote, meaningSynonyms: meaningSynonyms
+            ).normalized
         }
+    }
+
+    func saveStudySynonym(_ edit: StudySynonymEdit, subjectID: Int) async -> Bool {
+        await performStudyMaterialSave(subjectID: subjectID) {
+            let fresh = try await studyMaterialBeforeEdit(subjectID: subjectID)
+            let current = fresh?.meaningSynonyms ?? []
+            let edited = edit.applying(to: current)
+            if edited == current {
+                if sessionIsActive, currentSubject?.id == subjectID { studyMaterial = fresh }
+                return nil
+            }
+            return SubjectStudyMaterialMutationPayload(
+                subjectID: subjectID, meaningNote: fresh?.meaningNote,
+                readingNote: fresh?.readingNote, meaningSynonyms: edited
+            )
+        }
+    }
+
+    func saveStudyNotes(
+        meaningNote: String, readingNote: String?, baseline: SubjectStudyMaterialEditBaseline,
+        subjectID: Int
+    ) async -> Bool {
+        await performStudyMaterialSave(subjectID: subjectID) {
+            let fresh = try await studyMaterialBeforeEdit(subjectID: subjectID)
+            return baseline.merging(
+                SubjectStudyMaterialMutationPayload(
+                    subjectID: subjectID, meaningNote: meaningNote,
+                    readingNote: readingNote, meaningSynonyms: baseline.meaningSynonyms
+                ),
+                with: fresh
+            )
+        }
+    }
+
+    private func studyMaterialBeforeEdit(subjectID: Int) async throws -> StudyMaterialSnapshot? {
+        var material = try await studyMaterialRepository.fetchStudyMaterial(subjectID: subjectID)
+        if material == nil, studyMaterialReadySubjectID != subjectID {
+            guard sessionIsActive, currentSubject?.id == subjectID else { throw CancellationError() }
+            try await studyMaterialRepository.syncStudyMaterials(subjectIDs: [subjectID])
+            guard sessionIsActive, currentSubject?.id == subjectID else { throw CancellationError() }
+            material = try await studyMaterialRepository.fetchStudyMaterial(subjectID: subjectID)
+        }
+        guard material == nil || material?.subjectID == subjectID else {
+            throw SubjectStudyMaterialMutationLocalError.mismatchedIdentity
+        }
+        return material
+    }
+
+    private func performStudyMaterialSave(
+        subjectID: Int,
+        makePayload: () async throws -> SubjectStudyMaterialMutationPayload?
+    ) async -> Bool {
+        guard sessionIsActive, contentReplayRequest == nil,
+              currentSubject?.id == subjectID, !isStudyMaterialSaving else { return false }
         isStudyMaterialSaving = true
         studyMaterialError = nil
         defer { if !isRetired { isStudyMaterialSaving = false } }
 
         do {
+            let payload = try await makePayload()
+            guard sessionIsActive, currentSubject?.id == subjectID else { return false }
+            guard let payload else { return true }
             let saved = try await studyMaterialRepository.upsertStudyMaterial(
                 subjectID: subjectID,
-                meaningNote: normalizedOptionalText(meaningNote),
-                readingNote: normalizedOptionalText(readingNote),
-                meaningSynonyms: normalizedSynonyms(meaningSynonyms)
+                meaningNote: payload.meaningNote,
+                readingNote: payload.readingNote,
+                meaningSynonyms: payload.meaningSynonyms
             )
-            guard sessionIsActive else { return }
-            guard currentSubject?.id == subjectID else { return }
+            guard sessionIsActive, currentSubject?.id == subjectID else { return false }
+            guard saved.subjectID == subjectID else {
+                throw SubjectStudyMaterialMutationLocalError.mismatchedIdentity
+            }
             studyMaterial = saved
+            return true
         } catch {
-            guard sessionIsActive else { return }
-            guard currentSubject?.id == subjectID else { return }
-            studyMaterialError = error.localizedDescription
+            if sessionIsActive, currentSubject?.id == subjectID {
+                studyMaterialError = error.localizedDescription
+            }
+            return false
         }
     }
 
@@ -3106,21 +3168,5 @@ final class LessonSessionViewModel: ObservableObject {
 
     private func orderedSubjects(_ subjects: [SubjectSnapshot], matching ids: [Int]) -> [SubjectSnapshot] {
         mergedRelatedSubjects(subjects, matching: orderedUniqueIDs(ids))
-    }
-
-    private func normalizedOptionalText(_ value: String?) -> String? {
-        guard let value else { return nil }
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
-    }
-
-    private func normalizedSynonyms(_ values: [String]) -> [String] {
-        var seen: Set<String> = []
-        return values.compactMap { value in
-            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            let key = trimmed.lowercased()
-            guard !trimmed.isEmpty, seen.insert(key).inserted else { return nil }
-            return trimmed
-        }
     }
 }
