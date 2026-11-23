@@ -348,6 +348,15 @@ struct NativeRootView: View {
             }()
             NavigationStack {
                 AppScreen(title: "Sync Failed", subtitle: "Couldn’t prepare your study data") {
+                    if failure.kind == .offline {
+                        Button("Review offline", action: openOfflineReviews)
+                            .accessibilityIdentifier("review-offline-entry")
+                        if let offlineReviewAdmissionMessage {
+                            Text(offlineReviewAdmissionMessage)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                     CachedContinuationRecoveryView(
                         syncFailureMessage: failure.message,
                         presentation: recoveryPresentation.recovery,
@@ -374,15 +383,6 @@ struct NativeRootView: View {
                             signOut()
                         }
                     )
-                    if failure.kind == .offline {
-                        Button("Review offline", action: openOfflineReviews)
-                            .accessibilityIdentifier("review-offline-entry")
-                        if let offlineReviewAdmissionMessage {
-                            Text(offlineReviewAdmissionMessage)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
                 }
                 .navigationBarTitleDisplayMode(.inline)
             }
