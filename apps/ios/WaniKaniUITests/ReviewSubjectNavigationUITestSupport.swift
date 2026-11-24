@@ -6,7 +6,7 @@ extension ReviewSubjectNavigationUITests {
         let retry = app.buttons["subject-detail-study-material-mutation-retry"]
         let form = app.collectionViews.firstMatch
         for attempt in 0...8 {
-            let top = app.navigationBars["Study Material"].frame.maxY
+            let top = app.navigationBars["Notes"].frame.maxY
             let bottom = min(form.frame.maxY, retry.frame.minY - 16)
             let availableHeight = bottom - top
             guard availableHeight > 0 else { break }

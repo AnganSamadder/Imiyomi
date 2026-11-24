@@ -178,6 +178,45 @@ final class StudyHeaderUITests: XCTestCase {
         XCTAssertFalse(app.buttons["dashboard-refresh"].exists)
     }
 
+    func test_lessonSynonymSavesInlineAndGrades() {
+        let app = launch(
+            fixtureScenario: "lessons", legacyScenario: "lessonReadingHierarchy",
+            arguments: ["-UITestingInitialLessons"]
+        )
+        let addSynonym = app.buttons["lesson-open-synonym"]
+        XCTAssertTrue(addSynonym.waitForExistence(timeout: 5))
+        LessonUITestViewport.reveal(addSynonym, in: app)
+        addSynonym.tap()
+
+        let input = app.textFields["lesson-synonym-field"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText("Segment")
+        let add = app.buttons["lesson-add-synonym-button"]
+        XCTAssertTrue(add.isHittable)
+        add.tap()
+        let summary = app.descendants(matching: .any)["lesson-user-synonyms"]
+        wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "Segment"), object: summary
+        )], timeout: 5)
+        XCTAssertTrue(input.waitForNonExistence(timeout: 5))
+
+        let startQuiz = app.buttons["lesson-start-quiz-button"]
+        XCTAssertTrue(startQuiz.isHittable)
+        startQuiz.tap()
+        let answer = app.textFields["lesson-answer-field"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        answer.tap()
+        answer.typeText("Segment")
+        let submit = app.buttons["lesson-submit-button"]
+        XCTAssertTrue(submit.isEnabled && submit.isHittable)
+        submit.tap()
+        let feedback = app.descendants(matching: .any)["lesson-quiz-feedback"]
+        wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Correct. Your answer was accepted."), object: feedback
+        )], timeout: 5)
+    }
+
     func test_lessonQuizKeepsNavigationStableAndKanaChartReachable() {
         let app = launch(
             fixtureScenario: "lessons", legacyScenario: "lessonReadingHierarchy",
