@@ -54,6 +54,34 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
 
+    func test_offlineReconnectRequiresALoadedQueueAndSuccessfulDraftSave() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let materials = MockStudyMaterialRepository()
+        materials.offlineSynonyms = [420: []]
+        let model = makeSUT(repository, materials: materials)
+        model.setOfflineReviewAuthorization { 60 }
+        XCTAssertFalse(model.canReconnectOfflineReviews)
+        let idleReconnect = await model.prepareForOfflineReconnect()
+        XCTAssertFalse(idleReconnect)
+        await model.load()
+        XCTAssertTrue(model.canReconnectOfflineReviews)
+        let previous = try XCTUnwrap(repository.reviewSessionSnapshot)
+        model.userAnswer = "A newer draft"
+        repository.saveReviewSessionError = NetworkError.noConnection
+
+        let failedReconnect = await model.prepareForOfflineReconnect()
+        XCTAssertFalse(failedReconnect)
+        XCTAssertEqual(model.state, .ready)
+        XCTAssertEqual(model.userAnswer, "A newer draft")
+        XCTAssertEqual(repository.reviewSessionSnapshot, previous)
+
+        repository.saveReviewSessionError = nil
+        let readyToReconnect = await model.prepareForOfflineReconnect()
+        XCTAssertTrue(readyToReconnect)
+        XCTAssertEqual(repository.reviewSessionSnapshot?.userAnswer, "A newer draft")
+    }
+
     func test_lostSubmissionCanBeSetAsideWithoutRepostingItsInterval() async throws {
         let repository = MockReviewSessionRepository()
         repository.mockAssignments = [assignment(stage: 4)]

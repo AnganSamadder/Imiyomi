@@ -3012,6 +3012,17 @@ final class ReviewSessionViewModel: ObservableObject {
         await persistVisibleSession()
     }
 
+    var canReconnectOfflineReviews: Bool {
+        isReviewingOffline && state != .idle && state != .loading &&
+            !isSubmitting && !isArchivingStaleWork && !isClearingSessionForNavigation
+    }
+
+    func prepareForOfflineReconnect() async -> Bool {
+        guard canReconnectOfflineReviews else { return false }
+        if loadFailurePreservesDurableSession || hasClearedSessionForNavigation { return true }
+        return await persistVisibleSession()
+    }
+
     /// Call only after raising the transition's View-save guard. This drains
     /// every older registered save while preventing a delayed View task from
     /// registering behind the transition-owned atomic write or clear.
@@ -3044,13 +3055,14 @@ final class ReviewSessionViewModel: ObservableObject {
     /// Persists the exact visible/actionable session. Transition methods call
     /// this after durable state changes; the View enters through the guarded
     /// `persistVisibleSessionFromView()` boundary.
-    func persistVisibleSession() async {
-        guard let effectLease = effectLifecycle.acquire(.visiblePersistence) else { return }
+    @discardableResult
+    func persistVisibleSession() async -> Bool {
+        guard let effectLease = effectLifecycle.acquire(.visiblePersistence) else { return false }
         defer { effectLifecycle.release(effectLease) }
         guard state != .idle,
               state != .loading,
               !hasClearedSessionForNavigation else {
-            return
+            return false
         }
 
         let operation: VisibleSessionPersistenceOperation = state == .empty
@@ -3081,14 +3093,16 @@ final class ReviewSessionViewModel: ObservableObject {
 
         let outcome = await persistence.value
         guard generation == visibleSessionPersistenceGeneration else {
-            return
+            return false
         }
         visibleSessionPersistenceTail = nil
         switch outcome {
         case .succeeded:
             sessionPersistenceNotice = pendingHalfCompletionCountNotice
+            return true
         case .failed(let message):
             sessionPersistenceNotice = "Review session couldn’t be saved. \(message)"
+            return false
         }
     }
 
