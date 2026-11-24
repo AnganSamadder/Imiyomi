@@ -455,10 +455,9 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         readingNote: String?,
         meaningSynonyms: [String],
         baseline: SubjectStudyMaterialEditBaseline? = nil,
+        refreshBeforeSave: Bool = false,
         isAllowed: @MainActor () -> Bool = { true }
     ) async {
-        guard !isRetired, isAllowed(), subject != nil,
-              !isStudyMaterialSaving, !isStudyMaterialDraftLocked else { return }
         let original = baseline ?? SubjectStudyMaterialEditBaseline(material: studyMaterial)
         let edited = SubjectStudyMaterialMutationPayload(
             subjectID: subjectID,
@@ -466,6 +465,33 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
             readingNote: normalizedOptionalText(readingNote),
             meaningSynonyms: normalizedSynonyms(meaningSynonyms)
         )
+        _ = await performStudyMaterialSave(isAllowed: isAllowed, refreshBeforeSave: refreshBeforeSave) { fresh in
+            original.merging(edited, with: fresh)
+        }
+    }
+
+    func saveStudySynonym(
+        _ edit: StudySynonymEdit,
+        isAllowed: @MainActor () -> Bool = { true }
+    ) async -> Bool {
+        await performStudyMaterialSave(isAllowed: isAllowed, refreshBeforeSave: true) { fresh in
+            let current = fresh?.meaningSynonyms ?? []
+            let edited = edit.applying(to: current)
+            guard edited != current else { return nil }
+            return SubjectStudyMaterialMutationPayload(
+                subjectID: subjectID, meaningNote: fresh?.meaningNote,
+                readingNote: fresh?.readingNote, meaningSynonyms: edited
+            )
+        }
+    }
+
+    private func performStudyMaterialSave(
+        isAllowed: @MainActor () -> Bool,
+        refreshBeforeSave: Bool,
+        makePayload: (StudyMaterialSnapshot?) -> SubjectStudyMaterialMutationPayload?
+    ) async -> Bool {
+        guard !isRetired, isAllowed(), subject != nil, !isStudyMaterialDraftLocked else { return false }
+        let verifyEmptyMaterial = studyMaterial == nil && studyMaterialError != nil
         // A previous success must not make a failed new edit dismiss its draft.
         switch studyMaterialMutationState {
         case .succeeded, .failed: studyMaterialMutationState = .idle
@@ -476,15 +502,20 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         studyMaterialRevision &+= 1
         studyMaterialError = nil
         await studyMaterialSaveCoordinator.acquire()
-        await saveStudyMaterialWhileOwned(edited, baseline: original, isAllowed: isAllowed)
+        await saveStudyMaterialWhileOwned(
+            isAllowed: isAllowed, refreshBeforeSave: refreshBeforeSave,
+            verifyEmptyMaterial: verifyEmptyMaterial, makePayload: makePayload
+        )
         await studyMaterialSaveCoordinator.release()
         if !isRetired { isStudyMaterialSaving = false }
+        return isAllowed() && canDismissStudyMaterialEditorAfterSave
     }
 
     private func saveStudyMaterialWhileOwned(
-        _ edited: SubjectStudyMaterialMutationPayload,
-        baseline: SubjectStudyMaterialEditBaseline,
-        isAllowed: @MainActor () -> Bool
+        isAllowed: @MainActor () -> Bool,
+        refreshBeforeSave: Bool,
+        verifyEmptyMaterial: Bool,
+        makePayload: (StudyMaterialSnapshot?) -> SubjectStudyMaterialMutationPayload?
     ) async {
         guard !isRetired else { return }
         guard isAllowed(), !Task.isCancelled else {
@@ -502,9 +533,21 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
              .acceptedPendingCleanup, .corruptLedger: return
         }
 
-        let fresh: StudyMaterialSnapshot?
+        var fresh: StudyMaterialSnapshot?
         do {
+            guard !isRetired, isAllowed(), !Task.isCancelled else { throw CancellationError() }
+            if refreshBeforeSave {
+                try await studyMaterialRepository.syncStudyMaterials(subjectIDs: [subjectID])
+                guard !isRetired, isAllowed(), !Task.isCancelled else { throw CancellationError() }
+            }
             fresh = try await studyMaterialRepository.fetchStudyMaterial(subjectID: subjectID)
+            if fresh == nil, verifyEmptyMaterial, !refreshBeforeSave, !isRetired, isAllowed(), !Task.isCancelled {
+                try await studyMaterialRepository.syncStudyMaterials(subjectIDs: [subjectID])
+                guard !isRetired, isAllowed(), !Task.isCancelled else {
+                    throw CancellationError()
+                }
+                fresh = try await studyMaterialRepository.fetchStudyMaterial(subjectID: subjectID)
+            }
             guard !isRetired else { return }
             guard fresh == nil || fresh?.subjectID == subjectID else {
                 throw SubjectStudyMaterialMutationLocalError.mismatchedIdentity
@@ -518,28 +561,25 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
             studyMaterialError = "Saving was interrupted. Your draft has been kept."
             return
         }
-        let payload = baseline.merging(edited, with: fresh)
         studyMaterial = fresh
+        guard let payload = makePayload(fresh) else { return }
         guard studyMaterialMutationWriter != nil, studyMaterialMutationStore != nil else {
-            await saveStudyMaterialDirectly(
-                meaningNote: payload.meaningNote,
-                readingNote: payload.readingNote,
-                meaningSynonyms: payload.meaningSynonyms
-            )
+            await saveStudyMaterialDirectly(payload)
             return
         }
         let attempt = SubjectStudyMaterialMutationAttempt(
-            id: studyMaterialMutationIDProvider(), payload: payload, createdAt: clock.currentDate()
+            id: studyMaterialMutationIDProvider(), payload: payload, createdAt: clock.currentDate(),
+            originalPayload: studyMaterialPayload(from: fresh)
         )
         guard !attempt.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             studyMaterialMutationState = .corruptLedger
             return
         }
-        await submitStudyMaterialMutation(attempt)
+        await submitStudyMaterialMutation(attempt, isAllowed: isAllowed)
     }
 
-    func retryStudyMaterialMutation() async {
-        guard !isRetired else { return }
+    func retryStudyMaterialMutation(isAllowed: @MainActor () -> Bool = { true }) async {
+        guard !isRetired, isAllowed() else { return }
         guard !isStudyMaterialSaving else { return }
         let displayedAttempt = studyMaterialMutationState.attempt
         let hadAcceptedResult: Bool
@@ -552,17 +592,18 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         studyMaterialRevision &+= 1
         await studyMaterialSaveCoordinator.acquire()
         await retryStudyMaterialMutationWhileOwned(
-            displayedAttempt: displayedAttempt, hadAcceptedResult: hadAcceptedResult
+            displayedAttempt: displayedAttempt, hadAcceptedResult: hadAcceptedResult, isAllowed: isAllowed
         )
         await studyMaterialSaveCoordinator.release()
         if !isRetired { isStudyMaterialSaving = false }
     }
 
     private func retryStudyMaterialMutationWhileOwned(
-        displayedAttempt: SubjectStudyMaterialMutationAttempt?, hadAcceptedResult: Bool
+        displayedAttempt: SubjectStudyMaterialMutationAttempt?, hadAcceptedResult: Bool,
+        isAllowed: @MainActor () -> Bool
     ) async {
-        guard !isRetired else { return }
-        guard !Task.isCancelled, studyMaterialMutationState.attempt == displayedAttempt else { return }
+        guard !isRetired, isAllowed(), !Task.isCancelled,
+              studyMaterialMutationState.attempt == displayedAttempt else { return }
         // A queued refresh may have adopted a different page's attempt while
         // Retry waited for ownership. Only retry the change the user saw.
         if let subject, studyMaterialMutationStore != nil {
@@ -571,12 +612,13 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
             if hadAcceptedResult { return }
             guard studyMaterialMutationState.attempt == displayedAttempt else { return }
         }
+        guard !isRetired, isAllowed(), !Task.isCancelled else { return }
         switch studyMaterialMutationState {
         case .offline(let attempt), .retryable(let attempt, _):
-            await submitStudyMaterialMutation(attempt)
+            await retryStudyMaterialMutation(attempt, isAllowed: isAllowed)
         case .rateLimited(let attempt, let retryAt):
             guard clock.currentDate() >= retryAt else { return }
-            await submitStudyMaterialMutation(attempt)
+            await retryStudyMaterialMutation(attempt, isAllowed: isAllowed)
         case .acceptedPendingCleanup(let attempt, let result):
             await finishAcceptedStudyMaterialMutation(attempt: attempt, result: result)
         case .idle, .pending, .succeeded, .ambiguous, .corruptLedger, .failed:
@@ -584,15 +626,62 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         }
     }
 
-    func reconcileStudyMaterialMutation() async {
-        guard !isRetired else { return }
+    private func retryStudyMaterialMutation(
+        _ attempt: SubjectStudyMaterialMutationAttempt,
+        isAllowed: @MainActor () -> Bool
+    ) async {
+        do {
+            try await studyMaterialRepository.syncStudyMaterials(subjectIDs: [subjectID])
+            guard !isRetired, isAllowed(), !Task.isCancelled else { return }
+            let material = try await studyMaterialRepository.fetchStudyMaterial(subjectID: subjectID)
+            guard !isRetired, isAllowed(), !Task.isCancelled else { return }
+            guard material == nil || material?.subjectID == subjectID else {
+                throw SubjectStudyMaterialMutationLocalError.mismatchedIdentity
+            }
+            let current = studyMaterialPayload(from: material)
+            if let material, current == attempt.payload {
+                await finishAcceptedStudyMaterialMutation(
+                    attempt: attempt, result: SubjectStudyMaterialMutationResult(snapshot: material)
+                )
+                return
+            }
+            // Older ledgers lack a baseline. They may still create a missing
+            // record, but cannot safely replace an existing record.
+            let hasConflict = if let original = attempt.originalPayload {
+                current != original
+            } else {
+                material != nil
+            }
+            if hasConflict {
+                studyMaterial = material
+                studyMaterialError = "Review this saved change. Cancel it and reapply your edits to the latest values."
+                return
+            }
+        } catch {
+            guard !isRetired, isAllowed(), !Task.isCancelled else { return }
+            studyMaterialError = error.localizedDescription
+            return
+        }
+        await submitStudyMaterialMutation(attempt, isAllowed: isAllowed)
+    }
+
+    private func studyMaterialPayload(from material: StudyMaterialSnapshot?) -> SubjectStudyMaterialMutationPayload {
+        SubjectStudyMaterialMutationPayload(
+            subjectID: subjectID, meaningNote: material?.meaningNote,
+            readingNote: material?.readingNote, meaningSynonyms: material?.meaningSynonyms ?? []
+        )
+    }
+
+    func reconcileStudyMaterialMutation(isAllowed: @MainActor () -> Bool = { true }) async {
+        guard !isRetired, isAllowed() else { return }
         guard canReconcileStudyMaterialMutation, !isStudyMaterialSaving else { return }
         let displayedAttempt = studyMaterialMutationState.attempt
         isStudyMaterialSaving = true
         studyMaterialRevision &+= 1
         await studyMaterialSaveCoordinator.acquire()
         let ledgerIsCurrent = if let subject { await restoreStudyMaterialMutation(for: subject) } else { false }
-        if !isRetired, ledgerIsCurrent, studyMaterialMutationState.attempt == displayedAttempt {
+        if !isRetired, isAllowed(), !Task.isCancelled,
+           ledgerIsCurrent, studyMaterialMutationState.attempt == displayedAttempt {
             await reconcileStudyMaterialMutationWhileOwned()
         }
         await studyMaterialSaveCoordinator.release()
@@ -687,18 +776,14 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         }
     }
 
-    private func saveStudyMaterialDirectly(
-        meaningNote: String?,
-        readingNote: String?,
-        meaningSynonyms: [String]
-    ) async {
+    private func saveStudyMaterialDirectly(_ payload: SubjectStudyMaterialMutationPayload) async {
         guard !isRetired else { return }
         do {
             let material = try await studyMaterialRepository.upsertStudyMaterial(
                 subjectID: subjectID,
-                meaningNote: normalizedOptionalText(meaningNote),
-                readingNote: normalizedOptionalText(readingNote),
-                meaningSynonyms: normalizedSynonyms(meaningSynonyms)
+                meaningNote: payload.meaningNote,
+                readingNote: payload.readingNote,
+                meaningSynonyms: payload.meaningSynonyms
             )
             guard !isRetired else { return }
             studyMaterial = material
@@ -709,9 +794,10 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
     }
 
     private func submitStudyMaterialMutation(
-        _ attempt: SubjectStudyMaterialMutationAttempt
+        _ attempt: SubjectStudyMaterialMutationAttempt,
+        isAllowed: @MainActor () -> Bool
     ) async {
-        guard !isRetired else { return }
+        guard !isRetired, isAllowed(), !Task.isCancelled else { return }
         guard attempt.payload.subjectID == subjectID,
               let writer = studyMaterialMutationWriter,
               studyMaterialMutationStore != nil else {
@@ -727,7 +813,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
             return
         }
 
-        guard !isRetired else {
+        guard !isRetired, isAllowed(), !Task.isCancelled else {
             // The pending write completed, but transport has not started. Keep
             // the frozen edit safely retryable in this account's ledger.
             await applyStudyMaterialMutationFailure(

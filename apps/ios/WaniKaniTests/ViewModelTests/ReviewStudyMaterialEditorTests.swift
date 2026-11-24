@@ -141,7 +141,7 @@ struct ReviewStudyMaterialEditorTests {
         #expect(try await store.loadTransaction() == transaction)
     }
 
-    @Test func staleRecursivePagePreservesNotesSavedByAnotherPage() async throws {
+    @Test func inlineEditsPreserveNewerNotesAndSynonymsAndSkipDuplicateWrites() async throws {
         materials.materialsBySubjectID[151] = confirmedMaterial
         let olderPage = makeSUT()
         let newerPage = makeSUT()
@@ -153,17 +153,34 @@ struct ReviewStudyMaterialEditorTests {
             readingNote: "Fresh reading note",
             meaningSynonyms: ["Place", "Location"]
         )
-        // This page edits only synonyms; its unedited notes are an older snapshot.
-        await olderPage.saveStudyMaterial(
-            meaningNote: confirmedMaterial.meaningNote,
-            readingNote: confirmedMaterial.readingNote,
-            meaningSynonyms: ["Place", "Location", "Spot"]
-        )
+        #expect(await olderPage.saveStudySynonym(.add("  Spot  ")))
+        #expect(await newerPage.saveStudySynonym(.add("SPOT")))
+        #expect(materials.upsertedSubjectIDs == [151, 151])
+        #expect(newerPage.studyMaterial?.meaningSynonyms == ["Place", "Location", "Spot"])
 
+        #expect(await olderPage.saveStudySynonym(.remove("location")))
         let saved = try #require(materials.materialsBySubjectID[151])
         #expect(saved.meaningNote == "Fresh meaning note")
         #expect(saved.readingNote == "Fresh reading note")
-        #expect(saved.meaningSynonyms == ["Place", "Location", "Spot"])
+        #expect(saved.meaningSynonyms == ["Place", "Spot"])
+        #expect(materials.upsertedSubjectIDs == [151, 151, 151])
+    }
+
+    @Test func inlineAddPreservesWebsiteEditsWhenLocalMaterialIsOlder() async throws {
+        materials.materialsBySubjectID[151] = confirmedMaterial
+        let sut = makeSUT()
+        try #require(await sut.loadStudyMaterialEditor())
+        materials.materialOnSync = StudyMaterialSnapshot(
+            subjectID: 151, meaningNote: "Website meaning note", readingNote: "Website reading note",
+            meaningSynonyms: ["Place", "Website synonym"], updatedAt: now
+        )
+
+        #expect(await sut.saveStudySynonym(.add("Spot")))
+
+        let saved = try #require(materials.materialsBySubjectID[151])
+        #expect(saved.meaningNote == "Website meaning note")
+        #expect(saved.readingNote == "Website reading note")
+        #expect(saved.meaningSynonyms == ["Place", "Website synonym", "Spot"])
     }
 
     @Test func openDraftKeepsItsBaselineWhenMaterialRefreshes() async throws {

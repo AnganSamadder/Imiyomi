@@ -81,6 +81,69 @@ struct ReviewStudyMaterialConcurrencyTests {
         #expect(first.studyMaterialMutationState == .offline(newer.attempt))
     }
 
+    @Test func queuedRetryRevokedBeforeOwnershipLeavesFrozenEditUnsent() async throws {
+        materials.materialsBySubjectID[151] = confirmedMaterial
+        let attempt = pendingTransaction(subjectID: 151).attempt
+        let transaction = SubjectStudyMaterialMutationTransaction(attempt: attempt, phase: .offline)
+        let store = InMemorySubjectStudyMaterialMutationStore(transaction: transaction)
+        let coordinator = SubjectStudyMaterialSaveCoordinator()
+        let writer = EditorRecordingWriter(succeeds: true)
+        let sut = makeSUT(store: store, coordinator: coordinator, writer: writer)
+        try #require(await sut.loadStudyMaterialEditor())
+        await coordinator.acquire()
+        var allowed = true
+        let retry = Task { await sut.retryStudyMaterialMutation(isAllowed: { allowed }) }
+        for _ in 0..<100 where !sut.isStudyMaterialSaving { await Task.yield() }
+        #expect(sut.isStudyMaterialSaving)
+        allowed = false
+        await coordinator.release()
+        await retry.value
+        #expect(await writer.attempts.isEmpty)
+        #expect(try await store.loadTransaction() == transaction)
+        #expect(sut.studyMaterialMutationState == .offline(attempt))
+    }
+
+    @Test func frozenSynonymRetryDoesNotOverwriteNewWebsiteEdits() async throws {
+        materials.materialsBySubjectID[151] = confirmedMaterial
+        let store = InMemorySubjectStudyMaterialMutationStore()
+        let writer = EditorRecordingWriter()
+        let sut = makeSUT(store: store, writer: writer)
+        try #require(await sut.loadStudyMaterialEditor())
+        #expect(await sut.saveStudySynonym(.add("Spot")) == false)
+        let frozen = try #require(try await store.loadTransaction())
+        #expect(frozen.phase == .offline)
+        let remote = StudyMaterialSnapshot(
+            subjectID: 151, meaningNote: "Website note", readingNote: nil,
+            meaningSynonyms: ["Place", "Website synonym"], updatedAt: Date()
+        )
+        materials.materialOnSync = remote
+
+        await sut.retryStudyMaterialMutation()
+
+        #expect(await writer.attempts == [frozen.attempt])
+        #expect(try await store.loadTransaction() == frozen)
+        #expect(sut.studyMaterial == remote)
+        #expect(sut.isStudyMaterialDraftLocked)
+        #expect(sut.studyMaterialError != nil)
+    }
+
+    @Test func olderFrozenDraftWithNoBaselineDoesNotReplaceAnExistingRecord() async throws {
+        materials.materialsBySubjectID[151] = confirmedMaterial
+        let attempt = pendingTransaction(subjectID: 151).attempt
+        let transaction = SubjectStudyMaterialMutationTransaction(attempt: attempt, phase: .offline)
+        let store = InMemorySubjectStudyMaterialMutationStore(transaction: transaction)
+        let writer = EditorRecordingWriter(succeeds: true)
+        let sut = makeSUT(store: store, writer: writer)
+        try #require(await sut.loadStudyMaterialEditor())
+
+        await sut.retryStudyMaterialMutation()
+
+        #expect(await writer.attempts.isEmpty)
+        #expect(try await store.loadTransaction() == transaction)
+        #expect(sut.studyMaterial == confirmedMaterial)
+        #expect(sut.studyMaterialError != nil)
+    }
+
     @Test func queuedSaveRevokedBeforeOwnershipDoesNotReadOrWrite() async throws {
         materials.materialsBySubjectID[151] = confirmedMaterial
         let coordinator = SubjectStudyMaterialSaveCoordinator()
@@ -185,16 +248,18 @@ struct ReviewStudyMaterialConcurrencyTests {
         let writer = EditorRecordingWriter(succeeds: true)
         let sut = makeSUT(store: store, writer: writer)
         try #require(await sut.loadStudyMaterialEditor())
-        var draft = SubjectStudyMaterialEditorDraft(material: sut.studyMaterial)
+        var draft = SubjectNotesEditorDraft(material: sut.studyMaterial)
         draft.meaningNote = "My unsaved draft"
         draft.readingNote = "My reading draft"
-        draft.meaningSynonyms = ["My draft synonym"]
-        draft.synonymInput = "Still typing"
-        let frozen = pendingTransaction(subjectID: 151).attempt
+        let previous = pendingTransaction(subjectID: 151).attempt
+        let frozen = SubjectStudyMaterialMutationAttempt(
+            id: previous.id, payload: previous.payload, createdAt: previous.createdAt,
+            originalPayload: SubjectStudyMaterialMutationResult(snapshot: confirmedMaterial).payload
+        )
         try await store.saveTransaction(SubjectStudyMaterialMutationTransaction(attempt: frozen, phase: .offline))
         await sut.saveStudyMaterial(
             meaningNote: draft.meaningNote, readingNote: draft.readingNote,
-            meaningSynonyms: draft.meaningSynonyms, baseline: draft.baseline
+            meaningSynonyms: draft.baseline.meaningSynonyms, baseline: draft.baseline
         )
         #expect(sut.studyMaterialMutationState == .offline(frozen))
         #expect(draft.differs(from: frozen, hasReadings: true))
@@ -205,8 +270,6 @@ struct ReviewStudyMaterialConcurrencyTests {
         #expect(sut.studyMaterial?.meaningNote == frozen.payload.meaningNote)
         #expect(draft.meaningNote == "My unsaved draft")
         #expect(draft.readingNote == "My reading draft")
-        #expect(draft.meaningSynonyms == ["My draft synonym"])
-        #expect(draft.synonymInput == "Still typing")
         #expect(draft.differs(from: frozen, hasReadings: true))
     }
 
@@ -214,10 +277,9 @@ struct ReviewStudyMaterialConcurrencyTests {
         let cleared = SubjectStudyMaterialMutationPayload(
             subjectID: 151, meaningNote: nil, readingNote: nil, meaningSynonyms: []
         )
-        let draft = SubjectStudyMaterialEditorDraft(material: confirmedMaterial, frozen: cleared)
+        let draft = SubjectNotesEditorDraft(material: confirmedMaterial, frozen: cleared)
         #expect(draft.meaningNote.isEmpty)
         #expect(draft.readingNote.isEmpty)
-        #expect(draft.meaningSynonyms.isEmpty)
     }
 
     private var confirmedMaterial: StudyMaterialSnapshot {
