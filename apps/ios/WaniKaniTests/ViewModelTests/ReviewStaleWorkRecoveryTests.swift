@@ -82,6 +82,36 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(repository.reviewSessionSnapshot?.userAnswer, "A newer draft")
     }
 
+    func test_offlineReconnectWaitsForTheInitialSnapshotWrite() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let materials = MockStudyMaterialRepository()
+        materials.offlineSynonyms = [420: []]
+        let model = makeSUT(repository, materials: materials)
+        model.setOfflineReviewAuthorization { 60 }
+        let gate = StaleArchiveGate()
+        repository.beforeSaveReviewSession = { await gate.hold() }
+        let load = Task { await model.load() }
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(2))
+        while !(await gate.entered), clock.now < deadline { await Task.yield() }
+        let saveStarted = await gate.entered
+        XCTAssertTrue(saveStarted)
+        XCTAssertEqual(model.state, .ready)
+        model.userAnswer = "Draft typed during the initial save"
+        XCTAssertFalse(model.canReconnectOfflineReviews)
+        let interruptedReconnect = await model.prepareForOfflineReconnect()
+        XCTAssertFalse(interruptedReconnect)
+
+        await gate.release()
+        await load.value
+        repository.beforeSaveReviewSession = nil
+        XCTAssertTrue(model.canReconnectOfflineReviews)
+        let readyToReconnect = await model.prepareForOfflineReconnect()
+        XCTAssertTrue(readyToReconnect)
+        XCTAssertEqual(repository.reviewSessionSnapshot?.userAnswer, "Draft typed during the initial save")
+    }
+
     func test_lostSubmissionCanBeSetAsideWithoutRepostingItsInterval() async throws {
         let repository = MockReviewSessionRepository()
         repository.mockAssignments = [assignment(stage: 4)]

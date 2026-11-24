@@ -333,6 +333,9 @@ struct NativeRootView: View {
                 .onReceive(scope.viewModel.$isSubmitting) { submitting in
                     if !submitting { automaticReconnectIfFinished(scope.viewModel.state) }
                 }
+                .onReceive(scope.viewModel.$isLoadingReviewSession) { loading in
+                    if !loading { automaticReconnectIfFinished(scope.viewModel.state) }
+                }
             } else {
                 closingAccountView
             }
