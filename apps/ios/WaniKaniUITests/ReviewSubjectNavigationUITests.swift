@@ -16,6 +16,137 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         try exerciseRelatedDefinitions(appearance: .dark)
     }
 
+    func test_reviewSynonymAddsInOneStepAndGradesAsCorrect() {
+        let app = launchReview(appearance: .light)
+        defer { app.terminate() }
+        let submitted = enterIncorrectFeedback(in: app)
+        XCTAssertTrue(submitted.isMeaning)
+        openReviewDetails(in: app)
+        let open = app.buttons["review-edit-synonyms"]
+        bringIntoView(open, in: app)
+        open.tap()
+
+        let input = synonymInput(in: app)
+        bringIntoView(input, in: app)
+        input.tap()
+        input.typeText("Living quarters")
+        app.buttons["subject-detail-add-synonym-button"].tap()
+
+        let saved = app.descendants(matching: .any)["review-user-synonyms"]
+        let confirmed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "Living quarters"), object: saved
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [confirmed], timeout: 5), .completed)
+        XCTAssertFalse(app.buttons["subject-detail-save-study-material-button"].exists)
+        let undo = app.buttons["review-undo-button"]
+        bringIntoView(undo, in: app, scrollDown: true)
+        undo.tap()
+        let answer = app.textFields["review-answer-field"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        answer.tap()
+        answer.typeText("Living quarters")
+        let submit = app.buttons["review-submit-button"]
+        waitForEnabled(submit)
+        submit.tap()
+        let result = app.staticTexts["review-answer-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.label, "Correct")
+    }
+
+    func test_reviewSynonymRetryKeepsTextAndAllowsRemoval() {
+        let app = launchReview(appearance: .dark, extraArguments: [
+            "-FixtureSubjectStudyMaterialOfflineOnce",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
+        ])
+        defer { app.terminate() }
+        let submitted = enterIncorrectFeedback(in: app)
+        openReviewDetails(in: app)
+        if !submitted.isMeaning {
+            let meaning = disclosure("review-meaning-details", in: app)
+            bringIntoView(meaning, in: app)
+            meaning.tap()
+        }
+
+        let open = app.buttons["review-edit-synonyms"]
+        bringIntoView(open, in: app)
+        open.tap()
+        let input = synonymInput(in: app)
+        bringIntoView(input, in: app)
+        input.tap()
+        input.typeText("chamber")
+        let add = app.buttons["subject-detail-add-synonym-button"]
+        XCTAssertFalse(add.isEnabled)
+        XCTAssertTrue(app.staticTexts["You’ve already added this synonym."].exists)
+        input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "chamber".count))
+        input.typeText("Private room")
+        bringIntoView(add, in: app)
+        add.tap()
+
+        let retry = app.buttons["subject-detail-study-material-mutation-retry"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        XCTAssertEqual(input.value as? String, "Private room")
+        let summary = app.descendants(matching: .any)["review-user-synonyms"]
+        XCTAssertEqual(summary.label, "Chamber")
+        bringIntoView(retry, in: app)
+        retry.tap()
+        let saved = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "Private room"), object: summary
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [saved], timeout: 5), .completed)
+        XCTAssertFalse(input.exists)
+
+        let manage = app.buttons["Edit Synonyms"]
+        bringIntoView(manage, in: app, scrollDown: true)
+        manage.tap()
+        let remove = app.buttons["Remove Private room"]
+        bringIntoView(remove, in: app, scrollDown: true)
+        remove.tap()
+        let removed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"), object: remove
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 5), .completed)
+        XCTAssertTrue(app.buttons["Remove Chamber"].exists)
+    }
+
+    func test_retryingInlineSynonymInNotesUpdatesTheSameReviewEditor() {
+        let app = launchReview(appearance: .light, extraArguments: ["-FixtureSubjectStudyMaterialOfflineOnce"])
+        defer { app.terminate() }
+        let submitted = enterIncorrectFeedback(in: app)
+        openReviewDetails(in: app)
+        if !submitted.isMeaning {
+            let meaning = disclosure("review-meaning-details", in: app)
+            bringIntoView(meaning, in: app)
+            meaning.tap()
+        }
+        let open = app.buttons["review-edit-synonyms"]
+        bringIntoView(open, in: app)
+        open.tap()
+        let input = synonymInput(in: app)
+        bringIntoView(input, in: app)
+        input.tap()
+        input.typeText("Private room")
+        let add = app.buttons["subject-detail-add-synonym-button"]
+        bringIntoView(add, in: app)
+        add.tap()
+        let editNotes = app.buttons["review-edit-notes"]
+        bringIntoView(editNotes, in: app)
+        editNotes.tap()
+
+        let notes = app.navigationBars["Notes"]
+        XCTAssertTrue(notes.waitForExistence(timeout: 5))
+        let retry = app.buttons["subject-detail-study-material-mutation-retry"]
+        bringIntoView(retry, in: app)
+        retry.tap()
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 5))
+        notes.buttons["Cancel"].tap()
+
+        let summary = app.descendants(matching: .any)["review-user-synonyms"]
+        bringIntoView(summary, in: app, scrollDown: true)
+        XCTAssertTrue(summary.label.contains("Private room"))
+        XCTAssertTrue(open.isEnabled)
+        XCTAssertFalse(input.exists)
+    }
+
     func test_savedWork_opensFromHistoryWithCompactToolbar_atLargerText() {
         let app = launchReview(appearance: .dark, extraArguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
@@ -75,8 +206,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         let app = launchReview(appearance: .dark, extraArguments: ["-FixtureSubjectStudyMaterialOfflineOnce",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
-        let (draftNote, retry) = prepareFrozenRecovery(in: app, unaddedSynonym: "Still Typing",
-                                                    beforeSave: { XCTAssertEqual($0.value as? String, "Still Typing") })
+        let (draftNote, retry) = prepareFrozenRecovery(in: app)
         let note = app.textViews["subject-detail-meaning-note-editor"]
         assertFrozenPayload(in: app, note: draftNote) { bringIntoView($0, in: app) }
         retry.tap()
@@ -84,12 +214,9 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         XCTAssertFalse(retry.exists)
         bringIntoView(note, in: app, scrollDown: true)
         XCTAssertEqual(note.value as? String, draftNote)
-        let input = synonymInput(in: app)
-        bringIntoView(input, in: app)
-        XCTAssertEqual(input.value as? String, "Still Typing")
-        app.navigationBars["Study Material"].buttons["Cancel"].tap()
+        app.navigationBars["Notes"].buttons["Cancel"].tap()
         let kanji = app.buttons["review-related-subject-302"]
-        bringIntoView(kanji, in: app)
+        bringIntoView(kanji, in: app, scrollDown: true)
         kanji.tap()
         let vocabulary = app.buttons["subject-detail-amalgamations-301"]
         bringIntoView(vocabulary, in: app)
@@ -103,10 +230,11 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         let reading = app.textViews["subject-detail-reading-note-editor"]
         bringIntoView(reading, in: app)
         XCTAssertEqual(reading.value as? String, "Say へや aloud.")
-        bringIntoView(app.buttons["Remove Chamber"], in: app)
-        bringIntoView(input, in: app)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label ==[c] 'Remove Still Typing'")).firstMatch.exists)
-        XCTAssertTrue(["", input.placeholderValue ?? ""].contains(input.value as? String ?? ""))
+        XCTAssertFalse(synonymInput(in: app).exists)
+        app.navigationBars["Notes"].buttons["Cancel"].tap()
+        let synonyms = app.descendants(matching: .any)["subject-detail-user-synonyms"]
+        bringIntoView(synonyms, in: app, scrollDown: true)
+        XCTAssertEqual(synonyms.label, "Chamber")
     }
 
     func test_frozenSaveRecoveryAuditAtStandardSize() throws {
@@ -231,23 +359,18 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         bringIntoView(vocabulary, in: app)
         vocabulary.tap()
         assertDefinition(app, contains: "Vocabulary")
-        bringIntoView(app.buttons["subject-detail-study-material-button"], in: app)
-        app.buttons["subject-detail-study-material-button"].tap()
-        let meaningNote = app.textViews["subject-detail-meaning-note-editor"]
-        XCTAssertTrue(meaningNote.waitForExistence(timeout: 5))
-        XCTAssertEqual(meaningNote.value as? String, "Picture a familiar room.")
-        XCTAssertEqual(app.textViews["subject-detail-reading-note-editor"].value as? String, "Say へや aloud.")
+        let open = app.buttons["subject-detail-open-synonym"]
+        bringIntoView(open, in: app)
+        open.tap()
         let synonym = synonymInput(in: app)
         bringIntoView(synonym, in: app)
         synonym.tap()
-        synonym.typeText("Private room")
-        app.buttons["subject-detail-add-synonym-button"].tap()
-        app.buttons["subject-detail-save-study-material-button"].tap()
-        let dismissed = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == false"),
-            object: app.buttons["subject-detail-save-study-material-button"]
+        synonym.typeText("Private room\n")
+        let summary = app.descendants(matching: .any)["subject-detail-user-synonyms"]
+        let saved = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "Private room"), object: summary
         )
-        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed)
+        XCTAssertEqual(XCTWaiter.wait(for: [saved], timeout: 5), .completed)
         pop(app)
         assertDefinition(app, contains: "Kanji")
         vocabulary.tap()
@@ -258,6 +381,9 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
     }
 
     private func assertReopenedMaterial(in app: XCUIApplication) {
+        let synonyms = app.descendants(matching: .any)["subject-detail-user-synonyms"]
+        bringIntoView(synonyms, in: app)
+        XCTAssertTrue(synonyms.label.contains("Private room"))
         let edit = app.buttons["subject-detail-study-material-button"]
         bringIntoView(edit, in: app)
         edit.tap()
@@ -265,8 +391,7 @@ final class ReviewSubjectNavigationUITests: FixtureUITestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         XCTAssertEqual(note.value as? String, "Picture a familiar room.")
         XCTAssertEqual(app.textViews["subject-detail-reading-note-editor"].value as? String, "Say へや aloud.")
-        XCTAssertTrue(app.staticTexts["Private room"].exists)
-        app.navigationBars["Study Material"].buttons["Cancel"].tap()
+        app.navigationBars["Notes"].buttons["Cancel"].tap()
     }
 
     private func assertDefinition(_ app: XCUIApplication, contains family: String) {
@@ -325,8 +450,7 @@ private extension ReviewSubjectNavigationUITests {
         let app = launchReview(appearance: appearance, extraArguments: ["-FixtureSubjectStudyMaterialOfflineOnce",
             "-UIPreferredContentSizeCategoryName", category])
         defer { app.terminate() }
-        let (draftNote, retry) = prepareFrozenRecovery(in: app, unaddedSynonym: "Still Typing",
-            beforeSave: { XCTAssertEqual($0.value as? String, "Still Typing") })
+        let (draftNote, retry) = prepareFrozenRecovery(in: app)
         let note = app.textViews["subject-detail-meaning-note-editor"]
         if category == "UICTContentSizeCategoryL" {
             assertCancelPromptKeepsFrozenChange(in: app) { bringIntoView($0, in: app) }
@@ -340,10 +464,7 @@ private extension ReviewSubjectNavigationUITests {
         XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 5), .completed)
         bringIntoView(note, in: app, scrollDown: true)
         XCTAssertEqual(note.value as? String, draftNote)
-        let input = synonymInput(in: app)
-        bringIntoView(input, in: app)
-        XCTAssertEqual(input.value as? String, "Still Typing")
-        XCTAssertTrue(app.navigationBars["Study Material"].exists)
+        XCTAssertTrue(app.navigationBars["Notes"].exists)
     }
 
     func auditFrozenSaveRecovery(in app: XCUIApplication, expectedNote: String) throws {
@@ -376,8 +497,7 @@ private extension ReviewSubjectNavigationUITests {
             "subject-detail-saved-change-meaning-note",
             "subject-detail-saved-change-reading-note",
             "subject-detail-saved-change-synonyms",
-            "subject-detail-meaning-note-editor",
-            "subject-detail-synonym-field"
+            "subject-detail-meaning-note-editor"
         ]
         let controls = buttonIdentifiers.map { identifier in
             auditElementState(app.buttons[identifier], named: identifier)
@@ -390,9 +510,8 @@ private extension ReviewSubjectNavigationUITests {
             "Checkpoint: test_frozenSaveRecoveryPreservesDraftAtAccessibilitySize, immediately before audit",
             "Expected draft note: \(String(reflecting: expectedNote))",
             "Expected saved note: \(String(reflecting: expectedNote.trimmingCharacters(in: .whitespacesAndNewlines)))",
-            "Expected synonym input: \(String(reflecting: "Still Typing"))",
             "Application frame: \(app.frame)",
-            auditElementState(app.navigationBars["Study Material"], named: "Study Material navigation bar"),
+            auditElementState(app.navigationBars["Notes"], named: "Notes navigation bar"),
             auditElementState(app.keyboards.firstMatch, named: "Keyboard"),
             auditElementState(app.scrollViews.firstMatch, named: "First scroll view"),
             auditElementState(app.collectionViews.firstMatch, named: "First collection view")
@@ -424,29 +543,17 @@ private extension ReviewSubjectNavigationUITests {
         XCTAssertTrue(app.tabBars.buttons["Reviews"].waitForExistence(timeout: 5))
         return app
     }
-    func prepareFrozenRecovery(
-        in app: XCUIApplication, unaddedSynonym: String = "Still typing",
-        beforeSave: (XCUIElement) -> Void = { _ in }) -> (String, XCUIElement) {
-        let submitted = enterIncorrectFeedback(in: app)
+    func prepareFrozenRecovery(in app: XCUIApplication) -> (String, XCUIElement) {
+        _ = enterIncorrectFeedback(in: app)
         openReviewDetails(in: app)
-        if !submitted.isMeaning {
-            let meaning = disclosure("review-meaning-details", in: app)
-            XCTAssertTrue(meaning.waitForExistence(timeout: 5))
-            bringIntoView(meaning, in: app)
-            meaning.tap()
-        }
-        bringIntoView(app.buttons["review-edit-synonyms"], in: app)
-        app.buttons["review-edit-synonyms"].tap()
+        let edit = app.buttons["review-edit-notes"]
+        bringIntoView(edit, in: app)
+        edit.tap()
         let note = app.textViews["subject-detail-meaning-note-editor"]
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         note.tap()
         note.typeText(" Unsaved note")
         let draftNote = note.value as? String ?? ""
-        let input = synonymInput(in: app)
-        bringIntoView(input, in: app)
-        input.tap()
-        input.typeText(unaddedSynonym)
-        beforeSave(input)
         app.buttons["subject-detail-save-study-material-button"].tap()
         let retry = app.buttons["subject-detail-study-material-mutation-retry"]
         let savedNote = app.descendants(matching: .any)["subject-detail-saved-change-meaning-note"]

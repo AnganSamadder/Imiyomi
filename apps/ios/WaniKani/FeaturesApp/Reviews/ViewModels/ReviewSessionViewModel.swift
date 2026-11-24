@@ -376,6 +376,7 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var prompt: Prompt?
     @Published private(set) var phase: ReviewPhase = .answering
     @Published private(set) var canUndo: Bool = false
+    @Published private(set) var isStudyMaterialEditorSaving = false
     @Published private(set) var attemptHistory: [ReviewAttemptRecord] = []
     @Published private(set) var cooldownAnswerContext: CooldownAnswerContext?
     @Published private(set) var cooldownLastAnswers: [CooldownLastAnswer] = []
@@ -595,7 +596,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     var presentationEffectsAllowed: Bool {
-        state == .ready &&
+        effectLifecycle.isAcceptingEffects && state == .ready &&
             currentItem != nil &&
             retrySecondsRemaining(at: now()) == 0
     }
@@ -1520,6 +1521,7 @@ final class ReviewSessionViewModel: ObservableObject {
     // MARK: - Submit Answer
 
     func submitCurrentAnswer() async {
+        guard !isStudyMaterialEditorSaving else { return }
         guard let effectLease = effectLifecycle.acquire(.answerPersistence) else { return }
         defer { effectLifecycle.release(effectLease) }
         guard state == .ready,
@@ -1855,6 +1857,7 @@ final class ReviewSessionViewModel: ObservableObject {
     // MARK: - Next
 
     func next() async {
+        guard !isStudyMaterialEditorSaving else { return }
         if requiresSessionReloadBeforePendingAction || pendingActionRequiresIntervalCheck {
             guard retrySecondsRemaining(at: now()) == 0 else { return }
             await load()
@@ -2276,6 +2279,7 @@ final class ReviewSessionViewModel: ObservableObject {
     // MARK: - Undo
 
     func undo() async {
+        guard !isStudyMaterialEditorSaving else { return }
         guard let effectLease = effectLifecycle.acquire(.undo) else { return }
         defer { effectLifecycle.release(effectLease) }
         guard canUndo,
@@ -2780,6 +2784,23 @@ final class ReviewSessionViewModel: ObservableObject {
         )
         guard presentationEffectsAllowed, !Task.isCancelled else { return nil }
         return synchronized
+    }
+
+    func performStudyMaterialEditorRead(_ operation: @MainActor () async -> Void) async {
+        guard presentationEffectsAllowed, let lease = effectLifecycle.acquire(.studyMaterialRead) else { return }
+        defer { effectLifecycle.release(lease) }
+        await operation()
+    }
+
+    func performStudyMaterialEditorSave(_ operation: @MainActor () async -> Bool) async -> Bool {
+        guard presentationEffectsAllowed, !isSubmitting, !isStudyMaterialEditorSaving,
+              let lease = effectLifecycle.acquire(.studyMaterialWrite) else { return false }
+        isStudyMaterialEditorSaving = true
+        defer {
+            isStudyMaterialEditorSaving = false
+            effectLifecycle.release(lease)
+        }
+        return await operation()
     }
 
     func saveStudyMaterial(

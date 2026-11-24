@@ -35,6 +35,38 @@ final class ReviewSessionViewModelTests: XCTestCase {
         super.tearDown()
     }
 
+    func test_answerSubmissionWaitsForStudyMaterialEditorSave() async throws {
+        let (assignment, subject) = makeRecoveryAssignmentAndSubject(
+            id: 41_200, completionTime: Date()
+        )
+        reviewRepository.mockAssignments = [assignment]
+        subjectRepository.subjectsByID = [subject.id: subject]
+        subjectRelationsRepository.subjectsByID = [subject.id: subject]
+        await sut.load()
+        XCTAssertEqual(sut.state, .ready)
+        XCTAssertEqual(sut.phase, .answering)
+
+        let started = expectation(description: "study material save began")
+        let gate = AsyncStream<Void>.makeStream()
+        let save = Task {
+            await sut.performStudyMaterialEditorSave {
+                started.fulfill()
+                for await _ in gate.stream { break }
+                return true
+            }
+        }
+        await fulfillment(of: [started], timeout: 5)
+
+        sut.userAnswer = "A draft answer"
+        await sut.submitCurrentAnswer()
+        XCTAssertEqual(sut.phase, .answering)
+        XCTAssertEqual(sut.userAnswer, "A draft answer")
+        gate.continuation.finish()
+        let saved = await save.value
+        XCTAssertTrue(saved)
+        XCTAssertFalse(sut.isStudyMaterialEditorSaving)
+    }
+
     func test_load_whenNoAssignments_setsEmptyState() async {
         reviewRepository.mockAssignments = []
 
