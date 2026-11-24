@@ -4,6 +4,23 @@ import SwiftData
 
 @MainActor
 final class SyncPersistenceTests: XCTestCase {
+    func test_malformedOfflineSynonymCoverageCannotBeOverwrittenByAStudyMaterialSave() throws {
+        let persistence = PersistenceManager(inMemory: true)
+        let unreadable = Data("invalid cache data".utf8)
+        let row = PersistentReviewSession(id: "offline-review-synonyms", version: 1,
+                                          snapshotData: unreadable, updatedAt: Date())
+        persistence.context.insert(row)
+        try persistence.save()
+
+        let edit = StudyMaterialSnapshot(subjectID: 42, meaningNote: "Draft", readingNote: nil,
+                                         meaningSynonyms: ["New synonym"], updatedAt: Date())
+        XCTAssertThrowsError(try persistence.saveStudyMaterialSnapshot(edit))
+        XCTAssertThrowsError(try persistence.replaceStudyMaterials([], forRequestedSubjectIDs: [42]))
+        XCTAssertNil(persistence.fetchStudyMaterial(subjectID: 42))
+        XCTAssertEqual(row.snapshotData, unreadable)
+        XCTAssertFalse(persistence.context.hasChanges)
+    }
+
     func test_assignmentBatchRejectsDirtyContextIncludingEmptyInput() throws {
         for assignments in [[], [syncTestAssignment()]] {
             let persistence = PersistenceManager(inMemory: true)

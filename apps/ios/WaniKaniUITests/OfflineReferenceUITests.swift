@@ -90,6 +90,12 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(status.waitForExistence(timeout: 5))
         XCTAssertTrue(status.label.contains("1 saved on this device"))
 
+        tapReconnect(in: app)
+        let reconnectFailure = app.alerts["Couldn’t reconnect"]
+        XCTAssertTrue(reconnectFailure.waitForExistence(timeout: 10))
+        reconnectFailure.buttons["Continue offline"].tap()
+        XCTAssertTrue(status.label.contains("1 saved on this device"))
+
         relaunch(app)
         XCTAssertTrue(enter.waitForExistence(timeout: 10))
         reveal(enter, in: app)
@@ -107,7 +113,7 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(enter.waitForExistence(timeout: 10))
         reveal(enter, in: app)
         enter.tap()
-        app.buttons["review-offline-reconnect"].tap()
+        tapReconnect(in: app)
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
         app.tabBars.buttons["Reviews"].tap()
         let synced = app.staticTexts.matching(NSPredicate(
@@ -119,6 +125,113 @@ final class OfflineReferenceUITests: XCTestCase {
         history.tap()
         app.buttons["review-saved-work-button"].tap()
         XCTAssertTrue(app.staticTexts["Synced to WaniKani"].waitForExistence(timeout: 5))
+    }
+
+    func testContinueOfflineLeavesUnconfirmedReviewAndKeepsAnswersReachableAtLargestText() {
+        let app = UITestApplicationFactory.make(appearance: .dark)
+        application = app
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "submissionResponseLostOnce",
+            "-FixtureOfflineReview", "-FixtureOfflineReviewRecovery", "-FixtureReviewSingleRadical",
+            "-UITestScenario", "reviewSubmissionRetry", "-FixtureResetPersistentState",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+        ]
+        app.launch()
+        gradeAndAdvanceSpeech(in: app)
+        let continueOffline = app.buttons["review-continue-offline"]
+        XCTAssertTrue(continueOffline.waitForExistence(timeout: 10))
+        reveal(continueOffline, in: app)
+        attachReviewScreenshot("continue-offline-confirmation", in: app)
+        continueOffline.tap()
+
+        XCTAssertTrue(app.buttons["review-offline-reconnect"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.textFields["review-answer-field"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["review-continue-past-unconfirmed"].exists)
+        gradeAndAdvanceSpeech(in: app)
+        let status = app.staticTexts["offline-review-status"]
+        XCTAssertTrue(status.label.contains("1 saved on this device"))
+        XCTAssertFalse(app.staticTexts["offline-review-sync-status"].exists)
+        let answer = app.textFields["review-answer-field"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        answer.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["review-submit-button"].isHittable)
+        attachReviewScreenshot("offline-focused-after-save", in: app)
+
+        app.buttons["review-last-answers-button"].tap()
+        let localAnswer = app.descendants(matching: .any)["review-offline-history-answer"].firstMatch
+        XCTAssertTrue(localAnswer.waitForExistence(timeout: 5))
+        XCTAssertTrue(localAnswer.label.contains("Speech"))
+        attachReviewScreenshot("offline-last-answers", in: app)
+        let savedWork = app.buttons["review-saved-work-button"]
+        reveal(savedWork, in: app)
+        savedWork.tap()
+        XCTAssertTrue(app.staticTexts["Waiting to sync"].waitForExistence(timeout: 5))
+        attachReviewScreenshot("offline-saved-work", in: app)
+    }
+
+    func testCheckingUnconfirmedOfflineUploadReturnsStillDueCardToReviews() {
+        let app = launch(largerText: false, extraArguments: [
+            "-FixtureOfflineReview", "-FixtureOfflineReviewUnconfirmedUpload", "-FixtureReviewSingleRadical",
+            "-UITestScenario", "reviewSubmissionRetry"
+        ])
+        let enter = app.buttons["review-offline-entry"]
+        XCTAssertTrue(enter.waitForExistence(timeout: 10))
+        enter.tap()
+        gradeAndAdvanceSpeech(in: app)
+
+        guard let selection = app.launchArguments.firstIndex(of: "-FixtureOfflineReference") else {
+            return XCTFail("Expected a connectivity fixture")
+        }
+        app.launchArguments[selection + 1] = "reconnect"
+        relaunch(app)
+        XCTAssertTrue(enter.waitForExistence(timeout: 10))
+        enter.tap()
+        tapReconnect(in: app)
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        app.tabBars.buttons["Reviews"].tap()
+        app.buttons["review-last-answers-button"].tap()
+        app.buttons["review-saved-work-button"].tap()
+
+        let check = app.buttons["Check WaniKani"]
+        XCTAssertTrue(check.waitForExistence(timeout: 10))
+        attachReviewScreenshot("unconfirmed-offline-upload", in: app)
+        check.tap()
+        let status = app.alerts["Review status"]
+        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        XCTAssertTrue(status.staticTexts["The card was returned to Reviews. Your original answer is still saved."].exists)
+        status.buttons["OK"].tap()
+        XCTAssertTrue(app.staticTexts["Upload unconfirmed · returned to Reviews"].exists)
+        app.navigationBars["Saved Work"].buttons["Done"].tap()
+        app.buttons["review-history-done"].tap()
+        XCTAssertTrue(app.textFields["review-answer-field"].waitForExistence(timeout: 5))
+    }
+
+    private func gradeAndAdvanceSpeech(in app: XCUIApplication) {
+        let answer = app.textFields["review-answer-field"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 10))
+        answer.tap()
+        answer.typeText("Speech")
+        app.buttons["review-submit-button"].tap()
+        let next = app.buttons["review-next-button"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        reveal(next, in: app)
+        next.tap()
+    }
+
+    private func tapReconnect(in app: XCUIApplication) {
+        let reconnect = app.buttons["review-offline-reconnect"]
+        XCTAssertTrue(reconnect.waitForExistence(timeout: 5))
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: reconnect)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
+        reconnect.tap()
+    }
+
+    private func attachReviewScreenshot(_ name: String, in app: XCUIApplication) {
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = name
+        capture.lifetime = .keepAlways
+        add(capture)
     }
 
     private func relaunch(_ app: XCUIApplication) {

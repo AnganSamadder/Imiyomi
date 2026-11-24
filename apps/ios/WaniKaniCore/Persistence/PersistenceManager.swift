@@ -1573,7 +1573,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             }
             if returnedSubjectIDSet.isSubset(of: requestedSubjectIDSet),
                returnedSubjectIDSet.count == materials.count, !requestedSubjectIDSet.isEmpty {
-                var known = (try? fetchOfflineReviewSynonyms()) ?? [:]
+                var known = try fetchOfflineReviewSynonyms()
                 for id in requestedSubjectIDSet { known[id] = [] }
                 for material in materials { known[material.data.subjectID] = material.data.meaningSynonyms }
                 try saveOfflineReviewSynonyms(known)
@@ -1629,7 +1629,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             ))
         }
         do {
-            var known = (try? fetchOfflineReviewSynonyms()) ?? [:]
+            var known = try fetchOfflineReviewSynonyms()
             known[subjectID] = snapshot.meaningSynonyms
             try saveOfflineReviewSynonyms(known)
             try save()

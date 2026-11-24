@@ -62,6 +62,34 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
 
+    func test_offlineReconnectRequiresALoadedQueueAndSuccessfulDraftSave() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let materials = MockStudyMaterialRepository()
+        materials.offlineSynonyms = [420: []]
+        let model = makeSUT(repository, materials: materials)
+        model.setOfflineReviewAuthorization { 60 }
+        XCTAssertFalse(model.canReconnectOfflineReviews)
+        let idleReconnect = await model.prepareForOfflineReconnect()
+        XCTAssertFalse(idleReconnect)
+        await model.load()
+        XCTAssertTrue(model.canReconnectOfflineReviews)
+        let previous = try XCTUnwrap(repository.reviewSessionSnapshot)
+        model.userAnswer = "A newer draft"
+        repository.saveReviewSessionError = NetworkError.noConnection
+
+        let failedReconnect = await model.prepareForOfflineReconnect()
+        XCTAssertFalse(failedReconnect)
+        XCTAssertEqual(model.state, .ready)
+        XCTAssertEqual(model.userAnswer, "A newer draft")
+        XCTAssertEqual(repository.reviewSessionSnapshot, previous)
+
+        repository.saveReviewSessionError = nil
+        let readyToReconnect = await model.prepareForOfflineReconnect()
+        XCTAssertTrue(readyToReconnect)
+        XCTAssertEqual(repository.reviewSessionSnapshot?.userAnswer, "A newer draft")
+    }
+
     func test_lostSubmissionCanBeSetAsideWithoutRepostingItsInterval() async throws {
         let repository = MockReviewSessionRepository()
         repository.mockAssignments = [assignment(stage: 4)]
@@ -149,6 +177,50 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         let saved = try XCTUnwrap(repository.offlineCompletions.first)
         XCTAssertEqual(saved.payload.incorrectMeaningAnswers, 0)
         XCTAssertTrue(saved.attempts.contains { $0.userAnswer == "Personal mnemonic" && $0.wasCorrect })
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_releasedReviewCanStartAFreshSessionAfterRestoringAnActiveDraft() async throws {
+        let repository = MockReviewSessionRepository()
+        let heldAssignment = assignment(stage: 4)
+        let otherAssignment = assignment(stage: 4, id: 43)
+        repository.mockAssignments = [heldAssignment]
+        let model = makeSUT(repository)
+        await model.load()
+        model.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 60 } })
+        for _ in 0..<2 {
+            model.userAnswer = model.prompt?.questionType == .meaning ? "Study" : "がく"
+            await model.submitCurrentAnswer()
+            await model.next()
+        }
+        let held = try XCTUnwrap(repository.offlineCompletions.first)
+        repository.offlineCompletions = [held.transitioning(to: .unconfirmed)]
+        repository.allowsFreshOfflineReview = true
+        try await repository.clearReviewSession()
+        repository.mockAssignments = [heldAssignment, otherAssignment]
+        let current = makeSUT(repository)
+        await current.load()
+        current.userAnswer = "Study"
+        await current.persistVisibleSessionFromView()
+        _ = await current.checkUnconfirmedOfflineReview(id: held.id)
+        XCTAssertEqual(current.currentSubject?.id, 430)
+        XCTAssertEqual(current.userAnswer, "Study")
+
+        let restored = makeSUT(repository)
+        await restored.load()
+        XCTAssertEqual(restored.currentSubject?.id, 430)
+        XCTAssertEqual(restored.userAnswer, "Study")
+        XCTAssertTrue(restored.offersNewSessionForReleasedReviews)
+        restored.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 60 } })
+        for _ in 0..<2 {
+            restored.userAnswer = restored.prompt?.questionType == .meaning ? "Study" : "がく"
+            await restored.submitCurrentAnswer()
+            await restored.next()
+        }
+        XCTAssertEqual(restored.state, .complete)
+        await restored.startNewSessionForReleasedReviews()
+        XCTAssertEqual(restored.currentSubject?.id, 420)
+        XCTAssertFalse(restored.offersNewSessionForReleasedReviews)
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
 

@@ -32,6 +32,7 @@ struct NativeRootView: View {
     @State private var isPreparingSignOut = false
     @State private var reviewEffectPreparationMessage: String?
     @State private var offlineReviewAdmissionMessage: String?
+    @State private var offlineReviewReconnectFailure: String?
     @State private var reviewNetworkReachable = false
     @State private var observedOfflineReviewOutage = false
     @State private var isReconnectingOfflineReviews = false
@@ -205,6 +206,7 @@ struct NativeRootView: View {
             bootstrapAttempt = nil
             preparedAccountRevision = nil
             reviewNetworkReachable = false
+            offlineReviewReconnectFailure = nil
             suspendSubjectNavigation()
             if authSession.isAuthenticated {
                 bootstrapState = .idle
@@ -289,7 +291,7 @@ struct NativeRootView: View {
                 onRetrySync: {
                     await bootstrapIfNeeded(force: true)
                 },
-                onReviewOffline: runtime.isFixture ? nil : openOfflineReviews
+                onReviewOffline: !runtime.isFixture || runtime.fixtureOfflineReviewEnabled ? openOfflineReviews : nil
             )
             .id(authSession.accountRevision)
             } else {
@@ -316,15 +318,26 @@ struct NativeRootView: View {
                     .disabled(isReconnectingOfflineReviews)
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
-                            Button("Reconnect") { Task { await reconnectOfflineReviews() } }
-                                .disabled(isReconnectingOfflineReviews || scope.viewModel.isSubmitting)
-                                .accessibilityIdentifier("review-offline-reconnect")
+                            OfflineReviewToolbarButton(
+                                viewModel: scope.viewModel, isReconnecting: isReconnectingOfflineReviews,
+                                title: "Reconnect", identifier: "review-offline-reconnect"
+                            ) { Task { await reconnectOfflineReviews() } }
                         }
                         ToolbarItem(placement: .topBarTrailing) {
-                            Button("Close", action: closeOfflineReviews)
-                            .disabled(isReconnectingOfflineReviews || scope.viewModel.isSubmitting)
+                            OfflineReviewToolbarButton(
+                                viewModel: scope.viewModel, isReconnecting: isReconnectingOfflineReviews,
+                                title: "Close", identifier: "review-offline-close", action: closeOfflineReviews
+                            )
                         }
                     }
+                }
+                .alert("Couldn’t reconnect", isPresented: Binding(
+                    get: { offlineReviewReconnectFailure != nil },
+                    set: { if !$0 { offlineReviewReconnectFailure = nil } }
+                )) {
+                    Button("Continue offline", role: .cancel) { offlineReviewReconnectFailure = nil }
+                } message: {
+                    Text(offlineReviewReconnectFailure ?? "Your progress is saved.")
                 }
                 .onReceive(scope.viewModel.$state) { state in
                     automaticReconnectIfFinished(state)
@@ -409,12 +422,24 @@ struct NativeRootView: View {
             suspendSubjectNavigation()
             reviewEffectCoordinator.activateAccount(revision: revision)
             let review = reviewEffectCoordinator.activeScope?.viewModel
+            let shouldSetAsideCurrentReview = bootstrapState == .ready && review?.canContinuePastUnconfirmedReview == true
             review?.updateOfflineSyncConnection(reachable: false)
             review?.setOfflineReviewAuthorization(authorization)
             preparedAccountRevision = revision
             offlineReviewAdmissionMessage = nil
+            offlineReviewReconnectFailure = nil
             observedOfflineReviewOutage = !reviewNetworkReachable
             bootstrapState = .offlineReviews
+            if let review {
+                let finished = review.state == .complete || review.state == .empty
+                Task {
+                    if shouldSetAsideCurrentReview {
+                        await review.continuePastUnconfirmedReview()
+                    } else {
+                        await review.load(restoreSavedSession: !finished)
+                    }
+                }
+            }
         } catch {
             offlineReviewAdmissionMessage = "Connect to WaniKani to prepare offline reviews for this account."
         }
@@ -485,12 +510,17 @@ struct NativeRootView: View {
     @MainActor
     private func reconnectOfflineReviews() async {
         guard bootstrapState == .offlineReviews, !isReconnectingOfflineReviews,
-              let scope = reviewEffectCoordinator.activeScope, !scope.viewModel.isSubmitting else { return }
+              let scope = reviewEffectCoordinator.activeScope, scope.viewModel.canReconnectOfflineReviews else { return }
         isReconnectingOfflineReviews = true
         defer { isReconnectingOfflineReviews = false }
-        await scope.viewModel.persistVisibleSessionFromView()
+        offlineReviewReconnectFailure = nil
+        let flushed = await scope.viewModel.prepareForOfflineReconnect()
         guard !Task.isCancelled, reviewEffectCoordinator.activeScope === scope, authSession.isAuthenticated,
-              !scope.viewModel.isSubmitting, !scope.viewModel.isArchivingStaleWork else { return }
+              scope.viewModel.canReconnectOfflineReviews else { return }
+        guard flushed else {
+            offlineReviewReconnectFailure = "Your answer is still open. Tap Reconnect again to retry saving it."
+            return
+        }
         await bootstrapIfNeeded(force: true)
     }
 
@@ -663,8 +693,9 @@ struct NativeRootView: View {
             guard isCurrent() else { return }
             reviewEffectCoordinator.activateAccount(revision: revision)
             if let scope = reviewEffectCoordinator.activeScope, scope.viewModel.isReviewingOffline {
+                let finished = scope.viewModel.state == .complete || scope.viewModel.state == .empty
                 scope.viewModel.setOfflineReviewAuthorization(nil)
-                await scope.viewModel.load()
+                await scope.viewModel.load(restoreSavedSession: !finished)
                 guard isCurrent() else { return }
             }
             offlineReferenceBrowser.leaveCachedMode()
@@ -676,14 +707,30 @@ struct NativeRootView: View {
         } catch {
             guard isCurrent() else { return }
             _ = runtime.bootstrapStatus.recordFailure(error)
+            let failure = AccountRuntime.safeBootstrapFailure(error)
             if wasReviewingOffline, let authorization = try? runtime.makeOfflineReviewAuthorization() {
                 reviewEffectCoordinator.activeScope?.viewModel.setOfflineReviewAuthorization(authorization)
                 observedOfflineReviewOutage = false
+                offlineReviewReconnectFailure = "\(failure.message) Your Review progress is saved on this device."
                 bootstrapState = .offlineReviews
                 return
             }
-            bootstrapState = .failed(AccountRuntime.safeBootstrapFailure(error), nil)
+            bootstrapState = .failed(failure, nil)
         }
+    }
+}
+
+private struct OfflineReviewToolbarButton: View {
+    @ObservedObject var viewModel: ReviewSessionViewModel
+    let isReconnecting: Bool
+    let title: LocalizedStringKey
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(title, action: action)
+            .disabled(isReconnecting || !viewModel.canReconnectOfflineReviews)
+            .accessibilityIdentifier(identifier)
     }
 }
 

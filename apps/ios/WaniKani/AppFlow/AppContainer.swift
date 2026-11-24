@@ -7854,6 +7854,18 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         return nil
     }
 
+    func allowFreshReview(afterUnconfirmedOfflineReview id: UUID) async throws -> Bool {
+        let availableAssignments = try await startReviewSession()
+        guard let completion = try await fetchOfflineReviewCompletions().first(where: { $0.id == id }),
+              completion.syncStatus == .unconfirmed,
+              availableAssignments.contains(where: {
+                  $0.id == completion.interval.assignmentID && $0.subjectID == completion.interval.subjectID &&
+                      $0.availableAt == completion.interval.availableAt && $0.srsStage == completion.interval.srsStage
+              }) else { return false }
+        try await setOfflineReviewSyncStatus(.unconfirmedReviewAvailable, for: id)
+        return true
+    }
+
     private func setOfflineReviewSyncStatus(_ status: OfflineReviewSyncStatus, for id: UUID) async throws {
         var state = try await loadPersistenceState()
         guard let index = state.offlineReviewCompletions?.firstIndex(where: { $0.id == id }) else {
@@ -9378,6 +9390,13 @@ enum UITestDashboardFixture {
         }
         if arguments.contains("-FixtureOfflineReview") {
             resolvedReviewFixture?.submissionFailuresBeforeSuccess = 0
+        }
+        if arguments.contains("-FixtureOfflineReviewRecovery") {
+            resolvedReviewFixture?.queueCount = 3
+        }
+        if arguments.contains("-FixtureOfflineReviewUnconfirmedUpload") {
+            resolvedReviewFixture?.submissionFailuresBeforeSuccess = 1
+            resolvedReviewFixture?.submissionFailure = .noConnection
         }
         if arguments.contains("-FixtureReviewSubmissionRateLimitedOnce") {
             resolvedReviewFixture?.submissionFailuresBeforeSuccess = 1

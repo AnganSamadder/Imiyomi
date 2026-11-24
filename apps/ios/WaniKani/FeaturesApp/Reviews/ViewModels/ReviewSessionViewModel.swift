@@ -399,6 +399,7 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var isReviewingOffline = false
     @Published private(set) var offlineReviewsSaved = 0
     @Published private(set) var offlineSyncMessage: String?
+    @Published private(set) var offersNewSessionForReleasedReviews = false
     private var offlineSyncTask: Task<Void, Never>?
     private var canReachOfflineSync = false
     private var waitingOfflineAssignmentIDs: Set<Int> = []
@@ -407,6 +408,18 @@ final class ReviewSessionViewModel: ObservableObject {
     private var offlineSynonyms: [Int: [String]] = [:]
     private var outageSynonyms: [Int: [String]]?
     private var offlineCompletionAttemptIDs: Set<UUID> = []
+
+    var offlineReviewStatusText: String {
+        if canReachOfflineSync, let offlineSyncMessage { return offlineSyncMessage }
+        return offlineReviewsSaved == 0 ? "Offline reviews sync when you reconnect" :
+            "Offline · \(offlineReviewsSaved) saved on this device"
+    }
+
+    func visibleHistoryRecords(_ records: [ReviewAttemptRecord]) -> [ReviewAttemptRecord] {
+        guard isReviewingOffline else { return records }
+        guard let maximumLevel = try? offlineAuthorization?() else { return [] }
+        return records.filter { $0.subject.level <= maximumLevel }
+    }
 
     func setOfflineReviewAuthorization(_ authorization: OfflineReviewAuthorization?) {
         offlineAuthorization = authorization
@@ -495,7 +508,9 @@ final class ReviewSessionViewModel: ObservableObject {
                     } else {
                         offlineSyncMessage = "Offline reviews synced"
                     }
-                    if !isReviewingOffline && state == .empty { await load() }
+                    if !isReviewingOffline && state == .empty && waiting < outcomes.count {
+                        await load(restoreSavedSession: false)
+                    }
                     return
                 }
                 offlineSyncMessage = "Offline reviews are waiting for a connection."
@@ -1077,18 +1092,31 @@ final class ReviewSessionViewModel: ObservableObject {
             let reservedOfflineIntervals = Set(offlineCompletions.filter {
                 $0.syncStatus.reservesOriginalInterval
             }.map(\.interval))
+            let releasedOfflineIntervals = Set(offlineCompletions.filter {
+                $0.syncStatus == .unconfirmedReviewAvailable
+            }.map(\.interval))
+            func interval(of assignment: AssignmentSnapshot) -> ReviewRecoveryIntervalIdentity {
+                .init(assignmentID: assignment.id, subjectID: assignment.subjectID,
+                      subjectType: assignment.subjectType.rawValue, availableAt: assignment.availableAt,
+                      srsStage: assignment.srsStage)
+            }
             let assignments = isReviewingOffline
                 ? availableAssignments.filter { offlineSubjectIDs.contains($0.subjectID) }
                 : availableAssignments.filter { assignment in
                     if pendingByAssignment[assignment.id] != nil || mutationByAssignment[assignment.id] != nil {
                         return true
                     }
-                    return !reservedOfflineIntervals.contains(.init(
-                        assignmentID: assignment.id, subjectID: assignment.subjectID,
-                        subjectType: assignment.subjectType.rawValue, availableAt: assignment.availableAt,
-                        srsStage: assignment.srsStage
-                    ))
+                    return !reservedOfflineIntervals.contains(interval(of: assignment))
                 }
+            if !isReviewingOffline, let savedSession, !releasedOfflineIntervals.isEmpty {
+                let queuedIDs = Set((savedSession.unseenQueue + savedSession.activeQueue).map(\.assignmentID))
+                offersNewSessionForReleasedReviews = assignments.contains {
+                    $0.id != savedSession.currentItem?.assignmentID && !queuedIDs.contains($0.id) &&
+                        releasedOfflineIntervals.contains(interval(of: $0))
+                }
+            } else if !isReviewingOffline {
+                offersNewSessionForReleasedReviews = false
+            }
             if isReviewingOffline, assignments.count != availableAssignments.count {
                 let missing = Set(availableAssignments.map(\.id)).subtracting(assignments.map(\.id))
                 let queued = (savedSession?.unseenQueue ?? []) + (savedSession?.activeQueue ?? [])
@@ -3136,6 +3164,17 @@ final class ReviewSessionViewModel: ObservableObject {
         await persistVisibleSession()
     }
 
+    var canReconnectOfflineReviews: Bool {
+        isReviewingOffline && state != .idle && state != .loading &&
+            !isSubmitting && !isArchivingStaleWork && !isClearingSessionForNavigation
+    }
+
+    func prepareForOfflineReconnect() async -> Bool {
+        guard canReconnectOfflineReviews else { return false }
+        if loadFailurePreservesDurableSession || hasClearedSessionForNavigation { return true }
+        return await persistVisibleSession()
+    }
+
     /// Call only after raising the transition's View-save guard. This drains
     /// every older registered save while preventing a delayed View task from
     /// registering behind the transition-owned atomic write or clear.
@@ -3168,13 +3207,14 @@ final class ReviewSessionViewModel: ObservableObject {
     /// Persists the exact visible/actionable session. Transition methods call
     /// this after durable state changes; the View enters through the guarded
     /// `persistVisibleSessionFromView()` boundary.
-    func persistVisibleSession() async {
-        guard let effectLease = effectLifecycle.acquire(.visiblePersistence) else { return }
+    @discardableResult
+    func persistVisibleSession() async -> Bool {
+        guard let effectLease = effectLifecycle.acquire(.visiblePersistence) else { return false }
         defer { effectLifecycle.release(effectLease) }
         guard state != .idle,
               state != .loading,
               !hasClearedSessionForNavigation else {
-            return
+            return false
         }
 
         let operation: VisibleSessionPersistenceOperation = state == .empty
@@ -3205,14 +3245,16 @@ final class ReviewSessionViewModel: ObservableObject {
 
         let outcome = await persistence.value
         guard generation == visibleSessionPersistenceGeneration else {
-            return
+            return false
         }
         visibleSessionPersistenceTail = nil
         switch outcome {
         case .succeeded:
             sessionPersistenceNotice = pendingHalfCompletionCountNotice
+            return true
         case .failed(let message):
             sessionPersistenceNotice = "Review session couldn’t be saved. \(message)"
+            return false
         }
     }
 
@@ -3474,12 +3516,26 @@ final class ReviewSessionViewModel: ObservableObject {
         do {
             let canReviewAgain = try await reviewSessionRepository.allowFreshReview(afterUnconfirmedOfflineReview: id)
             await loadArchivedReviewWork()
-            if state == .empty || state == .complete { await load(restoreSavedSession: false) }
-            return canReviewAgain ? "You can answer this card in a new review session. Your original answer is still saved." :
-                "WaniKani could not confirm that the original review is still due. Your answer is still saved."
+            guard canReviewAgain else {
+                return "WaniKani could not confirm that the original review is still due. Your answer is still saved."
+            }
+            offersNewSessionForReleasedReviews = true
+            if state == .empty || state == .complete {
+                await startNewSessionForReleasedReviews()
+                return "The card was returned to Reviews. Your original answer is still saved."
+            }
+            return "Start a new session when you finish your current reviews. Your original answer is still saved."
         } catch {
             return "Couldn’t check this review. Your answer is still saved. Try again when you’re connected."
         }
+    }
+
+    func startNewSessionForReleasedReviews() async {
+        guard !isReviewingOffline, offersNewSessionForReleasedReviews, state == .empty || state == .complete else {
+            return
+        }
+        await load(restoreSavedSession: false)
+        if state == .ready || state == .empty { offersNewSessionForReleasedReviews = false }
     }
 
     /// Assignment IDs outlive individual review intervals. Recovery may only

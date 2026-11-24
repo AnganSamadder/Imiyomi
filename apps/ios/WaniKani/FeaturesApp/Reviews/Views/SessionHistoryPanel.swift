@@ -26,6 +26,8 @@ struct SessionHistoryPanel: View {
     }
 
     var body: some View {
+        let visibleRecords = reviewViewModel.visibleHistoryRecords(records)
+        let visibleCooldownRecords = reviewViewModel.isReviewingOffline ? [] : cooldownRecords
         NavigationStack {
             List {
                 if lessonReplayDecision != .hidden {
@@ -39,12 +41,19 @@ struct SessionHistoryPanel: View {
                         Text("Revisit lesson content for these answers without changing your WaniKani progress.")
                     }
                 }
-                if records.isEmpty, cooldownRecords.isEmpty {
+                if visibleRecords.isEmpty, visibleCooldownRecords.isEmpty {
                     Text("No attempts yet.")
                         .foregroundStyle(.secondary)
-                } else if !records.isEmpty,
+                } else if reviewViewModel.isReviewingOffline {
+                    ForEach(visibleRecords.reversed()) { record in
+                        historyAnswerLabel(record)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(historyAnswerDescription(record))
+                            .accessibilityIdentifier("review-offline-history-answer")
+                    }
+                } else if !visibleRecords.isEmpty,
                           presentationEffects.isAllowed || reviewViewModel.state == .complete {
-                    ForEach(records.reversed()) { record in
+                    ForEach(visibleRecords.reversed()) { record in
                         NavigationLink {
                             ScrollView {
                                 SubjectDetailsPanel(
@@ -59,37 +68,13 @@ struct SessionHistoryPanel: View {
                             .navigationTitle(record.subjectMeaning)
                             .navigationBarTitleDisplayMode(.inline)
                         } label: {
-                            HStack(alignment: .center, spacing: 12) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(japanese: record.characters)
-                                        .font(.headline)
-                                    Text(japanese: "\(record.questionType.rawValue): \(record.userAnswer)")
-                                        .font(.subheadline)
-                                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                                    if reviewViewModel.shouldDisplaySRSIndicator,
-                                       let srsTransitionText = record.srsTransitionText {
-                                        Text(srsTransitionText)
-                                            .font(.caption.weight(.semibold))
-                                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                                    } else if reviewViewModel.shouldDisplaySRSIndicator {
-                                        Text("SRS updates after the full review is saved")
-                                            .font(.caption)
-                                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                                    }
-                                }
-                                Spacer()
-                                Image(systemName: record.wasCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                    .foregroundStyle(record.wasCorrect ? WKColor.success : WKColor.error)
-                            }
+                            historyAnswerLabel(record)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier(
                             "review-history-item-\(record.assignmentID)-\(record.questionType.rawValue.lowercased())"
                         )
-                        .accessibilityLabel(
-                            "\(record.characters), \(record.questionType.rawValue), "
-                                + "\(record.userAnswer), \(record.wasCorrect ? "correct" : "incorrect")"
-                        )
+                        .accessibilityLabel(historyAnswerDescription(record))
                         .accessibilityValue(
                             reviewViewModel.shouldDisplaySRSIndicator
                                 ? (record.srsTransitionText ?? "SRS update pending")
@@ -98,7 +83,7 @@ struct SessionHistoryPanel: View {
                         .accessibilityHint("Opens native subject details")
                     }
                 } else {
-                    ForEach(cooldownRecords.reversed()) { record in
+                    ForEach(visibleCooldownRecords.reversed()) { record in
                         CooldownHistoryRow(
                             record: record,
                             displaysSRSIndicator: reviewViewModel.shouldDisplaySRSIndicator
@@ -155,6 +140,37 @@ struct SessionHistoryPanel: View {
                 dismissLessonReplay()
                 showingReplayUnavailable = false
             }
+        }
+    }
+
+    private func historyAnswerDescription(_ record: ReviewSessionViewModel.ReviewAttemptRecord) -> String {
+        "\(record.characters), \(record.questionType.rawValue), \(record.userAnswer), " +
+            (record.wasCorrect ? "correct" : "incorrect")
+    }
+
+    private func historyAnswerLabel(_ record: ReviewSessionViewModel.ReviewAttemptRecord) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(japanese: record.characters)
+                    .font(.headline)
+                Text(japanese: "\(record.questionType.rawValue): \(record.userAnswer)")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                if reviewViewModel.shouldDisplaySRSIndicator {
+                    if let transition = record.srsTransitionText {
+                        Text(transition)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    } else if !reviewViewModel.isReviewingOffline {
+                        Text("SRS updates after the full review is saved")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    }
+                }
+            }
+            Spacer()
+            Image(systemName: record.wasCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .foregroundStyle(record.wasCorrect ? WKColor.success : WKColor.error)
         }
     }
 

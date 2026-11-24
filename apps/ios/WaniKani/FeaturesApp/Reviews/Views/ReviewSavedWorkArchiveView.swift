@@ -9,6 +9,7 @@ struct ReviewSavedWorkArchiveView: View {
     let retry: () async -> Void
     let checkUnconfirmedReview: ((UUID) async -> String)?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var checkingReviewID: UUID?
     @State private var checkMessage: String?
 
@@ -31,15 +32,15 @@ struct ReviewSavedWorkArchiveView: View {
                                     .font(.subheadline.weight(.medium))
                                 Text(completion.payload.createdAt.formatted())
                                     .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                                 ForEach(completion.attempts) { attempt in
                                     Text(japanese: "\(attempt.characters) · \(attempt.questionType): \(attempt.userAnswer)")
                                     Text(attempt.wasCorrect ? "Correct" : "Incorrect")
                                         .font(.footnote)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                                 }
                                 if completion.syncStatus == .unconfirmed, let checkUnconfirmedReview {
-                                    Button("Check WaniKani") {
+                                    Button(checkingReviewID == completion.id ? "Checking WaniKani…" : "Check WaniKani") {
                                         checkingReviewID = completion.id
                                         Task {
                                             checkMessage = await checkUnconfirmedReview(completion.id)
@@ -47,6 +48,7 @@ struct ReviewSavedWorkArchiveView: View {
                                         }
                                     }
                                     .disabled(checkingReviewID != nil)
+                                    .accessibilityHint("Checks if this card can return to Reviews")
                                 }
                             }
                         }
@@ -112,7 +114,7 @@ struct ReviewSavedWorkArchiveView: View {
         case .synced: "Synced to WaniKani"
         case .scheduleChanged: "WaniKani schedule changed"
         case .unconfirmed: "Upload could not be confirmed"
-        case .unconfirmedReviewAvailable: "Upload unconfirmed · available to review again"
+        case .unconfirmedReviewAvailable: "Upload unconfirmed · returned to Reviews"
         case .needsReview: "Could not sync this answer"
         }
     }
