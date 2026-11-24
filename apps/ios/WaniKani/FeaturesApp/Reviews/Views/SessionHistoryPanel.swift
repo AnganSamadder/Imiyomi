@@ -128,6 +128,7 @@ struct SessionHistoryPanel: View {
         .sheet(isPresented: $showingSavedWork) {
             ReviewSavedWorkArchiveView(
                 archives: reviewViewModel.archivedReviewWork,
+                offlineReviews: reviewViewModel.savedOfflineReviewWork,
                 errorMessage: reviewViewModel.archiveReadError,
                 retry: { await reviewViewModel.loadArchivedReviewWork() }
             )

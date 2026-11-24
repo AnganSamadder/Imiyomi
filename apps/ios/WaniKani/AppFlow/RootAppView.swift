@@ -173,6 +173,7 @@ struct RootAppFlowView: View {
     private let shouldPrefetchQueues: Bool
     private let onSignOut: @MainActor () -> Void
     private let onRetrySync: @MainActor () async -> Void
+    private let onReviewOffline: (@MainActor () -> Void)?
     @ObservedObject private var themeController: ThemeController
     @ObservedObject private var authSession: AppAuthenticationSession
     @ObservedObject private var subjectNavigationCoordinator: SubjectNavigationRestorationCoordinator
@@ -227,7 +228,8 @@ struct RootAppFlowView: View {
         notificationSettingsRecoveryRecorder: (any NotificationSettingsRecoveryRecording)? = nil,
         fixtureManualLoadingController: FixtureManualLoadingController? = nil,
         onSignOut: @escaping @MainActor () -> Void,
-        onRetrySync: @escaping @MainActor () async -> Void = {}
+        onRetrySync: @escaping @MainActor () async -> Void = {},
+        onReviewOffline: (@MainActor () -> Void)? = nil
     ) {
         self.container = container
         self.shouldPrefetchQueues = shouldPrefetchQueues
@@ -244,6 +246,7 @@ struct RootAppFlowView: View {
         self.fixtureManualLoadingController = fixtureManualLoadingController
         self.onSignOut = onSignOut
         self.onRetrySync = onRetrySync
+        self.onReviewOffline = onReviewOffline
         let initialRouteIsPrimary = container.routeCatalog.contains {
             $0.route == initialTab && $0.isPrimaryTab
         }
@@ -529,7 +532,8 @@ struct RootAppFlowView: View {
                     ),
                     onNavigateToTab: { route in
                         navigate(to: route)
-                    }
+                    },
+                    onReviewOffline: onReviewOffline
                 )
                 .id(reviewScope.generation.rawValue)
             } else {

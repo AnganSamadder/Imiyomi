@@ -403,6 +403,18 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         try persistenceManager.fetchDeferredReviewCutoffs()
     }
 
+    public func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion] {
+        try persistenceManager.fetchOfflineReviewCompletions()
+    }
+
+    public func finalizeOfflineReview(
+        pending: PendingReviewSnapshot, expected: ReviewSessionSnapshot, successor: ReviewSessionSnapshot
+    ) async throws -> OfflineReviewCompletion {
+        try Task.checkCancellation()
+        guard isCurrentAccount() else { throw CancellationError() }
+        return try persistenceManager.finalizeOfflineReview(pending: pending, expected: expected, successor: successor)
+    }
+
     public func fetchReviewSession() async throws -> ReviewSessionSnapshot? {
         try persistenceManager.fetchReviewSession()
     }

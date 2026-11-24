@@ -500,6 +500,19 @@ final class AccountRuntime: ObservableObject {
         evaluateCachedContinuationPolicy(ownershipVerified: rootRetainedAccountVerified)
     }
 
+    func makeOfflineReviewAuthorization() throws -> OfflineReviewAuthorization {
+        guard rootRetainedAccountVerified, let scope = subjectNavigationAccountScope(),
+              let authority = offlineReferenceAuthority else { throw OwnershipError.retired }
+        let userHash = try cachedAccountInspection().userIdentityHash
+        let isCurrent = captureAccountValidity()
+        let validate: OfflineReviewAuthorization = { [weak self] in
+            guard isCurrent(), self?.subjectNavigationAccountScope() == scope else { throw OwnershipError.retired }
+            return try authority.publishedMaximumLevel(credentialScope: scope, userIdentityHash: userHash, at: Date())
+        }
+        _ = try validate()
+        return validate
+    }
+
     /// Admits only the published local generation, with checked mutation gates
     /// and ownership rechecked after background file decoding has completed.
     func openOfflineReference() async throws -> OfflineReferenceReader {

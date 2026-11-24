@@ -5,6 +5,28 @@ import SwiftData
 /// Normal host only: these tests construct the real in-memory account store.
 @MainActor
 final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
+    func test_offlineCompletionPersistsInOneSaveWithoutTransportOrHistory() throws {
+        let store = PersistenceManager(inMemory: true)
+        let pending = pending(complete: true)
+        let original = session(complete: true)
+        let successor = try changing(original, fields: [
+            "pendingCommitAssignmentID": NSNull(), "undo": NSNull(), "canUndo": false
+        ])
+        try store.upsertPendingReview(pending)
+        try store.saveReviewSession(original)
+
+        let completion = try store.finalizeOfflineReview(pending: pending, expected: original, successor: successor)
+
+        XCTAssertEqual(try store.fetchOfflineReviewCompletions(), [completion])
+        XCTAssertEqual(completion.payload.createdAt, pending.updatedAt)
+        XCTAssertEqual(completion.attempts, original.attemptHistory)
+        XCTAssertEqual(try store.fetchReviewSession(), successor)
+        XCTAssertTrue(try store.fetchPendingReviewsChecked().isEmpty)
+        XCTAssertTrue(try store.fetchReviewMutations().isEmpty)
+        XCTAssertTrue(try store.fetchRetainedReviewActivityChecked().isEmpty)
+        XCTAssertThrowsError(try store.finalizeOfflineReview(pending: pending, expected: original, successor: successor))
+    }
+
     func test_completeModernPretransportFeedbackArchivesWithoutCreatingJournal() throws {
         let store = PersistenceManager(inMemory: true)
         let pending = pending(complete: true)

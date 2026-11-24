@@ -65,6 +65,10 @@ public protocol ReviewSessionRepositoryProtocol: Sendable {
     func quarantineStaleReviewWork(_ request: ReviewRecoveryQuarantineRequest) async throws
     func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine]
     func fetchDeferredReviewCutoffs() async throws -> [Int: Date]
+    func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion]
+    func finalizeOfflineReview(
+        pending: PendingReviewSnapshot, expected: ReviewSessionSnapshot, successor: ReviewSessionSnapshot
+    ) async throws -> OfflineReviewCompletion
 }
 
 public extension ReviewSessionRepositoryProtocol {
@@ -168,6 +172,12 @@ public extension ReviewSessionRepositoryProtocol {
         throw ReviewRecoveryQuarantineError.unsupported
     }
     func fetchDeferredReviewCutoffs() async throws -> [Int: Date] { [:] }
+    func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion] { [] }
+    func finalizeOfflineReview(
+        pending _: PendingReviewSnapshot, expected _: ReviewSessionSnapshot, successor _: ReviewSessionSnapshot
+    ) async throws -> OfflineReviewCompletion {
+        throw ReviewAnswerPersistenceError.atomicBatchUnsupported
+    }
 }
 
 /// A completed review cannot be submitted without its durable completion instant.

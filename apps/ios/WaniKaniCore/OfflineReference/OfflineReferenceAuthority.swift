@@ -356,6 +356,10 @@ extension OfflineReferenceAuthority {
         try held.validate(scope: held.credentialScope, userHash: nil, at: now)
     }
 
+    public func publishedMaximumLevel(credentialScope: String, userIdentityHash: String, at now: Date) throws -> Int {
+        try receipt(scope: credentialScope, userHash: userIdentityHash, at: now).evidence.access.maximumLevel
+    }
+
     /// Legacy previews remain display-only. An ordinary first-request failure
     /// can preserve their admission, but any new authority observation closes it.
     public func permitsLegacyPreview(credentialScope: String, at now: Date) -> Bool {

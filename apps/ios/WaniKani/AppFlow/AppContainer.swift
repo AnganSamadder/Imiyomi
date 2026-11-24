@@ -6128,6 +6128,7 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
     var reviewMutations: [ReviewMutationSnapshot]
     var reviewSession: ReviewSessionSnapshot?
     var reviewQuarantines: [ReviewRecoveryQuarantine]
+    var offlineReviewCompletions: [OfflineReviewCompletion]?
 
     init(
         pendingReviews: [UITestPendingReviewState],
@@ -6137,6 +6138,7 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
         reviewQuarantines: [ReviewRecoveryQuarantine] = []
     ) {
         self.reviewQuarantines = reviewQuarantines
+        offlineReviewCompletions = nil
         self.pendingReviews = pendingReviews
         self.activeQueue = activeQueue
         self.reviewMutations = reviewMutations
@@ -6149,6 +6151,7 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
         case reviewMutations
         case reviewSession
         case reviewQuarantines
+        case offlineReviewCompletions
     }
 
     init(from decoder: Decoder) throws {
@@ -6172,6 +6175,9 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
         reviewQuarantines = try container.decodeIfPresent(
             [ReviewRecoveryQuarantine].self, forKey: .reviewQuarantines
         ) ?? []
+        offlineReviewCompletions = try container.decodeIfPresent(
+            [OfflineReviewCompletion].self, forKey: .offlineReviewCompletions
+        )
     }
 
     func quarantining(
@@ -7824,6 +7830,35 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         try await ReviewRecoveryQuarantine.deferredCutoffs(in: fetchReviewQuarantines())
     }
 
+    func fetchOfflineReviewSynonyms() async throws -> [Int: [String]] {
+        (fixture?.queueEntries ?? []).reduce(into: [:]) { values, entry in
+            values[entry.subject.id] = entry.meaningSynonyms
+        }
+    }
+
+    func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion] {
+        try await loadPersistenceState().offlineReviewCompletions ?? []
+    }
+
+    func finalizeOfflineReview(
+        pending: PendingReviewSnapshot, expected: ReviewSessionSnapshot, successor: ReviewSessionSnapshot
+    ) async throws -> OfflineReviewCompletion {
+        var state = try await loadPersistenceState()
+        guard state.reviewSession == expected,
+              state.pendingReviews.compactMap({ $0.snapshot(fixture: fixture) }).contains(pending),
+              !state.reviewMutations.contains(where: { $0.payload.assignmentID == pending.assignmentID }) else {
+            throw ReviewMutationError.journalMismatch
+        }
+        try expected.validateLocalFeedbackRecovery(pending: pending, mutations: [])
+        let completion = try OfflineReviewCompletion(expected: expected, pending: pending)
+        state.pendingReviews.removeAll { $0.assignmentID == pending.assignmentID }
+        state.reviewSession = successor
+        state.offlineReviewCompletions = (state.offlineReviewCompletions ?? []) + [completion]
+        try Task.checkCancellation()
+        try await savePersistenceState(state)
+        return completion
+    }
+
     func saveReviewSession(_ snapshot: ReviewSessionSnapshot) async throws {
         var state = try await loadPersistenceState()
         state.reviewSession = snapshot
@@ -9227,7 +9262,7 @@ enum UITestDashboardFixture {
             resolvedReviewFixture?.startFailuresBeforeSuccess = 0
             resolvedReviewFixture?.startDelayNanoseconds = 8_000_000_000
         case .offline:
-            resolvedReviewFixture?.startFailuresBeforeSuccess = 1
+            resolvedReviewFixture?.startFailuresBeforeSuccess = arguments.contains("-FixtureOfflineReview") ? 0 : 1
             resolvedReviewFixture?.startFailure = .noConnection
             resolvedReviewFixture?.startDelayNanoseconds = 0
         case .serverError:

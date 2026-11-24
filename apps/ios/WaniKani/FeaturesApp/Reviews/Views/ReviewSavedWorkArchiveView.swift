@@ -4,6 +4,7 @@ import WaniKaniCore
 /// Evidence is read-only; this screen has no submission or restore action.
 struct ReviewSavedWorkArchiveView: View {
     let archives: [ReviewRecoveryQuarantine]
+    let offlineReviews: [OfflineReviewCompletion]
     let errorMessage: String?
     let retry: () async -> Void
     @Environment(\.dismiss) private var dismiss
@@ -16,8 +17,28 @@ struct ReviewSavedWorkArchiveView: View {
                         Text(errorMessage)
                         Button("Retry") { Task { await retry() } }
                     }
-                } else if archives.isEmpty {
+                } else if archives.isEmpty && offlineReviews.isEmpty {
                     Text("No archived review work.")
+                }
+                if !offlineReviews.isEmpty {
+                    Section("Saved offline") {
+                        Text("These answers are stored on this device.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        ForEach(offlineReviews.sorted { $0.payload.createdAt > $1.payload.createdAt }) { completion in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(completion.payload.createdAt.formatted())
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                ForEach(completion.attempts) { attempt in
+                                    Text(japanese: "\(attempt.characters) · \(attempt.questionType): \(attempt.userAnswer)")
+                                    Text(attempt.wasCorrect ? "Correct" : "Incorrect")
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
                 }
                 ForEach(archives.sorted { $0.quarantinedAt > $1.quarantinedAt }) { archive in
                     Section {
