@@ -36,11 +36,9 @@ struct SubjectStudyMaterialEditBaseline {
 
 /// Owns the editable text independently from the shared mutation ledger.
 /// Adopting or recovering another page's frozen attempt never replaces it.
-struct SubjectStudyMaterialEditorDraft {
+struct SubjectNotesEditorDraft {
     var meaningNote: String
     var readingNote: String
-    var meaningSynonyms: [String]
-    var synonymInput = ""
     let baseline: SubjectStudyMaterialEditBaseline
 
     init(material: StudyMaterialSnapshot?, frozen: SubjectStudyMaterialMutationPayload? = nil) {
@@ -48,18 +46,39 @@ struct SubjectStudyMaterialEditorDraft {
         if let frozen {
             meaningNote = frozen.meaningNote ?? ""
             readingNote = frozen.readingNote ?? ""
-            meaningSynonyms = frozen.meaningSynonyms
         } else {
             meaningNote = material?.meaningNote ?? ""
             readingNote = material?.readingNote ?? ""
-            meaningSynonyms = material?.meaningSynonyms ?? []
         }
     }
 
     func differs(from attempt: SubjectStudyMaterialMutationAttempt, hasReadings: Bool) -> Bool {
         SubjectStudyMaterialMutationPayload(
             subjectID: attempt.payload.subjectID, meaningNote: meaningNote,
-            readingNote: hasReadings ? readingNote : nil, meaningSynonyms: meaningSynonyms
+            readingNote: hasReadings ? readingNote : nil, meaningSynonyms: attempt.payload.meaningSynonyms
         ).normalized != attempt.payload.normalized
+    }
+}
+
+enum StudySynonymEdit: Equatable {
+    case add(String)
+    case remove(String)
+
+    static func matches(_ first: String, _ second: String) -> Bool {
+        first.trimmingCharacters(in: .whitespacesAndNewlines)
+            .caseInsensitiveCompare(second.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+    }
+
+    func applying(to synonyms: [String]) -> [String] {
+        switch self {
+        case .add(let value):
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, !synonyms.contains(where: { Self.matches($0, trimmed) }) else {
+                return synonyms
+            }
+            return synonyms + [trimmed]
+        case .remove(let value):
+            return synonyms.filter { !Self.matches($0, value) }
+        }
     }
 }

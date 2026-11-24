@@ -1048,7 +1048,7 @@ struct LessonSessionView: View {
         }
         .sheet(isPresented: $isStudyMaterialPresented) {
             if let subject = viewModel.currentSubject {
-                LessonStudyMaterialSheet(subject: subject, viewModel: viewModel)
+                LessonNotesSheet(subject: subject, viewModel: viewModel)
                     .presentationDetents([.large])
             }
         }
@@ -1311,6 +1311,7 @@ struct LessonSessionView: View {
             }
         }
 
+        lessonSynonymsSection(subject)
         studySectionNavigator(for: subject)
 
         if viewModel.canOpenLessonPicker {
@@ -1747,16 +1748,40 @@ struct LessonSessionView: View {
         }
     }
 
+    private func lessonSynonymsSection(_ subject: SubjectSnapshot) -> some View {
+        let save: (@MainActor (StudySynonymEdit) async -> Bool)?
+        if viewModel.isContentReplay {
+            save = nil
+        } else {
+            save = { edit in await viewModel.saveStudySynonym(edit, subjectID: subject.id) }
+        }
+        return AppCard(verticalPadding: 12) {
+            StudySynonymsView(
+                synonyms: viewModel.studyMaterial?.meaningSynonyms ?? [],
+                identifiers: .lesson,
+                isLocked: viewModel.isStudyMaterialSaving || viewModel.isStudyMaterialLoading,
+                save: save
+            )
+            if viewModel.isStudyMaterialLoading {
+                ProgressView("Loading synonyms…")
+            }
+            if let message = viewModel.studyMaterialError {
+                Text(message).font(.caption).foregroundStyle(WKColor.error)
+            }
+        }
+        .id(subject.id)
+    }
+
     @ViewBuilder
     private func studyMaterialSection(_ subject: SubjectSnapshot) -> some View {
         lessonSectionTitle(
             icon: "note.text",
-            text: "Your Study Material",
+            text: "Your Notes",
             identifier: "lesson-study-material-section"
         )
         AppCard {
             if viewModel.isStudyMaterialLoading {
-                ProgressView("Loading notes and synonyms...")
+                ProgressView("Loading notes…")
             } else {
                 if let material = viewModel.studyMaterial {
                     if let meaningNote = material.meaningNote {
@@ -1765,16 +1790,6 @@ struct LessonSessionView: View {
                     if subject.hasReadings, let readingNote = material.readingNote {
                         studyMaterialValue(title: "Reading Note", value: readingNote)
                     }
-                    if !material.meaningSynonyms.isEmpty {
-                        studyMaterialValue(
-                            title: "User Synonyms",
-                            value: material.meaningSynonyms.joined(separator: " • ")
-                        )
-                    }
-                } else {
-                    Text("Add personal notes or a meaning synonym for this subject.")
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
 
                 if let message = viewModel.studyMaterialError {
@@ -1792,7 +1807,7 @@ struct LessonSessionView: View {
                     Button {
                         isStudyMaterialPresented = true
                     } label: {
-                        Label("Edit Study Material", systemImage: "square.and.pencil")
+                        Label("Edit Notes", systemImage: "square.and.pencil")
                             .foregroundStyle(AppTheme.primaryText(for: colorScheme))
                             .frame(maxWidth: .infinity)
                     }
@@ -1905,7 +1920,7 @@ struct LessonSessionView: View {
             AppPrimaryButton(title: "Next Subject") {
                 Task { await viewModel.showNextStudySubject() }
             }
-            .disabled(viewModel.isStudyNavigationInFlight)
+            .disabled(viewModel.isStudyNavigationBlocked)
             .lessonStudyNavigationLoadingTreatment(
                 isLoading: viewModel.isStudyNavigationInFlight,
                 indicatorTint: primaryNavigationIndicatorTint
@@ -1916,7 +1931,7 @@ struct LessonSessionView: View {
             AppPrimaryButton(title: "Start Lesson Quiz") {
                 Task { await viewModel.startQuiz() }
             }
-            .disabled(viewModel.isStudyNavigationInFlight)
+            .disabled(viewModel.isStudyNavigationBlocked)
             .lessonStudyNavigationLoadingTreatment(
                 isLoading: viewModel.isStudyNavigationInFlight,
                 indicatorTint: primaryNavigationIndicatorTint
@@ -2680,22 +2695,21 @@ private struct LessonQuizReferenceSheet: View {
     }
 }
 
-private struct LessonStudyMaterialSheet: View {
+private struct LessonNotesSheet: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var viewModel: LessonSessionViewModel
     let subject: SubjectSnapshot
 
     @State private var meaningNote: String
     @State private var readingNote: String
-    @State private var meaningSynonyms: [String]
-    @State private var synonymInput = ""
+    @State private var baseline: SubjectStudyMaterialEditBaseline
 
     init(subject: SubjectSnapshot, viewModel: LessonSessionViewModel) {
         self.subject = subject
         self.viewModel = viewModel
         _meaningNote = State(initialValue: viewModel.studyMaterial?.meaningNote ?? "")
         _readingNote = State(initialValue: viewModel.studyMaterial?.readingNote ?? "")
-        _meaningSynonyms = State(initialValue: viewModel.studyMaterial?.meaningSynonyms ?? [])
+        _baseline = State(initialValue: SubjectStudyMaterialEditBaseline(material: viewModel.studyMaterial))
     }
 
     var body: some View {
@@ -2715,38 +2729,6 @@ private struct LessonStudyMaterialSheet: View {
                     }
                 }
 
-                Section {
-                    ForEach(meaningSynonyms, id: \.self) { synonym in
-                        HStack {
-                            Text(japanese: synonym)
-                            Spacer()
-                            Button {
-                                meaningSynonyms.removeAll { $0.caseInsensitiveCompare(synonym) == .orderedSame }
-                            } label: {
-                                Image(systemName: "trash")
-                            }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel("Remove \(synonym)")
-                        }
-                    }
-
-                    HStack {
-                        TextField("Add meaning synonym", text: $synonymInput)
-                            .textInputAutocapitalization(.words)
-                            .autocorrectionDisabled()
-                            .submitLabel(.done)
-                            .onSubmit(addSynonym)
-                            .accessibilityIdentifier("lesson-synonym-field")
-                        Button("Add", action: addSynonym)
-                            .disabled(synonymInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                            .accessibilityIdentifier("lesson-add-synonym-button")
-                    }
-                } header: {
-                    Text("User Synonyms")
-                } footer: {
-                    Text("Meaning synonyms are accepted as correct lesson-quiz answers.")
-                }
-
                 if let message = viewModel.studyMaterialError {
                     Section {
                         Text(message)
@@ -2754,7 +2736,7 @@ private struct LessonStudyMaterialSheet: View {
                     }
                 }
             }
-            .navigationTitle("Study Material")
+            .navigationTitle("Notes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -2763,14 +2745,12 @@ private struct LessonStudyMaterialSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(viewModel.isStudyMaterialSaving ? "Saving..." : "Save") {
                         Task {
-                            await viewModel.saveStudyMaterial(
+                            if await viewModel.saveStudyNotes(
                                 meaningNote: meaningNote,
                                 readingNote: subject.hasReadings ? readingNote : nil,
-                                meaningSynonyms: meaningSynonyms
-                            )
-                            if viewModel.studyMaterialError == nil {
-                                dismiss()
-                            }
+                                baseline: baseline,
+                                subjectID: subject.id
+                            ) { dismiss() }
                         }
                     }
                     .disabled(viewModel.isStudyMaterialSaving)
@@ -2778,17 +2758,6 @@ private struct LessonStudyMaterialSheet: View {
                 }
             }
         }
-    }
-
-    private func addSynonym() {
-        let trimmed = synonymInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty,
-              !meaningSynonyms.contains(where: { $0.caseInsensitiveCompare(trimmed) == .orderedSame }) else {
-            synonymInput = ""
-            return
-        }
-        meaningSynonyms.append(trimmed)
-        synonymInput = ""
     }
 }
 

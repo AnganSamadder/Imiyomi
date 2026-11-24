@@ -1232,7 +1232,7 @@ struct ReviewSessionView: View {
                 AppPrimaryButton(title: title, tint: actionTint, action: submit)
             }
         }
-        .disabled(viewModel.isSubmitting)
+        .disabled(viewModel.isSubmitting || viewModel.isStudyMaterialEditorSaving)
         .accessibilityIdentifier("review-submit-button")
     }
 
@@ -1256,6 +1256,7 @@ struct ReviewSessionView: View {
                             }
                     }
                     .buttonStyle(.plain)
+                    .disabled(viewModel.isStudyMaterialEditorSaving)
                     .accessibilityLabel("Undo last answer")
                     .accessibilityIdentifier("review-undo-button")
                 }
@@ -1267,7 +1268,7 @@ struct ReviewSessionView: View {
                     ) {
                         Task { await viewModel.next() }
                     }
-                    .disabled(viewModel.isSubmitting)
+                    .disabled(viewModel.isSubmitting || viewModel.isStudyMaterialEditorSaving)
                     .accessibilityIdentifier("review-next-button")
                 } else {
                     retryButton(title: "Retry Save →", accessibilityIdentifier: "review-next-button") {

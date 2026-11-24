@@ -6,6 +6,8 @@ public final class MockStudyMaterialRepository: StudyMaterialRepositoryProtocol,
 
     public func fetchOfflineReviewSynonyms() async throws -> [Int: [String]] { offlineSynonyms }
     public var materialsBySubjectID: [Int: StudyMaterialSnapshot] = [:]
+    public var materialOnSync: StudyMaterialSnapshot?
+    public var beforeUpsert: (@Sendable () async -> Void)?
     public var error: Error?
     public var syncCallCount = 0
     public var fetchedSubjectIDs: [Int] = []
@@ -16,6 +18,9 @@ public final class MockStudyMaterialRepository: StudyMaterialRepositoryProtocol,
     public func syncStudyMaterials(subjectIDs: [Int]?) async throws {
         if let error = error { throw error }
         syncCallCount += 1
+        if let materialOnSync, subjectIDs?.contains(materialOnSync.subjectID) != false {
+            materialsBySubjectID[materialOnSync.subjectID] = materialOnSync
+        }
     }
 
     public func fetchStudyMaterial(subjectID: Int) async throws -> StudyMaterialSnapshot? {
@@ -31,6 +36,7 @@ public final class MockStudyMaterialRepository: StudyMaterialRepositoryProtocol,
         meaningSynonyms: [String]
     ) async throws -> StudyMaterialSnapshot {
         if let error = error { throw error }
+        if let beforeUpsert { await beforeUpsert() }
         upsertedSubjectIDs.append(subjectID)
         let snapshot = StudyMaterialSnapshot(
             subjectID: subjectID,
