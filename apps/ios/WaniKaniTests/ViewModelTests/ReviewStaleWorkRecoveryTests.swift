@@ -33,6 +33,14 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         let first = makeSUT(repository, materials: materials)
         first.setOfflineReviewAuthorization { 60 }
         await first.load()
+        var openedEditor = false
+        await first.performStudyMaterialEditorRead { openedEditor = true }
+        let savedEdit = await first.performStudyMaterialEditorSave {
+            openedEditor = true
+            return true
+        }
+        XCTAssertFalse(openedEditor)
+        XCTAssertFalse(savedEdit)
         for _ in 0..<2 {
             first.userAnswer = first.prompt?.questionType == .meaning ? "Learning" : "がく"
             await first.submitCurrentAnswer()
@@ -148,6 +156,138 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         await relaunched.load()
         XCTAssertEqual(relaunched.currentSubject?.id, 420)
         XCTAssertEqual(repository.submitReviewCalls.count, 1)
+    }
+
+    func test_observedOutageSavesAnInProgressOnlineReviewWithoutSending() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let model = makeSUT(repository)
+        await model.load()
+        for _ in 0..<2 {
+            model.userAnswer = model.prompt?.questionType == .meaning ? "Study" : "がく"
+            await model.submitCurrentAnswer()
+            model.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 60 } })
+            await model.next()
+        }
+
+        XCTAssertEqual(model.state, .complete)
+        XCTAssertEqual(repository.offlineCompletions.count, 1)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+        XCTAssertTrue(repository.reviewMutations.isEmpty)
+
+        let saved = try XCTUnwrap(repository.offlineCompletions.first)
+        repository.offlineCompletions = [saved.transitioning(to: .unconfirmed)]
+        repository.allowsFreshOfflineReview = true
+        model.updateOfflineSyncConnection(reachable: false)
+        _ = await model.checkUnconfirmedOfflineReview(id: saved.id)
+
+        XCTAssertEqual(model.state, .ready)
+        XCTAssertEqual(model.currentSubject?.id, saved.interval.subjectID)
+        XCTAssertEqual(model.savedOfflineReviewWork.first?.attempts, saved.attempts)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_observedOutageGradesTheConfirmedSynonymFromTheLocalCache() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let materials = MockStudyMaterialRepository()
+        materials.offlineSynonyms = [420: ["Personal mnemonic"]]
+        let model = makeSUT(repository, materials: materials)
+        await model.load()
+        materials.error = NetworkError.noConnection
+        model.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 60 } })
+
+        for _ in 0..<2 {
+            model.userAnswer = model.prompt?.questionType == .meaning ? "Personal mnemonic" : "がく"
+            await model.submitCurrentAnswer()
+            XCTAssertEqual(model.lastAnswerCorrect, true)
+            await model.next()
+        }
+
+        let saved = try XCTUnwrap(repository.offlineCompletions.first)
+        XCTAssertEqual(saved.payload.incorrectMeaningAnswers, 0)
+        XCTAssertTrue(saved.attempts.contains { $0.userAnswer == "Personal mnemonic" && $0.wasCorrect })
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_releasedReviewCanStartAFreshSessionAfterRestoringAnActiveDraft() async throws {
+        let repository = MockReviewSessionRepository()
+        let heldAssignment = assignment(stage: 4)
+        let otherAssignment = assignment(stage: 4, id: 43)
+        repository.mockAssignments = [heldAssignment]
+        let model = makeSUT(repository)
+        await model.load()
+        model.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 60 } })
+        for _ in 0..<2 {
+            model.userAnswer = model.prompt?.questionType == .meaning ? "Study" : "がく"
+            await model.submitCurrentAnswer()
+            await model.next()
+        }
+        let held = try XCTUnwrap(repository.offlineCompletions.first)
+        repository.offlineCompletions = [held.transitioning(to: .unconfirmed)]
+        repository.allowsFreshOfflineReview = true
+        try await repository.clearReviewSession()
+        repository.mockAssignments = [heldAssignment, otherAssignment]
+        let current = makeSUT(repository)
+        await current.load()
+        current.userAnswer = "Study"
+        await current.persistVisibleSessionFromView()
+        _ = await current.checkUnconfirmedOfflineReview(id: held.id)
+        XCTAssertEqual(current.currentSubject?.id, 430)
+        XCTAssertEqual(current.userAnswer, "Study")
+
+        let restored = makeSUT(repository)
+        await restored.load()
+        XCTAssertEqual(restored.currentSubject?.id, 430)
+        XCTAssertEqual(restored.userAnswer, "Study")
+        XCTAssertTrue(restored.offersNewSessionForReleasedReviews)
+        restored.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 60 } })
+        for _ in 0..<2 {
+            restored.userAnswer = restored.prompt?.questionType == .meaning ? "Study" : "がく"
+            await restored.submitCurrentAnswer()
+            await restored.next()
+        }
+        XCTAssertEqual(restored.state, .complete)
+        await restored.startNewSessionForReleasedReviews()
+        XCTAssertEqual(restored.currentSubject?.id, 420)
+        XCTAssertFalse(restored.offersNewSessionForReleasedReviews)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_offlineCompletionWaitsForAnInFlightSynonymSaveToSettle() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let model = makeSUT(repository)
+        await model.load()
+        model.userAnswer = "Study"
+        await model.submitCurrentAnswer()
+        await model.next()
+        model.userAnswer = "がく"
+        await model.submitCurrentAnswer()
+        XCTAssertEqual(model.phase, .feedback)
+
+        let gate = StaleArchiveGate()
+        let save = Task {
+            await model.performStudyMaterialEditorSave {
+                await gate.hold()
+                return false
+            }
+        }
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(1))
+        while !(await gate.entered), clock.now < deadline { await Task.yield() }
+        XCTAssertTrue(model.isStudyMaterialEditorSaving)
+        model.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 60 } })
+        await model.next()
+        XCTAssertTrue(repository.offlineCompletions.isEmpty)
+        XCTAssertEqual(model.phase, .feedback)
+
+        await gate.release()
+        _ = await save.value
+        await model.next()
+
+        XCTAssertEqual(repository.offlineCompletions.count, 1)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
     private let now = Date(timeIntervalSince1970: 1_790_000_000)
 

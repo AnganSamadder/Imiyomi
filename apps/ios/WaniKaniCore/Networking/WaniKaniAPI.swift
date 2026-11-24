@@ -263,7 +263,7 @@ public final class WaniKaniAPI {
             id: id,
             object: "assignment",
             url: "",
-            dataUpdatedAt: nil,
+            dataUpdatedAt: envelope.dataUpdatedAt,
             data: envelope.data
         )
     }
@@ -493,7 +493,7 @@ public final class WaniKaniAPI {
             id: id,
             object: "assignment",
             url: "",
-            dataUpdatedAt: nil,
+            dataUpdatedAt: envelope.dataUpdatedAt,
             data: envelope.data
         )
     }

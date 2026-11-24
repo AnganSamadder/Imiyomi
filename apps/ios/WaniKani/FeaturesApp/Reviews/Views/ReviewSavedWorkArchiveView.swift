@@ -1,13 +1,17 @@
 import SwiftUI
 import WaniKaniCore
 
-/// Evidence is read-only; this screen has no submission or restore action.
+/// Checking an interval can make a new review available while retaining the saved answer.
 struct ReviewSavedWorkArchiveView: View {
     let archives: [ReviewRecoveryQuarantine]
     let offlineReviews: [OfflineReviewCompletion]
     let errorMessage: String?
     let retry: () async -> Void
+    let checkUnconfirmedReview: ((UUID) async -> String)?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var checkingReviewID: UUID?
+    @State private var checkMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -22,19 +26,29 @@ struct ReviewSavedWorkArchiveView: View {
                 }
                 if !offlineReviews.isEmpty {
                     Section("Saved offline") {
-                        Text("These answers are stored on this device.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                         ForEach(offlineReviews.sorted { $0.payload.createdAt > $1.payload.createdAt }) { completion in
                             VStack(alignment: .leading, spacing: 4) {
+                                Text(syncStatus(for: completion.syncStatus))
+                                    .font(.subheadline.weight(.medium))
                                 Text(completion.payload.createdAt.formatted())
                                     .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                                 ForEach(completion.attempts) { attempt in
                                     Text(japanese: "\(attempt.characters) · \(attempt.questionType): \(attempt.userAnswer)")
                                     Text(attempt.wasCorrect ? "Correct" : "Incorrect")
                                         .font(.footnote)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                                }
+                                if completion.syncStatus == .unconfirmed, let checkUnconfirmedReview {
+                                    Button(checkingReviewID == completion.id ? "Checking WaniKani…" : "Check WaniKani") {
+                                        checkingReviewID = completion.id
+                                        Task {
+                                            checkMessage = await checkUnconfirmedReview(completion.id)
+                                            checkingReviewID = nil
+                                        }
+                                    }
+                                    .disabled(checkingReviewID != nil)
+                                    .accessibilityHint("Checks if this card can return to Reviews")
                                 }
                             }
                         }
@@ -84,6 +98,24 @@ struct ReviewSavedWorkArchiveView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .accessibilityIdentifier("review-saved-work-list")
+            .alert("Review status", isPresented: Binding(
+                get: { checkMessage != nil }, set: { if !$0 { checkMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) { checkMessage = nil }
+            } message: {
+                Text(checkMessage ?? "")
+            }
+        }
+    }
+
+    private func syncStatus(for status: OfflineReviewSyncStatus) -> LocalizedStringKey {
+        switch status {
+        case .waiting: "Waiting to sync"
+        case .synced: "Synced to WaniKani"
+        case .scheduleChanged: "WaniKani schedule changed"
+        case .unconfirmed: "Upload could not be confirmed"
+        case .unconfirmedReviewAvailable: "Upload unconfirmed · returned to Reviews"
+        case .needsReview: "Could not sync this answer"
         }
     }
 

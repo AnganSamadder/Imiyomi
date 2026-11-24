@@ -321,6 +321,8 @@ final class StudyMaterialRepositoryTests: XCTestCase {
         XCTAssertEqual(saved.meaningSynonyms, ["One", "Two"])
         XCTAssertEqual(saved.updatedAt, material.dataUpdatedAt)
         XCTAssertEqual(try committedNotes(), ["Returned"])
+        let offlineSynonyms = try await repository.fetchOfflineReviewSynonyms()
+        XCTAssertEqual(offlineSynonyms, [3: ["One", "Two"]])
         let endpoint = await client.endpoint
         let body = try XCTUnwrap(endpoint?.body)
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: [String: Any]])

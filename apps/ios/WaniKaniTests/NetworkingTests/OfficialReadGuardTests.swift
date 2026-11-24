@@ -131,7 +131,7 @@ final class OfficialReadGuardTests: XCTestCase {
         )
         let envelope = ResourceEnvelope(
             object: "assignment", url: "https://api.wanikani.com/v2/assignments/42",
-            dataUpdatedAt: nil, data: data
+            dataUpdatedAt: Date(timeIntervalSince1970: 2), data: data
         )
         let client = ReadGuardClient(responses: [envelope])
         let assignment = try await api(client).getAssignment(id: 42)
@@ -139,7 +139,7 @@ final class OfficialReadGuardTests: XCTestCase {
         XCTAssertEqual(assignment.data, data)
         XCTAssertEqual(assignment.object, "assignment")
         XCTAssertEqual(assignment.url, "")
-        XCTAssertNil(assignment.dataUpdatedAt)
+        XCTAssertEqual(assignment.dataUpdatedAt, envelope.dataUpdatedAt)
         XCTAssertEqual(client.requests.first?.path, "/assignments/42")
         XCTAssertEqual(client.requests.first?.method, .get)
         XCTAssertNil(client.requests.first?.body)

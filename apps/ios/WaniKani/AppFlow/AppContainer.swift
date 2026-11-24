@@ -7840,6 +7840,42 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         try await loadPersistenceState().offlineReviewCompletions ?? []
     }
 
+    func syncOfflineReviewBacklog(while canSend: @escaping @MainActor @Sendable () -> Bool) async throws -> Date? {
+        for completion in try await fetchOfflineReviewCompletions() where completion.syncStatus == .waiting {
+            guard await canSend() else { break }
+            let payload = completion.payload
+            try await setOfflineReviewSyncStatus(.unconfirmed, for: completion.id)
+            _ = try await submitReview(
+                assignmentId: payload.assignmentID, incorrectMeaningAnswers: payload.incorrectMeaningAnswers,
+                incorrectReadingAnswers: payload.incorrectReadingAnswers, createdAt: payload.createdAt
+            )
+            try await setOfflineReviewSyncStatus(.synced, for: completion.id)
+        }
+        return nil
+    }
+
+    func allowFreshReview(afterUnconfirmedOfflineReview id: UUID) async throws -> Bool {
+        let availableAssignments = try await startReviewSession()
+        guard let completion = try await fetchOfflineReviewCompletions().first(where: { $0.id == id }),
+              completion.syncStatus == .unconfirmed,
+              availableAssignments.contains(where: {
+                  $0.id == completion.interval.assignmentID && $0.subjectID == completion.interval.subjectID &&
+                      $0.availableAt == completion.interval.availableAt && $0.srsStage == completion.interval.srsStage
+              }) else { return false }
+        try await setOfflineReviewSyncStatus(.unconfirmedReviewAvailable, for: id)
+        return true
+    }
+
+    private func setOfflineReviewSyncStatus(_ status: OfflineReviewSyncStatus, for id: UUID) async throws {
+        var state = try await loadPersistenceState()
+        guard let index = state.offlineReviewCompletions?.firstIndex(where: { $0.id == id }) else {
+            throw ReviewMutationError.journalMismatch
+        }
+        guard let completion = state.offlineReviewCompletions?[index] else { return }
+        state.offlineReviewCompletions?[index] = completion.transitioning(to: status)
+        try await savePersistenceState(state)
+    }
+
     func finalizeOfflineReview(
         pending: PendingReviewSnapshot, expected: ReviewSessionSnapshot, successor: ReviewSessionSnapshot
     ) async throws -> OfflineReviewCompletion {
@@ -9351,6 +9387,16 @@ enum UITestDashboardFixture {
 
         if arguments.contains("-FixtureReviewReconciliationNotAccepted") {
             resolvedReviewFixture?.reconciliationOutcome = .notAccepted
+        }
+        if arguments.contains("-FixtureOfflineReview") {
+            resolvedReviewFixture?.submissionFailuresBeforeSuccess = 0
+        }
+        if arguments.contains("-FixtureOfflineReviewRecovery") {
+            resolvedReviewFixture?.queueCount = 3
+        }
+        if arguments.contains("-FixtureOfflineReviewUnconfirmedUpload") {
+            resolvedReviewFixture?.submissionFailuresBeforeSuccess = 1
+            resolvedReviewFixture?.submissionFailure = .noConnection
         }
         if arguments.contains("-FixtureReviewSubmissionRateLimitedOnce") {
             resolvedReviewFixture?.submissionFailuresBeforeSuccess = 1

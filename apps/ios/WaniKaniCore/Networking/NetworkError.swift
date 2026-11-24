@@ -10,6 +10,11 @@ public enum NetworkError: Error, Equatable, CustomStringConvertible {
     case requestBlockedByPolicy
     case unknown(Error)
 
+    public var isServerError: Bool {
+        if case .serverError = self { return true }
+        return false
+    }
+
     public var description: String {
         switch self {
         case .noConnection:

@@ -326,18 +326,26 @@ struct ReviewSessionView: View {
 
             case .empty:
                 AppCard {
-                    Text(viewModel.isReviewingOffline ? "No more offline reviews are ready." : "No reviews are ready yet.")
+                    Text(viewModel.offersNewSessionForReleasedReviews && !viewModel.isReviewingOffline
+                         ? "A review is ready again."
+                         : viewModel.isReviewingOffline ? "No more offline reviews are ready." : "No reviews are ready yet.")
                         .font(.headline.weight(.semibold))
-                    Text(viewModel.isReviewingOffline ? "Reconnect to check for more reviews." :
-                            "Check Today for your next review time, or complete lessons to schedule new reviews.")
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-
-                    AppPrimaryButton(title: viewModel.isReviewingOffline ? "Done" : "Return to Today") {
-                        Task { await viewModel.returnToToday() }
+                    if !viewModel.offersNewSessionForReleasedReviews || viewModel.isReviewingOffline {
+                        Text(viewModel.isReviewingOffline ? "Reconnect to check for more reviews." :
+                                "Check Today for your next review time, or complete lessons to schedule new reviews.")
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
-                    .disabled(viewModel.isClearingSessionForNavigation)
-                    .accessibilityIdentifier("review-empty-today-button")
+
+                    if viewModel.offersNewSessionForReleasedReviews && !viewModel.isReviewingOffline {
+                        newReleasedReviewSessionButton
+                    } else {
+                        AppPrimaryButton(title: viewModel.isReviewingOffline ? "Done" : "Return to Today") {
+                            Task { await viewModel.returnToToday() }
+                        }
+                        .disabled(viewModel.isClearingSessionForNavigation)
+                        .accessibilityIdentifier("review-empty-today-button")
+                    }
                     sessionPersistenceNotice
                 }
 
@@ -394,12 +402,21 @@ struct ReviewSessionView: View {
             let showsCountBelowHeader = dynamicTypeSize.isAccessibilitySize || column.width < minimumWidthForInlineCount
             VStack(spacing: 0) {
                 if viewModel.isReviewingOffline {
-                    Text(viewModel.offlineReviewsSaved == 0 ? "Offline reviews stay on this device" :
-                            "Offline · \(viewModel.offlineReviewsSaved) saved on this device")
+                    Text(viewModel.offlineReviewStatusText)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 16)
                         .padding(.vertical, 6)
                         .accessibilityIdentifier("offline-review-status")
+                } else if let message = viewModel.offlineSyncMessage {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
+                        .accessibilityIdentifier("offline-review-sync-status")
                 }
                 // This proposal already excludes system chrome, the keyboard and the footer below.
                 GeometryReader { study in
@@ -574,12 +591,14 @@ struct ReviewSessionView: View {
         VStack(alignment: .leading, spacing: 16) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 AppCard {
-                    Label("Review status needs confirmation", systemImage: "questionmark.icloud")
+                    Label(viewModel.isReviewingOffline ? "Review saved on this device" : "Review status needs confirmation",
+                          systemImage: "questionmark.icloud")
                         .font(.headline.weight(.semibold))
                     Text("Your answer is saved on this device. You can set this review aside and keep studying.")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                    Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
+                    Text(viewModel.retryStatusMessage(fallback: viewModel.isReviewingOffline ?
+                         "Check its WaniKani status when you’re back online." : message, at: context.date))
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.errorText(for: colorScheme))
                         .accessibilityIdentifier("review-reconciliation-status")
@@ -591,14 +610,19 @@ struct ReviewSessionView: View {
                             await viewModel.retrySubmission()
                         }
                     }
-                    Button("Continue reviews") {
+                    Button {
                         Task { await viewModel.continuePastUnconfirmedReview() }
+                    } label: {
+                        AppActionButtonLabel(title: "Continue reviews")
                     }
+                    .appSecondaryButtonStyle()
                     .disabled(!viewModel.canContinuePastUnconfirmedReview)
                     .accessibilityIdentifier("review-continue-past-unconfirmed")
                     if let onReviewOffline {
-                        Button("Review offline", action: onReviewOffline)
+                        Button(action: onReviewOffline) { AppActionButtonLabel(title: "Continue offline") }
+                            .appSecondaryButtonStyle()
                             .disabled(!viewModel.canContinuePastUnconfirmedReview)
+                            .accessibilityIdentifier("review-continue-offline")
                     }
                 }
             }
@@ -690,7 +714,7 @@ struct ReviewSessionView: View {
             Label("Review session complete", systemImage: "checkmark.seal.fill")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(AppTheme.successText(for: colorScheme))
-            Text(viewModel.isReviewingOffline ? "Your offline reviews are saved on this device." :
+            Text(viewModel.isReviewingOffline ? "Your answers are saved on this device." :
                     "Your progress is saved. Check Today for remaining and upcoming reviews.")
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
@@ -723,11 +747,19 @@ struct ReviewSessionView: View {
             }
             .accessibilityIdentifier("review-completion-summary")
 
-            AppPrimaryButton(title: viewModel.isReviewingOffline ? "Done" : "Return to Today") {
-                Task { await viewModel.returnToToday() }
+            if viewModel.offersNewSessionForReleasedReviews && !viewModel.isReviewingOffline {
+                newReleasedReviewSessionButton
+                Button("Return to Today") { Task { await viewModel.returnToToday() } }
+                    .appSecondaryButtonStyle()
+                    .disabled(viewModel.isClearingSessionForNavigation)
+                    .accessibilityIdentifier("review-completion-today-button")
+            } else {
+                AppPrimaryButton(title: viewModel.isReviewingOffline ? "Done" : "Return to Today") {
+                    Task { await viewModel.returnToToday() }
+                }
+                .disabled(viewModel.isClearingSessionForNavigation)
+                .accessibilityIdentifier("review-completion-today-button")
             }
-            .disabled(viewModel.isClearingSessionForNavigation)
-            .accessibilityIdentifier("review-completion-today-button")
 
             if !viewModel.isReviewingOffline {
                 Text("Want to revisit missed items? Recent Mistakes is available in Extra Study.")
@@ -748,6 +780,14 @@ struct ReviewSessionView: View {
             }
             sessionPersistenceNotice
         }
+    }
+
+    private var newReleasedReviewSessionButton: some View {
+        AppPrimaryButton(title: "Start a New Review Session") {
+            Task { await viewModel.startNewSessionForReleasedReviews() }
+        }
+        .disabled(viewModel.isClearingSessionForNavigation)
+        .accessibilityIdentifier("review-start-released-session")
     }
 
     @ViewBuilder
@@ -813,7 +853,7 @@ struct ReviewSessionView: View {
                 viewModel.isWrapUpEnabled
                     ? "Continue the full review session"
                     : "Finish started subjects and the current subject, or up to ten whole subjects, " +
-                        "then return to Today"
+                        (viewModel.isReviewingOffline ? "then leave offline reviews" : "then return to Today")
             )
 
             Button("Last Answers", systemImage: "checkmark.circle") {
@@ -841,12 +881,12 @@ struct ReviewSessionView: View {
 
     private var lastAnswersAccessibilityHint: String {
         if !viewModel.attemptHistory.isEmpty {
-            return "Shows answers, correctness, SRS changes, and subject details from this session"
+            return "Shows this session’s answers and opens Saved Work"
         }
         if !viewModel.cooldownLastAnswers.isEmpty {
-            return "Shows read-only answers, correctness, and SRS changes from this session"
+            return "Shows read-only answers and opens Saved Work"
         }
-        return "Shows that this session has no answers yet"
+        return "Opens answer history and Saved Work"
     }
 
     // MARK: - Ready content

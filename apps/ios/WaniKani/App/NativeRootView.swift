@@ -8,6 +8,12 @@ struct NativeRootView: View {
         let revision: Int
     }
 
+    private struct ReviewConnectionTaskID: Equatable {
+        let revision: Int
+        let generation: ReviewSessionEffectGeneration?
+        let inOfflineReviews: Bool
+    }
+
     @ObservedObject private var authSession: AppAuthenticationSession
     @StateObject private var offlineReferenceBrowser: OfflineReferenceBrowserModel
     @StateObject private var signOutRecoveryController: RootSignOutRecoveryController
@@ -27,7 +33,8 @@ struct NativeRootView: View {
     @State private var reviewEffectPreparationMessage: String?
     @State private var offlineReviewAdmissionMessage: String?
     @State private var offlineReviewReconnectFailure: String?
-    @State private var offlineConnectionRestored = false
+    @State private var reviewNetworkReachable = false
+    @State private var observedOfflineReviewOutage = false
     @State private var isReconnectingOfflineReviews = false
     @State private var bootstrapAttempt: UUID?
     @State private var preparedAccountRevision: Int?
@@ -110,10 +117,11 @@ struct NativeRootView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            if bootstrapState == .offlineReviews, let state = reviewEffectCoordinator.activeScope?.viewModel.state {
-                automaticReconnectIfFinished(state)
-            } else {
+            guard phase == .active else {
+                reviewEffectCoordinator.activeScope?.viewModel.updateOfflineSyncConnection(reachable: false)
+                return
+            }
+            if bootstrapState != .offlineReviews {
                 Task { await runtime.container.studyReminders?.foreground() }
             }
         }
@@ -184,6 +192,9 @@ struct NativeRootView: View {
                     ?? "The active study work could not be closed safely. Please try again."
             )
         }
+        .task(id: reviewConnectionTaskID) {
+            if let id = reviewConnectionTaskID { await monitorReviewConnection(id: id) }
+        }
         .task(
             id: AccountTaskID(
                 isAuthenticated: authSession.isAuthenticated,
@@ -194,6 +205,7 @@ struct NativeRootView: View {
             offlineReferenceBrowser.invalidateAccount()
             bootstrapAttempt = nil
             preparedAccountRevision = nil
+            reviewNetworkReachable = false
             offlineReviewReconnectFailure = nil
             suspendSubjectNavigation()
             if authSession.isAuthenticated {
@@ -279,7 +291,7 @@ struct NativeRootView: View {
                 onRetrySync: {
                     await bootstrapIfNeeded(force: true)
                 },
-                onReviewOffline: runtime.isFixture ? nil : openOfflineReviews
+                onReviewOffline: !runtime.isFixture || runtime.fixtureOfflineReviewEnabled ? openOfflineReviews : nil
             )
             .id(authSession.accountRevision)
             } else {
@@ -414,11 +426,12 @@ struct NativeRootView: View {
             reviewEffectCoordinator.activateAccount(revision: revision)
             let review = reviewEffectCoordinator.activeScope?.viewModel
             let shouldSetAsideCurrentReview = bootstrapState == .ready && review?.canContinuePastUnconfirmedReview == true
+            review?.updateOfflineSyncConnection(reachable: false)
             review?.setOfflineReviewAuthorization(authorization)
             preparedAccountRevision = revision
             offlineReviewAdmissionMessage = nil
             offlineReviewReconnectFailure = nil
-            offlineConnectionRestored = false
+            observedOfflineReviewOutage = !reviewNetworkReachable
             bootstrapState = .offlineReviews
             if let review {
                 let finished = review.state == .complete || review.state == .empty
@@ -435,19 +448,40 @@ struct NativeRootView: View {
         }
     }
 
-    private func monitorOfflineReviewConnection() async {
-        guard !runtime.isFixture else { return }
-        var observedOutage = false
+    private var reviewConnectionTaskID: ReviewConnectionTaskID? {
+        guard authSession.isAuthenticated, scenePhase == .active, !isPreparingSignOut else { return nil }
+        switch bootstrapState {
+        case .ready, .offlineReviews, .cached: break
+        case .failed(let failure, _) where failure.kind == .offline: break
+        default: return nil
+        }
+        return ReviewConnectionTaskID(revision: authSession.accountRevision,
+                                      generation: reviewEffectCoordinator.activeGeneration,
+                                      inOfflineReviews: bootstrapState == .offlineReviews)
+    }
+
+    private func monitorReviewConnection(id: ReviewConnectionTaskID) async {
+        if runtime.isFixture {
+            if bootstrapState == .ready {
+                reviewEffectCoordinator.activeScope?.viewModel.updateOfflineSyncConnection(reachable: true)
+            }
+            return
+        }
         for await reachable in Self.networkAvailability() {
-            guard !Task.isCancelled, bootstrapState == .offlineReviews else { return }
-            if !reachable {
-                observedOutage = true
-                offlineConnectionRestored = false
-            } else if observedOutage {
-                offlineConnectionRestored = true
-                if let state = reviewEffectCoordinator.activeScope?.viewModel.state {
-                    automaticReconnectIfFinished(state)
-                }
+            guard !Task.isCancelled, reviewConnectionTaskID == id else { return }
+            reviewNetworkReachable = reachable
+            if reviewEffectCoordinator.activeScope == nil, reachable,
+               (try? runtime.makeOfflineReviewAuthorization()) != nil {
+                reviewEffectCoordinator.activateAccount(revision: id.revision)
+            }
+            guard let review = reviewEffectCoordinator.activeScope?.viewModel else { continue }
+            review.updateOfflineSyncConnection(
+                reachable: reachable,
+                authorizeCompletionDuringOutage: bootstrapState == .ready ? runtime.makeOfflineReviewAuthorization : nil
+            )
+            if bootstrapState == .offlineReviews {
+                if !reachable { observedOfflineReviewOutage = true }
+                automaticReconnectIfFinished(review.state)
             }
         }
     }
@@ -462,13 +496,14 @@ struct NativeRootView: View {
     }
 
     private func automaticReconnectIfFinished(_ state: ReviewSessionViewModel.State) {
-        guard bootstrapState == .offlineReviews, offlineConnectionRestored, scenePhase == .active,
+        guard bootstrapState == .offlineReviews, observedOfflineReviewOutage, reviewNetworkReachable,
+              scenePhase == .active,
               state == .complete || state == .empty else { return }
         Task { await reconnectOfflineReviews() }
     }
 
     private func closeOfflineReviews() {
-        if offlineConnectionRestored {
+        if reviewNetworkReachable {
             Task { await reconnectOfflineReviews() }
         } else {
             bootstrapState = .failed(.init(error: NetworkError.noConnection), nil)
@@ -637,6 +672,7 @@ struct NativeRootView: View {
         }
 
         runtime.container.studyReminders?.suspend()
+        reviewEffectCoordinator.activeScope?.viewModel.updateOfflineSyncConnection(reachable: false)
         offlineReferenceBrowser.prepareForBootstrap()
         let wasReviewingOffline = bootstrapState == .offlineReviews
         bootstrapState = .syncing("Starting sync...")
@@ -677,7 +713,7 @@ struct NativeRootView: View {
             let failure = AccountRuntime.safeBootstrapFailure(error)
             if wasReviewingOffline, let authorization = try? runtime.makeOfflineReviewAuthorization() {
                 reviewEffectCoordinator.activeScope?.viewModel.setOfflineReviewAuthorization(authorization)
-                offlineConnectionRestored = false
+                observedOfflineReviewOutage = false
                 offlineReviewReconnectFailure = "\(failure.message) Your Review progress is saved on this device."
                 bootstrapState = .offlineReviews
                 return

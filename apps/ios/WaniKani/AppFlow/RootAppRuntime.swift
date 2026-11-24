@@ -1742,6 +1742,7 @@ struct RootAppRuntime {
     let tokenValidator: any APITokenValidating
     let bootstrapStatus: RootBootstrapStatus
     let isFixture: Bool
+    let fixtureOfflineReviewEnabled: Bool
     let fixtureIsolation: FixtureIsolationBoundary?
     let notificationSettingsRecoveryRecorder: (any NotificationSettingsRecoveryRecording)?
     let fixtureExternalHandoffDisposition: FixtureExternalHandoffDisposition?
@@ -1787,6 +1788,7 @@ struct RootAppRuntime {
         bootstrapStatus: RootBootstrapStatus,
         isFixture: Bool,
         fixtureIsolation: FixtureIsolationBoundary?,
+        fixtureOfflineReviewEnabled: Bool = false,
         notificationSettingsRecoveryRecorder: (any NotificationSettingsRecoveryRecording)? = nil,
         fixtureExternalHandoffDisposition: FixtureExternalHandoffDisposition? = nil,
         fixtureAuthenticationState: HermeticFixtureAuthenticationState? = nil,
@@ -1844,6 +1846,7 @@ struct RootAppRuntime {
         self.tokenValidator = tokenValidator
         self.bootstrapStatus = bootstrapStatus
         self.isFixture = isFixture
+        self.fixtureOfflineReviewEnabled = fixtureOfflineReviewEnabled
         self.fixtureIsolation = fixtureIsolation
         self.notificationSettingsRecoveryRecorder = notificationSettingsRecoveryRecorder
             ?? fixtureIsolation.map(FixtureNotificationSettingsRecoveryRecorder.init)
@@ -2313,6 +2316,7 @@ struct RootAppRuntime {
             bootstrapStatus: RootBootstrapStatus(),
             isFixture: true,
             fixtureIsolation: isolation,
+            fixtureOfflineReviewEnabled: arguments.contains("-FixtureOfflineReview"),
             fixtureExternalHandoffDisposition: FixtureExternalHandoffDisposition.resolve(
                 arguments: arguments
             ),

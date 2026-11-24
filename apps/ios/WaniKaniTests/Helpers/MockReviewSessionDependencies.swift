@@ -24,6 +24,11 @@ public final class MockAssignmentRepository: AssignmentRepositoryProtocol, @unch
 public final class MockReviewRepository: ReviewRepositoryProtocol, @unchecked Sendable {
     public var mockSubmission: ReviewSubmission?
     public var currentAssignment: Assignment?
+    public var currentAssignments: [Int: Assignment] = [:]
+    public var onAssignmentLookup: (@MainActor (Int) throws -> Void)?
+    public var submit: (@MainActor (Int) throws -> ReviewSubmission)?
+    public var currentUser = User.mock()
+    public var currentUserError: Error?
     public private(set) var checkedAssignmentIDs: [Int] = []
     public var error: Error?
     public private(set) var submitReviewCallCount = 0
@@ -31,10 +36,16 @@ public final class MockReviewRepository: ReviewRepositoryProtocol, @unchecked Se
 
     public init() {}
 
+    public func fetchCurrentReviewUser() async throws -> User {
+        if let currentUserError { throw currentUserError }
+        return currentUser
+    }
+
     public func fetchCurrentAssignment(id: Int) async throws -> Assignment {
         checkedAssignmentIDs.append(id)
-        guard let currentAssignment else { throw NetworkError.noConnection }
-        return currentAssignment
+        try await onAssignmentLookup?(id)
+        guard let assignment = currentAssignments[id] ?? currentAssignment else { throw NetworkError.noConnection }
+        return assignment
     }
 
     public func submitReview(
@@ -46,6 +57,7 @@ public final class MockReviewRepository: ReviewRepositoryProtocol, @unchecked Se
         submitReviewCallCount += 1
         lastSubmittedCreatedAt = createdAt
         if let error = error { throw error }
+        if let submit { return try await submit(assignmentId) }
         guard let mockSubmission else {
             throw NSError(domain: "MockReviewRepository", code: 0, userInfo: [NSLocalizedDescriptionKey: "Mock review submission not set"])
         }

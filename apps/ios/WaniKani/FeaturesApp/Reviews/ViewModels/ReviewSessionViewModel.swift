@@ -399,15 +399,128 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var archiveReadError: String?
     @Published private(set) var isReviewingOffline = false
     @Published private(set) var offlineReviewsSaved = 0
+    @Published private(set) var offlineSyncMessage: String?
+    @Published private(set) var offersNewSessionForReleasedReviews = false
+    private var offlineSyncTask: Task<Void, Never>?
+    private var canReachOfflineSync = false
+    private var waitingOfflineAssignmentIDs: Set<Int> = []
     private var offlineAuthorization: OfflineReviewAuthorization?
+    private var authorizeCompletionDuringOutage: (@MainActor () throws -> OfflineReviewAuthorization)?
     private var offlineSynonyms: [Int: [String]] = [:]
+    private var outageSynonyms: [Int: [String]]?
     private var offlineCompletionAttemptIDs: Set<UUID> = []
+
+    var offlineReviewStatusText: String {
+        if canReachOfflineSync, let offlineSyncMessage { return offlineSyncMessage }
+        return offlineReviewsSaved == 0 ? "Offline reviews sync when you reconnect" :
+            "Offline · \(offlineReviewsSaved) saved on this device"
+    }
+
+    func visibleHistoryRecords(_ records: [ReviewAttemptRecord]) -> [ReviewAttemptRecord] {
+        guard isReviewingOffline else { return records }
+        guard let maximumLevel = try? offlineAuthorization?() else { return [] }
+        return records.filter { $0.subject.level <= maximumLevel }
+    }
 
     func setOfflineReviewAuthorization(_ authorization: OfflineReviewAuthorization?) {
         offlineAuthorization = authorization
         isReviewingOffline = authorization != nil
+        outageSynonyms = nil
         archivedReviewWork = []
         savedOfflineReviewWork = []
+    }
+
+    func updateOfflineSyncConnection(
+        reachable: Bool, authorizeCompletionDuringOutage: (@MainActor () throws -> OfflineReviewAuthorization)? = nil
+    ) {
+        canReachOfflineSync = reachable
+        self.authorizeCompletionDuringOutage = reachable ? nil : authorizeCompletionDuringOutage
+        if self.authorizeCompletionDuringOutage == nil { outageSynonyms = nil }
+        if reachable {
+            startOfflineReviewSync()
+        } else if !waitingOfflineAssignmentIDs.isEmpty {
+            offlineSyncMessage = "Offline reviews are waiting for a connection."
+        }
+    }
+
+    private func startOfflineReviewSync() {
+        guard canReachOfflineSync, offlineSyncTask == nil,
+              let lease = effectLifecycle.acquire(.offlineSync) else { return }
+        offlineSyncTask = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                offlineSyncTask = nil
+                effectLifecycle.release(lease)
+            }
+            do {
+                let before = try await reviewSessionRepository.fetchOfflineReviewCompletions()
+                    .filter { $0.syncStatus == .waiting }
+                waitingOfflineAssignmentIDs = Set(before.map(\.interval.assignmentID))
+                var pendingIDs = Set(before.map(\.id))
+                guard !pendingIDs.isEmpty else { return }
+                var notifiedSyncedIDs: Set<UUID> = []
+                var retryDelay: TimeInterval = 2
+                offlineSyncMessage = "Syncing offline reviews…"
+                while canReachOfflineSync && !Task.isCancelled && effectLifecycle.isAcceptingEffects {
+                    let retryAt: Date?
+                    do {
+                        retryAt = try await reviewSessionRepository.syncOfflineReviewBacklog(while: { [weak self] in
+                            self?.canReachOfflineSync == true
+                        })
+                        retryDelay = 2
+                    } catch let error as NetworkError where error == .noConnection || error.isServerError {
+                        retryAt = now().addingTimeInterval(retryDelay)
+                        retryDelay = min(60, retryDelay * 2)
+                    }
+                    let results = try await reviewSessionRepository.fetchOfflineReviewCompletions()
+                    let outcomes = results.filter { pendingIDs.contains($0.id) }
+                    let syncedIDs = Set(outcomes.filter { $0.syncStatus == .synced }.map(\.id))
+                    if isReviewingOffline {
+                        let visibleIDs = Set(savedOfflineReviewWork.map(\.id))
+                        savedOfflineReviewWork = results.filter { visibleIDs.contains($0.id) }
+                    } else {
+                        savedOfflineReviewWork = results
+                    }
+                    if !syncedIDs.isSubset(of: notifiedSyncedIDs) {
+                        notifiedSyncedIDs.formUnion(syncedIDs)
+                        onConfirmedStudyChange?()
+                    }
+                    let waitingResults = results.filter { $0.syncStatus == .waiting }
+                    waitingOfflineAssignmentIDs = Set(waitingResults.map(\.interval.assignmentID))
+                    let waitingIDs = Set(waitingResults.map(\.id))
+                    let newWork = waitingIDs.subtracting(pendingIDs)
+                    pendingIDs.formUnion(newWork)
+                    if let retryAt, canReachOfflineSync, !waitingIDs.isEmpty {
+                        offlineSyncMessage = "Offline reviews will sync when WaniKani is ready."
+                        try await Task.sleep(for: .seconds(max(1, retryAt.timeIntervalSince(now()))))
+                        if canReachOfflineSync { offlineSyncMessage = "Syncing offline reviews…" }
+                        continue
+                    }
+                    if !newWork.isEmpty {
+                        continue
+                    }
+                    let synced = syncedIDs.count
+                    let waiting = outcomes.filter { $0.syncStatus == .waiting }.count
+                    let held = outcomes.count - synced - waiting
+                    if held > 0 {
+                        offlineSyncMessage = "\(synced) synced · \(held) kept in Saved Work"
+                    } else if waiting > 0 {
+                        offlineSyncMessage = "\(waiting) offline reviews waiting to sync"
+                    } else {
+                        offlineSyncMessage = "Offline reviews synced"
+                    }
+                    if !isReviewingOffline && state == .empty && waiting < outcomes.count {
+                        await load(restoreSavedSession: false)
+                    }
+                    return
+                }
+                offlineSyncMessage = "Offline reviews are waiting for a connection."
+            } catch is CancellationError {
+                offlineSyncMessage = nil
+            } catch {
+                offlineSyncMessage = "Offline review sync paused. See Saved Work."
+            }
+        }
     }
     @Published private var staleRecoveryRequest: ReviewRecoveryQuarantineRequest?
     var staleReviewCount: Int { staleRecoveryRequest?.selectedAssignmentIDs.count ?? 0 }
@@ -542,6 +655,7 @@ final class ReviewSessionViewModel: ObservableObject {
     func cancelAndDrainAccountEffects() async -> ReviewSessionEffectDrainSnapshot {
         await effectLifecycle.closeAcquisitionAndDrain { [self] in
             loadTask?.cancel()
+            offlineSyncTask?.cancel()
             visibleSessionPersistenceTail?.cancel()
         }
     }
@@ -551,6 +665,7 @@ final class ReviewSessionViewModel: ObservableObject {
     func cancelAndDrainAccountEffectsWithProof() async -> ReviewSessionEffectDrainProof {
         await effectLifecycle.closeAcquisitionAndDrainWithProof { [self] in
             loadTask?.cancel()
+            offlineSyncTask?.cancel()
             visibleSessionPersistenceTail?.cancel()
         }
     }
@@ -957,9 +1072,7 @@ final class ReviewSessionViewModel: ObservableObject {
             try Task.checkCancellation()
             let dueAssignments = try await reviewSessionRepository.startReviewSession()
             var deferred = try await reviewSessionRepository.fetchDeferredReviewCutoffs()
-            let offlineCompletions = isReviewingOffline
-                ? try await reviewSessionRepository.fetchOfflineReviewCompletions()
-                : (try? await reviewSessionRepository.fetchOfflineReviewCompletions()) ?? []
+            let offlineCompletions = try await reviewSessionRepository.fetchOfflineReviewCompletions()
             offlineReviewsSaved = offlineCompletions.count
             offlineCompletionAttemptIDs = Set(offlineCompletions.map(\.id))
             var offlineSubjectIDs: Set<Int> = []
@@ -981,9 +1094,34 @@ final class ReviewSessionViewModel: ObservableObject {
                 guard let cutoff = deferred[assignment.id] else { return true }
                 return assignment.availableAt.map { $0 > cutoff } ?? false
             }
+            let reservedOfflineIntervals = Set(offlineCompletions.filter {
+                $0.syncStatus.reservesOriginalInterval
+            }.map(\.interval))
+            let releasedOfflineIntervals = Set(offlineCompletions.filter {
+                $0.syncStatus == .unconfirmedReviewAvailable
+            }.map(\.interval))
+            func interval(of assignment: AssignmentSnapshot) -> ReviewRecoveryIntervalIdentity {
+                .init(assignmentID: assignment.id, subjectID: assignment.subjectID,
+                      subjectType: assignment.subjectType.rawValue, availableAt: assignment.availableAt,
+                      srsStage: assignment.srsStage)
+            }
             let assignments = isReviewingOffline
                 ? availableAssignments.filter { offlineSubjectIDs.contains($0.subjectID) }
-                : availableAssignments
+                : availableAssignments.filter { assignment in
+                    if pendingByAssignment[assignment.id] != nil || mutationByAssignment[assignment.id] != nil {
+                        return true
+                    }
+                    return !reservedOfflineIntervals.contains(interval(of: assignment))
+                }
+            if !isReviewingOffline, let savedSession, !releasedOfflineIntervals.isEmpty {
+                let queuedIDs = Set((savedSession.unseenQueue + savedSession.activeQueue).map(\.assignmentID))
+                offersNewSessionForReleasedReviews = assignments.contains {
+                    $0.id != savedSession.currentItem?.assignmentID && !queuedIDs.contains($0.id) &&
+                        releasedOfflineIntervals.contains(interval(of: $0))
+                }
+            } else if !isReviewingOffline {
+                offersNewSessionForReleasedReviews = false
+            }
             if isReviewingOffline, assignments.count != availableAssignments.count {
                 let missing = Set(availableAssignments.map(\.id)).subtracting(assignments.map(\.id))
                 let queued = (savedSession?.unseenQueue ?? []) + (savedSession?.activeQueue ?? [])
@@ -1619,7 +1757,8 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         do {
-            if let maximumLevel = try offlineAuthorization?(), activeItem.subject.level > maximumLevel {
+            if let authorization = try offlineAuthorizationForCurrentReview(),
+               activeItem.subject.level > (try authorization()) {
                 throw OfflineReferenceError.accessDenied
             }
         } catch {
@@ -1976,8 +2115,9 @@ final class ReviewSessionViewModel: ObservableObject {
                 let journals = try await fetchValidatedRecoveryJournals()
                 guard isReviewingOffline == startedOffline else { return }
                 try validateCurrentRecoveryAction(in: journals)
-                if isReviewingOffline, pendingMutation == nil {
-                    try await finishOfflineReview(commit)
+                if pendingMutation == nil,
+                   let authorization = try offlineAuthorizationForCurrentReview() {
+                    try await finishOfflineReview(commit, authorization: authorization, startedOffline: startedOffline)
                 } else {
                     if isReviewingOffline, pendingMutation?.phase != .accepted { return }
                     let mutation: ReviewMutationSnapshot
@@ -2264,11 +2404,12 @@ final class ReviewSessionViewModel: ObservableObject {
         retryAvailableAt = finalizationSnapshot.retryAvailableAt
         wrapUpRemainingCount = projectedWrapUpRemainingCount
         onConfirmedStudyChange?()
+        if waitingOfflineAssignmentIDs.contains(mutation.payload.assignmentID) { startOfflineReviewSync() }
     }
 
-    private func finishOfflineReview(_ pending: PendingReviewSnapshot) async throws {
-        guard let offlineAuthorization else { throw CancellationError() }
-        _ = try offlineAuthorization()
+    private func finishOfflineReview(
+        _ pending: PendingReviewSnapshot, authorization: OfflineReviewAuthorization, startedOffline: Bool
+    ) async throws {
         guard let expected = try await reviewSessionRepository.fetchReviewSession() else {
             throw ReviewMutationError.journalMismatch
         }
@@ -2280,8 +2421,12 @@ final class ReviewSessionViewModel: ObservableObject {
             attemptHistory: attemptHistory, wrapUpRemainingCount: remaining,
             localAttemptIDs: historyIDs, savedAt: now()
         )
-        guard isReviewingOffline else { throw CancellationError() }
-        _ = try offlineAuthorization()
+        try Task.checkCancellation()
+        guard isReviewingOffline == startedOffline else { throw CancellationError() }
+        let maximumLevel = try authorization()
+        guard let currentSubject, currentSubject.id == pending.subjectID, currentSubject.level <= maximumLevel else {
+            throw OfflineReferenceError.accessDenied
+        }
         let completion = try await reviewSessionRepository.finalizeOfflineReview(
             pending: pending, expected: expected, successor: successor
         )
@@ -2289,6 +2434,12 @@ final class ReviewSessionViewModel: ObservableObject {
         quarantinedAttemptIDs.formUnion(historyIDs)
         offlineReviewsSaved += 1
         wrapUpRemainingCount = remaining
+        waitingOfflineAssignmentIDs.insert(completion.interval.assignmentID)
+        if canReachOfflineSync {
+            startOfflineReviewSync()
+        } else {
+            offlineSyncMessage = "Offline reviews are waiting for a connection."
+        }
     }
 
     private func makeCompletionSnapshot(
@@ -2976,6 +3127,7 @@ final class ReviewSessionViewModel: ObservableObject {
               let lease = effectLifecycle.acquire(.studyMaterialWrite) else { return false }
         isStudyMaterialEditorSaving = true
         defer {
+            outageSynonyms = nil
             isStudyMaterialEditorSaving = false
             effectLifecycle.release(lease)
         }
@@ -3359,6 +3511,36 @@ final class ReviewSessionViewModel: ObservableObject {
             }
             archiveReadError = "Saved review archives could not be read. \(error.localizedDescription)"
         }
+    }
+
+    func checkUnconfirmedOfflineReview(id: UUID) async -> String {
+        guard !isReviewingOffline, let lease = effectLifecycle.acquire(.offlineSync) else {
+            return "Reconnect to WaniKani to check this review."
+        }
+        defer { effectLifecycle.release(lease) }
+        do {
+            let canReviewAgain = try await reviewSessionRepository.allowFreshReview(afterUnconfirmedOfflineReview: id)
+            await loadArchivedReviewWork()
+            guard canReviewAgain else {
+                return "WaniKani could not confirm that the original review is still due. Your answer is still saved."
+            }
+            offersNewSessionForReleasedReviews = true
+            if state == .empty || state == .complete {
+                await startNewSessionForReleasedReviews()
+                return "The card was returned to Reviews. Your original answer is still saved."
+            }
+            return "Start a new session when you finish your current reviews. Your original answer is still saved."
+        } catch {
+            return "Couldn’t check this review. Your answer is still saved. Try again when you’re connected."
+        }
+    }
+
+    func startNewSessionForReleasedReviews() async {
+        guard !isReviewingOffline, offersNewSessionForReleasedReviews, state == .empty || state == .complete else {
+            return
+        }
+        await load(restoreSavedSession: false)
+        if state == .ready || state == .empty { offersNewSessionForReleasedReviews = false }
     }
 
     /// Assignment IDs outlive individual review intervals. Recovery may only
@@ -3986,10 +4168,23 @@ final class ReviewSessionViewModel: ObservableObject {
         "\(answerLookupErrorPrefix) \(error.localizedDescription) Try again."
     }
 
+    private func offlineAuthorizationForCurrentReview() throws -> OfflineReviewAuthorization? {
+        try offlineAuthorization ?? authorizeCompletionDuringOutage?()
+    }
+
     private func fetchMeaningSynonyms(for subjectID: Int) async throws -> [String] {
-        if isReviewingOffline {
-            _ = try offlineAuthorization?()
-            guard let synonyms = offlineSynonyms[subjectID] else {
+        if let authorization = try offlineAuthorizationForCurrentReview() {
+            let known: [Int: [String]]
+            if isReviewingOffline {
+                known = offlineSynonyms
+            } else if let outageSynonyms {
+                known = outageSynonyms
+            } else {
+                known = try await studyMaterialRepository.fetchOfflineReviewSynonyms()
+                if authorizeCompletionDuringOutage != nil { outageSynonyms = known }
+            }
+            guard let subject = currentSubject, subject.id == subjectID, subject.level <= (try authorization()),
+                  let synonyms = known[subjectID] else {
                 throw OfflineReferenceError.unavailable
             }
             return synonyms
