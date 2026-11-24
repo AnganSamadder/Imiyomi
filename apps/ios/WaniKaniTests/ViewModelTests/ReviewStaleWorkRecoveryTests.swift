@@ -4,6 +4,43 @@ import XCTest
 
 @MainActor
 final class ReviewStaleWorkRecoveryTests: XCTestCase {
+    func test_lostSubmissionCanBeSetAsideWithoutRepostingItsInterval() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let first = makeSUT(repository)
+        await first.load()
+        for _ in 0..<2 {
+            first.userAnswer = first.prompt?.questionType == .meaning ? "Study" : "がく"
+            await first.submitCurrentAnswer()
+            repository.submitReviewError = NetworkError.noConnection
+            await first.next()
+        }
+        guard case .reconciliationRequired = first.state else {
+            return XCTFail("Expected uncertainty after losing the submission response")
+        }
+        let frozen = try XCTUnwrap(repository.reviewMutations[42])
+        repository.mockAssignments.append(assignment(stage: 4, id: 43))
+        await first.retrySubmission()
+        await first.continuePastUnconfirmedReview()
+
+        XCTAssertEqual(first.state, .ready)
+        XCTAssertEqual(first.currentSubject?.id, 430)
+        XCTAssertEqual(first.remainingQuestionCount, 2)
+        XCTAssertEqual(repository.submitReviewCalls.count, 1)
+        XCTAssertNil(repository.reviewMutations[42])
+        let archive = try XCTUnwrap(repository.reviewQuarantines.first)
+        XCTAssertEqual(archive.pendingReviews.first?.updatedAt, frozen.payload.createdAt)
+        XCTAssertEqual(archive.mutations.first?.phase, ReviewMutationPhase.reconciliationRequired.rawValue)
+
+        let relaunched = makeSUT(repository)
+        await relaunched.load()
+        XCTAssertEqual(relaunched.remainingQuestionCount, 2)
+        repository.mockAssignments = [assignment(stage: 5)]
+        try await repository.clearReviewSession()
+        await relaunched.load()
+        XCTAssertEqual(relaunched.currentSubject?.id, 420)
+        XCTAssertEqual(repository.submitReviewCalls.count, 1)
+    }
     private let now = Date(timeIntervalSince1970: 1_790_000_000)
 
     func test_explicitArchivePreservesOldHalfAndStartsReplacementWithoutReplayingIt() async throws {

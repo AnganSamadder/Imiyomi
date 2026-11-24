@@ -45,6 +45,10 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public private(set) var acceptedMutationFinalizationAttemptCount = 0
     public var startReviewSessionDelayNanoseconds: UInt64 = 0
 
+    public func fetchDeferredReviewCutoffs() async throws -> [Int: Date] {
+        ReviewRecoveryQuarantine.deferredCutoffs(in: reviewQuarantines)
+    }
+
     public init() {}
 
     public func startReviewSession() async throws -> [AssignmentSnapshot] {

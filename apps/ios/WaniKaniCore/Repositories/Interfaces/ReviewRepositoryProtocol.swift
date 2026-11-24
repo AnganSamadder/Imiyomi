@@ -2,6 +2,7 @@ import Foundation
 
 /// Protocol defining the interface for submitting reviews.
 public protocol ReviewRepositoryProtocol: Sendable {
+    func fetchCurrentAssignment(id: Int) async throws -> Assignment
     /// Submits a review for a specific assignment.
     /// - Parameters:
     ///   - assignmentId: The ID of the assignment being reviewed.
@@ -15,4 +16,10 @@ public protocol ReviewRepositoryProtocol: Sendable {
         incorrectReadingAnswers: Int,
         createdAt: Date
     ) async throws -> ReviewSubmission
+}
+
+public extension ReviewRepositoryProtocol {
+    func fetchCurrentAssignment(id _: Int) async throws -> Assignment {
+        throw ReviewMutationError.journalUnsupported
+    }
 }

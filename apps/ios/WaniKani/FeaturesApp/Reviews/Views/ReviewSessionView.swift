@@ -558,7 +558,7 @@ struct ReviewSessionView: View {
                 AppCard {
                     Label("Review status needs confirmation", systemImage: "questionmark.icloud")
                         .font(.headline.weight(.semibold))
-                    Text("Your completed answers and original timestamp are stored on this device. This review will not be sent again while its server status is uncertain.")
+                    Text("Your answer is saved on this device. You can set this review aside and keep studying.")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     Text(viewModel.retryStatusMessage(fallback: message, at: context.date))
@@ -571,6 +571,11 @@ struct ReviewSessionView: View {
                     ) {
                         await viewModel.retrySubmission()
                     }
+                    Button("Continue reviews") {
+                        Task { await viewModel.continuePastUnconfirmedReview() }
+                    }
+                    .disabled(!viewModel.canContinuePastUnconfirmedReview)
+                    .accessibilityIdentifier("review-continue-past-unconfirmed")
                 }
             }
             cooldownAnswerContextCard

@@ -5,6 +5,40 @@ import SwiftData
 /// Run in the normal test host, without -UITesting: production construction guards apply.
 @MainActor
 final class ReviewRecoveryQuarantinePersistenceTests: ReviewStorageTestCase {
+    func test_deferralCutoffSurvivesAnUnreadableUnrelatedArchive() throws {
+        let store = PersistenceManager(inMemory: true)
+        try seed(store)
+        let active = try XCTUnwrap(store.context.fetch(FetchDescriptor<PersistentReviewSession>()).first)
+        let raw = try JSONSerialization.jsonObject(with: active.snapshotData)
+        var snapshot = try XCTUnwrap(raw as? [String: Any])
+        snapshot["pendingCommitAssignmentID"] = 3
+        active.snapshotData = try JSONSerialization.data(withJSONObject: snapshot)
+        try store.save()
+        let session = try XCTUnwrap(store.fetchReviewSession())
+        let pending = try store.fetchPendingReviewsChecked()
+        let request = try ReviewRecoveryQuarantineRequest(
+            expectedSession: session, expectedPendingReviews: pending,
+            expectedMutations: store.fetchReviewMutations(), expectedActiveQueue: store.fetchActiveQueueItemsChecked(),
+            selections: [.init(assignmentID: 3, observedReplacement: nil)],
+            reason: "Unconfirmed submission", quarantinedAt: now,
+            successorSession: ReviewRecoveryQuarantineRequest.successor(
+                from: session, removing: [3], pendingReviews: pending, savedAt: now
+            ), defersUncertainSubmission: true
+        )
+        try store.quarantineStaleReviewWork(request)
+        XCTAssertNil(try store.fetchReviewMutation(assignmentID: 3))
+        XCTAssertEqual(try store.fetchReviewQuarantines().first?.mutations.first {
+            $0.assignmentID == 3
+        }?.phase, ReviewMutationPhase.reconciliationRequired.rawValue)
+
+        store.context.insert(PersistentReviewSession(
+            id: "quarantine.unreadable", version: 99, snapshotData: Data(), updatedAt: .distantPast
+        ))
+        try store.save()
+        XCTAssertEqual(try store.fetchDeferredReviewCutoffs(), [3: now.addingTimeInterval(-100)])
+        XCTAssertThrowsError(try store.fetchReviewQuarantines())
+    }
+
     func test_clearReviewSession_preservesNonactiveOriginalBytes() throws {
         let store = PersistenceManager(inMemory: true)
         let bytes = Data("original archive bytes".utf8)

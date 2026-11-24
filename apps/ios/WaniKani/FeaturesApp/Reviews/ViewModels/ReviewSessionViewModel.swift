@@ -595,6 +595,12 @@ final class ReviewSessionViewModel: ObservableObject {
         }
     }
 
+    var canContinuePastUnconfirmedReview: Bool {
+        pendingMutation?.phase == .reconciliationRequired && pendingCommit != nil &&
+            !requiresSessionReloadBeforePendingAction && !isSubmitting && !isArchivingStaleWork &&
+            retrySecondsRemaining(at: now()) == 0
+    }
+
     var presentationEffectsAllowed: Bool {
         effectLifecycle.isAcceptingEffects && state == .ready &&
             currentItem != nil &&
@@ -919,7 +925,12 @@ final class ReviewSessionViewModel: ObservableObject {
             // No durable recovery evidence may be pruned until its complete
             // mutation/pending identity has passed the fail-closed boundary.
             try Task.checkCancellation()
-            let assignments = try await reviewSessionRepository.startReviewSession()
+            let dueAssignments = try await reviewSessionRepository.startReviewSession()
+            let deferred = try await reviewSessionRepository.fetchDeferredReviewCutoffs()
+            let assignments = dueAssignments.filter { assignment in
+                guard let cutoff = deferred[assignment.id] else { return true }
+                return assignment.availableAt.map { $0 > cutoff } ?? false
+            }
             let assignmentIDs = Set(assignments.map(\.id))
 
             // A mode change builds a replacement session while leaving the
@@ -1115,9 +1126,9 @@ final class ReviewSessionViewModel: ObservableObject {
                         // priority/shuffle policy, without touching the retained sequence.
                         let retainedIDs = Set(sessionItems.keys).union(pendingByAssignment.keys)
                         let closedBatchIDs = (wrapUpAssignmentIDs ?? []).subtracting(retainedIDs)
-                        let newItems = loadedItems.filter {
+                        let newItems = currentQueuePolicy == .normal ? loadedItems.filter {
                             !retainedIDs.contains($0.assignment.id) && !closedBatchIDs.contains($0.assignment.id)
-                        }
+                        } : []
                         let newIDs = Set(newItems.map { $0.assignment.id })
                         unseenQueue += orderedReviewItems(newItems)
                         for (id, item) in loadedSessions where newIDs.contains(id) { sessionItems[id] = item }
@@ -2030,7 +2041,7 @@ final class ReviewSessionViewModel: ObservableObject {
         }
         guard let effectLease = effectLifecycle.acquire(.reconciliation) else { return }
         defer { effectLifecycle.release(effectLease) }
-        guard !isSubmitting,
+        guard !isSubmitting, !isArchivingStaleWork,
               retrySecondsRemaining(at: now()) == 0,
               let mutation = pendingMutation,
               mutation.phase == .reconciliationRequired else {
@@ -2063,6 +2074,8 @@ final class ReviewSessionViewModel: ObservableObject {
                 submissionError = unknown.statusMessage ?? "The server status is still unavailable. No review was sent again."
                 state = .reconciliationRequired(submissionError ?? "Review status unavailable")
             }
+        } catch is CancellationError {
+            return
         } catch let error as ReviewSessionRestorationError {
             submissionError = error.localizedDescription
             state = .failed(error.localizedDescription)
@@ -2073,6 +2086,35 @@ final class ReviewSessionViewModel: ObservableObject {
             state = .reconciliationRequired(error.localizedDescription)
         }
         await persistVisibleSession()
+    }
+
+    func continuePastUnconfirmedReview() async {
+        guard canContinuePastUnconfirmedReview, let mutation = pendingMutation,
+              let lease = effectLifecycle.acquire(.staleRecovery) else { return }
+        isArchivingStaleWork = true
+        defer {
+            isArchivingStaleWork = false
+            effectLifecycle.release(lease)
+        }
+        await waitForVisibleSessionPersistence()
+        do {
+            let journals = try await fetchValidatedRecoveryJournals()
+            try validateCurrentRecoveryAction(in: journals)
+            let session = try await reviewSessionRepository.fetchReviewSession()
+            let active = try await reviewSessionRepository.fetchActiveQueueItems()
+            let id = mutation.payload.assignmentID
+            let request = try makeStaleRecoveryRequest(
+                staleIDs: [id], assignments: [], savedSession: session, journals: journals,
+                active: active, defersUncertainSubmission: true
+            )
+            try Task.checkCancellation()
+            try await reviewSessionRepository.quarantineStaleReviewWork(request)
+            await load()
+        } catch is CancellationError {
+            return
+        } catch {
+            sessionPersistenceNotice = "Couldn’t set this review aside. \(error.localizedDescription)"
+        }
     }
 
     private func finishAcceptedMutation(_ mutation: ReviewMutationSnapshot) async throws {
@@ -2830,6 +2872,7 @@ final class ReviewSessionViewModel: ObservableObject {
     /// save that was scheduled before the transition started.
     func persistVisibleSessionFromView() async {
         guard !isSubmitting,
+              !isArchivingStaleWork,
               !isClearingSessionForNavigation,
               !loadFailurePreservesDurableSession else {
             return
@@ -3084,7 +3127,8 @@ final class ReviewSessionViewModel: ObservableObject {
 
     private func makeStaleRecoveryRequest(
         staleIDs: Set<Int>, assignments: [AssignmentSnapshot], savedSession: ReviewSessionSnapshot?,
-        journals: ValidatedRecoveryJournals, active: [ActiveQueueItemSnapshot]
+        journals: ValidatedRecoveryJournals, active: [ActiveQueueItemSnapshot],
+        defersUncertainSubmission: Bool = false
     ) throws -> ReviewRecoveryQuarantineRequest {
         let pending = Array(journals.pendingByAssignment.values)
         let mutations = Array(journals.mutationByAssignment.values)
@@ -3104,13 +3148,16 @@ final class ReviewSessionViewModel: ObservableObject {
                     }
                 )
             },
-            reason: "The available review no longer matches the saved assignment interval.",
+            reason: defersUncertainSubmission
+                ? "This review was set aside because WaniKani couldn’t confirm the submission."
+                : "The available review no longer matches the saved assignment interval.",
             quarantinedAt: timestamp,
             successorSession: savedSession.map {
                 ReviewRecoveryQuarantineRequest.successor(
                     from: $0, removing: staleIDs, pendingReviews: pending, savedAt: timestamp
                 )
-            }
+            },
+            defersUncertainSubmission: defersUncertainSubmission
         )
     }
 

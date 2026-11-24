@@ -61,6 +61,7 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
     public let reason: String
     public let quarantinedAt: Date
     public let successorSession: ReviewSessionSnapshot?
+    public let defersUncertainSubmission: Bool
 
     public var selectedAssignmentIDs: Set<Int> { Set(selections.map(\.assignmentID)) }
 
@@ -95,7 +96,8 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
         selections: [ReviewRecoveryQuarantineSelection],
         reason: String,
         quarantinedAt: Date,
-        successorSession: ReviewSessionSnapshot?
+        successorSession: ReviewSessionSnapshot?,
+        defersUncertainSubmission: Bool = false
     ) throws {
         self.expectedSession = expectedSession
         self.expectedPendingReviews = expectedPendingReviews
@@ -105,6 +107,7 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
         self.reason = reason
         self.quarantinedAt = quarantinedAt
         self.successorSession = successorSession
+        self.defersUncertainSubmission = defersUncertainSubmission
         try validate()
     }
 
@@ -154,9 +157,20 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
     }
 
     private func validateProtectedWork(_ selected: Set<Int>) throws {
+        if defersUncertainSubmission {
+            guard selected.count == 1, let id = selected.first,
+                  expectedSession?.pendingCommitAssignmentID == id,
+                  let mutation = expectedMutations.first(where: { $0.payload.assignmentID == id }),
+                  mutation.version == ReviewMutationSnapshot.currentVersion,
+                  mutation.phase == .reconciliationRequired, mutation.acceptedResult == nil,
+                  expectedPendingReviews.contains(where: { $0.assignmentID == id && $0.isComplete }),
+                  selections.allSatisfy({ $0.observedReplacement == nil }) else {
+                throw ReviewRecoveryQuarantineError.invalidRequest("no matching uncertain review")
+            }
+        }
         for mutation in expectedMutations where selected.contains(mutation.payload.assignmentID) {
             guard mutation.version == ReviewMutationSnapshot.currentVersion,
-                  mutation.phase == .prepared || mutation.phase == .retryable,
+                  defersUncertainSubmission || mutation.phase == .prepared || mutation.phase == .retryable,
                   mutation.acceptedResult == nil else {
                 throw ReviewRecoveryQuarantineError.protectedWork(mutation.payload.assignmentID)
             }
@@ -323,6 +337,8 @@ public struct ReviewRecoveryQuarantine: Codable, Equatable, Identifiable, Sendab
     public let pendingReviews: [ReviewRecoveryPendingEvidence]
     public let mutations: [ReviewRecoveryMutationEvidence]
     public let companionQueue: [ReviewRecoveryCompanionEvidence]
+    /// The original due time, or completion time when legacy evidence lacks it.
+    public let deferredThrough: Date?
 
     public init(
         id: UUID = UUID(), request: ReviewRecoveryQuarantineRequest,
@@ -340,5 +356,18 @@ public struct ReviewRecoveryQuarantine: Codable, Equatable, Identifiable, Sendab
         self.pendingReviews = pendingReviews
         self.mutations = mutations
         self.companionQueue = companionQueue
+        let deferred = request.defersUncertainSubmission
+            ? pendingReviews.first(where: { request.selectedAssignmentIDs.contains($0.assignmentID) }) : nil
+        deferredThrough = deferred.map { $0.originalAvailableAt ?? $0.updatedAt }
+    }
+
+    public static func deferredCutoffs(in archives: [Self]) -> [Int: Date] {
+        var cutoffs: [Int: Date] = [:]
+        for archive in archives {
+            guard let cutoff = archive.deferredThrough, let selection = archive.selections.first else { continue }
+            let id = selection.assignmentID
+            cutoffs[id] = max(cutoffs[id] ?? cutoff, cutoff)
+        }
+        return cutoffs
     }
 }

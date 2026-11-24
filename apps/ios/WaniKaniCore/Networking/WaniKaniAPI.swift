@@ -268,6 +268,16 @@ public final class WaniKaniAPI {
         )
     }
 
+    func getAssignmentForReviewRecovery(id: Int) async throws -> Assignment {
+        try Task.checkCancellation()
+        let assignment: Assignment = try await networkClient.request(endpoint(path: "/assignments/\(id)"))
+        try Task.checkCancellation()
+        guard assignment.id == id, assignment.object == "assignment" else {
+            throw ReviewMutationError.journalMismatch
+        }
+        return assignment
+    }
+
     public func getReviews(updatedAfter: Date? = nil) async throws -> [Review] {
         var reviews: [Review] = []
         var nextURL: String?

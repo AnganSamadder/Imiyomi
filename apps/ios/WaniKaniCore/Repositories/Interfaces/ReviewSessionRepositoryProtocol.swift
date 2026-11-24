@@ -64,6 +64,7 @@ public protocol ReviewSessionRepositoryProtocol: Sendable {
     func clearReviewSession() async throws
     func quarantineStaleReviewWork(_ request: ReviewRecoveryQuarantineRequest) async throws
     func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine]
+    func fetchDeferredReviewCutoffs() async throws -> [Int: Date]
 }
 
 public extension ReviewSessionRepositoryProtocol {
@@ -166,6 +167,7 @@ public extension ReviewSessionRepositoryProtocol {
     func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine] {
         throw ReviewRecoveryQuarantineError.unsupported
     }
+    func fetchDeferredReviewCutoffs() async throws -> [Int: Date] { [:] }
 }
 
 /// A completed review cannot be submitted without its durable completion instant.

@@ -865,7 +865,8 @@ struct AppContainer: AppContainerProtocol {
         ReviewSessionRepository(
             assignmentRepository: assignmentRepository,
             reviewRepository: reviewRepository,
-            persistenceManager: persistenceManager
+            persistenceManager: persistenceManager,
+            isCurrentAccount: accountValidity()
         )
     }
 
@@ -7817,6 +7818,10 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
 
     func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine] {
         try await loadPersistenceState().reviewQuarantines
+    }
+
+    func fetchDeferredReviewCutoffs() async throws -> [Int: Date] {
+        try await ReviewRecoveryQuarantine.deferredCutoffs(in: fetchReviewQuarantines())
     }
 
     func saveReviewSession(_ snapshot: ReviewSessionSnapshot) async throws {

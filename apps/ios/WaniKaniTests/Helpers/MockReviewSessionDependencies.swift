@@ -23,11 +23,19 @@ public final class MockAssignmentRepository: AssignmentRepositoryProtocol, @unch
 // MARK: - MockReviewRepository
 public final class MockReviewRepository: ReviewRepositoryProtocol, @unchecked Sendable {
     public var mockSubmission: ReviewSubmission?
+    public var currentAssignment: Assignment?
+    public private(set) var checkedAssignmentIDs: [Int] = []
     public var error: Error?
     public private(set) var submitReviewCallCount = 0
     public private(set) var lastSubmittedCreatedAt: Date?
 
     public init() {}
+
+    public func fetchCurrentAssignment(id: Int) async throws -> Assignment {
+        checkedAssignmentIDs.append(id)
+        guard let currentAssignment else { throw NetworkError.noConnection }
+        return currentAssignment
+    }
 
     public func submitReview(
         assignmentId: Int,

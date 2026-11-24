@@ -8,19 +8,22 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     private let persistSubmission: (ReviewSubmission) throws -> Void
     private let persistMutation: (ReviewMutationSnapshot) throws -> Void
     private let now: () -> Date
+    private let isCurrentAccount: @MainActor () -> Bool
     private let sessionEncoder = ReviewSessionEncoder()
 
     public init(
         assignmentRepository: AssignmentRepositoryProtocol,
         reviewRepository: ReviewRepositoryProtocol,
         persistenceManager: PersistenceManager,
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        isCurrentAccount: @escaping @MainActor () -> Bool = { true }
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.reviewSessionRepository)
         self.assignmentRepository = assignmentRepository
         self.reviewRepository = reviewRepository
         self.persistenceManager = persistenceManager
         self.now = now
+        self.isCurrentAccount = isCurrentAccount
         persistSubmission = { submission in
             persistenceManager.saveAssignments([submission.updatedAssignment])
             try persistenceManager.saveSubmittedReview(submission.review)
@@ -43,6 +46,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         self.persistSubmission = persistSubmission
         self.persistMutation = persistMutation ?? persistenceManager.saveReviewMutation
         self.now = now
+        isCurrentAccount = { true }
     }
 
     public func startReviewSession() async throws -> [AssignmentSnapshot] {
@@ -320,13 +324,34 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
             throw ReviewMutationError.postForbidden(durable.phase)
         }
 
-        // Official rendered API documentation now states that Review collection
-        // reads return an empty array and Review item reads always return 404.
-        // Assignment state cannot prove non-acceptance of this particular payload.
+        guard isCurrentAccount() else { throw CancellationError() }
+        let id = durable.payload.assignmentID
+        let originalCache = persistenceManager.fetchAssignmentSnapshot(id: id)
+        let assignment = try await reviewRepository.fetchCurrentAssignment(id: id)
+        try Task.checkCancellation()
+        guard isCurrentAccount() else { throw CancellationError() }
+        guard try persistenceManager.fetchReviewMutation(assignmentID: id) == durable,
+              assignment.id == id, assignment.data.subjectID == durable.payload.subjectID,
+              assignment.data.subjectType.rawValue == durable.payload.subjectType else {
+            throw ReviewMutationError.journalMismatch
+        }
+        let pending = persistenceManager.fetchPendingReview(assignmentID: id)
+        let message: String
+        if assignment.data.hidden || assignment.data.availableAt == nil ||
+            (pending?.originalAvailableAt.map { $0 != assignment.data.availableAt } ?? false) ||
+            (pending?.originalSRSStage.map { $0 != assignment.data.srsStage } ?? false) {
+            message = "WaniKani’s schedule has changed. This answer’s submission couldn’t be confirmed."
+        } else {
+            message = "WaniKani couldn’t confirm this answer. You can continue with your other reviews."
+        }
+        if persistenceManager.fetchAssignmentSnapshot(id: id) == originalCache {
+            try persistenceManager.saveAssignmentsOrThrow([assignment])
+        }
+        // A current assignment is useful for scheduling, never proof of this POST.
         let unknown = durable.transitioning(
             to: .reconciliationRequired,
-            statusMessage: "WaniKani no longer exposes Review lookup data. This review will not be sent again while its status is uncertain.",
-            retryAvailableAt: mutation.retryAvailableAt,
+            statusMessage: message,
+            retryAvailableAt: nil,
             updatedAt: now()
         )
         try persistMutation(unknown)
@@ -372,6 +397,10 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
 
     public func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine] {
         try persistenceManager.fetchReviewQuarantines()
+    }
+
+    public func fetchDeferredReviewCutoffs() async throws -> [Int: Date] {
+        try persistenceManager.fetchDeferredReviewCutoffs()
     }
 
     public func fetchReviewSession() async throws -> ReviewSessionSnapshot? {
