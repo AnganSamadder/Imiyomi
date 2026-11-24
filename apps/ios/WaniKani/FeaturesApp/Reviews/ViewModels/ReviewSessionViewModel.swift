@@ -375,6 +375,7 @@ final class ReviewSessionViewModel: ObservableObject {
     // MARK: - Published State
 
     @Published private(set) var state: State = .idle
+    @Published private(set) var isLoadingReviewSession = false
     @Published private(set) var prompt: Prompt?
     @Published private(set) var phase: ReviewPhase = .answering
     @Published private(set) var canUndo: Bool = false
@@ -912,6 +913,11 @@ final class ReviewSessionViewModel: ObservableObject {
             return
         }
 
+        isLoadingReviewSession = true
+        defer {
+            loadTask = nil
+            isLoadingReviewSession = false
+        }
         let task = Task { [self] in
             await performLoad(
                 policy: policy,
@@ -920,7 +926,6 @@ final class ReviewSessionViewModel: ObservableObject {
         }
         loadTask = task
         await waitForLoadTask(task)
-        loadTask = nil
     }
 
     private func waitForLoadTask(_ task: Task<Void, Never>) async {
@@ -3165,7 +3170,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     var canReconnectOfflineReviews: Bool {
-        isReviewingOffline && state != .idle && state != .loading &&
+        isReviewingOffline && !isLoadingReviewSession && state != .idle && state != .loading &&
             !isSubmitting && !isArchivingStaleWork && !isClearingSessionForNavigation
     }
 

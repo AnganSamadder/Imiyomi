@@ -11,6 +11,7 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public var countHalfCompletionsError: Error?
     public var beforeHalfCompletionCount: (@Sendable () async -> Void)?
     public var saveReviewSessionError: Error?
+    public var beforeSaveReviewSession: (@Sendable () async -> Void)?
     public var saveReviewMutationError: Error?
     public private(set) var saveReviewMutationAttemptedPhases: [ReviewMutationPhase] = []
     public private(set) var prepareReviewMutationCallCount = 0
@@ -487,6 +488,7 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     }
 
     public func saveReviewSession(_ snapshot: ReviewSessionSnapshot) async throws {
+        await beforeSaveReviewSession?()
         if let saveReviewSessionError { throw saveReviewSessionError }
         reviewSessionSnapshot = snapshot
     }
