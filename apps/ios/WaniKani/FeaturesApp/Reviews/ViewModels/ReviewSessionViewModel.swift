@@ -405,11 +405,13 @@ final class ReviewSessionViewModel: ObservableObject {
     private var offlineAuthorization: OfflineReviewAuthorization?
     private var authorizeCompletionDuringOutage: (@MainActor () throws -> OfflineReviewAuthorization)?
     private var offlineSynonyms: [Int: [String]] = [:]
+    private var outageSynonyms: [Int: [String]]?
     private var offlineCompletionAttemptIDs: Set<UUID> = []
 
     func setOfflineReviewAuthorization(_ authorization: OfflineReviewAuthorization?) {
         offlineAuthorization = authorization
         isReviewingOffline = authorization != nil
+        outageSynonyms = nil
         archivedReviewWork = []
         savedOfflineReviewWork = []
     }
@@ -419,6 +421,7 @@ final class ReviewSessionViewModel: ObservableObject {
     ) {
         canReachOfflineSync = reachable
         self.authorizeCompletionDuringOutage = reachable ? nil : authorizeCompletionDuringOutage
+        if self.authorizeCompletionDuringOutage == nil { outageSynonyms = nil }
         if reachable {
             startOfflineReviewSync()
         } else if !waitingOfflineAssignmentIDs.isEmpty {
@@ -1721,7 +1724,8 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         do {
-            if let maximumLevel = try offlineAuthorization?(), activeItem.subject.level > maximumLevel {
+            if let authorization = try offlineAuthorizationForCurrentReview(),
+               activeItem.subject.level > (try authorization()) {
                 throw OfflineReferenceError.accessDenied
             }
         } catch {
@@ -2079,7 +2083,7 @@ final class ReviewSessionViewModel: ObservableObject {
                 guard isReviewingOffline == startedOffline else { return }
                 try validateCurrentRecoveryAction(in: journals)
                 if pendingMutation == nil,
-                   let authorization = try (offlineAuthorization ?? authorizeCompletionDuringOutage?()) {
+                   let authorization = try offlineAuthorizationForCurrentReview() {
                     try await finishOfflineReview(commit, authorization: authorization, startedOffline: startedOffline)
                 } else {
                     if isReviewingOffline, pendingMutation?.phase != .accepted { return }
@@ -3090,6 +3094,7 @@ final class ReviewSessionViewModel: ObservableObject {
               let lease = effectLifecycle.acquire(.studyMaterialWrite) else { return false }
         isStudyMaterialEditorSaving = true
         defer {
+            outageSynonyms = nil
             isStudyMaterialEditorSaving = false
             effectLifecycle.release(lease)
         }
@@ -4102,10 +4107,23 @@ final class ReviewSessionViewModel: ObservableObject {
         "\(answerLookupErrorPrefix) \(error.localizedDescription) Try again."
     }
 
+    private func offlineAuthorizationForCurrentReview() throws -> OfflineReviewAuthorization? {
+        try offlineAuthorization ?? authorizeCompletionDuringOutage?()
+    }
+
     private func fetchMeaningSynonyms(for subjectID: Int) async throws -> [String] {
-        if isReviewingOffline {
-            _ = try offlineAuthorization?()
-            guard let synonyms = offlineSynonyms[subjectID] else {
+        if let authorization = try offlineAuthorizationForCurrentReview() {
+            let known: [Int: [String]]
+            if isReviewingOffline {
+                known = offlineSynonyms
+            } else if let outageSynonyms {
+                known = outageSynonyms
+            } else {
+                known = try await studyMaterialRepository.fetchOfflineReviewSynonyms()
+                if authorizeCompletionDuringOutage != nil { outageSynonyms = known }
+            }
+            guard let subject = currentSubject, subject.id == subjectID, subject.level <= (try authorization()),
+                  let synonyms = known[subjectID] else {
                 throw OfflineReferenceError.unavailable
             }
             return synonyms
