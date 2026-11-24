@@ -91,6 +91,35 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(relaunched.currentSubject?.id, 420)
         XCTAssertEqual(repository.submitReviewCalls.count, 1)
     }
+
+    func test_observedOutageSavesAnInProgressOnlineReviewWithoutSending() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let model = makeSUT(repository)
+        await model.load()
+        for _ in 0..<2 {
+            model.userAnswer = model.prompt?.questionType == .meaning ? "Study" : "がく"
+            await model.submitCurrentAnswer()
+            model.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 60 } })
+            await model.next()
+        }
+
+        XCTAssertEqual(model.state, .complete)
+        XCTAssertEqual(repository.offlineCompletions.count, 1)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+        XCTAssertTrue(repository.reviewMutations.isEmpty)
+
+        let saved = try XCTUnwrap(repository.offlineCompletions.first)
+        repository.offlineCompletions = [saved.transitioning(to: .unconfirmed)]
+        repository.allowsFreshOfflineReview = true
+        model.updateOfflineSyncConnection(reachable: false)
+        _ = await model.checkUnconfirmedOfflineReview(id: saved.id)
+
+        XCTAssertEqual(model.state, .ready)
+        XCTAssertEqual(model.currentSubject?.id, saved.interval.subjectID)
+        XCTAssertEqual(model.savedOfflineReviewWork.first?.attempts, saved.attempts)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
     private let now = Date(timeIntervalSince1970: 1_790_000_000)
 
     func test_explicitArchivePreservesOldHalfAndStartsReplacementWithoutReplayingIt() async throws {

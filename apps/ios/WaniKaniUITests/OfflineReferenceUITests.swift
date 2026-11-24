@@ -110,9 +110,10 @@ final class OfflineReferenceUITests: XCTestCase {
         app.buttons["review-offline-reconnect"].tap()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
         app.tabBars.buttons["Reviews"].tap()
-        let synced = app.staticTexts["offline-review-sync-status"]
+        let synced = app.staticTexts.matching(NSPredicate(
+            format: "identifier == %@ AND label == %@", "offline-review-sync-status", "Offline reviews synced"
+        )).firstMatch
         XCTAssertTrue(synced.waitForExistence(timeout: 10))
-        XCTAssertEqual(synced.label, "Offline reviews synced")
         let history = app.buttons["review-last-answers-button"]
         XCTAssertTrue(history.waitForExistence(timeout: 5))
         history.tap()

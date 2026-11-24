@@ -130,7 +130,9 @@ struct SessionHistoryPanel: View {
                 archives: reviewViewModel.archivedReviewWork,
                 offlineReviews: reviewViewModel.savedOfflineReviewWork,
                 errorMessage: reviewViewModel.archiveReadError,
-                retry: { await reviewViewModel.loadArchivedReviewWork() }
+                retry: { await reviewViewModel.loadArchivedReviewWork() },
+                checkUnconfirmedReview: reviewViewModel.isReviewingOffline
+                    ? nil : { id in await reviewViewModel.checkUnconfirmedOfflineReview(id: id) }
             )
         }
         .sheet(item: $lessonReplayPresentation, onDismiss: {

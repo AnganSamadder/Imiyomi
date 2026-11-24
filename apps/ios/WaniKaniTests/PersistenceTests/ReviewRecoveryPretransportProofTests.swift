@@ -15,6 +15,9 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
 
         _ = try await repository.syncOfflineReviewBacklog()
         _ = try await repository.syncOfflineReviewBacklog()
+        let older = offlineAssignment(for: completion)
+        try store.saveAssignmentsOrThrow([Assignment(id: older.id, object: older.object, url: older.url,
+                                                     dataUpdatedAt: nil, data: older.data)])
         try store.saveAssignmentsOrThrow([offlineAssignment(for: completion)])
 
         XCTAssertEqual(remote.checkedAssignmentIDs, [completion.interval.assignmentID])
@@ -54,6 +57,90 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
         XCTAssertEqual(saved.attempts, completion.attempts)
         XCTAssertEqual(remote.submitReviewCallCount, 0)
         XCTAssertTrue(try store.fetchRetainedReviewActivityChecked().isEmpty)
+    }
+
+    func test_offlineBacklogDoesNotPostAfterARefreshAlreadyStoredANewerInterval() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let completion = try saveOfflineCompletion(in: store)
+        let remote = MockReviewRepository()
+        remote.currentAssignment = offlineAssignment(for: completion)
+        let newer = offlineAssignment(for: completion, due: now, revision: now, stage: 2)
+        remote.onAssignmentLookup = { _ in try store.saveAssignmentsOrThrow([newer]) }
+
+        _ = try await backlogRepository(store, remote).syncOfflineReviewBacklog()
+
+        XCTAssertEqual(remote.submitReviewCallCount, 0)
+        XCTAssertEqual(try store.fetchOfflineReviewCompletions().first?.syncStatus, .scheduleChanged)
+        XCTAssertEqual(store.fetchAssignment(id: newer.id)?.availableAt, now)
+    }
+
+    func test_offlineBacklogCommitsInFlightReceiptAndPausesTheRestUntilReachable() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let records = try [saveOfflineCompletion(in: store, assignmentID: 1), saveOfflineCompletion(in: store, assignmentID: 2)]
+        let remote = MockReviewRepository()
+        remote.currentAssignments = Dictionary(uniqueKeysWithValues: records.map { ($0.interval.assignmentID, offlineAssignment(for: $0)) })
+        let receipts = Dictionary(uniqueKeysWithValues: records.map { ($0.interval.assignmentID, offlineReceipt(for: $0)) })
+        var reachable = true
+        remote.submit = { id in
+            reachable = false
+            return try XCTUnwrap(receipts[id])
+        }
+        let repository = backlogRepository(store, remote)
+
+        _ = try await repository.syncOfflineReviewBacklog(while: { reachable })
+
+        XCTAssertEqual(remote.checkedAssignmentIDs.count, 1)
+        XCTAssertEqual(remote.submitReviewCallCount, 1)
+        XCTAssertEqual(try store.fetchOfflineReviewCompletions().filter { $0.syncStatus == .synced }.count, 1)
+        XCTAssertEqual(try store.fetchOfflineReviewCompletions().filter { $0.syncStatus == .waiting }.count, 1)
+
+        reachable = true
+        _ = try await repository.syncOfflineReviewBacklog(while: { reachable })
+
+        XCTAssertEqual(remote.submitReviewCallCount, 2)
+        XCTAssertEqual(try store.fetchOfflineReviewCompletions().filter { $0.syncStatus == .synced }.count, 2)
+        let activity = try store.context.fetch(FetchDescriptor<PersistentReview>(sortBy: [SortDescriptor(\.id)]))
+        XCTAssertEqual(activity.map(\.id), [-2, -1])
+    }
+
+    func test_missingAssignmentReservesTheStaleIntervalStillInCache() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let completion = try saveOfflineCompletion(in: store)
+        let remote = MockReviewRepository()
+        remote.onAssignmentLookup = { _ in throw NetworkError.unknown(NSError(domain: "NetworkClient", code: 404)) }
+
+        _ = try await backlogRepository(store, remote).syncOfflineReviewBacklog()
+
+        let stored = try XCTUnwrap(store.fetchOfflineReviewCompletion(id: completion.id))
+        XCTAssertEqual(stored.syncStatus, .scheduleChanged)
+        XCTAssertTrue(stored.syncStatus.reservesOriginalInterval)
+        XCTAssertEqual(remote.submitReviewCallCount, 0)
+    }
+
+    func test_confirmedOfflineReceiptIsRetriedLocallyAndKeepsExistingHistory() async throws {
+        let failure = SaveSwitch()
+        let store = PersistenceManager(inMemory: true, recentMistakeReviewFetcher: { _ in [] }, saveChanges: {
+            if failure.shouldFail {
+                failure.shouldFail = false
+                throw SaveFailure.injected
+            }
+            try $0.save()
+        })
+        let completion = try saveOfflineCompletion(in: store)
+        let receipt = offlineReceipt(for: completion)
+        try store.saveSubmittedReview(receipt.review)
+        let remote = MockReviewRepository()
+        remote.currentAssignment = offlineAssignment(for: completion, burnedAt: now.addingTimeInterval(-8_000))
+        remote.submit = { _ in
+            failure.shouldFail = true
+            return receipt
+        }
+
+        _ = try await backlogRepository(store, remote).syncOfflineReviewBacklog()
+
+        XCTAssertEqual(remote.submitReviewCallCount, 1)
+        XCTAssertEqual(try store.fetchOfflineReviewCompletion(id: completion.id)?.syncStatus, .synced)
+        XCTAssertEqual(try store.context.fetch(FetchDescriptor<PersistentReview>()).map(\.id), [-1])
     }
 
     func test_offlineBacklogContinuesAfterAConflictOnAnotherAssignment() async throws {
@@ -127,6 +214,25 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
         XCTAssertEqual(saved.payload, completion.payload)
         XCTAssertEqual(remote.submitReviewCallCount, 1)
         XCTAssertTrue(try store.fetchRetainedReviewActivityChecked().isEmpty)
+
+        let repository = backlogRepository(store, remote)
+        remote.currentAssignment = offlineAssignment(for: completion, due: now.addingTimeInterval(100), revision: now)
+        let canReviewMovedAssignment = try await repository.allowFreshReview(afterUnconfirmedOfflineReview: completion.id)
+        XCTAssertFalse(canReviewMovedAssignment)
+        XCTAssertEqual(try store.fetchOfflineReviewCompletion(id: completion.id)?.syncStatus, .unconfirmed)
+
+        // Model a separate held answer whose live schedule never advanced.
+        let unchanged = try saveOfflineCompletion(in: store, assignmentID: 2)
+        try store.updateOfflineReview(unchanged, to: unchanged.transitioning(to: .unconfirmed))
+        remote.currentAssignment = offlineAssignment(for: unchanged)
+        let canReviewAgain = try await repository.allowFreshReview(afterUnconfirmedOfflineReview: unchanged.id)
+        XCTAssertTrue(canReviewAgain)
+        let released = try XCTUnwrap(store.fetchOfflineReviewCompletion(id: unchanged.id))
+        XCTAssertEqual(released.syncStatus, .unconfirmedReviewAvailable)
+        XCTAssertFalse(released.syncStatus.reservesOriginalInterval)
+        XCTAssertEqual(released.attempts, unchanged.attempts)
+        _ = try await repository.syncOfflineReviewBacklog()
+        XCTAssertEqual(remote.submitReviewCallCount, 1)
     }
 
     func test_offlineBacklogUsesDurableRateLimitAcrossWorkerRestarts() async throws {
@@ -174,13 +280,16 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
     }
 
     private func offlineAssignment(
-        for completion: OfflineReviewCompletion, due: Date? = nil, revision: Date? = nil, stage: Int? = nil
+        for completion: OfflineReviewCompletion, due: Date? = nil, revision: Date? = nil, stage: Int? = nil,
+        burnedAt: Date? = nil
     ) -> Assignment {
         Assignment(id: completion.interval.assignmentID, object: "assignment", url: "",
             dataUpdatedAt: revision ?? completion.interval.availableAt,
             data: AssignmentData(createdAt: now.addingTimeInterval(-100_000),
                 subjectID: completion.interval.subjectID, subjectType: .kanji, srsStage: stage ?? completion.interval.srsStage,
-                startedAt: now.addingTimeInterval(-100_000), availableAt: due ?? completion.interval.availableAt))
+                startedAt: now.addingTimeInterval(-100_000), burnedAt: burnedAt,
+                availableAt: due ?? completion.interval.availableAt,
+                resurrectedAt: burnedAt.map { $0.addingTimeInterval(100) }))
     }
 
     func test_offlineCompletionPersistsInOneSaveWithoutTransportOrHistory() throws {

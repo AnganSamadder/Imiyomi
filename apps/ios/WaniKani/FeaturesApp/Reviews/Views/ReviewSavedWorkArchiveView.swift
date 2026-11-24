@@ -1,13 +1,16 @@
 import SwiftUI
 import WaniKaniCore
 
-/// Evidence is read-only; this screen has no submission or restore action.
+/// Checking an interval can make a new review available while retaining the saved answer.
 struct ReviewSavedWorkArchiveView: View {
     let archives: [ReviewRecoveryQuarantine]
     let offlineReviews: [OfflineReviewCompletion]
     let errorMessage: String?
     let retry: () async -> Void
+    let checkUnconfirmedReview: ((UUID) async -> String)?
     @Environment(\.dismiss) private var dismiss
+    @State private var checkingReviewID: UUID?
+    @State private var checkMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -34,6 +37,16 @@ struct ReviewSavedWorkArchiveView: View {
                                     Text(attempt.wasCorrect ? "Correct" : "Incorrect")
                                         .font(.footnote)
                                         .foregroundStyle(.secondary)
+                                }
+                                if completion.syncStatus == .unconfirmed, let checkUnconfirmedReview {
+                                    Button("Check WaniKani") {
+                                        checkingReviewID = completion.id
+                                        Task {
+                                            checkMessage = await checkUnconfirmedReview(completion.id)
+                                            checkingReviewID = nil
+                                        }
+                                    }
+                                    .disabled(checkingReviewID != nil)
                                 }
                             }
                         }
@@ -83,6 +96,13 @@ struct ReviewSavedWorkArchiveView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .accessibilityIdentifier("review-saved-work-list")
+            .alert("Review status", isPresented: Binding(
+                get: { checkMessage != nil }, set: { if !$0 { checkMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) { checkMessage = nil }
+            } message: {
+                Text(checkMessage ?? "")
+            }
         }
     }
 
@@ -92,6 +112,7 @@ struct ReviewSavedWorkArchiveView: View {
         case .synced: "Synced to WaniKani"
         case .scheduleChanged: "WaniKani schedule changed"
         case .unconfirmed: "Upload could not be confirmed"
+        case .unconfirmedReviewAvailable: "Upload unconfirmed · available to review again"
         case .needsReview: "Could not sync this answer"
         }
     }

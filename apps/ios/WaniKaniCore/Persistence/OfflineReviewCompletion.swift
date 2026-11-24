@@ -1,11 +1,13 @@
 import Foundation
 
 public enum OfflineReviewSyncStatus: String, Codable, Sendable {
-    case waiting, synced, scheduleChanged, unconfirmed, needsReview
+    case waiting, synced, scheduleChanged, unconfirmed, unconfirmedReviewAvailable, needsReview
 
     public var reservesOriginalInterval: Bool {
-        self == .waiting || self == .unconfirmed || self == .synced
+        self == .waiting || self == .unconfirmed || self == .synced || self == .scheduleChanged
     }
+
+    var hadUnconfirmedUpload: Bool { self == .unconfirmed || self == .unconfirmedReviewAvailable }
 }
 
 /// Answers stay available in Saved Work after the sync attempt settles.

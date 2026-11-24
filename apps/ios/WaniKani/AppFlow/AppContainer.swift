@@ -7840,8 +7840,9 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         try await loadPersistenceState().offlineReviewCompletions ?? []
     }
 
-    func syncOfflineReviewBacklog() async throws -> Date? {
+    func syncOfflineReviewBacklog(while canSend: @escaping @MainActor @Sendable () -> Bool) async throws -> Date? {
         for completion in try await fetchOfflineReviewCompletions() where completion.syncStatus == .waiting {
+            guard await canSend() else { break }
             let payload = completion.payload
             try await setOfflineReviewSyncStatus(.unconfirmed, for: completion.id)
             _ = try await submitReview(

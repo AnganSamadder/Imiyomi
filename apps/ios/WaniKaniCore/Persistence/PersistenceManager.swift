@@ -507,8 +507,8 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             predicate: #Predicate<PersistentAssignment> { $0.id == assignmentID }
         )
         if let existing = try assignmentFetcher(context, descriptor).first {
-            if let current = existing.serverRevision, let incoming = assignment.dataUpdatedAt, current > incoming {
-                return
+            if let current = existing.serverRevision {
+                guard let incoming = assignment.dataUpdatedAt, current <= incoming else { return }
             }
             // Update existing properties
             existing.subjectID = assignment.data.subjectID
@@ -529,11 +529,14 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     }
 
     public func fetchAssignment(id: Int) -> PersistentAssignment? {
+        try? fetchAssignmentChecked(id: id)
+    }
+
+    func fetchAssignmentChecked(id: Int) throws -> PersistentAssignment? {
         let descriptor = FetchDescriptor<PersistentAssignment>(
             predicate: #Predicate<PersistentAssignment> { $0.id == id }
         )
-        let assignments = try? context.fetch(descriptor)
-        return assignments?.first
+        return try assignmentFetcher(context, descriptor).first
     }
 
     /// Reads due assignments without disguising a storage failure as an empty queue.
@@ -640,27 +643,31 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     /// Journals a review created by this app. WaniKani returns review ID `0`
     /// for every submission, so local negative IDs preserve each activity.
     public func saveSubmittedReview(_ review: Review) throws {
-        insertSubmittedReview(review)
+        try insertSubmittedReview(review)
         try save()
     }
 
-    private func insertSubmittedReview(_ review: Review) {
-        let reviews = (try? context.fetch(FetchDescriptor<PersistentReview>())) ?? []
-        let nextLocalID = min(-1, (reviews.map(\.id).min() ?? 0) - 1)
+    private func insertSubmittedReview(_ review: Review) throws {
+        var descriptor = FetchDescriptor<PersistentReview>(
+            predicate: #Predicate { $0.id < 0 }, sortBy: [SortDescriptor(\.id)]
+        )
+        descriptor.fetchLimit = 1
+        let nextLocalID = (try context.fetch(descriptor).first?.id ?? 0) - 1
         context.insert(PersistentReview(id: nextLocalID, from: review))
     }
 
-    private func insertSubmittedReviewIfNeeded(_ review: Review) {
-        let existing = (try? context.fetch(FetchDescriptor<PersistentReview>())) ?? []
-        let alreadyJournaled = existing.contains { stored in
-            stored.assignmentID == review.data.assignmentID &&
-                stored.createdAt == review.data.createdAt &&
-                stored.incorrectMeaningAnswers == review.data.incorrectMeaningAnswers &&
-                stored.incorrectReadingAnswers == review.data.incorrectReadingAnswers
-        }
-        guard !alreadyJournaled else { return }
-        let nextLocalID = min(-1, (existing.map(\.id).min() ?? 0) - 1)
-        context.insert(PersistentReview(id: nextLocalID, from: review))
+    private func insertSubmittedReviewIfNeeded(_ review: Review) throws {
+        let assignmentID = review.data.assignmentID
+        let createdAt: Date? = review.data.createdAt
+        let meaning = review.data.incorrectMeaningAnswers
+        let reading = review.data.incorrectReadingAnswers
+        var descriptor = FetchDescriptor<PersistentReview>(predicate: #Predicate {
+            $0.assignmentID == assignmentID && $0.createdAt == createdAt &&
+                $0.incorrectMeaningAnswers == meaning && $0.incorrectReadingAnswers == reading
+        })
+        descriptor.fetchLimit = 1
+        guard try context.fetch(descriptor).isEmpty else { return }
+        try insertSubmittedReview(review)
     }
 
     private func upsertReview(_ review: Review) {
@@ -812,11 +819,15 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     }
 
     public func fetchPendingReview(assignmentID: Int) -> PendingReviewSnapshot? {
-        let descriptor = FetchDescriptor<PersistentPendingReview>(
+        try? fetchPendingReviewChecked(assignmentID: assignmentID)
+    }
+
+    func fetchPendingReviewChecked(assignmentID: Int) throws -> PendingReviewSnapshot? {
+        var descriptor = FetchDescriptor<PersistentPendingReview>(
             predicate: #Predicate<PersistentPendingReview> { $0.assignmentID == assignmentID }
         )
-        guard let persistent = try? context.fetch(descriptor).first else { return nil }
-        return PendingReviewSnapshot(from: persistent)
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first.map(PendingReviewSnapshot.init(from:))
     }
 
     public func deletePendingReview(assignmentID: Int) throws {
@@ -1015,7 +1026,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             if let updatedAssignment = accepted.updatedAssignment {
                 try upsertAssignment(updatedAssignment)
             }
-            insertSubmittedReviewIfNeeded(accepted.review)
+            try insertSubmittedReviewIfNeeded(accepted.review)
 
             let assignmentID = snapshot.payload.assignmentID
             let pendingDescriptor = FetchDescriptor<PersistentPendingReview>(
@@ -1231,14 +1242,26 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         let descriptor = FetchDescriptor<PersistentReviewSession>(
             predicate: #Predicate<PersistentReviewSession> { $0.id.starts(with: "offline-review.") }
         )
-        return try context.fetch(descriptor).map { row in
-            guard row.version == 1 else { throw ReviewMutationError.unsupportedVersion(row.version) }
-            let completion = try JSONDecoder().decode(OfflineReviewCompletion.self, from: row.snapshotData)
-            guard row.id == "offline-review.\(completion.id.uuidString)" else {
-                throw ReviewMutationError.journalMismatch
-            }
-            return completion
+        return try context.fetch(descriptor).map(decodeOfflineReviewCompletion)
+    }
+
+    func fetchOfflineReviewCompletion(id: UUID) throws -> OfflineReviewCompletion? {
+        try offlineReviewRow(id: id).map(decodeOfflineReviewCompletion)
+    }
+
+    private func offlineReviewRow(id: UUID) throws -> PersistentReviewSession? {
+        let storageID = "offline-review.\(id.uuidString)"
+        let descriptor = FetchDescriptor<PersistentReviewSession>(predicate: #Predicate { $0.id == storageID })
+        return try context.fetch(descriptor).first
+    }
+
+    private func decodeOfflineReviewCompletion(_ row: PersistentReviewSession) throws -> OfflineReviewCompletion {
+        guard row.version == 1 else { throw ReviewMutationError.unsupportedVersion(row.version) }
+        let completion = try JSONDecoder().decode(OfflineReviewCompletion.self, from: row.snapshotData)
+        guard row.id == "offline-review.\(completion.id.uuidString)" else {
+            throw ReviewMutationError.journalMismatch
         }
+        return completion
     }
 
     public func finalizeOfflineReview(
@@ -1246,14 +1269,14 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     ) throws -> OfflineReviewCompletion {
         guard !context.hasChanges else { throw ReviewAnswerPersistenceError.dirtyPersistenceContext }
         guard try fetchReviewSession() == expected,
-              try fetchPendingReviewsChecked().first(where: { $0.assignmentID == pending.assignmentID }) == pending,
+              try fetchPendingReviewChecked(assignmentID: pending.assignmentID) == pending,
               try fetchReviewMutation(assignmentID: pending.assignmentID) == nil,
               successor.pendingCommitAssignmentID == nil, successor.undo == nil, !successor.canUndo,
               successor.currentItem == expected.currentItem, successor.attemptHistory == expected.attemptHistory else {
             throw ReviewMutationError.journalMismatch
         }
         try expected.validateLocalFeedbackRecovery(pending: pending, mutations: [])
-        let cachedAssignment = fetchAssignment(id: pending.assignmentID)
+        let cachedAssignment = try fetchAssignmentChecked(id: pending.assignmentID)
         let revision = cachedAssignment?.availableAt == pending.originalAvailableAt &&
             cachedAssignment?.srsStage == pending.originalSRSStage ? cachedAssignment?.serverRevision : nil
         let completion = try OfflineReviewCompletion(expected: expected, pending: pending, assignmentRevision: revision)
@@ -1280,24 +1303,12 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         observedAssignment: Assignment? = nil
     ) throws {
         guard !context.hasChanges else { throw ReviewAnswerPersistenceError.dirtyPersistenceContext }
-        let id = "offline-review.\(expected.id.uuidString)"
-        let descriptor = FetchDescriptor<PersistentReviewSession>(
-            predicate: #Predicate<PersistentReviewSession> { $0.id == id }
-        )
-        guard let row = try context.fetch(descriptor).first, row.version == 1,
-              try JSONDecoder().decode(OfflineReviewCompletion.self, from: row.snapshotData) == expected else {
+        guard let row = try offlineReviewRow(id: expected.id), try decodeOfflineReviewCompletion(row) == expected else {
             throw ReviewMutationError.journalMismatch
-        }
-        let assignmentID = expected.interval.assignmentID
-        if expected.syncStatus == .waiting && updated.syncStatus == .unconfirmed {
-            guard try fetchReviewMutation(assignmentID: assignmentID) == nil,
-                  !(try fetchPendingReviewsChecked()).contains(where: { $0.assignmentID == assignmentID }) else {
-                throw ReviewMutationError.journalMismatch
-            }
         }
         do {
             row.snapshotData = try JSONEncoder().encode(updated)
-            if let receipt { insertSubmittedReviewIfNeeded(receipt.review) }
+            if let receipt { try insertSubmittedReviewIfNeeded(receipt.review) }
             if let assignment = receipt?.updatedAssignment ?? observedAssignment, assignment.dataUpdatedAt != nil {
                 try upsertAssignment(assignment)
             }

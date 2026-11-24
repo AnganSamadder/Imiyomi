@@ -67,7 +67,9 @@ public protocol ReviewSessionRepositoryProtocol: Sendable {
     func fetchDeferredReviewCutoffs() async throws -> [Int: Date]
     func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion]
     /// Returns the earliest instant to resume after a rate limit.
-    func syncOfflineReviewBacklog() async throws -> Date?
+    func syncOfflineReviewBacklog(while canSend: @escaping @MainActor @Sendable () -> Bool) async throws -> Date?
+    /// Checks the live interval before releasing an unconfirmed answer for a fresh online review.
+    func allowFreshReview(afterUnconfirmedOfflineReview id: UUID) async throws -> Bool
     func finalizeOfflineReview(
         pending: PendingReviewSnapshot, expected: ReviewSessionSnapshot, successor: ReviewSessionSnapshot
     ) async throws -> OfflineReviewCompletion
@@ -175,7 +177,9 @@ public extension ReviewSessionRepositoryProtocol {
     }
     func fetchDeferredReviewCutoffs() async throws -> [Int: Date] { [:] }
     func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion] { [] }
-    func syncOfflineReviewBacklog() async throws -> Date? { nil }
+    func syncOfflineReviewBacklog() async throws -> Date? { try await syncOfflineReviewBacklog(while: { true }) }
+    func syncOfflineReviewBacklog(while canSend: @escaping @MainActor @Sendable () -> Bool) async throws -> Date? { nil }
+    func allowFreshReview(afterUnconfirmedOfflineReview id: UUID) async throws -> Bool { false }
     func finalizeOfflineReview(
         pending _: PendingReviewSnapshot, expected _: ReviewSessionSnapshot, successor _: ReviewSessionSnapshot
     ) async throws -> OfflineReviewCompletion {

@@ -45,6 +45,7 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public private(set) var acceptedMutationFinalizationAttemptCount = 0
     public var startReviewSessionDelayNanoseconds: UInt64 = 0
     public var offlineCompletions: [OfflineReviewCompletion] = []
+    public var allowsFreshOfflineReview = false
 
     public func fetchDeferredReviewCutoffs() async throws -> [Int: Date] {
         ReviewRecoveryQuarantine.deferredCutoffs(in: reviewQuarantines)
@@ -52,6 +53,15 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
 
     public func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion] {
         offlineCompletions
+    }
+
+    public func allowFreshReview(afterUnconfirmedOfflineReview id: UUID) async throws -> Bool {
+        guard allowsFreshOfflineReview,
+              let index = offlineCompletions.firstIndex(where: { $0.id == id && $0.syncStatus == .unconfirmed }) else {
+            return false
+        }
+        offlineCompletions[index] = offlineCompletions[index].transitioning(to: .unconfirmedReviewAvailable)
+        return true
     }
 
     public func finalizeOfflineReview(
