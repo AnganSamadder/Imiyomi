@@ -4,6 +4,7 @@ struct AppearanceSettingsView: View {
     @ObservedObject var themeController: ThemeController
     @AppAppearance private var appearance
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var themeColumns: [GridItem] {
@@ -66,20 +67,13 @@ struct AppearanceSettingsView: View {
 
     private func themeChoice(_ theme: AppColorTheme) -> some View {
         let selected = themeController.colorTheme == theme
+        let palette = theme.palette(for: colorScheme, contrast: colorSchemeContrast)
         return Button {
             themeController.colorTheme = theme
         } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 6) {
-                    ForEach(Array(theme.swatches.enumerated()), id: \.offset) { _, color in
-                        Circle()
-                            .fill(color)
-                            .overlay(Circle().strokeBorder(.primary.opacity(0.65), lineWidth: 1))
-                            .frame(width: 22, height: 22)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                AppearanceThemeThumbnail(palette: palette)
+                    .accessibilityHidden(true)
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(theme.displayName)
                         .font(.headline)
@@ -90,7 +84,7 @@ struct AppearanceSettingsView: View {
                         .accessibilityHidden(true)
                 }
             }
-            .padding(16)
+            .padding(10)
             .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
             .background(appearance.cardBackground, in: .rect(cornerRadius: AppTheme.cardRadius))
             .overlay {
@@ -104,6 +98,52 @@ struct AppearanceSettingsView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityHint("Applies this color theme throughout the app")
         .accessibilityIdentifier("appearance-theme-\(theme.rawValue)")
+    }
+}
+
+private struct AppearanceThemeThumbnail: View {
+    let palette: AppPalette
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Capsule()
+                .fill(.white.opacity(0.9))
+                .frame(width: 34, height: 4)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .background {
+                    ZStack(alignment: .topTrailing) {
+                        palette.headerGradient
+                        Circle()
+                            .fill(palette.decoration.opacity(0.45))
+                            .frame(width: 68, height: 68)
+                            .offset(x: 12, y: -28)
+                    }
+                }
+                .frame(height: 27)
+                .clipShape(.rect(cornerRadius: 4))
+
+            HStack(spacing: 8) {
+                Capsule()
+                    .fill(palette.cardBorder)
+                    .frame(width: 22, height: 4)
+                Spacer(minLength: 0)
+                Capsule()
+                    .fill(palette.accent)
+                    .frame(width: 38, height: 8)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 17)
+            .background(palette.cardBackground, in: .rect(cornerRadius: 4))
+            .overlay {
+                RoundedRectangle(cornerRadius: 4).strokeBorder(palette.cardBorder, lineWidth: 1)
+            }
+        }
+        .padding(5)
+        .background(palette.screenBackground, in: .rect(cornerRadius: 6))
+        .overlay {
+            RoundedRectangle(cornerRadius: 6).strokeBorder(palette.cardBorder, lineWidth: 1)
+        }
     }
 }
 

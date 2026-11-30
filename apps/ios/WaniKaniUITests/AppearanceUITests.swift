@@ -88,35 +88,44 @@ final class AppearanceUITests: XCTestCase {
         openAppearance(app)
         restoreDefaults(app)
 
-        for theme in ["matcha", "sakura", "ink", "wanikani"] {
+        for theme in [
+            "wanikani", "matcha", "sakura", "ink", "aurora", "marigold",
+            "deep-sea", "ember", "blue-hour", "parchment", "wisteria", "neon-dusk"
+        ] {
             let choice = app.buttons["appearance-theme-\(theme)"]
             reveal(choice, in: app)
             choice.tap()
             XCTAssertEqual(choice.value as? String, "Selected")
-            capture("appearance-\(theme)-light", in: app)
         }
-        app.buttons["appearance-theme-matcha"].tap()
+        capture("appearance-new-presets-light", in: app)
         let mode = app.buttons["settings-theme-mode"]
         reveal(mode, in: app, downward: true)
         mode.tap()
         app.buttons["Dark"].tap()
         XCTAssertEqual(mode.value as? String, "Dark")
+        let neonDusk = app.buttons["appearance-theme-neon-dusk"]
+        reveal(neonDusk, in: app)
+        XCTAssertEqual(neonDusk.value as? String, "Selected")
+        capture("appearance-new-presets-dark", in: app)
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let appearance = app.buttons["settings-appearance"]
         XCTAssertTrue(appearance.waitForExistence(timeout: 5))
-        XCTAssertTrue((appearance.value as? String)?.contains("Matcha") == true)
+        XCTAssertTrue((appearance.value as? String)?.contains("Neon Dusk") == true)
         app.tabBars.buttons["Today"].tap()
-        XCTAssertFalse(app.staticTexts["Blood and Matcha"].exists)
+        assertSurface([31, 16, 38], in: app)
+        capture("appearance-neon-dusk-today-dark", in: app)
         app.tabBars.buttons["Settings"].tap()
         openAppearance(app)
-        XCTAssertEqual(app.buttons["appearance-theme-matcha"].value as? String, "Selected")
+        reveal(neonDusk, in: app)
+        XCTAssertEqual(neonDusk.value as? String, "Selected")
 
         app.terminate()
         app.launch()
         openAppearance(app)
-        XCTAssertEqual(app.buttons["appearance-theme-matcha"].value as? String, "Selected")
         XCTAssertEqual(app.buttons["settings-theme-mode"].value as? String, "Dark")
+        reveal(neonDusk, in: app)
+        XCTAssertEqual(neonDusk.value as? String, "Selected")
         restoreDefaults(app)
         reveal(mode, in: app, downward: true)
         XCTAssertEqual(mode.value as? String, "System")
@@ -132,13 +141,13 @@ final class AppearanceUITests: XCTestCase {
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         openAppearance(app)
-        let ink = app.buttons["appearance-theme-ink"]
-        reveal(ink, in: app)
-        ink.tap()
-        XCTAssertEqual(ink.value as? String, "Selected")
+        let parchment = app.buttons["appearance-theme-parchment"]
+        reveal(parchment, in: app)
+        parchment.tap()
+        XCTAssertEqual(parchment.value as? String, "Selected")
         let preview = app.staticTexts["appearance-current-theme"]
         reveal(preview, in: app)
-        XCTAssertEqual(preview.label, "Ink")
+        XCTAssertEqual(preview.label, "Parchment")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "appearance-dark-largest-text-preview"
         attachment.lifetime = .keepAlways
@@ -221,7 +230,7 @@ final class AppearanceUITests: XCTestCase {
         capture("appearance-ink-dark-customize-sheet", in: app)
         app.buttons["Done"].firstMatch.tap()
         app.tabBars.buttons["Settings"].tap()
-        let community = app.buttons["Community"]
+        let community = app.buttons["settings-community"]
         reveal(community, in: app)
         community.tap()
         let done = app.buttons["presented-route-dismiss"]

@@ -7,6 +7,14 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
     case matcha
     case sakura
     case ink
+    case aurora
+    case marigold
+    case deepSea = "deep-sea"
+    case ember
+    case blueHour = "blue-hour"
+    case parchment
+    case wisteria
+    case neonDusk = "neon-dusk"
 
     public var id: String { rawValue }
 
@@ -16,25 +24,38 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
         case .matcha: return "Matcha"
         case .sakura: return "Sakura"
         case .ink: return "Ink"
+        case .aurora: return "Aurora"
+        case .marigold: return "Marigold"
+        case .deepSea: return "Deep Sea"
+        case .ember: return "Ember"
+        case .blueHour: return "Blue Hour"
+        case .parchment: return "Parchment"
+        case .wisteria: return "Wisteria"
+        case .neonDusk: return "Neon Dusk"
         }
     }
 
-    /// Stable light-appearance samples for the Settings preset picker.
-    public var swatches: [Color] {
-        let palette = palette(for: .light)
-        return [palette.headerStart, palette.accent, palette.screenBackground]
-    }
-
+    // An exhaustive lookup keeps every preset paired with its palette.
+    // swiftlint:disable:next cyclomatic_complexity
     public func palette(
         for colorScheme: ColorScheme,
         contrast: ColorSchemeContrast = .standard
     ) -> AppPalette {
+        let dark = colorScheme == .dark
         let increased = contrast == .increased
         switch self {
-        case .wanikani: return wanikaniPalette(dark: colorScheme == .dark, increased: increased)
-        case .matcha: return matchaPalette(dark: colorScheme == .dark, increased: increased)
-        case .sakura: return sakuraPalette(dark: colorScheme == .dark, increased: increased)
-        case .ink: return inkPalette(dark: colorScheme == .dark, increased: increased)
+        case .wanikani: return wanikaniPalette(dark: dark, increased: increased)
+        case .matcha: return matchaPalette(dark: dark, increased: increased)
+        case .sakura: return sakuraPalette(dark: dark, increased: increased)
+        case .ink: return inkPalette(dark: dark, increased: increased)
+        case .aurora: return auroraPalette(dark: dark, increased: increased)
+        case .marigold: return marigoldPalette(dark: dark, increased: increased)
+        case .deepSea: return deepSeaPalette(dark: dark, increased: increased)
+        case .ember: return emberPalette(dark: dark, increased: increased)
+        case .blueHour: return blueHourPalette(dark: dark, increased: increased)
+        case .parchment: return parchmentPalette(dark: dark, increased: increased)
+        case .wisteria: return wisteriaPalette(dark: dark, increased: increased)
+        case .neonDusk: return neonDuskPalette(dark: dark, increased: increased)
         }
     }
 
@@ -184,7 +205,7 @@ public struct AppPalette {
         activityForegrounds[activityBin(for: count)]
     }
 
-    fileprivate init(
+    init(
         accent: UInt32,
         screenBackground: UInt32,
         cardBackground: UInt32,
