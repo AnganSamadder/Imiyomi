@@ -3,31 +3,7 @@
     {
       "idiom" : "universal",
       "platform" : "ios",
-      "filename" : "AppIcon-Light.png",
-      "size" : "1024x1024"
-    },
-    {
-      "appearances" : [
-        {
-          "appearance" : "luminosity",
-          "value" : "dark"
-        }
-      ],
-      "idiom" : "universal",
-      "platform" : "ios",
-      "filename" : "AppIcon-Dark.png",
-      "size" : "1024x1024"
-    },
-    {
-      "appearances" : [
-        {
-          "appearance" : "luminosity",
-          "value" : "tinted"
-        }
-      ],
-      "idiom" : "universal",
-      "platform" : "ios",
-      "filename" : "AppIcon-Tinted.png",
+      "filename" : "AppIcon.png",
       "size" : "1024x1024"
     },
     {

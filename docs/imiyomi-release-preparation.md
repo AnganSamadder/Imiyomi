@@ -13,7 +13,7 @@
 
 **Description**
 
-Imiyomi is an independent, unofficial WaniKani client for iPhone.
+Imiyomi is an unofficial, third-party iPhone client for WaniKani.
 
 Connect an existing WaniKani account to study radicals, kanji and vocabulary. Check what is due, work through lessons and reviews, and look up study subjects. Lessons and reviews require an internet connection.
 
