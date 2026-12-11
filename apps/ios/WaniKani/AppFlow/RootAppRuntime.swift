@@ -1929,6 +1929,9 @@ struct RootAppRuntime {
 
     static func production() -> RootAppRuntime {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.rootRuntime)
+        if let domain = Bundle.main.bundleIdentifier {
+            InitialAppearance.seedIfNeeded(defaults: .standard, domain: domain)
+        }
         let account = AccountRuntime.make()
         let reminders = account.studyReminders
         account.session.studyReminders = reminders

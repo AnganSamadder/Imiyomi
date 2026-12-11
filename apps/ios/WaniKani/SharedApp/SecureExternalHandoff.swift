@@ -317,7 +317,7 @@ struct ConfirmedSignOutButton: View {
         }
         .accessibilityIdentifier(accessibilityIdentifier)
         .alert(
-            "Sign Out of WaniKani?",
+            "Sign Out of Imiyomi?",
             isPresented: $isConfirming
         ) {
             Button("Sign Out and Clear Account Data", role: .destructive) {

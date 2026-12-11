@@ -9,9 +9,10 @@ struct OnboardingFlowView: View {
     }
 
     @StateObject private var viewModel: OnboardingFlowViewModel
-    // Only stable guide steps are restored. Reading and disclosure state stay local.
+    // Only stable guide steps are restored. The welcome and guide share the first step.
     @State private var showsLearningLoop: Bool
-    @State private var showsSuccessStories = false
+    @AppAppearance private var appearance
+    @Environment(\.appColorTheme) private var colorTheme
     @State private var scrollRequest: AppScreenScrollRequest?
     @AccessibilityFocusState private var focusedHeading: HeadingFocus?
     @Environment(\.dismiss) private var dismiss
@@ -47,7 +48,7 @@ struct OnboardingFlowView: View {
         AppScreen(
             title: currentContent.title,
             subtitle: currentContent.subtitle,
-            headerTint: currentContent.tint,
+            headerTint: colorTheme == .imiyomi ? nil : currentContent.tint,
             headerTrailingText: "Step \(viewModel.stepPosition) of \(viewModel.stepCount)",
             showsHeader: !showsWelcome,
             scrollRequest: scrollRequest
@@ -55,18 +56,6 @@ struct OnboardingFlowView: View {
             progress
             stepContent
             navigationControls
-            if viewModel.currentStep == .learningLoop, showsLearningLoop {
-                DisclosureGroup(isExpanded: $showsSuccessStories) {
-                    successStoriesContent
-                        .padding(.top, 12)
-                } label: {
-                    Text("Read member stories")
-                        .font(.headline)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(minHeight: 44)
-                }
-                .accessibilityIdentifier("onboarding-success-stories-toggle")
-            }
         }
         .navigationTitle("Getting Started")
         .navigationBarTitleDisplayMode(.inline)
@@ -129,14 +118,17 @@ struct OnboardingFlowView: View {
     private var learningLoopContent: some View {
         VStack(alignment: .leading, spacing: AppTheme.spacing) {
             stepHeading(
-                showsWelcome ? "Start studying with WaniKani" : "Build a Daily Learning Loop",
+                showsWelcome ? "Imiyomi" : "Build a Daily Learning Loop",
                 icon: "arrow.triangle.2.circlepath",
                 focus: .learningLoop
             )
             if showsWelcome {
-                Text("Connect your WaniKani account to start studying, or take a quick look at lessons and reviews.")
+                Text("Your WaniKani reviews, one round at a time.")
                     .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
+                Text("Connect your existing WaniKani account to study online.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             } else {
                 learningLoopGuide
             }
@@ -167,59 +159,6 @@ struct OnboardingFlowView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private var successStoriesContent: some View {
-        VStack(alignment: .leading, spacing: AppTheme.spacing) {
-            AppSectionTitle(icon: "person.3.fill", text: "Member Success Stories")
-            Text("From Japanese residents to self-learners, WaniKani members use the same learning system to make reading progress.")
-                .font(.title3.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("onboarding-success-stories-heading")
-
-            ForEach(OnboardingFlowViewModel.successStories) { story in
-                successStoryCard(story)
-            }
-
-            Text("These brief accounts paraphrase four member stories featured on WaniKani’s public website.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func successStoryCard(_ story: OnboardingSuccessStory) -> some View {
-        AppCard {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: story.systemImage)
-                    .font(.title2)
-                    .foregroundStyle(currentContent.tint)
-                    .frame(width: 32)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(story.title)
-                        .font(.headline)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(story.summary)
-                        .font(.body)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(story.attribution)
-                            .font(.subheadline.weight(.semibold))
-                        Text(story.contextLine)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("onboarding-success-story-\(story.id)")
     }
 
     private var memorySystemContent: some View {
@@ -423,19 +362,19 @@ struct OnboardingFlowView: View {
             return OnboardingStepContent(
                 title: "How WaniKani Works",
                 subtitle: "Lessons, Reviews, every day",
-                tint: .blue
+                tint: colorTheme == .imiyomi ? appearance.accent : .blue
             )
         case .memorySystem:
             return OnboardingStepContent(
                 title: "Make It Stick",
                 subtitle: "Mnemonics plus spaced repetition",
-                tint: .purple
+                tint: colorTheme == .imiyomi ? appearance.accent : .purple
             )
         case .connectAccount:
             return OnboardingStepContent(
                 title: "Connect WaniKani",
                 subtitle: "Use an API token from your account",
-                tint: .pink
+                tint: colorTheme == .imiyomi ? appearance.accent : .pink
             )
         }
     }

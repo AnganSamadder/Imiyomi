@@ -1392,13 +1392,18 @@ private struct HelpPublicFooterSection: View {
 
 private struct HelpThirdPartyIdentitySection: View {
     var body: some View {
-        AppSectionTitle(icon: "info.circle.fill", text: "About This App")
+        AppSectionTitle(icon: "info.circle.fill", text: "About Imiyomi")
         AppCard {
-            Text("Independent Third-Party Client")
+            Text("Know the meaning. Remember the reading.")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("This app is an independent, third-party client for WaniKani. It is not made or supported by WaniKani and is not an official WaniKani app.")
+            Text("I built Imiyomi to fit a quick round of WaniKani reviews into my day.")
+                .font(.body)
+
+            Divider()
+
+            Text("Imiyomi is an independent, unofficial client for WaniKani. It is not made or supported by WaniKani or Tofugu.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

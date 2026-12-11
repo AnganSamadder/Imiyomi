@@ -52,7 +52,7 @@ final class WaniKaniUITestsLaunchTests: XCTestCase {
             app.secureTextFields["wanikani-api-token-field"].waitForExistence(timeout: 5),
             "The synthetic signed-out fixture must reach its stable launch screen."
         )
-        let welcomeTitle = app.staticTexts["Welcome"]
+        let welcomeTitle = app.staticTexts["Imiyomi"]
         let welcomeSubtitle = app.staticTexts["Connect your WaniKani account"]
         XCTAssertTrue(
             welcomeTitle.waitForExistence(timeout: 5) && welcomeTitle.isHittable,
@@ -81,7 +81,7 @@ final class WaniKaniUITestsLaunchTests: XCTestCase {
 
     private func waitForRenderedSemanticHeader(
         of app: XCUIApplication,
-        requiredText: [String] = ["Welcome", "Connect your WaniKani account"],
+        requiredText: [String] = ["Imiyomi", "Connect your WaniKani account"],
         maximumAttempts: Int = 3
     ) throws -> XCUIScreenshot {
         var lastRecognizedText: [String] = []

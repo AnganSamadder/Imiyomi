@@ -81,7 +81,7 @@ final class PracticalOnboardingUITests: XCTestCase {
         ], appearance: .dark)
         let learn = app.buttons["onboarding-learn-study"]
         XCTAssertTrue(learn.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["onboarding-success-stories-heading"].exists)
+        XCTAssertEqual(app.descendants(matching: .any)["onboarding-step-heading"].firstMatch.label, "Imiyomi")
         reveal(learn, in: app)
         learn.tap()
         let heading = app.descendants(matching: .any)["onboarding-step-heading"].firstMatch
@@ -100,14 +100,6 @@ final class PracticalOnboardingUITests: XCTestCase {
         back.tap()
         XCTAssertEqual(heading.label, "Build a Daily Learning Loop")
         XCTAssertFalse(learn.exists)
-        let stories = app.descendants(matching: .any)["onboarding-success-stories-toggle"].firstMatch
-        reveal(stories, in: app)
-        // A disclosure's expanded body shares its container; tap the short label row.
-        let storyLabel = app.buttons.matching(NSPredicate(format: "label == %@", "Read member stories"))
-            .allElementsBoundByIndex.min { $0.frame.height < $1.frame.height }
-        XCTAssertNotNil(storyLabel)
-        storyLabel?.tap()
-        XCTAssertTrue(app.staticTexts["Member Success Stories"].waitForExistence(timeout: 5))
         let skip = app.buttons["onboarding-skip"]
         XCTAssertTrue(skip.isHittable)
         skip.tap()

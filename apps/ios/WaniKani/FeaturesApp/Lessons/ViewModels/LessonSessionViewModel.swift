@@ -538,7 +538,7 @@ final class LessonSessionViewModel: ObservableObject {
     // One seed is retained for the session so production stays varied while fixtures can be stable.
     private let pronunciationSelectionSeed: Int
     private let pronunciationAssetPolicy: LessonPronunciationAssetPolicy
-    @Published private var questionType: QuestionType = .meaning
+    @Published private(set) var questionType: QuestionType = .meaning
     private(set) var isRetired = false
     private var sessionIsActive: Bool { !isRetired && !Task.isCancelled }
     private var loadTask: Task<Void, Never>? = nil

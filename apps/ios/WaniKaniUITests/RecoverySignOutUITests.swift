@@ -49,7 +49,7 @@ final class RecoverySignOutUITests: XCTestCase {
         let signOut = app.buttons[identifier]
         reveal(signOut, in: app)
         signOut.tap()
-        let confirmation = app.alerts["Sign Out of WaniKani?"]
+        let confirmation = app.alerts["Sign Out of Imiyomi?"]
         XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
         XCTAssertTrue(confirmation.staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@", "App preferences will stay on this device.")

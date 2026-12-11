@@ -271,6 +271,25 @@ private struct AppRefreshControl: UIViewRepresentable {
     }
 }
 
+/// Color reinforces the existing question label; the text always identifies the task.
+struct StudyPromptStyle: ViewModifier {
+    @Environment(\.appColorTheme) private var theme
+    let kind: StudyContentFamily?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if theme == .imiyomi, let kind {
+            content
+                .foregroundStyle(AppColorTheme.imiyomiInk)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(AppColorTheme.imiyomiPromptFill(for: kind), in: .rect(cornerRadius: 4))
+        } else {
+            content
+        }
+    }
+}
+
 struct AppHeroHeader: View {
     @AppAppearance private var appearance
     struct Action {
@@ -295,6 +314,7 @@ struct AppHeroHeader: View {
     var secondaryAction: Action?
     var subject: SubjectSnapshot? = nil
     var compactPresentation: CompactPresentation?
+    var studyPrompt: StudyContentFamily? = nil
 
     private var titleFont: Font {
         compactPresentation == nil ? .largeTitle.bold() : .headline.bold()
@@ -362,11 +382,13 @@ struct AppHeroHeader: View {
             if let compactPresentation, let subtitle {
                 Text(subtitle)
                     .font(.caption.weight(.semibold))
+                    .modifier(StudyPromptStyle(kind: studyPrompt))
                     .foregroundStyle(.white)
                     .accessibilityIdentifier(compactPresentation.subtitleIdentifier)
             } else if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .font(.subheadline.weight(.medium))
+                    .modifier(StudyPromptStyle(kind: studyPrompt))
                     .foregroundStyle(.white)
             }
         }

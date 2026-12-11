@@ -57,7 +57,7 @@ struct AccountFoundationRootView: View {
                 }
                 .accessibilityIdentifier("kana-chart-open-button")
             }
-            .navigationTitle("WaniKani")
+            .navigationTitle("Imiyomi")
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .account:

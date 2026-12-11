@@ -3,57 +3,6 @@ import XCTest
 
 @MainActor
 final class OnboardingFlowViewModelTests: XCTestCase {
-    func test_successStories_preserveObservedOrderAttributionAndContext() {
-        let stories = OnboardingFlowViewModel.successStories
-
-        XCTAssertEqual(
-            stories.map(\.id),
-            [
-                "andrew-eliot",
-                "izzat-yuu",
-                "shagun-agrawal",
-                "brian-neale"
-            ]
-        )
-        XCTAssertEqual(
-            stories.map(\.attribution),
-            ["Andrew Eliot", "Izzat Yuu", "Shagun Agrawal", "Brian Neale"]
-        )
-        XCTAssertEqual(
-            stories.map(\.learnerContext),
-            ["Self-learner", "Future Japanese Resident", "Self-learner", "Japan Resident"]
-        )
-        XCTAssertEqual(
-            stories.map(\.contextLine),
-            [
-                "Self-learner · Boston, MA USA",
-                "Future Japanese Resident · Kuala Lumpur, Malaysia",
-                "Self-learner · California, USA",
-                "Japan Resident · Japan"
-            ]
-        )
-    }
-
-    func test_successStories_preserveObservedLearningArcs() {
-        let summaries = Dictionary(
-            uniqueKeysWithValues: OnboardingFlowViewModel.successStories.map { ($0.id, $0.summary) }
-        )
-
-        XCTAssertTrue(summaries["andrew-eliot"]?.contains("College grammar") == true)
-        XCTAssertTrue(summaries["andrew-eliot"]?.contains("cramming did not stick") == true)
-        XCTAssertTrue(summaries["andrew-eliot"]?.contains("books, games, and manga") == true)
-        XCTAssertTrue(summaries["izzat-yuu"]?.contains("Japanese company") == true)
-        XCTAssertTrue(summaries["izzat-yuu"]?.contains("about a year") == true)
-        XCTAssertTrue(summaries["izzat-yuu"]?.contains("Tokyo") == true)
-        XCTAssertTrue(summaries["shagun-agrawal"]?.contains("Textbook study did not stick") == true)
-        XCTAssertTrue(summaries["shagun-agrawal"]?.contains("giving up") == true)
-        XCTAssertTrue(summaries["shagun-agrawal"]?.contains("SRS, leveling, and mnemonics") == true)
-        XCTAssertTrue(summaries["shagun-agrawal"]?.contains("1,000+ kanji") == true)
-        XCTAssertTrue(summaries["brian-neale"]?.contains("eight years in Japan") == true)
-        XCTAssertTrue(summaries["brian-neale"]?.contains("January 2") == true)
-        XCTAssertTrue(summaries["brian-neale"]?.contains("independence") == true)
-    }
-
     func test_init_whenFirstLaunchDraftExists_restoresStableStep() {
         let store = InMemoryOnboardingProgressStore(
             snapshot: OnboardingProgressSnapshot(

@@ -842,8 +842,8 @@ enum HelpPublicFooterAction: String, CaseIterable, Equatable, Identifiable, Send
 }
 
 enum HelpPublicFooterAttribution {
-    static let relationship = "WaniKani is brought to you by"
-    static let copyright = "Copyright © Tofugu LLC, よ."
+    static let relationship = "WaniKani study content"
+    static let copyright = "Study content is provided by WaniKani, a service from Tofugu LLC."
 }
 
 enum HelpSupportResponsibility: String, CaseIterable, Identifiable, Sendable {

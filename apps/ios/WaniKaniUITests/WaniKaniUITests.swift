@@ -3286,7 +3286,7 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(signOut.isHittable)
         signOut.tap()
 
-        XCTAssertTrue(app.staticTexts["Sign Out of WaniKani?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Sign Out of Imiyomi?"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Cancel"].exists)
         XCTAssertTrue(app.buttons["Sign Out and Clear Account Data"].exists)
         app.buttons["Cancel"].tap()
@@ -3298,7 +3298,7 @@ final class WaniKaniUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Sign Out and Clear Account Data"].waitForExistence(timeout: 5))
         app.buttons["Sign Out and Clear Account Data"].tap()
 
-        XCTAssertTrue(app.staticTexts["Welcome"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Imiyomi"].waitForExistence(timeout: 5))
         let tokenField = app.secureTextFields["wanikani-api-token-field"]
         XCTAssertTrue(tokenField.exists)
         XCTAssertEqual(app.state, .runningForeground)

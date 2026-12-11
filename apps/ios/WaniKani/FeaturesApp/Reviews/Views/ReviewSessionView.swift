@@ -952,7 +952,8 @@ struct ReviewSessionView: View {
                 titleIdentifier: "review-active-subject",
                 subtitleIdentifier: "review-active-question-kind",
                 stacksSubtitle: placement == .narrowAboveAnswerWithSubmit
-            )
+            ),
+            studyPrompt: viewModel.prompt.map { $0.questionType == .meaning ? .meaning : .reading }
         )
         // Share the row evenly so a long subject or draft leaves room for the other.
         .lineLimit(placement == .besideAnswerWithSubmit ? 2 : nil)

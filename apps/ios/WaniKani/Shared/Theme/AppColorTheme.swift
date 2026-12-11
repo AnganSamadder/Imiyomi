@@ -1,8 +1,14 @@
 import Foundation
 import SwiftUI
 
+enum StudyContentFamily {
+    case meaning
+    case reading
+}
+
 /// App chrome colors, independent of subject, grading, and SRS semantics.
 public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
+    case imiyomi
     case wanikani
     case matcha
     case sakura
@@ -12,6 +18,7 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
 
     public var displayName: String {
         switch self {
+        case .imiyomi: return "Imiyomi"
         case .wanikani: return "WaniKani"
         case .matcha: return "Matcha"
         case .sakura: return "Sakura"
@@ -31,11 +38,32 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
     ) -> AppPalette {
         let increased = contrast == .increased
         switch self {
+        case .imiyomi: return imiyomiPalette(dark: colorScheme == .dark, increased: increased)
         case .wanikani: return wanikaniPalette(dark: colorScheme == .dark, increased: increased)
         case .matcha: return matchaPalette(dark: colorScheme == .dark, increased: increased)
         case .sakura: return sakuraPalette(dark: colorScheme == .dark, increased: increased)
         case .ink: return inkPalette(dark: colorScheme == .dark, increased: increased)
         }
+    }
+
+    static func imiyomiPromptFill(for family: StudyContentFamily) -> Color {
+        PaletteRGB(family == .meaning ? 0xDAA15B : 0xA5AEDB).color
+    }
+
+    static var imiyomiInk: Color { PaletteRGB(0x0B3438).color }
+
+    private func imiyomiPalette(dark: Bool, increased: Bool) -> AppPalette {
+        AppPalette(
+            accent: dark ? 0xFFF3DA : 0x0B3438,
+            screenBackground: dark ? (increased ? 0x061518 : 0x0B2022) : 0xF7F2E7,
+            cardBackground: dark ? 0x173133 : (increased ? 0xFFFFFF : 0xFFFCF5),
+            cardBorder: increased ? (dark ? 0xC4C9B8 : 0x516362) : (dark ? 0x53696A : 0xCCC5B6),
+            headerStart: 0x0B3438,
+            headerEnd: 0x15484B,
+            decoration: 0xDAA15B,
+            activityPeak: dark ? 0xADCCC3 : 0x0B3438,
+            increasedContrast: increased
+        )
     }
 
     private func wanikaniPalette(dark: Bool, increased: Bool) -> AppPalette {

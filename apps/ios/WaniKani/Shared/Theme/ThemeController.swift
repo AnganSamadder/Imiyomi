@@ -119,9 +119,9 @@ public final class ThemeController: ObservableObject {
             colorTheme = (storedValue as? String).flatMap(AppColorTheme.init(rawValue:)) ?? .wanikani
         } else if let index = arguments.firstIndex(of: "-appColorTheme"),
                   arguments.indices.contains(index + 1) {
-            colorTheme = AppColorTheme(rawValue: arguments[index + 1]) ?? .wanikani
+            colorTheme = AppColorTheme(rawValue: arguments[index + 1]) ?? .imiyomi
         } else {
-            colorTheme = .wanikani
+            colorTheme = .imiyomi
         }
         return ThemeController(
             initialMode: storedMode ?? argumentMode ?? .system,
@@ -155,7 +155,7 @@ public final class ThemeController: ObservableObject {
     /// Restores the app's appearance without resetting study or account preferences.
     public func resetAppearance() {
         themeMode = .system
-        colorTheme = .wanikani
+        colorTheme = .imiyomi
     }
 
     /// Toggle between light and dark (useful for quick toggle)

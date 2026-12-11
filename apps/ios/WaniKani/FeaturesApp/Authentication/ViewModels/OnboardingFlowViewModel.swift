@@ -23,21 +23,6 @@ enum OnboardingFlowExit: Equatable, Sendable {
     case dismissed
 }
 
-struct OnboardingSuccessStory: Identifiable, Equatable, Sendable {
-    let id: String
-    let title: String
-    let summary: String
-    let attribution: String
-    let learnerContext: String
-    let location: String?
-    let systemImage: String
-
-    var contextLine: String {
-        guard let location else { return learnerContext }
-        return "\(learnerContext) · \(location)"
-    }
-}
-
 struct OnboardingProgressSnapshot: Codable, Equatable, Sendable {
     static let currentVersion = 1
 
@@ -119,48 +104,6 @@ final class UserDefaultsOnboardingProgressStore: OnboardingProgressStoring {
 
 @MainActor
 final class OnboardingFlowViewModel: ObservableObject {
-    /// A compact native adaptation of the four ordered member accounts on
-    /// WaniKani's public home page. The stories preserve the observed attribution,
-    /// context, and learning arc while paraphrasing the longer public accounts.
-    static let successStories: [OnboardingSuccessStory] = [
-        OnboardingSuccessStory(
-            id: "andrew-eliot",
-            title: "From cramming to lasting reading",
-            summary: "College grammar study was a strength, but kanji cramming did not stick. WaniKani’s mnemonics and reviews helped Andrew read native books, games, and manga.",
-            attribution: "Andrew Eliot",
-            learnerContext: "Self-learner",
-            location: "Boston, MA USA",
-            systemImage: "graduationcap.fill"
-        ),
-        OnboardingSuccessStory(
-            id: "izzat-yuu",
-            title: "Reading reports opened a path to Tokyo",
-            summary: "At a Japanese company, reports arrived before Izzat could read them. After about a year with WaniKani, report comprehension opened a career opportunity in Tokyo.",
-            attribution: "Izzat Yuu",
-            learnerContext: "Future Japanese Resident",
-            location: "Kuala Lumpur, Malaysia",
-            systemImage: "building.2.fill"
-        ),
-        OnboardingSuccessStory(
-            id: "shagun-agrawal",
-            title: "A manageable path after textbooks",
-            summary: "Textbook study did not stick, and giving up felt close. WaniKani’s SRS, leveling, and mnemonics made progress manageable, leading to 1,000+ kanji and reading manga and news.",
-            attribution: "Shagun Agrawal",
-            learnerContext: "Self-learner",
-            location: "California, USA",
-            systemImage: "person.fill"
-        ),
-        OnboardingSuccessStory(
-            id: "brian-neale",
-            title: "Daily study built everyday independence",
-            summary: "After eight years in Japan with little progress, Brian began studying daily on January 2. The routine built confidence and greater independence using Japanese in everyday life.",
-            attribution: "Brian Neale",
-            learnerContext: "Japan Resident",
-            location: "Japan",
-            systemImage: "book.fill"
-        )
-    ]
-
     @Published private(set) var currentStep: OnboardingStep
 
     let entryPoint: OnboardingEntryPoint

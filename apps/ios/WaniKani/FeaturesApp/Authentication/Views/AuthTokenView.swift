@@ -75,7 +75,7 @@ private struct AuthTokenForm: View {
     @AccessibilityFocusState private var isRecoveryFocused: Bool
 
     var body: some View {
-        AppScreen(title: "Welcome", subtitle: "Connect your WaniKani account") {
+        AppScreen(title: "Imiyomi", subtitle: "Connect your WaniKani account") {
             if isAuthenticated {
                 AppSectionTitle(icon: "checkmark.shield.fill", text: "Current Session")
                 AppCard {
@@ -197,7 +197,7 @@ private struct AuthTokenForm: View {
         .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
-        .alert("Sign out of WaniKani?", isPresented: $confirmsSignOut) {
+        .alert("Sign out of Imiyomi?", isPresented: $confirmsSignOut) {
             Button("Sign Out and Remove Token", role: .destructive) {
                 requestLocalTransaction(.signOut)
             }
