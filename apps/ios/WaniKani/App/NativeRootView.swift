@@ -393,26 +393,31 @@ struct NativeRootView: View {
                                 await bootstrapIfNeeded(force: true)
                             }
                         },
-                        onContinueWithCachedData: runtime.offlineStudyAvailability == .enabled ? {
-                            switch CachedContinuationTransitionResolver.reevaluate(
-                                syncFailure: failure,
-                                referenceDate: Date(),
-                                policyProvider: runtime.cachedContinuationPolicy,
-                                authorize: runtime.bootstrapStatus.recordCachedContinuation
-                            ) {
-                            case .unavailable(let refreshedPresentation):
-                                bootstrapState = .failed(failure, refreshedPresentation)
-                            case .available(let snapshot, let refreshedPresentation):
-                                preparedAccountRevision = authSession.accountRevision
-                                bootstrapState = .cached(snapshot, refreshedPresentation)
-                            }
-                        } : nil,
+                        onContinueWithCachedData: cachedContinuationAction(after: failure),
                         onSignOut: {
                             signOut()
                         }
                     )
                 }
                 .navigationBarTitleDisplayMode(.inline)
+            }
+        }
+    }
+
+    private func cachedContinuationAction(after failure: RootBootstrapFailure) -> (@MainActor () -> Void)? {
+        guard runtime.offlineStudyAvailability == .enabled else { return nil }
+        return {
+            switch CachedContinuationTransitionResolver.reevaluate(
+                syncFailure: failure,
+                referenceDate: Date(),
+                policyProvider: runtime.cachedContinuationPolicy,
+                authorize: runtime.bootstrapStatus.recordCachedContinuation
+            ) {
+            case .unavailable(let presentation):
+                bootstrapState = .failed(failure, presentation)
+            case .available(let snapshot, let presentation):
+                preparedAccountRevision = authSession.accountRevision
+                bootstrapState = .cached(snapshot, presentation)
             }
         }
     }
