@@ -51,7 +51,7 @@ class AppearanceWrapperCancellationTests(unittest.TestCase):
             temporary = root / "tmp"
             temporary.mkdir()
             shutil.copy2(WRAPPER, scripts / "test-appearance.sh")
-            (root / "project.yml").write_text("targets:\n  WaniKaniTests:\n    sources: [WaniKaniTests]\n")
+            (root / "project.yml").write_text("targets:\n  ImiyomiTests:\n    sources: [ImiyomiTests]\n")
             for command in [binary / "xcodegen", binary / "make", scripts / "test.sh"]:
                 command.write_text(f"#!{sys.executable}\n" + MOCK)
                 command.chmod(0o755)

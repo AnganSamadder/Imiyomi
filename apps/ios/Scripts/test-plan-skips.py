@@ -7,7 +7,7 @@ with open(sys.argv[1]) as source:
     plan = json.load(source)
 for target in plan["testTargets"]:
     name = target["target"]["name"]
-    if name not in ("WaniKaniTests", "WaniKaniUITests"):
+    if name not in ("ImiyomiTests", "ImiyomiUITests"):
         raise SystemExit("Unexpected fixture test target: " + name)
     for identifier in target.get("skippedTests", []):
         if not isinstance(identifier, str) or not identifier or "\n" in identifier:

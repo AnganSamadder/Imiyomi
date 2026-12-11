@@ -1,6 +1,6 @@
 //
-//  WaniKaniUITestsLaunchTests.swift
-//  WaniKaniUITests
+//  ImiyomiUITestsLaunchTests.swift
+//  ImiyomiUITests
 //
 //  Created by Angan Samadder on 1/25/26.
 //
@@ -9,7 +9,7 @@ import UIKit
 import Vision
 import XCTest
 
-final class WaniKaniUITestsLaunchTests: XCTestCase {
+final class ImiyomiUITestsLaunchTests: XCTestCase {
 
     // XCTest requires this override to remain a class property.
     // swiftlint:disable:next static_over_final_class

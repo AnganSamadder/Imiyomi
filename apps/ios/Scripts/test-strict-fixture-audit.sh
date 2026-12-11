@@ -48,46 +48,46 @@ done
 
 cd "${ios_directory}"
 xcodebuild test -quiet \
-  -project WaniKani.xcodeproj \
-  -scheme WaniKani-StrictFixtureAudit \
+  -project Imiyomi.xcodeproj \
+  -scheme Imiyomi-StrictFixtureAudit \
   -destination "${destination}" \
   -derivedDataPath "${derived_data_path}" \
   -parallel-testing-enabled NO \
-  '-only-testing:WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/everyScenarioConstructsHermeticRootFactories(scenario:)' \
-  '-only-testing:WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()' \
-  '-only-testing:WaniKaniIntegrationTests/AuthenticationFixtureRootStateTests/explicitSelectorBuildsExpectedFixtureRuntime(state:)' \
-  '-only-testing:WaniKaniIntegrationTests/AuthenticationFixtureRootStateTests/fixtureEnvironmentNeverBuildsProductionRuntime()' \
-  '-only-testing:WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/test_fixtureOnlySelectors_areRecognizedByRootFixtureDetector()' \
-  '-only-testing:WaniKaniIntegrationTests/HermeticFixtureRootAdmissionTests/strictHostIsFixtureBeforeExplicitRuntimeConstruction()' \
-  '-only-testing:WaniKaniIntegrationTests/HermeticFixtureRootAdmissionTests/allCasesWithoutBehaviorOrCredentialCannotSelfCertify()' \
-  '-only-testing:WaniKaniIntegrationTests/HermeticFixtureRootAdmissionTests/completeIDsWithoutCredentialCannotSelfCertify()' \
-  '-only-testing:WaniKaniIntegrationTests/HermeticFixtureRootAdmissionTests/newSurfaceCoverageAndCatalogDriftFailClosed()' \
-  '-only-testing:WaniKaniIntegrationTests/HermeticFixtureRootAdmissionTests/prohibitedEvidenceFailsBeforeCoverage()' \
-  -only-testing:WaniKaniIntegrationTests/HermeticFixturePlatformTests/test_strictFixtureAuditProcess_activatesOneWayConstructionBoundary \
+  '-only-testing:ImiyomiIntegrationTests/RootFactoryScenarioIsolationTests/everyScenarioConstructsHermeticRootFactories(scenario:)' \
+  '-only-testing:ImiyomiIntegrationTests/RootFactoryScenarioIsolationTests/strictHostAdmitsOnlyTheActualFixtureRootGraph()' \
+  '-only-testing:ImiyomiIntegrationTests/AuthenticationFixtureRootStateTests/explicitSelectorBuildsExpectedFixtureRuntime(state:)' \
+  '-only-testing:ImiyomiIntegrationTests/AuthenticationFixtureRootStateTests/fixtureEnvironmentNeverBuildsProductionRuntime()' \
+  '-only-testing:ImiyomiIntegrationTests/RootFactoryScenarioIsolationTests/test_fixtureOnlySelectors_areRecognizedByRootFixtureDetector()' \
+  '-only-testing:ImiyomiIntegrationTests/HermeticFixtureRootAdmissionTests/strictHostIsFixtureBeforeExplicitRuntimeConstruction()' \
+  '-only-testing:ImiyomiIntegrationTests/HermeticFixtureRootAdmissionTests/allCasesWithoutBehaviorOrCredentialCannotSelfCertify()' \
+  '-only-testing:ImiyomiIntegrationTests/HermeticFixtureRootAdmissionTests/completeIDsWithoutCredentialCannotSelfCertify()' \
+  '-only-testing:ImiyomiIntegrationTests/HermeticFixtureRootAdmissionTests/newSurfaceCoverageAndCatalogDriftFailClosed()' \
+  '-only-testing:ImiyomiIntegrationTests/HermeticFixtureRootAdmissionTests/prohibitedEvidenceFailsBeforeCoverage()' \
+  -only-testing:ImiyomiIntegrationTests/HermeticFixturePlatformTests/test_strictFixtureAuditProcess_activatesOneWayConstructionBoundary \
   -resultBundlePath "${result_bundle}" \
   'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) STRICT_FIXTURE_AUDIT' \
   "WANIKANI_UI_TEST_RUN_ID=${strict_fixture_run_id}" \
   CODE_SIGNING_ALLOWED=NO "$@"
 
-IOS_EXPECTED_UNIT_TEST_BUNDLE=WaniKaniIntegrationTests \
+IOS_EXPECTED_UNIT_TEST_BUNDLE=ImiyomiIntegrationTests \
   IOS_FOCUSED_MINIMUM_UNIT_TESTS=11 IOS_FOCUSED_MINIMUM_UI_TESTS=0 \
   ./Scripts/check-xcresult-runtime-warnings.sh "${result_bundle}"
 xcrun xcresulttool get test-results summary --path "${result_bundle}"
 
 xcodebuild test-without-building -quiet \
-  -project WaniKani.xcodeproj \
-  -scheme WaniKani-StrictFixtureAudit \
+  -project Imiyomi.xcodeproj \
+  -scheme Imiyomi-StrictFixtureAudit \
   -destination "${destination}" \
   -derivedDataPath "${derived_data_path}" \
   -parallel-testing-enabled NO \
-  '-only-testing:WaniKaniIntegrationTests/RootFactoryScenarioIsolationTests/strictDenyAllTransportFailsAndRecordsWithoutPositiveAdmission()' \
-  -only-testing:WaniKaniIntegrationTests/HermeticFixturePlatformTests/test_fixtureBoundaryPredicate_coversEveryRegisteredProductionDependencyKind \
+  '-only-testing:ImiyomiIntegrationTests/RootFactoryScenarioIsolationTests/strictDenyAllTransportFailsAndRecordsWithoutPositiveAdmission()' \
+  -only-testing:ImiyomiIntegrationTests/HermeticFixturePlatformTests/test_fixtureBoundaryPredicate_coversEveryRegisteredProductionDependencyKind \
   -resultBundlePath "${negative_result_bundle}" \
   'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) STRICT_FIXTURE_AUDIT' \
   "WANIKANI_UI_TEST_RUN_ID=${negative_run_id}" \
   CODE_SIGNING_ALLOWED=NO "$@"
 
-IOS_EXPECTED_UNIT_TEST_BUNDLE=WaniKaniIntegrationTests \
+IOS_EXPECTED_UNIT_TEST_BUNDLE=ImiyomiIntegrationTests \
   IOS_FOCUSED_MINIMUM_UNIT_TESTS=2 IOS_FOCUSED_MINIMUM_UI_TESTS=0 \
   ./Scripts/check-xcresult-runtime-warnings.sh "${negative_result_bundle}"
 xcrun xcresulttool get test-results summary --path "${negative_result_bundle}"

@@ -7,13 +7,11 @@ ROOT_DIR="$(cd "${IOS_DIR}/../.." && pwd)"
 
 echo "Regenerating Xcode projects and SwiftGen artifacts..."
 
-# Local iOS project (apps/ios/WaniKani.xcodeproj)
-WANIKANI_INFO_PLIST_BUILD_PATH="WaniKani/App/Info.plist" \
-    xcodegen generate --spec "${IOS_DIR}/project.yml" --project "${IOS_DIR}"
+# Local iOS project used by the build and test scripts.
+xcodegen generate --spec "${IOS_DIR}/project.yml" --project "${IOS_DIR}"
 
-# Root project (WaniKani.xcodeproj) used by root Makefile/workspace scripts
-WANIKANI_INFO_PLIST_BUILD_PATH="apps/ios/WaniKani/App/Info.plist" \
-    xcodegen -s "${IOS_DIR}/project.yml" -p "${ROOT_DIR}" -r "${IOS_DIR}"
+# The root project uses paths relative to the repository root.
+xcodegen generate --spec "${ROOT_DIR}/project-root.yml" --project "${ROOT_DIR}"
 
 swiftgen config run --config "${IOS_DIR}/swiftgen.yml"
 echo "Done."

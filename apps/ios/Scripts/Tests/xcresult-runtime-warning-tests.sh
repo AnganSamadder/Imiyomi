@@ -39,23 +39,23 @@ def bundle(name, node_type, prefix, count):
     }
 
 print(json.dumps({"testNodes": [
-    bundle("WaniKaniTests", "Unit test bundle", "unit", int(sys.argv[1])),
-    bundle("WaniKaniUITests", "UI test bundle", "ui", int(sys.argv[2])),
+    bundle("ImiyomiTests", "Unit test bundle", "unit", int(sys.argv[1])),
+    bundle("ImiyomiUITests", "UI test bundle", "ui", int(sys.argv[2])),
 ]}))
 PY
 }
 
-unit_bundle='{"name":"WaniKaniTests","nodeType":"Unit test bundle","children":[{"name":"UnitSuite","nodeType":"Test Suite","children":[{"name":"test_unit","nodeType":"Test Case","result":"Passed"}]}]}'
-ui_bundle='{"name":"WaniKaniUITests","nodeType":"UI test bundle","children":[{"name":"UISuite","nodeType":"Test Suite","children":[{"name":"test_ui","nodeType":"Test Case","result":"Passed"}]}]}'
+unit_bundle='{"name":"ImiyomiTests","nodeType":"Unit test bundle","children":[{"name":"UnitSuite","nodeType":"Test Suite","children":[{"name":"test_unit","nodeType":"Test Case","result":"Passed"}]}]}'
+ui_bundle='{"name":"ImiyomiUITests","nodeType":"UI test bundle","children":[{"name":"UISuite","nodeType":"Test Suite","children":[{"name":"test_ui","nodeType":"Test Case","result":"Passed"}]}]}'
 clean_result="{\"testNodes\":[{\"name\":\"WaniKani\",\"nodeType\":\"Test Plan\",\"children\":[${unit_bundle},${ui_bundle}]}]}"
 missing_ui_result="{\"testNodes\":[${unit_bundle}]}"
-empty_ui_result="{\"testNodes\":[${unit_bundle},{\"name\":\"WaniKaniUITests\",\"nodeType\":\"UI test bundle\",\"children\":[]}]}"
-skipped_ui_bundle='{"name":"WaniKaniUITests","nodeType":"UI test bundle","children":[{"name":"UISuite","nodeType":"Test Suite","children":[{"name":"test_skipped","nodeType":"Test Case","result":"Skipped"}]}]}'
+empty_ui_result="{\"testNodes\":[${unit_bundle},{\"name\":\"ImiyomiUITests\",\"nodeType\":\"UI test bundle\",\"children\":[]}]}"
+skipped_ui_bundle='{"name":"ImiyomiUITests","nodeType":"UI test bundle","children":[{"name":"UISuite","nodeType":"Test Suite","children":[{"name":"test_skipped","nodeType":"Test Case","result":"Skipped"}]}]}'
 skipped_only_ui_result="{\"testNodes\":[${unit_bundle},${skipped_ui_bundle}]}"
-failed_ui_bundle='{"name":"WaniKaniUITests","nodeType":"UI test bundle","children":[{"name":"UISuite","nodeType":"Test Suite","children":[{"name":"test_failed","nodeType":"Test Case","result":"Failed"}]}]}'
+failed_ui_bundle='{"name":"ImiyomiUITests","nodeType":"UI test bundle","children":[{"name":"UISuite","nodeType":"Test Suite","children":[{"name":"test_failed","nodeType":"Test Case","result":"Failed"}]}]}'
 failed_ui_result="{\"testNodes\":[${unit_bundle},${failed_ui_bundle}]}"
 clean_build_results='{"analyzerWarningCount":0,"warningCount":0,"analyzerWarnings":[],"warnings":[]}'
-runtime_warning_build_results='{"analyzerWarningCount":0,"warningCount":1,"analyzerWarnings":[],"warnings":[{"issueType":"Runtime Warning","message":"Invalid frame dimension (negative or non-finite).","targetName":"WaniKaniUITests"}]}'
+runtime_warning_build_results='{"analyzerWarningCount":0,"warningCount":1,"analyzerWarnings":[],"warnings":[{"issueType":"Runtime Warning","message":"Invalid frame dimension (negative or non-finite).","targetName":"ImiyomiUITests"}]}'
 runtime_analyzer_warning_build_results='{"analyzerWarningCount":1,"warningCount":0,"analyzerWarnings":[{"issueType":"Runtime Warning","message":"Main actor violation","className":"RuntimeIssue"}],"warnings":[]}'
 ordinary_warning_build_results='{"analyzerWarningCount":0,"warningCount":1,"analyzerWarnings":[],"warnings":[{"issueType":"Swift Compiler Warning","message":"Unused value"}]}'
 
@@ -87,7 +87,7 @@ warning_status=$?
 set -e
 
 [[ "${warning_status}" -ne 0 ]] || fail "a runtime warning was accepted"
-rg -q 'WaniKaniUITests: Invalid frame dimension' <<<"${warning_output}" ||
+rg -q 'ImiyomiUITests: Invalid frame dimension' <<<"${warning_output}" ||
   fail "runtime warning output did not identify its target"
 
 set +e
@@ -177,14 +177,14 @@ check_wrapper() {
     fail "${description}: expected ${expected_status}, got ${actual_status}: ${output}"
 }
 
-integration_result="${missing_ui_result//WaniKaniTests/WaniKaniIntegrationTests}"
+integration_result="${missing_ui_result//ImiyomiTests/ImiyomiIntegrationTests}"
 check_wrapper 0 'explicit integration target' "${integration_result}" "${clean_build_results}" \
-  IOS_EXPECTED_UNIT_TEST_BUNDLE=WaniKaniIntegrationTests \
+  IOS_EXPECTED_UNIT_TEST_BUNDLE=ImiyomiIntegrationTests \
   IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
 check_wrapper 2 'integration cannot satisfy the ordinary unit target' "${integration_result}" "${clean_build_results}" \
   IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
 check_wrapper 2 'unit cannot satisfy the integration target' "${missing_ui_result}" "${clean_build_results}" \
-  IOS_EXPECTED_UNIT_TEST_BUNDLE=WaniKaniIntegrationTests \
+  IOS_EXPECTED_UNIT_TEST_BUNDLE=ImiyomiIntegrationTests \
   IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
 check_wrapper 0 'focused unit-only exact minimum' "${missing_ui_result}" "${clean_build_results}" \
   IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
@@ -201,7 +201,7 @@ check_wrapper 0 'focused exceeded minimum' "${unit_only_result}" "${clean_build_
 
 for invalid_tree in '{}' "$(make_result 0 0)" \
   "${missing_ui_result//Passed/Skipped}" \
-  "${missing_ui_result//WaniKaniTests/WaniKaniCoreTests}"; do
+  "${missing_ui_result//ImiyomiTests/WaniKaniCoreTests}"; do
   check_wrapper 2 'focused unit-only must execute the named target' "${invalid_tree}" "${clean_build_results}" \
     IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0
 done

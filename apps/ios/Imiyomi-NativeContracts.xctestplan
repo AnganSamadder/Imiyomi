@@ -20,17 +20,17 @@
       }
     ],
     "targetForVariableExpansion": {
-      "containerPath": "container:WaniKani.xcodeproj",
-      "identifier": "A5535FF14D63EE871C207965",
-      "name": "WaniKani"
+      "containerPath": "container:Imiyomi.xcodeproj",
+      "identifier": "82240470D16725F0AF95BCD5",
+      "name": "Imiyomi"
     }
   },
   "testTargets": [
     {
       "target": {
-        "containerPath": "container:WaniKani.xcodeproj",
-        "identifier": "9B8B1CA1E244D38CFC81EA0C",
-        "name": "WaniKaniTests"
+        "containerPath": "container:Imiyomi.xcodeproj",
+        "identifier": "91536A44E3E291936C28BF67",
+        "name": "ImiyomiTests"
       },
       "selectedTests": [
         "SubjectSearchRefinementRepositoryTests/test_searchRefinementReadsCompleteCommittedCatalogBeforeCapping",

@@ -4,8 +4,8 @@ import PackageDescription
 // SwiftPM runs Core contracts on macOS and cannot import the iOS app, UIKit, or
 // SwiftUI presentation code. Keep membership explicit: when adding a test or
 // helper, list it in exactly one of these arrays after checking its dependencies.
-// Xcode's canonical WaniKaniTests target still compiles the entire directory via
-// project.yml (sources: [WaniKaniTests]), including every native-only file below.
+// Xcode's canonical ImiyomiTests target still compiles the entire directory via
+// project.yml (sources: [ImiyomiTests]), including every native-only file below.
 let coreTestSources: [String] = [
     // FixtureIsolation
     "FixtureIsolation/HermeticFixtureLessonInitialSessionScriptTests.swift",
@@ -140,7 +140,7 @@ let coreTestSources: [String] = [
     "TodayTests/TodayCountsModelTests.swift",
 
     // Target root
-    "WaniKaniTests.swift",
+    "ImiyomiTests.swift",
 ]
 
 // Exclude the native-only files from SwiftPM to avoid unhandled-source warnings.
@@ -296,15 +296,15 @@ let nativeTestSources: [String] = [
 ]
 
 let package = Package(
-    name: "WaniKaniCore",
+    name: "ImiyomiCore",
     platforms: [.iOS(.v17), .macOS(.v14)],
-    products: [.library(name: "WaniKaniCore", targets: ["WaniKaniCore"])],
+    products: [.library(name: "ImiyomiCore", targets: ["WaniKaniCore"])],
     targets: [
-        .target(name: "WaniKaniCore", path: "WaniKaniCore"),
+        .target(name: "WaniKaniCore", path: "ImiyomiCore"),
         .testTarget(
-            name: "WaniKaniTests",
+            name: "ImiyomiTests",
             dependencies: ["WaniKaniCore"],
-            path: "WaniKaniTests",
+            path: "ImiyomiTests",
             exclude: nativeTestSources,
             sources: coreTestSources
         )

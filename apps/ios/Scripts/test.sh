@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-SCHEME="${IOS_SCHEME:-WaniKani}"
+SCHEME="${IOS_SCHEME:-Imiyomi}"
 TEST_TIMEOUT_SECONDS="${IOS_TEST_TIMEOUT_SECONDS:-1400}"
 SIMULATOR_BOOT_REQUEST_TIMEOUT_SECONDS="${IOS_SIMULATOR_BOOT_REQUEST_TIMEOUT_SECONDS:-${IOS_SIMULATOR_PROBE_TIMEOUT_SECONDS:-15}}"
 SIMULATOR_BOOT_READINESS_TIMEOUT_SECONDS="${IOS_SIMULATOR_BOOT_READINESS_TIMEOUT_SECONDS:-${IOS_SIMULATOR_PROBE_TIMEOUT_SECONDS:-90}}"
@@ -218,7 +218,7 @@ fi
 echo "Running tests for scheme: ${SCHEME}"
 test_arguments=(
   test
-  -project WaniKani.xcodeproj
+  -project Imiyomi.xcodeproj
   -scheme "${SCHEME}"
   -destination "${DESTINATION}"
   -destination-timeout 120
@@ -230,8 +230,8 @@ test_arguments=(
   -maximum-test-execution-time-allowance 240
   "WANIKANI_UI_TEST_RUN_ID=${UI_TEST_RUN_ID}"
 )
-if [[ "${SCHEME}" == WaniKani || "${SCHEME}" == WaniKani-Unit ]]; then
-  fixture_skips="$(python3 "${scripts_directory}/test-plan-skips.py" "${scripts_directory}/../WaniKani.xctestplan")"
+if [[ "${SCHEME}" == Imiyomi || "${SCHEME}" == Imiyomi-Unit ]]; then
+  fixture_skips="$(python3 "${scripts_directory}/test-plan-skips.py" "${scripts_directory}/../Imiyomi.xctestplan")"
   while IFS= read -r identifier; do
     if [[ -n "${identifier}" ]]; then test_arguments+=("${identifier}"); fi
   done <<<"${fixture_skips}"

@@ -2,19 +2,19 @@
 set -euo pipefail
 
 ios_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-auth_view="${ios_directory}/WaniKani/FeaturesApp/Authentication/Views/AuthTokenView.swift"
-root_view="${ios_directory}/WaniKani/App/RootView.swift"
-root_app_view="${ios_directory}/WaniKani/AppFlow/RootAppView.swift"
-container="${ios_directory}/WaniKani/AppFlow/AppContainer.swift"
-ui_tests="${ios_directory}/WaniKaniUITests/WaniKaniUITests.swift"
-network_policy="${ios_directory}/WaniKaniCore/Networking/NetworkRequestPolicy.swift"
-network_client="${ios_directory}/WaniKaniCore/Networking/URLSessionNetworkClient.swift"
-network_core="${ios_directory}/WaniKaniCore"
-network_tests="${ios_directory}/WaniKaniTests/NetworkingTests/NetworkClientTests.swift"
-audio_service="${ios_directory}/WaniKani/FeaturesApp/Reviews/Services/AudioPlaybackService.swift"
-audio_tests="${ios_directory}/WaniKaniTests/ViewModelTests/AudioPlaybackServiceTests.swift"
+auth_view="${ios_directory}/Imiyomi/FeaturesApp/Authentication/Views/AuthTokenView.swift"
+root_view="${ios_directory}/Imiyomi/App/RootView.swift"
+root_app_view="${ios_directory}/Imiyomi/AppFlow/RootAppView.swift"
+container="${ios_directory}/Imiyomi/AppFlow/AppContainer.swift"
+ui_tests="${ios_directory}/ImiyomiUITests/ImiyomiUITests.swift"
+network_policy="${ios_directory}/ImiyomiCore/Networking/NetworkRequestPolicy.swift"
+network_client="${ios_directory}/ImiyomiCore/Networking/URLSessionNetworkClient.swift"
+network_core="${ios_directory}/ImiyomiCore"
+network_tests="${ios_directory}/ImiyomiTests/NetworkingTests/NetworkClientTests.swift"
+audio_service="${ios_directory}/Imiyomi/FeaturesApp/Reviews/Services/AudioPlaybackService.swift"
+audio_tests="${ios_directory}/ImiyomiTests/ViewModelTests/AudioPlaybackServiceTests.swift"
 test_script="${ios_directory}/Scripts/test.sh"
-launch_tests="${ios_directory}/WaniKaniUITests/WaniKaniUITestsLaunchTests.swift"
+launch_tests="${ios_directory}/ImiyomiUITests/ImiyomiUITestsLaunchTests.swift"
 
 fail() {
   echo "FAIL: $*" >&2
@@ -88,15 +88,15 @@ assert_contains "${network_client}" 'try requestPolicy.validate(request)'
 assert_contains "${network_tests}" 'test_policyEnforcedByteLoader_uiTestingEnvironment_rejectsBeforeRawURLSessionLoading'
 
 for raw_client in \
-  "${ios_directory}/WaniKaniCore/Networking/Community/DiscourseAPIClient.swift" \
-  "${ios_directory}/WaniKaniCore/Managers/StrokeOrderProvider.swift" \
-  "${ios_directory}/WaniKaniCore/Managers/PitchAccentProvider.swift"; do
+  "${ios_directory}/ImiyomiCore/Networking/Community/DiscourseAPIClient.swift" \
+  "${ios_directory}/ImiyomiCore/Managers/StrokeOrderProvider.swift" \
+  "${ios_directory}/ImiyomiCore/Managers/PitchAccentProvider.swift"; do
   assert_contains "${raw_client}" 'PolicyEnforcedURLLoader'
 done
 
 media_loading_files="$({
   rg -l 'AVPlayerItem\(url:|AVPlayer\(url:|AVQueuePlayer\(url:|AVURLAsset\(url:|AsyncImage\(url:' \
-    "${ios_directory}/WaniKani" \
+    "${ios_directory}/Imiyomi" \
     --glob '*.swift' || true
 })"
 [[ "${media_loading_files}" == "${audio_service}" ]] ||

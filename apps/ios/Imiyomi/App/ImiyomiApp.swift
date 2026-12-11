@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 @MainActor
-struct WaniKaniApp: App {
+struct ImiyomiApp: App {
     private let runtime: RootAppRuntime
 
     init() {

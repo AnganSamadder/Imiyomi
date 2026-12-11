@@ -1,13 +1,13 @@
 //
-//  WaniKaniTests.swift
-//  WaniKaniTests
+//  ImiyomiTests.swift
+//  ImiyomiTests
 //
 //  Created by Angan Samadder on 1/25/26.
 //
 
 import XCTest
 
-final class WaniKaniTests: XCTestCase {
+final class ImiyomiTests: XCTestCase {
 
     override func setUpWithError() throws {
         // Put setup code here. This method is called before the invocation of each test method in the class.

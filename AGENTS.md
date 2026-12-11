@@ -45,7 +45,7 @@ Finish and publish an in-progress slice before expanding its scope. If one check
 - Preserve account identity and cancellation checks across async work. Commit durable answer/Undo state atomically. Preserve uncertain review submissions and reconcile safely rather than blindly reposting or discarding them.
 - Treat the custom review-serving policy as a product contract. Before changing scheduling, pair handling, spacing, countdowns, or restoration, inspect its history and focused tests. Distinguish recovered user instructions from inferred intent; existing code is not proof of what the user asked for.
 - Prefer public APIs. Explain unsupported website capabilities instead of silently replacing them with a different feature. Keep sensitive logs, tokens, personal screenshots, and raw agent transcripts out of source and PRs. Redact credential-bearing history before displaying or exporting it.
-- iOS source is under `apps/ios/WaniKani`, shared logic under `apps/ios/WaniKaniCore`, and tests under `apps/ios/WaniKaniTests`. Read the relevant code and configuration rather than assuming historical root-level paths.
+- iOS source is under `apps/ios/Imiyomi`, shared logic under `apps/ios/ImiyomiCore`, and tests under `apps/ios/ImiyomiTests`. Read the relevant code and configuration rather than assuming historical root-level paths.
 - `apps/ios/project.yml` and generation scripts own Xcode configuration. Use `make -C apps/ios generate` when generation is needed; do not hand-edit generated projects. Read the Makefile and schemes for the current build/test command and destination.
 
 ## Parallel work and resource ownership

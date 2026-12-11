@@ -35,7 +35,7 @@ Delivery must not become a second feature-development program. Reuse valid evide
 
 For focused `apps/ios/Scripts/test.sh -only-testing:…` runs, set both
 `IOS_FOCUSED_MINIMUM_UNIT_TESTS` and `IOS_FOCUSED_MINIMUM_UI_TESTS` to the expected
-minimum executed counts for `WaniKaniTests` and `WaniKaniUITests`. Both values must
+minimum executed counts for `ImiyomiTests` and `ImiyomiUITests`. Both values must
 contain only decimal digits, with at least one positive; use zero for an excluded
 target. For example, a single unit test uses
 `IOS_FOCUSED_MINIMUM_UNIT_TESTS=1 IOS_FOCUSED_MINIMUM_UI_TESTS=0`.

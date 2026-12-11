@@ -1,6 +1,6 @@
 //
-//  WaniKaniUITests.swift
-//  WaniKaniUITests
+//  ImiyomiUITests.swift
+//  ImiyomiUITests
 //
 //  Created by Angan Samadder on 1/25/26.
 //
@@ -93,7 +93,7 @@ enum UITestNativeControl {
     }
 }
 
-final class WaniKaniUITests: XCTestCase {
+final class ImiyomiUITests: XCTestCase {
 
     override func setUpWithError() throws {
         // Put setup code here. This method is called before the invocation of each test method in the class.
