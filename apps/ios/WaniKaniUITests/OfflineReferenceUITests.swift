@@ -127,6 +127,64 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Synced to WaniKani"].waitForExistence(timeout: 5))
     }
 
+    func testOnlineOnlyKeepsSavedAnswersWithoutOfferingOfflineStudyOrSyncingThem() {
+        let app = launch(largerText: false, extraArguments: [
+            "-FixtureOfflineReview", "-FixtureReviewSingleRadical", "-UITestScenario", "reviewSubmissionRetry"
+        ])
+        let offlineEntry = app.buttons["review-offline-entry"]
+        XCTAssertTrue(offlineEntry.waitForExistence(timeout: 10))
+        offlineEntry.tap()
+        gradeAndAdvanceSpeech(in: app)
+        let saved = app.staticTexts["offline-review-status"]
+        let savedExpectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "1 saved on this device"), object: saved
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [savedExpectation], timeout: 10), .completed)
+
+        guard let selection = app.launchArguments.firstIndex(of: "-FixtureOfflineReference") else {
+            return XCTFail("Expected an explicit offline-reference fixture")
+        }
+        app.launchArguments[selection + 1] = "reconnect"
+        app.launchArguments.append("-FixtureOnlineOnly")
+        relaunch(app)
+
+        let retry = app.buttons["authentication-sync-retry"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 10))
+        XCTAssertFalse(offlineEntry.exists)
+        XCTAssertFalse(app.buttons["authentication-cached-continue"].exists)
+        retry.tap()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        app.tabBars.buttons["Reviews"].tap()
+        let history = app.buttons["review-last-answers-button"]
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
+        history.tap()
+        app.buttons["review-saved-work-button"].tap()
+        XCTAssertTrue(app.staticTexts["Saved on this device"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Speech")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["Synced to WaniKani"].exists)
+    }
+
+    func testOnlineOnlyKeepsRecoveryForAnUnconfirmedOnlineSubmission() {
+        let app = UITestApplicationFactory.make(appearance: .light)
+        application = app
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "submissionResponseLostOnce",
+            "-FixtureOnlineOnly", "-FixtureOfflineReview", "-FixtureReviewSingleRadical",
+            "-UITestScenario", "reviewSubmissionRetry", "-FixtureResetPersistentState"
+        ]
+        app.launch()
+        gradeAndAdvanceSpeech(in: app)
+        let continueReviews = app.buttons["review-continue-past-unconfirmed"]
+        XCTAssertTrue(continueReviews.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["review-check-status-button"].exists)
+        XCTAssertFalse(app.buttons["review-continue-offline"].exists)
+        reveal(continueReviews, in: app)
+        continueReviews.tap()
+        let advanced = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: continueReviews)
+        XCTAssertEqual(XCTWaiter.wait(for: [advanced], timeout: 5), .completed)
+        XCTAssertTrue(app.buttons["review-last-answers-button"].exists)
+    }
+
     func testContinueOfflineLeavesUnconfirmedReviewAndKeepsAnswersReachableAtLargestText() {
         let app = UITestApplicationFactory.make(appearance: .dark)
         application = app

@@ -5,6 +5,72 @@ import SwiftData
 /// Normal host only: these tests construct the real in-memory account store.
 @MainActor
 final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
+    func test_onlineOnlyKeepsPreviouslySavedWorkAcrossReviewReloadAndReconnect() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let waiting = try saveOfflineCompletion(in: store, assignmentID: 1)
+        let previous = try saveOfflineCompletion(in: store, assignmentID: 2)
+        let held = previous.transitioning(to: .unconfirmed)
+        try store.updateOfflineReview(previous, to: held)
+
+        // Use the original offline record shape from before the sync feature.
+        let legacyRecord = try XCTUnwrap(store.context.fetch(FetchDescriptor<PersistentReviewSession>()).first {
+            $0.id == "offline-review.\(waiting.id.uuidString)"
+        })
+        var legacyJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: legacyRecord.snapshotData) as? [String: Any])
+        legacyJSON.removeValue(forKey: "savedSyncStatus")
+        legacyJSON.removeValue(forKey: "assignmentRevision")
+        let originalBytes = try JSONSerialization.data(withJSONObject: legacyJSON)
+        legacyRecord.snapshotData = originalBytes
+        try store.save()
+
+        let remote = MockReviewRepository()
+        remote.currentUserError = NetworkError.noConnection
+        remote.currentAssignment = offlineAssignment(for: held)
+        let repository = ReviewSessionRepository(assignmentRepository: MockAssignmentRepository(),
+            reviewRepository: remote, persistenceManager: store)
+        let before = try await repository.fetchOfflineReviewCompletions()
+
+        try await repository.clearReviewSession()
+        _ = try await repository.startReviewSession()
+        let retryDeadline = try await repository.syncOfflineReviewBacklog()
+        let canReviewAgain = try await repository.allowFreshReview(afterUnconfirmedOfflineReview: held.id)
+        let after = try await repository.fetchOfflineReviewCompletions()
+
+        XCTAssertNil(retryDeadline)
+        XCTAssertFalse(canReviewAgain)
+        XCTAssertTrue(remote.checkedAssignmentIDs.isEmpty)
+        XCTAssertEqual(remote.submitReviewCallCount, 0)
+        XCTAssertEqual(Set(before.map(\.syncStatus)), [.waiting, .unconfirmed])
+        XCTAssertEqual(Set(after.map(\.id)), [waiting.id, held.id])
+        XCTAssertEqual(after.sorted { $0.id.uuidString < $1.id.uuidString },
+                       before.sorted { $0.id.uuidString < $1.id.uuidString })
+        XCTAssertEqual(legacyRecord.snapshotData, originalBytes)
+    }
+
+    func test_onlineOnlyRejectsOfflineCompletionWithoutChangingTheDraft() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let pending = pending(complete: true)
+        let original = session(complete: true)
+        let successor = try changing(original, fields: [
+            "pendingCommitAssignmentID": NSNull(), "undo": NSNull(), "canUndo": false
+        ])
+        try store.upsertPendingReview(pending)
+        try store.saveReviewSession(original)
+        let remote = MockReviewRepository()
+        let repository = ReviewSessionRepository(assignmentRepository: MockAssignmentRepository(),
+            reviewRepository: remote, persistenceManager: store)
+
+        do {
+            _ = try await repository.finalizeOfflineReview(pending: pending, expected: original, successor: successor)
+            XCTFail("Online-only review should not create an offline completion")
+        } catch OfflineReferenceError.unavailable {}
+
+        XCTAssertEqual(try store.fetchReviewSession(), original)
+        XCTAssertEqual(try store.fetchPendingReviewsChecked(), [pending])
+        XCTAssertTrue(try store.fetchOfflineReviewCompletions().isEmpty)
+        XCTAssertEqual(remote.submitReviewCallCount, 0)
+    }
+
     func test_offlineBacklogUploadsOriginalAnswerOnlyOnceWhenIntervalMatches() async throws {
         let store = PersistenceManager(inMemory: true)
         let completion = try saveOfflineCompletion(in: store)
@@ -245,7 +311,8 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
         var clock = start
         let makeWorker = {
             ReviewSessionRepository(assignmentRepository: MockAssignmentRepository(),
-                reviewRepository: remote, persistenceManager: store, now: { clock })
+                reviewRepository: remote, persistenceManager: store, now: { clock },
+                offlineStudyAvailability: .enabled)
         }
 
         let deadline = try await makeWorker().syncOfflineReviewBacklog()
@@ -264,7 +331,8 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
 
     private func backlogRepository(_ store: PersistenceManager, _ remote: MockReviewRepository) -> ReviewSessionRepository {
         ReviewSessionRepository(assignmentRepository: MockAssignmentRepository(),
-            reviewRepository: remote, persistenceManager: store, now: { self.now.addingTimeInterval(30) })
+            reviewRepository: remote, persistenceManager: store, now: { self.now.addingTimeInterval(30) },
+            offlineStudyAvailability: .enabled)
     }
 
     private func saveOfflineCompletion(in store: PersistenceManager, assignmentID: Int = 1) throws -> OfflineReviewCompletion {
