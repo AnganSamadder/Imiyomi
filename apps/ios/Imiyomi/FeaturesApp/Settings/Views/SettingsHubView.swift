@@ -1394,7 +1394,7 @@ private struct HelpThirdPartyIdentitySection: View {
     var body: some View {
         AppSectionTitle(icon: "info.circle.fill", text: "About Imiyomi")
         AppCard {
-            Text("Imiyomi is an independent, unofficial client for WaniKani. It is not made or supported by WaniKani or Tofugu.")
+            Text("Imiyomi is an unofficial WaniKani client. Neither WaniKani nor Tofugu makes or supports Imiyomi.")
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
 

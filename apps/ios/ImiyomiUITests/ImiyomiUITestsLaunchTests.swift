@@ -53,7 +53,7 @@ final class ImiyomiUITestsLaunchTests: XCTestCase {
             "The synthetic signed-out fixture must reach its stable launch screen."
         )
         let welcomeTitle = app.staticTexts["Imiyomi"]
-        let welcomeSubtitle = app.staticTexts["Connect your WaniKani account"]
+        let welcomeSubtitle = app.staticTexts["Unofficial WaniKani client"]
         XCTAssertTrue(
             welcomeTitle.waitForExistence(timeout: 5) && welcomeTitle.isHittable,
             "The welcome title must be visible before launch evidence is captured."
@@ -81,7 +81,7 @@ final class ImiyomiUITestsLaunchTests: XCTestCase {
 
     private func waitForRenderedSemanticHeader(
         of app: XCUIApplication,
-        requiredText: [String] = ["Imiyomi", "Connect your WaniKani account"],
+        requiredText: [String] = ["Imiyomi", "Unofficial WaniKani client"],
         maximumAttempts: Int = 3
     ) throws -> XCUIScreenshot {
         var lastRecognizedText: [String] = []

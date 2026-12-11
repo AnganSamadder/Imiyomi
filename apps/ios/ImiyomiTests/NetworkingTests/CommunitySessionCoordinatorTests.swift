@@ -15,6 +15,7 @@ struct CommunitySessionCoordinatorTests {
         #expect(components.scheme == "https")
         #expect(components.host == "community.wanikani.com")
         #expect(components.path == "/user-api-key/new")
+        #expect(components.queryItems?.first(where: { $0.name == "application_name" })?.value == "Imiyomi")
         #expect(components.queryItems?.first(where: { $0.name == "scopes" })?.value == "read,write")
         #expect(components.queryItems?.first(where: { $0.name == "padding" })?.value == "oaep")
         #expect(await store.recordedOperations() == [.load])

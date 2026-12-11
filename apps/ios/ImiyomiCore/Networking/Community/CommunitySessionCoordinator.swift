@@ -123,7 +123,7 @@ public actor CommunitySessionCoordinator {
         components.path = "/user-api-key/new"
         components.queryItems = [
             URLQueryItem(name: "auth_redirect", value: callbackURL.absoluteString),
-            URLQueryItem(name: "application_name", value: "WaniKani iOS"),
+            URLQueryItem(name: "application_name", value: "Imiyomi"),
             URLQueryItem(name: "client_id", value: clientID),
             URLQueryItem(name: "public_key", value: publicKeyPEM),
             URLQueryItem(name: "nonce", value: nonce),

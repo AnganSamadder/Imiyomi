@@ -75,7 +75,7 @@ private struct AuthTokenForm: View {
     @AccessibilityFocusState private var isRecoveryFocused: Bool
 
     var body: some View {
-        AppScreen(title: "Imiyomi", subtitle: "Connect your WaniKani account") {
+        AppScreen(title: "Imiyomi", subtitle: "Unofficial WaniKani client") {
             if isAuthenticated {
                 AppSectionTitle(icon: "checkmark.shield.fill", text: "Current Session")
                 AppCard {
