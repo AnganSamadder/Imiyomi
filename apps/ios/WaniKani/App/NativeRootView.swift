@@ -291,7 +291,7 @@ struct NativeRootView: View {
                 onRetrySync: {
                     await bootstrapIfNeeded(force: true)
                 },
-                onReviewOffline: !runtime.isFixture || runtime.fixtureOfflineReviewEnabled ? openOfflineReviews : nil
+                onReviewOffline: runtime.permitsOfflineReviews ? openOfflineReviews : nil
             )
             .id(authSession.accountRevision)
             } else {
@@ -366,7 +366,8 @@ struct NativeRootView: View {
             }
         case .failed(let failure, let retainedPresentation):
             let recoveryPresentation = retainedPresentation ?? {
-                let cachedContinuation = runtime.cachedContinuationPolicy()
+                let cachedContinuation = runtime.offlineStudyAvailability == .enabled
+                    ? runtime.cachedContinuationPolicy() : .unavailable
                 return CachedContinuationRootPresentation(
                     syncFailure: failure,
                     policy: cachedContinuation,
@@ -375,7 +376,7 @@ struct NativeRootView: View {
             }()
             NavigationStack {
                 AppScreen(title: "Sync Failed", subtitle: "Couldn’t prepare your study data") {
-                    if failure.kind == .offline {
+                    if runtime.permitsOfflineReviews && failure.kind == .offline {
                         Button("Review offline", action: openOfflineReviews)
                             .accessibilityIdentifier("review-offline-entry")
                         if let offlineReviewAdmissionMessage {
@@ -392,20 +393,7 @@ struct NativeRootView: View {
                                 await bootstrapIfNeeded(force: true)
                             }
                         },
-                        onContinueWithCachedData: {
-                            switch CachedContinuationTransitionResolver.reevaluate(
-                                syncFailure: failure,
-                                referenceDate: Date(),
-                                policyProvider: runtime.cachedContinuationPolicy,
-                                authorize: runtime.bootstrapStatus.recordCachedContinuation
-                            ) {
-                            case .unavailable(let refreshedPresentation):
-                                bootstrapState = .failed(failure, refreshedPresentation)
-                            case .available(let snapshot, let refreshedPresentation):
-                                preparedAccountRevision = authSession.accountRevision
-                                bootstrapState = .cached(snapshot, refreshedPresentation)
-                            }
-                        },
+                        onContinueWithCachedData: cachedContinuationAction(after: failure),
                         onSignOut: {
                             signOut()
                         }
@@ -416,8 +404,27 @@ struct NativeRootView: View {
         }
     }
 
+    private func cachedContinuationAction(after failure: RootBootstrapFailure) -> (@MainActor () -> Void)? {
+        guard runtime.offlineStudyAvailability == .enabled else { return nil }
+        return {
+            switch CachedContinuationTransitionResolver.reevaluate(
+                syncFailure: failure,
+                referenceDate: Date(),
+                policyProvider: runtime.cachedContinuationPolicy,
+                authorize: runtime.bootstrapStatus.recordCachedContinuation
+            ) {
+            case .unavailable(let presentation):
+                bootstrapState = .failed(failure, presentation)
+            case .available(let snapshot, let presentation):
+                preparedAccountRevision = authSession.accountRevision
+                bootstrapState = .cached(snapshot, presentation)
+            }
+        }
+    }
+
     @MainActor
     private func openOfflineReviews() {
+        guard runtime.permitsOfflineReviews else { return }
         do {
             let authorization = try runtime.makeOfflineReviewAuthorization()
             let revision = authSession.accountRevision
@@ -449,7 +456,8 @@ struct NativeRootView: View {
     }
 
     private var reviewConnectionTaskID: ReviewConnectionTaskID? {
-        guard authSession.isAuthenticated, scenePhase == .active, !isPreparingSignOut else { return nil }
+        guard runtime.permitsOfflineReviews, authSession.isAuthenticated,
+              scenePhase == .active, !isPreparingSignOut else { return nil }
         switch bootstrapState {
         case .ready, .offlineReviews, .cached: break
         case .failed(let failure, _) where failure.kind == .offline: break

@@ -1742,7 +1742,8 @@ struct RootAppRuntime {
     let tokenValidator: any APITokenValidating
     let bootstrapStatus: RootBootstrapStatus
     let isFixture: Bool
-    let fixtureOfflineReviewEnabled: Bool
+    let offlineStudyAvailability: OfflineStudyAvailability
+    private let fixtureOfflineReviewEnabled: Bool
     let fixtureIsolation: FixtureIsolationBoundary?
     let notificationSettingsRecoveryRecorder: (any NotificationSettingsRecoveryRecording)?
     let fixtureExternalHandoffDisposition: FixtureExternalHandoffDisposition?
@@ -1761,6 +1762,10 @@ struct RootAppRuntime {
     let fixtureManualLoadingController: FixtureManualLoadingController?
     let fixtureScriptSelection: FixtureScriptLaunchSelection?
     let fixtureScriptExecutor: HermeticFixtureScriptExecutor?
+
+    var permitsOfflineReviews: Bool {
+        offlineStudyAvailability == .enabled && (!isFixture || fixtureOfflineReviewEnabled)
+    }
 
     @MainActor
     func makeExternalEffectsNetworkClient() -> NetworkClient {
@@ -1788,6 +1793,7 @@ struct RootAppRuntime {
         bootstrapStatus: RootBootstrapStatus,
         isFixture: Bool,
         fixtureIsolation: FixtureIsolationBoundary?,
+        offlineStudyAvailability: OfflineStudyAvailability = .production,
         fixtureOfflineReviewEnabled: Bool = false,
         notificationSettingsRecoveryRecorder: (any NotificationSettingsRecoveryRecording)? = nil,
         fixtureExternalHandoffDisposition: FixtureExternalHandoffDisposition? = nil,
@@ -1846,6 +1852,7 @@ struct RootAppRuntime {
         self.tokenValidator = tokenValidator
         self.bootstrapStatus = bootstrapStatus
         self.isFixture = isFixture
+        self.offlineStudyAvailability = offlineStudyAvailability
         self.fixtureOfflineReviewEnabled = fixtureOfflineReviewEnabled
         self.fixtureIsolation = fixtureIsolation
         self.notificationSettingsRecoveryRecorder = notificationSettingsRecoveryRecorder
@@ -2316,6 +2323,7 @@ struct RootAppRuntime {
             bootstrapStatus: RootBootstrapStatus(),
             isFixture: true,
             fixtureIsolation: isolation,
+            offlineStudyAvailability: container.offlineStudyAvailability,
             fixtureOfflineReviewEnabled: arguments.contains("-FixtureOfflineReview"),
             fixtureExternalHandoffDisposition: FixtureExternalHandoffDisposition.resolve(
                 arguments: arguments

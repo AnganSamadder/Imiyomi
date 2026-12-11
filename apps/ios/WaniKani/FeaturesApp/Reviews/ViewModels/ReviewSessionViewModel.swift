@@ -397,6 +397,7 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var archivedReviewWork: [ReviewRecoveryQuarantine] = []
     @Published private(set) var savedOfflineReviewWork: [OfflineReviewCompletion] = []
     @Published private(set) var archiveReadError: String?
+    let offlineStudyAvailability: OfflineStudyAvailability
     @Published private(set) var isReviewingOffline = false
     @Published private(set) var offlineReviewsSaved = 0
     @Published private(set) var offlineSyncMessage: String?
@@ -423,6 +424,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     func setOfflineReviewAuthorization(_ authorization: OfflineReviewAuthorization?) {
+        guard offlineStudyAvailability == .enabled else { return }
         offlineAuthorization = authorization
         isReviewingOffline = authorization != nil
         outageSynonyms = nil
@@ -433,6 +435,7 @@ final class ReviewSessionViewModel: ObservableObject {
     func updateOfflineSyncConnection(
         reachable: Bool, authorizeCompletionDuringOutage: (@MainActor () throws -> OfflineReviewAuthorization)? = nil
     ) {
+        guard offlineStudyAvailability == .enabled else { return }
         canReachOfflineSync = reachable
         self.authorizeCompletionDuringOutage = reachable ? nil : authorizeCompletionDuringOutage
         if self.authorizeCompletionDuringOutage == nil { outageSynonyms = nil }
@@ -601,6 +604,7 @@ final class ReviewSessionViewModel: ObservableObject {
         shufflesInitialQueue: Bool = true,
         queueRandomSeed: UInt64 = UInt64.random(in: UInt64.min...UInt64.max),
         effectLifecycle: ReviewSessionEffectLifecycle? = nil,
+        offlineStudyAvailability: OfflineStudyAvailability = .production,
         studyNow: (() -> Date)? = nil,
         now: @escaping () -> Date = Date.init
     ) {
@@ -613,6 +617,7 @@ final class ReviewSessionViewModel: ObservableObject {
         self.shufflesInitialQueue = shufflesInitialQueue
         self.queueRandomGenerator = ReviewQueueRandomGenerator(state: queueRandomSeed)
         self.effectLifecycle = effectLifecycle ?? ReviewSessionEffectLifecycle()
+        self.offlineStudyAvailability = offlineStudyAvailability
         self.now = now
         self.studyNow = studyNow ?? now
         accountEffectClosureObservation = self.effectLifecycle.observeClosure { [weak self] in
@@ -3514,7 +3519,8 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     func checkUnconfirmedOfflineReview(id: UUID) async -> String {
-        guard !isReviewingOffline, let lease = effectLifecycle.acquire(.offlineSync) else {
+        guard offlineStudyAvailability == .enabled, !isReviewingOffline,
+              let lease = effectLifecycle.acquire(.offlineSync) else {
             return "Reconnect to WaniKani to check this review."
         }
         defer { effectLifecycle.release(lease) }

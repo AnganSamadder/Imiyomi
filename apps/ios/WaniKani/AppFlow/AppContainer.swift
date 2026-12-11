@@ -2168,6 +2168,10 @@ struct UITestDashboardAppContainer:
     // Retry deadlines use elapsed operational time, not the fixed study date.
     var reviewOperationalClock: @Sendable () -> Date = { Date() }
 
+    var offlineStudyAvailability: OfflineStudyAvailability {
+        fixtureArguments.contains("-FixtureOnlineOnly") ? .onlineOnly : .enabled
+    }
+
     func reviewQueueAttemptCount() async -> Int {
         await reviewFixture?.startState.attemptCount ?? 0
     }
@@ -2364,6 +2368,7 @@ struct UITestDashboardAppContainer:
             ),
             shufflesInitialQueue: false,
             effectLifecycle: effectLifecycle,
+            offlineStudyAvailability: offlineStudyAvailability,
             studyNow: fixtureStudyNow,
             now: now
         )

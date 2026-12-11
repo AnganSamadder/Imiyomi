@@ -8,6 +8,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     private let persistSubmission: (ReviewSubmission) throws -> Void
     private let persistMutation: (ReviewMutationSnapshot) throws -> Void
     private let now: () -> Date
+    private let offlineStudyAvailability: OfflineStudyAvailability
     private let isCurrentAccount: @MainActor () -> Bool
     private let sessionEncoder = ReviewSessionEncoder()
     private var isSyncingOfflineBacklog = false
@@ -22,6 +23,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         reviewRepository: ReviewRepositoryProtocol,
         persistenceManager: PersistenceManager,
         now: @escaping () -> Date = Date.init,
+        offlineStudyAvailability: OfflineStudyAvailability = .production,
         isCurrentAccount: @escaping @MainActor () -> Bool = { true }
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.reviewSessionRepository)
@@ -29,6 +31,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         self.reviewRepository = reviewRepository
         self.persistenceManager = persistenceManager
         self.now = now
+        self.offlineStudyAvailability = offlineStudyAvailability
         self.isCurrentAccount = isCurrentAccount
         persistSubmission = { submission in
             persistenceManager.saveAssignments([submission.updatedAssignment])
@@ -52,6 +55,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         self.persistSubmission = persistSubmission
         self.persistMutation = persistMutation ?? persistenceManager.saveReviewMutation
         self.now = now
+        offlineStudyAvailability = .production
         isCurrentAccount = { true }
     }
 
@@ -417,7 +421,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     }
 
     public func syncOfflineReviewBacklog(while canSend: @escaping @MainActor @Sendable () -> Bool) async throws -> Date? {
-        guard canSend(), !isSyncingOfflineBacklog else { return nil }
+        guard offlineStudyAvailability == .enabled, canSend(), !isSyncingOfflineBacklog else { return nil }
         isSyncingOfflineBacklog = true
         defer { isSyncingOfflineBacklog = false }
         try checkOfflineSyncOwner()
@@ -588,6 +592,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     }
 
     public func allowFreshReview(afterUnconfirmedOfflineReview id: UUID) async throws -> Bool {
+        guard offlineStudyAvailability == .enabled else { return false }
         try checkOfflineSyncOwner()
         guard let record = try persistenceManager.fetchOfflineReviewCompletion(id: id),
               record.syncStatus == .unconfirmed, sendingOfflineAssignmentID != record.interval.assignmentID else {
@@ -621,6 +626,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     public func finalizeOfflineReview(
         pending: PendingReviewSnapshot, expected: ReviewSessionSnapshot, successor: ReviewSessionSnapshot
     ) async throws -> OfflineReviewCompletion {
+        guard offlineStudyAvailability == .enabled else { throw OfflineReferenceError.unavailable }
         try Task.checkCancellation()
         guard isCurrentAccount() else { throw CancellationError() }
         return try persistenceManager.finalizeOfflineReview(pending: pending, expected: expected, successor: successor)

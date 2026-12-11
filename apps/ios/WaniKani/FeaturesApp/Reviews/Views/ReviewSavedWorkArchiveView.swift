@@ -5,6 +5,7 @@ import WaniKaniCore
 struct ReviewSavedWorkArchiveView: View {
     let archives: [ReviewRecoveryQuarantine]
     let offlineReviews: [OfflineReviewCompletion]
+    let offlineStudyAvailability: OfflineStudyAvailability
     let errorMessage: String?
     let retry: () async -> Void
     let checkUnconfirmedReview: ((UUID) async -> String)?
@@ -110,7 +111,8 @@ struct ReviewSavedWorkArchiveView: View {
 
     private func syncStatus(for status: OfflineReviewSyncStatus) -> LocalizedStringKey {
         switch status {
-        case .waiting: "Waiting to sync"
+        case .waiting:
+            offlineStudyAvailability == .enabled ? "Waiting to sync" : "Saved on this device"
         case .synced: "Synced to WaniKani"
         case .scheduleChanged: "WaniKani schedule changed"
         case .unconfirmed: "Upload could not be confirmed"

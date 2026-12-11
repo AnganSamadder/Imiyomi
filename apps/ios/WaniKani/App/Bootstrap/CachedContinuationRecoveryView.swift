@@ -8,7 +8,7 @@ struct CachedContinuationRecoveryView: View {
     let syncFailureMessage: String
     let presentation: CachedContinuationRecoveryPresentation
     let onRetrySync: @MainActor () -> Void
-    let onContinueWithCachedData: @MainActor () -> Void
+    let onContinueWithCachedData: (@MainActor () -> Void)?
     let onSignOut: @MainActor () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -32,6 +32,22 @@ struct CachedContinuationRecoveryView: View {
                 .accessibilityIdentifier("authentication-sync-retry")
         }
 
+        if let onContinueWithCachedData {
+            cachedData(action: onContinueWithCachedData)
+        }
+
+        AppCard {
+            ConfirmedSignOutButton(
+                accessibilityIdentifier: "authentication-sync-sign-out",
+                onConfirm: onSignOut
+            )
+            .buttonStyle(.bordered)
+            .accessibilityHint("Asks before signing out and clearing account data on this device.")
+        }
+    }
+
+    @ViewBuilder
+    private func cachedData(action: @escaping @MainActor () -> Void) -> some View {
         AppSectionTitle(icon: "externaldrive.fill", text: "Cached Data")
         AppCard {
             Label(
@@ -75,20 +91,11 @@ struct CachedContinuationRecoveryView: View {
 
             AppPrimaryButton(
                 title: "Continue with Cached Data",
-                action: onContinueWithCachedData
+                action: action
             )
             .disabled(!presentation.isEligible)
             .accessibilityHint(presentation.continueAccessibilityHint)
             .accessibilityIdentifier("authentication-cached-continue")
-        }
-
-        AppCard {
-            ConfirmedSignOutButton(
-                accessibilityIdentifier: "authentication-sync-sign-out",
-                onConfirm: onSignOut
-            )
-            .buttonStyle(.bordered)
-            .accessibilityHint("Asks before signing out and clearing account data on this device.")
         }
     }
 }

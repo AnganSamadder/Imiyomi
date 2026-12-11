@@ -540,7 +540,8 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
                 autoplayAudio: false, lessonBatchSize: 5, reviewPresentationOrder: order,
                 undoButtonEnabled: true, lastSyncDate: nil
             )),
-            reviewTTL: 0, shufflesInitialQueue: false, effectLifecycle: lifecycle, now: { [now] in now }
+            reviewTTL: 0, shufflesInitialQueue: false, effectLifecycle: lifecycle,
+            offlineStudyAvailability: .enabled, now: { [now] in now }
         )
     }
 }
