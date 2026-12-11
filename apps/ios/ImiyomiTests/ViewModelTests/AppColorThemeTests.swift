@@ -8,6 +8,19 @@ final class AppColorThemeTests: XCTestCase {
     private let contrasts: [ColorSchemeContrast] = [.standard, .increased]
     private let binCounts = [0, 1, 4, 10, 30]
 
+    func test_promptLabelsRemainReadableAcrossAppearances() {
+        for style in StudyPromptStyle.allCases {
+            for scheme in schemes {
+                for contrast in contrasts {
+                    let colors = style.colors(for: scheme, contrast: contrast)
+                    XCTAssertGreaterThanOrEqual(
+                        contrastRatio(colors.text, colors.fill), contrast == .increased ? 7 : 4.5
+                    )
+                }
+            }
+        }
+    }
+
     func test_wanikaniDarkCardsHaveDistinctLuminanceAboveThePage() {
         for contrast in contrasts {
             let palette = AppColorTheme.wanikani.palette(for: .dark, contrast: contrast)

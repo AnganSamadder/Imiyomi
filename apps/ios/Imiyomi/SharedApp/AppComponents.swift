@@ -37,6 +37,7 @@ struct AppScreen<Content: View>: View {
     let title: String
     let subtitle: String?
     let headerTint: Color?
+    let promptStyle: StudyPromptStyle?
     let headerTrailingText: String?
     let headerAction: AppHeroHeader.Action?
     let headerSecondaryAction: AppHeroHeader.Action?
@@ -57,6 +58,7 @@ struct AppScreen<Content: View>: View {
         title: String,
         subtitle: String? = nil,
         headerTint: Color? = nil,
+        promptStyle: StudyPromptStyle? = nil,
         headerTrailingText: String? = nil,
         headerAction: AppHeroHeader.Action? = nil,
         headerSecondaryAction: AppHeroHeader.Action? = nil,
@@ -75,6 +77,7 @@ struct AppScreen<Content: View>: View {
         self.title = title
         self.subtitle = subtitle
         self.headerTint = headerTint
+        self.promptStyle = promptStyle
         self.headerTrailingText = headerTrailingText
         self.headerAction = headerAction
         self.headerSecondaryAction = headerSecondaryAction
@@ -104,7 +107,8 @@ struct AppScreen<Content: View>: View {
                             trailingText: headerTrailingText,
                             action: headerAction,
                             secondaryAction: headerSecondaryAction,
-                            subject: headerSubject
+                            subject: headerSubject,
+                            promptStyle: promptStyle
                         )
                     }
                     content
@@ -271,6 +275,31 @@ private struct AppRefreshControl: UIViewRepresentable {
     }
 }
 
+private struct StudyPromptLabel: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    let style: StudyPromptStyle?
+
+    func body(content: Content) -> some View {
+        if let style {
+            let colors = style.colors(for: scheme, contrast: contrast)
+            content
+                .foregroundStyle(colors.text)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(colors.fill, in: .rect(cornerRadius: 5))
+        } else {
+            content.foregroundStyle(.white)
+        }
+    }
+}
+
+extension View {
+    func studyPromptLabel(_ style: StudyPromptStyle?) -> some View {
+        modifier(StudyPromptLabel(style: style))
+    }
+}
+
 struct AppHeroHeader: View {
     @AppAppearance private var appearance
     struct Action {
@@ -294,6 +323,7 @@ struct AppHeroHeader: View {
     var action: Action?
     var secondaryAction: Action?
     var subject: SubjectSnapshot? = nil
+    var promptStyle: StudyPromptStyle?
     var compactPresentation: CompactPresentation?
 
     private var titleFont: Font {
@@ -362,12 +392,12 @@ struct AppHeroHeader: View {
             if let compactPresentation, let subtitle {
                 Text(subtitle)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .studyPromptLabel(promptStyle)
                     .accessibilityIdentifier(compactPresentation.subtitleIdentifier)
             } else if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white)
+                    .studyPromptLabel(promptStyle)
             }
         }
         .frame(

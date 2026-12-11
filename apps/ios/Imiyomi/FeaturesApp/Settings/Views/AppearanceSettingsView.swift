@@ -49,9 +49,9 @@ struct AppearanceSettingsView: View {
                     themeController.resetAppearance()
                 }
                 .frame(minHeight: 44)
-                .disabled(themeController.themeMode == .system && themeController.colorTheme == .wanikani)
+                .disabled(themeController.themeMode == .system && themeController.colorTheme == .imiyomi)
                 .accessibilityIdentifier("appearance-restore-defaults")
-                Text("Restores WaniKani colors and System display mode.")
+                Text("Restores Imiyomi colors and System display mode.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

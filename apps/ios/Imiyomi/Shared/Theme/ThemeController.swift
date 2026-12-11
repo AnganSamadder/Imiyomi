@@ -83,7 +83,7 @@ public final class ThemeController: ObservableObject {
         saveColorThemeHandler = { theme in
             preferences.colorThemeRawValue = theme.rawValue
         }
-        colorTheme = preferences.colorThemeRawValue.flatMap(AppColorTheme.init(rawValue:)) ?? .wanikani
+        colorTheme = preferences.colorThemeRawValue.flatMap(AppColorTheme.init(rawValue:)) ?? .imiyomi
         if let rawValue = preferences.themeModeRawValue,
            let persistedMode = ThemeMode(rawValue: rawValue) {
             self.themeMode = persistedMode
@@ -116,12 +116,12 @@ public final class ThemeController: ObservableObject {
         let colorTheme: AppColorTheme
         if let storedValue = userDefaults.object(forKey: "fixtureColorTheme") {
             // A stored unknown value still takes precedence over launch arguments.
-            colorTheme = (storedValue as? String).flatMap(AppColorTheme.init(rawValue:)) ?? .wanikani
+            colorTheme = (storedValue as? String).flatMap(AppColorTheme.init(rawValue:)) ?? .imiyomi
         } else if let index = arguments.firstIndex(of: "-appColorTheme"),
                   arguments.indices.contains(index + 1) {
-            colorTheme = AppColorTheme(rawValue: arguments[index + 1]) ?? .wanikani
+            colorTheme = AppColorTheme(rawValue: arguments[index + 1]) ?? .imiyomi
         } else {
-            colorTheme = .wanikani
+            colorTheme = .imiyomi
         }
         return ThemeController(
             initialMode: storedMode ?? argumentMode ?? .system,
@@ -155,7 +155,7 @@ public final class ThemeController: ObservableObject {
     /// Restores the app's appearance without resetting study or account preferences.
     public func resetAppearance() {
         themeMode = .system
-        colorTheme = .wanikani
+        colorTheme = .imiyomi
     }
 
     /// Toggle between light and dark (useful for quick toggle)

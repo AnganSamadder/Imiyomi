@@ -3,6 +3,8 @@ import SwiftUI
 
 /// App chrome colors, independent of subject, grading, and SRS semantics.
 public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
+    case imiyomi
+    // The Classic preset retains its original persisted identifier.
     case wanikani
     case matcha
     case sakura
@@ -12,7 +14,8 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .wanikani: return "WaniKani"
+        case .imiyomi: return "Imiyomi"
+        case .wanikani: return "Classic"
         case .matcha: return "Matcha"
         case .sakura: return "Sakura"
         case .ink: return "Ink"
@@ -31,11 +34,39 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
     ) -> AppPalette {
         let increased = contrast == .increased
         switch self {
+        case .imiyomi: return imiyomiPalette(dark: colorScheme == .dark, increased: increased)
         case .wanikani: return wanikaniPalette(dark: colorScheme == .dark, increased: increased)
         case .matcha: return matchaPalette(dark: colorScheme == .dark, increased: increased)
         case .sakura: return sakuraPalette(dark: colorScheme == .dark, increased: increased)
         case .ink: return inkPalette(dark: colorScheme == .dark, increased: increased)
         }
+    }
+
+    private func imiyomiPalette(dark: Bool, increased: Bool) -> AppPalette {
+        if dark {
+            return AppPalette(
+                accent: increased ? 0x98F8E6 : 0x69DBCA,
+                screenBackground: increased ? 0x050E0E : 0x101B1B,
+                cardBackground: increased ? 0x112322 : 0x213332,
+                cardBorder: increased ? 0x92BEB7 : 0x476663,
+                headerStart: increased ? 0x073632 : 0x105550,
+                headerEnd: increased ? 0x041F20 : 0x0E3539,
+                decoration: increased ? 0x9FC1FC : 0x729FDF,
+                activityPeak: increased ? 0x98F8E6 : 0x69DBCA,
+                increasedContrast: increased
+            )
+        }
+        return AppPalette(
+            accent: increased ? 0x00423E : 0x00645D,
+            screenBackground: increased ? 0xFFFCF5 : 0xF8F4EB,
+            cardBackground: 0xFFFDF8,
+            cardBorder: increased ? 0x596D68 : 0xDAD6CB,
+            headerStart: increased ? 0x003F3B : 0x075E58,
+            headerEnd: increased ? 0x06282B : 0x10383D,
+            decoration: increased ? 0x3864A6 : 0x8FB3E9,
+            activityPeak: increased ? 0x00423E : 0x00645D,
+            increasedContrast: increased
+        )
     }
 
     private func wanikaniPalette(dark: Bool, increased: Bool) -> AppPalette {
@@ -149,7 +180,7 @@ public enum AppColorTheme: String, CaseIterable, Identifiable, Sendable {
 }
 
 extension EnvironmentValues {
-    @Entry var appColorTheme: AppColorTheme = .wanikani
+    @Entry var appColorTheme: AppColorTheme = .imiyomi
 }
 
 /// Resolved, immutable appearance tokens. Activity colors indicate volume only.
@@ -221,6 +252,28 @@ public struct AppPalette {
         case 10...29: return 3
         default: return 4
         }
+    }
+}
+
+/// Opaque pairs keep question labels legible over any subject tint or preset.
+enum StudyPromptStyle: CaseIterable {
+    case meaning
+    case reading
+
+    func colors(for scheme: ColorScheme, contrast: ColorSchemeContrast) -> (text: Color, fill: Color) {
+        let high = contrast == .increased
+        let pair: (UInt32, UInt32)
+        switch (self, scheme) {
+        case (.meaning, .dark):
+            pair = high ? (0xFFE5AC, 0x291A02) : (0xFFD078, 0x412A08)
+        case (.reading, .dark):
+            pair = high ? (0xE1E3FF, 0x151537) : (0xC7CBFF, 0x262658)
+        case (.meaning, _):
+            pair = high ? (0x542C00, 0xFFF6DE) : (0x784200, 0xFFEDC4)
+        case (.reading, _):
+            pair = high ? (0x212071, 0xF2F2FF) : (0x393693, 0xE9E9FF)
+        }
+        return (PaletteRGB(pair.0).color, PaletteRGB(pair.1).color)
     }
 }
 

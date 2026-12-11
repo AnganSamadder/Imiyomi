@@ -27,3 +27,9 @@ The credential command runs `AuthenticationManagerTests` and `KeychainWrapperTes
 Both scripts use SwiftPM's `--disable-sandbox` option to avoid a nested manifest sandbox. The enclosing OS network denial remains active. The ordinary Swift and Xcode suites keep application network denial enabled and skip these three separately executed suites. The iOS target still compiles their sources, but this CI split does not establish iOS Keychain runtime behavior. The credential round trips run on macOS; iOS runtime verification remains separate.
 
 The core library verifies API tokens with a fresh authenticated GET to the official `/v2/user` endpoint. It rejects redirects and unexpected response URLs and bypasses caches and cookies. Separate credential components handle local save, replacement, and sign-out transactions. Treat returned decoding errors as potentially sensitive because they can contain rejected response values.
+
+## Appearance
+
+Settings → Appearance controls display mode and color theme independently. Imiyomi and System are the defaults. Classic keeps the stored value `wanikani` and its original colors. Matcha, Sakura and Ink keep their existing values. Restore defaults changes only appearance.
+
+Review, lesson quiz and Extra Study prompts pair text with amber for Meaning and indigo for Reading. Subject and feedback colors keep their existing meanings. Check the [editable app icon and render instructions](../../docs/brand/README.md) before updating the catalog.

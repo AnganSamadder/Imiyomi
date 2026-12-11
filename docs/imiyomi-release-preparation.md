@@ -21,7 +21,7 @@ WaniKani study content is provided through the WaniKani API by Tofugu LLC. Pitch
 
 **What's New for an update**
 
-The app is now called Imiyomi. You'll see the new name on the Home Screen, when connecting your WaniKani account, and in Help.
+Look for Imiyomi and the blue 意味 / いみ icon on your Home Screen. The new default theme pairs warm paper with deep teal. Meaning prompts use amber and Reading prompts use indigo. You can change themes in Settings → Appearance. The original pink and purple theme is now called Classic.
 
 For a first release, use the description and the final screenshot set. For TestFlight, ask testers using synthetic accounts to check the Home Screen label, welcome and connection, About, and the existing online-only recovery path. Keep real credentials and activity out of screenshots, feedback and logs.
 

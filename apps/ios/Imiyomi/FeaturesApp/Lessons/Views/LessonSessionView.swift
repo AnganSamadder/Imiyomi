@@ -2032,6 +2032,7 @@ struct LessonSessionView: View {
     private var quizAnswerContent: some View {
         HStack(spacing: 10) {
             Text(viewModel.questionLabel)
+                .studyPromptLabel(viewModel.questionType == .meaning ? .meaning : .reading)
                 .accessibilityIdentifier("lesson-question-label")
             if usesCompactQuizLayout {
                 Text(viewModel.quizQuestionProgressText)

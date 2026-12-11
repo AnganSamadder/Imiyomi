@@ -665,8 +665,8 @@ struct ExtraStudyView: View {
     private var studyAnswerInput: some View {
         Text(viewModel.questionLabel)
             .font(.subheadline.weight(.semibold))
+            .studyPromptLabel(viewModel.questionType == .meaning ? .meaning : .reading)
             .frame(maxWidth: .infinity)
-            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             .accessibilityIdentifier("extra-study-question")
 
         // Keep the same native field attached across question types.

@@ -300,6 +300,10 @@ struct ReviewSessionView: View {
 
     // MARK: - Body
 
+    private var promptStyle: StudyPromptStyle? {
+        viewModel.prompt.map { $0.questionType == .meaning ? .meaning : .reading }
+    }
+
     private func sessionScreen(
         placement: PromptPlacement, showsCountBelowHeader: Bool, columnInsets: EdgeInsets
     ) -> some View {
@@ -307,6 +311,7 @@ struct ReviewSessionView: View {
             title: viewModel.prompt?.subjectCharacters ?? "Reviews",
             subtitle: viewModel.prompt?.title ?? "Session",
             headerTint: headerTint,
+            promptStyle: promptStyle,
             headerTrailingText: dynamicTypeSize.isAccessibilitySize ? nil : headerTrailingText,
             headerSubject: viewModel.currentSubject,
             showsHeader: viewModel.state != .complete && viewModel.state != .ready,
@@ -948,6 +953,7 @@ struct ReviewSessionView: View {
             trailingText: placement == .fullHeader && !showsCountBelowHeader
                 ? headerTrailingText : nil,
             subject: viewModel.currentSubject,
+            promptStyle: promptStyle,
             compactPresentation: placement == .fullHeader ? nil : .init(
                 titleIdentifier: "review-active-subject",
                 subtitleIdentifier: "review-active-question-kind",
