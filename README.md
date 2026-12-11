@@ -4,6 +4,8 @@ Imiyomi is an unofficial WaniKani client for iPhone. Connect an existing WaniKan
 
 See the [iOS setup and verification guide](apps/ios/README.md) for local development. This private repository carries the app source and development history.
 
+The [release preparation guide](docs/imiyomi-release-preparation.md) contains draft store copy, data credits and the checks for distribution.
+
 Read [Contributing](CONTRIBUTING.md) for PR, review, validation, and squash-merge requirements. [Repository identity](docs/repository-identity.md) explains the archive/new-repository cutover and independent PR numbering.
 
 The installed app uses bundle identifier `com.angansamadder.wanikani`. Distribution is managed separately from this repository.

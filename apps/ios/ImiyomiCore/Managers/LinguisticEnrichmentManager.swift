@@ -21,9 +21,9 @@ public final class LinguisticEnrichmentManager: ObservableObject {
 
     /// Attribution strings for display in Settings.
     public static let attributionEntries: [String] = [
-        "JPDict (primary pitch source)",
-        "Kanjium (CC BY-SA 4.0, fallback pitch source)",
-        "KanjiVG (CC BY-SA 3.0)"
+        "JPDict word data from 10ten Japanese Reader (primary pitch source)",
+        "Kanjium pitch-accent data by Uros O. (CC BY-SA 4.0)",
+        "KanjiVG stroke-order diagrams by Ulrich Apel (CC BY-SA 3.0)"
     ]
 
     public init() {

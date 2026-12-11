@@ -300,7 +300,11 @@ let package = Package(
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [.library(name: "ImiyomiCore", targets: ["WaniKaniCore"])],
     targets: [
-        .target(name: "WaniKaniCore", path: "ImiyomiCore"),
+        .target(
+            name: "WaniKaniCore",
+            path: "ImiyomiCore",
+            resources: [.copy("PrivacyInfo.xcprivacy")]
+        ),
         .testTarget(
             name: "ImiyomiTests",
             dependencies: ["WaniKaniCore"],
