@@ -29,7 +29,7 @@ private enum AppearanceAuditScope {
         let reported = AppearanceAuditElement(type: element.elementType, label: element.label, frame: element.frame)
         let navigation = app.navigationBars.firstMatch
         guard navigation.exists else { return false }
-        for theme in ["imiyomi", "wanikani", "matcha", "sakura", "ink"] {
+        for theme in ["wanikani", "matcha", "sakura", "ink"] {
             let button = app.buttons["appearance-theme-\(theme)"]
             guard button.exists, button.label == reported.label else { continue }
             let preset = AppearanceAuditElement(type: button.elementType, label: button.label, frame: button.frame)
@@ -88,7 +88,7 @@ final class AppearanceUITests: XCTestCase {
         openAppearance(app)
         restoreDefaults(app)
 
-        for theme in ["imiyomi", "matcha", "sakura", "ink", "wanikani"] {
+        for theme in ["matcha", "sakura", "ink", "wanikani"] {
             let choice = app.buttons["appearance-theme-\(theme)"]
             reveal(choice, in: app)
             choice.tap()
@@ -120,7 +120,7 @@ final class AppearanceUITests: XCTestCase {
         restoreDefaults(app)
         reveal(mode, in: app, downward: true)
         XCTAssertEqual(mode.value as? String, "System")
-        XCTAssertEqual(app.buttons["appearance-theme-imiyomi"].value as? String, "Selected")
+        XCTAssertEqual(app.buttons["appearance-theme-wanikani"].value as? String, "Selected")
     }
 
     @MainActor
@@ -307,7 +307,7 @@ final class AppearanceUITests: XCTestCase {
     @MainActor
     private func revealPreviewForAudit(in app: XCUIApplication) {
         let preview = app.otherElements["appearance-preview"].firstMatch
-        let explanation = app.staticTexts["Restores Imiyomi colors and System display mode."]
+        let explanation = app.staticTexts["Restores WaniKani colors and System display mode."]
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         let top = app.navigationBars.firstMatch.frame.maxY + 8
         let bottom = app.tabBars.firstMatch.frame.minY - 8

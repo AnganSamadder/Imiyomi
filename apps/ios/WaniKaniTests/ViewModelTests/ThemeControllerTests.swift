@@ -21,24 +21,6 @@ final class ThemeControllerTests: XCTestCase {
         super.tearDown()
     }
 
-    func test_firstLaunchSeedsImiyomiAndLaterLaunchHonorsSelection() {
-        let preferences = PreferencesManager(userDefaults: defaults)
-        InitialAppearance.seedIfNeeded(defaults: defaults, domain: suiteName)
-        let controller = ThemeController.fixture(preferences: preferences)
-        XCTAssertEqual(controller.colorTheme, .imiyomi)
-        controller.colorTheme = .matcha
-        InitialAppearance.seedIfNeeded(defaults: defaults, domain: suiteName)
-        XCTAssertEqual(ThemeController.fixture(preferences: preferences).colorTheme, .matcha)
-    }
-
-    func test_existingInstallWithoutSelectedPaletteKeepsOriginalFallback() {
-        defaults.set(Data(), forKey: "nativeOnboardingProgress")
-        InitialAppearance.seedIfNeeded(defaults: defaults, domain: suiteName)
-        let preferences = PreferencesManager(userDefaults: defaults)
-        XCTAssertNil(preferences.colorThemeRawValue)
-        XCTAssertEqual(ThemeController.fixture(preferences: preferences).colorTheme, .wanikani)
-    }
-
     func test_themeMode_persistsSystemLightAndDarkAcrossControllerRelaunch() {
         let preferences = PreferencesManager(userDefaults: defaults)
         let controller = ThemeController.fixture(preferences: preferences)
@@ -151,9 +133,9 @@ final class ThemeControllerTests: XCTestCase {
 
         let reloaded = ThemeController.fixture(preferences: preferences)
         XCTAssertEqual(controller.themeMode, .system)
-        XCTAssertEqual(controller.colorTheme, .imiyomi)
+        XCTAssertEqual(controller.colorTheme, .wanikani)
         XCTAssertEqual(reloaded.themeMode, .system)
-        XCTAssertEqual(reloaded.colorTheme, .imiyomi)
+        XCTAssertEqual(reloaded.colorTheme, .wanikani)
         XCTAssertFalse(preferences.darkModeEnabled)
         XCTAssertEqual(unrelatedKeys.map { defaults.object(forKey: $0) as? NSObject }, previousValues)
     }
@@ -193,7 +175,7 @@ final class ThemeControllerTests: XCTestCase {
         preferences.themeModeRawValue = ThemeMode.dark.rawValue
 
         let controller = ThemeController.fixture(userDefaults: defaults, arguments: [])
-        XCTAssertEqual(controller.colorTheme, .imiyomi)
+        XCTAssertEqual(controller.colorTheme, .wanikani)
         XCTAssertEqual(controller.themeMode, .system)
         controller.colorTheme = .matcha
         controller.themeMode = .light
@@ -201,7 +183,7 @@ final class ThemeControllerTests: XCTestCase {
 
         XCTAssertEqual(preferences.colorThemeRawValue, "ink")
         XCTAssertEqual(preferences.themeModeRawValue, ThemeMode.dark.rawValue)
-        XCTAssertEqual(defaults.string(forKey: "fixtureColorTheme"), "imiyomi")
+        XCTAssertEqual(defaults.string(forKey: "fixtureColorTheme"), "wanikani")
         XCTAssertEqual(defaults.integer(forKey: "fixtureThemeMode"), ThemeMode.system.rawValue)
     }
 
@@ -214,10 +196,10 @@ final class ThemeControllerTests: XCTestCase {
 
         first.colorTheme = .ink
 
-        XCTAssertEqual(second.colorTheme, .imiyomi)
+        XCTAssertEqual(second.colorTheme, .wanikani)
         XCTAssertEqual(
             ThemeController.fixture(userDefaults: otherDefaults, arguments: []).colorTheme,
-            .imiyomi
+            .wanikani
         )
         XCTAssertNil(otherDefaults.object(forKey: "fixtureColorTheme"))
     }
@@ -238,7 +220,7 @@ final class ThemeControllerTests: XCTestCase {
         for arguments in [[], ["-appColorTheme"], ["-appColorTheme", "unknown"]] {
             XCTAssertEqual(
                 ThemeController.fixture(userDefaults: defaults, arguments: arguments).colorTheme,
-                .imiyomi
+                .wanikani
             )
         }
     }

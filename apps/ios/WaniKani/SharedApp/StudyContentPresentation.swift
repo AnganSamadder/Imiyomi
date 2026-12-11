@@ -1,6 +1,11 @@
 import SwiftUI
 import WaniKaniCore
 
+enum StudyContentFamily {
+    case meaning
+    case reading
+}
+
 /// Section context supplies the family name; children label only new information.
 enum StudyContentLabels {
     static func title(for family: StudyContentFamily, subjectObject: String) -> String {

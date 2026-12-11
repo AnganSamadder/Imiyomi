@@ -664,7 +664,6 @@ struct ExtraStudyView: View {
     @ViewBuilder
     private var studyAnswerInput: some View {
         Text(viewModel.questionLabel)
-            .modifier(StudyPromptStyle(kind: viewModel.questionType == .meaning ? .meaning : .reading))
             .font(.subheadline.weight(.semibold))
             .frame(maxWidth: .infinity)
             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))

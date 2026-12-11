@@ -82,6 +82,7 @@ final class PracticalOnboardingUITests: XCTestCase {
         let learn = app.buttons["onboarding-learn-study"]
         XCTAssertTrue(learn.waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any)["onboarding-step-heading"].firstMatch.label, "Imiyomi")
+        XCTAssertTrue(app.staticTexts["Unofficial WaniKani client"].exists)
         reveal(learn, in: app)
         learn.tap()
         let heading = app.descendants(matching: .any)["onboarding-step-heading"].firstMatch
@@ -100,6 +101,7 @@ final class PracticalOnboardingUITests: XCTestCase {
         back.tap()
         XCTAssertEqual(heading.label, "Build a Daily Learning Loop")
         XCTAssertFalse(learn.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["onboarding-success-stories-toggle"].firstMatch.exists)
         let skip = app.buttons["onboarding-skip"]
         XCTAssertTrue(skip.isHittable)
         skip.tap()

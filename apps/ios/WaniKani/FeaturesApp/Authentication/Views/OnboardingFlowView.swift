@@ -11,8 +11,6 @@ struct OnboardingFlowView: View {
     @StateObject private var viewModel: OnboardingFlowViewModel
     // Only stable guide steps are restored. The welcome and guide share the first step.
     @State private var showsLearningLoop: Bool
-    @AppAppearance private var appearance
-    @Environment(\.appColorTheme) private var colorTheme
     @State private var scrollRequest: AppScreenScrollRequest?
     @AccessibilityFocusState private var focusedHeading: HeadingFocus?
     @Environment(\.dismiss) private var dismiss
@@ -48,7 +46,7 @@ struct OnboardingFlowView: View {
         AppScreen(
             title: currentContent.title,
             subtitle: currentContent.subtitle,
-            headerTint: colorTheme == .imiyomi ? nil : currentContent.tint,
+            headerTint: currentContent.tint,
             headerTrailingText: "Step \(viewModel.stepPosition) of \(viewModel.stepCount)",
             showsHeader: !showsWelcome,
             scrollRequest: scrollRequest
@@ -123,12 +121,13 @@ struct OnboardingFlowView: View {
                 focus: .learningLoop
             )
             if showsWelcome {
-                Text("Your WaniKani reviews, one round at a time.")
+                Text("Unofficial WaniKani client")
                     .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Connect your existing WaniKani account to study online.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 learningLoopGuide
             }
@@ -362,19 +361,19 @@ struct OnboardingFlowView: View {
             return OnboardingStepContent(
                 title: "How WaniKani Works",
                 subtitle: "Lessons, Reviews, every day",
-                tint: colorTheme == .imiyomi ? appearance.accent : .blue
+                tint: .blue
             )
         case .memorySystem:
             return OnboardingStepContent(
                 title: "Make It Stick",
                 subtitle: "Mnemonics plus spaced repetition",
-                tint: colorTheme == .imiyomi ? appearance.accent : .purple
+                tint: .purple
             )
         case .connectAccount:
             return OnboardingStepContent(
                 title: "Connect WaniKani",
                 subtitle: "Use an API token from your account",
-                tint: colorTheme == .imiyomi ? appearance.accent : .pink
+                tint: .pink
             )
         }
     }

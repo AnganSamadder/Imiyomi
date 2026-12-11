@@ -8,14 +8,6 @@ final class AppColorThemeTests: XCTestCase {
     private let contrasts: [ColorSchemeContrast] = [.standard, .increased]
     private let binCounts = [0, 1, 4, 10, 30]
 
-    func test_imiyomiQuestionLabelsHaveReadableInkOnBothFills() {
-        for family in [StudyContentFamily.meaning, .reading] {
-            XCTAssertGreaterThanOrEqual(
-                contrastRatio(AppColorTheme.imiyomiInk, AppColorTheme.imiyomiPromptFill(for: family)), 4.5
-            )
-        }
-    }
-
     func test_wanikaniDarkCardsHaveDistinctLuminanceAboveThePage() {
         for contrast in contrasts {
             let palette = AppColorTheme.wanikani.palette(for: .dark, contrast: contrast)

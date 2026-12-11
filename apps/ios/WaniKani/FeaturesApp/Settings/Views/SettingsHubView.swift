@@ -1270,7 +1270,7 @@ private struct HelpKnowledgeView: View {
 
     var body: some View {
         AppScreen(
-            title: "WaniKani Help",
+            title: "Imiyomi Help",
             subtitle: "Native guide and official destinations"
         ) {
             HelpKnowledgeSearchCard(viewModel: viewModel)
@@ -1394,16 +1394,11 @@ private struct HelpThirdPartyIdentitySection: View {
     var body: some View {
         AppSectionTitle(icon: "info.circle.fill", text: "About Imiyomi")
         AppCard {
-            Text("Know the meaning. Remember the reading.")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-
-            Text("I built Imiyomi to fit a quick round of WaniKani reviews into my day.")
-                .font(.body)
-
-            Divider()
-
             Text("Imiyomi is an independent, unofficial client for WaniKani. It is not made or supported by WaniKani or Tofugu.")
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("Know the meaning. Remember the reading.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
