@@ -204,7 +204,14 @@ final class AppearanceUITests: XCTestCase {
         XCTAssertEqual(mode.value as? String, "Light")
         assertSurface([239, 243, 232], in: app)
         restoreDefaults(app)
+        assertSurface([16, 27, 27], in: app)
+        app.terminate()
+        app.launch()
+        openAppearance(app)
+        XCTAssertEqual(mode.value as? String, "System")
+        assertSurface([16, 27, 27], in: app)
         XCUIDevice.shared.appearance = .light
+        assertSurface([248, 244, 235], in: app)
     }
 
     @MainActor
@@ -227,7 +234,7 @@ final class AppearanceUITests: XCTestCase {
         capture("appearance-ink-dark-customize-sheet", in: app)
         app.buttons["Done"].firstMatch.tap()
         app.tabBars.buttons["Settings"].tap()
-        let community = app.buttons["Community"]
+        let community = app.buttons["settings-community"]
         reveal(community, in: app)
         community.tap()
         let done = app.buttons["presented-route-dismiss"]

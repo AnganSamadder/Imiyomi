@@ -1,5 +1,6 @@
 import Network
 import SwiftUI
+import UIKit
 import WaniKaniCore
 
 struct NativeRootView: View {
@@ -22,6 +23,7 @@ struct NativeRootView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @ObservedObject private var themeController: ThemeController
+    @State private var sceneScheme: ColorScheme?
     @ObservedObject private var subjectNavigationCoordinator: SubjectNavigationRestorationCoordinator
     private let runtime: RootAppRuntime
     @State private var bootstrapState: BootstrapState = .idle
@@ -38,6 +40,10 @@ struct NativeRootView: View {
     @State private var isReconnectingOfflineReviews = false
     @State private var bootstrapAttempt: UUID?
     @State private var preparedAccountRevision: Int?
+
+    private var effectiveScheme: ColorScheme? {
+        themeController.preferredColorScheme ?? sceneScheme
+    }
 
     private enum BootstrapState: Equatable {
         case idle
@@ -90,11 +96,12 @@ struct NativeRootView: View {
                 }
             }
         }
-        .preferredColorScheme(themeController.preferredColorScheme)
+        .background(SceneAppearanceReader(scheme: $sceneScheme))
+        .preferredColorScheme(effectiveScheme)
         .buttonBorderShape(.roundedRectangle(radius: AppTheme.cardRadius))
         .environment(\.appColorTheme, themeController.colorTheme)
         .tint(themeController.colorTheme.palette(
-            for: themeController.preferredColorScheme ?? colorScheme,
+            for: effectiveScheme ?? colorScheme,
             contrast: colorSchemeContrast
         ).accent)
         .transformEnvironment(\.secureExternalHandoffURLResolver) { resolveURL in
@@ -764,3 +771,42 @@ struct FixtureManualLoadingControlView: View {
     }
 }
 #endif
+
+/// Read the owning scene above the window's light/dark override. Keep observing
+/// while an explicit mode is active so returning to System uses the latest trait.
+private struct SceneAppearanceReader: UIViewRepresentable {
+    @Binding var scheme: ColorScheme?
+
+    func makeUIView(context: Context) -> Probe {
+        let view = Probe()
+        view.isUserInteractionEnabled = false
+        view.didChange = { scheme = $0 }
+        return view
+    }
+
+    func updateUIView(_ uiView: Probe, context: Context) {}
+
+    final class Probe: UIView {
+        var didChange: ((ColorScheme?) -> Void)?
+        private weak var observedScene: UIWindowScene?
+        private var registration: (any UITraitChangeRegistration)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if let registration { observedScene?.unregisterForTraitChanges(registration) }
+            observedScene = window?.windowScene
+            registration = observedScene?.registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
+                [weak self] (_: UIWindowScene, _: UITraitCollection) in
+                self?.refresh()
+            }
+            refresh()
+        }
+
+        private func refresh() {
+            Task { @MainActor [weak self] in
+                guard let self, let scene = observedScene else { return }
+                didChange?(ColorScheme(scene.traitCollection.userInterfaceStyle))
+            }
+        }
+    }
+}
