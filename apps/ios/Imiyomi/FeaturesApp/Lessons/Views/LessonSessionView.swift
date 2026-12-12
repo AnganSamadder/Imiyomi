@@ -2595,23 +2595,32 @@ private struct LessonQuizReferenceSheet: View {
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(colorScheme, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("Done")
-                            .font(.body)
-                            .foregroundStyle(appearance.accent.legibleForeground)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(appearance.accent, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("lesson-quiz-reference-dismiss")
+                if #available(iOS 26.0, *) {
+                    dismissItem.sharedBackgroundVisibility(.hidden)
+                } else {
+                    dismissItem
                 }
             }
         }
         .tint(appearance.accent)
+    }
+
+    // Use one opaque surface for the label and its entire accessible frame.
+    private var dismissItem: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                dismiss()
+            } label: {
+                Text("Done")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(appearance.screenBackground.legibleForeground)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .background(appearance.screenBackground)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("lesson-quiz-reference-dismiss")
+        }
     }
 
     @ViewBuilder

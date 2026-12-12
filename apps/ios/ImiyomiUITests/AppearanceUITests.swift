@@ -285,12 +285,27 @@ final class AppearanceUITests: XCTestCase {
 
     @MainActor
     func test_lessonReferenceUsesGlobalThemeAndAccessibleDismissal() throws {
+        try checkLessonReference(largeText: false)
+    }
+
+    @MainActor
+    func test_matchaReferenceDoneAtAccessibilityXXXL() throws {
+        try checkLessonReference(largeText: true)
+    }
+
+    @MainActor
+    private func checkLessonReference(largeText: Bool) throws {
         LessonReferenceAccessibilityAudit.assertClassifierBoundaries()
         let app = UITestApplicationFactory.make(
             authenticated: true, scenario: "activeMidLevel", colorTheme: "matcha"
         )
-        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID", default: "appearance"] += "-reference"
+        app.launchEnvironment["IMIYOMI_EPHEMERAL_FIXTURE"] = "1"
         app.launchArguments += ["-UITestingInitialLessons"]
+        if largeText {
+            app.launchArguments += [
+                "-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue
+            ]
+        }
         app.launch()
         let next = app.buttons["lesson-next-subject-button"]
         XCTAssertTrue(next.waitForExistence(timeout: 5))
@@ -301,17 +316,23 @@ final class AppearanceUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("wrong")
-        app.buttons["lesson-submit-button"].tap()
+        let submit = app.buttons["lesson-submit-button"]
+        if largeText { reveal(submit, in: app) }
+        submit.tap()
         let reference = app.navigationBars["Name"]
         XCTAssertTrue(reference.waitForExistence(timeout: 5))
         assertSurface([239, 243, 232], in: app)
-        capture("appearance-matcha-lesson-reference", in: app)
+        let done = reference.buttons["lesson-quiz-reference-dismiss"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        XCTAssertEqual(done.label, "Done")
+        XCTAssertTrue(done.isEnabled && done.isHittable)
+        capture(largeText ? "appearance-matcha-reference-AXXXL" : "appearance-matcha-lesson-reference", in: app)
         let hierarchy = XCTAttachment(string: app.debugDescription)
         hierarchy.name = "lesson-reference-accessibility-hierarchy"
         hierarchy.lifetime = .keepAlways
         add(hierarchy)
         try LessonReferenceAccessibilityAudit.perform(in: app, test: self)
-        reference.buttons["Done"].tap()
+        done.tap()
         XCTAssertTrue(reference.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["lesson-quiz-feedback"].exists)
     }
