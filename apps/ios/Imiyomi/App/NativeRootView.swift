@@ -41,8 +41,8 @@ struct NativeRootView: View {
     @State private var bootstrapAttempt: UUID?
     @State private var preparedAccountRevision: Int?
 
-    private var effectiveScheme: ColorScheme? {
-        themeController.preferredColorScheme ?? sceneScheme
+    private var effectiveScheme: ColorScheme {
+        themeController.preferredColorScheme ?? sceneScheme ?? colorScheme
     }
 
     private enum BootstrapState: Equatable {
@@ -96,12 +96,15 @@ struct NativeRootView: View {
                 }
             }
         }
+        // Propagate live scene changes to the palette without pinning the window
+        // to the last observed System value. Only explicit modes override UIKit.
+        .environment(\.colorScheme, effectiveScheme)
         .background(SceneAppearanceReader(scheme: $sceneScheme))
-        .preferredColorScheme(effectiveScheme)
+        .preferredColorScheme(themeController.preferredColorScheme)
         .buttonBorderShape(.roundedRectangle(radius: AppTheme.cardRadius))
         .environment(\.appColorTheme, themeController.colorTheme)
         .tint(themeController.colorTheme.palette(
-            for: effectiveScheme ?? colorScheme,
+            for: effectiveScheme,
             contrast: colorSchemeContrast
         ).accent)
         .transformEnvironment(\.secureExternalHandoffURLResolver) { resolveURL in

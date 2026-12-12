@@ -42,16 +42,17 @@ enum UITestApplicationFactory {
         authenticationState: String? = nil,
         automaticallyReleaseAuthenticationGate: Bool = false,
         colorTheme: String? = nil,
-        appearance: UITestAppearance = .light
+        appearance: UITestAppearance = .light,
+        followSystem: Bool = false
     ) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         XCUIDevice.shared.appearance = appearance.deviceAppearance
 
         let app = XCUIApplication()
-        app.launchArguments = [
-            "-UITesting",
-            "-darkModeEnabled", appearance.darkModePreferenceArgument
-        ]
+        app.launchArguments = ["-UITesting"]
+        if !followSystem {
+            app.launchArguments += ["-darkModeEnabled", appearance.darkModePreferenceArgument]
+        }
         if let colorTheme { app.launchArguments += ["-appColorTheme", colorTheme] }
         app.launchEnvironment["WANIKANI_UI_TESTING"] = "1"
         let environment = ProcessInfo.processInfo.environment

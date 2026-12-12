@@ -152,6 +152,34 @@ final class AppearanceUITests: XCTestCase {
     }
 
     @MainActor
+    func test_systemWithoutOverrideFollowsLiveChangesAndColdDarkLaunch() {
+        let device = XCUIDevice.shared
+        let prior = device.appearance
+        let app = UITestApplicationFactory.make(
+            authenticated: true, initialSettings: true, scenario: "activeMidLevel",
+            appearance: .dark, followSystem: true
+        )
+        defer {
+            app.terminate()
+            device.appearance = prior
+        }
+        app.launchEnvironment["IMIYOMI_EPHEMERAL_FIXTURE"] = "1"
+        XCTAssertFalse(app.launchArguments.contains("-darkModeEnabled"))
+        app.launch()
+        openAppearance(app)
+        let mode = app.buttons["settings-theme-mode"]
+        XCTAssertEqual(mode.value as? String, "System")
+        XCTAssertEqual(device.appearance, .dark)
+        assertSurface([16, 27, 27], in: app)
+        for appearance in [UITestAppearance.light, .dark] {
+            device.appearance = appearance.deviceAppearance
+            XCTAssertEqual(device.appearance, appearance.deviceAppearance)
+            XCTAssertEqual(mode.value as? String, "System")
+            assertSurface(appearance == .dark ? [16, 27, 27] : [248, 244, 235], in: app)
+        }
+    }
+
+    @MainActor
     func test_systemModeUpdatesRenderedThemeAndExplicitModeOverridesDevice() throws {
         AppearanceAuditScope.assertOcclusionFilterRejectsVisibleAndUnrelatedElements()
         defer { XCUIDevice.shared.appearance = .light }
@@ -362,6 +390,10 @@ private extension AppearanceUITests {
             if actual.count == 3, zip(actual, expected).allSatisfy({ abs($0 - $1) <= 8 }) { return }
             RunLoop.main.run(until: Date().addingTimeInterval(0.2))
         } while Date() < deadline
+        let failure = XCTAttachment(screenshot: app.screenshot())
+        failure.name = "Surface mismatch"
+        failure.lifetime = .keepAlways
+        add(failure)
         XCTFail("Rendered surface \(actual) did not match \(expected)")
     }
 
