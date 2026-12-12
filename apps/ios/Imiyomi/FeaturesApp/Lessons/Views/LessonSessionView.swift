@@ -2601,9 +2601,12 @@ private struct LessonQuizReferenceSheet: View {
                     } label: {
                         Text("Done")
                             .font(.body)
-                            .foregroundStyle(Color.primary)
+                            .foregroundStyle(appearance.accent.legibleForeground)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(appearance.accent, in: Capsule())
                     }
-                    .tint(Color.primary)
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("lesson-quiz-reference-dismiss")
                 }
             }
