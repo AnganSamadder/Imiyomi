@@ -2018,7 +2018,11 @@ struct RootAppRuntime {
         } catch {
             preconditionFailure("Invalid hermetic Community content fixture selection.")
         }
-        let runID = sanitizedRunID(environment["WANIKANI_UI_TEST_RUN_ID"])
+        // Independent UI probes must not share account seeds. Keep the wrapper's
+        // process run ID intact for network violation reporting.
+        let runID = environment["IMIYOMI_EPHEMERAL_FIXTURE"] == "1"
+            ? "ephemeral-\(UUID().uuidString)"
+            : sanitizedRunID(environment["WANIKANI_UI_TEST_RUN_ID"])
         let offlineReferenceSelection: FixtureOfflineReferenceSelection
         do {
             offlineReferenceSelection = try FixtureOfflineReferenceSelection.resolve(

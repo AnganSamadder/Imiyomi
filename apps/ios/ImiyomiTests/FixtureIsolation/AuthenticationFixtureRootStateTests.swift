@@ -5,6 +5,34 @@ import Testing
 
 @MainActor
 struct AuthenticationFixtureRootStateTests {
+    @Test("A lesson probe and signed-out launch can share the network guard without sharing storage")
+    func independentAppearanceProbesUseSeparateAccounts() {
+        let parent = "appearance-\(UUID().uuidString)"
+        let environment = [
+            "WANIKANI_UI_TEST_RUN_ID": parent,
+            "WANIKANI_NETWORK_DENY_ALL": "1",
+            "IMIYOMI_EPHEMERAL_FIXTURE": "1"
+        ]
+        let lesson = RootAppRuntime.fixture(
+            scenario: .activeMidLevel,
+            arguments: [
+                "-UITesting", "-FixtureAccount", "-FixtureAccountAuthenticated",
+                "-FixtureAccountScenario", "activeMidLevel", "-UITestingInitialLessons"
+            ],
+            environment: environment
+        )
+        defer { lesson.disposeFixtureState() }
+        #expect(lesson.container.runtimeDependencyMode != .fixture(runID: parent))
+        let launch = RootAppRuntime.fixture(
+            scenario: .activeMidLevel, arguments: ["-UITesting"], environment: environment
+        )
+        defer { launch.disposeFixtureState() }
+        #expect(launch.container.runtimeDependencyMode != .fixture(runID: parent))
+        #expect(launch.container.runtimeDependencyMode != lesson.container.runtimeDependencyMode)
+        #expect(lesson.fixtureAuthenticationState == .loaded)
+        #expect(launch.fixtureAuthenticationState == .signedOut)
+    }
+
     @Test(
         "Every authentication selector stays hermetic and maps to its root dependencies",
         arguments: HermeticFixtureAuthenticationState.allCases

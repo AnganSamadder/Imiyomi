@@ -41,6 +41,7 @@ final class ImiyomiUITestsLaunchTests: XCTestCase {
         attachmentName: String
     ) throws -> LaunchEvidence {
         let app = UITestApplicationFactory.make(appearance: appearance)
+        app.launchEnvironment["IMIYOMI_EPHEMERAL_FIXTURE"] = "1"
         XCTAssertEqual(XCUIDevice.shared.appearance, appearance.deviceAppearance)
         XCTAssertEqual(
             Array(app.launchArguments.suffix(2)),

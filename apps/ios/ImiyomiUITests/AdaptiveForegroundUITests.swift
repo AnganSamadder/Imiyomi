@@ -80,6 +80,7 @@ final class AdaptiveForegroundUITests: XCTestCase {
     private func launch(appearance: UITestAppearance, arguments: [String]) -> XCUIApplication {
         application?.terminate()
         let app = UITestApplicationFactory.make(colorTheme: "wanikani", appearance: appearance)
+        app.launchEnvironment["IMIYOMI_EPHEMERAL_FIXTURE"] = "1"
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
             "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState"
