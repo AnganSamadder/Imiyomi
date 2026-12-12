@@ -202,6 +202,7 @@ struct SecureExternalHandoffButton: View {
     @Environment(\.secureExternalHandoffURLResolver) private var resolveURL
     @Environment(\.colorScheme) private var colorScheme
     @State private var isConfirming = false
+    @State private var retryRequested = false
     @State private var handoffState: SecureExternalHandoffState = .idle
     @AccessibilityFocusState private var isOriginFocused: Bool
 
@@ -257,11 +258,14 @@ struct SecureExternalHandoffButton: View {
             handoffState.failureTitle ?? "Couldn’t Open WaniKani",
             isPresented: Binding(
                 get: { handoffState.isFailure },
-                set: { _ in }
+                set: { presented in
+                    if !presented && handoffState.isFailure { handoffState = .idle }
+                }
             )
         ) {
             Button("Retry") {
-                openDestination()
+                handoffState = .idle
+                retryRequested = true
             }
             .accessibilityIdentifier("\(destination.accessibilityIdentifier)-retry")
             Button("Cancel", role: .cancel) {
@@ -271,6 +275,13 @@ struct SecureExternalHandoffButton: View {
             .accessibilityIdentifier("\(destination.accessibilityIdentifier)-cancel")
         } message: {
             Text(handoffState.failureMessage ?? "The destination could not be opened.")
+        }
+        // Commit the dismissed alert before a synchronous rejection can
+        // present the same failure again. Revalidate the URL on every retry.
+        .onChange(of: retryRequested) { _, requested in
+            guard requested else { return }
+            retryRequested = false
+            openDestination()
         }
     }
 
