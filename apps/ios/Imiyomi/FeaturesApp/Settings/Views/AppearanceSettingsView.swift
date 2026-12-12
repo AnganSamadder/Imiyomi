@@ -11,7 +11,10 @@ struct AppearanceSettingsView: View {
     }
 
     var body: some View {
-        AppScreen(title: "Appearance", showsHeader: false) {
+        AppScreen(
+            title: "Appearance", showsHeader: false,
+            contentTopPadding: 0, addsScrollTail: false
+        ) {
             AppSectionTitle(icon: "circle.lefthalf.filled", text: "Display mode")
             AppCard {
                 Picker("Display mode", selection: $themeController.themeMode) {
@@ -56,6 +59,11 @@ struct AppearanceSettingsView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        // Keep the scroll viewport below the opaque bar. Moving the existing
+        // inset outside the scroll view preserves the initial content position.
+        .clipped()
+        .padding(.top, AppTheme.screenPadding)
+        .background(appearance.screenBackground.ignoresSafeArea())
         .navigationTitle("Appearance")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(appearance.screenBackground, for: .navigationBar)
