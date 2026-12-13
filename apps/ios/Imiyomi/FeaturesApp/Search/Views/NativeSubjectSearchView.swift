@@ -80,7 +80,8 @@ struct NativeSubjectSearchView: View {
     @ViewBuilder
     private var searchContent: some View {
         switch viewModel.state {
-        case .idle:
+        case .idle,
+             .failed(.rateLimited(retryAfter: 0)) where !viewModel.canSubmitCurrentQuery:
             AppCard {
                 Text(viewModel.guidanceMessage ?? "Use the search bar to perform a search.")
                     .font(.subheadline)

@@ -7,20 +7,25 @@ struct ReviewSavedWorkArchiveView: View {
     let offlineReviews: [OfflineReviewCompletion]
     let offlineStudyAvailability: OfflineStudyAvailability
     let errorMessage: String?
-    let retry: () async -> Void
+    let load: () async -> Void
     let checkUnconfirmedReview: ((UUID) async -> String)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @State private var isLoading = true
     @State private var checkingReviewID: UUID?
     @State private var checkMessage: String?
 
     var body: some View {
         NavigationStack {
             List {
-                if let errorMessage {
+                if isLoading {
+                    ProgressView("Loading saved work…")
+                        .accessibilityIdentifier("review-saved-work-loading")
+                } else if let errorMessage {
                     Section {
                         Text(errorMessage)
-                        Button("Retry") { Task { await retry() } }
+                        Button("Retry") { isLoading = true }
+                            .disabled(checkingReviewID != nil)
                     }
                 } else if archives.isEmpty && offlineReviews.isEmpty {
                     Text("No archived review work.")
@@ -48,7 +53,7 @@ struct ReviewSavedWorkArchiveView: View {
                                             checkingReviewID = nil
                                         }
                                     }
-                                    .disabled(checkingReviewID != nil)
+                                    .disabled(isLoading || checkingReviewID != nil)
                                     .accessibilityHint("Checks if this card can return to Reviews")
                                 }
                             }
@@ -99,6 +104,11 @@ struct ReviewSavedWorkArchiveView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .accessibilityIdentifier("review-saved-work-list")
+            .task(id: isLoading) {
+                guard isLoading else { return }
+                await load()
+                if !Task.isCancelled { isLoading = false }
+            }
             .alert("Review status", isPresented: Binding(
                 get: { checkMessage != nil }, set: { if !$0 { checkMessage = nil } }
             )) {

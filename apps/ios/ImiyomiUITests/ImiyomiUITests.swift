@@ -462,6 +462,7 @@ final class ImiyomiUITests: XCTestCase {
 
         XCTAssertTrue(newUserApp.buttons["0 lessons available"].waitForExistence(timeout: 5))
         XCTAssertTrue(newUserApp.buttons["0 reviews available"].exists)
+        XCTAssertTrue(newUserApp.staticTexts["No upcoming reviews"].exists)
         XCTAssertTrue(newUserApp.staticTexts["No reviews due in the next 24 hours"].exists)
         XCTAssertTrue(newUserApp.staticTexts["No reviews scheduled in the next 5 days"].exists)
         XCTAssertFalse(newUserApp.staticTexts["External network requests are disabled for UI tests"].exists)
@@ -654,12 +655,16 @@ final class ImiyomiUITests: XCTestCase {
 
         let loading = app.descendants(matching: .any)["dashboard-loading"]
         XCTAssertTrue(loading.waitForExistence(timeout: 5))
+        let noUpcomingReviews = app.staticTexts["No upcoming reviews"]
+        XCTAssertFalse(noUpcomingReviews.exists)
 
         let retry = app.buttons["dashboard-retry"]
         XCTAssertTrue(retry.waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["dashboard-error"].exists)
+        XCTAssertFalse(noUpcomingReviews.exists)
         retry.tap()
         XCTAssertTrue(loading.waitForExistence(timeout: 5))
+        XCTAssertFalse(noUpcomingReviews.exists)
 
         let lessons = app.scrollViews.buttons["Today’s Lessons"]
         wait(for: [XCTNSPredicateExpectation(
@@ -667,6 +672,7 @@ final class ImiyomiUITests: XCTestCase {
             object: lessons
         )], timeout: 12)
         XCTAssertEqual(app.scrollViews.buttons["Reviews"].value as? String, "12 available")
+        XCTAssertTrue(app.staticTexts["Reviews are ready now"].exists)
         XCTAssertFalse(app.buttons["dashboard-refresh"].exists)
 
         let generation = try DashboardRenderedCheckpointAssertions.generation(in: app)

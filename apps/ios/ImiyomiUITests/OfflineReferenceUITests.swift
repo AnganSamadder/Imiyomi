@@ -159,7 +159,10 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(history.waitForExistence(timeout: 5))
         history.tap()
         app.buttons["review-saved-work-button"].tap()
+        XCTAssertTrue(app.navigationBars["Saved Work"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["No archived review work."].exists)
         XCTAssertTrue(app.staticTexts["Saved on this device"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["review-saved-work-loading"].exists)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Speech")).firstMatch.exists)
         XCTAssertFalse(app.staticTexts["Synced to WaniKani"].exists)
     }

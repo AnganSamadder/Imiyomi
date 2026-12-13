@@ -48,6 +48,8 @@ final class CommunityReaderUITests: XCTestCase {
         application = app
         app.launch()
         XCTAssertTrue(element("community-reader-notice", in: app).waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "external-handoff-community").count, 1)
+        XCTAssertTrue(app.staticTexts["community-privacy-note"].exists)
         XCTAssertFalse(app.buttons["community-new-topic"].exists)
         return app
     }
@@ -75,6 +77,8 @@ final class CommunityReaderUITests: XCTestCase {
         let copy = app.buttons["community-copy-post-link"].firstMatch
         reveal(copy, in: app)
         XCTAssertTrue(app.buttons["community-share-post"].firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["To like posts, use the official Community website."].exists)
+        XCTAssertFalse(app.staticTexts["To bookmark posts, use the official Community website."].exists)
         XCTAssertEqual(
             app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "community-post-like-")).count, 0
         )

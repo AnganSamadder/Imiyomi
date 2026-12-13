@@ -93,7 +93,6 @@ struct SessionHistoryPanel: View {
                 Section {
                     Button("Saved Work") {
                         showingSavedWork = true
-                        Task { await reviewViewModel.loadArchivedReviewWork() }
                     }
                     .accessibilityIdentifier("review-saved-work-button")
                     .disabled(replayRetirementOwner != nil)
@@ -116,7 +115,7 @@ struct SessionHistoryPanel: View {
                 offlineReviews: reviewViewModel.savedOfflineReviewWork,
                 offlineStudyAvailability: reviewViewModel.offlineStudyAvailability,
                 errorMessage: reviewViewModel.archiveReadError,
-                retry: { await reviewViewModel.loadArchivedReviewWork() },
+                load: { await reviewViewModel.loadArchivedReviewWork() },
                 checkUnconfirmedReview: reviewViewModel.offlineStudyAvailability == .enabled && !reviewViewModel.isReviewingOffline
                     ? { id in await reviewViewModel.checkUnconfirmedOfflineReview(id: id) } : nil
             )

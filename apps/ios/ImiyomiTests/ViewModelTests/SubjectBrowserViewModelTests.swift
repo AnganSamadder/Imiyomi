@@ -1766,6 +1766,19 @@ final class SubjectBrowserViewModelTests: XCTestCase {
         XCTAssertFalse(sut.isRetryAvailable)
         await sut.submitCurrentQuery()
         XCTAssertTrue(repository.queries.isEmpty)
+
+        await retryDelay.finishDelay()
+        for _ in 0..<1_000 where !sut.isRetryAvailable {
+            await Task.yield()
+        }
+        XCTAssertEqual(sut.state, .failed(.rateLimited(retryAfter: 0)))
+        XCTAssertFalse(sut.canSubmitCurrentQuery)
+        XCTAssertTrue(repository.queries.isEmpty)
+
+        sut.updateQuery("room")
+        XCTAssertTrue(sut.canSubmitCurrentQuery)
+        await sut.submitCurrentQuery()
+        XCTAssertEqual(repository.queries, ["room"])
     }
 
     func test_recoverySnapshot_codableRoundTripPreservesVersionFailureAndDeadline() throws {

@@ -6057,7 +6057,9 @@ struct CommunityHubView: View {
                 handoffOnlyContent
             } else {
                 nativeCommunityContent
-                secureHandoffContent
+                if !viewModel.isReadOnlyCommunity {
+                    secureHandoffContent
+                }
             }
         }
         .navigationTitle("Community")
@@ -6153,6 +6155,10 @@ struct CommunityHubView: View {
     private var nativeCommunityContent: some View {
         if viewModel.isReadOnlyCommunity {
             CommunityReadOnlyParticipationCard(accessibilityIdentifier: "community-reader-notice")
+            Text("Your WaniKani API token is never shared with Community.")
+                .font(.footnote)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .accessibilityIdentifier("community-privacy-note")
         }
         if let sessionViewModel {
             AppCard {
@@ -6175,7 +6181,8 @@ struct CommunityHubView: View {
             CommunitySectionControl(selectedSection: viewModel.selectedSection, select: selectSection)
         }
 
-        if viewModel.selectedSection == .latest || viewModel.selectedSection == .categories {
+        if !viewModel.isReadOnlyCommunity,
+           viewModel.selectedSection == .latest || viewModel.selectedSection == .categories {
             CommunityTopicCreationEntryView(
                 viewModel: viewModel.topicCreation,
                 selectedCategory: viewModel.selectedCategory,
@@ -8929,6 +8936,8 @@ private struct CommunityTopicDetailView: View {
     @ViewBuilder
     private func replyControl(for detail: CommunityTopicDetail) -> some View {
         switch viewModel.replyCapability(for: detail) {
+        case _ where viewModel.isReadOnlyCommunity:
+            EmptyView()
         case .available:
             Label("Reply available", systemImage: "arrowshape.turn.up.left.fill")
                 .font(.caption)
@@ -8957,6 +8966,8 @@ private struct CommunityTopicDetailView: View {
     @ViewBuilder
     private func topicEditingControl(for detail: CommunityTopicDetail) -> some View {
         switch viewModel.topicEditingCapability(for: detail) {
+        case _ where viewModel.isReadOnlyCommunity:
+            EmptyView()
         case .available:
             Button("Edit Topic", systemImage: "square.and.pencil") {
                 Task { await viewModel.presentTopicEditor(for: detail) }
@@ -8993,9 +9004,11 @@ private struct CommunityTopicDetailView: View {
             HStack(spacing: 8) { postActionButtons(post, presentation: presentation) }
             VStack(alignment: .leading, spacing: 8) { postActionButtons(post, presentation: presentation) }
         }
-        capabilityExplanation(presentation.likeCapability, actionName: "Like")
-        capabilityExplanation(presentation.bookmarkCapability, actionName: "Bookmark")
-        capabilityExplanation(viewModel.postEditingCapability(for: post), actionName: "Edit")
+        if !viewModel.isReadOnlyCommunity {
+            capabilityExplanation(presentation.likeCapability, actionName: "Like")
+            capabilityExplanation(presentation.bookmarkCapability, actionName: "Bookmark")
+            capabilityExplanation(viewModel.postEditingCapability(for: post), actionName: "Edit")
+        }
         if viewModel.canUseCommunityMutations && post.postNumber == nil {
             Text("Reply is unavailable until this post’s destination number is refreshed.")
                 .font(.caption)

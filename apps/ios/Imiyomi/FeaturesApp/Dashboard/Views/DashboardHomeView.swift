@@ -309,9 +309,11 @@ struct DashboardHomeView: View {
         AppCard {
             Text("Upcoming")
                 .font(.headline.weight(.semibold))
-            Text(viewModel.nextReviewText)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            if viewModel.state == .loaded {
+                Text(viewModel.nextReviewText)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            }
             dashboardLifecycleControls
         }
     }
@@ -468,7 +470,7 @@ struct DashboardHomeView: View {
         AppCard {
             Text("Learn together in the WaniKani Community")
                 .font(.headline.weight(.semibold))
-            Text("Browse the forums, keep a study journal, or join a book club in the native Community experience.")
+            Text("Read study journals and book club discussions here. To post or reply, use the official WaniKani forum.")
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
