@@ -19,7 +19,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: &imiyomiBuild "2"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: "39YTAJZTZ6"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -77,6 +77,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.imiyomi.core
+        # XcodeGen defaults frameworks to 1 even when the project has a newer build.
+        CURRENT_PROJECT_VERSION: *imiyomiBuild
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
         # SwiftData models and existing callers use this module identity.

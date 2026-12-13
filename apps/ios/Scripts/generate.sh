@@ -12,6 +12,7 @@ xcodegen generate --spec "${IOS_DIR}/project.yml" --project "${IOS_DIR}"
 
 # The root project uses paths relative to the repository root.
 xcodegen generate --spec "${ROOT_DIR}/project-root.yml" --project "${ROOT_DIR}"
+python3 "${SCRIPT_DIR}/check-bundle-versions.py"
 
 swiftgen config run --config "${IOS_DIR}/swiftgen.yml"
 echo "Done."
