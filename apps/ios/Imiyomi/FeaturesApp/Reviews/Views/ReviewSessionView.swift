@@ -1324,7 +1324,7 @@ struct ReviewSessionView: View {
 
                 if viewModel.submissionError == nil {
                     AppPrimaryButton(
-                        title: viewModel.isSubmitting ? "Saving..." : "Next →",
+                        title: viewModel.feedbackActionTitle,
                         tint: actionTint
                     ) {
                         Task { await viewModel.next() }

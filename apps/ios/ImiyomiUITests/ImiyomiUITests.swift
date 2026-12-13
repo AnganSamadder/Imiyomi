@@ -757,7 +757,12 @@ final class ImiyomiUITests: XCTestCase {
             XCTAssertTrue(submit.isHittable)
             submit.tap()
             let accepted = XCTNSPredicateExpectation(
-                predicate: NSPredicate(format: "label == %@", "Correct. Your answer was accepted."),
+                predicate: NSPredicate(
+                    format: "label == %@",
+                    question == "Meaning"
+                        ? "Correct. Your answer was accepted."
+                        : "Correct. Continue adds this item to your WaniKani reviews."
+                ),
                 object: feedback
             )
             XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 5), .completed)
@@ -899,10 +904,15 @@ final class ImiyomiUITests: XCTestCase {
         answerField.tap()
         let submitButton = app.buttons["lesson-submit-button"]
         @MainActor
-        func acknowledgeCorrectAnswer() {
+        func acknowledgeCorrectAnswer(startsAssignment: Bool) {
             let feedback = app.descendants(matching: .any)["lesson-quiz-feedback"]
             let accepted = XCTNSPredicateExpectation(
-                predicate: NSPredicate(format: "label == %@", "Correct. Your answer was accepted."),
+                predicate: NSPredicate(
+                    format: "label == %@",
+                    startsAssignment
+                        ? "Correct. Continue adds this item to your WaniKani reviews."
+                        : "Correct. Your answer was accepted."
+                ),
                 object: feedback
             )
             XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 2), .completed)
@@ -947,7 +957,7 @@ final class ImiyomiUITests: XCTestCase {
         answerField.typeText("School")
         XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
-        acknowledgeCorrectAnswer()
+        acknowledgeCorrectAnswer(startsAssignment: false)
 
         XCTAssertEqual(app.staticTexts["lesson-question-label"].label, "Reading")
         answerField.tap()
@@ -955,14 +965,14 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertEqual(answerField.value as? String, "コウ")
         XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
-        acknowledgeCorrectAnswer()
+        acknowledgeCorrectAnswer(startsAssignment: true)
 
         XCTAssertTrue(answerField.waitForExistence(timeout: 5))
         answerField.tap()
         answerField.typeText("Educational Institution")
         XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
-        acknowledgeCorrectAnswer()
+        acknowledgeCorrectAnswer(startsAssignment: false)
 
         XCTAssertEqual(app.staticTexts["lesson-question-label"].label, "Reading")
         answerField.tap()
@@ -974,7 +984,7 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [vocabularyReadingConverted], timeout: 2), .completed)
         XCTAssertTrue(submitButton.isEnabled && submitButton.isHittable)
         submitButton.tap()
-        acknowledgeCorrectAnswer()
+        acknowledgeCorrectAnswer(startsAssignment: true)
 
         XCTAssertEqual(app.staticTexts["lesson-question-label"].label, "Radical Name")
         let groundPrompt = XCTNSPredicateExpectation(
@@ -992,7 +1002,7 @@ final class ImiyomiUITests: XCTestCase {
         // reference, separately from WaniKani's accepted meanings.
         let synonymFeedback = app.descendants(matching: .any)["lesson-quiz-feedback"]
         let synonymAccepted = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label == %@", "Correct. Your answer was accepted."),
+            predicate: NSPredicate(format: "label == %@", "Correct. Continue adds this item to your WaniKani reviews."),
             object: synonymFeedback
         )
         XCTAssertEqual(XCTWaiter.wait(for: [synonymAccepted], timeout: 2), .completed)
@@ -1017,7 +1027,7 @@ final class ImiyomiUITests: XCTestCase {
         add(referenceCapture)
         try LessonReferenceAccessibilityAudit.perform(in: app, test: self)
         app.navigationBars["Name"].buttons["Done"].tap()
-        acknowledgeCorrectAnswer()
+        acknowledgeCorrectAnswer(startsAssignment: true)
 
         let saveFailure = app.descendants(matching: .any)["lesson-quiz-feedback"]
         XCTAssertTrue(saveFailure.waitForExistence(timeout: 5))
@@ -1257,7 +1267,7 @@ final class ImiyomiUITests: XCTestCase {
         release.tap()
         let feedback = app.descendants(matching: .any)["lesson-quiz-feedback"]
         XCTAssertTrue(feedback.waitForExistence(timeout: 5))
-        XCTAssertEqual(feedback.label, "Correct. Your answer was accepted.")
+        XCTAssertEqual(feedback.label, "Correct. Continue adds this item to your WaniKani reviews.")
         XCTAssertEqual(retry.label, "Continue")
     }
 

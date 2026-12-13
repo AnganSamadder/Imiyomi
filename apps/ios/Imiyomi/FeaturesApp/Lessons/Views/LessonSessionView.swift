@@ -329,14 +329,17 @@ struct LessonQuizFeedbackPresentation: Equatable {
 
     init?(
         feedback: LessonSessionViewModel.Feedback,
-        completionIntentState: LessonSessionSnapshot.CompletionIntentState? = nil
+        completionIntentState: LessonSessionSnapshot.CompletionIntentState? = nil,
+        continuingStartsAssignment: Bool = false
     ) {
         switch feedback {
         case .none:
             return nil
         case .correct:
             title = "Correct"
-            detail = "Your answer was accepted."
+            detail = continuingStartsAssignment
+                ? "Continue adds this item to your WaniKani reviews."
+                : "Your answer was accepted."
             systemImage = "checkmark.circle.fill"
             tone = .success
         case .incorrect(let expected):
@@ -2242,7 +2245,8 @@ struct LessonSessionView: View {
     private var quizFeedback: some View {
         if let presentation = LessonQuizFeedbackPresentation(
             feedback: viewModel.feedback,
-            completionIntentState: viewModel.completionIntentState
+            completionIntentState: viewModel.completionIntentState,
+            continuingStartsAssignment: viewModel.continuingStartsAssignment
         ) {
             LessonQuizFeedbackView(presentation: presentation)
                 .accessibilityFocused($isQuizFeedbackAccessibilityFocused)

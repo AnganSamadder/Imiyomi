@@ -754,6 +754,10 @@ final class LessonSessionViewModel: ObservableObject {
         return questionType == .meaning ? "Type the meaning" : "Type the reading"
     }
 
+    var continuingStartsAssignment: Bool {
+        isAwaitingCorrectAdvance && gradedCorrectAnswer?.requiresAssignmentCompletion == true
+    }
+
     var primaryQuizActionTitle: String {
         if isCheckingAnswer {
             return "Checking..."

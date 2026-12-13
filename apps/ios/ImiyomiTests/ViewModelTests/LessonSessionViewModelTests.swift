@@ -2363,6 +2363,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertEqual(sut.questionPlaceholder, "Type the meaning")
         XCTAssertEqual(sut.primaryQuizActionTitle, "Continue")
         XCTAssertTrue(sut.isAwaitingCorrectAdvance)
+        XCTAssertFalse(sut.continuingStartsAssignment)
         XCTAssertEqual(sut.userAnswer, "Educational Institution")
         XCTAssertEqual(sut.state, .quizzing)
         XCTAssertTrue(repository.completedLessonAssignmentIDs.isEmpty)
@@ -4161,6 +4162,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertEqual(resumed.feedback, .correct)
         XCTAssertEqual(resumed.primaryQuizActionTitle, "Continue")
         XCTAssertTrue(resumed.isAwaitingCorrectAdvance)
+        XCTAssertTrue(resumed.continuingStartsAssignment)
         XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
 
         await resumed.continueAfterCorrectAnswer()

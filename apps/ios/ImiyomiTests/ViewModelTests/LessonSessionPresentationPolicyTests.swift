@@ -425,6 +425,9 @@ final class LessonSessionPresentationPolicyTests: XCTestCase {
         XCTAssertEqual(correct?.tone, .success)
         XCTAssertEqual(correct?.accessibilityLabel, "Correct. Your answer was accepted.")
 
+        let final = LessonQuizFeedbackPresentation(feedback: .correct, continuingStartsAssignment: true)
+        XCTAssertEqual(final?.accessibilityLabel, "Correct. Continue adds this item to your WaniKani reviews.")
+
         let incorrect = LessonQuizFeedbackPresentation(feedback: .incorrect("Ground"))
         XCTAssertEqual(incorrect?.title, "Incorrect")
         XCTAssertEqual(incorrect?.detail, "Expected: Ground. This question will return.")

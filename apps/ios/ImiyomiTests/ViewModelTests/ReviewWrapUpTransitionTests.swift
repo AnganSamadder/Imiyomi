@@ -248,6 +248,7 @@ struct ReviewWrapUpTransitionTests {
         try #require(restored.phase == .feedback)
         #expect(restored.canUndo)
         #expect(restored.wrapUpRemainingCount == 2)
+        #expect(restored.feedbackActionTitle == "Send to WaniKani")
         #expect(repository.submitReviewCalls.isEmpty)
         #expect(repository.reviewMutations.isEmpty)
         repository.mockReview = Review(

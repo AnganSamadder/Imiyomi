@@ -715,6 +715,15 @@ final class ReviewSessionViewModel: ObservableObject {
         return nil
     }
 
+    var feedbackActionTitle: String {
+        if isSubmitting { return "Saving..." }
+        guard pendingCommit != nil, !isReviewingOffline, authorizeCompletionDuringOutage == nil,
+              !requiresSessionReloadBeforePendingAction, !pendingActionRequiresIntervalCheck,
+              pendingMutation?.phase != .accepted, pendingMutation?.phase != .reconciliationRequired
+        else { return "Next →" }
+        return "Send to WaniKani"
+    }
+
     var pendingSubmissionActionTitle: String {
         if requiresSessionReloadBeforePendingAction {
             return "Restore Session"

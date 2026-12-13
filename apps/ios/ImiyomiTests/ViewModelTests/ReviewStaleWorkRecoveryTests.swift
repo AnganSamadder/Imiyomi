@@ -45,6 +45,7 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
             first.userAnswer = first.prompt?.questionType == .meaning ? "Learning" : "がく"
             await first.submitCurrentAnswer()
             XCTAssertEqual(first.lastAnswerCorrect, true)
+            XCTAssertEqual(first.feedbackActionTitle, "Next →")
             await first.next()
         }
 
@@ -132,9 +133,11 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
             updatedAt: now
         )
         repository.mutationSubmissionResults = [.retryable(denied)]
-        for _ in 0..<2 {
+        for expectedAction in ["Next →", "Send to WaniKani"] {
             first.userAnswer = first.prompt?.questionType == .meaning ? "Study" : "がく"
             await first.submitCurrentAnswer()
+            XCTAssertEqual(first.feedbackActionTitle, expectedAction)
+            XCTAssertTrue(repository.submitReviewCalls.isEmpty)
             await first.next()
         }
         XCTAssertTrue(first.canContinuePastDeniedReview)
