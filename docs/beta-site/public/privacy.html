@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Privacy · Imiyomi beta</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #faf9f4;
+      --ink: #182d30;
+      --quiet: #4b6264;
+      --teal: #006763;
+      --rule: #cbd8d4;
+      --wash: #e6f2ee;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #112123;
+        --ink: #f3f6ef;
+        --quiet: #bacac9;
+        --teal: #83e1d4;
+        --rule: #3c5356;
+        --wash: #193638;
+      }
+    }
+    body {
+      margin: auto;
+      max-width: 42rem;
+      padding: 0 clamp(1rem, 5vw, 3rem) 2rem;
+      background: var(--paper);
+      color: var(--ink);
+      font: 1.0625rem/1.6 system-ui, sans-serif;
+      overflow-wrap: anywhere;
+    }
+    header, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.3rem; }
+    header { justify-content: space-between; padding: 1.5rem 0; border-bottom: 1px solid var(--rule); }
+    header p, footer { margin: 0; color: var(--quiet); font-size: .9375rem; }
+    header strong { display: block; font-size: 1.4rem; line-height: 1.15; color: var(--ink); }
+    nav a { display: inline-block; padding: .65rem 0; }
+    [aria-current] { font-weight: 700; text-decoration-thickness: .15em; }
+    a { color: var(--teal); text-underline-offset: .2em; }
+    a:hover { text-decoration-thickness: .15em; }
+    a:focus-visible { outline: .18rem solid var(--teal); outline-offset: .2rem; }
+    h1 { font: bold clamp(2.2rem, 7vw, 3.4rem)/1.12 Georgia, serif; margin: 2.5rem 0 1rem; }
+    h2 { font-size: 1.35rem; line-height: 1.3; margin: 2.2rem 0 .6rem; }
+    p, ol, ul { margin: .6rem 0 1rem; }
+    ol, ul { padding-left: 1.4rem; }
+    li + li { margin-top: .6rem; }
+    li::marker { font-weight: bold; color: var(--teal); }
+    .lead { font-size: 1.18rem; }
+    .note { padding: 1rem 1.2rem; background: var(--wash); border-left: .25rem solid var(--teal); }
+    footer { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
+  </style>
+</head>
+<body>
+  <header>
+    <p><strong>Imiyomi</strong>Unofficial WaniKani client</p>
+    <nav aria-label="Beta help">
+      <a href="support.html">Support</a>
+      <a href="privacy.html" aria-current="page">Privacy</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Privacy policy</h1>
+    <p class="lead">Imiyomi connects directly to WaniKani with your personal access token. Apple also shares usage and crash information with the developer when you test the beta through TestFlight.</p>
+    <p class="note"><strong>Keep your token private.</strong> Anyone with it can use the access you granted. Imiyomi doesn’t need your website password. Never include either in feedback.</p>
+
+    <h2>What goes to WaniKani</h2>
+    <p>Imiyomi stores your token in the iOS Keychain and sends it over HTTPS to <strong>api.wanikani.com</strong> to verify access and sync your profile, subscription access, subjects, assignments, progress and study materials. Subject search matches your words on the device.</p>
+    <p>With the corresponding permissions, these actions change your WaniKani account.</p>
+    <ul>
+      <li>Completing a lesson tells WaniKani to start the assignment. The app sends the assignment identifier and start time.</li>
+      <li>Submitting a review sends the assignment identifier, incorrect meaning and reading counts and the review time. Grading happens on the device. The review request leaves out the answers you typed.</li>
+      <li>Saving a note or synonym sends the subject or study material identifier, both note fields and your list of meaning synonyms.</li>
+    </ul>
+    <p>Tofugu LLC provides WaniKani’s study content. See the <a href="https://www.wanikani.com/privacy">WaniKani privacy policy</a>.</p>
+
+    <h2>Other network requests</h2>
+    <p>Services can see your IP address, the time and what you request. The system may store cookies and cached responses. Imiyomi doesn’t attach your WaniKani API token to these requests.</p>
+    <ul>
+      <li>The read-only Community reader sends forum searches, filters and requests for topics and posts to <strong>community.wanikani.com</strong>. Avoid entering private information in a forum search.</li>
+      <li>Audio and character images load from addresses supplied by WaniKani. These can include <strong>cdn.wanikani.com</strong> and <strong>files.wanikani.com</strong>. A file request can identify the item. If available, usage examples can load from a vocabulary page on <strong>www.wanikani.com</strong>, revealing the word.</li>
+      <li>To show stroke order where available, Imiyomi requests a diagram by character code from GitHub, jsDelivr or the KanjiVG website. Builds with pitch accents can download dictionary files from GitHub and look up words locally.</li>
+    </ul>
+    <p>Opening a link takes you to a site with its own privacy practices. Copying a link puts it on the system clipboard. Sharing passes the selected content to the service you choose.</p>
+
+    <h2>What the app saves on your device</h2>
+    <p>Imiyomi keeps local copies of account and study data, including notes and synonyms. It can save unfinished sessions, answers, pending edits and submissions, searches and reading positions so you can resume or check a result. These records can survive closing the app. Some remain until you finish, clear the work or sign out.</p>
+    <p>If you enable reminders, the app uses your study schedule to arrange local notifications. Lesson or review counts can appear on the Lock Screen. You can change previews or turn off notifications in iOS Settings.</p>
+
+    <h2 id="controls">Disconnect or remove data</h2>
+    <ol>
+      <li>Check Saved Work first. Signing out or replacing your token can discard unfinished work. Choose <strong>Settings → Data and Account → Sign Out</strong>. A successful sign-out removes the local token and clears the account’s study database. App preferences, cached files and backups can remain.</li>
+      <li>To stop access at WaniKani, revoke the token in <a href="https://www.wanikani.com/settings/personal_access_tokens">Personal Access Tokens</a>. Do this immediately if you suspect a leak. Deleting the app alone won’t revoke a token. Revoking it won’t erase local copies.</li>
+      <li>To remove remaining app files, delete the app from your device. Signing out and deleting the app leave submitted work on WaniKani. To close your WaniKani account, follow <a href="https://www.wanikani.com/terms#2-account-deletion">WaniKani’s account deletion instructions</a>. WaniKani describes exceptions for backups, legal records and anonymized forum posts.</li>
+    </ol>
+
+    <h2>TestFlight and feedback</h2>
+    <p>Imiyomi doesn’t run ads or send usage reports to an in-app analytics service. These help pages use no tracking scripts or cookies of their own.</p>
+    <p>Apple automatically collects and shares beta usage, device information and crash logs with the developer. Email invitations can identify you by name and email. A public link alone doesn’t show those details to the developer.</p>
+    <p>If you send feedback through TestFlight, Apple and the developer receive your comments, any screenshots you include and additional device details. Reports help diagnose problems and improve Imiyomi. Apple keeps beta feedback for one year and may keep crash and usage data until bugs are resolved. See <a href="https://www.apple.com/legal/privacy/data/en/test-flight/">TestFlight &amp; Privacy</a>.</p>
+    <p>To ask about privacy or request removal of feedback the developer holds, use <a href="support.html#feedback">beta support</a>. Apple and WaniKani manage their own records.</p>
+  </main>
+  <footer>Imiyomi beta · <a href="support.html">Get support</a></footer>
+</body>
+</html>
