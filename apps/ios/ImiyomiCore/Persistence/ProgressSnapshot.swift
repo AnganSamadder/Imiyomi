@@ -628,6 +628,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
             return (DateInterval(start: start, end: tomorrow), DateInterval(start: previousStart, end: start))
         case .allTime:
             let start = accountStartedAt.map { calendar.startOfDay(for: $0) } ?? .distantPast
+            // A device clock behind the account's creation date has no valid interval yet.
+            guard start < tomorrow else { return (nil, nil) }
             return (DateInterval(start: start, end: tomorrow), nil)
         }
     }

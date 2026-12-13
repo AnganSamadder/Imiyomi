@@ -64,6 +64,27 @@ final class ProgressSnapshotTests: XCTestCase {
         XCTAssertEqual(today.previousCorrectPercentage, 100)
     }
 
+    func test_clockBeforeAccountCreationKeepsTheOriginAndLeavesAllTimeEmpty() {
+        let now = date("2026-08-01T12:00:00Z")
+        let origin = date("2026-08-03T09:00:00Z")
+        let snapshot = ProgressSnapshot(
+            currentLevel: 1,
+            accountStartedAt: origin,
+            subjects: [subject(id: 1, object: "kanji", level: 1)],
+            assignments: [],
+            reviews: [review(subjectID: 1, createdAt: origin, incorrectMeaning: 0, incorrectReading: 0)],
+            reviewStatistics: [],
+            lastSyncDate: nil,
+            now: now,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(snapshot.accountStartedAt, origin)
+        XCTAssertEqual(snapshot.summary(for: .allTime).completed, 0)
+        XCTAssertNil(snapshot.summary(for: .allTime).correctPercentage)
+        XCTAssertEqual(snapshot.summary(for: .today).completed, 0)
+    }
+
     func test_init_whenAccountOriginIsUnavailable_retainsExplicitNilOrigin() {
         let snapshot = ProgressSnapshot(
             currentLevel: nil,
