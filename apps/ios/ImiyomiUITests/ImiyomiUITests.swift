@@ -366,6 +366,7 @@ final class ImiyomiUITests: XCTestCase {
 
     @MainActor
     func test_todayScenarios_renderSummaryForecastWithoutExternalTraffic() throws {
+        executionTimeAllowance = 180
         let activeApp = UITestApplicationFactory.make(
             authenticated: true,
             scenario: "activeMidLevel"
@@ -433,17 +434,11 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(finalDay.label.contains("26 total"))
         XCTAssertFalse(activeApp.staticTexts["External network requests are disabled for UI tests"].exists)
 
-        let visibleBottom = activeApp.tabBars.firstMatch.frame.minY - 12
-        for _ in 0..<12 {
-            let frame = finalDay.frame
-            if frame.minY >= 80, frame.maxY <= visibleBottom {
-                break
-            }
-            activeApp.swipeUp(velocity: .slow)
-        }
-        XCTAssertGreaterThanOrEqual(finalDay.frame.minY, 80)
-        XCTAssertLessThanOrEqual(finalDay.frame.maxY, visibleBottom)
-        try activeApp.performAccessibilityAudit()
+        // Audit both ranges. A fling to the last day can leave earlier labels under the status bar.
+        try auditTodayRange(from: firstDay, through: finalDay, in: activeApp, name: "Five-day forecast")
+        let fourthDay = activeApp.descendants(matching: .any)["dashboard-five-day-3"]
+        let redoLessons = activeApp.buttons["dashboard-redo-recent-mistakes-lessons"]
+        try auditTodayRange(from: fourthDay, through: redoLessons, in: activeApp, name: "Recent Mistakes")
 
         let lessonsButton = activeApp.scrollViews.buttons["Today’s Lessons"]
         for _ in 0..<12 where !lessonsButton.isHittable {
@@ -466,6 +461,34 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(newUserApp.staticTexts["No reviews due in the next 24 hours"].exists)
         XCTAssertTrue(newUserApp.staticTexts["No reviews scheduled in the next 5 days"].exists)
         XCTAssertFalse(newUserApp.staticTexts["External network requests are disabled for UI tests"].exists)
+    }
+
+    @MainActor
+    private func auditTodayRange(
+        from first: XCUIElement, through last: XCUIElement, in app: XCUIApplication, name: String
+    ) throws {
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        let top: CGFloat = 80
+        let bottom = app.tabBars.firstMatch.frame.minY - 12
+        let center = (top + bottom) / 2
+        let limit = (bottom - top) * 0.7
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<8 {
+            let delta = (first.frame.minY + last.frame.maxY) / 2 - center
+            if abs(delta) < 12 { break }
+            let distance = min(max(delta, -limit), limit)
+            let start = origin.withOffset(CGVector(dx: app.frame.width / 2, dy: center + distance / 2))
+            let end = start.withOffset(CGVector(dx: 0, dy: -distance))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTAssertGreaterThanOrEqual(first.frame.minY, top)
+        XCTAssertLessThanOrEqual(last.frame.maxY, bottom)
+        let snapshot = XCTAttachment(screenshot: app.screenshot())
+        snapshot.name = name
+        snapshot.lifetime = .keepAlways
+        add(snapshot)
+        try app.performAccessibilityAudit()
     }
 
     @MainActor

@@ -6127,6 +6127,11 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
     var reviewQuarantines: [ReviewRecoveryQuarantine]
     var offlineReviewCompletions: [OfflineReviewCompletion]?
 
+    var hasUnfinishedWork: Bool {
+        reviewSession != nil || !pendingReviews.isEmpty || !reviewMutations.isEmpty || !activeQueue.isEmpty
+            || !reviewQuarantines.isEmpty || (offlineReviewCompletions ?? []).contains { $0.syncStatus != .synced }
+    }
+
     init(
         pendingReviews: [UITestPendingReviewState],
         activeQueue: [UITestActiveQueueState],
@@ -6280,6 +6285,16 @@ actor UITestFixtureAccountProjectionStore {
 
     private static let storageKey = "FixtureAccount.confirmedProjection.v1"
     private static let queueStartRateLimitKey = "FixtureAccount.reviewQueueStart429.v1"
+
+    // Admission must not call load(), which can create an envelope for a fresh account.
+    fileprivate static func storedReviewState(in defaults: UserDefaults) throws -> UITestReviewPersistenceState? {
+        guard let value = defaults.object(forKey: storageKey) else { return nil }
+        guard let data = value as? Data else { throw StoreError.accountAdmissionUnavailable }
+        let envelope = try JSONDecoder().decode(Envelope.self, from: data)
+        guard let review = envelope.reviewStateData else { return nil }
+        return try JSONDecoder().decode(UITestReviewPersistenceState.self, from: review)
+    }
+
     // Admission is synchronous and precedes all constructor metadata writers.
     // Serialize the domain check/write even if two callers request the same root.
     private static let initialAdmissionLock = NSLock()
@@ -8990,10 +9005,15 @@ enum UITestDashboardFixture {
             || defaults.object(forKey: "LessonSession.persistence.quarantine.v1") != nil
             || defaults.bool(forKey: "LessonSession.persistence.corrupt") { return true }
 
-        let store = UITestReviewPersistenceStore(defaults: defaults, storagePrefix: "ReviewSession")
-        guard let state = try? store.load() else { return true }
-        return state.reviewSession != nil || !state.pendingReviews.isEmpty
-            || !state.reviewMutations.isEmpty || !state.activeQueue.isEmpty
+        do {
+            if try UITestFixtureAccountProjectionStore.storedReviewState(in: defaults)?.hasUnfinishedWork == true {
+                return true
+            }
+            let store = UITestReviewPersistenceStore(defaults: defaults, storagePrefix: "ReviewSession")
+            return try store.load().hasUnfinishedWork
+        } catch {
+            return true
+        }
     }
 
     static func validateHistoryLessonReplaySelection(

@@ -82,9 +82,27 @@ struct CoreAccountProfileBehaviorIsolationTests {
 
         reviews.userAnswer = "draft"
         await reviews.persistVisibleSessionFromView()
+        let repository = context.container.makeFixtureReviewSessionRepository()
+        let saved = try await repository.fetchReviewSession()
+        try #require(saved?.userAnswer == "draft")
         #expect(auth.loginDisposition(for: replacement) == .unfinishedWork)
-        #expect(reviews.userAnswer == "draft")
+        let afterInspection = try await repository.fetchReviewSession()
+        #expect(afterInspection == saved)
         assertHermetic(context)
+    }
+
+    @Test("Token admission preserves an unreadable fixture projection")
+    func damagedProjectionBlocksReplacementWithoutReseeding() throws {
+        let context = try makeContext(.highWorkload)
+        defer { RootAppRuntime.disposeFixtureState(runID: context.runID) }
+        let defaults = try #require(UserDefaults(suiteName: "WaniKani.Fixtures.Account.\(context.runID)"))
+        let key = "FixtureAccount.confirmedProjection.v1"
+        let damaged = Data([0xff, 0])
+        defaults.set(damaged, forKey: key)
+
+        #expect(context.runtime.authentication.loginDisposition(for: "fixture-replacement") == .unfinishedWork)
+        #expect(defaults.data(forKey: key) == damaged)
+        #expect(context.isolation.snapshot().externalRequests.isEmpty)
     }
 
     @Test("Empty-queue factories route loaded dashboard and explicit empty study states")
