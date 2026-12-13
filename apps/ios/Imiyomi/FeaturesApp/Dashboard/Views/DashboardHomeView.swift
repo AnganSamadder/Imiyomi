@@ -1229,65 +1229,89 @@ private struct DashboardRecentMistakesItemList: View {
     let onOpenSubject: (SubjectSnapshot) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .title2) private var tileSize: CGFloat = 52
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
             Text("Item List")
-                .font(.headline.weight(.semibold))
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
             Text("Mistakes from the last 24 hours")
                 .font(.caption)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .fixedSize(horizontal: false, vertical: true)
 
-            ForEach(subjects) { subject in
-                Button {
-                    onOpenSubject(subject)
-                } label: {
-                    HStack(spacing: 12) {
-                        SubjectGlyphView(
-                            subject: subject,
-                            font: .title2.bold(),
-                            foregroundColor: WKColor.textPrimary
-                        )
-                            .frame(width: 52, height: 52)
-                            .background(WKColor.forSubjectType(subject.object))
-                            .compositingGroup()
-                            .clipShape(.rect(cornerRadius: 10))
-
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(subjectTypeLabel(for: subject))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                            Text(japanese: subject.primaryMeaning ?? subject.slug)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.primary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            if let reading = subject.primaryReading {
-                                Text(japanese: reading)
-                                    .font(.subheadline)
-                                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        Image(systemName: "chevron.forward")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                            .accessibilityHidden(true)
+            // Measure the start of the list with its heading when the text size changes.
+            if let first = subjects.first {
+                subjectRow(first)
+            }
+            if subjects.count > 1 {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(subjects.dropFirst()) { subject in
+                        subjectRow(subject)
                     }
-                    .padding(.vertical, 4)
-                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
-                .frame(minHeight: 44)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(accessibilityLabel(for: subject))
-                .accessibilityHint("Opens this subject")
-                .accessibilityIdentifier("dashboard-recent-mistake-item-\(subject.id)")
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("dashboard-recent-mistakes-item-list")
+    }
+
+    private var subjectLayout: AnyLayout {
+        if dynamicTypeSize.isAccessibilitySize {
+            AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+        } else {
+            AnyLayout(HStackLayout(spacing: 12))
+        }
+    }
+
+    private func subjectRow(_ subject: SubjectSnapshot) -> some View {
+        Button {
+            onOpenSubject(subject)
+        } label: {
+            HStack(spacing: 12) {
+                subjectLayout {
+                    SubjectGlyphView(subject: subject, font: .title2.bold(), foregroundColor: WKColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minWidth: tileSize, maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : tileSize,
+                               minHeight: tileSize)
+                        .background(WKColor.forSubjectType(subject.object))
+                        .compositingGroup()
+                        .clipShape(.rect(cornerRadius: 10))
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(subjectTypeLabel(for: subject))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                        Text(japanese: subject.primaryMeaning ?? subject.slug)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        if let reading = subject.primaryReading {
+                            Text(japanese: reading)
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 4)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel(for: subject))
+        .accessibilityHint("Opens this subject")
+        .accessibilityIdentifier("dashboard-recent-mistake-item-\(subject.id)")
     }
 
     private func subjectTypeLabel(for subject: SubjectSnapshot) -> String {

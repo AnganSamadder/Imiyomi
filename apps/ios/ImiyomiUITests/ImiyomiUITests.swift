@@ -469,6 +469,59 @@ final class ImiyomiUITests: XCTestCase {
     }
 
     @MainActor
+    func test_todayRecentMistakes_scalesFromDefaultToMaximumText() {
+        executionTimeAllowance = 180
+        func measure(maximum: Bool) -> (heading: CGFloat, row: CGFloat) {
+            let app = UITestApplicationFactory.make(
+                authenticated: true,
+                scenario: "activeMidLevel",
+                appearance: maximum ? .dark : .light
+            )
+            if maximum {
+                app.launchArguments += [
+                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+                ]
+            }
+            app.launch()
+            defer { app.terminate() }
+
+            let heading = app.staticTexts["Item List"]
+            let row = app.buttons["dashboard-recent-mistake-item-301"]
+            XCTAssertTrue(heading.waitForExistence(timeout: 5))
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            let bottom = app.tabBars.firstMatch.frame.minY - 12
+            for _ in 0..<18 {
+                let frame = row.frame
+                if frame.minY >= 80, frame.maxY <= bottom { break }
+                if frame.minY < 80 {
+                    app.swipeDown(velocity: .slow)
+                } else if frame.minY > 2 * bottom {
+                    app.swipeUp()
+                } else {
+                    app.swipeUp(velocity: .slow)
+                }
+            }
+            XCTAssertTrue(row.isHittable)
+            XCTAssertEqual(row.label, "部屋, Vocabulary, meaning Room, reading へや")
+            XCTAssertLessThanOrEqual(heading.frame.maxY, row.frame.minY)
+            XCTAssertGreaterThanOrEqual(row.frame.minY, 80)
+            XCTAssertLessThanOrEqual(row.frame.maxY, bottom)
+            let snapshot = XCTAttachment(screenshot: app.screenshot())
+            snapshot.name = maximum ? "Recent Mistakes • maximum text" : "Recent Mistakes • default text"
+            snapshot.lifetime = .keepAlways
+            add(snapshot)
+            return (heading.frame.height, row.frame.height)
+        }
+
+        let baseline = measure(maximum: false)
+        let largest = measure(maximum: true)
+        XCTAssertGreaterThan(baseline.heading, 0)
+        XCTAssertGreaterThan(baseline.row, 0)
+        XCTAssertGreaterThan(largest.heading, baseline.heading)
+        XCTAssertGreaterThan(largest.row, baseline.row)
+    }
+
+    @MainActor
     func test_todayProgressSummaries_openNativeProgressDetails() {
         let app = UITestApplicationFactory.make(
             authenticated: true,
