@@ -145,7 +145,10 @@ struct ExtraStudyView: View {
 
     private var observedScreen: some View {
         studyScreen
-        .onAppear { isRouteActive = true }
+        .onAppear {
+            viewModel.recheckSavedAccess()
+            isRouteActive = true
+        }
         .task {
             if viewModel.state == .idle {
                 await viewModel.load()
@@ -171,6 +174,8 @@ struct ExtraStudyView: View {
             if phase != .active {
                 cancelAnswerFocusRequest()
                 dismissKanaChartWithoutRestoringFocus()
+            } else {
+                viewModel.recheckSavedAccess()
             }
             guard ExtraStudySceneLifecycle.handle(
                 phase,
@@ -302,6 +307,14 @@ struct ExtraStudyView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             switch issue {
+            case .levelUnavailable:
+                Button("Check Access Again") {
+                    Task { await viewModel.load() }
+                }
+                .appProminentButtonStyle()
+                .disabled(!viewModel.canStartLoadNow)
+                .accessibilityHint("Checks whether your saved practice can resume")
+                .accessibilityIdentifier("extra-study-session-check-access")
             case .writeFailed:
                 Button("Retry Save") {
                     viewModel.retrySessionPersistence()

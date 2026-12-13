@@ -297,11 +297,13 @@ final class ExtraStudyViewModel: ObservableObject {
     enum SessionPersistenceIssue: Equatable {
         case writeFailed
         case corrupt
+        case levelUnavailable
 
         var title: String {
             switch self {
             case .writeFailed: "Extra Study wasn’t saved"
             case .corrupt: "Saved Extra Study data needs reset"
+            case .levelUnavailable: "Practice paused"
             }
         }
 
@@ -311,6 +313,9 @@ final class ExtraStudyViewModel: ObservableObject {
                 "Your latest answer and progress are protected for recovery, but the saved session wasn’t updated. Retry Save before continuing or leaving."
             case .corrupt:
                 "This device preserved the unreadable saved-session evidence. New Extra Study sessions stay blocked until you explicitly reset it."
+            case .levelUnavailable:
+                "Your saved session includes a level you can’t access. Sync your WaniKani account and try again. "
+                    + "Your answers will stay on this device."
             }
         }
     }
@@ -457,6 +462,7 @@ final class ExtraStudyViewModel: ObservableObject {
     private let repository: ExtraStudyRepositoryProtocol
     private let settingsRepository: SettingsRepositoryProtocol?
     private let sessionStore: ExtraStudySessionStoring?
+    private let maximumSubjectLevel: @MainActor () -> Int
     private let rolloverRandomizer: any ExtraStudyQueueRandomizing
     private let pronunciationSeedGenerator: any ExtraStudyPronunciationSeedGenerating
     private let clock: @MainActor () -> Date
@@ -485,6 +491,7 @@ final class ExtraStudyViewModel: ObservableObject {
         repository: ExtraStudyRepositoryProtocol,
         settingsRepository: SettingsRepositoryProtocol? = nil,
         sessionStore: ExtraStudySessionStoring? = nil,
+        maximumSubjectLevel: @escaping @MainActor () -> Int = { 60 },
         rolloverRandomizer: any ExtraStudyQueueRandomizing = SystemExtraStudyQueueRandomizer(),
         pronunciationSeedGenerator: any ExtraStudyPronunciationSeedGenerating =
             SystemExtraStudyPronunciationSeedGenerator(),
@@ -493,6 +500,7 @@ final class ExtraStudyViewModel: ObservableObject {
         self.repository = repository
         self.settingsRepository = settingsRepository
         self.sessionStore = sessionStore
+        self.maximumSubjectLevel = maximumSubjectLevel
         self.rolloverRandomizer = rolloverRandomizer
         self.pronunciationSeedGenerator = pronunciationSeedGenerator
         self.clock = clock
@@ -1032,6 +1040,7 @@ final class ExtraStudyViewModel: ObservableObject {
     }
 
     func start(mode: ExtraStudyMode) {
+        recheckSavedAccess()
         guard !hasProtectedLegacySession else {
             requestDiscardProtectedLegacySession()
             return
@@ -1041,7 +1050,9 @@ final class ExtraStudyViewModel: ObservableObject {
             return
         }
         guard canStart(mode: mode) else { return }
-        let eligibleSubjects = snapshot.subjects(for: mode)
+        let maximum = maximumSubjectLevel()
+        let eligibleSubjects = snapshot.subjects(for: mode).filter { $0.level > 0 && $0.level <= maximum }
+        guard !eligibleSubjects.isEmpty else { return }
         let subjects = queueForStart(mode: mode, eligibleSubjects: eligibleSubjects)
         guard !subjects.isEmpty else { return }
         applySessionTransition {
@@ -1064,6 +1075,7 @@ final class ExtraStudyViewModel: ObservableObject {
         to mode: ExtraStudyMode,
         now: Date? = nil
     ) async -> DirectNavigationResult {
+        recheckSavedAccess()
         guard !isSessionInteractionBlockedByPersistence else { return .unavailable }
         if hasResumableSession {
             resumeSession()
@@ -1286,6 +1298,7 @@ final class ExtraStudyViewModel: ObservableObject {
     }
 
     func resumeSession() {
+        recheckSavedAccess()
         guard !isSessionInteractionBlockedByPersistence,
               hasResumableSession else { return }
         endSessionConfirmation = nil
@@ -1295,20 +1308,43 @@ final class ExtraStudyViewModel: ObservableObject {
     func discardSession() {
         guard !isSessionInteractionBlockedByPersistence,
               endSessionConfirmation != nil else { return }
-        applySessionTransition {
-            selectedMode = nil
-            completedMode = nil
-            queue = []
-            pronunciationSelectionSeed = nil
-            currentIndex = 0
-            questionType = .meaning
-            feedback = .none
-            completedQuestionCount = 0
-            completedSubjectCount = 0
-            userAnswer = ""
-            isSessionPresented = false
-            endSessionConfirmation = nil
-        }
+        applySessionTransition { clearPresentedSession() }
+    }
+
+    private func clearPresentedSession() {
+        selectedMode = nil
+        completedMode = nil
+        queue = []
+        pronunciationSelectionSeed = nil
+        currentIndex = 0
+        questionType = .meaning
+        feedback = .none
+        completedQuestionCount = 0
+        completedSubjectCount = 0
+        userAnswer = ""
+        isSessionPresented = false
+        endSessionConfirmation = nil
+    }
+
+    func recheckSavedAccess() {
+        guard hasResumableSession else { return }
+        if !canAccess(queue) { holdSavedSession() }
+    }
+
+    private func canAccess(_ subjects: [SubjectSnapshot]) -> Bool {
+        let maximum = maximumSubjectLevel()
+        return subjects.allSatisfy { $0.level > 0 && $0.level <= maximum }
+    }
+
+    private func holdSavedSession() {
+        // Remove the visible prompt without writing an empty queue over the saved one.
+        isRestoringSession = true
+        clearPresentedSession()
+        isRestoringSession = false
+        sessionPersistenceIssue = .levelUnavailable
+        savedSessionProjection = nil
+        protectedLegacySession = nil
+        isProtectedLegacyDiscardConfirmationPresented = false
     }
 
     func requestDiscardProtectedLegacySession() {
@@ -1366,6 +1402,7 @@ final class ExtraStudyViewModel: ObservableObject {
     @discardableResult
     private func restoreSessionIfAvailable(allowLegacyCatalogResolution: Bool) -> Bool {
         kanaChartOwner = nil
+        recheckSavedAccess()
         guard let sessionStore else {
             pronunciationSelectionSeed = nil
             protectedLegacySession = nil
@@ -1378,8 +1415,12 @@ final class ExtraStudyViewModel: ObservableObject {
         }
 
         let session: ExtraStudySessionSnapshot
-        switch sessionStore.loadSessionState() {
+        // A failed save can leave a newer draft only in memory. Preserve it across a hold.
+        let stored = pendingSessionPersistenceSnapshot.map(ExtraStudySessionStoreLoadState.writeFailed)
+            ?? sessionStore.loadSessionState()
+        switch stored {
         case .empty:
+            if sessionPersistenceIssue == .levelUnavailable { sessionPersistenceIssue = nil }
             pronunciationSelectionSeed = nil
             protectedLegacySession = nil
             savedSessionProjection = nil
@@ -1412,6 +1453,10 @@ final class ExtraStudyViewModel: ObservableObject {
         )
         switch validation {
         case let .restored(mode, queue, pendingRolloverSubjectIDsByMode):
+            guard session.phase == .rollover || canAccess(queue) else {
+                holdSavedSession()
+                return false
+            }
             restored = (mode, queue, pendingRolloverSubjectIDsByMode)
             protectedLegacySession = nil
             savedSessionProjection = session.savedSessionProjection
@@ -1493,7 +1538,7 @@ final class ExtraStudyViewModel: ObservableObject {
     }
 
     private func persistSessionIfNeeded() {
-        guard !isRestoringSession, let sessionStore else { return }
+        guard !isRestoringSession, sessionPersistenceIssue != .levelUnavailable, let sessionStore else { return }
 
         let phase: ExtraStudySessionSnapshot.Phase
         let mode: ExtraStudyMode

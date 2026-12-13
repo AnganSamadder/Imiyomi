@@ -1007,7 +1007,8 @@ struct AppContainer: AppContainerProtocol {
         ExtraStudyViewModel(
             repository: extraStudyRepository,
             settingsRepository: settingsRepository,
-            sessionStore: makeAccountScopedExtraStudySessionStore()
+            sessionStore: makeAccountScopedExtraStudySessionStore(),
+            maximumSubjectLevel: { [persistenceManager] in persistenceManager.maximumSubjectLevel }
         )
     }
 

@@ -673,7 +673,14 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
 
     public func fetchReviewSession() async throws -> ReviewSessionSnapshot? {
         let session = try persistenceManager.fetchReviewSession()
-        if let session, session.pendingCommitAssignmentID == nil {
+        if let session {
+            // Cooldown recovery can serve saved subjects without reading the catalog,
+            // even while an earlier answer awaits local completion.
+            let access = persistenceManager.subjectAccess
+            if let subjects = session.localResourceBundle?.subjects,
+               subjects.contains(where: { !access.allows($0.level) }) {
+                throw StudyLevelUnavailable()
+            }
             var queued = session.unseenQueue.map(\.subjectID) + session.activeQueue.map(\.subjectID)
             if let item = session.currentItem { queued.append(item.subjectID) }
             try persistenceManager.requireStudyAccess(subjectIDs: queued)

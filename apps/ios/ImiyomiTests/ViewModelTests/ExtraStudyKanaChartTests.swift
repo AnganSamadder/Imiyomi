@@ -5,6 +5,50 @@ import Testing
 
 @MainActor
 struct ExtraStudyKanaChartTests {
+    @Test("A saved paid queue stays private through failed and successful refreshes until access returns")
+    func restrictedPracticeResumesWithOriginalDraftAfterRenewal() async throws {
+        let suite = "ExtraStudyAccess.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let key = "practice"
+        let store = UserDefaultsExtraStudySessionStore(defaults: defaults, key: key)
+        let source = ExtraStudyKanaRepository()
+        source.level = 4
+        let first = ExtraStudyViewModel(repository: source, sessionStore: store,
+                                       maximumSubjectLevel: { source.maximumLevel })
+        await first.load()
+        first.start(mode: .recentMistakes)
+        first.userAnswer = "roo"
+        let original = try #require(defaults.data(forKey: key))
+        try #require(store.loadSession()?.queueSubjects?.first?.level == 4)
+
+        source.maximumLevel = 3
+        first.recheckSavedAccess()
+        #expect(first.currentSubject == nil)
+        #expect(first.userAnswer.isEmpty)
+        let restored = ExtraStudyViewModel(repository: source, sessionStore: store,
+                                          maximumSubjectLevel: { source.maximumLevel })
+        for fails in [true, false] {
+            source.fails = fails
+            await restored.load()
+            #expect(restored.sessionPersistenceIssue == .levelUnavailable)
+            #expect(!restored.hasResumableSession)
+            #expect(restored.currentSubject == nil)
+            #expect(restored.savedSessionProjection == nil)
+            #expect(await restored.prepareForDirectNavigation(to: .recentMistakes) == .unavailable)
+            restored.start(mode: .recentMistakes)
+            restored.userAnswer = "late edit"
+            #expect(defaults.data(forKey: key) == original)
+        }
+
+        source.maximumLevel = 60
+        await restored.load()
+        #expect(restored.sessionPersistenceIssue == nil)
+        #expect(restored.currentSubject?.level == 4)
+        #expect(restored.userAnswer == "roo")
+        #expect(defaults.data(forKey: key) == original)
+    }
+
     @Test("Returning to practice modes releases a completed session while preserving rollover history")
     func returningToModesReleasesCompletedPractice() async throws {
         let suite = "ExtraStudyCompletion.\(UUID().uuidString)"
@@ -149,12 +193,17 @@ struct ExtraStudyKanaChartTests {
 @MainActor
 private final class ExtraStudyKanaRepository: ExtraStudyRepositoryProtocol, @unchecked Sendable {
     private(set) var fetchCount = 0
+    var maximumLevel = 60
+    var level = 1
+    var fails = false
 
     func fetchExtraStudy(now: Date) async throws -> ExtraStudySnapshot {
         fetchCount += 1
+        if fails { throw ExtraStudyReadError.persistenceUnavailable }
+        if level > maximumLevel { return .empty }
         return ExtraStudySnapshot(recentLessons: [], recentMistakes: [
             SubjectSnapshot(
-                id: 4_103, object: "vocabulary", characters: "部屋", slug: "room", level: 1,
+                id: 4_103, object: "vocabulary", characters: "部屋", slug: "room", level: level,
                 meanings: [MeaningSnapshot(meaning: "Room", primary: true, acceptedAnswer: true)],
                 readings: [ReadingSnapshot(reading: "へや", primary: true, acceptedAnswer: true)]
             )

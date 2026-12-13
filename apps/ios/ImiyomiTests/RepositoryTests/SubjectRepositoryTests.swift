@@ -534,34 +534,74 @@ struct SubjectCachedReadingContextTests {
         #expect(await client.queries().isEmpty)
     }
 
-    @Test
-    func interruptedReviewRemainsIntactWhenItsLevelIsUnavailable() async throws {
+    @Test(arguments: [false, true])
+    func interruptedReviewRemainsIntactWhenItsLevelIsUnavailable(embeddedOnly: Bool) async throws {
         let store = PersistenceManager(inMemory: true)
+        let remote = MockReviewRepository()
         let reviews = ReviewSessionRepository(
-            assignmentRepository: MockAssignmentRepository(), reviewRepository: MockReviewRepository(),
-            persistenceManager: store
+            assignmentRepository: MockAssignmentRepository(), reviewRepository: remote, persistenceManager: store
         )
         try store.saveUserOrThrow(subjectAccount(maximum: 60))
-        try store.saveSubjectsOrThrow([guardSubject(id: 2, populated: true, level: 4)])
-        let item = ReviewSessionQueueEntrySnapshot(
-            assignmentID: 102, subjectID: 2, subjectType: "kanji", questionType: "meaning", readyAtStep: 0,
-            srsStage: 1, availableAt: nil, unlockedAt: nil, startedAt: nil, passedAt: nil, burnedAt: nil, hidden: false
-        )
+        let time = Date(timeIntervalSince1970: 1_791_300_000)
+        let marker = acceptedReview(at: time)
+        let bundle: ReviewSessionLocalResourceBundle?
+        if embeddedOnly {
+            try store.saveReviewMutation(marker)
+            bundle = ReviewSessionLocalResourceBundle(subjects: [1, 2].map { id in
+                SubjectSnapshot(
+                    id: id, object: "kanji", characters: "一", slug: "subject-\(id)", level: id == 1 ? 1 : 4,
+                    meanings: [MeaningSnapshot(meaning: "One", primary: true, acceptedAnswer: true)],
+                    readings: [ReadingSnapshot(reading: "いち", primary: true, acceptedAnswer: true)]
+                )
+            })
+        } else {
+            try store.saveSubjectsOrThrow([guardSubject(id: 2, populated: true, level: 4)])
+            bundle = nil
+        }
         let draft = ReviewSessionSnapshot(
-            state: "ready", phase: "answering", queuePolicy: "normal", currentItem: item, currentPromptSource: nil,
-            unseenQueue: [], activeQueue: [], readyOrder: [], sessionItems: [], stepCount: 0, userAnswer: "an",
-            lastAnswerCorrect: nil, answerFeedbackHint: nil, submissionError: nil, retryAvailableAt: nil,
-            pendingCommitAssignmentID: nil, attemptHistory: [], undo: nil, canUndo: false,
+            state: "ready", phase: embeddedOnly ? "feedback" : "answering", queuePolicy: "normal",
+            currentItem: embeddedOnly ? queueEntry(1) : queueEntry(2), currentPromptSource: nil,
+            unseenQueue: embeddedOnly ? [queueEntry(2)] : [], activeQueue: [], readyOrder: [], sessionItems: [],
+            stepCount: 0, userAnswer: "an", lastAnswerCorrect: nil, answerFeedbackHint: nil,
+            submissionError: nil, retryAvailableAt: embeddedOnly ? .distantFuture : nil,
+            pendingCommitAssignmentID: embeddedOnly ? 101 : nil, attemptHistory: [], undo: nil, canUndo: false,
             isRetryingUndoPersistence: false, isWrapUpEnabled: false, wrapUpRemainingCount: 0,
-            timerModeEnabled: false, pendingHalfCompletionCount: 0, pronunciationRandomOffset: 0, savedAt: .now
+            timerModeEnabled: false, pendingHalfCompletionCount: 0, pronunciationRandomOffset: 0,
+            localResourceBundle: bundle, savedAt: time
         )
         try store.saveReviewSession(draft)
         let saved = try #require(try store.fetchReviewSession())
+        if embeddedOnly {
+            try #require(try saved.validatedLocalSubjects()[2]?.level == 4)
+            try saved.validatePendingRecoveryIdentity(assignmentID: 101, subjectID: 1, subjectType: "kanji")
+            try #require(marker.acceptedResult?.isCoherent(with: marker.payload) == true)
+        }
         try store.saveUserOrThrow(subjectAccount(maximum: 3))
         await #expect(throws: StudyLevelUnavailable.self) { try await reviews.fetchReviewSession() }
         #expect(try store.fetchReviewSession() == saved)
         try store.saveUserOrThrow(subjectAccount(maximum: 60))
         #expect(try await reviews.fetchReviewSession() == saved)
+        if embeddedOnly { #expect(try store.fetchReviewMutation(assignmentID: 101) == marker) }
+        #expect(remote.submitReviewCallCount == 0)
+    }
+
+    private func queueEntry(_ id: Int) -> ReviewSessionQueueEntrySnapshot {
+        ReviewSessionQueueEntrySnapshot(
+            assignmentID: 100 + id, subjectID: id, subjectType: "kanji", questionType: "Meaning", readyAtStep: 0,
+            srsStage: 1, availableAt: nil, unlockedAt: nil, startedAt: nil,
+            passedAt: nil, burnedAt: nil, hidden: false
+        )
+    }
+
+    private func acceptedReview(at time: Date) -> ReviewMutationSnapshot {
+        let payload = ReviewMutationPayload(assignmentID: 101, subjectID: 1, subjectType: "kanji",
+                                            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, createdAt: time)
+        let review = Review(id: 501, object: "review", url: "synthetic", dataUpdatedAt: time, data: ReviewData(
+            createdAt: time, assignmentID: 101, subjectID: 1, spacedRepetitionSystemID: 1,
+            startingSRSStage: 1, endingSRSStage: 2, incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0
+        ))
+        let result = ReviewMutationAcceptedResult(review: review, updatedAssignment: nil)
+        return ReviewMutationSnapshot(payload: payload, phase: .accepted, acceptedResult: result, updatedAt: time)
     }
 
     @Test

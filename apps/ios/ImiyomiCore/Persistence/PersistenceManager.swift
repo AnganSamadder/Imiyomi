@@ -365,6 +365,9 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
 
     var subjectAccess: SubjectAccess { SubjectAccess(fetchUser()) }
 
+    /// For saved practice queues that embed subject data outside the catalog.
+    public var maximumSubjectLevel: Int { subjectAccess.maximumLevel }
+
     func hasCachedSubjects() throws -> Bool {
         var descriptor = FetchDescriptor<PersistentSubject>()
         descriptor.fetchLimit = 1
