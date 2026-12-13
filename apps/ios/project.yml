@@ -203,6 +203,7 @@ targets:
       - ImiyomiTests/ViewModelTests/SubjectNavigationSuspensionTests.swift
       - ImiyomiTests/ViewModelTests/SubjectNavigationDismissalTests.swift
       - ImiyomiTests/FixtureIsolation/NativeAccountTransitionBoundaryTests.swift
+      - ImiyomiTests/FixtureIsolation/NativeAccountTransitionCancellationTests.swift
       - ImiyomiTests/SecurityTests/AuthenticationTransactionBoundaryTests.swift
       - ImiyomiTests/SecurityTests/AuthenticationSignInCoordinatorTests.swift
       - ImiyomiTests/LogicTests/AnswerCheckerContractTests.swift
