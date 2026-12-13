@@ -5,7 +5,7 @@ import WaniKaniCore
 
 @MainActor
 struct LessonStudyClockTests {
-    @Test func deniedStartPreservesQuizUntilExplicitRetry() async throws {
+    private func deniedStart() async throws -> (MockLessonSessionRepository, Date) {
         let repository = MockLessonSessionRepository()
         repository.mockQueue = [LessonQueueItemSnapshot(
             assignmentID: 43,
@@ -30,7 +30,11 @@ struct LessonStudyClockTests {
         #expect(frozen.submissionErrorMessage?.contains("Manage API Tokens") == true)
         #expect(frozen.completionIntentState == .confirmedNotStarted)
         first.retire()
+        return (repository, startedAt)
+    }
 
+    @Test func deniedStartPreservesQuizUntilExplicitRetry() async throws {
+        let (repository, startedAt) = try await deniedStart()
         let resumed = LessonSessionViewModel(
             repository: repository, studyMaterialRepository: MockStudyMaterialRepository()
         )
@@ -50,6 +54,93 @@ struct LessonStudyClockTests {
         #expect(resumed.primaryQuizActionTitle == "Check Status")
         #expect(repository.reconciledLessonAssignmentIDs == [43])
         #expect(repository.attemptedLessonAssignmentIDs == [43, 43])
+    }
+
+    @Test func missingDeniedLessonRequiresStatusBeforeExplicitRetry() async throws {
+        let (repository, startedAt) = try await deniedStart()
+        repository.mockQueue = []
+        repository.completeLessonError = nil
+        repository.lessonCompletionReconciliation = .confirmedNotStarted
+        let resumed = LessonSessionViewModel(
+            repository: repository, studyMaterialRepository: MockStudyMaterialRepository()
+        )
+        await resumed.load()
+        guard case .failed = resumed.state else {
+            Issue.record("The missing assignment must remain in recovery.")
+            return
+        }
+        #expect(resumed.primaryQuizActionTitle == "Check Status")
+        #expect(resumed.userAnswer == "Ground")
+        let pending = try #require(repository.lessonSession)
+        #expect(pending.pendingCompletionAssignmentID == 43)
+        #expect(pending.pendingCompletionStartedAt == startedAt)
+        #expect(pending.draftAnswer == "Ground")
+        #expect(pending.submissionErrorMessage == WaniKaniAccessDenial.startLesson.localizedDescription)
+        #expect(pending.completionIntentState == .unknown)
+        #expect(repository.reconciledLessonAssignmentIDs.isEmpty)
+        #expect(repository.attemptedLessonAssignmentIDs == [43])
+
+        await resumed.retryPendingCompletion()
+        #expect(repository.reconciledLessonAssignmentIDs == [43])
+        #expect(repository.attemptedLessonAssignmentIDs == [43])
+        #expect(repository.lessonSession?.completionIntentState == .confirmedNotStarted)
+        #expect(repository.lessonSession?.draftAnswer == "Ground")
+        #expect(resumed.state == .failed("WaniKani confirmed this lesson was not started."))
+        #expect(resumed.primaryQuizActionTitle == "Retry Save")
+
+        await resumed.retryPendingCompletion()
+        #expect(repository.attemptedLessonStartedAts == [startedAt, startedAt])
+        #expect(repository.completedLessonAssignmentIDs == [43])
+        #expect(resumed.state == .complete)
+        #expect(repository.lessonSession == nil)
+    }
+
+    @Test func missingDeniedLessonStaysReadOnlyAfterDeniedStatusCheck() async throws {
+        let (repository, startedAt) = try await deniedStart()
+        repository.mockQueue = [LessonQueueItemSnapshot(
+            assignmentID: 44,
+            subject: SubjectSnapshot(
+                id: 102, object: "radical", characters: "山", slug: "mountain", level: 1,
+                meanings: [MeaningSnapshot(meaning: "Mountain", primary: true, acceptedAnswer: true)],
+                readings: []
+            )
+        )]
+        repository.completeLessonError = nil
+        repository.lessonCompletionReconciliationError = WaniKaniAccessDenial.checkLesson
+        let resumed = LessonSessionViewModel(
+            repository: repository, studyMaterialRepository: MockStudyMaterialRepository()
+        )
+        await resumed.load()
+        await resumed.retryPendingCompletion()
+        let denial = WaniKaniAccessDenial.checkLesson.localizedDescription
+        #expect(resumed.state == .failed(denial))
+        #expect(resumed.primaryQuizActionTitle == "Check Status")
+        #expect(repository.reconciledLessonAssignmentIDs == [43])
+        #expect(repository.attemptedLessonAssignmentIDs == [43])
+        let pending = try #require(repository.lessonSession)
+        #expect(pending.completionIntentState == .unknown)
+        #expect(pending.pendingCompletionAssignmentID == 43)
+        #expect(pending.pendingCompletionStartedAt == startedAt)
+        #expect(pending.draftAnswer == "Ground")
+        #expect(pending.submissionErrorMessage == denial)
+        resumed.retire()
+
+        let next = LessonSessionViewModel(
+            repository: repository, studyMaterialRepository: MockStudyMaterialRepository()
+        )
+        await next.load()
+        #expect(next.feedback == .submissionFailed(denial))
+        #expect(next.userAnswer == "Ground")
+        repository.lessonCompletionReconciliationError = nil
+        repository.lessonCompletionReconciliation = .confirmedStarted
+        await next.retryPendingCompletion()
+        #expect(repository.reconciledLessonAssignmentIDs == [43, 43])
+        #expect(repository.attemptedLessonAssignmentIDs == [43])
+        #expect(next.state == .quizzing)
+        #expect(next.currentSubject?.id == 102)
+        #expect(next.userAnswer.isEmpty)
+        #expect(repository.lessonSession?.pendingCompletionAssignmentID == nil)
+        #expect(repository.lessonSession?.draftAnswer == nil)
     }
 
     @Test("Lesson retry deadlines advance independently of a frozen completion intent")

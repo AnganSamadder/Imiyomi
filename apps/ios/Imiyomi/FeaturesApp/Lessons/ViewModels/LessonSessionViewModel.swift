@@ -1116,9 +1116,12 @@ final class LessonSessionViewModel: ObservableObject {
                !queue.contains(where: { $0.assignmentID == pendingAssignmentID }) {
                 totalAssignmentCount = max(savedSession.totalAssignmentCount, queue.count)
                 studyIndex = 0
+                questionType = savedSession.questionType == .reading ? .reading : .meaning
+                userAnswer = nonblank(savedSession.draftAnswer) ?? ""
                 self.pendingCompletionAssignmentID = pendingAssignmentID
                 pendingCompletionStartedAt = savedSession.pendingCompletionStartedAt
-                completionIntentState = savedSession.completionIntentState ?? .unknown
+                // A prior denial cannot tell us why the assignment left the queue.
+                completionIntentState = .unknown
                 feedback = .submissionFailed(
                     savedSession.submissionErrorMessage
                         ?? "Lesson progress still needs to be confirmed."
@@ -2377,7 +2380,7 @@ final class LessonSessionViewModel: ObservableObject {
     private func submitPersistedLessonCompletion(assignmentID: Int) async {
         guard sessionIsActive else { return }
         guard let startedAt = pendingCompletionStartedAt else {
-            feedback = .submissionFailed("Lesson progress timestamp is missing.")
+            presentCompletionFailure("Lesson progress timestamp is missing.")
             await persistSession()
             guard sessionIsActive else { return }
             return
@@ -2395,7 +2398,7 @@ final class LessonSessionViewModel: ObservableObject {
             if case WaniKaniAccessDenial.startLesson = error {
                 completionIntentState = .confirmedNotStarted
             }
-            feedback = .submissionFailed(error.localizedDescription)
+            presentCompletionFailure(error.localizedDescription)
             await persistSession()
             guard sessionIsActive else { return }
         }
@@ -2425,17 +2428,23 @@ final class LessonSessionViewModel: ObservableObject {
                 guard sessionIsActive else { return }
             case .confirmedNotStarted:
                 completionIntentState = .confirmedNotStarted
-                feedback = .submissionFailed(
-                    "WaniKani confirmed this lesson was not started."
-                )
+                presentCompletionFailure("WaniKani confirmed this lesson was not started.")
                 await persistSession()
                 guard sessionIsActive else { return }
             }
         } catch {
             guard sessionIsActive else { return }
-            feedback = .submissionFailed(error.localizedDescription)
+            presentCompletionFailure(error.localizedDescription)
             await persistSession()
             guard sessionIsActive else { return }
+        }
+    }
+
+    private func presentCompletionFailure(_ message: String) {
+        feedback = .submissionFailed(message)
+        // The missing-assignment screen displays the failure state instead of quiz feedback.
+        if isMissingAssignmentRecovery, sessionPersistenceRecovery == nil {
+            state = .failed(message)
         }
     }
 
