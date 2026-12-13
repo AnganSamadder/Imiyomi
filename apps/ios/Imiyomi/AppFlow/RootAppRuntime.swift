@@ -363,6 +363,10 @@ final class AppAuthenticationSession: ObservableObject {
         if let productionManager { return productionManager.loginDisposition(for: apiKey) }
         guard let current = fixtureToken else { return .connect }
         if current == apiKey { return .unchanged }
+        #if DEBUG
+        if let defaults = fixtureAccountDefaults,
+           UITestDashboardFixture.hasUnfinishedStudy(in: defaults) { return .unfinishedWork }
+        #endif
         if let defaults = fixtureAccountDefaults,
            CachedAccountMutationInspection.pendingCount(in: defaults) > 0
             || CachedAccountMutationInspection.hasReplyDraft(in: defaults) { return .unfinishedWork }

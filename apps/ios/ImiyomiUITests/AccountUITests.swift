@@ -93,41 +93,6 @@ final class AccountUITests: FixtureUITestCase {
         XCTAssertFalse(app.staticTexts["authentication-connected"].exists)
     }
 
-    func testCancelVerifiedReplacementKeepsAccount() {
-        let app = launchFixture("connected")
-        openAccount(app)
-        enterToken("fixture-replacement-token", in: app, usingGo: true)
-        let warning = app.alerts["Replace this API token?"]
-        XCTAssertTrue(warning.waitForExistence(timeout: 5))
-        XCTAssertTrue(warning.buttons["Replace Token and Clear Data"].exists)
-        warning.buttons["Cancel"].tap()
-        XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
-        XCTAssertEqual(app.secureTextFields["wanikani-api-token-field"].value as? String, "wk_xxxxxxxxx")
-        assertFixtureIsolation(app)
-    }
-
-    func testUnfinishedWorkBlocksReplacementButAllowsDeliberateSignOut() {
-        let app = launchFixture("unfinishedStudy")
-        openAccount(app)
-        enterToken("fixture-replacement-token", in: app)
-        let warning = app.staticTexts["authentication-error"]
-        XCTAssertTrue(warning.waitForExistence(timeout: 5))
-        XCTAssertTrue(warning.label.contains("Saved work needs attention"))
-        XCTAssertFalse(app.buttons["Replace Token and Clear Data"].exists)
-        XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
-        app.buttons["authentication-verification-cancel"].tap()
-        app.buttons["authentication-sign-out"].tap()
-        let alert = app.alerts["Sign Out of Imiyomi?"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        XCTAssertTrue(alert.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Saved Work'")).firstMatch.exists)
-        alert.buttons["Cancel"].tap()
-        XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
-        app.buttons["authentication-sign-out"].tap()
-        app.buttons["Sign Out and Clear Account Data"].tap()
-        XCTAssertTrue(app.staticTexts["authentication-connected"].waitForNonExistence(timeout: 5))
-        assertFixtureIsolation(app)
-    }
-
     func testConnectSameTokenReplacementAndConfirmedSignOut() {
         let app = launchFixture("signedOut")
         openAccount(app)

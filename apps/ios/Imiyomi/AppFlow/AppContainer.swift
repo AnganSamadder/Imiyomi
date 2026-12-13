@@ -8983,6 +8983,19 @@ enum FixtureDashboardReviewComparison: String, CaseIterable, Sendable {
 }
 
 enum UITestDashboardFixture {
+    // Inspect the same run-scoped journals as the study repositories. Loading a
+    // lesson through its repository can quarantine data during this read-only check.
+    static func hasUnfinishedStudy(in defaults: UserDefaults) -> Bool {
+        if defaults.object(forKey: "LessonSession.snapshot") != nil
+            || defaults.object(forKey: "LessonSession.persistence.quarantine.v1") != nil
+            || defaults.bool(forKey: "LessonSession.persistence.corrupt") { return true }
+
+        let store = UITestReviewPersistenceStore(defaults: defaults, storagePrefix: "ReviewSession")
+        guard let state = try? store.load() else { return true }
+        return state.reviewSession != nil || !state.pendingReviews.isEmpty
+            || !state.reviewMutations.isEmpty || !state.activeQueue.isEmpty
+    }
+
     static func validateHistoryLessonReplaySelection(
         for scenario: UITestScenario, fixtureScenario: FixtureAccountScenario,
         arguments: [String], hasScript: Bool = false
