@@ -63,7 +63,22 @@ final class PracticalOnboardingUITests: XCTestCase {
         primary.tap()
         XCTAssertTrue(app.secureTextFields["wanikani-api-token-field"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.progressIndicators["onboarding-progress"].exists)
-        XCTAssertTrue(effects.exists)
+        let permissions = app.descendants(matching: .any)
+            .matching(identifier: "authentication-token-permissions").firstMatch
+        reveal(permissions, in: app)
+        permissions.tap()
+        XCTAssertTrue(effects.waitForExistence(timeout: 5))
+        reveal(effects, in: app)
+        XCTAssertTrue(effects.label.contains("change your WaniKani account"))
+    }
+
+    func testRejectedTokenLinkStaysBlockedAcrossRetries() {
+        let app = launch(state: "signedOut", extraArguments: ["-FixtureExternalHandoffRejected"])
+        let field = app.secureTextFields["wanikani-api-token-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        exerciseTokenHandoff(in: app, field: field, failureReason: "not an approved WaniKani address")
+        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertFalse(app.tabBars.buttons["Today"].exists)
     }
 
     func testConnectReachesSecureEntryAndRetainsSkippedOutcomeAfterRelaunch() {
@@ -172,7 +187,10 @@ final class PracticalOnboardingUITests: XCTestCase {
         XCTAssertFalse(app.progressIndicators["onboarding-progress"].exists)
     }
 
-    private func exerciseTokenHandoff(in app: XCUIApplication, field: XCUIElement) {
+    private func exerciseTokenHandoff(
+        in app: XCUIApplication, field: XCUIElement,
+        failureReason: String = "Your device could not open Manage API Tokens"
+    ) {
         reveal(field, in: app)
         field.tap()
         field.typeText("invalid-token")
@@ -191,8 +209,13 @@ final class PracticalOnboardingUITests: XCTestCase {
         confirmation.buttons["Continue in Browser"].tap()
         let failure = app.alerts["Couldn’t Open Manage API Tokens"]
         XCTAssertTrue(failure.waitForExistence(timeout: 5))
-        failure.buttons["external-handoff-apiTokens-retry"].firstMatch.tap()
-        XCTAssertTrue(failure.waitForExistence(timeout: 5))
+        let reason = failure.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", failureReason)).firstMatch
+        XCTAssertTrue(reason.exists)
+        for _ in 0..<2 {
+            failure.buttons["external-handoff-apiTokens-retry"].firstMatch.tap()
+            XCTAssertTrue(failure.waitForExistence(timeout: 5))
+            XCTAssertTrue(reason.exists)
+        }
         failure.buttons["external-handoff-apiTokens-cancel"].firstMatch.tap()
         XCTAssertTrue(field.exists)
         XCTAssertTrue(field.isEnabled)

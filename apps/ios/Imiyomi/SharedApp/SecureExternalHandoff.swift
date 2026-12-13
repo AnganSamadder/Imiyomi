@@ -202,7 +202,7 @@ struct SecureExternalHandoffButton: View {
     @Environment(\.secureExternalHandoffURLResolver) private var resolveURL
     @Environment(\.colorScheme) private var colorScheme
     @State private var isConfirming = false
-    @State private var retryRequested = false
+    @State private var retryAttempt = 0
     @State private var handoffState: SecureExternalHandoffState = .idle
     @AccessibilityFocusState private var isOriginFocused: Bool
 
@@ -254,35 +254,40 @@ struct SecureExternalHandoffButton: View {
         } message: {
             Text("This opens your default browser. Your API token and app session are never shared.")
         }
-        .alert(
-            handoffState.failureTitle ?? "Couldn’t Open WaniKani",
-            isPresented: Binding(
-                get: { handoffState.isFailure },
-                set: { presented in
-                    if !presented && handoffState.isFailure { handoffState = .idle }
+        .background {
+            // An immediate rejection needs a new presenter while the old alert
+            // dismisses. Keep the originating button and its focus stable.
+            failureAlert(attempt: retryAttempt).id(retryAttempt)
+        }
+    }
+
+    private func failureAlert(attempt: Int) -> some View {
+        Color.clear
+            .alert(
+                handoffState.failureTitle ?? "Couldn’t Open WaniKani",
+                isPresented: Binding(
+                    get: { attempt == retryAttempt && handoffState.isFailure },
+                    set: { presented in
+                        if !presented, attempt == retryAttempt, handoffState.isFailure {
+                            handoffState = .idle
+                        }
+                    }
+                )
+            ) {
+                Button("Retry") {
+                    guard attempt == retryAttempt else { return }
+                    retryAttempt += 1
+                    openDestination()
                 }
-            )
-        ) {
-            Button("Retry") {
-                handoffState = .idle
-                retryRequested = true
+                .accessibilityIdentifier("\(destination.accessibilityIdentifier)-retry")
+                Button("Cancel", role: .cancel) {
+                    handoffState = .idle
+                    restoreOriginFocus()
+                }
+                .accessibilityIdentifier("\(destination.accessibilityIdentifier)-cancel")
+            } message: {
+                Text(handoffState.failureMessage ?? "The destination could not be opened.")
             }
-            .accessibilityIdentifier("\(destination.accessibilityIdentifier)-retry")
-            Button("Cancel", role: .cancel) {
-                handoffState = .idle
-                restoreOriginFocus()
-            }
-            .accessibilityIdentifier("\(destination.accessibilityIdentifier)-cancel")
-        } message: {
-            Text(handoffState.failureMessage ?? "The destination could not be opened.")
-        }
-        // Commit the dismissed alert before a synchronous rejection can
-        // present the same failure again. Revalidate the URL on every retry.
-        .onChange(of: retryRequested) { _, requested in
-            guard requested else { return }
-            retryRequested = false
-            openDestination()
-        }
     }
 
     private func openDestination() {
@@ -359,7 +364,7 @@ struct ConfirmedSignOutButton: View {
             Text("""
                 This removes your token, downloaded account data, Saved Work, unfinished lessons and \
                 drafts from this device. Unconfirmed answers may already be on WaniKani. Cancel and \
-                use Check Status in Lessons or Reviews first. App preferences stay here.
+                use Check Status in Lessons or Reviews first. App preferences will stay on this device.
                 """)
         }
     }

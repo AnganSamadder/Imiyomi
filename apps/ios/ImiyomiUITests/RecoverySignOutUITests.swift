@@ -54,6 +54,9 @@ final class RecoverySignOutUITests: XCTestCase {
         XCTAssertTrue(confirmation.staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@", "App preferences will stay on this device.")
         ).firstMatch.exists)
+        XCTAssertTrue(confirmation.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Saved Work", "Check Status")
+        ).firstMatch.exists)
         tapAlertAction("Cancel", in: confirmation)
         XCTAssertFalse(app.secureTextFields["wanikani-api-token-field"].exists)
         XCTAssertTrue(signOut.exists)

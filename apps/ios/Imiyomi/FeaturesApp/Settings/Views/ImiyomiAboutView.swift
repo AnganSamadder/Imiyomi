@@ -286,7 +286,7 @@ private struct AboutExternalButton: View {
             AboutRow(title: title, icon: isEmail ? "envelope" : "safari", external: true)
         }
         .buttonStyle(.plain)
-        .confirmationDialog(title, isPresented: $confirming, titleVisibility: .visible) {
+        .alert(title, isPresented: $confirming) {
             Button(isEmail ? "Open Email Draft" : "Continue in Browser") {
                 guard HelpSystemActionPolicy.currentProcess == .allowed else {
                     failed = true
