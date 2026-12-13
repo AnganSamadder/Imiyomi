@@ -7,6 +7,65 @@ final class PracticalOnboardingUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
     override func tearDownWithError() throws { application?.terminate() }
 
+    func testPrivacyAndSampleLeaveWelcomeAvailableWithoutConnecting() {
+        let app = launch(state: "onboarding")
+        let privacy = app.buttons["onboarding-privacy"]
+        XCTAssertTrue(privacy.waitForExistence(timeout: 5))
+        reveal(privacy, in: app)
+        privacy.tap()
+        let welcome = app.navigationBars["Getting Started"]
+        XCTAssertTrue(welcome.waitForNonExistence(timeout: 5))
+        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(welcome.waitForExistence(timeout: 5))
+
+        let sample = app.buttons["onboarding-sample"]
+        reveal(sample, in: app)
+        sample.tap()
+        let sampleBar = app.navigationBars.matching(
+            NSPredicate(format: "identifier != %@", "Getting Started")
+        ).firstMatch
+        XCTAssertTrue(sampleBar.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.secureTextFields["wanikani-api-token-field"].exists)
+        sampleBar.swipeDown()
+        XCTAssertTrue(sampleBar.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(sample.waitForExistence(timeout: 5))
+
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        app.launch()
+        XCTAssertTrue(app.buttons["onboarding-learn-study"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["onboarding-connect-account"].isEnabled)
+    }
+
+    func testGuideKeepsTokenGuidanceAfterCancellingHandoffAndFinishesAtSecureEntry() {
+        let app = launch(state: "onboarding", extraArguments: ["-FixtureExternalHandoffDiscarded"])
+        let learn = app.buttons["onboarding-learn-study"]
+        XCTAssertTrue(learn.waitForExistence(timeout: 5))
+        reveal(learn, in: app)
+        learn.tap()
+        let primary = app.buttons["onboarding-primary-action"]
+        for _ in 0..<2 {
+            reveal(primary, in: app)
+            primary.tap()
+        }
+
+        let effects = app.staticTexts["token-account-effects"]
+        XCTAssertTrue(effects.waitForExistence(timeout: 5))
+        let handoff = app.buttons["external-handoff-apiTokens"]
+        reveal(handoff, in: app)
+        handoff.tap()
+        let confirmation = app.alerts["Open Official WaniKani Site?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["onboarding-privacy"].exists)
+        XCTAssertTrue(effects.exists)
+        reveal(primary, in: app)
+        primary.tap()
+        XCTAssertTrue(app.secureTextFields["wanikani-api-token-field"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.progressIndicators["onboarding-progress"].exists)
+        XCTAssertTrue(effects.exists)
+    }
+
     func testConnectReachesSecureEntryAndRetainsSkippedOutcomeAfterRelaunch() {
         let app = launch(state: "onboarding", extraArguments: ["-FixtureExternalHandoffDiscarded"])
         let connect = app.buttons["onboarding-connect-account"]

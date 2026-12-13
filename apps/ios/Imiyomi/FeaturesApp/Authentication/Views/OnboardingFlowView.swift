@@ -11,6 +11,7 @@ struct OnboardingFlowView: View {
     @StateObject private var viewModel: OnboardingFlowViewModel
     // Only stable guide steps are restored. The welcome and guide share the first step.
     @State private var showsLearningLoop: Bool
+    @State private var showsSample = false
     @State private var scrollRequest: AppScreenScrollRequest?
     @AccessibilityFocusState private var focusedHeading: HeadingFocus?
     @Environment(\.dismiss) private var dismiss
@@ -65,7 +66,7 @@ struct OnboardingFlowView: View {
                             handleExit(exit)
                         }
                     }
-                    .accessibilityHint("Skips the introduction and continues to authentication")
+                    .accessibilityHint("Skips the guide and opens API token entry")
                     .accessibilityIdentifier("onboarding-skip")
                 }
             } else if viewModel.entryPoint == .settings,
@@ -135,28 +136,22 @@ struct OnboardingFlowView: View {
     }
 
     private var learningLoopGuide: some View {
-        VStack(alignment: .leading, spacing: AppTheme.spacing) {
-            AppCard {
-                onboardingPoint(
-                    icon: "book.pages.fill",
-                    title: "Do available Lessons",
-                    detail: "Learn radicals, kanji, and vocabulary in manageable groups."
-                )
-                onboardingPoint(
-                    icon: "checkmark.bubble.fill",
-                    title: "Complete Reviews",
-                    detail: "Recall each item when WaniKani schedules it."
-                )
-                onboardingPoint(
-                    icon: "calendar.badge.clock",
-                    title: "Return for due work",
-                    detail: "Come back when reviews are due. Short, regular sessions keep the learning cycle moving."
-                )
-            }
-            Text("This native introduction summarizes WaniKani’s public Getting Started guide. Your lessons and reviews remain part of your existing WaniKani account.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        AppCard {
+            onboardingPoint(
+                icon: "book.pages.fill",
+                title: "Start a lesson",
+                detail: "Learn radicals, kanji and vocabulary in small groups."
+            )
+            onboardingPoint(
+                icon: "checkmark.bubble.fill",
+                title: "Take the quiz",
+                detail: "Items you pass move into your review queue."
+            )
+            onboardingPoint(
+                icon: "calendar.badge.clock",
+                title: "Come back for reviews",
+                detail: "Recall each item when WaniKani schedules it."
+            )
         }
     }
 
@@ -181,13 +176,9 @@ struct OnboardingFlowView: View {
                 onboardingPoint(
                     icon: "chart.line.uptrend.xyaxis",
                     title: "Keep moving forward",
-                    detail: "Correct reviews advance items; mistakes bring them back sooner."
+                    detail: "Correct answers move items ahead. Mistakes bring them back sooner."
                 )
             }
-            Text("The app preserves that learning priority while adapting navigation and controls for iPhone.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -199,32 +190,42 @@ struct OnboardingFlowView: View {
                 focus: .connectAccount
             )
             AppCard {
-                Text("This app connects to an existing WaniKani account with an API token. The WaniKani website continues to use its normal email and password sign-in—not this token field.")
-                    .font(.body)
-                    .fixedSize(horizontal: false, vertical: true)
-
+                ImiyomiTokenGuidance()
                 Divider()
-
-                Label("Treat the token like a password. It is a secret Bearer credential and must be sent only over HTTPS.", systemImage: "lock.shield.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text("If WaniKani asks you to sign in, sign up, or recover your website account, finish that on the official site. Returning here keeps this step available.")
+                SecureExternalHandoffButton(destination: .apiTokens)
+                Text("If WaniKani asks you to sign in, do that on its website. Then return here with your token.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                privacyLink
             }
 
             AppSectionTitle(icon: "person.badge.plus", text: "Need a WaniKani Account?")
             AppCard {
                 HelpOfficialHandoffButton(destination: .publicSignup)
             }
-
-            AppSectionTitle(icon: "safari.fill", text: "Official API Token Settings")
-            AppCard {
-                SecureExternalHandoffButton(destination: .apiTokens)
-            }
         }
+    }
+
+    private func welcomeActionLabel(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.headline)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(.rect)
+    }
+
+    private var privacyLink: some View {
+        NavigationLink {
+            ImiyomiPrivacyView()
+        } label: {
+            Text("Privacy")
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .accessibilityIdentifier("onboarding-privacy")
     }
 
     private var navigationControls: some View {
@@ -244,18 +245,28 @@ struct OnboardingFlowView: View {
             if showsWelcome {
                 Button {
                     showsLearningLoop = true
+                    scrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.contentTop)
                     focusedHeading = .learningLoop
                 } label: {
-                    Text("Learn how study works")
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(.rect)
+                    welcomeActionLabel("Learn how study works")
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Shows a short guide to lessons and reviews")
                 .accessibilityIdentifier("onboarding-learn-study")
+
+                Button {
+                    showsSample = true
+                } label: {
+                    welcomeActionLabel("Try a sample")
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens a practice session without connecting your account")
+                .accessibilityIdentifier("onboarding-sample")
+                .sheet(isPresented: $showsSample) {
+                    ImiyomiSampleView()
+                }
+
+                privacyLink
             } else {
                 AppPrimaryButton(title: viewModel.primaryActionTitle, tint: currentContent.tint) {
                     if let exit = viewModel.performPrimaryAction() {
@@ -293,7 +304,7 @@ struct OnboardingFlowView: View {
     private var primaryActionHint: String {
         if viewModel.currentStep == .connectAccount {
             return viewModel.entryPoint == .firstLaunch
-                ? "Finishes the introduction and continues to authentication"
+                ? "Finishes the guide and opens API token entry"
                 : "Closes the onboarding guide"
         }
         return "Continues to the next onboarding step"
