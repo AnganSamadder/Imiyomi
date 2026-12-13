@@ -727,8 +727,7 @@ struct AppContainer: AppContainerProtocol {
     func makeLessonsViewModel() -> LessonSessionViewModel {
         let model = LessonSessionViewModel(
             repository: lessonSessionRepository,
-            studyMaterialRepository: studyMaterialRepository,
-            usagePatternRepository: usagePatternRepository
+            studyMaterialRepository: studyMaterialRepository
         )
         studyReminders?.observeConfirmedStudy(in: model)
         return model
@@ -741,7 +740,6 @@ struct AppContainer: AppContainerProtocol {
         LessonSessionViewModel(
             repository: lessonSessionRepository,
             studyMaterialRepository: studyMaterialRepository,
-            usagePatternRepository: usagePatternRepository,
             contentReplayRequest: request
         )
     }
@@ -801,7 +799,6 @@ struct AppContainer: AppContainerProtocol {
             catalogRepository: subjectBrowserRepository,
             relationsRepository: subjectRelationsRepository,
             studyMaterialRepository: materialRepository,
-            usagePatternRepository: usagePatternRepository,
             progressRepository: subjectProgressRepository,
             statisticsRepository: subjectStatisticsRepository,
             studyMaterialMutationWriter: mutationGateway,
@@ -940,11 +937,6 @@ struct AppContainer: AppContainerProtocol {
         return {
             (try? mutationGeneration.requireCurrent()) != nil
         }
-    }
-
-    @MainActor
-    private var usagePatternRepository: UsagePatternRepositoryProtocol {
-        OfficialUsagePatternRepository()
     }
 
     @MainActor

@@ -1,12 +1,12 @@
 import Foundation
 
-/// Loads the Patterns of Use content omitted by API v2 from WaniKani's public,
-/// credential-free subject page. It never attaches API tokens or browser state.
+/// Keep construction private until Tofugu permits automated HTML extraction.
+/// Parser tests can still use synthetic HTML without a session or cache.
 public actor OfficialUsagePatternRepository: UsagePatternRepositoryProtocol {
     private let loader: PolicyEnforcedURLLoader
     private var cache: [Int: [UsagePattern]] = [:]
 
-    public init(requestPolicy: NetworkRequestPolicy = .currentProcess) {
+    private init(requestPolicy: NetworkRequestPolicy = .currentProcess) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(
             .officialUsagePatternRepository
         )
@@ -16,7 +16,7 @@ public actor OfficialUsagePatternRepository: UsagePatternRepositoryProtocol {
         )
     }
 
-    public init(session: URLSession, requestPolicy: NetworkRequestPolicy = .currentProcess) {
+    private init(session: URLSession, requestPolicy: NetworkRequestPolicy = .currentProcess) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(
             .officialUsagePatternRepository
         )

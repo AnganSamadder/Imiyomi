@@ -643,8 +643,7 @@ final class AccountRuntime: ObservableObject {
             assignmentStartAccountScope: CachedAccountIdentityHasher.hash(token))
         let material = StudyMaterialRepository(api: api, persistenceManager: persistenceManager,
             shouldPersistMutationResult: current)
-        let model = LessonSessionViewModel(repository: lessons, studyMaterialRepository: material,
-                                      usagePatternRepository: OfficialUsagePatternRepository())
+        let model = LessonSessionViewModel(repository: lessons, studyMaterialRepository: material)
         studyReminders.observeConfirmedStudy(in: model)
         return model
     }

@@ -514,7 +514,7 @@ final class LessonSessionViewModel: ObservableObject {
 
     private let repository: LessonSessionRepositoryProtocol
     private let studyMaterialRepository: StudyMaterialRepositoryProtocol
-    private let usagePatternRepository: UsagePatternRepositoryProtocol
+    private let usagePatternRepository: UsagePatternRepositoryProtocol?
     private let contentReplayRequest: LessonContentReplayRequest?
     private let studyContentNotices: [Int: String]
     private let now: @Sendable () -> Date
@@ -558,7 +558,7 @@ final class LessonSessionViewModel: ObservableObject {
     init(
         repository: LessonSessionRepositoryProtocol,
         studyMaterialRepository: StudyMaterialRepositoryProtocol,
-        usagePatternRepository: UsagePatternRepositoryProtocol = EmptyUsagePatternRepository(),
+        usagePatternRepository: UsagePatternRepositoryProtocol? = nil,
         pronunciationSelectionSeed: Int? = nil,
         pronunciationAssetPolicy: LessonPronunciationAssetPolicy = .production,
         contentReplayRequest: LessonContentReplayRequest? = nil,
@@ -1584,7 +1584,7 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     func loadUsagePatterns() async {
-        guard sessionIsActive else { return }
+        guard sessionIsActive, let usagePatternRepository else { return }
         guard state == .studying,
               let subject = currentSubject,
               subject.object == "vocabulary" || subject.object == "kana_vocabulary" else {

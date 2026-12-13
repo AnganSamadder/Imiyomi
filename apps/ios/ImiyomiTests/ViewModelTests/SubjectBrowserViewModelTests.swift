@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 import WaniKaniCore
 @testable import WaniKani
@@ -2449,6 +2450,37 @@ final class SubjectBrowserViewModelTests: XCTestCase {
         XCTAssertEqual(sut.visuallySimilarRelatedState, .empty)
         XCTAssertEqual(sut.amalgamationRelatedState, .empty)
         XCTAssertNil(sut.relatedContentError)
+    }
+
+    func test_detailLoad_keepsOfficialLinkAndAPIContextWithoutLoadingUsagePatternsByDefault() async throws {
+        let repository = MockSubjectBrowserRepository()
+        let sentence = ContextSentence(en: "Good morning.", ja: "おはよう。")
+        let page = "https://www.wanikani.com/vocabulary/%E3%81%8A%E3%81%AF%E3%82%88%E3%81%86"
+        repository.subjects = [SubjectSnapshot(
+            id: 3, object: "kana_vocabulary", characters: "おはよう", slug: "おはよう", level: 1,
+            documentURL: page, meanings: [], readings: [], contextSentences: [sentence],
+            partsOfSpeech: ["expression"]
+        )]
+        let sut = SubjectDetailViewModel(
+            subjectID: 3,
+            repository: repository,
+            relationsRepository: MockSubjectRelationsRepository(),
+            studyMaterialRepository: MockStudyMaterialRepository(),
+            progressRepository: MockSubjectProgressRepository()
+        )
+        let observation = sut.$isUsagePatternsLoading.sink { XCTAssertFalse($0) }
+        await sut.load()
+        await sut.retryUsagePatterns()
+        observation.cancel()
+
+        XCTAssertTrue(sut.usagePatterns.isEmpty)
+        XCTAssertNil(sut.selectedUsagePattern)
+        XCTAssertNil(sut.usagePatternsError)
+        XCTAssertEqual(sut.subject?.contextSentences, [sentence])
+        XCTAssertEqual(sut.subject?.partsOfSpeech, ["expression"])
+        let documentURL = try XCTUnwrap(sut.subject?.documentURL)
+        XCTAssertEqual(documentURL, page)
+        XCTAssertTrue(SubjectExternalHandoffPolicy.isAllowed(try XCTUnwrap(URL(string: documentURL))))
     }
 
     func test_detailLoad_exposesStudyMaterialAndVocabularyUsagePatterns() async {

@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 import WaniKaniCore
 @testable import WaniKani
@@ -1542,6 +1543,31 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertEqual(sut.relatedExamplesState, examplesBeforeQuiz)
         XCTAssertEqual(relationshipRequestsAfterQuiz, relationshipRequestsBeforeQuiz)
         XCTAssertTrue(attemptedCompletions.isEmpty)
+    }
+
+    func test_lessonAndReplay_keepAPIContextWithoutLoadingUsagePatternsByDefault() async throws {
+        let sentence = ContextSentence(en: "I go to school.", ja: "学校に行く。")
+        let subject = makeVocabularySubject(id: 102, contextSentences: [sentence])
+        repository.mockQueue = [LessonQueueItemSnapshot(assignmentID: 44, subject: subject)]
+        let replay = LessonSessionViewModel(
+            repository: repository,
+            studyMaterialRepository: studyMaterialRepository,
+            contentReplayRequest: LessonContentReplayRequest(
+                orderedSubjectIDs: [subject.id], subjects: [subject]
+            )
+        )
+
+        for model in [try XCTUnwrap(sut), replay] {
+            let observation = model.$isUsagePatternsLoading.sink { XCTAssertFalse($0) }
+            await model.load()
+            await model.loadUsagePatterns()
+            observation.cancel()
+
+            XCTAssertEqual(model.currentSubject?.contextSentences, [sentence])
+            XCTAssertTrue(model.usagePatterns.isEmpty)
+            XCTAssertNil(model.selectedUsagePattern)
+            XCTAssertNil(model.usagePatternsError)
+        }
     }
 
     func test_load_vocabularyPublishesAndSelectsUsagePatterns() async {

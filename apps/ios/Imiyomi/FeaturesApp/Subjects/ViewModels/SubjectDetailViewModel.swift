@@ -141,7 +141,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
     private let catalogRepository: SubjectCatalogRepositoryProtocol?
     private let relationsRepository: SubjectRelationsRepositoryProtocol
     private let studyMaterialRepository: StudyMaterialRepositoryProtocol
-    private let usagePatternRepository: UsagePatternRepositoryProtocol
+    private let usagePatternRepository: UsagePatternRepositoryProtocol?
     private let progressRepository: SubjectProgressRepositoryProtocol
     private let statisticsRepository: SubjectStatisticsRepositoryProtocol
     private let resurrectionRepository: SubjectResurrectionRepositoryProtocol?
@@ -165,7 +165,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         catalogRepository: SubjectCatalogRepositoryProtocol? = nil,
         relationsRepository: SubjectRelationsRepositoryProtocol,
         studyMaterialRepository: StudyMaterialRepositoryProtocol,
-        usagePatternRepository: UsagePatternRepositoryProtocol,
+        usagePatternRepository: UsagePatternRepositoryProtocol? = nil,
         progressRepository: SubjectProgressRepositoryProtocol,
         statisticsRepository: SubjectStatisticsRepositoryProtocol = EmptySubjectStatisticsRepository(),
         resurrectionRepository: SubjectResurrectionRepositoryProtocol? = nil,
@@ -1356,7 +1356,7 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
     }
 
     private func loadUsagePatterns(for subject: SubjectSnapshot) async {
-        guard !isRetired else { return }
+        guard !isRetired, let usagePatternRepository else { return }
         guard subject.object == "vocabulary" || subject.object == "kana_vocabulary" else {
             usagePatterns = []
             selectedUsagePatternName = nil
