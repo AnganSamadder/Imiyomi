@@ -36,9 +36,9 @@
 	<key>ImiyomiFeedbackEmail</key>
 	<string>rio.angan+imiyomi@gmail.com</string>
 	<key>ImiyomiPrivacyURL</key>
-	<string>https://imiyomi.leisurelycream10.chatgpt.site/privacy</string>
+	<string>https://imiyomi.angan.dev/privacy</string>
 	<key>ImiyomiSupportURL</key>
-	<string>https://imiyomi.leisurelycream10.chatgpt.site/support</string>
+	<string>https://imiyomi.angan.dev/support</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>com.angansamadder.imiyomi.subject-navigation</string>

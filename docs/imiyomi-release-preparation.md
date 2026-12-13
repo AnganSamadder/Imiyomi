@@ -7,8 +7,9 @@
 | Name | Imiyomi |
 | Subtitle | Unofficial WaniKani client |
 | Promotional text | Know the meaning. Remember the reading. |
-| Support URL | [Support and quick reports](https://imiyomi.leisurelycream10.chatgpt.site/support) |
-| Privacy Policy URL | [Privacy](https://imiyomi.leisurelycream10.chatgpt.site/privacy) |
+| Marketing URL | [Imiyomi](https://imiyomi.angan.dev/) |
+| Support URL | [Support and quick reports](https://imiyomi.angan.dev/support) |
+| Privacy Policy URL | [Privacy](https://imiyomi.angan.dev/privacy) |
 | Version and build number | 1.0 (2) in source. Recheck the signed archive and current upload history. |
 
 **Description**

@@ -15,8 +15,8 @@ Community is read-only in the app. Use the official forum to post. Imiyomi has n
 
 TestFlight shares installation, session and crash information with developers. Written feedback is optional. Apple receives it too.
 
-Privacy policy — https://imiyomi.leisurelycream10.chatgpt.site/privacy
-Support — https://imiyomi.leisurelycream10.chatgpt.site/support
+Privacy policy — https://imiyomi.angan.dev/privacy
+Support — https://imiyomi.angan.dev/support
 ```
 
 ## What to Test

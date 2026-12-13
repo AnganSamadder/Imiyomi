@@ -32,7 +32,7 @@ final class SettingsDestinationUITests: XCTestCase {
         reveal(report, in: app)
         report.tap()
         XCTAssertTrue(app.buttons["Continue in Browser"].waitForExistence(timeout: 5))
-        let destination = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "/support#report"))
+        let destination = app.staticTexts.matching(NSPredicate(format: "label == %@", "https://imiyomi.angan.dev/support#report"))
         XCTAssertTrue(destination.firstMatch.exists)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["Continue in Browser"].waitForNonExistence(timeout: 3))

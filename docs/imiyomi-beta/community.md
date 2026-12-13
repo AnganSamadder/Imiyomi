@@ -18,7 +18,7 @@ You can check Today, look up a kanji, work through lessons and reviews, and chan
 
 **Devices** — [HOLD · tested device families and OS requirements]
 
-[Privacy policy](https://imiyomi.leisurelycream10.chatgpt.site/privacy) · [Support](https://imiyomi.leisurelycream10.chatgpt.site/support)
+[Try a sample review](https://imiyomi.angan.dev/) · [Privacy policy](https://imiyomi.angan.dev/privacy) · [Support](https://imiyomi.angan.dev/support)
 
 You can try a sample lesson and review without connecting anything. If you want to look around with your own progress, a read-only API token from your own WaniKani account is enough. Imiyomi saves the token in Keychain and uses it to fetch your study data from WaniKani. Please don’t enter your WaniKani password in Imiyomi or share your token with anyone.
 
@@ -30,6 +30,6 @@ If you have a minute, pick whichever question fits your experience.
 - If you saw Saved Work, could you tell what had reached WaniKani?
 - Which screen felt slow or awkward to use, and what were you trying to do?
 
-A short reply here is fine for general impressions. You can [report a problem on the site](https://imiyomi.leisurelycream10.chatgpt.site/support#report) without typing anything. For a detailed report, use **TestFlight → Imiyomi → Send Beta Feedback** without a screenshot. Apple gets that feedback too. TestFlight also shares installation, session and crash information with developers. Please leave out account details, private notes, logs and screenshots of your account. You can help without doing a single review.
+A short reply here is fine for general impressions. You can [report a problem on the site](https://imiyomi.angan.dev/support#report) without typing anything. For a detailed report, use **TestFlight → Imiyomi → Send Beta Feedback** without a screenshot. Apple gets that feedback too. TestFlight also shares installation, session and crash information with developers. Please leave out account details, private notes, logs and screenshots of your account. You can help without doing a single review.
 
 Study content comes from Tofugu LLC through the WaniKani API. I’m responsible for Imiyomi support. Thanks for taking a look!
