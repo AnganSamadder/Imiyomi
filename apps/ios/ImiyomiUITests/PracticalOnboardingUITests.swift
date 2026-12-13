@@ -51,6 +51,8 @@ final class PracticalOnboardingUITests: XCTestCase {
 
         let effects = app.staticTexts["token-account-effects"]
         XCTAssertTrue(effects.waitForExistence(timeout: 5))
+        let warning = "When you submit lessons, reviews or edits, you change your WaniKani account."
+        XCTAssertEqual(effects.label, warning)
         let handoff = app.buttons["external-handoff-apiTokens"]
         reveal(handoff, in: app)
         handoff.tap()
@@ -63,13 +65,14 @@ final class PracticalOnboardingUITests: XCTestCase {
         primary.tap()
         XCTAssertTrue(app.secureTextFields["wanikani-api-token-field"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.progressIndicators["onboarding-progress"].exists)
-        let permissions = app.descendants(matching: .any)
-            .matching(identifier: "authentication-token-permissions").firstMatch
+        let permissions = app.buttons["authentication-token-permissions"]
         reveal(permissions, in: app)
         permissions.tap()
-        XCTAssertTrue(effects.waitForExistence(timeout: 5))
-        reveal(effects, in: app)
-        XCTAssertTrue(effects.label.contains("change your WaniKani account"))
+        // SwiftUI can give expanded guidance the disclosure's identifier.
+        let accountWarning = app.staticTexts.matching(NSPredicate(format: "label == %@", warning)).firstMatch
+        XCTAssertTrue(accountWarning.waitForExistence(timeout: 5))
+        reveal(accountWarning, in: app)
+        XCTAssertEqual(accountWarning.label, warning)
     }
 
     func testRejectedTokenLinkStaysBlockedAcrossRetries() {

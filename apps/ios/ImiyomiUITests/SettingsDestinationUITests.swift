@@ -35,6 +35,18 @@ final class SettingsDestinationUITests: XCTestCase {
         let destination = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "/support#report"))
         XCTAssertTrue(destination.firstMatch.exists)
         app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["Continue in Browser"].waitForNonExistence(timeout: 3))
+
+        // The network-denied fixture rejects external actions before handing off to the browser.
+        report.tap()
+        let proceed = app.buttons["Continue in Browser"]
+        XCTAssertTrue(proceed.waitForExistence(timeout: 5))
+        proceed.tap()
+        let blocked = app.alerts["Couldn’t Open Report on the Website"]
+        XCTAssertTrue(blocked.waitForExistence(timeout: 5))
+        XCTAssertTrue(blocked.staticTexts["External actions are disabled during testing."].exists)
+        blocked.buttons["OK"].tap()
+        XCTAssertTrue(blocked.waitForNonExistence(timeout: 3))
         let instructions = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Send Beta Feedback"))
         reveal(instructions.firstMatch, in: app)
         goBack(in: app)
