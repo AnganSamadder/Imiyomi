@@ -390,16 +390,16 @@ final class ImiyomiUITests: XCTestCase {
         let workload = activeApp.staticTexts["dashboard-24-hour-workload"]
         XCTAssertTrue(workload.waitForExistence(timeout: 5))
         XCTAssertEqual(workload.label, "20 reviews by the end of the next 24 hours")
-        let firstHour = activeApp.staticTexts["dashboard-forecast-hour-0"]
-        let secondHour = activeApp.staticTexts["dashboard-forecast-hour-1"]
-        let thirdHour = activeApp.staticTexts["dashboard-forecast-hour-2"]
-        XCTAssertTrue(firstHour.exists)
-        XCTAssertTrue(firstHour.label.contains("3 new"))
-        XCTAssertTrue(firstHour.label.contains("15 total"))
-        XCTAssertTrue(secondHour.label.contains("2 new"))
-        XCTAssertTrue(secondHour.label.contains("17 total"))
-        XCTAssertTrue(thirdHour.label.contains("3 new"))
-        XCTAssertTrue(thirdHour.label.contains("20 total"))
+        // Each hourly bar exposes a single combined VoiceOver label, like the daily bars.
+        func assertHour(_ index: Int, incoming: Int, apprentice: Int, total: Int) {
+            let row = activeApp.descendants(matching: .any)["dashboard-forecast-hour-\(index)"]
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            let counts = "\(incoming) new reviews, \(apprentice) Apprentice priority, \(total) total"
+            XCTAssertTrue(row.label.hasSuffix(", " + counts), "Expected hourly counts: \(counts)")
+        }
+        assertHour(0, incoming: 3, apprentice: 2, total: 15)
+        assertHour(1, incoming: 2, apprentice: 0, total: 17)
+        assertHour(2, incoming: 3, apprentice: 1, total: 20)
 
         let apprenticePriority = activeApp.staticTexts["dashboard-apprentice-priority"]
         XCTAssertTrue(apprenticePriority.waitForExistence(timeout: 5))
@@ -410,14 +410,16 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(activeApp.descendants(matching: .any)["dashboard-level-radicals"].exists)
         XCTAssertTrue(activeApp.descendants(matching: .any)["dashboard-level-kanji"].exists)
         XCTAssertTrue(activeApp.descendants(matching: .any)["dashboard-level-vocabulary"].exists)
-        XCTAssertTrue(activeApp.staticTexts["dashboard-level-up-progress"].label.contains("28 of 30 kanji"))
+        // The explicit activeMidLevel scenario has three passed kanji out of four and 18 vs 14 reviews.
+        let levelUp = activeApp.descendants(matching: .any)["dashboard-level-up-progress"]
+        XCTAssertTrue(levelUp.label.contains("3 of 4 kanji needed for level up"))
 
         let itemSpread = activeApp.staticTexts["dashboard-item-spread-title"]
         XCTAssertTrue(itemSpread.exists)
 
         let reviewsCompleted = activeApp.staticTexts["dashboard-reviews-completed-title"]
         XCTAssertTrue(reviewsCompleted.exists)
-        XCTAssertEqual(activeApp.staticTexts["dashboard-reviews-comparison"].label, "5 more than yesterday")
+        XCTAssertEqual(activeApp.staticTexts["dashboard-reviews-comparison"].label, "4 more than yesterday")
 
         let firstDay = activeApp.descendants(matching: .any)["dashboard-five-day-0"]
         let finalDay = activeApp.descendants(matching: .any)["dashboard-five-day-4"]
@@ -441,12 +443,7 @@ final class ImiyomiUITests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(finalDay.frame.minY, 80)
         XCTAssertLessThanOrEqual(finalDay.frame.maxY, visibleBottom)
-        try activeApp.performAccessibilityAudit { issue in
-            // The failure attachment shows this explicit black-on-white label at full contrast.
-            // Keep the exception identifier-scoped so every other audit issue still fails.
-            issue.auditType == .contrast &&
-                issue.element?.identifier == "dashboard-24-hour-workload"
-        }
+        try activeApp.performAccessibilityAudit()
 
         let lessonsButton = activeApp.scrollViews.buttons["Today’s Lessons"]
         for _ in 0..<12 where !lessonsButton.isHittable {
