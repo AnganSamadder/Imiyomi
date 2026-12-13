@@ -120,6 +120,66 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(repository.reviewSessionSnapshot?.userAnswer, "Draft typed during the initial save")
     }
 
+    func test_deniedSubmissionCanContinueAfterRelaunchWithoutRetryOrOfflineStudy() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let first = makeSUT(repository)
+        await first.load()
+        let denied = ReviewMutationSnapshot(
+            payload: .init(assignmentID: 42, subjectID: 420, subjectType: "kanji",
+                           incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, createdAt: now),
+            phase: .retryable, statusMessage: WaniKaniAccessDenial.submitReview.localizedDescription,
+            updatedAt: now
+        )
+        repository.mutationSubmissionResults = [.retryable(denied)]
+        for _ in 0..<2 {
+            first.userAnswer = first.prompt?.questionType == .meaning ? "Study" : "がく"
+            await first.submitCurrentAnswer()
+            await first.next()
+        }
+        XCTAssertTrue(first.canContinuePastDeniedReview)
+        XCTAssertFalse(first.canContinuePastUnconfirmedReview)
+        let original = try XCTUnwrap(repository.reviewSessionSnapshot)
+        let resumed = makeSUT(repository)
+        await resumed.load()
+        XCTAssertEqual(resumed.state, .pendingSubmission(WaniKaniAccessDenial.submitReview.localizedDescription))
+        XCTAssertTrue(resumed.canContinuePastDeniedReview)
+        XCTAssertFalse(resumed.canContinuePastUnconfirmedReview)
+        XCTAssertFalse(resumed.canUndo)
+        XCTAssertEqual(repository.submitReviewCalls.count, 1)
+
+        repository.quarantineStaleReviewWorkError = NSError(domain: "Archive", code: 1)
+        await resumed.continuePastDeniedReview()
+        XCTAssertNotNil(resumed.sessionPersistenceNotice)
+        XCTAssertEqual(repository.reviewSessionSnapshot, original)
+        XCTAssertEqual(repository.reviewMutations[42], denied)
+        XCTAssertTrue(repository.reviewQuarantines.isEmpty)
+
+        repository.quarantineStaleReviewWorkError = nil
+        repository.mockAssignments.append(assignment(stage: 4, id: 43))
+        repository.beforeQuarantineStaleReviewWork = { await resumed.retrySubmission() }
+        await resumed.continuePastDeniedReview()
+        repository.beforeQuarantineStaleReviewWork = nil
+        XCTAssertEqual(resumed.state, .ready)
+        XCTAssertEqual(resumed.currentSubject?.id, 430)
+        XCTAssertFalse(resumed.isReviewingOffline)
+        XCTAssertTrue(repository.offlineCompletions.isEmpty)
+        XCTAssertNil(repository.reviewMutations[42])
+        XCTAssertNil(repository.pendingReviews[42])
+
+        let relaunched = makeSUT(repository)
+        await relaunched.load()
+        await relaunched.loadArchivedReviewWork()
+        XCTAssertEqual(relaunched.currentSubject?.id, 430)
+        XCTAssertEqual(relaunched.remainingQuestionCount, 2)
+        let archive = try XCTUnwrap(relaunched.archivedReviewWork.first)
+        let data = try XCTUnwrap(archive.originalSession?.snapshotData)
+        XCTAssertEqual(try JSONDecoder().decode(ReviewSessionSnapshot.self, from: data), original)
+        XCTAssertEqual(archive.mutations.first?.statusMessage, denied.statusMessage)
+        XCTAssertEqual(archive.deferredThrough, assignment(stage: 4).availableAt)
+        XCTAssertEqual(repository.submitReviewCalls.count, 1)
+    }
+
     func test_lostSubmissionCanBeSetAsideWithoutRepostingItsInterval() async throws {
         let repository = MockReviewSessionRepository()
         repository.mockAssignments = [assignment(stage: 4)]
@@ -134,6 +194,9 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         guard case .reconciliationRequired = first.state else {
             return XCTFail("Expected uncertainty after losing the submission response")
         }
+        XCTAssertFalse(first.canContinuePastDeniedReview)
+        await first.continuePastDeniedReview()
+        XCTAssertTrue(repository.reviewQuarantines.isEmpty)
         let frozen = try XCTUnwrap(repository.reviewMutations[42])
         repository.mockAssignments.append(assignment(stage: 4, id: 43))
         await first.retrySubmission()

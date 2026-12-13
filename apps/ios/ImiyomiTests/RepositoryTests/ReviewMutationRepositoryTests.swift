@@ -200,6 +200,7 @@ struct ReviewMutationRepositoryTests {
         }
         let resumed = makeRepository()
         #expect(try await resumed.fetchReviewMutation(assignmentID: 42) == denied)
+        #expect(denied.submissionDeferral == .denied)
         #expect(denied.payload == prepared.payload)
         #expect(denied.acceptedResult == nil)
         #expect(denied.retryAvailableAt == nil)
@@ -215,6 +216,7 @@ struct ReviewMutationRepositoryTests {
             _ = try await resumed.reconcileReviewMutation(uncertain)
         }
         #expect(try await resumed.fetchReviewMutation(assignmentID: 42) == uncertain)
+        #expect(uncertain.submissionDeferral == .unconfirmed)
         await #expect(throws: ReviewMutationError.postForbidden(.reconciliationRequired)) {
             _ = try await resumed.submitReviewMutation(uncertain)
         }
@@ -278,6 +280,7 @@ struct ReviewMutationRepositoryTests {
             return
         }
         #expect(retryable.phase == .retryable)
+        #expect(retryable.submissionDeferral == nil)
         #expect(retryable.payload == payload)
         #expect(retryable.retryAvailableAt == currentDate.addingTimeInterval(30))
         #expect(try await repository.fetchReviewMutation(assignmentID: 42) == retryable)

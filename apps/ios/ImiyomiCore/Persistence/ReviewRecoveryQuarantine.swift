@@ -50,6 +50,23 @@ public struct ReviewRecoveryQuarantineSelection: Codable, Hashable, Sendable {
     }
 }
 
+public enum ReviewSubmissionDeferral: Equatable, Sendable {
+    case unconfirmed
+    case denied
+}
+
+public extension ReviewMutationSnapshot {
+    var submissionDeferral: ReviewSubmissionDeferral? {
+        guard acceptedResult == nil else { return nil }
+        if phase == .reconciliationRequired { return .unconfirmed }
+        // Version 1 stores the denial in the retryable journal's status. Only
+        // offer this local action for the exact denial, never a generic retry.
+        guard phase == .retryable, retryAvailableAt == nil,
+              statusMessage == WaniKaniAccessDenial.submitReview.localizedDescription else { return nil }
+        return .denied
+    }
+}
+
 /// Immutable compare-and-swap request. Expected collections describe the entire live store,
 /// not just selected rows, so concurrent answers cannot be overwritten by a stale successor.
 public struct ReviewRecoveryQuarantineRequest: Sendable {
@@ -61,7 +78,7 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
     public let reason: String
     public let quarantinedAt: Date
     public let successorSession: ReviewSessionSnapshot?
-    public let defersUncertainSubmission: Bool
+    public let deferredSubmission: ReviewSubmissionDeferral?
 
     public var selectedAssignmentIDs: Set<Int> { Set(selections.map(\.assignmentID)) }
 
@@ -97,7 +114,7 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
         reason: String,
         quarantinedAt: Date,
         successorSession: ReviewSessionSnapshot?,
-        defersUncertainSubmission: Bool = false
+        deferredSubmission: ReviewSubmissionDeferral? = nil
     ) throws {
         self.expectedSession = expectedSession
         self.expectedPendingReviews = expectedPendingReviews
@@ -107,7 +124,7 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
         self.reason = reason
         self.quarantinedAt = quarantinedAt
         self.successorSession = successorSession
-        self.defersUncertainSubmission = defersUncertainSubmission
+        self.deferredSubmission = deferredSubmission
         try validate()
     }
 
@@ -157,20 +174,20 @@ public struct ReviewRecoveryQuarantineRequest: Sendable {
     }
 
     private func validateProtectedWork(_ selected: Set<Int>) throws {
-        if defersUncertainSubmission {
+        if let deferredSubmission {
             guard selected.count == 1, let id = selected.first,
                   expectedSession?.pendingCommitAssignmentID == id,
                   let mutation = expectedMutations.first(where: { $0.payload.assignmentID == id }),
                   mutation.version == ReviewMutationSnapshot.currentVersion,
-                  mutation.phase == .reconciliationRequired, mutation.acceptedResult == nil,
+                  mutation.submissionDeferral == deferredSubmission,
                   expectedPendingReviews.contains(where: { $0.assignmentID == id && $0.isComplete }),
                   selections.allSatisfy({ $0.observedReplacement == nil }) else {
-                throw ReviewRecoveryQuarantineError.invalidRequest("no matching uncertain review")
+                throw ReviewRecoveryQuarantineError.invalidRequest("no matching review to set aside")
             }
         }
         for mutation in expectedMutations where selected.contains(mutation.payload.assignmentID) {
             guard mutation.version == ReviewMutationSnapshot.currentVersion,
-                  defersUncertainSubmission || mutation.phase == .prepared || mutation.phase == .retryable,
+                  deferredSubmission == .unconfirmed || mutation.phase == .prepared || mutation.phase == .retryable,
                   mutation.acceptedResult == nil else {
                 throw ReviewRecoveryQuarantineError.protectedWork(mutation.payload.assignmentID)
             }
@@ -356,7 +373,7 @@ public struct ReviewRecoveryQuarantine: Codable, Equatable, Identifiable, Sendab
         self.pendingReviews = pendingReviews
         self.mutations = mutations
         self.companionQueue = companionQueue
-        let deferred = request.defersUncertainSubmission
+        let deferred = request.deferredSubmission != nil
             ? pendingReviews.first(where: { request.selectedAssignmentIDs.contains($0.assignmentID) }) : nil
         deferredThrough = deferred.map { $0.originalAvailableAt ?? $0.updatedAt }
     }

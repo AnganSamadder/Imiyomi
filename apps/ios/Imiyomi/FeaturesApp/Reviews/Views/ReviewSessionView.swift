@@ -174,6 +174,7 @@ struct ReviewSessionView: View {
     private let historyLessonReplayRouting: ReviewHistoryLessonReplayRouting?
     @State private var showingHistory = false
     @State private var confirmingStaleArchive = false
+    @State private var confirmingDeniedReview = false
     @State private var showingKanaChart = false
     @StateObject private var enrichment = SubjectEnrichmentViewModel()
     @FocusState private var isInputFocused: Bool
@@ -583,6 +584,9 @@ struct ReviewSessionView: View {
                         ) {
                             await viewModel.retrySubmission()
                         }
+                        if viewModel.canContinuePastDeniedReview {
+                            setAsideDeniedReviewButton
+                        }
                     }
                 }
             }
@@ -590,6 +594,26 @@ struct ReviewSessionView: View {
             sessionPersistenceNotice
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var setAsideDeniedReviewButton: some View {
+        Button {
+            confirmingDeniedReview = true
+        } label: {
+            AppActionButtonLabel(title: "Set aside and continue")
+        }
+        .appSecondaryButtonStyle()
+        .accessibilityIdentifier("review-continue-past-denied")
+        .confirmationDialog(
+            "Set this review aside?", isPresented: $confirmingDeniedReview, titleVisibility: .visible
+        ) {
+            Button("Continue reviews") {
+                Task { await viewModel.continuePastDeniedReview() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your answers will stay in Saved Work for reference only. You’ll need to complete this review on WaniKani.")
+        }
     }
 
     private func reconciliationRequiredContent(message: String) -> some View {
@@ -709,7 +733,7 @@ struct ReviewSessionView: View {
             ) {
                 Task { await action() }
             }
-            .disabled(viewModel.isSubmitting || remaining > 0)
+            .disabled(viewModel.isSubmitting || viewModel.isArchivingStaleWork || remaining > 0)
             .accessibilityIdentifier(accessibilityIdentifier)
         }
     }

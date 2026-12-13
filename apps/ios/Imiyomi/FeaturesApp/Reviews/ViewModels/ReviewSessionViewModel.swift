@@ -732,9 +732,17 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     var canContinuePastUnconfirmedReview: Bool {
-        pendingMutation?.phase == .reconciliationRequired && pendingCommit != nil &&
-            !requiresSessionReloadBeforePendingAction && !isSubmitting && !isArchivingStaleWork &&
-            retrySecondsRemaining(at: now()) == 0
+        pendingMutation?.submissionDeferral == .unconfirmed && canSetAsideSubmission
+    }
+
+    var canContinuePastDeniedReview: Bool {
+        guard case .pendingSubmission = state, !isReviewingOffline else { return false }
+        return pendingMutation?.submissionDeferral == .denied && canSetAsideSubmission
+    }
+
+    private var canSetAsideSubmission: Bool {
+        pendingCommit != nil && !requiresSessionReloadBeforePendingAction &&
+            !isSubmitting && !isArchivingStaleWork && retrySecondsRemaining(at: now()) == 0
     }
 
     var pendingSubmissionNeedsConnection: Bool {
@@ -2262,6 +2270,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     private func canPerformPendingSubmissionAction(at date: Date) -> Bool {
+        guard !isArchivingStaleWork else { return false }
         if requiresSessionReloadBeforePendingAction {
             return retrySecondsRemaining(at: date) == 0
         }
@@ -2325,7 +2334,17 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     func continuePastUnconfirmedReview() async {
-        guard canContinuePastUnconfirmedReview, let mutation = pendingMutation,
+        guard canContinuePastUnconfirmedReview else { return }
+        await setAsideSubmission(.unconfirmed)
+    }
+
+    func continuePastDeniedReview() async {
+        guard canContinuePastDeniedReview else { return }
+        await setAsideSubmission(.denied)
+    }
+
+    private func setAsideSubmission(_ deferral: ReviewSubmissionDeferral) async {
+        guard let mutation = pendingMutation, mutation.submissionDeferral == deferral,
               let lease = effectLifecycle.acquire(.staleRecovery) else { return }
         isArchivingStaleWork = true
         defer {
@@ -2341,7 +2360,7 @@ final class ReviewSessionViewModel: ObservableObject {
             let id = mutation.payload.assignmentID
             let request = try makeStaleRecoveryRequest(
                 staleIDs: [id], assignments: [], savedSession: session, journals: journals,
-                active: active, defersUncertainSubmission: true
+                active: active, deferredSubmission: deferral
             )
             try Task.checkCancellation()
             try await reviewSessionRepository.quarantineStaleReviewWork(request)
@@ -3436,12 +3455,17 @@ final class ReviewSessionViewModel: ObservableObject {
     private func makeStaleRecoveryRequest(
         staleIDs: Set<Int>, assignments: [AssignmentSnapshot], savedSession: ReviewSessionSnapshot?,
         journals: ValidatedRecoveryJournals, active: [ActiveQueueItemSnapshot],
-        defersUncertainSubmission: Bool = false
+        deferredSubmission: ReviewSubmissionDeferral? = nil
     ) throws -> ReviewRecoveryQuarantineRequest {
         let pending = Array(journals.pendingByAssignment.values)
         let mutations = Array(journals.mutationByAssignment.values)
         let timestamp = now()
         let assignmentsByID = Dictionary(uniqueKeysWithValues: assignments.map { ($0.id, $0) })
+        let reason = switch deferredSubmission {
+        case .denied: "WaniKani denied permission to submit this review. Complete it on WaniKani."
+        case .unconfirmed: "This review was set aside because WaniKani couldn’t confirm the submission."
+        case nil: "The available review no longer matches the saved assignment interval."
+        }
         return try ReviewRecoveryQuarantineRequest(
             expectedSession: savedSession, expectedPendingReviews: pending,
             expectedMutations: mutations, expectedActiveQueue: active,
@@ -3456,16 +3480,14 @@ final class ReviewSessionViewModel: ObservableObject {
                     }
                 )
             },
-            reason: defersUncertainSubmission
-                ? "This review was set aside because WaniKani couldn’t confirm the submission."
-                : "The available review no longer matches the saved assignment interval.",
+            reason: reason,
             quarantinedAt: timestamp,
             successorSession: savedSession.map {
                 ReviewRecoveryQuarantineRequest.successor(
                     from: $0, removing: staleIDs, pendingReviews: pending, savedAt: timestamp
                 )
             },
-            defersUncertainSubmission: defersUncertainSubmission
+            deferredSubmission: deferredSubmission
         )
     }
 

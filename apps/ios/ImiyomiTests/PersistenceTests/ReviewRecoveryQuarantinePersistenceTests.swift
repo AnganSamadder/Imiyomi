@@ -23,7 +23,7 @@ final class ReviewRecoveryQuarantinePersistenceTests: ReviewStorageTestCase {
             reason: "Unconfirmed submission", quarantinedAt: now,
             successorSession: ReviewRecoveryQuarantineRequest.successor(
                 from: session, removing: [3], pendingReviews: pending, savedAt: now
-            ), defersUncertainSubmission: true
+            ), deferredSubmission: .unconfirmed
         )
         try store.quarantineStaleReviewWork(request)
         XCTAssertNil(try store.fetchReviewMutation(assignmentID: 3))

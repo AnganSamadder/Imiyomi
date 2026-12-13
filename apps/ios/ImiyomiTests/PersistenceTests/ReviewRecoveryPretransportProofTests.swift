@@ -5,6 +5,60 @@ import SwiftData
 /// Normal host only: these tests construct the real in-memory account store.
 @MainActor
 final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
+    func test_deniedReviewArchivesOriginalAnswersWithoutAnotherRequest() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let answer = pending(complete: true)
+        let original = session(complete: true)
+        try store.upsertPendingReview(answer)
+        try store.saveReviewSession(original)
+        let client = MockNetworkClient()
+        client.responses = [NetworkError.unknown(NSError(domain: "NetworkClient", code: 403))]
+        func repository() -> ReviewSessionRepository {
+            ReviewSessionRepository(
+                assignmentRepository: MockAssignmentRepository(),
+                reviewRepository: ReviewRepository(api: WaniKaniAPI(networkClient: client, apiToken: "synthetic")),
+                persistenceManager: store
+            )
+        }
+        let first = repository()
+        let prepared = try await first.prepareReviewMutation(.init(
+            assignmentID: answer.assignmentID, subjectID: answer.subjectID, subjectType: answer.subjectType,
+            incorrectMeaningAnswers: answer.incorrectMeaningAnswers,
+            incorrectReadingAnswers: answer.incorrectReadingAnswers, createdAt: answer.updatedAt
+        ))
+        guard case .retryable(let denied) = try await first.submitReviewMutation(prepared) else {
+            return XCTFail("Expected an authoritative rejection")
+        }
+        XCTAssertEqual(denied.submissionDeferral, .denied)
+        XCTAssertTrue(denied.statusMessage?.contains("Manage API Tokens") == true)
+        // The process can stop after the journal changes but before the visible session is saved.
+        let resumed = repository()
+        let request = try ReviewRecoveryQuarantineRequest(
+            expectedSession: original, expectedPendingReviews: [answer],
+            expectedMutations: try await resumed.fetchReviewMutations(), expectedActiveQueue: [],
+            selections: [.init(assignmentID: answer.assignmentID, observedReplacement: nil)],
+            reason: "Permission denied", quarantinedAt: now,
+            successorSession: ReviewRecoveryQuarantineRequest.successor(
+                from: original, removing: [answer.assignmentID], pendingReviews: [answer], savedAt: now
+            ), deferredSubmission: .denied
+        )
+        try await resumed.quarantineStaleReviewWork(request)
+
+        try await resumed.clearReviewSession()
+        let archives = try await repository().fetchReviewQuarantines()
+        let archive = try XCTUnwrap(archives.first)
+        let data = try XCTUnwrap(archive.originalSession?.snapshotData)
+        XCTAssertEqual(try JSONDecoder().decode(ReviewSessionSnapshot.self, from: data), original)
+        XCTAssertEqual(archive.pendingReviews, [ReviewRecoveryPendingEvidence(answer)])
+        XCTAssertEqual(archive.mutations.first?.statusMessage, denied.statusMessage)
+        XCTAssertEqual(archive.deferredThrough, answer.originalAvailableAt)
+        XCTAssertTrue(try store.fetchReviewMutations().isEmpty)
+        XCTAssertTrue(try store.fetchPendingReviewsChecked().isEmpty)
+        XCTAssertTrue(try store.fetchOfflineReviewCompletions().isEmpty)
+        XCTAssertEqual(client.capturedEndpoints.map(\.path), ["/reviews"])
+        XCTAssertEqual(client.capturedEndpoints.map(\.method), [.post])
+    }
+
     func test_onlineOnlyKeepsPreviouslySavedWorkAcrossReviewReloadAndReconnect() async throws {
         let store = PersistenceManager(inMemory: true)
         let waiting = try saveOfflineCompletion(in: store, assignmentID: 1)
