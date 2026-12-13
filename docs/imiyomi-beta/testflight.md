@@ -15,18 +15,18 @@ Community is read-only in the app. Use the official forum to post. Imiyomi has n
 
 TestFlight shares installation, session and crash information with developers. Written feedback is optional. Apple receives it too.
 
-Privacy policy — [HOLD · verified public URL]
-Support — [HOLD · verified public URL]
+Privacy policy — https://imiyomi.leisurelycream10.chatgpt.site/privacy
+Support — https://imiyomi.leisurelycream10.chatgpt.site/support
 ```
 
 ## What to Test
 
 ```text
-1. Start with Connect account. Can you tell which permissions you need before entering a token? Try browsing with read-only access. Was it clear when the first sync finished?
+1. Try a sample without an account. Study 山, answer mountain and やま (or yama), then reset or select Done. Choose Connect account. Can you tell which permissions you need before entering a token? Try browsing with read-only access. Was it clear when the first sync finished?
 2. Check Today. If nothing is due, can you tell the queue is empty? Search for a kanji and open its details. Try larger text or change the theme in Settings → Appearance. Is anything hard to read or reach?
 3. Only study online if you want to change your actual WaniKani progress. No real submission is needed. Reconnecting won't automatically resend answers. If a save is uncertain, use Check Status where offered. Don't repeat the action, replace your token, sign out or uninstall. If you see Saved Work, is it clear what reached WaniKani?
 
-If you'd like to report something, open TestFlight → Imiyomi → Send Beta Feedback → Don't Include Screenshot. Include the build, device model, OS, last step, expected result and what happened. Skip passwords, tokens, account details, notes, logs and personal screenshots. Apple also receives TestFlight feedback. You can use the support page if feedback is unavailable.
+If you'd like to report something, open TestFlight → Imiyomi → Send Beta Feedback → Don't Include Screenshot. Include the build, device model, OS, last step, expected result and what happened. Skip passwords, tokens, account details, notes, logs and personal screenshots. Apple also receives TestFlight feedback. You can also choose Send Feedback in About Imiyomi to file a quick report on the support site. It counts issues without collecting your contact details.
 ```
 
 ## Private Apple review checklist

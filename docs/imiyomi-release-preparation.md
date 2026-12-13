@@ -7,9 +7,9 @@
 | Name | Imiyomi |
 | Subtitle | Unofficial WaniKani client |
 | Promotional text | Know the meaning. Remember the reading. |
-| Support URL | Pending an owner-approved public support destination. |
-| Privacy Policy URL | Pending a reviewed policy at an owner-approved public destination. |
-| Version and build number | Use the values from the approved archive after checking the existing App Store Connect record. |
+| Support URL | [Support and quick reports](https://imiyomi.leisurelycream10.chatgpt.site/support) |
+| Privacy Policy URL | [Privacy](https://imiyomi.leisurelycream10.chatgpt.site/privacy) |
+| Version and build number | 1.0 (2) in source. Recheck the signed archive and current upload history. |
 
 **Description**
 
@@ -17,11 +17,11 @@ Imiyomi is an unofficial, third-party iPhone client for WaniKani.
 
 Connect an existing WaniKani account to study radicals, kanji and vocabulary. Check what is due, work through lessons and reviews, and look up study subjects. Lessons and reviews require an internet connection.
 
-WaniKani study content is provided through the WaniKani API by Tofugu LLC. Pitch accents use JPDict data from 10ten Japanese Reader or Kanjium data by Uros O. Stroke-order diagrams use KanjiVG by Ulrich Apel.
+WaniKani study content comes from Tofugu LLC through the WaniKani API. Stroke diagrams use KanjiVG by Ulrich Apel. Imiyomi is independent of WaniKani and Tofugu.
 
 **What's New for an update**
 
-Look for Imiyomi and the blue 意味 / いみ icon on your Home Screen. The new default theme pairs warm paper with deep teal. Meaning prompts use amber and Reading prompts use indigo. You can change themes in Settings → Appearance. The original pink and purple theme is now called Classic.
+Try a sample lesson and review before connecting a WaniKani account. Follow the first sync as it loads your subjects and assignments. Imiyomi checks for unfinished study before replacing an API token. Find privacy information, support and TestFlight feedback in Settings → About Imiyomi.
 
 For a first release, use the description and the final screenshot set. For TestFlight, ask testers using synthetic accounts to check the Home Screen label, welcome and connection, About, and the existing online-only recovery path. Keep real credentials and activity out of screenshots, feedback and logs.
 
@@ -30,9 +30,9 @@ For a first release, use the description and the final screenshot set. For TestF
 | Source | Use and release evidence |
 | --- | --- |
 | [WaniKani API](https://docs.api.wanikani.com/20170710/) | Tofugu LLC provides account and study content. Follow [WaniKani's branding rules](https://docs.api.wanikani.com/20170710/#branding-rules) for all public copy and visuals. |
-| [10ten Japanese Reader](https://github.com/birchill/10ten-ja-reader) | The primary pitch loader is configured for the project's JPDict word data. Check availability and the exact dataset notices and terms at the revision the release uses. The extension's source license alone does not establish dataset terms. |
-| [Kanjium](https://github.com/mifunetoshiro/kanjium#kanjium---the-ultimate-kanji-resource) | Imiyomi parses and caches pitch-accent positions from the fallback dataset. Kanjium credits Uros O. and identifies its additions under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Review applicable data notices and share-alike obligations for the release. |
-| [KanjiVG](https://kanjivg.tagaini.net/#licence) | Stroke-order SVGs come from KanjiVG by Ulrich Apel under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Review the attribution and any adaptation notices against the final rendering and assets. |
+| [10ten Japanese Reader](https://github.com/birchill/10ten-ja-reader) | Disabled in Build 2. Keep the JPDict revision unset and old caches unused until [data provenance and terms](beta-site/rights.md) are resolved. |
+| [Kanjium](https://github.com/mifunetoshiro/kanjium) | Disabled in Build 2. Preserve the earlier credits in the private rights review. No production fallback or reuse of the old cache. |
+| [KanjiVG](https://kanjivg.tagaini.net/#licence) | © 2009–2026 Ulrich Apel. Imiyomi resized, centered, restyled and animated the paths. Original diagrams and adaptations use [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). [Pinned revision](https://github.com/KanjiVG/kanjivg/tree/9b39713b8901dbd8ac7fc69d27935168e3e44553/kanji). |
 
 ## Privacy review
 
@@ -42,12 +42,12 @@ Review app-owned file metadata reads for cache validation and local Community st
 
 Document what goes to WaniKani API and Community, what is read from external media and enrichment sources, what stays in local storage, and how sign-out and account removal behave. Verify those flows and the published policy and support URLs before filling the store record. Review data handling and the shipped asset and dependency inventory with the owner.
 
-## First TestFlight build
+## TestFlight Build 2
 
 Use Imiyomi with the [approved vertical icon](brand/README.md). The app ID is `com.angansamadder.imiyomi` and the embedded framework ID is `com.angansamadder.imiyomi.core`. Swift module names stay stable for model type identity. The app registers `imiyomi://` and `com.angansamadder.imiyomi.subject-navigation`. Leave the old scheme with WaniKani. Continue to recognize supported official WaniKani URLs.
 
-1. Confirm the paid team, role, agreements, explicit ID, existing app records and build history. Use the matching record if present. Only consider rebinding an unused record after verifying its history, audience and SKU. [Apple locks the bundle ID after upload and the SKU at creation](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information/). For a new record, check availability of SKU `imiyomi-ios`. Confirm version 1.0 and build 1 are unused before upload.
-2. Verify the signed archive and distribution export against that team, profile and ID. Check that there are no shared Keychain groups, app groups or associated domains. Expect a fresh login and separate storage. Leave WaniKani and Imiyomi Preview installed with their own Saved Work. Never export existing credentials.
+1. Match the existing Imiyomi app, SKU `imiyomi-ios`, paid team and Build 1. [Apple fixes the bundle ID after upload and the SKU at creation](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information/). Confirm build 2 remains available and stop on an identity mismatch.
+2. Match the signed archive and distribution export to Build 1. Compare the effective application identifier, Keychain access, entitlements, framework versions and URL handling. Test an in-place upgrade with synthetic Saved Work. WaniKani and Imiyomi Preview have separate storage. Leave those installs alone and never export existing credentials.
 3. Inspect automatic distribution, including internal groups and any active public links. Stop if uploading would reach testers. Validate and [upload](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/) via TestFlight & App Store. Leave [TestFlight Internal Only](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/) off for later external testing. Keep the build number fixed. Save the receipt and check processing, compliance and build status separately. Do not submit for review or add testers during upload.
 
 ## Before inviting the community
