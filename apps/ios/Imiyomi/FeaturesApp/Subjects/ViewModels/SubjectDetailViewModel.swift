@@ -697,10 +697,16 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
         }
 
         isStudyMaterialReconciling = true
+        studyMaterialError = nil
         defer { if !isRetired { isStudyMaterialReconciling = false } }
         let reconciliation: SubjectStudyMaterialMutationReconciliation
         do {
             reconciliation = try await reconciler.reconcileStudyMaterialMutation(attempt)
+        } catch let denial as WaniKaniAccessDenial {
+            guard !isRetired else { return }
+            // A failed read says nothing about the original write.
+            studyMaterialError = denial.localizedDescription
+            return
         } catch SubjectStudyMaterialMutationLocalError.invalidatedAccountGeneration {
             guard !isRetired else { return }
             // The old account can no longer perform read-only reconciliation,
@@ -907,6 +913,10 @@ final class SubjectDetailViewModel: ObservableObject, Identifiable {
             )
             state = .rateLimited(attempt, retryAt: retryAt)
             phase = .rateLimited(retryAt: retryAt)
+        case let denial as WaniKaniAccessDenial:
+            let message = denial.localizedDescription
+            state = .retryable(attempt, message: message)
+            phase = .retryable(message: message)
         case SubjectStudyMaterialMutationError.rejected(let statusCode):
             let message = "The save was rejected before acceptance (status \(statusCode)). Retry the exact saved change."
             state = .retryable(attempt, message: message)

@@ -54,6 +54,31 @@ struct StudyMaterialUpsertAPITests {
         #expect(client.capturedEndpoints.map(\.method) == [.get])
     }
 
+    @Test(arguments: [WaniKaniAccessDenial.readStudyMaterials, .createStudyMaterials, .updateStudyMaterials])
+    func denialIdentifiesOnlyTheAttemptedOperation(_ denial: WaniKaniAccessDenial) async throws {
+        let client = MockNetworkClient()
+        let forbidden = NetworkError.unknown(NSError(domain: "NetworkClient", code: 403))
+        let methods: [HTTPMethod]
+        switch denial {
+        case .readStudyMaterials:
+            client.responses = [forbidden]
+            methods = [.get]
+        case .createStudyMaterials:
+            client.responses = [collection([]), forbidden]
+            methods = [.get, .post]
+        case .updateStudyMaterials:
+            client.responses = [collection([material()]), forbidden]
+            methods = [.get, .put]
+        default:
+            Issue.record("Unexpected study material operation")
+            return
+        }
+        await #expect(throws: denial) { _ = try await save(client) }
+        #expect(client.capturedEndpoints.map(\.method) == methods)
+        #expect(denial.localizedDescription.contains("notes and synonyms"))
+        #expect(denial.localizedDescription.contains("Manage API Tokens"))
+    }
+
     @Test(arguments: [false, true])
     func transportFailureNeverFallsBackToAnotherWrite(afterLookup: Bool) async throws {
         let client = MockNetworkClient()

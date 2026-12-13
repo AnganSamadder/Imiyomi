@@ -255,8 +255,8 @@ public final class WaniKaniAPI {
 
     public func getAssignment(id: Int) async throws -> Assignment {
         try Task.checkCancellation()
-        let envelope: ResourceEnvelope<AssignmentData> = try await networkClient.request(
-            endpoint(path: "/assignments/\(id)")
+        let envelope: ResourceEnvelope<AssignmentData> = try await request(
+            endpoint(path: "/assignments/\(id)"), denial: .checkLesson
         )
         try Task.checkCancellation()
         return Assignment(
@@ -414,6 +414,15 @@ public final class WaniKaniAPI {
         return allProgressions
     }
 
+    private func request<T: Decodable>(_ endpoint: Endpoint, denial: WaniKaniAccessDenial) async throws -> T {
+        do {
+            return try await networkClient.request(endpoint)
+        } catch where NetworkError.isForbidden(error) {
+            try Task.checkCancellation()
+            throw denial
+        }
+    }
+
     public func getStudyMaterials(subjectIDs: [Int]? = nil) async throws -> [StudyMaterial] {
         var allMaterials: [StudyMaterial] = []
         var nextURL: String? = nil
@@ -444,7 +453,7 @@ public final class WaniKaniAPI {
             }
             isFirstRequest = false
 
-            let envelope: CollectionEnvelope<StudyMaterial> = try await networkClient.request(currentEndpoint)
+            let envelope: CollectionEnvelope<StudyMaterial> = try await request(currentEndpoint, denial: .readStudyMaterials)
             try Task.checkCancellation()
             allMaterials.append(contentsOf: envelope.data)
             nextURL = envelope.pages.nextURL
@@ -487,7 +496,7 @@ public final class WaniKaniAPI {
             body: body
         )
 
-        let envelope: ResourceEnvelope<AssignmentData> = try await networkClient.request(endpoint)
+        let envelope: ResourceEnvelope<AssignmentData> = try await self.request(endpoint, denial: .startLesson)
 
         return Assignment(
             id: id,
@@ -588,7 +597,9 @@ public final class WaniKaniAPI {
         try await beforeWrite?()
         try Task.checkCancellation()
         // Never retry with POST after a failed or uncertain PUT (or vice versa).
-        let saved: StudyMaterial = try await networkClient.request(writeEndpoint)
+        let saved: StudyMaterial = try await self.request(
+            writeEndpoint, denial: existingID == nil ? .createStudyMaterials : .updateStudyMaterials
+        )
         try Task.checkCancellation()
         guard saved.id > 0, saved.object == "study_material",
               saved.data.subjectID == subjectID,

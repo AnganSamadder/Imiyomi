@@ -1,5 +1,29 @@
 import Foundation
 
+/// Only a verified HTTP response can turn an attempted write into a definite denial.
+public enum WaniKaniAccessDenial: LocalizedError, Equatable, Sendable {
+    case submitReview
+    case startLesson
+    case checkReview
+    case checkLesson
+    case readStudyMaterials
+    case createStudyMaterials
+    case updateStudyMaterials
+
+    public var errorDescription: String? {
+        let action = switch self {
+        case .submitReview: "submit this review"
+        case .startLesson: "start this lesson"
+        case .checkReview: "check this review’s status"
+        case .checkLesson: "check this lesson’s status"
+        case .readStudyMaterials: "read notes and synonyms"
+        case .createStudyMaterials: "create notes and synonyms"
+        case .updateStudyMaterials: "update notes and synonyms"
+        }
+        return "WaniKani denied permission to \(action). Check your token’s permissions in Settings → Data and Account → Manage API Tokens."
+    }
+}
+
 public enum NetworkError: Error, Equatable, CustomStringConvertible {
     case noConnection
     case unauthorized
@@ -9,6 +33,12 @@ public enum NetworkError: Error, Equatable, CustomStringConvertible {
     case invalidURL
     case requestBlockedByPolicy
     case unknown(Error)
+
+    static func isForbidden(_ error: Error) -> Bool {
+        guard case NetworkError.unknown(let underlying) = error else { return false }
+        let response = underlying as NSError
+        return response.domain == "NetworkClient" && response.code == 403
+    }
 
     public var isServerError: Bool {
         if case .serverError = self { return true }

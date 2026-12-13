@@ -188,6 +188,33 @@ final class NetworkClientTests: XCTestCase {
 
     // MARK: - Error Cases
 
+    func test_lessonDenialDistinguishesStartFromStatusWithoutRetrying() async throws {
+        var methods: [String] = []
+        MockURLProtocol.requestHandler = { request in
+            methods.append(try XCTUnwrap(request.httpMethod))
+            let response = try XCTUnwrap(HTTPURLResponse(
+                url: try XCTUnwrap(request.url), statusCode: 403, httpVersion: nil, headerFields: nil
+            ))
+            return (response, Data("Untrusted denial text".utf8))
+        }
+        let api = WaniKaniAPI(networkClient: sut, apiToken: "synthetic")
+        do {
+            _ = try await api.startAssignment(id: 43)
+            XCTFail("A denied start did not throw")
+        } catch let denial as WaniKaniAccessDenial {
+            XCTAssertEqual(denial, .startLesson)
+            XCTAssertFalse(denial.localizedDescription.contains("Untrusted"))
+        }
+        XCTAssertEqual(methods, ["PUT"])
+        do {
+            _ = try await api.getAssignment(id: 43)
+            XCTFail("A denied status check did not throw")
+        } catch let denial as WaniKaniAccessDenial {
+            XCTAssertEqual(denial, .checkLesson)
+        }
+        XCTAssertEqual(methods, ["PUT", "GET"])
+    }
+
     func test_request_unauthorized_throwsUnauthorizedError() async {
         // Given
         MockURLProtocol.requestHandler = { request in

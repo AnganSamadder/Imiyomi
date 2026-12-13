@@ -255,6 +255,49 @@ struct ReviewStudyMaterialEditorTests {
         #expect(!second.isStudyMaterialDraftLocked)
     }
 
+    @Test func deniedEditKeepsFrozenDraftUntilExplicitRetry() async throws {
+        let repository = EditorHeldMaterialRepository(material: confirmedMaterial)
+        repository.writeError = WaniKaniAccessDenial.updateStudyMaterials
+        let store = InMemorySubjectStudyMaterialMutationStore()
+        let editor = makeSUT(store: store, materialRepository: repository)
+        try #require(await editor.loadStudyMaterialEditor())
+        await editor.saveStudyMaterial(meaningNote: "Draft", readingNote: nil, meaningSynonyms: ["Spot"])
+        #expect(editor.studyMaterial == confirmedMaterial)
+        #expect(!editor.canDismissStudyMaterialEditorAfterSave)
+        let reopened = makeSUT(store: store, materialRepository: repository)
+        try #require(await reopened.loadStudyMaterialEditor())
+        guard case .retryable(let attempt, let message) = reopened.studyMaterialMutationState else {
+            Issue.record("A denied edit must remain available to retry or cancel")
+            return
+        }
+        #expect(message.contains("Manage API Tokens"))
+        #expect(reopened.canRetryStudyMaterialMutation)
+        #expect(reopened.canCancelStudyMaterialMutation)
+        #expect(attempt.payload.meaningNote == "Draft")
+        #expect(attempt.payload.meaningSynonyms == ["Spot"])
+        #expect(repository.writeCount == 1)
+        repository.writeError = nil
+        await reopened.retryStudyMaterialMutation()
+        #expect(repository.writeCount == 2)
+        #expect(reopened.studyMaterialMutationState == .succeeded(attempt))
+        #expect(try await store.loadTransaction() == nil)
+    }
+
+    @Test func deniedStatusReadCannotUnlockAnUnconfirmedEdit() async throws {
+        materials.materialsBySubjectID[151] = confirmedMaterial
+        let transaction = pendingTransaction(subjectID: 151)
+        let store = InMemorySubjectStudyMaterialMutationStore(transaction: transaction)
+        let editor = makeSUT(store: store)
+        try #require(await editor.loadStudyMaterialEditor())
+        materials.error = WaniKaniAccessDenial.readStudyMaterials
+        await editor.reconcileStudyMaterialMutation()
+        #expect(editor.studyMaterialMutationState == .ambiguous(transaction.attempt))
+        #expect(editor.studyMaterialError == WaniKaniAccessDenial.readStudyMaterials.localizedDescription)
+        #expect(!editor.canRetryStudyMaterialMutation)
+        #expect(!editor.canCancelStudyMaterialMutation)
+        #expect(materials.upsertedSubjectIDs.isEmpty)
+    }
+
     @Test func failedFreshReadDoesNotSubmitStaleMaterial() async throws {
         materials.materialsBySubjectID[151] = confirmedMaterial
         let sut = makeSUT()
@@ -309,6 +352,7 @@ struct ReviewStudyMaterialEditorTests {
             statisticsRepository: ancillary,
             studyMaterialMutationWriter: RepositorySubjectStudyMaterialMutationGateway(repository: editorMaterials),
             studyMaterialMutationStore: store,
+            studyMaterialMutationReconciler: RepositorySubjectStudyMaterialMutationGateway(repository: editorMaterials),
             studyMaterialSaveCoordinator: coordinator
         )
     }
@@ -367,6 +411,7 @@ private actor EditorAncillaryRepository: SubjectCatalogRepositoryProtocol,
 @MainActor
 private final class EditorHeldMaterialRepository: StudyMaterialRepositoryProtocol {
     var material: StudyMaterialSnapshot
+    var writeError: Error?
     private(set) var writeCount = 0
     private var heldWrite: CheckedContinuation<Void, Never>?
     private var writeStarted: CheckedContinuation<Void, Never>?
@@ -386,6 +431,7 @@ private final class EditorHeldMaterialRepository: StudyMaterialRepositoryProtoco
         subjectID: Int, meaningNote: String?, readingNote: String?, meaningSynonyms: [String]
     ) async throws -> StudyMaterialSnapshot {
         writeCount += 1
+        if let writeError { throw writeError }
         if writeCount == 1 {
             await withCheckedContinuation { continuation in
                 heldWrite = continuation

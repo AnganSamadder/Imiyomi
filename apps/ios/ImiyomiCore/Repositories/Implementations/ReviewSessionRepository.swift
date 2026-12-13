@@ -96,7 +96,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         incorrectReadingAnswers: Int,
         createdAt: Date
     ) async throws -> Review {
-        let submission = try await reviewRepository.submitReview(
+        let submission = try await submitOnlineReview(
             assignmentId: assignmentId,
             incorrectMeaningAnswers: incorrectMeaningAnswers,
             incorrectReadingAnswers: incorrectReadingAnswers,
@@ -112,6 +112,20 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
             )
         }
         return submission.review
+    }
+
+    // Offline sync shares the transport but handles authorization in its own ledger.
+    private func submitOnlineReview(
+        assignmentId: Int, incorrectMeaningAnswers: Int, incorrectReadingAnswers: Int, createdAt: Date
+    ) async throws -> ReviewSubmission {
+        do {
+            return try await reviewRepository.submitReview(
+                assignmentId: assignmentId, incorrectMeaningAnswers: incorrectMeaningAnswers,
+                incorrectReadingAnswers: incorrectReadingAnswers, createdAt: createdAt
+            )
+        } catch where NetworkError.isForbidden(error) {
+            throw WaniKaniAccessDenial.submitReview
+        }
     }
 
     public func fetchPendingReviews() async throws -> [PendingReviewSnapshot] {
@@ -227,6 +241,8 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     public func submitReviewMutation(
         _ mutation: ReviewMutationSnapshot
     ) async throws -> ReviewMutationSubmissionResult {
+        try Task.checkCancellation()
+        guard isCurrentAccount() else { throw CancellationError() }
         guard mutation.version == ReviewMutationSnapshot.currentVersion else {
             throw ReviewMutationError.unsupportedVersion(mutation.version)
         }
@@ -259,12 +275,25 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
 
         let submission: ReviewSubmission
         do {
-            submission = try await reviewRepository.submitReview(
+            submission = try await submitOnlineReview(
                 assignmentId: durable.payload.assignmentID,
                 incorrectMeaningAnswers: durable.payload.incorrectMeaningAnswers,
                 incorrectReadingAnswers: durable.payload.incorrectReadingAnswers,
                 createdAt: durable.payload.createdAt
             )
+        } catch WaniKaniAccessDenial.submitReview {
+            try Task.checkCancellation()
+            guard isCurrentAccount() else { throw CancellationError() }
+            guard try persistenceManager.fetchReviewMutation(assignmentID: durable.payload.assignmentID) == outbound else {
+                throw ReviewMutationError.journalMismatch
+            }
+            let denied = outbound.transitioning(
+                to: .retryable,
+                statusMessage: WaniKaniAccessDenial.submitReview.localizedDescription,
+                updatedAt: now()
+            )
+            try persistMutation(denied)
+            return .retryable(denied)
         } catch {
             if case let NetworkError.rateLimited(seconds) = error {
                 let retryable = outbound.transitioning(
@@ -340,7 +369,14 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         guard isCurrentAccount() else { throw CancellationError() }
         let id = durable.payload.assignmentID
         let originalCache = persistenceManager.fetchAssignmentSnapshot(id: id)
-        let assignment = try await reviewRepository.fetchCurrentAssignment(id: id)
+        let assignment: Assignment
+        do {
+            assignment = try await reviewRepository.fetchCurrentAssignment(id: id)
+        } catch where NetworkError.isForbidden(error) {
+            try Task.checkCancellation()
+            guard isCurrentAccount() else { throw CancellationError() }
+            throw WaniKaniAccessDenial.checkReview
+        }
         try Task.checkCancellation()
         guard isCurrentAccount() else { throw CancellationError() }
         guard try persistenceManager.fetchReviewMutation(assignmentID: id) == durable,

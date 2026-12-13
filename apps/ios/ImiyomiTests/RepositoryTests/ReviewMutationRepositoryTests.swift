@@ -176,6 +176,87 @@ struct ReviewMutationRepositoryTests {
         #expect(try await repository.fetchReviewMutation(assignmentID: 42) == ambiguous)
     }
 
+    @Test("A denied online review keeps the exact answers and only retries on request")
+    func deniedSubmissionPreservesPayloadAcrossRelaunch() async throws {
+        let client = MockNetworkClient()
+        client.responses = [
+            NetworkError.unknown(NSError(domain: "NetworkClient", code: 403)),
+            NetworkError.noConnection,
+            NetworkError.unknown(NSError(domain: "NetworkClient", code: 403))
+        ]
+        let persistence = PersistenceManager(inMemory: true)
+        func makeRepository() -> ReviewSessionRepository {
+            ReviewSessionRepository(
+                assignmentRepository: MockAssignmentRepository(),
+                reviewRepository: ReviewRepository(api: WaniKaniAPI(networkClient: client, apiToken: "synthetic")),
+                persistenceManager: persistence
+            )
+        }
+        let repository = makeRepository()
+        let prepared = try await repository.prepareReviewMutation(makePayload())
+        guard case .retryable(let denied) = try await repository.submitReviewMutation(prepared) else {
+            Issue.record("A denied POST must not require reconciliation")
+            return
+        }
+        let resumed = makeRepository()
+        #expect(try await resumed.fetchReviewMutation(assignmentID: 42) == denied)
+        #expect(denied.payload == prepared.payload)
+        #expect(denied.acceptedResult == nil)
+        #expect(denied.retryAvailableAt == nil)
+        #expect(denied.statusMessage?.contains("review") == true)
+        #expect(denied.statusMessage?.contains("Manage API Tokens") == true)
+        #expect(client.capturedEndpoints.map(\.path) == ["/reviews"])
+
+        guard case .reconciliationRequired(let uncertain) = try await resumed.submitReviewMutation(denied) else {
+            Issue.record("Losing the retry response must prevent another POST")
+            return
+        }
+        await #expect(throws: WaniKaniAccessDenial.checkReview) {
+            _ = try await resumed.reconcileReviewMutation(uncertain)
+        }
+        #expect(try await resumed.fetchReviewMutation(assignmentID: 42) == uncertain)
+        await #expect(throws: ReviewMutationError.postForbidden(.reconciliationRequired)) {
+            _ = try await resumed.submitReviewMutation(uncertain)
+        }
+        #expect(client.capturedEndpoints.map(\.method) == [.post, .post, .get])
+        let bodies = client.capturedEndpoints.compactMap(\.body)
+        #expect(bodies.count == 2)
+        #expect(bodies.first == bodies.last)
+    }
+
+    @Test func deniedReviewCannotBecomeRetryableForAnInvalidatedAccount() async throws {
+        let remote = MockReviewRepository()
+        var current = true
+        remote.submit = { _ in
+            current = false
+            throw NetworkError.unknown(NSError(domain: "NetworkClient", code: 403))
+        }
+        let repository = ReviewSessionRepository(
+            assignmentRepository: MockAssignmentRepository(), reviewRepository: remote,
+            persistenceManager: PersistenceManager(inMemory: true), isCurrentAccount: { current }
+        )
+        let prepared = try await repository.prepareReviewMutation(makePayload())
+        await #expect(throws: CancellationError.self) {
+            _ = try await repository.submitReviewMutation(prepared)
+        }
+        #expect(try await repository.fetchReviewMutation(assignmentID: 42)?.phase == .reconciliationRequired)
+        #expect(remote.submitReviewCallCount == 1)
+    }
+
+    @Test("A matching numeric code outside the HTTP client cannot make a review retryable")
+    func unrelated403RemainsUnconfirmed() async throws {
+        let remote = MockReviewRepository()
+        remote.error = NetworkError.unknown(NSError(domain: "LocalStore", code: 403))
+        let repository = ReviewSessionRepository(
+            assignmentRepository: MockAssignmentRepository(), reviewRepository: remote,
+            persistenceManager: PersistenceManager(inMemory: true)
+        )
+        let prepared = try await repository.prepareReviewMutation(makePayload())
+        _ = try await repository.submitReviewMutation(prepared)
+        #expect(try await repository.fetchReviewMutation(assignmentID: 42)?.phase == .reconciliationRequired)
+        #expect(remote.submitReviewCallCount == 1)
+    }
+
     @Test("HTTP 429 is durably retryable after its deadline with the original payload")
     func rateLimitPersistsRetryDeadlineAndRetriesFrozenPayloadOnceEligible() async throws {
         var currentDate = Date(timeIntervalSince1970: 1_700_001_000)

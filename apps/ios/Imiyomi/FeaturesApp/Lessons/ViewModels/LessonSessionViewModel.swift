@@ -2392,6 +2392,9 @@ final class LessonSessionViewModel: ObservableObject {
             guard sessionIsActive else { return }
         } catch {
             guard sessionIsActive else { return }
+            if case WaniKaniAccessDenial.startLesson = error {
+                completionIntentState = .confirmedNotStarted
+            }
             feedback = .submissionFailed(error.localizedDescription)
             await persistSession()
             guard sessionIsActive else { return }

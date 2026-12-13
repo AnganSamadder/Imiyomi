@@ -318,6 +318,8 @@ struct RepositorySubjectStudyMaterialMutationGateway:
             return result
         } catch let error as SubjectStudyMaterialMutationError {
             throw error
+        } catch let denial as WaniKaniAccessDenial {
+            throw denial
         } catch is SubjectStudyMaterialMutationLocalError {
             // Once the repository call has started, a generation change cannot
             // prove whether the server accepted the write. Keep the attempt in
@@ -354,6 +356,8 @@ struct RepositorySubjectStudyMaterialMutationGateway:
             try generation?.requireCurrent()
             let result = SubjectStudyMaterialMutationResult(snapshot: snapshot)
             return result.payload == attempt.payload ? .accepted(result) : .unknown
+        } catch let denial as WaniKaniAccessDenial {
+            throw denial
         } catch let error as SubjectStudyMaterialMutationLocalError {
             throw error
         } catch NetworkError.requestBlockedByPolicy {
