@@ -23,7 +23,8 @@ actor ProgressStoreReader {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         let user = try context.fetch(FetchDescriptor<PersistentUser>()).first
-        let subjects = try context.fetch(FetchDescriptor<PersistentSubject>()).map { subject in
+        let visibleSubjects = SubjectAccess(user?.toDomain()).visibleSubjects
+        let subjects = try context.fetch(visibleSubjects).map { subject in
             try Task.checkCancellation()
             return SubjectSnapshot(from: subject)
         }

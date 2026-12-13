@@ -8,3 +8,11 @@ public protocol StudySessionUnavailableError: LocalizedError {
     /// A user-facing explanation of the restriction, or nil for an unrelated error.
     var unavailableReason: String? { get }
 }
+
+struct StudyLevelUnavailable: StudySessionUnavailableError {
+    var unavailableReason: String? {
+        "This level is unavailable. Your work is saved. Check your WaniKani subscription and sync again."
+    }
+
+    var errorDescription: String? { unavailableReason }
+}

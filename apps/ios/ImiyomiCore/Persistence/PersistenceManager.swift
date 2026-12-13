@@ -187,6 +187,16 @@ public struct RecentMistakeWindow: Sendable, Hashable {
     }
 }
 
+extension SubjectAccess {
+    /// Restrict rows before decoding subject text or counting search matches.
+    var visibleSubjects: FetchDescriptor<PersistentSubject> {
+        let maximum = maximumLevel
+        return FetchDescriptor(predicate: #Predicate<PersistentSubject> {
+            $0.level > 0 && $0.level <= maximum
+        })
+    }
+}
+
 @MainActor
 public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     public let container: ModelContainer
@@ -353,12 +363,43 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         return users?.first?.toDomain()
     }
 
+    var subjectAccess: SubjectAccess { SubjectAccess(fetchUser()) }
+
+    func hasCachedSubjects() throws -> Bool {
+        var descriptor = FetchDescriptor<PersistentSubject>()
+        descriptor.fetchLimit = 1
+        return try context.fetchCount(descriptor) > 0
+    }
+
+    /// Hold an already-started session rather than interpreting a downgrade as
+    /// completed work. Never clear a draft, advance a journal or send a write here.
+    func requireStudyAccess(subjectIDs: [Int]) throws {
+        guard !subjectIDs.isEmpty else { return }
+        let maximum = subjectAccess.maximumLevel
+        guard maximum < 60 else { return }
+        var restricted = FetchDescriptor(predicate: #Predicate<PersistentSubject> {
+            subjectIDs.contains($0.id) && $0.level > maximum
+        })
+        restricted.fetchLimit = 1
+        if try context.fetchCount(restricted) > 0 { throw StudyLevelUnavailable() }
+    }
+
+    func requireStudyAccess(assignmentIDs: [Int]) throws {
+        guard !assignmentIDs.isEmpty, subjectAccess.maximumLevel < 60 else { return }
+        var assignments = FetchDescriptor(predicate: #Predicate<PersistentAssignment> {
+            assignmentIDs.contains($0.id)
+        })
+        assignments.propertiesToFetch = [\.subjectID]
+        try requireStudyAccess(subjectIDs: context.fetch(assignments).map(\.subjectID))
+    }
+
     /// Checks every required cache family, decoding only the manifest's first 20 subjects.
     /// Eligibility checks must not hydrate the entire study catalog on the UI actor.
     public func inspectCachedAccount(includeDisplaySubjects: Bool = true) throws -> CachedAccountPersistenceInspection {
         let users = try context.fetch(FetchDescriptor<PersistentUser>())
         let subjectCount = try context.fetchCount(FetchDescriptor<PersistentSubject>())
-        var displaySubjects = FetchDescriptor<PersistentSubject>(sortBy: [SortDescriptor(\.id)])
+        var displaySubjects = SubjectAccess(users.first?.toDomain()).visibleSubjects
+        displaySubjects.sortBy = [SortDescriptor(\.id)]
         displaySubjects.fetchLimit = 20
         let subjects = includeDisplaySubjects ? try context.fetch(displaySubjects) : []
         return CachedAccountPersistenceInspection(
@@ -575,18 +616,20 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     }
 
     public func fetchSubjectSnapshots(level: Int? = nil) -> [SubjectSnapshot] {
+        let access = subjectAccess
         let descriptor: FetchDescriptor<PersistentSubject>
         if let level {
+            guard access.allows(level) else { return [] }
             descriptor = FetchDescriptor(predicate: #Predicate<PersistentSubject> { $0.level == level })
         } else {
-            descriptor = FetchDescriptor<PersistentSubject>()
+            descriptor = access.visibleSubjects
         }
         return ((try? context.fetch(descriptor)) ?? []).map { SubjectSnapshot(from: $0) }
     }
 
     /// Navigation needs identities, not mnemonics, audio, or example payloads.
     public func fetchSubjectIdentities() -> [(id: Int, object: String, slug: String)] {
-        var descriptor = FetchDescriptor<PersistentSubject>()
+        var descriptor = subjectAccess.visibleSubjects
         descriptor.propertiesToFetch = [\.id, \.object, \.slug]
         return ((try? context.fetch(descriptor)) ?? []).map {
             (id: $0.id, object: $0.object, slug: $0.slug)
@@ -597,7 +640,10 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         reviewStatistics: [ReviewStatisticData], lastSyncDate: Date?, now: Date
     ) async throws -> ProgressSnapshot {
         let reader = ProgressStoreReader(container: container, historyFetcher: retainedReviewActivityFetcher)
-        return try await reader.fetch(reviewStatistics: reviewStatistics, lastSyncDate: lastSyncDate, now: now)
+        let access = subjectAccess
+        let snapshot = try await reader.fetch(reviewStatistics: reviewStatistics, lastSyncDate: lastSyncDate, now: now)
+        guard access == subjectAccess else { throw SubjectRepositoryError.accountChanged }
+        return snapshot
     }
 
     public func fetchAssignmentSnapshot(id: Int) -> AssignmentSnapshot? {

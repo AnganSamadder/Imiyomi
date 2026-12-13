@@ -96,6 +96,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         incorrectReadingAnswers: Int,
         createdAt: Date
     ) async throws -> Review {
+        try persistenceManager.requireStudyAccess(assignmentIDs: [assignmentId])
         let submission = try await submitOnlineReview(
             assignmentId: assignmentId,
             incorrectMeaningAnswers: incorrectMeaningAnswers,
@@ -264,6 +265,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
             )
         }
 
+        try persistenceManager.requireStudyAccess(subjectIDs: [durable.payload.subjectID])
         // This non-POSTable phase is committed before transport. Cancellation or
         // process death after this save can only lead to a read/status check.
         var outbound = durable.transitioning(
@@ -670,7 +672,13 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     }
 
     public func fetchReviewSession() async throws -> ReviewSessionSnapshot? {
-        try persistenceManager.fetchReviewSession()
+        let session = try persistenceManager.fetchReviewSession()
+        if let session, session.pendingCommitAssignmentID == nil {
+            var queued = session.unseenQueue.map(\.subjectID) + session.activeQueue.map(\.subjectID)
+            if let item = session.currentItem { queued.append(item.subjectID) }
+            try persistenceManager.requireStudyAccess(subjectIDs: queued)
+        }
+        return session
     }
 
     public func saveReviewSession(_ snapshot: ReviewSessionSnapshot) async throws {

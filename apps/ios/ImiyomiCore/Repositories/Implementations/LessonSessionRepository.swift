@@ -46,6 +46,9 @@ public final class LessonSessionRepository: LessonSessionRepositoryProtocol {
         try requireCurrentAccountGeneration()
 
         if let session = try preferencesManager.loadLessonSession() {
+            if session.pendingCompletionAssignmentID == nil {
+                try persistenceManager.requireStudyAccess(assignmentIDs: session.remainingAssignmentIDs)
+            }
             let queueByID = Dictionary(uniqueKeysWithValues: sortedQueue.map { ($0.assignmentID, $0) })
             let restored = session.remainingAssignmentIDs.compactMap { queueByID[$0] }
             if !restored.isEmpty {
@@ -104,6 +107,7 @@ public final class LessonSessionRepository: LessonSessionRepositoryProtocol {
 
     public func completeLesson(assignmentID: Int, startedAt: Date) async throws {
         try requireCurrentAccountGeneration()
+        try persistenceManager.requireStudyAccess(assignmentIDs: [assignmentID])
         try await completeLesson(
             assignmentID: assignmentID,
             startTask: inFlightAssignmentStart(

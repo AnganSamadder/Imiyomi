@@ -42,10 +42,14 @@ public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, S
     }
 
     public func fetchSubjects(level: Int?) async throws -> [SubjectSnapshot] {
+        try requireCurrentSearchOwner()
+        let access = persistenceManager.subjectAccess
+        if let level, !access.allows(level) { return [] }
         var subjects = persistenceManager.fetchSubjectSnapshots(level: level)
-        if subjects.isEmpty {
+        if subjects.isEmpty, try level != nil || !persistenceManager.hasCachedSubjects() {
             let fetched = try await api.getAllSubjects(levels: level.map { [$0] })
-            persistenceManager.saveSubjects(fetched)
+            try requireCurrentSearchOwner(access)
+            try persistenceManager.saveSubjectsOrThrow(fetched)
             subjects = persistenceManager.fetchSubjectSnapshots(level: level)
         }
         return subjectsWithCatalogState(subjects).sorted(by: subjectSort)
@@ -65,18 +69,19 @@ public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, S
         await paginator.invalidate()
         try requireCurrentSearchOwner()
         let normalizedQuery = normalized(query)
-        guard !normalizedQuery.isEmpty else {
+        let access = persistenceManager.subjectAccess
+        guard !normalizedQuery.isEmpty, filter.level.map(access.allows) ?? true else {
             return SubjectSearchResults(subjects: [], totalCount: 0)
         }
 
         var read = try await readSearch(query, filter)
-        try requireCurrentSearchOwner()
-        if read.catalogIsEmpty {
+        try requireCurrentSearchOwner(access)
+        if read.catalogIsEmpty, try !persistenceManager.hasCachedSubjects() {
             let fetched = try await api.getAllSubjects()
-            try requireCurrentSearchOwner()
+            try requireCurrentSearchOwner(access)
             try persistenceManager.saveSubjectsOrThrow(fetched)
             read = try await readSearch(query, filter)
-            try requireCurrentSearchOwner()
+            try requireCurrentSearchOwner(access)
         }
         return read.results
     }
@@ -93,27 +98,30 @@ public final class SubjectBrowserRepository: SubjectCatalogRepositoryProtocol, S
             await paginator.invalidate()
             try requireCurrentSearchOwner()
         }
-        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        let access = persistenceManager.subjectAccess
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              filter.level.map(access.allows) ?? true else {
             if cursor != nil { throw SubjectSearchPageError.snapshotChanged }
             return SubjectSearchResults(subjects: [], totalCount: 0)
         }
         var content = try await readProjection()
-        try requireCurrentSearchOwner()
-        if content.subjects.isEmpty, cursor == nil {
+        try requireCurrentSearchOwner(access)
+        if content.subjects.isEmpty, cursor == nil, try !persistenceManager.hasCachedSubjects() {
             let fetched = try await api.getAllSubjects()
-            try requireCurrentSearchOwner()
+            try requireCurrentSearchOwner(access)
             try persistenceManager.saveSubjectsOrThrow(fetched)
             content = try await readProjection()
-            try requireCurrentSearchOwner()
+            try requireCurrentSearchOwner(access)
         }
         let result = try await paginator.page(in: content, query: query, filter: filter, locale: locale, after: cursor)
-        try requireCurrentSearchOwner()
+        try requireCurrentSearchOwner(access)
         return result
     }
 
-    private func requireCurrentSearchOwner() throws {
+    private func requireCurrentSearchOwner(_ access: SubjectAccess? = nil) throws {
         try Task.checkCancellation()
         guard isCurrentAccount() else { throw SubjectRepositoryError.accountChanged }
+        if let access, access != persistenceManager.subjectAccess { throw SubjectSearchPageError.snapshotChanged }
     }
 
     private func subjectsWithCatalogState(_ subjects: [SubjectSnapshot]) -> [SubjectSnapshot] {

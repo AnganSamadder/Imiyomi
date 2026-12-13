@@ -86,6 +86,7 @@ final class CatalogResponsivenessTests: XCTestCase {
 
     private func makeCatalog(count: Int) throws -> PersistenceManager {
         let store = PersistenceManager(inMemory: true)
+        try store.saveUserOrThrow(.mock())
         let examples = try JSONEncoder().encode([ContextSentence(en: "Synthetic example.", ja: "例文。")])
         let components = try JSONEncoder().encode([1, 2, 3])
         let parts = try JSONEncoder().encode(["noun"])

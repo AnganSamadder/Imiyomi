@@ -29,12 +29,13 @@ public final class SubjectRepository: SubjectRepositoryProtocol {
     public func fetchSubject(id: Int) async throws -> SubjectSnapshot? {
         try requireCurrentAccount()
         if let local = persistenceManager.fetchSubjectSnapshot(id: id) {
+            guard persistenceManager.subjectAccess.allows(local.level) else { return nil }
             if shouldRefreshDetail(for: local) {
                 try await fetchAndPersist(subjectIDs: [id], allowsNetworkFallback: true)
                 try requireCurrentAccount()
                 let result = persistenceManager.fetchSubjectSnapshot(id: id) ?? local
                 try requireCurrentAccount()
-                return result
+                return persistenceManager.subjectAccess.allows(result.level) ? result : nil
             }
             try requireCurrentAccount()
             return local
@@ -44,6 +45,7 @@ public final class SubjectRepository: SubjectRepositoryProtocol {
         try requireCurrentAccount()
         let result = persistenceManager.fetchSubjectSnapshot(id: id)
         try requireCurrentAccount()
+        guard let result, persistenceManager.subjectAccess.allows(result.level) else { return nil }
         return result
     }
 
@@ -56,8 +58,9 @@ public final class SubjectRepository: SubjectRepositoryProtocol {
             uniqueKeysWithValues: persistenceManager.fetchSubjectSnapshots(ids: orderedIDs).map { ($0.id, $0) }
         )
         let missingIDs = orderedIDs.filter { byID[$0] == nil }
+        let initialAccess = persistenceManager.subjectAccess
         let staleIDs = orderedIDs.filter {
-            guard let snapshot = byID[$0] else { return false }
+            guard let snapshot = byID[$0], initialAccess.allows(snapshot.level) else { return false }
             return shouldRefreshDetail(for: snapshot)
         }
         let idsToFetch = uniqueInOrder(missingIDs + staleIDs)
@@ -74,7 +77,9 @@ public final class SubjectRepository: SubjectRepositoryProtocol {
         }
 
         try requireCurrentAccount()
-        return orderedIDs.compactMap { byID[$0] }
+        // Account revision can stay the same while sync changes the subscription.
+        let access = persistenceManager.subjectAccess
+        return orderedIDs.compactMap { byID[$0] }.filter { access.allows($0.level) }
     }
 
     /// Returns cached subjects under the same owner and cancellation checks as hydrated reads.
@@ -84,7 +89,8 @@ public final class SubjectRepository: SubjectRepositoryProtocol {
         let byID = Dictionary(uniqueKeysWithValues: try persistenceManager.fetchCachedSubjectSnapshots(ids: orderedIDs)
             .map { ($0.id, $0) })
         try requireCurrentAccount()
-        return orderedIDs.compactMap { byID[$0] }
+        let access = persistenceManager.subjectAccess
+        return orderedIDs.compactMap { byID[$0] }.filter { access.allows($0.level) }
     }
 
     private func uniqueInOrder(_ ids: [Int]) -> [Int] {

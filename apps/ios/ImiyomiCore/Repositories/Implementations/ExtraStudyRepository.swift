@@ -36,7 +36,9 @@ public final class ExtraStudyRepository: ExtraStudyRepositoryProtocol {
 
     private func sortedSubjects(ids: [Int]) -> [SubjectSnapshot] {
         let idsInOrder = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($1, $0) })
-        return persistenceManager.fetchSubjectSnapshots(ids: ids).sorted { lhs, rhs in
+        let access = persistenceManager.subjectAccess
+        let subjects = persistenceManager.fetchSubjectSnapshots(ids: ids).filter { access.allows($0.level) }
+        return subjects.sorted { lhs, rhs in
             let lhsOrder = idsInOrder[lhs.id] ?? .max
             let rhsOrder = idsInOrder[rhs.id] ?? .max
             if lhsOrder != rhsOrder { return lhsOrder < rhsOrder }

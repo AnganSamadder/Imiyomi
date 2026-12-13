@@ -450,6 +450,187 @@ final class SubjectRepositoryTests: XCTestCase {
 @MainActor
 struct SubjectCachedReadingContextTests {
     @Test
+    func downgradeRestrictsSearchDetailsAndLinksWithoutDeletingCachedWork() async throws {
+        let environment = SubjectGuardEnvironment()
+        let store = environment.store
+        let client = SubjectGuardClient(responses: [])
+        let repository = environment.repository(client: client)
+        let browser = SubjectBrowserRepository(
+            persistenceManager: store,
+            api: WaniKaniAPI(networkClient: client, apiToken: "synthetic-subject-token"),
+            isCurrentAccount: { true }
+        )
+        try store.saveUserOrThrow(subjectAccount(maximum: 60))
+        try store.saveSubjectsOrThrow((1...101).map {
+            try guardSubject(id: $0, populated: true, level: $0 == 1 ? 3 : 4)
+        })
+        let page = try await browser.searchSubjectPage(query: "Original", filter: .all, locale: .current, after: nil)
+        #expect(page.totalCount == 101)
+        let cursor = try #require(page.pageInfo?.next)
+        #expect(try await repository.fetchSubject(id: 2)?.level == 4)
+
+        try store.saveUserOrThrow(subjectAccount(maximum: 3))
+        await #expect(throws: SubjectSearchPageError.snapshotChanged) {
+            try await browser.searchSubjectPage(query: "Original", filter: .all, locale: .current, after: cursor)
+        }
+        let visible = try await browser.searchSubjectPage(query: "Original", filter: .all, locale: .current, after: nil)
+        #expect(visible.totalCount == 1)
+        #expect(visible.pageInfo?.next == nil)
+        #expect(try await browser.searchSubjects(query: "Original").map(\.id) == [1])
+        #expect(try await browser.fetchSubjects(level: nil).map(\.id) == [1])
+        #expect(try await browser.fetchSubjects(level: 4).isEmpty)
+        #expect(try await repository.fetchSubject(id: 2) == nil)
+        #expect(try await repository.fetchSubjects(ids: [2, 1]).map(\.id) == [1])
+        #expect(try await repository.fetchCachedSubjects(ids: [2, 1]).map(\.id) == [1])
+        #expect(store.fetchSubjectIdentities().map(\.id) == [1])
+        let progress = try await store.fetchProgressSnapshot(reviewStatistics: [], lastSyncDate: nil, now: Date())
+        #expect(progress.subjects.map(\.id) == [1])
+        #expect(try store.accountModelReadback().subjectCount == 101)
+
+        try store.saveUserOrThrow(subjectAccount(maximum: 60))
+        #expect(try await repository.fetchSubject(id: 2)?.level == 4)
+        #expect(await client.queries().isEmpty)
+    }
+
+    @Test
+    func downgradeDuringHydrationDoesNotReturnSubjectsFromEitherSideOfTheAwait() async throws {
+        let environment = SubjectGuardEnvironment()
+        let store = environment.store
+        try store.saveUserOrThrow(subjectAccount(maximum: 60))
+        try store.saveSubjectsOrThrow([guardSubject(id: 1, populated: true, level: 4)])
+        let response = try guardPage([guardSubject(id: 2, populated: true, level: 5)])
+        let client = SubjectGuardClient(responses: [response], holdAt: 0)
+        let repository = environment.repository(client: client)
+        let batch = Task { try await repository.fetchSubjects(ids: [1, 2]) }
+        await client.waitUntilHeld()
+        let release = try #require(await client.takeRelease())
+        do {
+            try store.saveUserOrThrow(subjectAccount(maximum: 3))
+        } catch {
+            release.resume()
+            throw error
+        }
+        release.resume()
+        #expect(try await batch.value.isEmpty)
+        #expect(try await repository.fetchCachedSubjects(ids: [1, 2]).isEmpty)
+        #expect(await client.queries().count == 1)
+    }
+
+    @Test
+    func restrictedLevelFilterDoesNotTriggerColdCatalogDownload() async throws {
+        let environment = SubjectGuardEnvironment()
+        let client = SubjectGuardClient(responses: [])
+        let browser = SubjectBrowserRepository(
+            persistenceManager: environment.store,
+            api: WaniKaniAPI(networkClient: client, apiToken: "synthetic-subject-token"),
+            isCurrentAccount: { true }
+        )
+        try environment.store.saveUserOrThrow(subjectAccount(maximum: 3))
+        let filter = SubjectSearchFilter(level: 4)
+        let page = try await browser.searchSubjectPage(query: "Original", filter: filter, locale: .current, after: nil)
+        #expect(page.totalCount == 0)
+        #expect(try await browser.searchSubjectResults(query: "Original", filter: filter).totalCount == 0)
+        #expect(try await browser.fetchSubjects(level: 4).isEmpty)
+        #expect(await client.queries().isEmpty)
+    }
+
+    @Test
+    func interruptedReviewRemainsIntactWhenItsLevelIsUnavailable() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let reviews = ReviewSessionRepository(
+            assignmentRepository: MockAssignmentRepository(), reviewRepository: MockReviewRepository(),
+            persistenceManager: store
+        )
+        try store.saveUserOrThrow(subjectAccount(maximum: 60))
+        try store.saveSubjectsOrThrow([guardSubject(id: 2, populated: true, level: 4)])
+        let item = ReviewSessionQueueEntrySnapshot(
+            assignmentID: 102, subjectID: 2, subjectType: "kanji", questionType: "meaning", readyAtStep: 0,
+            srsStage: 1, availableAt: nil, unlockedAt: nil, startedAt: nil, passedAt: nil, burnedAt: nil, hidden: false
+        )
+        let draft = ReviewSessionSnapshot(
+            state: "ready", phase: "answering", queuePolicy: "normal", currentItem: item, currentPromptSource: nil,
+            unseenQueue: [], activeQueue: [], readyOrder: [], sessionItems: [], stepCount: 0, userAnswer: "an",
+            lastAnswerCorrect: nil, answerFeedbackHint: nil, submissionError: nil, retryAvailableAt: nil,
+            pendingCommitAssignmentID: nil, attemptHistory: [], undo: nil, canUndo: false,
+            isRetryingUndoPersistence: false, isWrapUpEnabled: false, wrapUpRemainingCount: 0,
+            timerModeEnabled: false, pendingHalfCompletionCount: 0, pronunciationRandomOffset: 0, savedAt: .now
+        )
+        try store.saveReviewSession(draft)
+        let saved = try #require(try store.fetchReviewSession())
+        try store.saveUserOrThrow(subjectAccount(maximum: 3))
+        await #expect(throws: StudyLevelUnavailable.self) { try await reviews.fetchReviewSession() }
+        #expect(try store.fetchReviewSession() == saved)
+        try store.saveUserOrThrow(subjectAccount(maximum: 60))
+        #expect(try await reviews.fetchReviewSession() == saved)
+    }
+
+    @Test
+    func expiredSubscriptionAndMissingProfileDoNotRevealPaidSubjects() async throws {
+        let environment = SubjectGuardEnvironment()
+        let client = SubjectGuardClient(responses: [])
+        let repository = environment.repository(client: client)
+        try environment.store.saveSubjectsOrThrow([guardSubject(id: 4, level: 4)])
+        #expect(try await repository.fetchSubject(id: 4) == nil)
+        try environment.store.saveUserOrThrow(subjectAccount(maximum: 60, periodEndsAt: .distantPast))
+        #expect(try await repository.fetchSubject(id: 4) == nil)
+        #expect(try await repository.fetchSubjects(ids: [4]).isEmpty)
+        #expect(await client.queries().isEmpty)
+    }
+
+    @Test
+    func lossOfAccessHoldsLessonDraftAndPreparedReviewUntilRenewal() async throws {
+        let environment = SubjectGuardEnvironment()
+        let store = environment.store
+        let key = "SubjectAccess.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: key))
+        defer { defaults.removePersistentDomain(forName: key) }
+        let preferences = PreferencesManager(userDefaults: defaults)
+        let api = WaniKaniAPI(networkClient: SubjectGuardClient(responses: []), apiToken: "synthetic-subject-token")
+        let lessons = LessonSessionRepository(persistenceManager: store, subjectRepository: environment.repository(),
+                                              api: api, preferencesManager: preferences)
+        let remote = MockReviewRepository()
+        let reviews = ReviewSessionRepository(
+            assignmentRepository: MockAssignmentRepository(), reviewRepository: remote, persistenceManager: store
+        )
+        try store.saveUserOrThrow(subjectAccount(maximum: 60))
+        try store.saveSubjectsOrThrow([guardSubject(id: 1, populated: true, level: 4),
+                                       guardSubject(id: 2, populated: true, level: 5)])
+        let lesson = Assignment(id: 101, object: "assignment", url: "", dataUpdatedAt: nil,
+                                data: AssignmentData(createdAt: .distantPast, subjectID: 1, subjectType: .kanji,
+                                                     srsStage: 0, unlockedAt: .distantPast))
+        try store.saveAssignmentsOrThrow([lesson])
+        let draft = LessonSessionSnapshot(remainingAssignmentIDs: [101], phase: .quizzing, questionType: .meaning,
+                                          draftAnswer: "unsubmitted")
+        try preferences.saveLessonSession(draft)
+        let payload = ReviewMutationPayload(assignmentID: 102, subjectID: 2, subjectType: "kanji",
+                                            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, createdAt: .now)
+        let prepared = try await reviews.prepareReviewMutation(payload)
+
+        try store.saveUserOrThrow(subjectAccount(maximum: 3))
+        await #expect(throws: StudyLevelUnavailable.self) { try await lessons.fetchLessonQueue() }
+        await #expect(throws: StudyLevelUnavailable.self) {
+            try await lessons.completeLesson(assignmentID: 101, startedAt: .now)
+        }
+        await #expect(throws: StudyLevelUnavailable.self) { try await reviews.submitReviewMutation(prepared) }
+        #expect(remote.submitReviewCallCount == 0)
+        #expect(try store.fetchReviewMutation(assignmentID: 102) == prepared)
+        #expect(try preferences.loadLessonSession() == draft)
+        try store.saveUserOrThrow(subjectAccount(maximum: 60))
+        #expect(try await lessons.fetchLessonQueue().map(\.assignmentID) == [101])
+        #expect(try preferences.loadLessonSession() == draft)
+    }
+
+    private func subjectAccount(maximum: Int, periodEndsAt: Date? = nil) -> User {
+        let seed = User.mock(level: 9)
+        let subscription = Subscription(
+            active: maximum > 3, type: maximum == 3 ? .free : .recurring, maxLevelGranted: maximum,
+            periodEndsAt: periodEndsAt ?? (maximum > 3 ? .distantFuture : nil)
+        )
+        return User(id: seed.id, username: seed.username, level: seed.level, profileURL: seed.profileURL,
+                    startedAt: seed.startedAt, subscription: subscription, preferences: seed.preferences)
+    }
+
+    @Test
     func idFilteredCacheQueryReturnsOnlyRequestedRowsAndPreservesRepositoryOrder() async throws {
         let environment = SubjectGuardEnvironment()
         try environment.store.saveSubjectsOrThrow([
@@ -625,12 +806,12 @@ private func guardPage(_ subjects: [SubjectData], next: String? = nil) -> Collec
 }
 
 private func guardSubject(
-    id: Int = 1, kind: String = "kanji", populated: Bool = false, meaning: String = "Original"
+    id: Int = 1, kind: String = "kanji", populated: Bool = false, meaning: String = "Original", level: Int = 1
 ) throws -> SubjectData {
     let data: [String: Any] = [
         "id": id, "object": kind, "url": "https://api.wanikani.com/v2/subjects/\(id)",
         "data": [
-            "created_at": "2026-01-01T00:00:00Z", "level": 1, "slug": "subject-\(id)",
+            "created_at": "2026-01-01T00:00:00Z", "level": level, "slug": "subject-\(id)",
             "document_url": "https://www.wanikani.com/\(kind)/subject-\(id)", "characters": "一",
             "meanings": [["meaning": meaning, "primary": true, "accepted_answer": true]],
             "readings": [], "auxiliary_meanings": [], "character_images": [],

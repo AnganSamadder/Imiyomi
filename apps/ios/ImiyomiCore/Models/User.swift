@@ -72,6 +72,28 @@ public enum SubscriptionType: String, Codable {
     case lifetime
 }
 
+/// Study level and subscription access are independent. A paid catalog can
+/// outlive the subscription that downloaded it, including across a relaunch.
+struct SubjectAccess: Equatable, Sendable {
+    let accountID: String?
+    let maximumLevel: Int
+
+    init(_ user: User?, now: Date = .now) {
+        accountID = user?.id
+        guard let subscription = user?.subscription else {
+            maximumLevel = 3
+            return
+        }
+        let hasPaidAccess = subscription.active && subscription.type != .free
+            && (subscription.periodEndsAt.map { $0 > now } ?? true)
+        maximumLevel = min(subscription.maxLevelGranted, hasPaidAccess ? 60 : 3)
+    }
+
+    func allows(_ level: Int) -> Bool {
+        level > 0 && level <= maximumLevel
+    }
+}
+
 // MARK: - Preferences
 
 public struct Preferences: Codable, Equatable {

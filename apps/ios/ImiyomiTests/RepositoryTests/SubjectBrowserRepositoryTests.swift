@@ -82,6 +82,7 @@ final class SubjectBrowserRepositoryTests: XCTestCase {
     }
 
     func test_searchSubjectResults_exactAlternateReadingTie_ordersOfficialSubjectFamilies() async throws {
+        try persistenceManager.saveUserOrThrow(.mock())
         persistenceManager.saveSubjects([makeKanjiOfficialWithAlternateHeyaReading()])
 
         let result = try await sut.searchSubjectResults(query: "へや")

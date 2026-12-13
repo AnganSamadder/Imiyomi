@@ -23,7 +23,9 @@ actor SubjectSearchStoreReader {
         try Task.checkCancellation()
         let context = ModelContext(container)
         context.autosaveEnabled = false
-        let stored = try context.fetch(FetchDescriptor<PersistentSubject>())
+        // Bound the projection before ranking, counts and continuation frames.
+        let user = try context.fetch(FetchDescriptor<PersistentUser>()).first
+        let stored = try context.fetch(SubjectAccess(user?.toDomain()).visibleSubjects)
         let assignments = try context.fetch(FetchDescriptor<PersistentAssignment>())
         var bySubject: [Int: AssignmentSnapshot] = [:]
         for value in assignments where !value.hidden {
