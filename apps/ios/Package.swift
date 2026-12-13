@@ -46,6 +46,7 @@ let coreTestSources: [String] = [
 
     // ManagersTests
     "ManagersTests/NotificationManagerTests.swift",
+    "ManagersTests/StrokeOrderProviderTests.swift",
     "ManagersTests/StudyReminderCoordinatorTests.swift",
     "ManagersTests/StudyReminderPolicyTests.swift",
     "ManagersTests/SyncManagerTests.swift",
@@ -191,6 +192,7 @@ let nativeTestSources: [String] = [
     "FixtureIsolation/ReviewArchiveFixtureCASTests.swift",
     "FixtureIsolation/ReviewBatchFixtureAdmissionTests.swift",
     "FixtureIsolation/RootFactoryScenarioIsolationTests.swift",
+    "FixtureIsolation/RootSyncStatusTests.swift",
     "FixtureIsolation/SubjectAdjacentHeldRootTests.swift",
 
     // FixtureSupport
@@ -205,7 +207,9 @@ let nativeTestSources: [String] = [
     "PresentationTests/AppForegroundRefreshIntentTests.swift",
     "PresentationTests/AppScreenRefreshTests.swift",
     "PresentationTests/DashboardRecoveryRefreshControlTests.swift",
+    "PresentationTests/JapaneseTypographyTests.swift",
     "PresentationTests/ProgressNativeRefreshControlTests.swift",
+    "PresentationTests/ReviewStudyColumnTests.swift",
 
     // RepositoryTests
     "RepositoryTests/CommunityEditingReadbackAdmissionTests.swift",
@@ -236,6 +240,7 @@ let nativeTestSources: [String] = [
     "ViewModelTests/AccountSessionCleanupTests.swift",
     "ViewModelTests/AppColorThemeTests.swift",
     "ViewModelTests/AppContainerTests.swift",
+    "ViewModelTests/AppStudyReminderTests.swift",
     "ViewModelTests/AudioPlaybackServiceTests.swift",
     "ViewModelTests/AuthenticationRecoveryViewModelTests.swift",
     "ViewModelTests/CommunityAuthorizationSessionViewModelTests.swift",
@@ -252,6 +257,7 @@ let nativeTestSources: [String] = [
     "ViewModelTests/ExtraStudyKanaChartTests.swift",
     "ViewModelTests/ExtraStudySavedSessionProjectionTests.swift",
     "ViewModelTests/ForecastPresentationTests.swift",
+    "ViewModelTests/ImiyomiSupportInfoTests.swift",
     "ViewModelTests/LessonMaterialRouteEntryTests.swift",
     "ViewModelTests/LessonQuizReferencePresentationPolicyTests.swift",
     "ViewModelTests/LessonSessionPresentationPolicyTests.swift",
