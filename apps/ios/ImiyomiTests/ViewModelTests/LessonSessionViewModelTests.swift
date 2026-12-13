@@ -2040,31 +2040,8 @@ final class LessonSessionViewModelTests: XCTestCase {
     }
 
     func test_startQuiz_whileMeaningRetryIsHeld_serializesLookupAndGradesSynonymOnceAfterReady() async {
-        repository.mockQueue = [
-            makeLessonQueueItem(
-                assignmentID: 43,
-                subjectID: 101,
-                object: "radical",
-                level: 1,
-                meaning: "Ground"
-            )
-        ]
         let controlledStudyMaterials = ControlledLessonStudyMaterialRepository()
-        sut = LessonSessionViewModel(
-            repository: repository,
-            studyMaterialRepository: controlledStudyMaterials
-        )
-
-        let loadTask = Task { await sut.load() }
-        await controlledStudyMaterials.waitForRequest(1)
-
-        XCTAssertEqual(sut.state, .studying)
-        XCTAssertTrue(sut.isStudyMaterialLoading)
-
-        let earlyStart = await sut.startQuiz()
-        XCTAssertEqual(earlyStart, .unavailable)
-        await controlledStudyMaterials.resolveRequest(1, with: .failure("Study materials are unavailable."))
-        await loadTask.value
+        await loadLessonWithFailedMeaningLookup(controlledStudyMaterials)
         let retry = Task { await sut.loadStudyMaterial() }
         await controlledStudyMaterials.waitForRequest(2)
 
@@ -2082,14 +2059,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertFalse(sut.canPerformPrimaryQuizAction)
         XCTAssertEqual(sut.primaryQuizActionTitle, "Loading Answers...")
 
-        let firstHeldActivation = Task { @MainActor [sut] in
-            await sut?.submitCurrentAnswer()
-        }
-        let repeatedHeldActivation = Task { @MainActor [sut] in
-            await sut?.submitCurrentAnswer()
-        }
-        await firstHeldActivation.value
-        await repeatedHeldActivation.value
+        await submitLessonAnswerTwice()
 
         let heldRequestCount = await controlledStudyMaterials.requestCount()
         XCTAssertEqual(heldRequestCount, 2, "Quiz entry must reuse the single in-flight retry")
@@ -2100,15 +2070,10 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         await controlledStudyMaterials.resolveRequest(
             2,
-            with: .success(
-                StudyMaterialSnapshot(
-                    subjectID: 101,
-                    meaningNote: nil,
-                    readingNote: nil,
-                    meaningSynonyms: ["Floor"],
-                    updatedAt: Date(timeIntervalSince1970: 1)
-                )
-            )
+            with: .success(StudyMaterialSnapshot(
+                subjectID: 101, meaningNote: nil, readingNote: nil,
+                meaningSynonyms: ["Floor"], updatedAt: Date(timeIntervalSince1970: 1)
+            ))
         )
         await retry.value
         let transition = await startQuizTask.value
@@ -2119,14 +2084,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertTrue(sut.canAcceptAnswerInput)
         XCTAssertTrue(sut.canSubmitCurrentAnswer)
 
-        let firstReadyActivation = Task { @MainActor [sut] in
-            await sut?.submitCurrentAnswer()
-        }
-        let repeatedReadyActivation = Task { @MainActor [sut] in
-            await sut?.submitCurrentAnswer()
-        }
-        await firstReadyActivation.value
-        await repeatedReadyActivation.value
+        await submitLessonAnswerTwice()
 
         XCTAssertEqual(sut.feedback, .correct)
         XCTAssertTrue(sut.isAwaitingCorrectAdvance)
@@ -2135,6 +2093,42 @@ final class LessonSessionViewModelTests: XCTestCase {
         let finalRequestCount = await controlledStudyMaterials.requestCount()
         XCTAssertEqual(finalRequestCount, 2)
         XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
+    }
+
+    private func loadLessonWithFailedMeaningLookup(
+        _ controlledStudyMaterials: ControlledLessonStudyMaterialRepository
+    ) async {
+        repository.mockQueue = [
+            makeLessonQueueItem(
+                assignmentID: 43,
+                subjectID: 101,
+                object: "radical",
+                level: 1,
+                meaning: "Ground"
+            )
+        ]
+        sut = LessonSessionViewModel(
+            repository: repository,
+            studyMaterialRepository: controlledStudyMaterials
+        )
+
+        let loadTask = Task { await sut.load() }
+        await controlledStudyMaterials.waitForRequest(1)
+
+        XCTAssertEqual(sut.state, .studying)
+        XCTAssertTrue(sut.isStudyMaterialLoading)
+
+        let earlyStart = await sut.startQuiz()
+        XCTAssertEqual(earlyStart, .unavailable)
+        await controlledStudyMaterials.resolveRequest(1, with: .failure("Study materials are unavailable."))
+        await loadTask.value
+    }
+
+    private func submitLessonAnswerTwice() async {
+        let first = Task { @MainActor [sut] in await sut?.submitCurrentAnswer() }
+        let second = Task { @MainActor [sut] in await sut?.submitCurrentAnswer() }
+        await first.value
+        await second.value
     }
 
     func test_load_whenRestoredMeaningSourceFails_keepsDraftUngradedUntilRetryLoadsSynonym() async {
