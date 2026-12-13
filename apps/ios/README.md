@@ -32,4 +32,6 @@ The core library verifies API tokens with a fresh authenticated GET to the offic
 
 Settings → Appearance controls display mode and color theme independently. Imiyomi and System are the defaults. Classic keeps the stored value `wanikani` and its original colors. Matcha, Sakura and Ink keep their existing values. Restore defaults changes only appearance.
 
-Review, lesson quiz and Extra Study prompts pair text with amber for Meaning and indigo for Reading. Subject and feedback colors keep their existing meanings. Check the [editable app icon and render instructions](../../docs/brand/README.md) before updating the catalog.
+Reviews show **Meaning** or **Reading** in bold white text on the subject card. Lesson quizzes, Extra Study and the sample use the selected theme’s accent on neutral cards. Subject and feedback colors keep their existing meanings.
+
+Check the [editable app icon and render instructions](../../docs/brand/README.md) before updating the catalog.

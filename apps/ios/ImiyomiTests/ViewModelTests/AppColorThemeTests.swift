@@ -8,16 +8,66 @@ final class AppColorThemeTests: XCTestCase {
     private let contrasts: [ColorSchemeContrast] = [.standard, .increased]
     private let binCounts = [0, 1, 4, 10, 30]
 
-    func test_promptLabelsRemainReadableAcrossAppearances() {
-        for style in StudyPromptStyle.allCases {
+    func test_promptLabelsRemainReadableAcrossAppearances() throws {
+        for theme in AppColorTheme.allCases {
             for scheme in schemes {
                 for contrast in contrasts {
-                    let colors = style.colors(for: scheme, contrast: contrast)
-                    XCTAssertGreaterThanOrEqual(
-                        contrastRatio(colors.text, colors.fill), contrast == .increased ? 7 : 4.5
-                    )
+                    let palette = theme.palette(for: scheme, contrast: contrast)
+                    let minimum = contrast == .increased ? 7.0 : 4.5
+                    for subject in ["radical", "kanji", "vocabulary", "kana_vocabulary"] {
+                        let background = AppHeroHeader.subjectBackground(
+                            WKColor.forSubjectType(subject), contrast: contrast
+                        )
+                        .frame(width: 16, height: 16)
+                        .background(palette.screenBackground)
+                        let pixels = try renderedPixels(background)
+                        let lowest = pixels.map { contrastRatio(.white, $0) }.min()
+                        XCTAssertGreaterThanOrEqual(
+                            try XCTUnwrap(lowest), minimum, "\(theme) \(scheme) \(contrast) \(subject)"
+                        )
+                    }
                 }
             }
+        }
+    }
+
+    func test_reviewQuestionUsesTheCardForegroundWithoutAddingItsOwnColor() throws {
+        // A neutral card isolates any color the question itself introduces.
+        for scheme in schemes {
+            for question in ["Meaning", "Reading"] {
+                let header = AppHeroHeader(
+                    title: "", subtitle: "Kanji", tint: .black, trailingText: nil, studyQuestion: question
+                )
+                .frame(width: 300)
+                .background(.black)
+                .environment(\.colorScheme, scheme)
+                let pixels = try renderedPixels(header)
+                let environment = EnvironmentValues()
+                let colors = pixels.map { $0.resolve(in: environment) }
+                XCTAssertTrue(colors.contains { $0.red > 0.95 }, "Missing question text")
+                XCTAssertTrue(colors.allSatisfy {
+                    abs($0.red - $0.green) < 0.02 && abs($0.green - $0.blue) < 0.02
+                }, "\(scheme) \(question) adds a colored badge")
+            }
+        }
+    }
+
+    private func renderedPixels(_ view: some View) throws -> [Color] {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        let image = try XCTUnwrap(renderer.cgImage)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        try bytes.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(CGContext(
+                data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: image.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        }
+        return stride(from: 0, to: bytes.count, by: 4).map { offset in
+            Color(.sRGB, red: Double(bytes[offset]) / 255, green: Double(bytes[offset + 1]) / 255,
+                  blue: Double(bytes[offset + 2]) / 255)
         }
     }
 

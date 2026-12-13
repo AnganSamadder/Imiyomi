@@ -37,7 +37,7 @@ struct AppScreen<Content: View>: View {
     let title: String
     let subtitle: String?
     let headerTint: Color?
-    let promptStyle: StudyPromptStyle?
+    let studyQuestion: String?
     let headerTrailingText: String?
     let headerAction: AppHeroHeader.Action?
     let headerSecondaryAction: AppHeroHeader.Action?
@@ -58,7 +58,7 @@ struct AppScreen<Content: View>: View {
         title: String,
         subtitle: String? = nil,
         headerTint: Color? = nil,
-        promptStyle: StudyPromptStyle? = nil,
+        studyQuestion: String? = nil,
         headerTrailingText: String? = nil,
         headerAction: AppHeroHeader.Action? = nil,
         headerSecondaryAction: AppHeroHeader.Action? = nil,
@@ -77,7 +77,7 @@ struct AppScreen<Content: View>: View {
         self.title = title
         self.subtitle = subtitle
         self.headerTint = headerTint
-        self.promptStyle = promptStyle
+        self.studyQuestion = studyQuestion
         self.headerTrailingText = headerTrailingText
         self.headerAction = headerAction
         self.headerSecondaryAction = headerSecondaryAction
@@ -108,7 +108,7 @@ struct AppScreen<Content: View>: View {
                             action: headerAction,
                             secondaryAction: headerSecondaryAction,
                             subject: headerSubject,
-                            promptStyle: promptStyle
+                            studyQuestion: studyQuestion
                         )
                     }
                     content
@@ -275,33 +275,10 @@ private struct AppRefreshControl: UIViewRepresentable {
     }
 }
 
-private struct StudyPromptLabel: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    let style: StudyPromptStyle?
-
-    func body(content: Content) -> some View {
-        if let style {
-            let colors = style.colors(for: scheme, contrast: contrast)
-            content
-                .foregroundStyle(colors.text)
-                .padding(.horizontal, 5)
-                .padding(.vertical, 2)
-                .background(colors.fill, in: .rect(cornerRadius: 5))
-        } else {
-            content.foregroundStyle(.white)
-        }
-    }
-}
-
-extension View {
-    func studyPromptLabel(_ style: StudyPromptStyle?) -> some View {
-        modifier(StudyPromptLabel(style: style))
-    }
-}
-
 struct AppHeroHeader: View {
     @AppAppearance private var appearance
+    @Environment(\.colorSchemeContrast) private var contrast
+
     struct Action {
         let title: String
         let systemImage: String
@@ -314,6 +291,7 @@ struct AppHeroHeader: View {
         let titleIdentifier: String
         let subtitleIdentifier: String
         var stacksSubtitle = false
+        var twoLineSubject: String?
     }
 
     let title: String
@@ -323,7 +301,7 @@ struct AppHeroHeader: View {
     var action: Action?
     var secondaryAction: Action?
     var subject: SubjectSnapshot? = nil
-    var promptStyle: StudyPromptStyle?
+    var studyQuestion: String?
     var compactPresentation: CompactPresentation?
 
     private var titleFont: Font {
@@ -340,15 +318,20 @@ struct AppHeroHeader: View {
         return AnyLayout(HStackLayout(spacing: 8))
     }
 
-    private var backgroundGradient: LinearGradient {
-        if let tint {
-            return LinearGradient(
-                colors: [tint.opacity(0.96), tint.opacity(0.82)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        }
-        return appearance.headerGradient
+    private var subtitleText: Text? {
+        guard let subtitle, !subtitle.isEmpty else { return nil }
+        guard let studyQuestion else { return Text(subtitle).fontWeight(.medium) }
+        return Text("\(subtitle) \(Text(studyQuestion).bold())")
+    }
+
+    // Keep the question readable even at the light end of the blue radical card.
+    static func subjectBackground(_ tint: Color, contrast: ColorSchemeContrast) -> some View {
+        LinearGradient(
+            colors: [tint.opacity(0.96), tint.opacity(0.82)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .overlay(Color.black.opacity(contrast == .increased ? 0.51 : 0.34))
     }
 
     var body: some View {
@@ -389,15 +372,33 @@ struct AppHeroHeader: View {
                 if let secondaryAction { actionButton(secondaryAction) }
                 if let action { actionButton(action) }
             }
-            if let compactPresentation, let subtitle {
-                Text(subtitle)
-                    .font(.caption.weight(.semibold))
-                    .studyPromptLabel(promptStyle)
+            if let subtitleText {
+                if let compactPresentation {
+                    Group {
+                        if let shortSubject = compactPresentation.twoLineSubject, let studyQuestion {
+                            // Reserve a line for the answer type beside the editor at accessibility sizes.
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(shortSubject)
+                                Text(studyQuestion).bold()
+                            }
+                            .lineLimit(1)
+                            .fontWidth(.condensed)
+                            .allowsTightening(true)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(subtitleText)
+                            .accessibilityAddTraits(.isStaticText)
+                        } else {
+                            subtitleText
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.white)
                     .accessibilityIdentifier(compactPresentation.subtitleIdentifier)
-            } else if let subtitle, !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(.subheadline.weight(.medium))
-                    .studyPromptLabel(promptStyle)
+                } else {
+                    subtitleText
+                        .font(.subheadline)
+                        .foregroundStyle(.white)
+                }
             }
         }
         .frame(
@@ -407,8 +408,11 @@ struct AppHeroHeader: View {
         .padding(.horizontal, compactPresentation == nil ? 20 : 8)
         .padding(.vertical, compactPresentation == nil ? 20 : 4)
         .background {
-            backgroundGradient
-                .overlay(Color.black.opacity(0.34))
+            if let tint {
+                Self.subjectBackground(tint, contrast: studyQuestion == nil ? .standard : contrast)
+            } else {
+                appearance.headerGradient.overlay(Color.black.opacity(0.34))
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous))
     }

@@ -301,18 +301,14 @@ struct ReviewSessionView: View {
 
     // MARK: - Body
 
-    private var promptStyle: StudyPromptStyle? {
-        viewModel.prompt.map { $0.questionType == .meaning ? .meaning : .reading }
-    }
-
     private func sessionScreen(
         placement: PromptPlacement, showsCountBelowHeader: Bool, columnInsets: EdgeInsets
     ) -> some View {
         AppScreen(
             title: viewModel.prompt?.subjectCharacters ?? "Reviews",
-            subtitle: viewModel.prompt?.title ?? "Session",
+            subtitle: viewModel.prompt?.subjectLabel ?? "Session",
             headerTint: headerTint,
-            promptStyle: promptStyle,
+            studyQuestion: viewModel.prompt?.questionType.rawValue,
             headerTrailingText: dynamicTypeSize.isAccessibilitySize ? nil : headerTrailingText,
             headerSubject: viewModel.currentSubject,
             showsHeader: viewModel.state != .complete && viewModel.state != .ready,
@@ -975,21 +971,22 @@ struct ReviewSessionView: View {
     private func promptHeader(placement: PromptPlacement, showsCountBelowHeader: Bool) -> some View {
         AppHeroHeader(
             title: viewModel.prompt?.subjectCharacters ?? "Reviews",
-            subtitle: viewModel.prompt?.title,
+            subtitle: viewModel.prompt?.subjectLabel,
             tint: headerTint,
             trailingText: placement == .fullHeader && !showsCountBelowHeader
                 ? headerTrailingText : nil,
             subject: viewModel.currentSubject,
-            promptStyle: promptStyle,
+            studyQuestion: viewModel.prompt?.questionType.rawValue,
             compactPresentation: placement == .fullHeader ? nil : .init(
                 titleIdentifier: "review-active-subject",
                 subtitleIdentifier: "review-active-question-kind",
-                stacksSubtitle: placement == .narrowAboveAnswerWithSubmit
+                stacksSubtitle: placement == .narrowAboveAnswerWithSubmit,
+                twoLineSubject: placement == .besideAnswerWithSubmit ? viewModel.prompt?.compactSubjectLabel : nil
             )
         )
         // Share the row evenly so a long subject or draft leaves room for the other.
         .lineLimit(placement == .besideAnswerWithSubmit ? 2 : nil)
-        .minimumScaleFactor(placement == .besideAnswerWithSubmit ? 0.65 : 1)
+        .minimumScaleFactor(placement == .besideAnswerWithSubmit ? 0.6 : 1)
         .frame(
             minWidth: placement == .besideAnswerWithSubmit ? 0 : nil,
             maxWidth: placement == .besideAnswerWithSubmit ? .infinity : nil,

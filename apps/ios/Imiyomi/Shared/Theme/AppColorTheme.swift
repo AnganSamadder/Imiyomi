@@ -255,28 +255,6 @@ public struct AppPalette {
     }
 }
 
-/// Opaque pairs keep question labels legible over any subject tint or preset.
-enum StudyPromptStyle: CaseIterable {
-    case meaning
-    case reading
-
-    func colors(for scheme: ColorScheme, contrast: ColorSchemeContrast) -> (text: Color, fill: Color) {
-        let high = contrast == .increased
-        let pair: (UInt32, UInt32)
-        switch (self, scheme) {
-        case (.meaning, .dark):
-            pair = high ? (0xFFE5AC, 0x291A02) : (0xFFD078, 0x412A08)
-        case (.reading, .dark):
-            pair = high ? (0xE1E3FF, 0x151537) : (0xC7CBFF, 0x262658)
-        case (.meaning, _):
-            pair = high ? (0x542C00, 0xFFF6DE) : (0x784200, 0xFFEDC4)
-        case (.reading, _):
-            pair = high ? (0x212071, 0xF2F2FF) : (0x393693, 0xE9E9FF)
-        }
-        return (PaletteRGB(pair.0).color, PaletteRGB(pair.1).color)
-    }
-}
-
 private struct PaletteRGB {
     let red: Double
     let green: Double

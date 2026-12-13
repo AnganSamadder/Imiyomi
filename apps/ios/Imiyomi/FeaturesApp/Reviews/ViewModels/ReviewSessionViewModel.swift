@@ -72,7 +72,8 @@ final class ReviewSessionViewModel: ObservableObject {
         let questionType: QuestionType
         let subjectType: String
 
-        var title: String { "\(subjectType.capitalized) \(questionType.rawValue)" }
+        var subjectLabel: String { subjectType.replacingOccurrences(of: "_", with: " ").capitalized }
+        var compactSubjectLabel: String { subjectType == "kana_vocabulary" ? "Kana" : subjectLabel }
         var placeholder: String { questionType == .meaning ? "Enter meaning" : "Enter reading" }
     }
 

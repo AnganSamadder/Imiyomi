@@ -665,7 +665,7 @@ struct ExtraStudyView: View {
     private var studyAnswerInput: some View {
         Text(viewModel.questionLabel)
             .font(.subheadline.weight(.semibold))
-            .studyPromptLabel(viewModel.questionType == .meaning ? .meaning : .reading)
+            .foregroundStyle(appearance.accent)
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("extra-study-question")
 

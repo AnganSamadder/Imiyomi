@@ -112,7 +112,7 @@ struct ImiyomiSampleView: View {
                 Divider()
                 Text("Reading")
                     .font(.headline)
-                    .studyPromptLabel(.reading)
+                    .foregroundStyle(appearance.accent)
                 Text(japanese: "やま  ·  yama")
                     .font(.title2.bold())
                 Text("Say it in two beats, ya and ma.")
@@ -140,6 +140,7 @@ private struct ImiyomiSampleQuestion: View {
         readings: [ReadingSnapshot(reading: "やま", primary: true, acceptedAnswer: true)]
     )
 
+    @AppAppearance private var appearance
     let kind: AnswerChecker.QuestionKind
     let onCorrect: () -> Void
     @State private var draft = ""
@@ -159,7 +160,7 @@ private struct ImiyomiSampleQuestion: View {
             }
             Text(isMeaning ? "Meaning · 1 of 2" : "Reading · 2 of 2")
                 .font(.headline)
-                .studyPromptLabel(isMeaning ? .meaning : .reading)
+                .foregroundStyle(appearance.accent)
                 .accessibilityAddTraits(.isHeader)
             Text(isMeaning ? "What does this word mean?" : "How do you read this word?")
             if needsRetry {
