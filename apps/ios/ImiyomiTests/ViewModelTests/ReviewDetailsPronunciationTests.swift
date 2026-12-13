@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import WaniKaniCore
+@testable import WaniKaniCore
 @testable import WaniKani
 
 @MainActor
@@ -62,6 +62,71 @@ struct ReviewDetailsPronunciationTests {
         #expect(viewModel.isDetailsPronunciationAudioAvailable == false)
     }
 
+    enum PitchCondition: CaseIterable, Sendable {
+        case cold, cached, slow, failed, metered
+    }
+
+    @Test(arguments: PitchCondition.allCases)
+    func reviewGradesIndependentlyOfPitchPreparation(condition: PitchCondition) async throws {
+        let held = HeldPitchSource()
+        let attempts = PitchLoadProbe()
+        let transfers = PitchLoadProbe()
+        let pitch = PitchAccentProvider(sourceLoader: {
+            try await PitchAccentProvider.loadDictionary(
+                revision: String(repeating: "b", count: 40), directory: nil
+            ) { request in
+                await attempts.didStart()
+                if condition == .metered, !request.allowsExpensiveNetworkAccess {
+                    throw URLError(.dataNotAllowed)
+                }
+                await transfers.didStart()
+                if condition == .failed { throw URLError(.timedOut) }
+                if condition == .slow { _ = await held.load() }
+                return ["部屋:へや": [2]]
+            }
+        })
+        let manager = LinguisticEnrichmentManager(pitchAccentProvider: pitch) { _ in
+            Issue.record("Vocabulary has no stroke diagram.")
+            return nil
+        }
+        var pending: Task<Bool, Never>?
+        switch condition {
+        case .cold:
+            break
+        case .cached:
+            #expect(await pitch.prepare())
+        case .failed, .metered:
+            #expect(await pitch.prepare() == false)
+        case .slow:
+            pending = Task { await pitch.prepare() }
+            await held.waitUntilStarted()
+        }
+
+        let review = Context().makeViewModel()
+        let start = ContinuousClock.now
+        await review.load()
+        let firstCard = start.duration(to: .now)
+        let subject = try #require(review.currentSubject)
+        #expect(review.prompt?.questionType == .meaning)
+        let enrichment = SubjectEnrichmentViewModel()
+        await enrichment.load(subject: subject, provider: manager)
+        let detail = try #require(enrichment.values[subject.id])
+        #expect(detail.pitchPatterns.isEmpty == (condition != .cached))
+        for answer in ["R", "Ro", "Roo", "Room"] { review.userAnswer = answer }
+        await review.submitCurrentAnswer()
+        let graded = start.duration(to: .now)
+        #expect(review.phase == .feedback)
+        #expect(review.lastAnswerCorrect)
+        #expect(await attempts.callCount == (condition == .cold ? 0 : 1))
+        let downloads = await transfers.callCount
+        #expect(downloads == (condition == .cold || condition == .metered ? 0 : 1))
+        print("Synthetic pitch \(condition) first card \(firstCard), graded \(graded), downloads \(downloads)")
+        if let pending {
+            await held.release()
+            #expect(await pending.value, "The card should grade before the held download times out.")
+        }
+    }
+
     @MainActor
     private struct Context {
         let now = Date(timeIntervalSince1970: 4_500)
@@ -116,6 +181,20 @@ struct ReviewDetailsPronunciationTests {
 
 @MainActor
 struct SubjectEnrichmentNavigationTests {
+    @Test func kanjiStillGetsItsDiagramWithoutDownloadingPitchData() async {
+        let pitch = PitchAccentProvider(sourceLoader: {
+            Issue.record("Study must never start pitch preparation.")
+            return [:]
+        })
+        let manager = LinguisticEnrichmentManager(pitchAccentProvider: pitch) { character in
+            #expect(character == "所")
+            return "<svg/>"
+        }
+        let detail = await manager.enrich(subject: makeSubject())
+        #expect(detail.pitchPatterns.isEmpty)
+        #expect(detail.strokeOrderSVG == "<svg/>")
+    }
+
     @Test func cancelledRequestCanRetryBeforeOldProviderReturns() async {
         let provider = NavigationHeldEnrichmentProvider()
         let model = SubjectEnrichmentViewModel()

@@ -10,97 +10,102 @@ public struct PitchPattern: Sendable, Hashable {
     }
 }
 
-/// Provides pitch accent patterns with a JPDict-first strategy and Kanjium fallback.
-///
-/// Loading order:
-/// 1. In-memory dictionary
-/// 2. Local app-support JPDict compact cache (binary plist)
-/// 3. Local app-support Kanjium compact cache (binary plist)
-/// 4. Remote JPDict word data
-/// 5. Remote Kanjium accents fallback
+/// Study only reads prepared patterns. Preparation is a separate, explicit action.
 public actor PitchAccentProvider {
-    private var cache: [String: [PitchPattern]] = [:] // key format: "\(surface):\(readingHiragana)"
-    private var isLoaded = false
-    private var lastJPDictLoadAttempt: Date?
-    private var lastKanjiumLoadAttempt: Date?
+    // No approved dictionary revision for the beta. Build 1's unversioned source
+    // caches cannot establish provenance and must not be used as a fallback.
+    private static let approvedJPDictRevision: String? = nil
 
-    private let remoteJPDictURL = URL(
-        string: "https://raw.githubusercontent.com/birchill/%31%30%74%65%6E-ja-reader/main/data/words.ljson"
-    )
-    private let remoteKanjiumURL = URL(
-        string: "https://raw.githubusercontent.com/mifunetoshiro/kanjium/master/data/source_files/raw/accents.txt"
-    )
-    // Rebuild caches produced before the JPDict zero-metadata decoding fix.
-    private let jpdictCacheFileName = "jpdict_pitch_cache_v2.plist"
-    private let kanjiumCacheFileName = "kanjium_pitch_cache_v2.plist"
-    private let remoteLoadRetryInterval: TimeInterval = 30 * 60
-    private let loader: PolicyEnforcedURLLoader?
+    private var cache: [String: [PitchPattern]] = [:]
     private let sourceLoader: (@Sendable () async throws -> [String: [PitchPattern]])?
     private let warmupTimeout: Duration
     private var loadTask: Task<Void, Never>?
     private var deadlineTask: Task<Void, Never>?
     private var loadAttemptID: UUID?
     private var loadDeadline: ContinuousClock.Instant?
-    private var waitingLookups: [UUID: CheckedContinuation<Void, Never>] = [:]
+    private var waiters: [UUID: CheckedContinuation<Void, Never>] = [:]
 
     public init(
         session: URLSession? = nil,
         requestPolicy: NetworkRequestPolicy = .currentProcess
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.pitchAccentProvider)
-        loader = PolicyEnforcedURLLoader(session: session, requestPolicy: requestPolicy)
-        sourceLoader = nil
         warmupTimeout = .seconds(30)
+        guard let revision = Self.approvedJPDictRevision else {
+            sourceLoader = nil
+            return
+        }
+        let loader = PolicyEnforcedURLLoader(session: session, requestPolicy: requestPolicy)
+        sourceLoader = {
+            let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+                .first?.appendingPathComponent("WaniKaniCore", isDirectory: true)
+            return try await Self.loadDictionary(revision: revision, directory: directory) { request in
+                let (bytes, response) = try await loader.loadBytes(for: request)
+                guard (response as? HTTPURLResponse)?.statusCode == 200 else { return [:] }
+                var entries: [String: Set<Int>] = [:]
+                for try await line in bytes.lines {
+                    try Task.checkCancellation()
+                    Self.extractJPDictPitchEntries(from: line, into: &entries)
+                }
+                return entries.mapValues { $0.sorted() }
+            }
+        }
     }
 
-    /// Network-free source injection for deterministic cache lifecycle tests.
-    /// This initializer cannot construct transport or access the on-disk cache.
+    /// Synthetic tests supply the entire source without constructing production dependencies.
     init(
         sourceLoader: @escaping @Sendable () async throws -> [String: [PitchPattern]],
         warmupTimeout: Duration = .seconds(30)
     ) {
-        loader = nil
         self.sourceLoader = sourceLoader
         self.warmupTimeout = warmupTimeout
     }
 
-    private func loadIfNeeded() async {
-        guard !isLoaded, !Task.isCancelled else { return }
-        // Keep a timed-out source owned until it really exits. New lookups do
+    /// Only an explicit download or retry may start a load. Study never calls this.
+    func prepare() async -> Bool {
+        guard !Task.isCancelled, let sourceLoader else { return false }
+        if !cache.isEmpty { return true }
+        // Keep a timed-out source owned until it really exits. New attempts do
         // not spawn more tasks behind a dependency that ignores cancellation.
-        if loadTask != nil, let loadDeadline, ContinuousClock.now >= loadDeadline { return }
-        let lookupID = UUID()
+        if loadTask != nil, let loadDeadline, ContinuousClock.now >= loadDeadline { return false }
+        let waiterID = UUID()
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 guard !Task.isCancelled else {
                     continuation.resume()
                     return
                 }
-                waitingLookups[lookupID] = continuation
+                waiters[waiterID] = continuation
                 guard loadTask == nil else { return }
                 // Dictionary data is public and account-independent. One cancelled
                 // view must not cancel the bounded warmup needed by another view.
-                startBoundedWarmup()
+                startBoundedWarmup(sourceLoader)
             }
         } onCancel: {
-            Task { await self.cancelLookup(lookupID) }
+            Task { await self.cancelWaiter(waiterID) }
         }
+        return !Task.isCancelled && !cache.isEmpty
     }
 
-    private func cancelLookup(_ id: UUID) {
-        waitingLookups.removeValue(forKey: id)?.resume()
+    private func cancelWaiter(_ id: UUID) {
+        waiters.removeValue(forKey: id)?.resume()
     }
 
-    private func startBoundedWarmup() {
+    private func startBoundedWarmup(
+        _ sourceLoader: @escaping @Sendable () async throws -> [String: [PitchPattern]]
+    ) {
         let attemptID = UUID()
         loadAttemptID = attemptID
-        loadDeadline = ContinuousClock.now.advanced(by: warmupTimeout)
-        loadTask = Task {
-            await loadSources(attemptID: attemptID)
+        let deadline = ContinuousClock.now.advanced(by: warmupTimeout)
+        loadDeadline = deadline
+        loadTask = Task(priority: .utility) {
+            if let patterns = try? await sourceLoader(), !Task.isCancelled, ContinuousClock.now < deadline {
+                cache = patterns
+            }
             finishSource(attemptID: attemptID)
         }
-        deadlineTask = Task { [warmupTimeout] in
-            try? await Task.sleep(for: warmupTimeout)
+        deadlineTask = Task {
+            try? await Task.sleep(until: deadline, clock: .continuous)
             guard !Task.isCancelled else { return }
             expireWarmup(attemptID: attemptID)
         }
@@ -116,7 +121,7 @@ public actor PitchAccentProvider {
         guard loadAttemptID == attemptID else { return }
         loadTask?.cancel()
         deadlineTask = nil
-        finishWaitingLookups()
+        finishWaiters()
     }
 
     private func finishSource(attemptID: UUID) {
@@ -126,159 +131,46 @@ public actor PitchAccentProvider {
         loadTask = nil
         loadAttemptID = nil
         loadDeadline = nil
-        finishWaitingLookups()
+        finishWaiters()
     }
 
-    private func finishWaitingLookups() {
-        let completedLookups = Array(waitingLookups.values)
-        waitingLookups.removeAll()
-        for continuation in completedLookups { continuation.resume() }
+    private func finishWaiters() {
+        for continuation in waiters.values { continuation.resume() }
+        waiters.removeAll()
     }
 
-    private func mayPublishLoad(attemptID: UUID) -> Bool {
-        guard loadAttemptID == attemptID, !Task.isCancelled,
-              let loadDeadline else { return false }
-        return ContinuousClock.now < loadDeadline
-    }
-
-    private func loadSources(attemptID: UUID) async {
-        if let sourceLoader {
-            guard let patterns = try? await sourceLoader(),
-                  mayPublishLoad(attemptID: attemptID), !patterns.isEmpty else { return }
-            cache = patterns
-            isLoaded = true
-            return
-        }
-        guard mayPublishLoad(attemptID: attemptID) else { return }
-        if loadFromCompactCache(fileName: jpdictCacheFileName, attemptID: attemptID) ||
-            loadFromCompactCache(fileName: kanjiumCacheFileName, attemptID: attemptID) {
-            isLoaded = true
-            return
+    // Keep disk I/O and decoding off the actor that serves study lookups.
+    nonisolated static func loadDictionary(
+        revision: String,
+        directory: URL?,
+        download: @Sendable (URLRequest) async throws -> [String: [Int]]
+    ) async throws -> [String: [PitchPattern]] {
+        guard revision.utf8.count == 40, revision.allSatisfy({ $0.isASCII && $0.isHexDigit }),
+              let url = URL(string: "https://raw.githubusercontent.com/birchill/%31%30%74%65%6E-ja-reader/\(revision)/data/words.ljson")
+        else { return [:] }
+        let cacheURL = directory?.appendingPathComponent("jpdict_pitch_cache_v3_\(revision).plist")
+        if let cacheURL, let data = try? Data(contentsOf: cacheURL),
+           let compact = try? PropertyListDecoder().decode([String: [Int]].self, from: data) {
+            let patterns = buildPatterns(from: compact)
+            if !patterns.isEmpty { return patterns }
         }
 
-        if mayPublishLoad(attemptID: attemptID), !shouldBackOffJPDictLoad() {
-            lastJPDictLoadAttempt = Date()
-            if await buildFromJPDictSource(attemptID: attemptID) {
-                isLoaded = true
-                return
-            }
+        try Task.checkCancellation()
+        var request = URLRequest(url: url, timeoutInterval: 30)
+        request.allowsCellularAccess = false
+        request.allowsExpensiveNetworkAccess = false
+        request.allowsConstrainedNetworkAccess = false
+        let compact = try await download(request)
+        try Task.checkCancellation()
+        let patterns = buildPatterns(from: compact)
+        guard !patterns.isEmpty else { return [:] }
+        try Task.checkCancellation()
+        if let directory, let cacheURL, let data = try? PropertyListEncoder().encode(compact) {
+            try Task.checkCancellation()
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try? data.write(to: cacheURL, options: .atomic)
         }
-
-        if mayPublishLoad(attemptID: attemptID), !shouldBackOffKanjiumLoad() {
-            lastKanjiumLoadAttempt = Date()
-            if await buildFromKanjiumSource(attemptID: attemptID) {
-                isLoaded = true
-                return
-            }
-        }
-
-        if mayPublishLoad(attemptID: attemptID),
-           loadFromCompactCache(fileName: kanjiumCacheFileName, attemptID: attemptID) {
-            isLoaded = true
-        }
-    }
-
-    private func shouldBackOffJPDictLoad(now: Date = Date()) -> Bool {
-        guard let lastJPDictLoadAttempt else {
-            return false
-        }
-        return now.timeIntervalSince(lastJPDictLoadAttempt) < remoteLoadRetryInterval
-    }
-
-    private func shouldBackOffKanjiumLoad(now: Date = Date()) -> Bool {
-        guard let lastKanjiumLoadAttempt else {
-            return false
-        }
-        return now.timeIntervalSince(lastKanjiumLoadAttempt) < remoteLoadRetryInterval
-    }
-
-    private func loadFromCompactCache(fileName: String, attemptID: UUID) -> Bool {
-        guard let cacheURL = localCacheURL(fileName: fileName),
-              let data = try? Data(contentsOf: cacheURL),
-              let propertyList = try? PropertyListSerialization.propertyList(from: data, format: nil),
-              let compact = propertyList as? [String: [Int]] else {
-            return false
-        }
-
-        let patterns = Self.buildPatterns(from: compact)
-        guard mayPublishLoad(attemptID: attemptID), !patterns.isEmpty else { return false }
-        cache = patterns
-        return true
-    }
-
-    private func buildFromJPDictSource(attemptID: UUID) async -> Bool {
-        guard let remoteJPDictURL, let loader else { return false }
-        var request = URLRequest(url: remoteJPDictURL)
-        request.timeoutInterval = 30
-
-        guard let (bytes, response) = try? await loader.loadBytes(for: request),
-              let http = response as? HTTPURLResponse,
-              (200...299).contains(http.statusCode) else {
-            return false
-        }
-
-        var compact: [String: Set<Int>] = [:]
-        do {
-            // Stream line-by-line to avoid loading the full dataset into memory.
-            for try await line in bytes.lines {
-                guard mayPublishLoad(attemptID: attemptID) else { return false }
-                Self.extractJPDictPitchEntries(from: line, into: &compact)
-            }
-        } catch {
-            return false
-        }
-
-        let finalCompact: [String: [Int]] = compact.mapValues { Array($0).sorted() }
-        let patterns = Self.buildPatterns(from: finalCompact)
-        guard mayPublishLoad(attemptID: attemptID), !patterns.isEmpty else { return false }
-
-        if let cacheURL = localCacheURL(fileName: jpdictCacheFileName),
-           let plistData = try? PropertyListSerialization.data(fromPropertyList: finalCompact, format: .binary, options: 0) {
-            guard mayPublishLoad(attemptID: attemptID) else { return false }
-            try? ensureCacheDirectoryExists()
-            guard mayPublishLoad(attemptID: attemptID) else { return false }
-            try? plistData.write(to: cacheURL, options: .atomic)
-        }
-        guard mayPublishLoad(attemptID: attemptID) else { return false }
-        cache = patterns
-        return true
-    }
-
-    private func buildFromKanjiumSource(attemptID: UUID) async -> Bool {
-        guard let remoteKanjiumURL, let loader else { return false }
-        var request = URLRequest(url: remoteKanjiumURL)
-        request.timeoutInterval = 30
-
-        guard let (bytes, response) = try? await loader.loadBytes(for: request),
-              let http = response as? HTTPURLResponse,
-              (200...299).contains(http.statusCode) else {
-            return false
-        }
-
-        var compact: [String: Set<Int>] = [:]
-        do {
-            for try await line in bytes.lines {
-                guard mayPublishLoad(attemptID: attemptID) else { return false }
-                Self.extractKanjiumPitchEntries(from: line, into: &compact)
-            }
-        } catch {
-            return false
-        }
-
-        let finalCompact: [String: [Int]] = compact.mapValues { Array($0).sorted() }
-        let patterns = Self.buildPatterns(from: finalCompact)
-        guard mayPublishLoad(attemptID: attemptID), !patterns.isEmpty else { return false }
-
-        if let cacheURL = localCacheURL(fileName: kanjiumCacheFileName),
-           let plistData = try? PropertyListSerialization.data(fromPropertyList: finalCompact, format: .binary, options: 0) {
-            guard mayPublishLoad(attemptID: attemptID) else { return false }
-            try? ensureCacheDirectoryExists()
-            guard mayPublishLoad(attemptID: attemptID) else { return false }
-            try? plistData.write(to: cacheURL, options: .atomic)
-        }
-        guard mayPublishLoad(attemptID: attemptID) else { return false }
-        cache = patterns
-        return true
+        return patterns
     }
 
     nonisolated static func extractJPDictPitchEntries(from line: String, into compact: inout [String: Set<Int>]) {
@@ -394,26 +286,8 @@ public actor PitchAccentProvider {
         return max(count, 1)
     }
 
-    private func ensureCacheDirectoryExists() throws {
-        guard let appSupportDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
-            return
-        }
-        let dir = appSupportDir.appendingPathComponent("WaniKaniCore", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    }
-
-    private func localCacheURL(fileName: String) -> URL? {
-        guard let appSupportDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
-            return nil
-        }
-        return appSupportDir
-            .appendingPathComponent("WaniKaniCore", isDirectory: true)
-            .appendingPathComponent(fileName, isDirectory: false)
-    }
-
     public func patterns(for characters: String, reading: String) async -> [PitchPattern] {
-        await loadIfNeeded()
-        guard !Task.isCancelled else { return [] }
+        guard !Task.isCancelled, !cache.isEmpty, !reading.isEmpty else { return [] }
         return Self.cachedPatterns(for: characters, reading: reading, in: cache)
     }
 

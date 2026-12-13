@@ -248,24 +248,81 @@ struct SubjectReadingPitchPresentationTests {
         #expect(PitchAccentProvider.buildPatterns(from: ["word:": [0], "bad-key": [0], "かな:かな": [-1, 3]]).isEmpty)
     }
 
+    @Test func preparation_usesOnlyThePinnedCacheAndRestrictsTheDownload() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let legacy = try PropertyListEncoder().encode(["橋:はし": [0]])
+        for name in ["jpdict_pitch_cache_v2.plist", "kanjium_pitch_cache_v2.plist"] {
+            try legacy.write(to: directory.appendingPathComponent(name))
+        }
+        let revision = String(repeating: "a", count: 40)
+        let probe = PitchLoadProbe()
+        let source: @Sendable () async throws -> [String: [PitchPattern]] = {
+            try await PitchAccentProvider.loadDictionary(revision: revision, directory: directory) { request in
+                await probe.didStart()
+                #expect(request.url?.path.contains("/\(revision)/") == true)
+                #expect(request.allowsCellularAccess == false)
+                #expect(request.allowsExpensiveNetworkAccess == false)
+                #expect(request.allowsConstrainedNetworkAccess == false)
+                return ["橋:はし": [2]]
+            }
+        }
+        let cold = PitchAccentProvider(sourceLoader: source)
+        for _ in 0..<50 {
+            #expect(await cold.patterns(for: "橋", reading: "はし").isEmpty)
+        }
+        #expect(await probe.callCount == 0)
+        #expect(await cold.prepare())
+        #expect(await cold.prepare())
+        #expect(await probe.callCount == 1)
+        let cached = PitchAccentProvider(sourceLoader: source)
+        #expect(await cached.prepare())
+        #expect(await cached.patterns(for: "橋", reading: "はし") == [PitchPattern(pattern: "2", moraCount: 2)])
+        #expect(await probe.callCount == 1)
+        let unpinned = try await PitchAccentProvider.loadDictionary(revision: "main", directory: directory) { _ in
+            Issue.record("A moving revision must never reach transport.")
+            return [:]
+        }
+        #expect(unpinned.isEmpty)
+    }
+
+    @Test func preparation_failedDownloadWaitsForExplicitRetry() async {
+        let probe = PitchLoadProbe()
+        let provider = PitchAccentProvider(sourceLoader: {
+            await probe.didStart()
+            if await probe.callCount == 1 { throw URLError(.notConnectedToInternet) }
+            return ["橋:はし": [PitchPattern(pattern: "2", moraCount: 2)]]
+        })
+        #expect(await provider.prepare() == false)
+        for _ in 0..<50 {
+            #expect(await provider.patterns(for: "橋", reading: "はし").isEmpty)
+        }
+        #expect(await probe.callCount == 1)
+        #expect(await provider.prepare())
+        #expect(await provider.patterns(for: "橋", reading: "はし") == [PitchPattern(pattern: "2", moraCount: 2)])
+        #expect(await probe.callCount == 2)
+    }
+
     @Test func warmup_cancelledReaderDoesNotCancelSharedLoadForCurrentReader() async {
         let source = HeldPitchSource()
         let provider = PitchAccentProvider(sourceLoader: { await source.load() })
-        let previousReader = Task { await provider.patterns(for: "橋", reading: "はし") }
+        let previousReader = Task { await provider.prepare() }
         await source.waitUntilStarted()
         previousReader.cancel()
-        #expect(await previousReader.value == [])
+        #expect(await previousReader.value == false)
 
-        let currentReader = Task { await provider.patterns(for: "箸", reading: "はし") }
+        let currentReader = Task { await provider.prepare() }
         await source.release()
-        #expect(await currentReader.value == [PitchPattern(pattern: "1", moraCount: 2)])
+        #expect(await currentReader.value)
+        #expect(await provider.patterns(for: "箸", reading: "はし") == [PitchPattern(pattern: "1", moraCount: 2)])
         #expect(await provider.patterns(for: "橋", reading: "はし")
             == [PitchPattern(pattern: "2", moraCount: 2)])
         #expect(await source.callCount == 1)
     }
 
     @Test func warmup_deadlineCancelsSourceAndRejectsItsLateResult() async {
-        let probe = PitchCancellationProbe()
+        let probe = PitchLoadProbe()
         let provider = PitchAccentProvider(sourceLoader: {
             await probe.didStart()
             do {
@@ -276,12 +333,11 @@ struct SubjectReadingPitchPresentationTests {
             // Simulate a dependency that returns data even after cancellation.
             return ["橋:はし": [PitchPattern(pattern: "2", moraCount: 2)]]
         }, warmupTimeout: .milliseconds(10))
-        #expect(await provider.patterns(for: "橋", reading: "はし").isEmpty)
+        #expect(await provider.prepare() == false)
         await provider.waitForCurrentWarmup()
         #expect(await probe.cancellationCount == 1)
         #expect(await provider.patterns(for: "橋", reading: "はし").isEmpty)
-        await provider.waitForCurrentWarmup()
-        #expect(await probe.callCount == 2, "A late result must not become a loaded cache.")
+        #expect(await probe.callCount == 1, "A lookup must never retry an expired download.")
     }
 
     @Test func warmup_deadlineReleasesReadersEvenWhenSourceIgnoresCancellation() async {
@@ -289,17 +345,19 @@ struct SubjectReadingPitchPresentationTests {
         let provider = PitchAccentProvider(
             sourceLoader: { await source.load() }, warmupTimeout: .milliseconds(10)
         )
-        let reader = Task { await provider.patterns(for: "橋", reading: "はし") }
+        let reader = Task { await provider.prepare() }
         await source.waitUntilStarted()
-        #expect(await reader.value.isEmpty)
-        // The held source has not been released. Another lookup must neither
-        // wait on it nor create another orphaned source task.
+        #expect(await reader.value == false)
+        // A retry cannot start a second download while the expired one drains.
+        #expect(await provider.prepare() == false)
         #expect(await provider.patterns(for: "橋", reading: "はし").isEmpty)
         #expect(await source.callCount == 1)
         await source.release()
         await provider.waitForCurrentWarmup()
         #expect(await provider.patterns(for: "橋", reading: "はし").isEmpty)
-        #expect(await source.callCount == 2, "Late expired data must not be cached.")
+        #expect(await source.callCount == 1)
+        #expect(await provider.prepare() == false)
+        #expect(await source.callCount == 2, "An explicit retry may start after cleanup.")
     }
 }
 
@@ -330,7 +388,7 @@ private actor NonCooperativePitchSource {
     }
 }
 
-private actor HeldPitchSource {
+actor HeldPitchSource {
     private(set) var callCount = 0
     private var releaseContinuation: CheckedContinuation<Void, Never>?
     private var startContinuation: CheckedContinuation<Void, Never>?
@@ -367,7 +425,7 @@ private actor HeldPitchSource {
     }
 }
 
-private actor PitchCancellationProbe {
+actor PitchLoadProbe {
     private(set) var callCount = 0
     private(set) var cancellationCount = 0
     func didStart() { callCount += 1 }

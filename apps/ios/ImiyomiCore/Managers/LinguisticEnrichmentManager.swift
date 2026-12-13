@@ -17,12 +17,10 @@ public struct EnrichedDetail: Sendable {
 @MainActor
 public final class LinguisticEnrichmentManager: ObservableObject {
     private let pitchAccentProvider: PitchAccentProvider
-    private let strokeOrderProvider: StrokeOrderProvider
+    private let loadStrokeOrder: @Sendable (Character) async throws -> String?
 
     /// Attribution strings for display in Settings.
     public static let attributionEntries: [String] = [
-        "JPDict word data from 10ten Japanese Reader (primary pitch source)",
-        "Kanjium pitch-accent data by Uros O. (CC BY-SA 4.0)",
         "KanjiVG stroke-order diagrams by Ulrich Apel (CC BY-SA 3.0)"
     ]
 
@@ -31,36 +29,40 @@ public final class LinguisticEnrichmentManager: ObservableObject {
             .linguisticEnrichmentManager
         )
         pitchAccentProvider = PitchAccentProvider()
-        strokeOrderProvider = StrokeOrderProvider()
+        let strokes = StrokeOrderProvider()
+        loadStrokeOrder = { try await strokes.strokeOrderSVG(for: $0) }
+    }
+
+    init(
+        pitchAccentProvider: PitchAccentProvider,
+        loadStrokeOrder: @escaping @Sendable (Character) async throws -> String?
+    ) {
+        self.pitchAccentProvider = pitchAccentProvider
+        self.loadStrokeOrder = loadStrokeOrder
     }
 
     public func enrich(subject: SubjectSnapshot) async -> EnrichedDetail {
+        guard !Task.isCancelled else { return .empty }
         let characters = subject.characters ?? subject.slug
-        let reading = subject.primaryReading ?? ""
+        let pitch = await pitchAccentProvider.patterns(for: characters, reading: subject.primaryReading ?? "")
+        guard !Task.isCancelled else { return .empty }
 
-        // The provider shares one bounded cold-dictionary load between readers.
-        // A three-second UI race used to cancel that load before it could cache.
-        async let pitchTask = pitchAccentProvider.patterns(for: characters, reading: reading)
-
-        async let strokeTask: String? = {
-            guard let firstChar = characters.first else { return nil as String? }
-            return await withTaskGroup(of: String?.self) { group in
-                group.addTask {
-                    try? await self.strokeOrderProvider.strokeOrderSVG(for: firstChar)
-                }
-                group.addTask {
-                    // Stroke-order network fetches are heavier than pitch lookups.
-                    // Give them more time to complete before timing out.
-                    try? await Task.sleep(nanoseconds: 8_000_000_000)
-                    return nil
-                }
-                let result = await group.next() ?? nil
-                group.cancelAll()
-                return result
+        // Only kanji details display stroke diagrams.
+        guard subject.object == "kanji", let firstChar = characters.first else {
+            return EnrichedDetail(pitchPatterns: pitch, strokeOrderSVG: nil)
+        }
+        let stroke = await withTaskGroup(of: String?.self) { group in
+            group.addTask { [loadStrokeOrder] in
+                try? await loadStrokeOrder(firstChar)
             }
-        }()
-
-        let (pitch, stroke) = await (pitchTask, strokeTask)
+            group.addTask {
+                try? await Task.sleep(for: .seconds(8))
+                return nil
+            }
+            let result = await group.next() ?? nil
+            group.cancelAll()
+            return result
+        }
         guard !Task.isCancelled else { return .empty }
         return EnrichedDetail(pitchPatterns: pitch, strokeOrderSVG: stroke)
     }
