@@ -366,7 +366,7 @@ final class ImiyomiUITests: XCTestCase {
 
     @MainActor
     func test_todayScenarios_renderSummaryForecastWithoutExternalTraffic() throws {
-        executionTimeAllowance = 180
+        executionTimeAllowance = 240
         let activeApp = UITestApplicationFactory.make(
             authenticated: true,
             scenario: "activeMidLevel"
@@ -434,11 +434,11 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(finalDay.label.contains("26 total"))
         XCTAssertFalse(activeApp.staticTexts["External network requests are disabled for UI tests"].exists)
 
-        // Audit both ranges. A fling to the last day can leave earlier labels under the status bar.
-        try auditTodayRange(from: firstDay, through: finalDay, in: activeApp, name: "Five-day forecast")
+        // Check both ranges in the default order, including the transition between them.
+        frameTodayRange(from: firstDay, through: finalDay, in: activeApp, name: "Default five-day forecast")
         let fourthDay = activeApp.descendants(matching: .any)["dashboard-five-day-3"]
         let redoLessons = activeApp.buttons["dashboard-redo-recent-mistakes-lessons"]
-        try auditTodayRange(from: fourthDay, through: redoLessons, in: activeApp, name: "Recent Mistakes")
+        frameTodayRange(from: fourthDay, through: redoLessons, in: activeApp, name: "Default Recent Mistakes")
 
         let lessonsButton = activeApp.scrollViews.buttons["Today’s Lessons"]
         for _ in 0..<12 where !lessonsButton.isHittable {
@@ -461,23 +461,59 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(newUserApp.staticTexts["No reviews due in the next 24 hours"].exists)
         XCTAssertTrue(newUserApp.staticTexts["No reviews scheduled in the next 5 days"].exists)
         XCTAssertFalse(newUserApp.staticTexts["External network requests are disabled for UI tests"].exists)
+        newUserApp.terminate()
+
+        // XCTest can sample the next widget's offscreen text against the empty area below the tabs.
+        // Use the scroll tail after each card so both full audits run without an issue filter.
+        try auditTodayRange(includingMistakes: false)
+        try auditTodayRange(includingMistakes: true)
     }
 
     @MainActor
-    private func auditTodayRange(
+    private func auditTodayRange(includingMistakes: Bool) throws {
+        let app = UITestApplicationFactory.make(authenticated: true, scenario: "activeMidLevel")
+        app.launchArguments.append(includingMistakes ? "-UITestTodayMistakesLast" : "-UITestTodayForecastLast")
+        app.launch()
+        defer { app.terminate() }
+
+        let groups = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "dashboard-widget-group-")
+        )
+        XCTAssertTrue(groups.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(groups.count, 8)
+        let last = includingMistakes ? "recentMistakes" : "reviewForecast"
+        XCTAssertEqual(groups.element(boundBy: 7).identifier, "dashboard-widget-group-default-\(last)")
+        let days = app.descendants(matching: .any)
+        if includingMistakes {
+            frameTodayRange(
+                from: days["dashboard-five-day-3"],
+                through: app.buttons["dashboard-redo-recent-mistakes-lessons"],
+                in: app, name: "Recent Mistakes"
+            )
+        } else {
+            frameTodayRange(
+                from: app.staticTexts["dashboard-forecast-theme-header-next5Days"],
+                through: days["dashboard-five-day-4"],
+                in: app, name: "Five-day forecast"
+            )
+        }
+        XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
+        try app.performAccessibilityAudit()
+    }
+
+    @MainActor
+    private func frameTodayRange(
         from first: XCUIElement, through last: XCUIElement, in app: XCUIApplication, name: String
-    ) throws {
+    ) {
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         XCTAssertTrue(last.waitForExistence(timeout: 5))
         let top: CGFloat = 80
         let bottom = app.tabBars.firstMatch.frame.minY - 12
         let center = (top + bottom) / 2
         let limit = (bottom - top) * 0.7
-        // Leave room for the card's bottom padding and the gap before the following section.
-        let targetBottom = bottom - 20
         let origin = app.coordinate(withNormalizedOffset: .zero)
-        for _ in 0..<8 {
-            let delta = last.frame.maxY - targetBottom
+        for _ in 0..<16 {
+            let delta = (first.frame.minY + last.frame.maxY) / 2 - center
             if abs(delta) < 12 { break }
             let distance = min(max(delta, -limit), limit)
             let start = origin.withOffset(CGVector(dx: app.frame.width / 2, dy: center + distance / 2))
@@ -490,7 +526,6 @@ final class ImiyomiUITests: XCTestCase {
         snapshot.name = name
         snapshot.lifetime = .keepAlways
         add(snapshot)
-        try app.performAccessibilityAudit()
     }
 
     @MainActor

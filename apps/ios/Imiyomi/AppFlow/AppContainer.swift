@@ -2283,19 +2283,7 @@ struct UITestDashboardAppContainer:
     @MainActor
     func makeDashboardViewModel() -> DashboardHomeViewModel {
         let extraStudySessionStore = makeFixtureExtraStudySessionStore()
-        let forecastStore = UserDefaultsDashboardForecastConfigurationStore(
-            defaults: fixtureDefaults,
-            key: AppContainer.fixtureForecastConfigurationKey
-        )
-        if fixtureArguments.contains("-FixtureTodayToolsCustomLayout"),
-           fixtureDefaults.object(forKey: AppContainer.fixtureForecastConfigurationKey) == nil {
-            let order: [DashboardWidgetFamily] = [.reviewForecast]
-                + DashboardWidgetFamily.defaultOrder.filter { $0 != .reviewForecast }
-            precondition(forecastStore.saveConfiguration(.defaults.replacing(
-                widgetOrder: order,
-                hiddenWidgetFamilies: [.extraStudy]
-            )), "Unable to seed the custom Today layout fixture.")
-        }
+        let forecastStore = makeFixtureForecastStore()
         let model = DashboardHomeViewModel(
             repository: UITestDashboardRepository(
                 summary: summary,
@@ -2326,6 +2314,31 @@ struct UITestDashboardAppContainer:
         )
         studyReminders?.registerDashboard(model)
         return model
+    }
+
+    @MainActor
+    private func makeFixtureForecastStore() -> DashboardForecastConfigurationStoring {
+        // Exercise real single-column orders without changing the fixture's saved layout.
+        let includeMistakes = fixtureArguments.contains("-UITestTodayMistakesLast")
+        if includeMistakes || fixtureArguments.contains("-UITestTodayForecastLast") {
+            let tail: [DashboardWidgetFamily] = includeMistakes ? [.reviewForecast, .recentMistakes] : [.reviewForecast]
+            let order = DashboardWidgetFamily.defaultOrder.filter { !tail.contains($0) } + tail
+            return InMemoryDashboardForecastConfigurationStore(configuration: .defaults.replacing(widgetOrder: order))
+        }
+        let forecastStore = UserDefaultsDashboardForecastConfigurationStore(
+            defaults: fixtureDefaults,
+            key: AppContainer.fixtureForecastConfigurationKey
+        )
+        if fixtureArguments.contains("-FixtureTodayToolsCustomLayout"),
+           fixtureDefaults.object(forKey: AppContainer.fixtureForecastConfigurationKey) == nil {
+            let order: [DashboardWidgetFamily] = [.reviewForecast]
+                + DashboardWidgetFamily.defaultOrder.filter { $0 != .reviewForecast }
+            precondition(forecastStore.saveConfiguration(.defaults.replacing(
+                widgetOrder: order,
+                hiddenWidgetFamilies: [.extraStudy]
+            )), "Unable to seed the custom Today layout fixture.")
+        }
+        return forecastStore
     }
 
     @MainActor
