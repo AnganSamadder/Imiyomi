@@ -10,6 +10,13 @@ struct ImiyomiSupportInfo {
     let supportURL: URL?
     let feedbackURL: URL?
 
+    var quickReportURL: URL? {
+        guard let supportURL, var components = URLComponents(url: supportURL, resolvingAgainstBaseURL: false)
+        else { return nil }
+        components.fragment = "report"
+        return components.url
+    }
+
     init(info: [String: Any]) {
         let version = Self.number(info["CFBundleShortVersionString"])
         let build = Self.number(info["CFBundleVersion"])

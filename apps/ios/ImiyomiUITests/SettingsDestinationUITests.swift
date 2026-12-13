@@ -28,6 +28,13 @@ final class SettingsDestinationUITests: XCTestCase {
         reveal(feedback, in: app)
         feedback.tap()
         XCTAssertTrue(app.navigationBars["Send Feedback"].waitForExistence(timeout: 5))
+        let report = app.buttons["feedback-quick-report"]
+        reveal(report, in: app)
+        report.tap()
+        XCTAssertTrue(app.buttons["Continue in Browser"].waitForExistence(timeout: 5))
+        let destination = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "/support#report"))
+        XCTAssertTrue(destination.firstMatch.exists)
+        app.buttons["Cancel"].tap()
         let instructions = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Send Beta Feedback"))
         reveal(instructions.firstMatch, in: app)
         goBack(in: app)

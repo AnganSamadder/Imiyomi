@@ -14,6 +14,7 @@ struct ImiyomiSupportInfoTests {
         #expect(info.versionDescription == "Version 1.0.1 (Build 2)")
         #expect(info.privacyURL?.absoluteString == "https://pages.swift.org/imiyomi/privacy/")
         #expect(info.supportURL?.absoluteString == "https://pages.swift.org/support.html")
+        #expect(info.quickReportURL?.absoluteString == "https://pages.swift.org/support.html#report")
         #expect(info.feedbackURL?.absoluteString == "mailto:feedback+beta@swift.org")
     }
 
@@ -21,6 +22,7 @@ struct ImiyomiSupportInfoTests {
         let info = ImiyomiSupportInfo(info: [:])
         #expect(info.privacyURL == nil)
         #expect(info.supportURL == nil)
+        #expect(info.quickReportURL == nil)
         #expect(info.feedbackURL == nil)
         #expect(info.versionDescription == "Version unavailable")
     }
@@ -55,6 +57,7 @@ struct ImiyomiSupportInfoTests {
         let info = ImiyomiSupportInfo(info: ["ImiyomiPrivacyURL": value, "ImiyomiSupportURL": value])
         #expect(info.privacyURL == nil)
         #expect(info.supportURL == nil)
+        #expect(info.quickReportURL == nil)
     }
 
     @Test(arguments: [

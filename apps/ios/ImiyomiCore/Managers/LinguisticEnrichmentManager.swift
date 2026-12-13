@@ -21,7 +21,7 @@ public final class LinguisticEnrichmentManager: ObservableObject {
 
     /// Attribution strings for display in Settings.
     public static let attributionEntries: [String] = [
-        "KanjiVG stroke-order diagrams by Ulrich Apel (CC BY-SA 3.0)"
+        "Stroke diagrams use KanjiVG © 2009–2026 Ulrich Apel. Imiyomi resized, centered, restyled and animated the paths. The original diagrams and these adaptations are licensed under CC BY-SA 3.0."
     ]
 
     public init() {

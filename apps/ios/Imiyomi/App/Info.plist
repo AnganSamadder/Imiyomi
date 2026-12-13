@@ -33,6 +33,10 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ImiyomiPrivacyURL</key>
+	<string>https://imiyomi.leisurelycream10.chatgpt.site/privacy</string>
+	<key>ImiyomiSupportURL</key>
+	<string>https://imiyomi.leisurelycream10.chatgpt.site/support</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>com.angansamadder.imiyomi.subject-navigation</string>

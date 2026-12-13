@@ -45,7 +45,7 @@ struct ImiyomiAboutView: View {
                     Divider()
                     AboutExternalButton(title: "Imiyomi Support", url: url)
                 }
-                Text("For app problems or privacy questions, contact the Imiyomi developer through Send Feedback.")
+                Text("Send a quick report on the support site or use TestFlight for details and privacy questions.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -81,10 +81,8 @@ struct ImiyomiAboutView: View {
 
     private static let sources = [
         (title: "WaniKani API", address: "https://docs.api.wanikani.com/20170710/"),
-        (title: "10ten Japanese Reader", address: "https://github.com/birchill/10ten-ja-reader"),
-        (title: "Kanjium", address: "https://github.com/mifunetoshiro/kanjium"),
-        (title: "CC BY-SA 4.0", address: "https://creativecommons.org/licenses/by-sa/4.0/"),
         (title: "KanjiVG", address: "https://kanjivg.tagaini.net/"),
+        (title: "Original stroke diagrams", address: "https://github.com/KanjiVG/kanjivg/tree/\(StrokeOrderProvider.sourceRevision)/kanji"),
         (title: "CC BY-SA 3.0", address: "https://creativecommons.org/licenses/by-sa/3.0/")
     ]
 }
@@ -94,6 +92,17 @@ private struct ImiyomiFeedbackView: View {
 
     var body: some View {
         AppScreen(title: "Send Feedback", showsHeader: false) {
+            if let url = info.quickReportURL {
+                AppSectionTitle(icon: "safari.fill", text: "Quick report")
+                AppCard {
+                    Text("Choose a screen, problem, device and build. The website counts reports by day. It doesn’t ask for contact details, so you won’t get a reply there.")
+                    Text(info.versionDescription)
+                        .font(.headline)
+                        .textSelection(.enabled)
+                    AboutExternalButton(title: "Report on the Website", url: url)
+                        .accessibilityIdentifier("feedback-quick-report")
+                }
+            }
             AppSectionTitle(icon: "paperplane.fill", text: "Through TestFlight")
             AppCard {
                 Text("1. Open TestFlight and select Imiyomi in Apps.")
@@ -106,20 +115,18 @@ private struct ImiyomiFeedbackView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            AppSectionTitle(icon: "envelope.fill", text: "By email")
-            AppCard {
-                if let url = info.feedbackURL {
+            if let url = info.feedbackURL {
+                AppSectionTitle(icon: "envelope.fill", text: "By email")
+                AppCard {
                     Text("Open a blank draft or copy this address into your email app.")
                     Text(url.path())
                         .textSelection(.enabled)
                     AboutExternalButton(title: "Email the Developer", url: url)
-                } else {
-                    Text("Open Imiyomi in TestFlight and check Information → App Details for a developer email address. If none is listed, use Send Beta Feedback.")
+                    Text("The developer will see your email address if you send a message. Include the app version to help identify the issue.")
+                    Text(info.versionDescription)
+                        .font(.headline)
+                        .textSelection(.enabled)
                 }
-                Text("The developer will see your email address if you send a message. Include the app version to help identify the issue.")
-                Text(info.versionDescription)
-                    .font(.headline)
-                    .textSelection(.enabled)
             }
         }
         .navigationTitle("Send Feedback")
@@ -150,7 +157,7 @@ struct ImiyomiPrivacyView: View {
             AppSectionTitle(icon: "network", text: "Community and downloads")
             AppCard {
                 Text("Browsing Community sends searches and page requests to WaniKani’s public forum. Imiyomi remembers where you were reading. To post, use the official forum in your browser.")
-                Text("Audio plays from addresses provided by WaniKani. Imiyomi can download pitch dictionaries from GitHub and stroke diagrams from GitHub, jsDelivr, or KanjiVG. It caches dictionary data and diagrams on this device.")
+                Text("Audio and images load from addresses supplied by WaniKani. Imiyomi can request a KanjiVG stroke diagram from GitHub by character code and cache the diagram on this device.")
                 Text("These services and sites you open can see your IP address and the requested resource, such as a particular kanji.")
             }
 
@@ -158,7 +165,8 @@ struct ImiyomiPrivacyView: View {
             AppCard {
                 Text("With permission, Imiyomi schedules study reminders on your device. Notifications can appear on the Lock Screen. You can change them in Settings → Notifications.")
                 Text("Apple receives TestFlight feedback and can link it to your Apple Account. TestFlight can share feedback, contact details, usage, crash reports, and device information with the developer.")
-                Text("For privacy questions, use Send Beta Feedback in TestFlight. If you email the developer, they receive your address and what you send. Keep tokens and personal information out of reports.")
+                Text("The support website counts quick reports by day, screen, issue, device type and build. It doesn’t ask for a token, contact details or screenshots. The hosting service processes web requests to run the site.")
+                Text("For privacy questions, use Send Beta Feedback in TestFlight. Keep tokens and personal information out of reports.")
             }
 
             AppSectionTitle(icon: "lock.shield.fill", text: "Removing access")
