@@ -1,10 +1,14 @@
+// Stroke diagrams use KanjiVG © 2009–2026 Ulrich Apel, https://kanjivg.tagaini.net/
+// Original and adapted diagrams licensed under https://creativecommons.org/licenses/by-sa/3.0/
 import Foundation
 
 /// Fetches and caches KanjiVG stroke order SVGs for individual characters.
 /// Returns nil gracefully for characters without a KanjiVG entry.
 public actor StrokeOrderProvider {
+    public static let sourceRevision = "9b39713b8901dbd8ac7fc69d27935168e3e44553"
+
     private let cacheDirectory: URL
-    private let loader: PolicyEnforcedURLLoader
+    private let loadData: @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
     public init(
         session: URLSession? = nil,
@@ -12,52 +16,67 @@ public actor StrokeOrderProvider {
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.strokeOrderProvider)
         cacheDirectory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
-        loader = PolicyEnforcedURLLoader(session: session, requestPolicy: requestPolicy)
+        let loader = PolicyEnforcedURLLoader(session: session, requestPolicy: requestPolicy)
+        loadData = { try await loader.loadData(for: $0) }
+    }
+
+    init(
+        cacheDirectory: URL,
+        loadData: @escaping @Sendable (URLRequest) async throws -> (Data, URLResponse)
+    ) {
+        ProductionDependencyConstructionAudit.preconditionProductionMode(.strokeOrderProvider)
+        self.cacheDirectory = cacheDirectory
+        self.loadData = loadData
+    }
+
+    public static func sourceURL(for character: Character) -> URL? {
+        guard let hex = kanjiVGHex(for: character) else { return nil }
+        return URL(string: "https://github.com/KanjiVG/kanjivg/blob/\(sourceRevision)/kanji/\(hex).svg")
     }
 
     public func strokeOrderSVG(for character: Character) async throws -> String? {
+        guard let hex = Self.kanjiVGHex(for: character),
+              let url = URL(string: "https://raw.githubusercontent.com/KanjiVG/kanjivg/\(Self.sourceRevision)/kanji/\(hex).svg")
+        else { return nil }
+
+        // Older unversioned entries could come from any of three different sources.
+        let cacheURL = cacheDirectory.appendingPathComponent("kanjivg_\(Self.sourceRevision)_\(hex).svg")
+        if let data = try? Data(contentsOf: cacheURL), let svg = validatedSVG(data, hex: hex) {
+            return svg
+        }
+
+        let request = URLRequest(url: url, timeoutInterval: 10)
+        guard let (data, response) = try? await loadData(request),
+              response.url == url,
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let svg = validatedSVG(data, hex: hex) else { return nil }
+
+        // Keep the entire source, including this diagram's copyright and license notice.
+        try? data.write(to: cacheURL, options: .atomic)
+        return svg
+    }
+
+    private static func kanjiVGHex(for character: Character) -> String? {
         guard let scalar = character.unicodeScalars.first else { return nil }
-        let hex = kanjiVGHex(for: scalar.value)
-        let cacheURL = cacheDirectory.appendingPathComponent("kanjivg_\(hex).svg")
-
-        // Check disk cache first
-        if let cached = try? String(contentsOf: cacheURL, encoding: .utf8) {
-            return cached
-        }
-
-        // Fetch from KanjiVG with CDN fallback for better reliability.
-        for url in candidateURLs(for: hex) {
-            do {
-                var request = URLRequest(url: url)
-                request.timeoutInterval = 10
-                let (data, response) = try await loader.loadData(for: request)
-                guard let httpResponse = response as? HTTPURLResponse,
-                      httpResponse.statusCode == 200,
-                      let svgString = String(data: data, encoding: .utf8) else {
-                    continue
-                }
-
-                // Cache to disk
-                try? svgString.write(to: cacheURL, atomically: true, encoding: .utf8)
-                return svgString
-            } catch {
-                continue
-            }
-        }
-        return nil
+        return String(format: "%05x", scalar.value)
     }
 
-    private func kanjiVGHex(for scalarValue: UInt32) -> String {
-        let raw = String(scalarValue, radix: 16, uppercase: false)
-        // KanjiVG uses zero-padded lower-case filenames, e.g. "07cf8.svg".
-        return raw.count >= 5 ? raw : String(repeating: "0", count: 5 - raw.count) + raw
-    }
+    private func validatedSVG(_ data: Data, hex: String) -> String? {
+        guard let svg = String(data: data, encoding: .utf8),
+              let start = svg.range(of: "<!--"),
+              let end = svg[start.upperBound...].range(of: "-->"),
+              svg.contains("id=\"kvg:StrokePaths_\(hex)\""),
+              svg.contains("id=\"kvg:\(hex)-s1\""),
+              svg.contains("</svg>") else { return nil }
 
-    private func candidateURLs(for hex: String) -> [URL] {
-        [
-            URL(string: "https://raw.githubusercontent.com/KanjiVG/kanjivg/master/kanji/\(hex).svg"),
-            URL(string: "https://cdn.jsdelivr.net/gh/KanjiVG/kanjivg/kanji/\(hex).svg"),
-            URL(string: "https://kanjivg.tagaini.net/kanjivg/kanji/\(hex).svg")
-        ].compactMap { $0 }
+        // Only show diagrams covered by the in-app credit. Years vary by file.
+        let header = svg[start.upperBound..<end.lowerBound]
+        let copyrights = header.split(separator: "\n").filter { $0.hasPrefix("Copyright") }
+        let author = #"^Copyright \(C\) [0-9]{4}([/–-][0-9]{4})* Ulrich Apel\.$"#
+        guard copyrights.count == 1,
+              copyrights[0].range(of: author, options: .regularExpression) != nil,
+              header.contains("Attribution-Share Alike 3.0"),
+              header.contains("://creativecommons.org/licenses/by-sa/3.0/") else { return nil }
+        return svg
     }
 }

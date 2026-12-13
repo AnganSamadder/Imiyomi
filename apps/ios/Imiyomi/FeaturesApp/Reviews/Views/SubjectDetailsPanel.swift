@@ -589,11 +589,28 @@ struct SubjectDetailsPanel: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
 
-            if let svg = effectiveEnrichment.strokeOrderSVG {
+            if let svg = effectiveEnrichment.strokeOrderSVG,
+               let character = (displaySubject.characters ?? displaySubject.slug).first,
+               let source = StrokeOrderProvider.sourceURL(for: character) {
                 KanjiStrokeAnimationView(svgString: svg)
                     .aspectRatio(1, contentMode: .fit)
                     .frame(maxWidth: 220, alignment: .leading)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("""
+                        [KanjiVG](https://kanjivg.tagaini.net/) © 2009–2026 Ulrich Apel. \
+                        Imiyomi resized, centered, restyled and animated the paths. \
+                        The original diagram and this adaptation are licensed under \
+                        [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+                        """)
+                    .foregroundStyle(.secondary)
+                    Link("Original SVG and notices", destination: source)
+                }
+                .font(.caption)
+                .frame(maxWidth: 220, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .disabled(!effectPolicy.isAllowed)
             } else {
                 Text("Stroke order data unavailable.")
                     .font(.caption)
