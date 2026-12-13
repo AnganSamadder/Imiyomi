@@ -46,7 +46,7 @@ struct NativeAccountTransitionBoundaryTests {
         let runtime = try await readyFixture(
             runID: runID,
             extraArguments: fails
-                ? ["-FixtureAuthenticationLoginFailureOnce", "credentialSave"] : []
+                ? ["-FixtureAuthenticationLoginFailureOnce", "credentialRead"] : []
         )
         let auth = runtime.authentication
         let effects = runtime.reviewEffectCoordinator
@@ -60,7 +60,7 @@ struct NativeAccountTransitionBoundaryTests {
             return auth.login(apiKey: fails ? "fixture-replacement-token" : token)
         }
 
-        #expect(result == (fails ? .failed(.credentialSave) : .authenticated(accountChanged: false)))
+        #expect(result == (fails ? .failed(.credentialRead) : .authenticated(accountChanged: false)))
         #expect(auth.apiToken == token)
         #expect(auth.accountRevision == revision)
         #expect(auth.isAuthenticated)
@@ -71,6 +71,43 @@ struct NativeAccountTransitionBoundaryTests {
         #expect(replacement.viewModel.accountEffectGeneration == replacement.generation)
         await original.viewModel.setTimerModeEnabled(true)
         #expect(original.viewModel.timerModeEnabled == false)
+        #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
+    }
+
+    @Test(arguments: ["accountClear", "credentialSave"], [false, true])
+    func rootRecoversVerifiedReplacementAfterAccountRebuild(failure: String, retry: Bool) async throws {
+        let runID = "native-account-recovery-\(UUID().uuidString)"
+        defer { RootAppRuntime.disposeFixtureState(runID: runID) }
+        let runtime = try await readyFixture(
+            runID: runID, extraArguments: ["-FixtureAuthenticationLoginFailureOnce", failure]
+        )
+        let auth = runtime.authentication
+        let original = try #require(auth.apiToken)
+        let revision = auth.accountRevision
+        let coordinator = auth.signInCoordinator(validator: runtime.tokenValidator)
+        coordinator.replaceToken(with: "fixture-replacement-token")
+        #expect(await coordinator.submit(using: auth.performAccountTransition) == nil)
+        try #require(coordinator.needsReplacementConfirmation)
+        let result = await coordinator.confirmReplacement(using: auth.performAccountTransition)
+        #expect(result == .failed(failure == "accountClear" ? .accountClear : .credentialSave))
+        #expect(auth.accountRevision == revision + 1)
+        #expect(runtime.reviewEffectCoordinator.activeScope == nil)
+        #expect(auth.apiToken == original)
+        auth.authenticationFormDidDisappear()
+        #expect(coordinator.draft.token.isEmpty)
+        #expect(auth.needsAccountRecovery)
+        #expect(coordinator.recoveryPresentation?.operation == .login)
+        if retry {
+            let retried = await coordinator.retryTransaction(using: auth.performAccountTransition)
+            #expect(retried == .authenticated(accountChanged: true))
+            #expect(auth.apiToken == "fixture-replacement-token")
+        } else {
+            auth.cancelAccountRecovery()
+            #expect(await coordinator.retryTransaction(using: auth.performAccountTransition) == nil)
+            #expect(auth.apiToken == original)
+        }
+        #expect(!auth.needsAccountRecovery)
+        #expect(coordinator.recoveryPresentation == nil)
         #expect(runtime.fixtureIsolation?.snapshot().externalRequests.isEmpty == true)
     }
 

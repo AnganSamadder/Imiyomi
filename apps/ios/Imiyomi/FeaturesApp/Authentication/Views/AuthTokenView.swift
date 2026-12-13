@@ -53,7 +53,8 @@ private struct NativeAuthenticationForm: View {
         AuthTokenForm(isAuthenticated: authentication.isAuthenticated,
                       coordinator: authentication.signInCoordinator(validator: validator),
                       focusTokenFieldOnAppear: focusTokenFieldOnAppear,
-                      transactionBoundary: authentication.performAccountTransition)
+                      transactionBoundary: authentication.performAccountTransition,
+                      nativeSession: authentication)
     }
 }
 
@@ -64,6 +65,7 @@ private struct AuthTokenForm: View {
     @ObservedObject var coordinator: AuthenticationSignInCoordinator
     var focusTokenFieldOnAppear = false
     var transactionBoundary: AuthenticationSignInCoordinator.LocalTransactionBoundary = { $0() }
+    var nativeSession: AppAuthenticationSession?
     private enum Operation { case connect, replace, retry, signOut }
     @State private var requestedOperation = Operation.connect
     @Environment(\.colorScheme) private var colorScheme
@@ -77,152 +79,15 @@ private struct AuthTokenForm: View {
 
     var body: some View {
         AppScreen(title: "Imiyomi", subtitle: "Unofficial WaniKani client") {
-            if isAuthenticated {
-                AppSectionTitle(icon: "checkmark.shield.fill", text: "Current Session")
-                AppCard {
-                    HStack(alignment: .top) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(AppTheme.successText(for: colorScheme))
-                            .accessibilityHidden(true)
-                        Text("You are already signed in.")
-                            .font(.headline)
-                            .foregroundStyle(AppTheme.successText(for: colorScheme))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("authentication-connected")
-                    }
-                    Text("You can stay signed in, replace the token below, or sign out.")
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                    ConfirmedSignOutButton(accessibilityIdentifier: "authentication-sign-out") {
-                        requestLocalTransaction(.signOut)
-                    }
-                        .disabled(submissionRequestID != nil || coordinator.isSubmitting)
-                }
-            }
-            AppSectionTitle(icon: "lock.fill", text: isAuthenticated ? "Replace API Token" : "API Token")
-            AppCard {
-                Text("Enter your WaniKani API token")
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
-                Text("Use a v2 token from WaniKani Settings. A read-only token lets you browse. Lessons, reviews and edits can change your WaniKani account.")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            if nativeSession?.needsAccountRecovery == true {
+                Text("You’re still signed in with your previous token. Some local data may already have been cleared.")
                     .fixedSize(horizontal: false, vertical: true)
-                SecureField("API token", text: Binding(
-                    get: { coordinator.draft.token },
-                    set: {
-                        coordinator.replaceToken(with: $0)
-                        isErrorFocused = false
-                    }
-                ))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .disabled(coordinator.isSubmitting || submissionRequestID != nil)
-                .submitLabel(.go)
-                .focused($isTokenFieldFocused)
-                .accessibilityFocused($isTokenFieldAccessibilityFocused)
-                .accessibilityLabel("WaniKani API token")
-                .accessibilityIdentifier("wanikani-api-token-field")
-                .onSubmit(requestSubmission)
-                .padding(12)
-                .background(Color(.tertiarySystemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    if let message = coordinator.failureMessage(at: context.date) {
-                        Text(message)
-                            .font(.caption)
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("authentication-error")
-                            .accessibilityFocused($isErrorFocused)
-                    }
-                    if coordinator.isSubmitting || coordinator.failureMessage(at: context.date) != nil {
-                        Button {
-                            submissionRequestID = nil
-                            coordinator.cancelVerification()
-                            focusTokenField()
-                        } label: {
-                            Text("Cancel")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                .contentShape(Rectangle())
-                        }
-                        .accessibilityIdentifier("authentication-verification-cancel")
-                        .accessibilityHint("Cancels verification and clears the credential draft.")
-                    }
-                    if coordinator.isSubmitting { ProgressView() }
-                    AppPrimaryButton(
-                        title: coordinator.actionTitle(at: context.date),
-                        action: requestSubmission
-                    )
-                    .disabled(submissionRequestID != nil || !coordinator.allowsSubmission(at: context.date))
-                    .accessibilityIdentifier("authentication-continue")
-                }
-                .buttonStyle(.borderless)
-                if coordinator.blockedBySavedWork {
-                    SavedWorkGuidance()
-                    if !isAuthenticated {
-                        ConfirmedSignOutButton(accessibilityIdentifier: "authentication-clear-residual-work") {
-                            requestLocalTransaction(.signOut)
-                        }
-                    }
-                }
-                Divider()
-                SecureExternalHandoffButton(destination: .apiTokens)
-                    .disabled(submissionRequestID != nil || coordinator.isSubmitting)
+                    .accessibilityIdentifier("authentication-connected")
+            } else {
+                tokenEntry
             }
-            if let recovery = coordinator.recoveryPresentation {
-                AppSectionTitle(icon: "exclamationmark.triangle.fill", text: "Account Change Needs Attention")
-                AppCard {
-                    Label(recovery.title, systemImage: "exclamationmark.triangle.fill")
-                        .font(.headline)
-                        .foregroundStyle(AppTheme.errorText(for: colorScheme))
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($isRecoveryFocused)
-                        .accessibilityIdentifier("authentication-transaction-error")
-                    Text(recovery.message)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.primaryText(for: colorScheme))
-                        .fixedSize(horizontal: false, vertical: true)
-                    AppPrimaryButton(title: recovery.retryTitle) {
-                        requestLocalTransaction(.retry)
-                    }
-                    .disabled(submissionRequestID != nil)
-                    .accessibilityIdentifier("authentication-transaction-retry")
-                    .accessibilityHint("Retries the same account change without displaying your credential.")
-                    Button("Cancel") {
-                        submissionRequestID = nil
-                        coordinator.cancelRecovery()
-                        if recovery.operation == .login { focusTokenField() }
-                    }
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityIdentifier("authentication-transaction-cancel")
-                    .accessibilityHint("Discards this retry. Cleanup already completed is not undone.")
-                }
-            }
-            AppCard {
-                DisclosureGroup("Token permissions") {
-                    ImiyomiTokenGuidance()
-                        .padding(.top, 8)
-                }
-                .accessibilityIdentifier("authentication-token-permissions")
-                if !isAuthenticated {
-                    Divider()
-                    Button("Try a sample") {
-                        isTokenFieldFocused = false
-                        showsSample = true
-                    }
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("authentication-sample")
-                    .sheet(isPresented: $showsSample) { ImiyomiSampleView() }
-                }
-                Divider()
-                NavigationLink("Privacy") { ImiyomiPrivacyView() }
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("authentication-privacy")
-            }
-            .disabled(submissionRequestID != nil || coordinator.isSubmitting)
+            recoveryActions
+            if nativeSession?.needsAccountRecovery != true { guidance }
         }
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
@@ -255,11 +120,172 @@ private struct AuthTokenForm: View {
         .onDisappear {
             submissionRequestID = nil
             confirmsReplacement = false
-            coordinator.dismiss()
+            if let nativeSession { nativeSession.authenticationFormDidDisappear() }
+            else { coordinator.dismiss() }
         }
         .onAppear {
-            if focusTokenFieldOnAppear && !showsSample { focusTokenField() }
+            if nativeSession?.needsAccountRecovery == true { isRecoveryFocused = true }
+            else if focusTokenFieldOnAppear && !showsSample { focusTokenField() }
         }
+    }
+
+    @ViewBuilder private var tokenEntry: some View {
+        if isAuthenticated {
+            AppSectionTitle(icon: "checkmark.shield.fill", text: "Current Session")
+            AppCard {
+                HStack(alignment: .top) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(AppTheme.successText(for: colorScheme))
+                        .accessibilityHidden(true)
+                    Text("You are already signed in.")
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.successText(for: colorScheme))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("authentication-connected")
+                }
+                Text("You can stay signed in, replace the token below, or sign out.")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                ConfirmedSignOutButton(accessibilityIdentifier: "authentication-sign-out") {
+                    requestLocalTransaction(.signOut)
+                }
+                    .disabled(submissionRequestID != nil || coordinator.isSubmitting)
+            }
+        }
+        AppSectionTitle(icon: "lock.fill", text: isAuthenticated ? "Replace API Token" : "API Token")
+        AppCard {
+            Text("Enter your WaniKani API token")
+                .font(.subheadline)
+                .foregroundStyle(.primary)
+            Text("Use a v2 token from WaniKani Settings. A read-only token lets you browse. Lessons, reviews and edits can change your WaniKani account.")
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .fixedSize(horizontal: false, vertical: true)
+            SecureField("API token", text: Binding(
+                get: { coordinator.draft.token },
+                set: {
+                    coordinator.replaceToken(with: $0)
+                    isErrorFocused = false
+                }
+            ))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .disabled(coordinator.isSubmitting || submissionRequestID != nil)
+            .submitLabel(.go)
+            .focused($isTokenFieldFocused)
+            .accessibilityFocused($isTokenFieldAccessibilityFocused)
+            .accessibilityLabel("WaniKani API token")
+            .accessibilityIdentifier("wanikani-api-token-field")
+            .onSubmit(requestSubmission)
+            .padding(12)
+            .background(Color(.tertiarySystemBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                if let message = coordinator.failureMessage(at: context.date) {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("authentication-error")
+                        .accessibilityFocused($isErrorFocused)
+                }
+                if coordinator.isSubmitting || coordinator.failureMessage(at: context.date) != nil {
+                    Button {
+                        submissionRequestID = nil
+                        coordinator.cancelVerification()
+                        focusTokenField()
+                    } label: {
+                        Text("Cancel")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("authentication-verification-cancel")
+                    .accessibilityHint("Cancels verification and clears the credential draft.")
+                }
+                if coordinator.isSubmitting { ProgressView() }
+                AppPrimaryButton(
+                    title: coordinator.actionTitle(at: context.date),
+                    action: requestSubmission
+                )
+                .disabled(submissionRequestID != nil || !coordinator.allowsSubmission(at: context.date))
+                .accessibilityIdentifier("authentication-continue")
+            }
+            .buttonStyle(.borderless)
+            if coordinator.blockedBySavedWork {
+                SavedWorkGuidance()
+                if !isAuthenticated {
+                    ConfirmedSignOutButton(accessibilityIdentifier: "authentication-clear-residual-work") {
+                        requestLocalTransaction(.signOut)
+                    }
+                }
+            }
+            Divider()
+            SecureExternalHandoffButton(destination: .apiTokens)
+                .disabled(submissionRequestID != nil || coordinator.isSubmitting)
+        }
+    }
+
+    @ViewBuilder private var recoveryActions: some View {
+        if let recovery = coordinator.recoveryPresentation {
+            AppSectionTitle(icon: "exclamationmark.triangle.fill", text: "Account Change Needs Attention")
+            AppCard {
+                Label(recovery.title, systemImage: "exclamationmark.triangle.fill")
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.errorText(for: colorScheme))
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($isRecoveryFocused)
+                    .accessibilityIdentifier("authentication-transaction-error")
+                Text(recovery.message)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.primaryText(for: colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+                AppPrimaryButton(title: recovery.retryTitle) {
+                    requestLocalTransaction(.retry)
+                }
+                .disabled(submissionRequestID != nil)
+                .accessibilityIdentifier("authentication-transaction-retry")
+                .accessibilityHint("Retries the same account change without displaying your credential.")
+                Button("Cancel") {
+                    submissionRequestID = nil
+                    if let nativeSession, nativeSession.needsAccountRecovery {
+                        nativeSession.cancelAccountRecovery()
+                    } else {
+                        coordinator.cancelRecovery()
+                        if recovery.operation == .login { focusTokenField() }
+                    }
+                }
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("authentication-transaction-cancel")
+                .accessibilityHint("Discards this retry. Cleanup already completed is not undone.")
+            }
+        }
+    }
+
+    private var guidance: some View {
+        AppCard {
+            DisclosureGroup("Token permissions") {
+                ImiyomiTokenGuidance()
+                    .padding(.top, 8)
+            }
+            .accessibilityIdentifier("authentication-token-permissions")
+            if !isAuthenticated {
+                Divider()
+                Button("Try a sample") {
+                    isTokenFieldFocused = false
+                    showsSample = true
+                }
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("authentication-sample")
+                .sheet(isPresented: $showsSample) { ImiyomiSampleView() }
+            }
+            Divider()
+            NavigationLink("Privacy") { ImiyomiPrivacyView() }
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("authentication-privacy")
+        }
+        .disabled(submissionRequestID != nil || coordinator.isSubmitting)
     }
 
     private func requestSubmission() {

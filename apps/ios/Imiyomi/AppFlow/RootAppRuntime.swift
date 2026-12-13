@@ -173,6 +173,7 @@ final class AppAuthenticationSession: ObservableObject {
     @Published private(set) var isAuthenticated: Bool
     @Published private(set) var accountRevision = 0
     @Published private(set) var transactionFailure: AuthenticationTransactionFailure?
+    @Published private(set) var needsAccountRecovery = false
 
     private var fixtureToken: String?
     private let productionManager: AuthenticationManager?
@@ -215,9 +216,18 @@ final class AppAuthenticationSession: ObservableObject {
         }
         guard !Task.isCancelled, accountRevision == revision,
               let effects = reviewEffectCoordinator else { return nil }
+        func commit() -> AuthenticationTransactionResult? {
+            let result = transition()
+            // A partially completed cleanup retires the Settings navigation stack.
+            // Hand its redacted retry to the root before SwiftUI removes the form.
+            if accountRevision != revision || needsAccountRecovery {
+                needsAccountRecovery = isAuthenticated && retainedSignInCoordinator?.recoveryPresentation != nil
+            }
+            return result
+        }
         guard let generation = effects.activeGeneration else {
             // Before verified startup there are no admitted Review effects.
-            return transition()
+            return commit()
         }
         var transactionResult: AuthenticationTransactionResult?
         _ = await effects.performAfterDraining(
@@ -225,13 +235,27 @@ final class AppAuthenticationSession: ObservableObject {
             accountRevisionAfterTransition: { self.accountRevision }
         ) {
             guard !Task.isCancelled, self.accountRevision == revision else { return false }
-            transactionResult = transition()
+            transactionResult = commit()
             switch transactionResult {
             case .signedOut, .authenticated(accountChanged: true): return true
             case .authenticated, .failed, nil: return false
             }
         }
         return transactionResult
+    }
+
+    func authenticationFormDidDisappear() {
+        if needsAccountRecovery {
+            // The only remaining copy is the in-memory, revision-bound retry.
+            retainedSignInCoordinator?.cancelVerification()
+        } else {
+            retainedSignInCoordinator?.dismiss()
+        }
+    }
+
+    func cancelAccountRecovery() {
+        retainedSignInCoordinator?.dismiss()
+        needsAccountRecovery = false
     }
 
     func signInCoordinator(validator: any APITokenValidating) -> AuthenticationSignInCoordinator {
@@ -416,6 +440,10 @@ final class AppAuthenticationSession: ObservableObject {
 
         if let failure = fixtureLoginFailure {
             fixtureLoginFailure = nil
+            // Only a failed credential read occurs before replacement cleanup.
+            if isAuthenticated, fixtureToken != apiKey, failure == .accountClear || failure == .credentialSave {
+                accountRevision += 1
+            }
             transactionFailure = failure
             fixtureIsolation?.recordMutation(
                 kind: .authenticationLogin,

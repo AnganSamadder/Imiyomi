@@ -7,6 +7,7 @@ struct NativeRootView: View {
     private struct AccountTaskID: Equatable {
         let isAuthenticated: Bool
         let revision: Int
+        let needsRecovery: Bool
     }
 
     private struct ReviewConnectionTaskID: Equatable {
@@ -86,7 +87,11 @@ struct NativeRootView: View {
 
     var body: some View {
         Group {
-            if authSession.isAuthenticated {
+            if authSession.needsAccountRecovery {
+                NavigationStack {
+                    AuthTokenView(authSession: authSession, tokenValidator: runtime.tokenValidator)
+                }
+            } else if authSession.isAuthenticated {
                 authenticatedRoot
             } else if reviewEffectCoordinator.activeScope != nil {
                 closingAccountView
@@ -208,7 +213,8 @@ struct NativeRootView: View {
         .task(
             id: AccountTaskID(
                 isAuthenticated: authSession.isAuthenticated,
-                revision: authSession.accountRevision
+                revision: authSession.accountRevision,
+                needsRecovery: authSession.needsAccountRecovery
             )
         ) {
             runtime.container.studyReminders?.invalidateAccount()
@@ -218,6 +224,10 @@ struct NativeRootView: View {
             reviewNetworkReachable = false
             offlineReviewReconnectFailure = nil
             suspendSubjectNavigation()
+            guard !authSession.needsAccountRecovery else {
+                bootstrapState = .idle
+                return
+            }
             if authSession.isAuthenticated {
                 bootstrapState = .idle
                 await bootstrapIfNeeded()

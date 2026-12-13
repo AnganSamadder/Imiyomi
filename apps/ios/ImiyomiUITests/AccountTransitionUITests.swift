@@ -38,8 +38,25 @@ final class AccountTransitionUITests: FixtureUITestCase {
         let retry = app.buttons["authentication-transaction-retry"]
         reveal(retry, in: app)
         XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
+        XCTAssertFalse(app.secureTextFields["wanikani-api-token-field"].exists)
         retry.tap()
         assertReplacementCommitted(in: app)
+    }
+
+    func testFailedReplacementSaveCanCancelAndKeepOriginalToken() {
+        let app = launchAuthentication(extraArguments: ["-FixtureAuthenticationLoginFailureOnce", "credentialSave"])
+        defer { app.terminate() }
+
+        submit(replacementToken, in: app)
+        confirmTokenReplacement(in: app)
+        let cancel = app.buttons["authentication-transaction-cancel"]
+        reveal(cancel, in: app)
+        XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
+        XCTAssertFalse(app.secureTextFields["wanikani-api-token-field"].exists)
+        cancel.tap()
+        openAuthentication(in: app)
+        XCTAssertFalse(app.buttons["authentication-transaction-retry"].exists)
+        assertUnchangedToken(currentToken, in: app)
     }
 
     func testUnfinishedWorkBlocksReplacementButAllowsDeliberateSignOut() {
