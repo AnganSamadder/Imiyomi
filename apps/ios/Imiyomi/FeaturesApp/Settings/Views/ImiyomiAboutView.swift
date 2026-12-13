@@ -3,6 +3,7 @@ import WaniKaniCore
 
 struct ImiyomiAboutView: View {
     private let info = ImiyomiSupportInfo.installed
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         AppScreen(title: "About Imiyomi", showsHeader: false) {
@@ -19,7 +20,7 @@ struct ImiyomiAboutView: View {
                     Text("Unofficial WaniKani client")
                     Text(info.versionDescription)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -47,7 +48,7 @@ struct ImiyomiAboutView: View {
                 }
                 Text("Send a quick report on the support site or use TestFlight for details and privacy questions.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
             .buttonStyle(.plain)
 
@@ -93,6 +94,7 @@ struct ImiyomiAboutView: View {
 
 private struct ImiyomiFeedbackView: View {
     private let info = ImiyomiSupportInfo.installed
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         AppScreen(title: "Send Feedback", showsHeader: false) {
@@ -126,7 +128,7 @@ private struct ImiyomiFeedbackView: View {
                     also include device and diagnostic information.
                     """)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
             if let url = info.feedbackURL {
                 AppSectionTitle(icon: "envelope.fill", text: "By email")

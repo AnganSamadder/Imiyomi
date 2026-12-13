@@ -7,7 +7,7 @@ final class PracticalOnboardingUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
     override func tearDownWithError() throws { application?.terminate() }
 
-    func testPrivacyAndSampleLeaveWelcomeAvailableWithoutConnecting() {
+    func testPrivacyAndSampleLeaveWelcomeAvailableWithoutConnecting() throws {
         let app = launch(state: "onboarding")
         let privacy = app.buttons["onboarding-privacy"]
         XCTAssertTrue(privacy.waitForExistence(timeout: 5))
@@ -21,13 +21,23 @@ final class PracticalOnboardingUITests: XCTestCase {
         let sample = app.buttons["onboarding-sample"]
         reveal(sample, in: app)
         sample.tap()
-        let sampleBar = app.navigationBars.matching(
-            NSPredicate(format: "identifier != %@", "Getting Started")
-        ).firstMatch
+        let sampleBar = app.navigationBars["Sample lesson"]
         XCTAssertTrue(sampleBar.waitForExistence(timeout: 5))
         XCTAssertFalse(app.secureTextFields["wanikani-api-token-field"].exists)
-        sampleBar.swipeDown()
+        let disclosure = "Practice one word without an account. Imiyomi won’t save or send your answers."
+        XCTAssertTrue(app.staticTexts[disclosure].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["sample-done"].isHittable)
+        let preview = XCTAttachment(screenshot: app.screenshot())
+        preview.name = "Sample lesson before dismissal"
+        preview.lifetime = .keepAlways
+        add(preview)
+        try app.performAccessibilityAudit(for: .contrast)
+
+        // A swipe scoped to the short navigation bar may not cross the sheet's dismissal threshold.
+        let start = sampleBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
         XCTAssertTrue(sampleBar.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(welcome.waitForExistence(timeout: 5))
         XCTAssertTrue(sample.waitForExistence(timeout: 5))
 
         app.terminate()

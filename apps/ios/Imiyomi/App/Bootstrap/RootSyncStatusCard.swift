@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootSyncStatusCard: View {
     let message: String
+    @Environment(\.colorScheme) private var colorScheme
     @State private var showsWaitHelp = false
 
     var body: some View {
@@ -19,7 +20,7 @@ struct RootSyncStatusCard: View {
                 Text("The first sync can take a while to download radicals, kanji, and vocabulary. "
                     + "Keep Imiyomi open and stay connected. If sync fails, you can retry here.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("authentication-sync-wait-help")
             }

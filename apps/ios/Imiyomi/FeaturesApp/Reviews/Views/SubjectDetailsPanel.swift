@@ -107,6 +107,7 @@ struct SubjectDetailsPanel: View {
     @State private var isReadingDetailsExpanded = true
     @State private var fetchedEnrichment: EnrichedDetail = .empty
     @State private var showsNotesEditor = false
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var audioService: AudioPlaybackService
     private let effectPolicy: ReviewSubjectDetailsEffectPolicy
     private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
@@ -604,7 +605,7 @@ struct SubjectDetailsPanel: View {
                         The original diagram and this adaptation are licensed under \
                         [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
                         """)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     Link("Original SVG and notices", destination: source)
                 }
                 .font(.caption)

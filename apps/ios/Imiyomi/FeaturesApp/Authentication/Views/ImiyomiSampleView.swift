@@ -16,6 +16,7 @@ struct ImiyomiSampleView: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @AppAppearance private var appearance
     @State private var step = Step.lesson
     @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 76
@@ -100,7 +101,7 @@ struct ImiyomiSampleView: View {
         }
         Text("Practice one word without an account. Imiyomi won’t save or send your answers.")
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
     }
 }
 
