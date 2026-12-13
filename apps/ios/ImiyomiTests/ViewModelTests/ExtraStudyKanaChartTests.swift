@@ -1,10 +1,46 @@
 import Foundation
 import Testing
-import WaniKaniCore
+@testable import WaniKaniCore
 @testable import WaniKani
 
 @MainActor
 struct ExtraStudyKanaChartTests {
+    @Test("Returning to practice modes releases a completed session while preserving rollover history")
+    func returningToModesReleasesCompletedPractice() async throws {
+        let suite = "ExtraStudyCompletion.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let key = "WaniKani.Account.ExtraStudy.Session.v1." + String(repeating: "a", count: 64)
+        defaults.set(UserDefaultsExtraStudySessionStore.accountScopedKeys(for: key),
+                     forKey: "WaniKani.Account.ExtraStudy.SessionKeys.v1")
+        let store = UserDefaultsExtraStudySessionStore(defaults: defaults, key: key)
+        let preferences = PreferencesManager(userDefaults: defaults)
+        let sut = ExtraStudyViewModel(repository: ExtraStudyKanaRepository(), sessionStore: store)
+        await sut.load()
+        sut.start(mode: .recentMistakes)
+        sut.userAnswer = "room"
+        sut.submitAnswer()
+        sut.continueAfterFeedback()
+        let owner = try #require(sut.beginKanaChart())
+        sut.appendKana("へや", owner: owner)
+        #expect(preferences.hasUnfinishedStudy)
+        try #require(sut.closeKanaChart(owner: owner))
+        sut.submitAnswer()
+        sut.continueAfterFeedback()
+        try #require(store.loadSession()?.phase == .completed)
+        #expect(preferences.hasUnfinishedStudy)
+
+        await sut.returnToModes()
+        try #require(store.loadSession()?.phase == .rollover)
+        #expect(!preferences.hasUnfinishedStudy)
+        let relaunched = ExtraStudyViewModel(repository: ExtraStudyKanaRepository(), sessionStore: store)
+        await relaunched.load()
+        #expect(!relaunched.hasResumableSession)
+        #expect(store.loadSession()?.phase == .rollover)
+        relaunched.start(mode: .recentMistakes)
+        #expect(preferences.hasUnfinishedStudy)
+    }
+
     @Test("Chart edits persist the Reading draft without grading or changing its queue")
     func editsPersistWithoutGrading() async throws {
         let repository = ExtraStudyKanaRepository()

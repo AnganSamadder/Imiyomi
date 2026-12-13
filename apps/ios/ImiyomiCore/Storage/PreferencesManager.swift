@@ -512,9 +512,10 @@ public final class PreferencesManager {
         set { userDefaults.set(newValue, forKey: Keys.undoButtonEnabled) }
     }
 
+    private static let extraStudyPrefix = "WaniKani.Account.ExtraStudy.Session.v1."
     private static let studyJournals = [
         ("WaniKani.Account.Subject.StudyMaterialMutationKeys.v1", "WaniKani.Account.Subject.StudyMaterialMutation.v1."),
-        ("WaniKani.Account.ExtraStudy.SessionKeys.v1", "WaniKani.Account.ExtraStudy.Session.v1.")
+        ("WaniKani.Account.ExtraStudy.SessionKeys.v1", extraStudyPrefix)
     ]
     private static let accountJournals = studyJournals + [
         ("WaniKani.Account.Community.PendingMutationKeys.v1", "WaniKani.Account.Community.PendingMutations.v1."),
@@ -524,6 +525,8 @@ public final class PreferencesManager {
     var hasRetainedAccountMetadata: Bool {
         userDefaults.object(forKey: Keys.lastSyncDate) != nil
             || userDefaults.object(forKey: Keys.cachedAccountManifest) != nil
+            // First login skips cleanup. Even completed history belongs to the old account.
+            || userDefaults.dictionaryRepresentation().keys.contains { $0.hasPrefix(Self.extraStudyPrefix) }
     }
 
     /// Inspect the journal without loading a lesson (which can quarantine damaged data).
@@ -536,11 +539,26 @@ public final class PreferencesManager {
         for (registry, prefix) in Self.studyJournals {
             if let raw = values[registry] {
                 guard let keys = raw as? [String] else { return true }
-                if keys.contains(where: { !$0.hasPrefix(prefix) || values[$0] != nil }) { return true }
+                if keys.contains(where: { !$0.hasPrefix(prefix) }) { return true }
             }
-            if values.keys.contains(where: { $0.hasPrefix(prefix) }) { return true }
+            for (key, value) in values where key.hasPrefix(prefix) {
+                guard prefix == Self.extraStudyPrefix,
+                      Self.isExtraStudyHistory(key: key, value: value) else { return true }
+            }
         }
         return false
+    }
+
+    private static func isExtraStudyHistory(key: String, value: Any) -> Bool {
+        // Only the primary SHA-256 key can hold history. Pending writes and
+        // quarantine evidence still block even when they contain a valid rollover.
+        let digest = String(key.dropFirst(extraStudyPrefix.count))
+        guard OfflineReferenceIdentity.isDigest(digest),
+              let data = value as? Data,
+              let session = ExtraStudySessionSnapshot.decodeStoredSession(data),
+              session.phase == .rollover,
+              case .restored = session.validatedRestoration(legacyCatalog: nil) else { return false }
+        return true
     }
 
     /// A torn registry write may leave an account-owned journal unindexed.

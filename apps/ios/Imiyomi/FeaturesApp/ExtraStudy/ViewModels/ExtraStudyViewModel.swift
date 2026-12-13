@@ -122,13 +122,6 @@ extension ExtraStudySessionStoring {
 
 @MainActor
 final class UserDefaultsExtraStudySessionStore: ExtraStudySessionStoring {
-    private struct Envelope: Codable {
-        let version: Int
-        let snapshot: ExtraStudySessionSnapshot
-    }
-
-    private static let currentVersion = 1
-
     private let defaults: UserDefaults
     private let key: String
     private let script: ExtraStudySessionStoreScript?
@@ -187,17 +180,11 @@ final class UserDefaultsExtraStudySessionStore: ExtraStudySessionStoring {
                 quarantine(propertyListData(for: pendingValue))
                 return .corrupt
             }
-            do {
-                let pendingEnvelope = try decoder.decode(Envelope.self, from: pendingData)
-                guard pendingEnvelope.version == Self.currentVersion else {
-                    quarantine(pendingData)
-                    return .corrupt
-                }
-                return .writeFailed(pendingEnvelope.snapshot)
-            } catch {
+            guard let session = ExtraStudySessionSnapshot.decodeStoredSession(pendingData, using: decoder) else {
                 quarantine(pendingData)
                 return .corrupt
             }
+            return .writeFailed(session)
         }
         guard let storedValue = defaults.object(forKey: key) else { return .empty }
         guard let data = storedValue as? Data else {
@@ -205,17 +192,11 @@ final class UserDefaultsExtraStudySessionStore: ExtraStudySessionStoring {
             return .corrupt
         }
 
-        do {
-            let envelope = try decoder.decode(Envelope.self, from: data)
-            guard envelope.version == Self.currentVersion else {
-                quarantine(data)
-                return .corrupt
-            }
-            return .loaded(envelope.snapshot)
-        } catch {
+        guard let session = ExtraStudySessionSnapshot.decodeStoredSession(data, using: decoder) else {
             quarantine(data)
             return .corrupt
         }
+        return .loaded(session)
     }
 
     func saveSession(_ session: ExtraStudySessionSnapshot) {
@@ -226,9 +207,7 @@ final class UserDefaultsExtraStudySessionStore: ExtraStudySessionStoring {
         guard !hasCorruptionEvidence else { return .blockedByCorruption }
         let encodedSession: Data
         do {
-            encodedSession = try encoder.encode(
-                Envelope(version: Self.currentVersion, snapshot: session)
-            )
+            encodedSession = try session.encodedForStorage(using: encoder)
         } catch {
             return .failed
         }
@@ -351,16 +330,6 @@ final class ExtraStudyViewModel: ObservableObject {
                 return "Recent mistake count unavailable until queues refresh"
             }
         }
-    }
-
-    private enum SessionRestorationValidation {
-        case restored(
-            mode: ExtraStudyMode,
-            queue: [SubjectSnapshot],
-            pendingRolloverSubjectIDsByMode: [ExtraStudyMode: [Int]]
-        )
-        case unresolvedLegacyQueue(mode: ExtraStudyMode, itemCount: Int)
-        case invalid
     }
 
     struct ProtectedLegacySession: Equatable {
@@ -1433,9 +1402,8 @@ final class ExtraStudyViewModel: ObservableObject {
             return false
         }
 
-        let validation = validatedRestoration(
-            for: session,
-            allowLegacyCatalogResolution: allowLegacyCatalogResolution
+        let validation = session.validatedRestoration(
+            legacyCatalog: allowLegacyCatalogResolution ? snapshot : nil
         )
         let restored: (
             mode: ExtraStudyMode,
@@ -1501,170 +1469,6 @@ final class ExtraStudyViewModel: ObservableObject {
             persistSessionIfNeeded()
         }
         return true
-    }
-
-    private func validatedRestoration(
-        for session: ExtraStudySessionSnapshot,
-        allowLegacyCatalogResolution: Bool
-    ) -> SessionRestorationValidation {
-        guard let mode = session.mode,
-              !session.queueSubjectIDs.isEmpty,
-              Set(session.queueSubjectIDs).count == session.queueSubjectIDs.count else {
-            return .invalid
-        }
-
-        let restoredQueue: [SubjectSnapshot]
-        if let persistedSubjects = session.queueSubjects {
-            guard persistedSubjects.map(\.id) == session.queueSubjectIDs,
-                  persistedSubjects.allSatisfy({ isValidPersistedSubject($0) }) else {
-                return .invalid
-            }
-            restoredQueue = persistedSubjects.map(\.subject)
-        } else {
-            guard allowLegacyCatalogResolution else {
-                return .unresolvedLegacyQueue(
-                    mode: mode,
-                    itemCount: session.queueSubjectIDs.count
-                )
-            }
-            let subjectsByID = Dictionary(
-                snapshot.subjects(for: mode).map { ($0.id, $0) },
-                uniquingKeysWith: { first, _ in first }
-            )
-            restoredQueue = session.queueSubjectIDs.compactMap { subjectsByID[$0] }
-            guard restoredQueue.count == session.queueSubjectIDs.count else {
-                return .unresolvedLegacyQueue(
-                    mode: mode,
-                    itemCount: session.queueSubjectIDs.count
-                )
-            }
-        }
-
-        guard restoredQueue.count == session.queueSubjectIDs.count,
-              session.currentIndex >= 0,
-              session.currentIndex <= restoredQueue.count,
-              session.completedQuestionCount >= 0,
-              session.completedSubjectCount >= 0 else {
-            return .invalid
-        }
-
-        let completedQueueQuestionCount = restoredQueue
-            .prefix(session.currentIndex)
-            .reduce(into: 0) { count, subject in
-                count += Self.requiresReadingQuestion(for: subject) ? 2 : 1
-            }
-
-        guard let pendingRolloverSubjectIDsByMode = validatedPendingRolloverSubjectIDs(
-            session.pendingRolloverSubjectIDsByModeRawValue
-        ) else {
-            return .invalid
-        }
-
-        switch session.phase {
-        case .active:
-            guard restoredQueue.indices.contains(session.currentIndex),
-                  session.completedSubjectCount == session.currentIndex,
-                  pendingRolloverSubjectIDsByMode[mode] == nil,
-                  hasValidAnswerState(session) else {
-                return .invalid
-            }
-
-            let currentSubject = restoredQueue[session.currentIndex]
-            var expectedQuestionCount = completedQueueQuestionCount
-            switch session.questionType {
-            case .meaning:
-                if session.feedback == .correct {
-                    expectedQuestionCount += 1
-                }
-            case .reading:
-                guard Self.requiresReadingQuestion(for: currentSubject) else { return .invalid }
-                expectedQuestionCount += 1
-                if session.feedback == .correct {
-                    expectedQuestionCount += 1
-                }
-            }
-            guard session.completedQuestionCount == expectedQuestionCount else { return .invalid }
-
-        case .completed:
-            let expectedQuestionCount = restoredQueue.reduce(into: 0) { count, subject in
-                count += Self.requiresReadingQuestion(for: subject) ? 2 : 1
-            }
-            guard session.currentIndex == restoredQueue.count,
-                  session.completedSubjectCount == restoredQueue.count,
-                  session.completedQuestionCount == expectedQuestionCount,
-                  pendingRolloverSubjectIDsByMode[mode] == nil,
-                  session.questionType == .meaning,
-                  session.feedback == .none,
-                  session.userAnswer.isEmpty else {
-                return .invalid
-            }
-        case .rollover:
-            let expectedQuestionCount = restoredQueue.reduce(into: 0) { count, subject in
-                count += Self.requiresReadingQuestion(for: subject) ? 2 : 1
-            }
-            guard session.currentIndex == restoredQueue.count,
-                  session.completedSubjectCount == restoredQueue.count,
-                  session.completedQuestionCount == expectedQuestionCount,
-                  session.questionType == .meaning,
-                  session.feedback == .none,
-                  session.userAnswer.isEmpty else {
-                return .invalid
-            }
-            if session.pendingRolloverSubjectIDsByModeRawValue != nil,
-               pendingRolloverSubjectIDsByMode[mode] != session.queueSubjectIDs {
-                return .invalid
-            }
-        }
-
-        return .restored(
-            mode: mode,
-            queue: restoredQueue,
-            pendingRolloverSubjectIDsByMode: pendingRolloverSubjectIDsByMode
-        )
-    }
-
-    private func validatedPendingRolloverSubjectIDs(
-        _ rawValue: [String: [Int]]?
-    ) -> [ExtraStudyMode: [Int]]? {
-        guard let rawValue else { return [:] }
-        guard rawValue.count <= ExtraStudyMode.allCases.count else { return nil }
-
-        var validated: [ExtraStudyMode: [Int]] = [:]
-        for (modeRawValue, subjectIDs) in rawValue {
-            guard let mode = ExtraStudyMode(rawValue: modeRawValue),
-                  !subjectIDs.isEmpty,
-                  subjectIDs.allSatisfy({ $0 > 0 }),
-                  Set(subjectIDs).count == subjectIDs.count else {
-                return nil
-            }
-            validated[mode] = subjectIDs
-        }
-        return validated
-    }
-
-    private func isValidPersistedSubject(_ subject: ExtraStudySessionSubject) -> Bool {
-        subject.id > 0
-            && !subject.object.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !subject.slug.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && subject.level > 0
-            && subject.meanings.contains {
-                $0.isAcceptedAnswer && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            }
-    }
-
-    private func hasValidAnswerState(_ session: ExtraStudySessionSnapshot) -> Bool {
-        let trimmedAnswer = session.userAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
-        switch session.feedback {
-        case .none:
-            return true
-        case .correct:
-            return !trimmedAnswer.isEmpty
-        case let .incorrect(expected):
-            return !trimmedAnswer.isEmpty
-                && !expected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        case .guidance:
-            return !trimmedAnswer.isEmpty
-        }
     }
 
     nonisolated private static func mistakeWindowText(count: Int) -> String {

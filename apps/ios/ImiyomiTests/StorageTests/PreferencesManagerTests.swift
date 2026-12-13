@@ -23,6 +23,84 @@ final class PreferencesManagerTests: XCTestCase {
         super.tearDown()
     }
 
+    private let extraStudyKey = "WaniKani.Account.ExtraStudy.Session.v1." + String(repeating: "a", count: 64)
+    private let extraStudyRegistry = "WaniKani.Account.ExtraStudy.SessionKeys.v1"
+
+    // Existing version-one history predates per-mode orders and pronunciation seeds.
+    private func storedPractice(version: Int = 1, changes: [String: Any] = [:]) throws -> Data {
+        let subject: [String: Any] = [
+            "id": 42, "object": "vocabulary", "slug": "room", "level": 1,
+            "meanings": [["text": "Room", "isPrimary": true, "isAcceptedAnswer": true]],
+            "readings": [["text": "へや", "isPrimary": true, "isAcceptedAnswer": true]],
+            "pronunciationAudios": []
+        ]
+        var snapshot: [String: Any] = [
+            "phase": "rollover", "modeRawValue": "recentMistakes",
+            "queueSubjectIDs": [42], "queueSubjects": [subject], "currentIndex": 1,
+            "questionType": "meaning", "feedback": ["none": [:]], "userAnswer": "",
+            "completedQuestionCount": 2, "completedSubjectCount": 1
+        ]
+        snapshot.merge(changes) { _, updated in updated }
+        return try JSONSerialization.data(withJSONObject: ["version": version, "snapshot": snapshot])
+    }
+
+    func test_rolloverHistoryAllowsReplacementButRemainsAccountOwnedUntilCleanup() throws {
+        let data = try storedPractice()
+        mockUserDefaults.set(data, forKey: extraStudyKey)
+        XCTAssertFalse(sut.hasUnfinishedStudy)
+        XCTAssertTrue(sut.hasRetainedAccountMetadata)
+        mockUserDefaults.set([extraStudyKey], forKey: extraStudyRegistry)
+        XCTAssertFalse(sut.hasUnfinishedStudy)
+        XCTAssertEqual(mockUserDefaults.data(forKey: extraStudyKey), data)
+        try sut.clearAccountJournals()
+        XCTAssertNil(mockUserDefaults.object(forKey: extraStudyKey))
+        XCTAssertNil(mockUserDefaults.object(forKey: extraStudyRegistry))
+        XCTAssertFalse(sut.hasRetainedAccountMetadata)
+    }
+
+    func test_invalidOrUnresolvedRolloverBlocksWithoutAlteringEvidence() throws {
+        let changes: [[String: Any]] = [
+            ["phase": "completed"], ["modeRawValue": "unknown"], ["queueSubjects": NSNull()],
+            ["queueSubjectIDs": [43]], ["currentIndex": 0], ["completedSubjectCount": 0],
+            ["completedQuestionCount": 1], ["questionType": "reading"], ["userAnswer": "draft"],
+            ["feedback": ["correct": [:]]],
+            ["pendingRolloverSubjectIDsByModeRawValue": ["recentMistakes": [43]]],
+            ["pendingRolloverSubjectIDsByModeRawValue": ["recentMistakes": [42], "burnedItems": [1, 1]]]
+        ]
+        let invalid = try changes.map { try storedPractice(changes: $0) } + [storedPractice(version: 2), Data([0])]
+        for (index, data) in invalid.enumerated() {
+            mockUserDefaults.set(data, forKey: extraStudyKey)
+            XCTAssertTrue(sut.hasUnfinishedStudy, "Invalid session \(index)")
+            XCTAssertEqual(mockUserDefaults.data(forKey: extraStudyKey), data)
+            XCTAssertNil(mockUserDefaults.object(forKey: extraStudyKey + ".quarantine"))
+        }
+    }
+
+    func test_rolloverCannotMaskPendingQuarantinedOrOrphanedWork() throws {
+        let history = try storedPractice(changes: [
+            "pendingRolloverSubjectIDsByModeRawValue": ["recentMistakes": [42], "recentLessons": [8, 9]]
+        ])
+        mockUserDefaults.set(history, forKey: extraStudyKey)
+        mockUserDefaults.set([extraStudyKey], forKey: extraStudyRegistry)
+        XCTAssertFalse(sut.hasUnfinishedStudy)
+        let otherKey = "WaniKani.Account.ExtraStudy.Session.v1." + String(repeating: "b", count: 64)
+        let active = try storedPractice(changes: [
+            "phase": "active", "currentIndex": 0, "completedSubjectCount": 0,
+            "completedQuestionCount": 0, "userAnswer": "draft"
+        ])
+        let evidence: [(String, Any)] = [
+            (extraStudyKey + ".pendingWrite", history), (extraStudyKey + ".quarantine", history),
+            (extraStudyKey + ".corrupt", true), (otherKey, active), (otherKey, "unreadable"),
+            ("WaniKani.Account.Subject.StudyMaterialMutation.v1.orphan", history),
+            (extraStudyRegistry, [42]), (extraStudyRegistry, ["unrelated"])
+        ]
+        for (key, value) in evidence {
+            mockUserDefaults.set(value, forKey: key)
+            XCTAssertTrue(sut.hasUnfinishedStudy, key)
+            mockUserDefaults.removeObject(forKey: key)
+        }
+    }
+
     func test_darkModeEnabled_defaultValue() {
         XCTAssertFalse(sut.darkModeEnabled)
     }
