@@ -3201,23 +3201,37 @@ struct RootFactoryScenarioIsolationTests {
     func productionBootstrapRecordsOnlySuccessfulSync() async throws {
         var recordedScopes: [String] = []
         var recordedFailures: [(String, RootBootstrapFailure)] = []
+        var stages: [String] = []
         let successful = ProductionRootAppBootstrapper(
-            performSync: { progress in progress(.completed) },
-            recordSuccessfulSync: { recordedScopes.append($0) },
+            performSync: { progress in
+                progress(.syncingUser)
+                progress(.syncingSubjects(9))
+                progress(.syncingAssignments(3))
+                progress(.completed)
+            },
+            recordSuccessfulSync: { scope in
+                #expect(stages.count == 4)
+                recordedScopes.append(scope)
+            },
             recordFailedSync: { recordedFailures.append(($0, $1)) }
         )
-        try await successful.bootstrap(apiToken: "fixture-secret") { _ in }
+        try await successful.bootstrap(apiToken: "fixture-secret") { stages.append($0) }
         #expect(recordedScopes.count == 1)
         #expect(recordedScopes.first != "fixture-secret")
         #expect(recordedFailures.isEmpty)
 
         let failed = ProductionRootAppBootstrapper(
-            performSync: { _ in throw NetworkError.noConnection },
+            performSync: { report in
+                report(.failed("private diagnostic"))
+                throw NetworkError.noConnection
+            },
             recordSuccessfulSync: { recordedScopes.append($0) },
             recordFailedSync: { recordedFailures.append(($0, $1)) }
         )
         do {
-            try await failed.bootstrap(apiToken: "another-secret") { _ in }
+            try await failed.bootstrap(apiToken: "another-secret") { _ in
+                Issue.record("The failure belongs on the recovery screen.")
+            }
             Issue.record("A failed sync must not record a cache manifest.")
         } catch NetworkError.noConnection {
             #expect(recordedScopes.count == 1)

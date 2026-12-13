@@ -311,7 +311,7 @@ struct NativeRootView: View {
             if preparedAccountRevision == authSession.accountRevision {
             OfflineReferenceBrowserView(
                 model: offlineReferenceBrowser, preview: snapshot,
-                onRetrySync: retryCachedSynchronization, onSignOut: signOut
+                onRetrySync: retrySynchronization, onSignOut: signOut
             )
             } else {
                 closingAccountView
@@ -363,14 +363,9 @@ struct NativeRootView: View {
             }
         case .idle, .syncing:
             NavigationStack {
-                AppScreen(title: "Preparing Your Data", subtitle: "Syncing WaniKani content") {
-                    AppCard {
-                        ProgressView()
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(syncStatusText)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
+                AppScreen(title: "Preparing Your Data", subtitle: "Syncing with WaniKani") {
+                    RootSyncStatusCard(message: syncStatusText)
+                        .id(bootstrapAttempt)
                 }
                 .navigationBarTitleDisplayMode(.inline)
             }
@@ -398,11 +393,7 @@ struct NativeRootView: View {
                     CachedContinuationRecoveryView(
                         syncFailureMessage: failure.message,
                         presentation: recoveryPresentation.recovery,
-                        onRetrySync: {
-                            Task {
-                                await bootstrapIfNeeded(force: true)
-                            }
-                        },
+                        onRetrySync: retrySynchronization,
                         onContinueWithCachedData: cachedContinuationAction(after: failure),
                         onSignOut: {
                             signOut()
@@ -549,7 +540,7 @@ struct NativeRootView: View {
         if case .syncing(let message) = bootstrapState {
             return message
         }
-        return "Starting sync..."
+        return RootSyncStatus.checkingAccount
     }
 
     private var startupPolicy: RootAppStartupPolicy {
@@ -658,7 +649,7 @@ struct NativeRootView: View {
     }
 
     @MainActor
-    private func retryCachedSynchronization() {
+    private func retrySynchronization() {
         let revision = authSession.accountRevision
         Task { @MainActor in
             guard authSession.isAuthenticated, authSession.accountRevision == revision else { return }
@@ -693,7 +684,7 @@ struct NativeRootView: View {
         reviewEffectCoordinator.activeScope?.viewModel.updateOfflineSyncConnection(reachable: false)
         offlineReferenceBrowser.prepareForBootstrap()
         let wasReviewingOffline = bootstrapState == .offlineReviews
-        bootstrapState = .syncing("Starting sync...")
+        bootstrapState = .syncing(RootSyncStatus.checkingAccount)
         let attempt = UUID()
         let revision = authSession.accountRevision
         bootstrapAttempt = attempt
@@ -728,7 +719,7 @@ struct NativeRootView: View {
         } catch {
             guard isCurrent() else { return }
             _ = runtime.bootstrapStatus.recordFailure(error)
-            let failure = AccountRuntime.safeBootstrapFailure(error)
+            let failure = RootSyncStatus.failure(for: error)
             if wasReviewingOffline, let authorization = try? runtime.makeOfflineReviewAuthorization() {
                 reviewEffectCoordinator.activeScope?.viewModel.setOfflineReviewAuthorization(authorization)
                 observedOfflineReviewOutage = false

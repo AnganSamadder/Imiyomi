@@ -21,31 +21,18 @@ struct ProductionRootAppBootstrapper: RootAppBootstrapping {
         apiToken: String,
         progress: @escaping @MainActor (String) -> Void
     ) async throws {
-        let report: (SyncProgress) -> Void = { syncProgress in
-            let progressText: String
-            switch syncProgress {
-            case .starting:
-                progressText = "Starting sync..."
-            case .syncingUser:
-                progressText = "Syncing user profile..."
-            case .syncingSubjects(let count):
-                progressText = "Syncing subjects (\(count))..."
-            case .syncingAssignments(let count):
-                progressText = "Syncing assignments (\(count))..."
-            case .completed:
-                progressText = "Completed."
-            case .failed:
-                progressText = "Sync failed."
-            }
-
-            Task { @MainActor in
-                progress(progressText)
-            }
-        }
-
         let accountScope = CachedAccountIdentityHasher.hash(apiToken)
         do {
-            try await injectedSync(report)
+            // Keep callbacks ordered and scoped to this attempt, including cancellation.
+            let (updates, reporter) = AsyncStream<SyncProgress>.makeStream()
+            async let delivery: Void = RootSyncStatus.display(updates, progress: progress)
+            do {
+                defer { reporter.finish() }
+                try Task.checkCancellation()
+                try await injectedSync { reporter.yield($0) }
+            }
+            await delivery
+            try Task.checkCancellation()
             try recordSuccessfulSync(accountScope)
         } catch {
             recordFailedSync(accountScope, AccountRuntime.safeBootstrapFailure(error))
