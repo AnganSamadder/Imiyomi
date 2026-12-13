@@ -1528,6 +1528,14 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         let initialLoadTask = Task { await sut.load() }
         await controlledRepository.waitForRequest(ids: [201])
+        XCTAssertFalse(sut.canStudyNextSubject)
+        await controlledRepository.failRequest(ids: [201], message: "Components are offline")
+        await initialLoadTask.value
+        XCTAssertTrue(sut.canStudyNextSubject)
+
+        // The initial load owns navigation. A retry can still be in flight when we leave A.
+        let retryTask = Task { await sut.retryRelatedContent(.components) }
+        await controlledRepository.waitForRequest(ids: [201], occurrence: 2)
 
         let nextTask = Task { await sut.showNextStudySubject() }
         await controlledRepository.waitForRequest(ids: [202])
@@ -1538,10 +1546,10 @@ final class LessonSessionViewModelTests: XCTestCase {
         await nextTask.value
 
         let previousTask = Task { await sut.showPreviousStudySubject() }
-        await controlledRepository.waitForRequest(ids: [201], occurrence: 2)
+        await controlledRepository.waitForRequest(ids: [201], occurrence: 3)
         await controlledRepository.resolveRequest(
             ids: [201],
-            occurrence: 2,
+            occurrence: 3,
             subjects: [makeRelatedSubject(id: 201, object: "radical", characters: "新")]
         )
         await previousTask.value
@@ -1551,9 +1559,10 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         await controlledRepository.resolveRequest(
             ids: [201],
+            occurrence: 2,
             subjects: [makeRelatedSubject(id: 201, object: "radical", characters: "古")]
         )
-        await initialLoadTask.value
+        await retryTask.value
 
         XCTAssertEqual(sut.currentSubject?.id, 100)
         XCTAssertEqual(sut.relatedComponentsState.subjects.map(\.characters), ["新"])
@@ -2030,7 +2039,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
     }
 
-    func test_startQuiz_whileInitialMeaningSourceIsHeld_serializesLookupAndGradesSynonymOnceAfterReady() async {
+    func test_startQuiz_whileMeaningRetryIsHeld_serializesLookupAndGradesSynonymOnceAfterReady() async {
         repository.mockQueue = [
             makeLessonQueueItem(
                 assignmentID: 43,
@@ -2052,10 +2061,18 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertEqual(sut.state, .studying)
         XCTAssertTrue(sut.isStudyMaterialLoading)
 
+        let earlyStart = await sut.startQuiz()
+        XCTAssertEqual(earlyStart, .unavailable)
+        await controlledStudyMaterials.resolveRequest(1, with: .failure("Study materials are unavailable."))
+        await loadTask.value
+        let retry = Task { await sut.loadStudyMaterial() }
+        await controlledStudyMaterials.waitForRequest(2)
+
+        let enteredQuiz = expectation(description: "Quiz appears while material retry is pending")
+        let observation = sut.$state.first { $0 == .quizzing }.sink { _ in enteredQuiz.fulfill() }
+        defer { observation.cancel() }
         let startQuizTask = Task { await sut.startQuiz() }
-        while sut.state != .quizzing {
-            await Task.yield()
-        }
+        await fulfillment(of: [enteredQuiz], timeout: 5)
 
         let owner = LessonMeaningAnswerSourceOwner(assignmentID: 43, subjectID: 101)
         XCTAssertEqual(sut.meaningAnswerSourceReadiness, .pending(owner))
@@ -2075,14 +2092,14 @@ final class LessonSessionViewModelTests: XCTestCase {
         await repeatedHeldActivation.value
 
         let heldRequestCount = await controlledStudyMaterials.requestCount()
-        XCTAssertEqual(heldRequestCount, 1)
+        XCTAssertEqual(heldRequestCount, 2, "Quiz entry must reuse the single in-flight retry")
         XCTAssertEqual(sut.feedback, .none)
         XCTAssertNil(repository.lessonSession?.gradedCorrectAnswer)
         XCTAssertNil(repository.lessonSession?.gradedIncorrectAnswer)
         XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
 
         await controlledStudyMaterials.resolveRequest(
-            1,
+            2,
             with: .success(
                 StudyMaterialSnapshot(
                     subjectID: 101,
@@ -2093,7 +2110,7 @@ final class LessonSessionViewModelTests: XCTestCase {
                 )
             )
         )
-        await loadTask.value
+        await retry.value
         let transition = await startQuizTask.value
         XCTAssertEqual(transition, .beganQuiz)
 
@@ -2116,7 +2133,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertEqual(repository.lessonSession?.gradedCorrectAnswer?.submittedAnswer, "floor")
         XCTAssertNil(repository.lessonSession?.gradedIncorrectAnswer)
         let finalRequestCount = await controlledStudyMaterials.requestCount()
-        XCTAssertEqual(finalRequestCount, 1)
+        XCTAssertEqual(finalRequestCount, 2)
         XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
     }
 
@@ -2499,7 +2516,7 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         XCTAssertFalse(sut.isAwaitingRetryAdvance)
         XCTAssertEqual(sut.currentSubject?.id, 103)
-        XCTAssertEqual(sut.questionLabel, "Meaning")
+        XCTAssertEqual(sut.questionLabel, "Radical Name")
         XCTAssertEqual(sut.userAnswer, "")
 
         sut.userAnswer = "Ground"
@@ -3123,7 +3140,7 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.state, .quizzing)
         XCTAssertEqual(sut.currentSubject?.id, 102)
-        XCTAssertEqual(sut.questionLabel, "Meaning")
+        XCTAssertEqual(sut.questionLabel, "Radical Name")
         XCTAssertEqual(sut.userAnswer, "")
         XCTAssertNil(repository.lessonSession?.draftAnswer)
         XCTAssertNil(repository.lessonSession?.pendingCompletionAssignmentID)
@@ -3933,7 +3950,7 @@ final class LessonSessionViewModelTests: XCTestCase {
         XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
     }
 
-    func test_load_whenOriginalCurrentDisappears_dropsStalePendingSaveForPromotedSurvivor() async {
+    func test_load_whenEarlierPromptDisappears_preservesPendingSaveForSurvivingAssignment() async {
         repository.mockQueue = [
             makeLessonQueueItem(
                 assignmentID: 44,
@@ -3968,13 +3985,21 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.state, .quizzing)
         XCTAssertEqual(sut.currentSubject?.id, 102)
-        XCTAssertEqual(sut.feedback, .none)
-        XCTAssertEqual(sut.primaryQuizActionTitle, "Submit")
-        XCTAssertEqual(sut.userAnswer, "")
+        XCTAssertEqual(sut.feedback, .submissionFailed("No internet connection."))
+        XCTAssertEqual(sut.primaryQuizActionTitle, "Check Status")
+        XCTAssertEqual(sut.userAnswer, "Survivor")
         XCTAssertEqual(repository.lessonSession?.remainingAssignmentIDs, [44])
-        XCTAssertNil(repository.lessonSession?.draftAnswer)
-        XCTAssertNil(repository.lessonSession?.pendingCompletionAssignmentID)
-        XCTAssertNil(repository.lessonSession?.submissionErrorMessage)
+        XCTAssertEqual(repository.lessonSession?.draftAnswer, "Survivor")
+        XCTAssertEqual(repository.lessonSession?.pendingCompletionAssignmentID, 44)
+        XCTAssertEqual(repository.lessonSession?.submissionErrorMessage, "No internet connection.")
+        XCTAssertEqual(repository.lessonSession?.completionIntentState, .unknown)
+        XCTAssertTrue(repository.reconciledLessonAssignmentIDs.isEmpty)
+        XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
+
+        await sut.retryPendingCompletion()
+        XCTAssertEqual(repository.reconciledLessonAssignmentIDs, [44])
+        XCTAssertEqual(sut.primaryQuizActionTitle, "Retry Save")
+        XCTAssertEqual(repository.lessonSession?.pendingCompletionAssignmentID, 44)
         XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
     }
 
@@ -4003,7 +4028,7 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.state, .quizzing)
         XCTAssertEqual(sut.currentSubject?.id, 102)
-        XCTAssertEqual(sut.questionLabel, "Meaning")
+        XCTAssertEqual(sut.questionLabel, "Radical Name")
         XCTAssertEqual(sut.primaryQuizActionTitle, "Submit")
         XCTAssertEqual(sut.userAnswer, "")
         XCTAssertEqual(
@@ -4883,13 +4908,13 @@ final class LessonSessionViewModelTests: XCTestCase {
         sut.deleteLastKana(owner: originalOwner)
         XCTAssertEqual(sut.userAnswer, "ほn")
 
-        sut.userAnswer = "wrong"
+        sut.userAnswer = "いえ"
         await sut.submitCurrentAnswer()
         XCTAssertTrue(sut.isAwaitingRetryAdvance)
         XCTAssertNil(sut.kanaChartOwner)
         sut.appendKana("や", owner: currentOwner)
         sut.deleteLastKana(owner: currentOwner)
-        XCTAssertEqual(sut.userAnswer, "wrong")
+        XCTAssertEqual(sut.userAnswer, "いえ")
 
         repository.lessonSession = LessonSessionSnapshot(
             remainingAssignmentIDs: [44], totalAssignmentCount: 1,
@@ -4961,7 +4986,7 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         XCTAssertEqual(resumed.state, .quizzing)
         XCTAssertEqual(resumed.currentSubject?.id, 101)
-        XCTAssertEqual(resumed.questionLabel, "Meaning")
+        XCTAssertEqual(resumed.questionLabel, "Radical Name")
         XCTAssertEqual(resumed.progressText, "1/1")
         XCTAssertEqual(resumed.userAnswer, "Gro")
         XCTAssertFalse(resumed.isAwaitingSubmissionRetry)
@@ -5422,7 +5447,7 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         XCTAssertEqual(resumed.state, .quizzing)
         XCTAssertEqual(resumed.currentSubject?.id, 103)
-        XCTAssertEqual(resumed.questionLabel, "Meaning")
+        XCTAssertEqual(resumed.questionLabel, "Radical Name")
 
         resumed.userAnswer = "Ground"
         await resumed.submitCurrentAnswer()
@@ -5509,10 +5534,10 @@ final class LessonSessionViewModelTests: XCTestCase {
         await requeueResumed.load()
 
         let interveningSubjects: [(id: Int, answer: String, progress: String)] = [
-            (103, "Ground", "Subject 1/5 • Meaning 1/1"),
-            (104, "Two", "Subject 2/5 • Meaning 1/1"),
-            (105, "Three", "Subject 3/5 • Meaning 1/1"),
-            (106, "Four", "Subject 4/5 • Meaning 1/1")
+            (103, "Ground", "Subject 1/5 • Radical Name 1/1"),
+            (104, "Two", "Subject 2/5 • Radical Name 1/1"),
+            (105, "Three", "Subject 3/5 • Radical Name 1/1"),
+            (106, "Four", "Subject 4/5 • Radical Name 1/1")
         ]
         for subject in interveningSubjects {
             XCTAssertEqual(requeueResumed.currentSubject?.id, subject.id)
@@ -5674,7 +5699,7 @@ final class LessonSessionViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.state, .studying)
         XCTAssertEqual(sut.currentSubject?.id, 104)
-        XCTAssertEqual(sut.questionLabel, "Meaning")
+        XCTAssertEqual(sut.questionLabel, "Radical Name")
         XCTAssertEqual(sut.progressText, "2/2")
         XCTAssertEqual(repository.lessonSession?.remainingAssignmentIDs, [46])
         XCTAssertEqual(repository.lessonSession?.phase, .studying)
