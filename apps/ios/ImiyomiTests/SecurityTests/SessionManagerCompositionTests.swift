@@ -12,7 +12,9 @@ struct SessionManagerCompositionTests {
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let store = PersistenceManager(inMemory: true)
-        let session = SessionManager(persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults))
+        let session = SessionManager(
+            persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults)
+        )
         try store.replaceStudyMaterials([], forRequestedSubjectIDs: [42])
         #expect(try store.accountModelReadback().reviewSessionCount == 1)
         #expect(try !session.blocksLogin(replacingCredential: true))
@@ -79,7 +81,9 @@ struct SessionManagerCompositionTests {
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let store = PersistenceManager(inMemory: true)
-        let session = SessionManager(persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults))
+        let session = SessionManager(
+            persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults)
+        )
         let auth = AuthenticationManager.fixture(sessionManager: session)
         try #require(auth.login(apiKey: "fixture-first") == .authenticated(accountChanged: false))
         let saved = completedWrapUp()
@@ -98,34 +102,10 @@ struct SessionManagerCompositionTests {
         case unknownRow, archive, uncertainSubmission
     }
 
-    @Test(arguments: UnsafeReview.allCases)
-    func unsafeReviewEvidenceStillBlocksReplacement(_ evidence: UnsafeReview) throws {
-        let name = "Imiyomi.tests.reviewEvidence.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
-        let store = PersistenceManager(inMemory: true)
-        let session = SessionManager(persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults))
-        let saved = completedWrapUp()
-        let encoded = try JSONEncoder().encode(saved)
-        var json = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
-        var id = "active"
-        var version = saved.version
+    private func invalidateCompletedSnapshot(
+        _ json: inout [String: Any], saved: ReviewSessionSnapshot, evidence: UnsafeReview
+    ) throws {
         switch evidence {
-        case .ready: json["state"] = "ready"
-        case .feedback: json["phase"] = "feedback"
-        case .unseen:
-            let item: [String: Any] = ["assignmentID": 1, "subjectID": 101, "subjectType": "radical",
-                                       "questionType": "Meaning", "readyAtStep": 0, "srsStage": 2, "hidden": false]
-            json["unseenQueue"] = [item]
-        case .queued:
-            let key: [String: Any] = ["assignmentID": 1, "questionType": "Meaning"]
-            json["readyOrder"] = [key]
-        case .draft: json["userAnswer"] = "Sun"
-        case .pending: json["pendingCommitAssignmentID"] = 1
-        case .halfComplete: json["pendingHalfCompletionCount"] = 1
-        case .undo: json["canUndo"] = true
-        case .retry: json["retryAvailableAt"] = json["savedAt"]
-        case .wrapUp: json["isWrapUpEnabled"] = true
         case .unstamped, .duplicateAttempt:
             var attempts = try #require(json["attemptHistory"] as? [[String: Any]])
             if evidence == .unstamped {
@@ -137,6 +117,41 @@ struct SessionManagerCompositionTests {
         case .missingBundle: json["localResourceBundle"] = nil
         case .rebuilding: json["needsQueueRebuildAfterQuarantine"] = true
         case .quarantined: json["quarantinedAttemptIDs"] = saved.attemptHistory.map { $0.id.uuidString }
+        default:
+            let item: [String: Any] = ["assignmentID": 1, "subjectID": 101, "subjectType": "radical",
+                                       "questionType": "Meaning", "readyAtStep": 0, "srsStage": 2, "hidden": false]
+            let key: [String: Any] = ["assignmentID": 1, "questionType": "Meaning"]
+            let changes: [UnsafeReview: [String: Any]] = [
+                .ready: ["state": "ready"],
+                .feedback: ["phase": "feedback"],
+                .unseen: ["unseenQueue": [item]],
+                .queued: ["readyOrder": [key]],
+                .draft: ["userAnswer": "Sun"],
+                .pending: ["pendingCommitAssignmentID": 1],
+                .halfComplete: ["pendingHalfCompletionCount": 1],
+                .undo: ["canUndo": true],
+                .retry: ["retryAvailableAt": try #require(json["savedAt"])],
+                .wrapUp: ["isWrapUpEnabled": true]
+            ]
+            json.merge(try #require(changes[evidence])) { _, changed in changed }
+        }
+    }
+
+    @Test(arguments: UnsafeReview.allCases)
+    func unsafeReviewEvidenceStillBlocksReplacement(_ evidence: UnsafeReview) throws {
+        let name = "Imiyomi.tests.reviewEvidence.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let store = PersistenceManager(inMemory: true)
+        let session = SessionManager(
+            persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults)
+        )
+        let saved = completedWrapUp()
+        let encoded = try JSONEncoder().encode(saved)
+        var json = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        var id = "active"
+        var version = saved.version
+        switch evidence {
         case .corrupt: json.removeAll()
         case .future:
             version += 1
@@ -148,7 +163,11 @@ struct SessionManagerCompositionTests {
         case .uncertainSubmission:
             let payload = ReviewMutationPayload(assignmentID: 1, subjectID: 101, subjectType: "radical",
                 incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, createdAt: saved.savedAt)
-            try store.saveReviewMutation(.init(payload: payload, phase: .reconciliationRequired, updatedAt: saved.savedAt))
+            try store.saveReviewMutation(.init(
+                payload: payload, phase: .reconciliationRequired, updatedAt: saved.savedAt
+            ))
+        default:
+            try invalidateCompletedSnapshot(&json, saved: saved, evidence: evidence)
         }
         let data = try JSONSerialization.data(withJSONObject: json)
         if evidence != .corrupt {

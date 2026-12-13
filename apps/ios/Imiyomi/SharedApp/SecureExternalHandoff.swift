@@ -320,8 +320,14 @@ struct SavedWorkGuidance: View {
     var body: some View {
         DisclosureGroup("How to check saved work") {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Return to Lessons or Reviews. If a submission is uncertain, use Check Status there. It checks WaniKani without sending the answer again.")
-                Text("For an older review, open Saved Work in review history. Keep any unsent edits until you can confirm them. Signing out removes local copies.")
+                Text("""
+                    Return to Lessons or Reviews. If a submission is uncertain, use Check Status there. It \
+                    checks WaniKani without sending the answer again.
+                    """)
+                Text("""
+                    For an older review, open Saved Work in review history. Keep any unsent edits until \
+                    you can confirm them. Signing out removes local copies.
+                    """)
             }
             .font(.subheadline)
             .fixedSize(horizontal: false, vertical: true)
@@ -350,7 +356,11 @@ struct ConfirmedSignOutButton: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This removes your token, downloaded account data, Saved Work, unfinished lessons and drafts from this device. Unconfirmed answers may already be on WaniKani. Cancel and use Check Status in Lessons or Reviews first. App preferences stay here.")
+            Text("""
+                This removes your token, downloaded account data, Saved Work, unfinished lessons and \
+                drafts from this device. Unconfirmed answers may already be on WaniKani. Cancel and \
+                use Check Status in Lessons or Reviews first. App preferences stay here.
+                """)
         }
     }
 }

@@ -284,7 +284,8 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         } catch WaniKaniAccessDenial.submitReview {
             try Task.checkCancellation()
             guard isCurrentAccount() else { throw CancellationError() }
-            guard try persistenceManager.fetchReviewMutation(assignmentID: durable.payload.assignmentID) == outbound else {
+            let persisted = try persistenceManager.fetchReviewMutation(assignmentID: durable.payload.assignmentID)
+            guard persisted == outbound else {
                 throw ReviewMutationError.journalMismatch
             }
             let denied = outbound.transitioning(

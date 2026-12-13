@@ -121,8 +121,7 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(repository.reviewSessionSnapshot?.userAnswer, "Draft typed during the initial save")
     }
 
-    func test_deniedSubmissionCanContinueAfterRelaunchWithoutRetryOrOfflineStudy() async throws {
-        let repository = MockReviewSessionRepository()
+    private func submitDeniedReview(in repository: MockReviewSessionRepository) async -> ReviewMutationSnapshot {
         repository.mockAssignments = [assignment(stage: 4)]
         let first = makeSUT(repository)
         await first.load()
@@ -142,6 +141,12 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         }
         XCTAssertTrue(first.canContinuePastDeniedReview)
         XCTAssertFalse(first.canContinuePastUnconfirmedReview)
+        return denied
+    }
+
+    func test_deniedSubmissionCanContinueAfterRelaunchWithoutRetryOrOfflineStudy() async throws {
+        let repository = MockReviewSessionRepository()
+        let denied = await submitDeniedReview(in: repository)
         let original = try XCTUnwrap(repository.reviewSessionSnapshot)
         let resumed = makeSUT(repository)
         await resumed.load()

@@ -23,10 +23,15 @@ struct StrokeOrderProviderTests {
 
         let path = "\(Self.revision)/kanji/04e00.svg"
         let expected = try #require(URL(string: "https://raw.githubusercontent.com/KanjiVG/kanjivg/\(path)"))
-        #expect(StrokeOrderProvider.sourceURL(for: "一")?.absoluteString == "https://github.com/KanjiVG/kanjivg/blob/\(path)")
+        #expect(
+            StrokeOrderProvider.sourceURL(for: "一")?.absoluteString
+                == "https://github.com/KanjiVG/kanjivg/blob/\(path)"
+        )
         let online = StrokeOrderProvider(cacheDirectory: directory) { request in
             #expect(request.url == expected)
-            let response = try #require(HTTPURLResponse(url: expected, statusCode: 200, httpVersion: nil, headerFields: nil))
+            let response = try #require(HTTPURLResponse(
+                url: expected, statusCode: 200, httpVersion: nil, headerFields: nil
+            ))
             return (Data(Self.svg.utf8), response)
         }
         let downloaded = try await online.strokeOrderSVG(for: "一")
@@ -67,7 +72,9 @@ struct StrokeOrderProviderTests {
             try Data(invalid.utf8).write(to: cache)
             let provider = StrokeOrderProvider(cacheDirectory: directory) { request in
                 let url = try #require(request.url)
-                let response = try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
+                let response = try #require(HTTPURLResponse(
+                    url: url, statusCode: 200, httpVersion: nil, headerFields: nil
+                ))
                 return (Data(invalid.utf8), response)
             }
             let result = try await provider.strokeOrderSVG(for: "一")

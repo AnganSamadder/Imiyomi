@@ -56,7 +56,10 @@ struct ImiyomiAboutView: View {
                 Text("WaniKani and Tofugu don’t make or support Imiyomi.")
                 HelpOfficialHandoffButton(
                     destination: .support,
-                    detailOverride: "For WaniKani account, billing, or service issues, choose Chat with Us in the official Knowledge Guide."
+                    detailOverride: """
+                        For WaniKani account, billing, or service issues, choose Chat with Us in the official \
+                        Knowledge Guide.
+                        """
                 )
             }
 
@@ -82,7 +85,8 @@ struct ImiyomiAboutView: View {
     private static let sources = [
         (title: "WaniKani API", address: "https://docs.api.wanikani.com/20170710/"),
         (title: "KanjiVG", address: "https://kanjivg.tagaini.net/"),
-        (title: "Original stroke diagrams", address: "https://github.com/KanjiVG/kanjivg/tree/\(StrokeOrderProvider.sourceRevision)/kanji"),
+        (title: "Original stroke diagrams",
+         address: "https://github.com/KanjiVG/kanjivg/tree/\(StrokeOrderProvider.sourceRevision)/kanji"),
         (title: "CC BY-SA 3.0", address: "https://creativecommons.org/licenses/by-sa/3.0/")
     ]
 }
@@ -95,7 +99,10 @@ private struct ImiyomiFeedbackView: View {
             if let url = info.quickReportURL {
                 AppSectionTitle(icon: "safari.fill", text: "Quick report")
                 AppCard {
-                    Text("Choose a screen, problem, device and build. The website counts reports by day. It doesn’t ask for contact details, so you won’t get a reply there.")
+                    Text("""
+                        Choose a screen, problem, device and build. The website counts reports by day. It \
+                        doesn’t ask for contact details, so you won’t get a reply there.
+                        """)
                     Text(info.versionDescription)
                         .font(.headline)
                         .textSelection(.enabled)
@@ -107,11 +114,17 @@ private struct ImiyomiFeedbackView: View {
             AppCard {
                 Text("1. Open TestFlight and select Imiyomi in Apps.")
                 Text("2. Tap Send Beta Feedback and choose Don’t Include Screenshot.")
-                Text("3. Describe what you did, what you expected, and what happened. Review your message and tap Submit.")
+                Text("""
+                    3. Describe what you did, what you expected, and what happened. Review your message \
+                    and tap Submit.
+                    """)
                 Divider()
                 Text("Leave out your API token, account details, personal notes, screenshots, and logs.")
                     .font(.headline)
-                Text("Apple receives TestFlight feedback and shares it with the developer. TestFlight may also include device and diagnostic information.")
+                Text("""
+                    Apple receives TestFlight feedback and shares it with the developer. TestFlight may \
+                    also include device and diagnostic information.
+                    """)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -122,7 +135,10 @@ private struct ImiyomiFeedbackView: View {
                     Text(url.path())
                         .textSelection(.enabled)
                     AboutExternalButton(title: "Email the Developer", url: url)
-                    Text("The developer will see your email address if you send a message. Include the app version to help identify the issue.")
+                    Text("""
+                        The developer will see your email address if you send a message. Include the app \
+                        version to help identify the issue.
+                        """)
                     Text(info.versionDescription)
                         .font(.headline)
                         .textSelection(.enabled)
@@ -139,8 +155,15 @@ struct ImiyomiPrivacyView: View {
         AppScreen(title: "Privacy", showsHeader: false) {
             AppSectionTitle(icon: "key.fill", text: "Connecting to WaniKani")
             AppCard {
-                Text("Imiyomi is an unofficial WaniKani client. It saves your personal access token in the iOS Keychain and sends it to the WaniKani API to access your account. Treat the token like a password.")
-                Text("Imiyomi keeps a local copy of your profile, assignments, study content, review history, notes, and synonyms so you can see your progress.")
+                Text("""
+                    Imiyomi is an unofficial WaniKani client. It saves your personal access token in the \
+                    iOS Keychain and sends it to the WaniKani API to access your account. Treat the token \
+                    like a password.
+                    """)
+                Text("""
+                    Imiyomi keeps a local copy of your profile, assignments, study content, review \
+                    history, notes, and synonyms so you can see your progress.
+                    """)
                 if let url = ImiyomiSupportInfo.installed.privacyURL {
                     Divider()
                     AboutExternalButton(title: "Imiyomi Privacy Policy", url: url)
@@ -149,31 +172,76 @@ struct ImiyomiPrivacyView: View {
 
             AppSectionTitle(icon: "graduationcap.fill", text: "Study and Saved Work")
             AppCard {
-                Text("Lessons and reviews require an internet connection. Imiyomi sends lesson starts and review results to WaniKani, including assignment IDs, times, and mistake counts. These actions change your progress.")
-                Text("When you save notes or synonyms, Imiyomi sends them to WaniKani. Avoid putting sensitive information in them.")
-                Text("To resume study or check a submission, Imiyomi can keep your exact answers and unfinished sessions on this device. An answer in Saved Work doesn’t prove WaniKani received it.")
+                Text("""
+                    Lessons and reviews require an internet connection. Imiyomi sends lesson starts and \
+                    review results to WaniKani, including assignment IDs, times, and mistake counts. These \
+                    actions change your progress.
+                    """)
+                Text("""
+                    When you save notes or synonyms, Imiyomi sends them to WaniKani. Avoid putting \
+                    sensitive information in them.
+                    """)
+                Text("""
+                    To resume study or check a submission, Imiyomi can keep your exact answers and \
+                    unfinished sessions on this device. An answer in Saved Work doesn’t prove WaniKani \
+                    received it.
+                    """)
             }
 
             AppSectionTitle(icon: "network", text: "Community and downloads")
             AppCard {
-                Text("Browsing Community sends searches and page requests to WaniKani’s public forum. Imiyomi remembers where you were reading. To post, use the official forum in your browser.")
-                Text("Audio and images load from addresses supplied by WaniKani. Imiyomi can request a KanjiVG stroke diagram from GitHub by character code and cache the diagram on this device.")
-                Text("These services and sites you open can see your IP address and the requested resource, such as a particular kanji.")
+                Text("""
+                    Browsing Community sends searches and page requests to WaniKani’s public forum. \
+                    Imiyomi remembers where you were reading. To post, use the official forum in your \
+                    browser.
+                    """)
+                Text("""
+                    Audio and images load from addresses supplied by WaniKani. Imiyomi can request a \
+                    KanjiVG stroke diagram from GitHub by character code and cache the diagram on this \
+                    device.
+                    """)
+                Text("""
+                    These services and sites you open can see your IP address and the requested resource, \
+                    such as a particular kanji.
+                    """)
             }
 
             AppSectionTitle(icon: "bell.fill", text: "Reminders and feedback")
             AppCard {
-                Text("With permission, Imiyomi schedules study reminders on your device. Notifications can appear on the Lock Screen. You can change them in Settings → Notifications.")
-                Text("Apple receives TestFlight feedback and can link it to your Apple Account. TestFlight can share feedback, contact details, usage, crash reports, and device information with the developer.")
-                Text("The support website counts quick reports by day, screen, issue, device type and build. It doesn’t ask for a token, contact details or screenshots. The hosting service processes web requests to run the site.")
-                Text("For privacy questions, use Send Beta Feedback in TestFlight. Keep tokens and personal information out of reports.")
+                Text("""
+                    With permission, Imiyomi schedules study reminders on your device. Notifications can \
+                    appear on the Lock Screen. You can change them in Settings → Notifications.
+                    """)
+                Text("""
+                    Apple receives TestFlight feedback and can link it to your Apple Account. TestFlight \
+                    can share feedback, contact details, usage, crash reports, and device information with \
+                    the developer.
+                    """)
+                Text("""
+                    The support website counts quick reports by day, screen, issue, device type and build. \
+                    It doesn’t ask for a token, contact details or screenshots. The hosting service \
+                    processes web requests to run the site.
+                    """)
+                Text("""
+                    For privacy questions, use Send Beta Feedback in TestFlight. Keep tokens and personal \
+                    information out of reports.
+                    """)
             }
 
             AppSectionTitle(icon: "lock.shield.fill", text: "Removing access")
             AppCard {
-                Text("Check Saved Work and resolve uncertain submissions before signing out, replacing your token, or removing the app. You could lose local answers.")
-                Text("Signing out in Settings → Data and Account removes the saved token and local account data. Preferences and downloaded reference files can remain.")
-                Text("Signing out doesn’t delete your WaniKani account, reverse changes, or revoke a token. To stop a token from working, revoke it on WaniKani under Settings → API Tokens.")
+                Text("""
+                    Check Saved Work and resolve uncertain submissions before signing out, replacing your \
+                    token, or removing the app. You could lose local answers.
+                    """)
+                Text("""
+                    Signing out in Settings → Data and Account removes the saved token and local account \
+                    data. Preferences and downloaded reference files can remain.
+                    """)
+                Text("""
+                    Signing out doesn’t delete your WaniKani account, reverse changes, or revoke a token. \
+                    To stop a token from working, revoke it on WaniKani under Settings → API Tokens.
+                    """)
                 SecureExternalHandoffButton(destination: .apiTokens)
             }
         }

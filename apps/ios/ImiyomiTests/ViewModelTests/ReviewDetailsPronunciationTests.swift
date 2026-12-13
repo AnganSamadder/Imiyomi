@@ -66,12 +66,10 @@ struct ReviewDetailsPronunciationTests {
         case cold, cached, slow, failed, metered
     }
 
-    @Test(arguments: PitchCondition.allCases)
-    func reviewGradesIndependentlyOfPitchPreparation(condition: PitchCondition) async throws {
-        let held = HeldPitchSource()
-        let attempts = PitchLoadProbe()
-        let transfers = PitchLoadProbe()
-        let pitch = PitchAccentProvider(sourceLoader: {
+    private func makePitchProvider(
+        _ condition: PitchCondition, held: HeldPitchSource, attempts: PitchLoadProbe, transfers: PitchLoadProbe
+    ) -> PitchAccentProvider {
+        PitchAccentProvider(sourceLoader: {
             try await PitchAccentProvider.loadDictionary(
                 revision: String(repeating: "b", count: 40), directory: nil
             ) { request in
@@ -85,6 +83,14 @@ struct ReviewDetailsPronunciationTests {
                 return ["部屋:へや": [2]]
             }
         })
+    }
+
+    @Test(arguments: PitchCondition.allCases)
+    func reviewGradesIndependentlyOfPitchPreparation(condition: PitchCondition) async throws {
+        let held = HeldPitchSource()
+        let attempts = PitchLoadProbe()
+        let transfers = PitchLoadProbe()
+        let pitch = makePitchProvider(condition, held: held, attempts: attempts, transfers: transfers)
         let manager = LinguisticEnrichmentManager(pitchAccentProvider: pitch) { _ in
             Issue.record("Vocabulary has no stroke diagram.")
             return nil

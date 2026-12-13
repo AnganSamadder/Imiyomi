@@ -252,7 +252,9 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
         let name = "Imiyomi.tests.receipt.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        let session = SessionManager(persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults))
+        let session = SessionManager(
+            persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults)
+        )
         // Completing the session retires the active row, but leaves its receipt.
         try store.clearReviewSession()
         XCTAssertTrue(try session.blocksLogin(replacingCredential: true))

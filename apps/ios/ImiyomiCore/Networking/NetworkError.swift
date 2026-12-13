@@ -20,7 +20,10 @@ public enum WaniKaniAccessDenial: LocalizedError, Equatable, Sendable {
         case .createStudyMaterials: "create notes and synonyms"
         case .updateStudyMaterials: "update notes and synonyms"
         }
-        return "WaniKani denied permission to \(action). Check your token’s permissions in Settings → Data and Account → Manage API Tokens."
+        return """
+        WaniKani denied permission to \(action). Check your token’s permissions in Settings → \
+        Data and Account → Manage API Tokens.
+        """
     }
 }
 

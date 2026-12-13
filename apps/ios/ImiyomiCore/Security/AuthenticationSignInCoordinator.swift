@@ -148,8 +148,14 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
         cancelRecovery()
         blockedBySavedWork = disposition == .unfinishedWork
         draft.recordVerificationError(blockedBySavedWork
-            ? "Saved work needs attention. Finish your lesson or review and check pending changes before connecting a different token. Your saved work is still here."
-            : "Imiyomi couldn’t confirm the current session. Keep this account and try again after unlocking your device.")
+            ? """
+                Saved work needs attention. Finish your lesson or review and check pending changes \
+                before connecting a different token. Your saved work is still here.
+                """
+            : """
+                Imiyomi couldn’t confirm the current session. Keep this account and try again after \
+                unlocking your device.
+                """)
     }
 
     /// Retries only the retained local transaction, provided its account revision still matches.

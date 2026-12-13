@@ -470,7 +470,10 @@ struct DashboardHomeView: View {
         AppCard {
             Text("Learn together in the WaniKani Community")
                 .font(.headline.weight(.semibold))
-            Text("Read study journals and book club discussions here. To post or reply, use the official WaniKani forum.")
+            Text("""
+                Read study journals and book club discussions here. To post or reply, use the official \
+                WaniKani forum.
+                """)
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)

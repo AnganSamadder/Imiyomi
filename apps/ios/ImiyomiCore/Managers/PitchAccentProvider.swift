@@ -146,7 +146,10 @@ public actor PitchAccentProvider {
         download: @Sendable (URLRequest) async throws -> [String: [Int]]
     ) async throws -> [String: [PitchPattern]] {
         guard revision.utf8.count == 40, revision.allSatisfy({ $0.isASCII && $0.isHexDigit }),
-              let url = URL(string: "https://raw.githubusercontent.com/birchill/%31%30%74%65%6E-ja-reader/\(revision)/data/words.ljson")
+              let url = URL(
+                  string: "https://raw.githubusercontent.com/birchill/%31%30%74%65%6E-ja-reader/"
+                      + "\(revision)/data/words.ljson"
+              )
         else { return [:] }
         let cacheURL = directory?.appendingPathComponent("jpdict_pitch_cache_v3_\(revision).plist")
         if let cacheURL, let data = try? Data(contentsOf: cacheURL),

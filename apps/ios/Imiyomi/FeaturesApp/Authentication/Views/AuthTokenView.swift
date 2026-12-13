@@ -102,7 +102,11 @@ private struct AuthTokenForm: View {
                 coordinator.cancelVerification()
             }
         } message: {
-            Text("Imiyomi will remove the current token and local account history, then sync again. This also applies to a new token for the same account. Your app preferences and progress on WaniKani stay intact.")
+            Text("""
+                Imiyomi will remove the current token and local account history, then sync again. This \
+                also applies to a new token for the same account. Your app preferences and progress on \
+                WaniKani stay intact.
+                """)
         }
         .task(id: submissionRequestID) {
             guard let requestID = submissionRequestID else { return }
@@ -120,12 +124,18 @@ private struct AuthTokenForm: View {
         .onDisappear {
             submissionRequestID = nil
             confirmsReplacement = false
-            if let nativeSession { nativeSession.authenticationFormDidDisappear() }
-            else { coordinator.dismiss() }
+            if let nativeSession {
+                nativeSession.authenticationFormDidDisappear()
+            } else {
+                coordinator.dismiss()
+            }
         }
         .onAppear {
-            if nativeSession?.needsAccountRecovery == true { isRecoveryFocused = true }
-            else if focusTokenFieldOnAppear && !showsSample { focusTokenField() }
+            if nativeSession?.needsAccountRecovery == true {
+                isRecoveryFocused = true
+            } else if focusTokenFieldOnAppear && !showsSample {
+                focusTokenField()
+            }
         }
     }
 
@@ -157,7 +167,10 @@ private struct AuthTokenForm: View {
             Text("Enter your WaniKani API token")
                 .font(.subheadline)
                 .foregroundStyle(.primary)
-            Text("Use a v2 token from WaniKani Settings. A read-only token lets you browse. Lessons, reviews and edits can change your WaniKani account.")
+            Text("""
+                Use a v2 token from WaniKani Settings. A read-only token lets you browse. Lessons, \
+                reviews and edits can change your WaniKani account.
+                """)
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)

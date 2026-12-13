@@ -453,7 +453,9 @@ public final class WaniKaniAPI {
             }
             isFirstRequest = false
 
-            let envelope: CollectionEnvelope<StudyMaterial> = try await request(currentEndpoint, denial: .readStudyMaterials)
+            let envelope: CollectionEnvelope<StudyMaterial> = try await request(
+                currentEndpoint, denial: .readStudyMaterials
+            )
             try Task.checkCancellation()
             allMaterials.append(contentsOf: envelope.data)
             nextURL = envelope.pages.nextURL

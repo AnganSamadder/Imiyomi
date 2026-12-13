@@ -45,7 +45,10 @@ enum RootSyncStatus {
         case AccountRuntime.OwnershipError.cleanupIncomplete:
             return RootBootstrapFailure(
                 kind: failure.kind,
-                message: "Account cleanup didn’t finish. Enter a replacement token to try again, or sign out to clear the local account. Sync can’t resume until cleanup finishes.",
+                message: """
+                    Account cleanup didn’t finish. Enter a replacement token to try again, or sign out to \
+                    clear the local account. Sync can’t resume until cleanup finishes.
+                    """,
                 offersTokenEntry: true
             )
         case NetworkError.unauthorized:

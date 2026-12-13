@@ -36,7 +36,9 @@ public actor StrokeOrderProvider {
 
     public func strokeOrderSVG(for character: Character) async throws -> String? {
         guard let hex = Self.kanjiVGHex(for: character),
-              let url = URL(string: "https://raw.githubusercontent.com/KanjiVG/kanjivg/\(Self.sourceRevision)/kanji/\(hex).svg")
+              let url = URL(
+                  string: "https://raw.githubusercontent.com/KanjiVG/kanjivg/\(Self.sourceRevision)/kanji/\(hex).svg"
+              )
         else { return nil }
 
         // Older unversioned entries could come from any of three different sources.

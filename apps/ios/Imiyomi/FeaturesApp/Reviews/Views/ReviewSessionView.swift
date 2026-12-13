@@ -612,7 +612,10 @@ struct ReviewSessionView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Your answers will stay in Saved Work for reference only. You’ll need to complete this review on WaniKani.")
+            Text("""
+                Your answers will stay in Saved Work for reference only. You’ll need to complete this \
+                review on WaniKani.
+                """)
         }
     }
 
