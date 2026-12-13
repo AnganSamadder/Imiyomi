@@ -473,9 +473,11 @@ final class ImiyomiUITests: XCTestCase {
         let bottom = app.tabBars.firstMatch.frame.minY - 12
         let center = (top + bottom) / 2
         let limit = (bottom - top) * 0.7
+        // Leave room for the card's bottom padding and the gap before the following section.
+        let targetBottom = bottom - 20
         let origin = app.coordinate(withNormalizedOffset: .zero)
         for _ in 0..<8 {
-            let delta = (first.frame.minY + last.frame.maxY) / 2 - center
+            let delta = last.frame.maxY - targetBottom
             if abs(delta) < 12 { break }
             let distance = min(max(delta, -limit), limit)
             let start = origin.withOffset(CGVector(dx: app.frame.width / 2, dy: center + distance / 2))

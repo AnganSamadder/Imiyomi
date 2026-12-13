@@ -56,22 +56,48 @@ struct ImiyomiSampleView: View {
             .id(step)
             .navigationTitle(step.title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(appearance.screenBackground, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(colorScheme, for: .navigationBar)
             .toolbar {
                 if step != .lesson && step != .complete {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Reset") { step = .lesson }
-                            .accessibilityHint("Starts the sample lesson over")
-                            .accessibilityIdentifier("sample-reset")
-                    }
+                    sampleAction(
+                        "Reset", placement: .topBarLeading, id: "sample-reset",
+                        hint: "Starts the sample lesson over"
+                    ) { step = .lesson }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .accessibilityHint("Closes the sample and discards your answers")
-                        .accessibilityIdentifier("sample-done")
-                }
+                sampleAction(
+                    "Done", placement: .topBarTrailing, id: "sample-done",
+                    hint: "Closes the sample and discards your answers"
+                ) { dismiss() }
             }
         }
         .tint(appearance.accent)
+    }
+
+    @ToolbarContentBuilder
+    private func sampleAction(
+        _ title: LocalizedStringKey, placement: ToolbarItemPlacement, id: String,
+        hint: LocalizedStringKey, action: @escaping () -> Void
+    ) -> some ToolbarContent {
+        let item = ToolbarItem(placement: placement) {
+            Button(action: action) {
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(appearance.screenBackground.legibleForeground)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .background(appearance.screenBackground)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(id)
+            .accessibilityHint(hint)
+        }
+        if #available(iOS 26.0, *) {
+            item.sharedBackgroundVisibility(.hidden)
+        } else {
+            item
+        }
     }
 
     @ViewBuilder
