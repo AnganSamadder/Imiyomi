@@ -70,6 +70,10 @@ struct DashboardHomeView: View {
                 dashboardLayoutItem(item)
             }
         }
+        // Keep the scroll viewport inside both safe-area edges. Otherwise SwiftUI extends it
+        // under the status bar and the floating tabs, where forecast rows are still exposed to VoiceOver.
+        .padding(.vertical, AppTheme.strokeWidth)
+        .background(palette.screenBackground.ignoresSafeArea())
         .tint(palette.accent)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
