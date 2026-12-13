@@ -237,72 +237,10 @@ public struct ExtraStudySessionSnapshot: Codable, Equatable, Sendable {
             return .invalid
         }
 
-        let completedQueueQuestionCount = restoredQueue
-            .prefix(currentIndex)
-            .reduce(into: 0) { count, subject in
-                count += Self.requiresReadingQuestion(for: subject) ? 2 : 1
-            }
-
         guard let pendingRolloverSubjectIDsByMode = validatedPendingRolloverSubjectIDs(
             pendingRolloverSubjectIDsByModeRawValue
-        ) else {
+        ), hasValidProgress(in: restoredQueue, rollover: pendingRolloverSubjectIDsByMode[mode]) else {
             return .invalid
-        }
-
-        switch phase {
-        case .active:
-            guard restoredQueue.indices.contains(currentIndex),
-                  completedSubjectCount == currentIndex,
-                  pendingRolloverSubjectIDsByMode[mode] == nil,
-                  hasValidAnswerState else {
-                return .invalid
-            }
-
-            let currentSubject = restoredQueue[currentIndex]
-            var expectedQuestionCount = completedQueueQuestionCount
-            switch questionType {
-            case .meaning:
-                if feedback == .correct {
-                    expectedQuestionCount += 1
-                }
-            case .reading:
-                guard Self.requiresReadingQuestion(for: currentSubject) else { return .invalid }
-                expectedQuestionCount += 1
-                if feedback == .correct {
-                    expectedQuestionCount += 1
-                }
-            }
-            guard completedQuestionCount == expectedQuestionCount else { return .invalid }
-
-        case .completed:
-            let expectedQuestionCount = restoredQueue.reduce(into: 0) { count, subject in
-                count += Self.requiresReadingQuestion(for: subject) ? 2 : 1
-            }
-            guard currentIndex == restoredQueue.count,
-                  completedSubjectCount == restoredQueue.count,
-                  completedQuestionCount == expectedQuestionCount,
-                  pendingRolloverSubjectIDsByMode[mode] == nil,
-                  questionType == .meaning,
-                  feedback == .none,
-                  userAnswer.isEmpty else {
-                return .invalid
-            }
-        case .rollover:
-            let expectedQuestionCount = restoredQueue.reduce(into: 0) { count, subject in
-                count += Self.requiresReadingQuestion(for: subject) ? 2 : 1
-            }
-            guard currentIndex == restoredQueue.count,
-                  completedSubjectCount == restoredQueue.count,
-                  completedQuestionCount == expectedQuestionCount,
-                  questionType == .meaning,
-                  feedback == .none,
-                  userAnswer.isEmpty else {
-                return .invalid
-            }
-            if pendingRolloverSubjectIDsByModeRawValue != nil,
-               pendingRolloverSubjectIDsByMode[mode] != queueSubjectIDs {
-                return .invalid
-            }
         }
 
         return .restored(
@@ -310,6 +248,35 @@ public struct ExtraStudySessionSnapshot: Codable, Equatable, Sendable {
             queue: restoredQueue,
             pendingRolloverSubjectIDsByMode: pendingRolloverSubjectIDsByMode
         )
+    }
+
+    // The caller has already checked that currentIndex lies in 0...queue.count.
+    private func hasValidProgress(in queue: [SubjectSnapshot], rollover: [Int]?) -> Bool {
+        var expectedQuestions = queue.prefix(currentIndex).reduce(into: 0) { count, subject in
+            count += Self.requiresReadingQuestion(for: subject) ? 2 : 1
+        }
+        switch phase {
+        case .active:
+            guard queue.indices.contains(currentIndex),
+                  completedSubjectCount == currentIndex,
+                  rollover == nil,
+                  hasValidAnswerState else { return false }
+            if questionType == .reading {
+                guard Self.requiresReadingQuestion(for: queue[currentIndex]) else { return false }
+                expectedQuestions += 1
+            }
+            if feedback == .correct { expectedQuestions += 1 }
+            return completedQuestionCount == expectedQuestions
+        case .completed, .rollover:
+            guard currentIndex == queue.count,
+                  completedSubjectCount == queue.count,
+                  completedQuestionCount == expectedQuestions,
+                  questionType == .meaning,
+                  feedback == .none,
+                  userAnswer.isEmpty else { return false }
+            if phase == .completed { return rollover == nil }
+            return pendingRolloverSubjectIDsByModeRawValue == nil || rollover == queueSubjectIDs
+        }
     }
 
     private func validatedPendingRolloverSubjectIDs(
