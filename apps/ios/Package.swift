@@ -141,7 +141,7 @@ let coreTestSources: [String] = [
     "TodayTests/TodayCountsModelTests.swift",
 
     // Target root
-    "ImiyomiTests.swift",
+    "ImiyomiTests.swift"
 ]
 
 // Exclude the native-only files from SwiftPM to avoid unhandled-source warnings.

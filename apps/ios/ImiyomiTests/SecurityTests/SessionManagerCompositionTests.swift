@@ -249,7 +249,11 @@ struct SessionManagerCompositionTests {
         #expect(defaults.persistentDomain(forName: name) as NSDictionary? == saved)
     }
     #endif
+}
 
+// MARK: - Sign-out and cleanup failures
+
+extension SessionManagerCompositionTests {
     @Test
     func explicitStoreAndPreferencesAreClearedTogether() throws {
         let name = "com.wanikani.app.tests.session.\(UUID().uuidString)"

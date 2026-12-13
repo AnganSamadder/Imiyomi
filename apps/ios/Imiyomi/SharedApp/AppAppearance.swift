@@ -76,3 +76,43 @@ extension View {
         modifier(AppProminentButtonAppearance())
     }
 }
+
+/// Read the owning scene above the window's light/dark override. Keep observing
+/// while an explicit mode is active so returning to System uses the latest trait.
+struct SceneAppearanceReader: UIViewRepresentable {
+    @Binding var scheme: ColorScheme?
+
+    func makeUIView(context: Context) -> Probe {
+        let view = Probe()
+        view.isUserInteractionEnabled = false
+        view.didChange = { scheme = $0 }
+        return view
+    }
+
+    func updateUIView(_ uiView: Probe, context: Context) {}
+
+    final class Probe: UIView {
+        var didChange: ((ColorScheme?) -> Void)?
+        private weak var observedScene: UIWindowScene?
+        private var registration: (any UITraitChangeRegistration)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if let registration { observedScene?.unregisterForTraitChanges(registration) }
+            observedScene = window?.windowScene
+            registration = observedScene?.registerForTraitChanges(
+                [UITraitUserInterfaceStyle.self]
+            ) { [weak self] (_: UIWindowScene, _: UITraitCollection) in
+                self?.refresh()
+            }
+            refresh()
+        }
+
+        private func refresh() {
+            Task { @MainActor [weak self] in
+                guard let self, let scene = observedScene else { return }
+                didChange?(ColorScheme(scene.traitCollection.userInterfaceStyle))
+            }
+        }
+    }
+}

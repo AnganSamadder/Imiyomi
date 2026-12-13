@@ -300,7 +300,9 @@ private struct AuthTokenForm: View {
         }
         .disabled(submissionRequestID != nil || coordinator.isSubmitting)
     }
+}
 
+extension AuthTokenForm {
     private func requestSubmission() {
         guard submissionRequestID == nil, coordinator.allowsSubmission(at: Date()) else { return }
         isTokenFieldFocused = false

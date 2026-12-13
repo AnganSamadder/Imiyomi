@@ -363,7 +363,11 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(app.buttons["community-topic-6001"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.activityIndicators["community-loading"].exists)
     }
+}
 
+// MARK: - Today
+
+extension ImiyomiUITests {
     @MainActor
     func test_todayScenarios_renderSummaryForecastWithoutExternalTraffic() throws {
         executionTimeAllowance = 240
@@ -809,7 +813,11 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["dashboard-refresh-error"].exists)
         XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
     }
+}
 
+// MARK: - Lessons
+
+extension ImiyomiUITests {
     @MainActor
     func test_lessonsFixture_completionRefreshesTodayWithoutManualRefresh() throws {
         let app = UITestApplicationFactory.make(
@@ -1744,7 +1752,11 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(app.buttons["lesson-start-quiz-button"].exists)
         XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
     }
+}
 
+// MARK: - Reviews
+
+extension ImiyomiUITests {
     @MainActor
     func test_newUserReviewsEmptyState_explainsNextStepAndReturnsToToday() {
         let app = UITestApplicationFactory.make(
@@ -2068,7 +2080,11 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(subjectDetails.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
     }
+}
 
+// MARK: - Subjects and search
+
+extension ImiyomiUITests {
     @MainActor
     func test_subjectCatalogFixture_showsOfficialAssignmentStates() {
         let app = UITestApplicationFactory.make(
@@ -2512,7 +2528,11 @@ final class ImiyomiUITests: XCTestCase {
             app.staticTexts["Try characters, a meaning, reading, official slug, or part of speech."].exists
         )
     }
+}
 
+// MARK: - Settings
+
+extension ImiyomiUITests {
     @MainActor
     func test_settingsAudioPreferences_exposeIndependentNativeControls() throws {
         let app = UITestApplicationFactory.make(
@@ -2679,7 +2699,11 @@ final class ImiyomiUITests: XCTestCase {
         )
         XCTAssertTrue(deniedApp.buttons["settings-open-notification-settings"].exists)
     }
+}
 
+// MARK: - Extra Study
+
+extension ImiyomiUITests {
     @MainActor
     func test_extraStudyFixture_keyboardAccessoryDismissal_neverGradesDrafts() throws {
         let app = UITestApplicationFactory.make(initialExtraStudy: true)
@@ -3192,7 +3216,11 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["extra-study-incorrect"].exists)
     }
+}
 
+// MARK: - Progress
+
+extension ImiyomiUITests {
     @MainActor
     func test_progressFixture_exercisesWebsiteMatchedHierarchy() throws {
         let app = UITestApplicationFactory.make(authenticated: true, scenario: "activeMidLevel")
@@ -3381,7 +3409,11 @@ final class ImiyomiUITests: XCTestCase {
             recoveryApp.descendants(matching: .any)["progress-level-card"].waitForExistence(timeout: 5)
         )
     }
+}
 
+// MARK: - External links and account access
+
+extension ImiyomiUITests {
     @MainActor
     func test_secureExternalHandoff_requiresConfirmationWithoutLeavingApp() throws {
         let app = UITestApplicationFactory.make(

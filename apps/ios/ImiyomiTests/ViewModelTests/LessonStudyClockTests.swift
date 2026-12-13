@@ -162,6 +162,49 @@ struct LessonStudyClockTests {
                 readings: []
             )
         )]
+        try await freezeIntentAfterRateLimit(
+            repository: repository, materialRepository: materialRepository, studyDate: studyDate,
+            operationalStart: operationalStart, operationalClock: operationalClock
+        )
+
+        operationalClock.set(operationalStart.addingTimeInterval(86_400))
+        let replacementStudyDate = studyDate.addingTimeInterval(604_800)
+        let resumed = LessonSessionViewModel(
+            repository: repository,
+            studyMaterialRepository: materialRepository,
+            studyNow: { replacementStudyDate },
+            now: { operationalClock.read() }
+        )
+        await resumed.load()
+        try #require(resumed.pendingCompletionAssignmentID == 43)
+        #expect(repository.lessonSession?.pendingCompletionStartedAt == studyDate)
+        #expect(repository.attemptedLessonAssignmentIDs == [43])
+
+        // A lost response is ambiguous until the fixture explicitly proves non-acceptance.
+        repository.lessonCompletionReconciliation = .confirmedNotStarted
+        await resumed.retryPendingCompletion()
+        #expect(resumed.completionIntentState == .confirmedNotStarted)
+        #expect(repository.reconciledLessonAssignmentIDs == [43])
+        #expect(repository.attemptedLessonAssignmentIDs == [43])
+        #expect(repository.lessonSession?.pendingCompletionStartedAt == studyDate)
+
+        repository.completeLessonError = nil
+        operationalClock.set(operationalStart.addingTimeInterval(172_800))
+        await resumed.retryPendingCompletion()
+        #expect(resumed.state == .complete)
+        #expect(repository.attemptedLessonAssignmentIDs == [43, 43])
+        #expect(repository.attemptedLessonStartedAts == [studyDate, studyDate])
+        #expect(repository.completedLessonAssignmentIDs == [43])
+        #expect(repository.lessonSession == nil)
+    }
+
+    private func freezeIntentAfterRateLimit(
+        repository: MockLessonSessionRepository,
+        materialRepository: MockStudyMaterialRepository,
+        studyDate: Date,
+        operationalStart: Date,
+        operationalClock: LessonStudyOperationalClock
+    ) async throws {
         repository.error = NetworkError.rateLimited(retryAfter: 3)
         let first = LessonSessionViewModel(
             repository: repository,
@@ -201,36 +244,6 @@ struct LessonStudyClockTests {
         #expect(repository.attemptedLessonStartedAts == [studyDate])
         #expect(repository.completedLessonAssignmentIDs.isEmpty)
         first.retire()
-
-        operationalClock.set(operationalStart.addingTimeInterval(86_400))
-        let replacementStudyDate = studyDate.addingTimeInterval(604_800)
-        let resumed = LessonSessionViewModel(
-            repository: repository,
-            studyMaterialRepository: materialRepository,
-            studyNow: { replacementStudyDate },
-            now: { operationalClock.read() }
-        )
-        await resumed.load()
-        try #require(resumed.pendingCompletionAssignmentID == 43)
-        #expect(repository.lessonSession?.pendingCompletionStartedAt == studyDate)
-        #expect(repository.attemptedLessonAssignmentIDs == [43])
-
-        // A lost response is ambiguous until the fixture explicitly proves non-acceptance.
-        repository.lessonCompletionReconciliation = .confirmedNotStarted
-        await resumed.retryPendingCompletion()
-        #expect(resumed.completionIntentState == .confirmedNotStarted)
-        #expect(repository.reconciledLessonAssignmentIDs == [43])
-        #expect(repository.attemptedLessonAssignmentIDs == [43])
-        #expect(repository.lessonSession?.pendingCompletionStartedAt == studyDate)
-
-        repository.completeLessonError = nil
-        operationalClock.set(operationalStart.addingTimeInterval(172_800))
-        await resumed.retryPendingCompletion()
-        #expect(resumed.state == .complete)
-        #expect(repository.attemptedLessonAssignmentIDs == [43, 43])
-        #expect(repository.attemptedLessonStartedAts == [studyDate, studyDate])
-        #expect(repository.completedLessonAssignmentIDs == [43])
-        #expect(repository.lessonSession == nil)
     }
 }
 
