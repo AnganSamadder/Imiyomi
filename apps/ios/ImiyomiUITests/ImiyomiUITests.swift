@@ -434,11 +434,19 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(finalDay.label.contains("26 total"))
         XCTAssertFalse(activeApp.staticTexts["External network requests are disabled for UI tests"].exists)
 
-        // Check both ranges in the default order, including the transition between them.
+        // Include both neighboring labels, which are only partially visible at the edges of the cards.
+        frameTodayRange(
+            from: activeApp.staticTexts["Choose the forecast periods shown on Today."], through: workload,
+            in: activeApp, name: "Default forecast settings"
+        )
         frameTodayRange(from: firstDay, through: finalDay, in: activeApp, name: "Default five-day forecast")
         let fourthDay = activeApp.descendants(matching: .any)["dashboard-five-day-3"]
         let redoLessons = activeApp.buttons["dashboard-redo-recent-mistakes-lessons"]
         frameTodayRange(from: fourthDay, through: redoLessons, in: activeApp, name: "Default Recent Mistakes")
+        frameTodayRange(
+            from: redoLessons, through: activeApp.staticTexts["Optional practice outside regular Reviews"],
+            in: activeApp, name: "Default Extra Study"
+        )
 
         let lessonsButton = activeApp.scrollViews.buttons["Today’s Lessons"]
         for _ in 0..<12 where !lessonsButton.isHittable {
@@ -481,24 +489,25 @@ final class ImiyomiUITests: XCTestCase {
         )
         XCTAssertTrue(groups.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(groups.count, 8)
-        let last = includingMistakes ? "recentMistakes" : "reviewForecast"
-        XCTAssertEqual(groups.element(boundBy: 7).identifier, "dashboard-widget-group-default-\(last)")
+        let lastGroup = includingMistakes ? "recentMistakes" : "reviewForecast"
+        XCTAssertEqual(groups.element(boundBy: 7).identifier, "dashboard-widget-group-default-\(lastGroup)")
         let days = app.descendants(matching: .any)
-        if includingMistakes {
-            frameTodayRange(
-                from: days["dashboard-five-day-3"],
-                through: app.buttons["dashboard-redo-recent-mistakes-lessons"],
-                in: app, name: "Recent Mistakes"
-            )
-        } else {
-            frameTodayRange(
-                from: app.staticTexts["dashboard-forecast-theme-header-next5Days"],
-                through: days["dashboard-five-day-4"],
-                in: app, name: "Five-day forecast"
-            )
-        }
+        let first = includingMistakes
+            ? days["dashboard-five-day-3"] : app.staticTexts["dashboard-forecast-theme-header-next5Days"]
+        let end = includingMistakes
+            ? app.buttons["dashboard-redo-recent-mistakes-lessons"] : days["dashboard-five-day-4"]
+        let section = includingMistakes ? "Recent Mistakes" : "Five-day forecast"
+        frameTodayRange(from: first, through: end, in: app, name: section)
         XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
-        try app.performAccessibilityAudit()
+
+        // Other audit types can reflow this scroll view by several rows. Check contrast on the
+        // captured viewport first, then run every remaining check. Every finding fails the test.
+        let startY = first.frame.minY
+        let endY = end.frame.maxY
+        try app.performAccessibilityAudit(for: .contrast)
+        XCTAssertEqual(first.frame.minY, startY, accuracy: 1)
+        XCTAssertEqual(end.frame.maxY, endY, accuracy: 1)
+        try app.performAccessibilityAudit(for: .all.subtracting(.contrast))
     }
 
     @MainActor
