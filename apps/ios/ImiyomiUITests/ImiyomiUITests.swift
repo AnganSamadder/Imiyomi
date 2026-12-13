@@ -411,8 +411,8 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(activeApp.descendants(matching: .any)["dashboard-level-kanji"].exists)
         XCTAssertTrue(activeApp.descendants(matching: .any)["dashboard-level-vocabulary"].exists)
         // The explicit activeMidLevel scenario has three passed kanji out of four and 18 vs 14 reviews.
-        let levelUp = activeApp.descendants(matching: .any)["dashboard-level-up-progress"]
-        XCTAssertTrue(levelUp.label.contains("3 of 4 kanji needed for level up"))
+        let levelUp = activeApp.staticTexts["dashboard-level-up-progress"]
+        XCTAssertEqual(levelUp.label, "3 of 4 kanji needed for level up")
 
         let itemSpread = activeApp.staticTexts["dashboard-item-spread-title"]
         XCTAssertTrue(itemSpread.exists)
