@@ -149,6 +149,8 @@ private final class BoundaryRevision {
 
 @MainActor
 private final class BoundaryTransactions: AuthenticationTransactionPerforming {
+    func loginDisposition(for apiKey: String) -> AuthenticationLoginDisposition { .connect }
+
     var calls = 0
     var nextResult: AuthenticationTransactionResult?
     var onCommit: (() -> Void)?

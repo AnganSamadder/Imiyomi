@@ -323,6 +323,8 @@ private final class AuthenticationCredentialStore: CredentialStoring {
 
 @MainActor
 private final class AuthenticationSessionCleaner: SessionClearing {
+    func blocksLogin(replacingCredential: Bool) -> Bool { false }
+
     private let events: AuthenticationEvents
 
     init(events: AuthenticationEvents = AuthenticationEvents()) {

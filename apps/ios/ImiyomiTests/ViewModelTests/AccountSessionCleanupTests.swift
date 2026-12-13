@@ -144,6 +144,8 @@ private enum AccountSessionCleanupFailure: Error, Equatable {
 
 @MainActor
 private final class AccountSessionCleanupSpy: SessionClearing {
+    func blocksLogin(replacingCredential: Bool) -> Bool { false }
+
     private(set) var calls = 0
     var onClear: (@MainActor () throws -> Void)?
 

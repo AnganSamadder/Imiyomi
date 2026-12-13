@@ -9,6 +9,10 @@ final class SessionAuthenticationTransactions: AuthenticationTransactionPerformi
 
     init(session: AppAuthenticationSession) { self.session = session }
 
+    func loginDisposition(for apiKey: String) -> AuthenticationLoginDisposition {
+        session?.loginDisposition(for: apiKey) ?? .unavailable
+    }
+
     func login(apiKey: String) -> AuthenticationTransactionResult {
         session?.login(apiKey: apiKey) ?? .failed(.credentialRead)
     }

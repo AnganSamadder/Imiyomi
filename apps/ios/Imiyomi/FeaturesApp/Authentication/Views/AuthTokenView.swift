@@ -64,11 +64,11 @@ private struct AuthTokenForm: View {
     @ObservedObject var coordinator: AuthenticationSignInCoordinator
     var focusTokenFieldOnAppear = false
     var transactionBoundary: AuthenticationSignInCoordinator.LocalTransactionBoundary = { $0() }
-    private enum Operation { case connect, retry, signOut }
+    private enum Operation { case connect, replace, retry, signOut }
     @State private var requestedOperation = Operation.connect
     @Environment(\.colorScheme) private var colorScheme
     @State private var submissionRequestID: UUID?
-    @State private var confirmsSignOut = false
+    @State private var confirmsReplacement = false
     @FocusState private var isTokenFieldFocused: Bool
     @AccessibilityFocusState private var isTokenFieldAccessibilityFocused: Bool
     @AccessibilityFocusState private var isErrorFocused: Bool
@@ -92,9 +92,10 @@ private struct AuthTokenForm: View {
                     Text("You can stay signed in, replace the token below, or sign out.")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                    Button("Sign Out", role: .destructive) { confirmsSignOut = true }
+                    ConfirmedSignOutButton(accessibilityIdentifier: "authentication-sign-out") {
+                        requestLocalTransaction(.signOut)
+                    }
                         .disabled(submissionRequestID != nil || coordinator.isSubmitting)
-                        .accessibilityIdentifier("authentication-sign-out")
                 }
             }
             AppSectionTitle(icon: "lock.fill", text: isAuthenticated ? "Replace API Token" : "API Token")
@@ -157,6 +158,14 @@ private struct AuthTokenForm: View {
                     .accessibilityIdentifier("authentication-continue")
                 }
                 .buttonStyle(.borderless)
+                if coordinator.blockedBySavedWork {
+                    SavedWorkGuidance()
+                    if !isAuthenticated {
+                        ConfirmedSignOutButton(accessibilityIdentifier: "authentication-clear-residual-work") {
+                            requestLocalTransaction(.signOut)
+                        }
+                    }
+                }
                 Divider()
                 SecureExternalHandoffButton(destination: .apiTokens)
                     .disabled(submissionRequestID != nil || coordinator.isSubmitting)
@@ -197,27 +206,32 @@ private struct AuthTokenForm: View {
         .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
-        .alert("Sign out of Imiyomi?", isPresented: $confirmsSignOut) {
-            Button("Sign Out and Remove Token", role: .destructive) {
-                requestLocalTransaction(.signOut)
+        .alert("Replace this API token?", isPresented: $confirmsReplacement) {
+            Button("Replace Token and Clear Data", role: .destructive) {
+                requestLocalTransaction(.replace)
             }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) {
+                coordinator.cancelVerification()
+            }
         } message: {
-            Text("This removes the saved API token and cancels pending token verification on this iPhone.")
+            Text("Imiyomi will remove the current token and local account history, then sync again. This also applies to a new token for the same account. Your app preferences and progress on WaniKani stay intact.")
         }
         .task(id: submissionRequestID) {
             guard let requestID = submissionRequestID else { return }
             switch requestedOperation {
             case .connect: _ = await coordinator.submit(using: transactionBoundary)
+            case .replace: _ = await coordinator.confirmReplacement(using: transactionBoundary)
             case .retry: _ = await coordinator.retryTransaction(using: transactionBoundary)
             case .signOut: _ = await coordinator.signOut(using: transactionBoundary)
             }
             guard !Task.isCancelled, submissionRequestID == requestID else { return }
             submissionRequestID = nil
+            confirmsReplacement = coordinator.needsReplacementConfirmation
             focusResult()
         }
         .onDisappear {
             submissionRequestID = nil
+            confirmsReplacement = false
             coordinator.dismiss()
         }
         .onAppear {

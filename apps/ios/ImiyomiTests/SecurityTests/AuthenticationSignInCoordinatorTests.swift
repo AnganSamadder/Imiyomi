@@ -4,6 +4,98 @@ import Testing
 
 @MainActor
 struct AuthenticationSignInCoordinatorTests {
+    @Test(arguments: [false, true])
+    func confirmedReplacementRechecksWorkAfterDrain(workArrives: Bool) async {
+        let context = Context()
+        context.transactions.disposition = .confirmReplacement
+        context.transactions.loginResults = [.authenticated(accountChanged: true)]
+        context.sut.replaceToken(with: "  fixture-new  ")
+        let request = Task { await context.sut.submit() }
+        await context.validator.waitForRequests(1)
+        await context.validator.complete(0)
+        #expect(await request.value == nil)
+        #expect(context.sut.needsReplacementConfirmation)
+        #expect(context.transactions.loginTokens.isEmpty)
+        let result = await context.sut.confirmReplacement { commit in
+            if workArrives { context.transactions.disposition = .unfinishedWork }
+            return commit()
+        }
+        #expect(result == (workArrives ? nil : .authenticated(accountChanged: true)))
+        #expect(context.sut.blockedBySavedWork == workArrives)
+        #expect(context.transactions.loginTokens == (workArrives ? [] : ["fixture-new"]))
+        #expect(await context.sut.confirmReplacement(using: { $0() }) == nil)
+        #expect(await context.validator.tokens.count == 1)
+    }
+
+    @Test(arguments: ["cancel", "edit", "account", "dismiss"])
+    func verifiedReplacementExpiresBeforeDestructiveAction(_ change: String) async {
+        let context = Context()
+        context.transactions.disposition = .confirmReplacement
+        context.sut.replaceToken(with: "fixture-new")
+        let request = Task { await context.sut.submit() }
+        await context.validator.waitForRequests(1)
+        await context.validator.complete(0)
+        #expect(await request.value == nil)
+        #expect(context.sut.needsReplacementConfirmation)
+        switch change {
+        case "edit": context.sut.replaceToken(with: "unverified")
+        case "account": context.revision.value += 1
+        case "dismiss": context.sut.dismiss()
+        default: context.sut.cancelVerification()
+        }
+        #expect(await context.sut.confirmReplacement(using: { $0() }) == nil)
+        #expect(!context.sut.needsReplacementConfirmation)
+        #expect(context.transactions.loginTokens.isEmpty)
+    }
+
+    @Test(arguments: [AuthenticationLoginDisposition.confirmReplacement, .unfinishedWork, .unavailable])
+    func verifiedTokenAloneNeverAuthorizesClearing(_ state: AuthenticationLoginDisposition) async {
+        let context = Context()
+        context.transactions.disposition = state
+        context.sut.replaceToken(with: "fixture-new")
+        let request = Task { await context.sut.submit() }
+        await context.validator.waitForRequests(1)
+        await context.validator.complete(0)
+        #expect(await request.value == nil)
+        #expect(context.transactions.loginTokens.isEmpty)
+        context.sut.cancelVerification()
+        #expect(context.sut.draft.token.isEmpty)
+        #expect(context.sut.retryTransaction() == nil)
+    }
+
+    @Test
+    func savedWorkAppearingDuringDrainPreventsLoginAndRetry() async {
+        let context = Context()
+        context.sut.replaceToken(with: "fixture-new")
+        let request = Task {
+            await context.sut.submit { commit in
+                context.transactions.disposition = .unfinishedWork
+                return commit()
+            }
+        }
+        await context.validator.waitForRequests(1)
+        await context.validator.complete(0)
+        #expect(await request.value == nil)
+        #expect(context.transactions.loginTokens.isEmpty)
+        #expect(context.sut.retryTransaction() == nil)
+        #expect(context.sut.draft.verificationError != nil)
+    }
+
+    @Test
+    func previousSaveFailureCannotAuthorizeRetryOverNewWork() async {
+        let context = Context()
+        context.transactions.loginResults = [.failed(.credentialSave)]
+        context.sut.replaceToken(with: "fixture-new")
+        let request = Task { await context.sut.submit() }
+        await context.validator.waitForRequests(1)
+        await context.validator.complete(0)
+        #expect(await request.value == .failed(.credentialSave))
+        context.transactions.disposition = .unfinishedWork
+        #expect(context.sut.retryTransaction() == nil)
+        #expect(context.transactions.loginTokens.count == 1)
+        #expect(context.sut.recoveryPresentation == nil)
+    }
+
     @Test(arguments: ["", " \n\t "])
     func blankDraftDoesNotVerify(token: String) async {
         let context = Context()
@@ -264,6 +356,9 @@ private final class Revision {
 
 @MainActor
 private final class Transactions: AuthenticationTransactionPerforming {
+    var disposition = AuthenticationLoginDisposition.connect
+    func loginDisposition(for apiKey: String) -> AuthenticationLoginDisposition { disposition }
+
     var loginResults: [AuthenticationTransactionResult] = []
     var logoutResults: [AuthenticationTransactionResult] = []
     var loginTokens: [String] = []

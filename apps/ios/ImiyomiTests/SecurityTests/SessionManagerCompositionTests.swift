@@ -6,6 +6,75 @@ import Testing
 /// Executes with real audited construction only in the existing OS-denied Core lane.
 @MainActor
 struct SessionManagerCompositionTests {
+    #if DEBUG
+    @Test
+    func missingCredentialCannotAdoptAStoredProfile() throws {
+        let name = "Imiyomi.tests.orphan.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let persistence = PersistenceManager(inMemory: true)
+        let preferences = PreferencesManager(userDefaults: defaults)
+        let session = SessionManager(persistenceManager: persistence, preferencesManager: preferences)
+        let auth = AuthenticationManager.fixture(sessionManager: session)
+        persistence.saveUser(User.mock())
+        preferences.colorThemeRawValue = "Classic"
+        #expect(auth.loginDisposition(for: "fixture-new") == .unfinishedWork)
+        #expect(auth.login(apiKey: "fixture-new") == .failed(.accountClear))
+        #expect(auth.apiToken == nil)
+        #expect(try persistence.accountModelReadback().userCount == 1)
+        #expect(auth.logout() == .signedOut)
+        #expect(try persistence.accountModelReadback().isEmpty)
+        #expect(auth.login(apiKey: "fixture-new") == .authenticated(accountChanged: false))
+        #expect(preferences.colorThemeRawValue == "Classic")
+    }
+
+    enum Unfinished: CaseIterable {
+        case lesson, partialAnswer, unsent, unconfirmed, note, damagedLesson
+    }
+
+    @Test(arguments: Unfinished.allCases)
+    func replacingATokenCannotDiscardLocalWork(_ work: Unfinished) throws {
+        let name = "Imiyomi.tests.replacement.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let persistence = PersistenceManager(inMemory: true)
+        let preferences = PreferencesManager(userDefaults: defaults)
+        let session = SessionManager(persistenceManager: persistence, preferencesManager: preferences)
+        let auth = AuthenticationManager.fixture(sessionManager: session)
+        #expect(auth.login(apiKey: "fixture-first") == .authenticated(accountChanged: false))
+        let instant = Date(timeIntervalSince1970: 1_700_000_000)
+        let noteKey = "WaniKani.Account.Subject.StudyMaterialMutation.v1.fixture"
+        switch work {
+        case .lesson:
+            try preferences.saveLessonSession(.init(remainingAssignmentIDs: [42], totalAssignmentCount: 2,
+                phase: .quizzing, questionType: .reading, draftAnswer: "あ"))
+        case .partialAnswer:
+            try persistence.upsertPendingReview(.init(assignmentID: 42, subjectID: 420, subjectType: "kanji",
+                hasReadings: true, meaningCompleted: true, readingCompleted: false,
+                incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: instant))
+        case .unsent, .unconfirmed:
+            let payload = ReviewMutationPayload(assignmentID: 42, subjectID: 420, subjectType: "kanji",
+                incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, createdAt: instant)
+            try persistence.saveReviewMutation(.init(payload: payload,
+                phase: work == .unsent ? .prepared : .reconciliationRequired, updatedAt: instant))
+        case .note:
+            defaults.set(Data("unfinished note".utf8), forKey: noteKey)
+        case .damagedLesson:
+            defaults.set(Data([0, 255]), forKey: "lessonSession.quarantine.v1")
+        }
+        let before = try persistence.accountModelReadback()
+        let saved = defaults.persistentDomain(forName: name) as NSDictionary?
+        #expect(auth.login(apiKey: "fixture-first") == .authenticated(accountChanged: false))
+        let result = auth.login(apiKey: "fixture-rotation") {
+            Issue.record("Do not even start account cleanup while saved work exists")
+        }
+        #expect(result == .failed(.accountClear))
+        #expect(auth.apiToken == "fixture-first")
+        #expect(try persistence.accountModelReadback() == before)
+        #expect(defaults.persistentDomain(forName: name) as NSDictionary? == saved)
+    }
+    #endif
+
     @Test
     func explicitStoreAndPreferencesAreClearedTogether() throws {
         let name = "com.wanikani.app.tests.session.\(UUID().uuidString)"

@@ -359,6 +359,16 @@ final class AppAuthenticationSession: ObservableObject {
         )
     }
 
+    func loginDisposition(for apiKey: String) -> AuthenticationLoginDisposition {
+        if let productionManager { return productionManager.loginDisposition(for: apiKey) }
+        guard let current = fixtureToken else { return .connect }
+        if current == apiKey { return .unchanged }
+        if let defaults = fixtureAccountDefaults,
+           CachedAccountMutationInspection.pendingCount(in: defaults) > 0
+            || CachedAccountMutationInspection.hasReplyDraft(in: defaults) { return .unfinishedWork }
+        return .confirmReplacement
+    }
+
     @discardableResult
     func login(apiKey: String) -> AuthenticationTransactionResult {
         let initialRevision = accountRevision

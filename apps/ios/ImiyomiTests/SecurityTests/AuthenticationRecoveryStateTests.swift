@@ -293,6 +293,8 @@ private struct TokenVerificationFixtureError: LocalizedError {
 
 @MainActor
 private final class MockAuthenticationTransactionPerformer: AuthenticationTransactionPerforming {
+    func loginDisposition(for apiKey: String) -> AuthenticationLoginDisposition { .connect }
+
     private var loginResults: [AuthenticationTransactionResult]
     private var logoutResults: [AuthenticationTransactionResult]
 

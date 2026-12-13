@@ -93,11 +93,47 @@ final class AccountUITests: FixtureUITestCase {
         XCTAssertFalse(app.staticTexts["authentication-connected"].exists)
     }
 
+    func testCancelVerifiedReplacementKeepsAccount() {
+        let app = launchFixture("connected")
+        openAccount(app)
+        enterToken("fixture-replacement-token", in: app, usingGo: true)
+        let warning = app.alerts["Replace this API token?"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        XCTAssertTrue(warning.buttons["Replace Token and Clear Data"].exists)
+        warning.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
+        XCTAssertEqual(app.secureTextFields["wanikani-api-token-field"].value as? String, "wk_xxxxxxxxx")
+        assertFixtureIsolation(app)
+    }
+
+    func testUnfinishedWorkBlocksReplacementButAllowsDeliberateSignOut() {
+        let app = launchFixture("unfinishedStudy")
+        openAccount(app)
+        enterToken("fixture-replacement-token", in: app)
+        let warning = app.staticTexts["authentication-error"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        XCTAssertTrue(warning.label.contains("Saved work needs attention"))
+        XCTAssertFalse(app.buttons["Replace Token and Clear Data"].exists)
+        XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
+        app.buttons["authentication-verification-cancel"].tap()
+        app.buttons["authentication-sign-out"].tap()
+        let alert = app.alerts["Sign Out of Imiyomi?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Saved Work'")).firstMatch.exists)
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
+        app.buttons["authentication-sign-out"].tap()
+        app.buttons["Sign Out and Clear Account Data"].tap()
+        XCTAssertTrue(app.staticTexts["authentication-connected"].waitForNonExistence(timeout: 5))
+        assertFixtureIsolation(app)
+    }
+
     func testConnectSameTokenReplacementAndConfirmedSignOut() {
         let app = launchFixture("signedOut")
         openAccount(app)
         for token in ["fixture-initial-token", "fixture-initial-token", "fixture-replacement-token"] {
             enterToken(token, in: app)
+            if token == "fixture-replacement-token" { confirmTokenReplacement(in: app) }
             waitForEnabled(app.buttons["authentication-continue"])
             XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
             XCTAssertEqual(app.secureTextFields["wanikani-api-token-field"].value as? String, "wk_xxxxxxxxx")
@@ -106,7 +142,7 @@ final class AccountUITests: FixtureUITestCase {
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
         app.buttons["authentication-sign-out"].tap()
-        app.buttons["Sign Out and Remove Token"].tap()
+        app.buttons["Sign Out and Clear Account Data"].tap()
         XCTAssertFalse(app.staticTexts["authentication-connected"].exists)
         backToKana(app)
         app.buttons["kana-chart-open-button"].tap()
@@ -168,6 +204,7 @@ final class AccountUITests: FixtureUITestCase {
         let app = launchFixture("localFailureOnce")
         openAccount(app)
         enterToken("fixture-replacement-token", in: app)
+        confirmTokenReplacement(in: app)
         let recovery = app.staticTexts["authentication-transaction-error"]
         XCTAssertTrue(recovery.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
@@ -181,14 +218,14 @@ final class AccountUITests: FixtureUITestCase {
         let app = launchFixture("localFailureOnce")
         openAccount(app)
         app.buttons["authentication-sign-out"].tap()
-        app.buttons["Sign Out and Remove Token"].tap()
+        app.buttons["Sign Out and Clear Account Data"].tap()
         let recovery = app.staticTexts["authentication-transaction-error"]
         XCTAssertTrue(recovery.waitForExistence(timeout: 5))
         app.buttons["authentication-transaction-cancel"].tap()
         XCTAssertFalse(recovery.exists)
         XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
         app.buttons["authentication-sign-out"].tap()
-        app.buttons["Sign Out and Remove Token"].tap()
+        app.buttons["Sign Out and Clear Account Data"].tap()
         XCTAssertFalse(app.staticTexts["authentication-connected"].exists)
     }
 
@@ -196,7 +233,7 @@ final class AccountUITests: FixtureUITestCase {
         let app = launchFixture("localFailureOnce")
         openAccount(app)
         app.buttons["authentication-sign-out"].tap()
-        app.buttons["Sign Out and Remove Token"].tap()
+        app.buttons["Sign Out and Clear Account Data"].tap()
         XCTAssertTrue(app.staticTexts["authentication-transaction-error"].waitForExistence(timeout: 5))
         app.buttons["authentication-transaction-retry"].tap()
         XCTAssertFalse(app.staticTexts["authentication-transaction-error"].exists)

@@ -168,6 +168,9 @@ final class SettingsDestinationUITests: XCTestCase {
         let submit = app.keyboards.buttons["Go"]
         XCTAssertTrue(submit.waitForExistence(timeout: 5))
         submit.tap()
+        let confirm = app.alerts.buttons["Replace Token and Clear Data"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
         XCTAssertTrue(token.waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.buttons["settings-audio"].waitForExistence(timeout: 10))
         let release = app.buttons["fixture-release-held-loads"]

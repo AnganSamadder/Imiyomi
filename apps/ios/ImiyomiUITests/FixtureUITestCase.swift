@@ -85,6 +85,12 @@ class FixtureUITestCase: XCTestCase {
         else { app.buttons["authentication-continue"].tap() }
     }
 
+    func confirmTokenReplacement(in app: XCUIApplication) {
+        let confirm = app.alerts.buttons["Replace Token and Clear Data"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+    }
+
     func waitForEnabled(_ button: XCUIElement, timeout: TimeInterval = 5) {
         let predicate = NSPredicate(format: "enabled == true")
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: button)

@@ -4,14 +4,14 @@ import WaniKaniCore
 
 enum AccountFixtureScenario: String {
     case lessonsReady, lessonsEmpty, lessonsOfflineCache, lessonsWrongAccount
-    case signedOut, connected, unauthorized, suspended, offlineOnce, serverErrorOnce
+    case signedOut, connected, unfinishedStudy, unauthorized, suspended, offlineOnce, serverErrorOnce
     case rateLimitedOnce, localFailureOnce
     case searchResults, searchLarge, searchSuspended, searchFailure, searchCooldown, searchSaveFailure, searchDeleteFailure
     case todayCounts, todayEmpty, todayInitialFailure, todayRefreshFailure, todayCooldown, todayClock
     case todaySuspended, todayReplacement, todaySaveFailure, todayDeleteFailure
 
     var startsConnected: Bool {
-        self == .connected || self == .localFailureOnce || rawValue.hasPrefix("today") || rawValue.hasPrefix("search") || rawValue.hasPrefix("lessons")
+        self == .connected || self == .unfinishedStudy || self == .localFailureOnce || rawValue.hasPrefix("today") || rawValue.hasPrefix("search") || rawValue.hasPrefix("lessons")
     }
 }
 
@@ -41,6 +41,7 @@ extension AccountRuntime {
         if scenario.startsConnected {
             precondition(authentication.login(apiKey: "fixture-initial-token") == .authenticated(accountChanged: false))
         }
+        clearer.hasSavedWork = scenario == .unfinishedStudy
         let today = TodayFixtureController(scenario: scenario)
         let search = SearchFixtureController(scenario: scenario, clock: today.clock)
         let runtime = AccountRuntime(
@@ -58,7 +59,12 @@ extension AccountRuntime {
 
 @MainActor
 private final class FixtureSessionClearer: SessionClearing {
+    func blocksLogin(replacingCredential: Bool) throws -> Bool {
+        try hasSavedWork || session.blocksLogin(replacingCredential: replacingCredential)
+    }
+
     let session: AccountSessionState
+    var hasSavedWork = false
     private var failsOnce: Bool
 
     init(session: AccountSessionState, failsOnce: Bool) {
@@ -68,6 +74,7 @@ private final class FixtureSessionClearer: SessionClearing {
 
     func clearSession() throws {
         try session.clearSession()
+        hasSavedWork = false
         if failsOnce {
             failsOnce = false
             throw FixtureFailure.clear
@@ -96,7 +103,7 @@ private struct FixtureAPITokenValidator: APITokenValidating {
         case .rateLimitedOnce:
             if await attempts.consumeFirst() { throw NetworkError.rateLimited(retryAfter: 15) }
         case .lessonsReady, .lessonsEmpty, .lessonsOfflineCache, .lessonsWrongAccount,
-             .signedOut, .connected, .localFailureOnce,
+             .signedOut, .connected, .unfinishedStudy, .localFailureOnce,
              .searchResults, .searchLarge, .searchSuspended, .searchFailure, .searchCooldown, .searchSaveFailure, .searchDeleteFailure,
              .todayCounts, .todayEmpty, .todayInitialFailure, .todayRefreshFailure, .todayCooldown, .todayClock,
              .todaySuspended, .todayReplacement, .todaySaveFailure, .todayDeleteFailure:

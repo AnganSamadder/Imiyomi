@@ -43,6 +43,15 @@ public final class SessionManager: SessionClearing {
         )
     }
 
+    public func blocksLogin(replacingCredential: Bool) throws -> Bool {
+        if persistenceManager.context.hasChanges || preferencesManager.hasUnfinishedStudy { return true }
+        let rows = try persistenceManager.accountModelReadback()
+        // A missing Keychain item with residual rows is not a fresh install.
+        guard replacingCredential else { return !rows.isEmpty }
+        return rows.reviewSessionCount > 0 || rows.reviewMutationCount > 0
+            || rows.pendingReviewCount > 0 || rows.companionQueueItemCount > 0
+    }
+
     public func clearSession() throws {
         // Revoke cached-mode eligibility before account clearing begins. If persistence
         // clearing fails partway through, the remaining local data cannot be reopened.

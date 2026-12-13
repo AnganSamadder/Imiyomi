@@ -8639,6 +8639,8 @@ private final class RootAuthCredentialStore: CredentialStoring {
 
 @MainActor
 private final class RootAuthSessionCleaner: SessionClearing {
+    func blocksLogin(replacingCredential: Bool) -> Bool { false }
+
     enum Failure: Error { case clear }
     var clearError: Error?
     func clearSession() throws {

@@ -3,6 +3,8 @@ import Foundation
 
 @MainActor
 public protocol AuthenticationTransactionPerforming: AnyObject {
+    func loginDisposition(for apiKey: String) -> AuthenticationLoginDisposition
+
     @discardableResult
     func login(apiKey: String) -> AuthenticationTransactionResult
 
@@ -183,6 +185,11 @@ final class AuthenticationRecoveryViewModel: ObservableObject {
     @Published private(set) var presentation: AuthenticationRecoveryPresentation?
 
     private var retainedIntent: AuthenticationRecoveryIntent?
+
+    var retainedLoginToken: String? {
+        guard case let .login(token) = retainedIntent else { return nil }
+        return token
+    }
 
     func record(
         result: AuthenticationTransactionResult,

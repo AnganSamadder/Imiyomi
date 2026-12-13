@@ -37,7 +37,9 @@ extension NativeAccountTransitionBoundaryTests {
 
         coordinator.replaceToken(with: "fixture-next-token")
         let second = Task { @MainActor in
-            await coordinator.submit { transaction in
+            #expect(await coordinator.submit() == nil)
+            #expect(coordinator.needsReplacementConfirmation)
+            return await coordinator.confirmReplacement { transaction in
                 // Validation has finished while the cancelled native drain is still held.
                 secondBoundaryEntered = true
                 return await auth.performAccountTransition {
@@ -135,7 +137,9 @@ extension NativeAccountTransitionBoundaryTests {
         onReturn: @escaping @MainActor () -> Void
     ) -> Task<AuthenticationTransactionResult?, Never> {
         Task { @MainActor in
-            await coordinator.submit { transaction in
+            #expect(await coordinator.submit() == nil)
+            #expect(coordinator.needsReplacementConfirmation)
+            return await coordinator.confirmReplacement { transaction in
                 let result = await auth.performAccountTransition {
                     onCommit()
                     return transaction()

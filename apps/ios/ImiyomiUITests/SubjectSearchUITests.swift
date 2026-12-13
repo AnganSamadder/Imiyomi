@@ -109,6 +109,7 @@ final class SubjectSearchUITests: FixtureUITestCase {
         submit("room", app)
         app.buttons["subject-search-account"].tap()
         enterToken("fixture-replacement-token", in: app)
+        confirmTokenReplacement(in: app)
         waitForEnabled(app.buttons["authentication-continue"])
         app.navigationBars["Account"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.staticTexts["subject-search-guidance"].exists)
@@ -129,9 +130,10 @@ final class SubjectSearchUITests: FixtureUITestCase {
             app.buttons["subject-search-account"].tap()
             if scenario == "searchSaveFailure" {
                 enterToken("fixture-replacement-token", in: app)
+                confirmTokenReplacement(in: app)
             } else {
                 app.buttons["authentication-sign-out"].tap()
-                app.buttons["Sign Out and Remove Token"].tap()
+                app.buttons["Sign Out and Clear Account Data"].tap()
             }
             XCTAssertTrue(app.staticTexts["authentication-transaction-error"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
@@ -154,7 +156,7 @@ final class SubjectSearchUITests: FixtureUITestCase {
         submit("room", app)
         app.buttons["subject-search-account"].tap()
         app.buttons["authentication-sign-out"].tap()
-        app.buttons["Sign Out and Remove Token"].tap()
+        app.buttons["Sign Out and Clear Account Data"].tap()
         backToKana(app)
         XCTAssertFalse(app.buttons["subject-search-open"].exists)
         XCTAssertTrue(app.buttons["kana-chart-open-button"].exists)

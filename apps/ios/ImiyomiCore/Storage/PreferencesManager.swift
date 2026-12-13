@@ -512,6 +512,26 @@ public final class PreferencesManager {
         set { userDefaults.set(newValue, forKey: Keys.undoButtonEnabled) }
     }
 
+    /// Inspect the journal without loading a lesson (which can quarantine damaged data).
+    var hasUnfinishedStudy: Bool {
+        let values = userDefaults.dictionaryRepresentation()
+        if values[Keys.lessonSession] != nil || values[Keys.lessonSessionQuarantine] != nil
+            || values[Keys.lessonSessionCorruptionMarker] != nil { return true }
+        // Registration can precede a first save or be interrupted. Inspect both
+        // the registry and orphaned values rather than trusting either alone.
+        for (registry, prefix) in [
+            ("WaniKani.Account.Subject.StudyMaterialMutationKeys.v1", "WaniKani.Account.Subject.StudyMaterialMutation.v1."),
+            ("WaniKani.Account.ExtraStudy.SessionKeys.v1", "WaniKani.Account.ExtraStudy.Session.v1.")
+        ] {
+            if let raw = values[registry] {
+                guard let keys = raw as? [String] else { return true }
+                if keys.contains(where: { !$0.hasPrefix(prefix) || values[$0] != nil }) { return true }
+            }
+            if values.keys.contains(where: { $0.hasPrefix(prefix) }) { return true }
+        }
+        return false
+    }
+
     public var lessonSession: LessonSessionSnapshot? {
         get {
             try? loadLessonSession()

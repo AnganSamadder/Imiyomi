@@ -67,6 +67,7 @@ final class TodayUITests: FixtureUITestCase {
         XCTAssertTrue(metric("today-loading", app).waitForExistence(timeout: 5))
         app.buttons["today-account-button"].tap()
         enterToken("fixture-replacement-token", in: app)
+        confirmTokenReplacement(in: app)
         waitForEnabled(app.buttons["authentication-continue"])
         app.navigationBars["Account"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(metric("today-loading", app).waitForExistence(timeout: 5))
@@ -90,9 +91,10 @@ final class TodayUITests: FixtureUITestCase {
             app.buttons["today-account-button"].tap()
             if scenario == "todaySaveFailure" {
                 enterToken("fixture-replacement-token", in: app)
+                confirmTokenReplacement(in: app)
             } else {
                 app.buttons["authentication-sign-out"].tap()
-                app.buttons["Sign Out and Remove Token"].tap()
+                app.buttons["Sign Out and Clear Account Data"].tap()
             }
             XCTAssertTrue(app.staticTexts["authentication-transaction-error"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.staticTexts["authentication-connected"].exists)
@@ -118,7 +120,7 @@ final class TodayUITests: FixtureUITestCase {
         assertCounts(2, 3, app)
         app.buttons["today-account-button"].tap()
         app.buttons["authentication-sign-out"].tap()
-        app.buttons["Sign Out and Remove Token"].tap()
+        app.buttons["Sign Out and Clear Account Data"].tap()
         backToKana(app)
         XCTAssertFalse(app.buttons["today-open-button"].exists)
         app.buttons["kana-chart-open-button"].tap()

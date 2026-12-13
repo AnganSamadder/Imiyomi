@@ -12,6 +12,25 @@ enum CachedAccountMutationInspection {
     private static let communityPrefix = "WaniKani.Account.Community.PendingMutations.v1."
     private static let materialPrefix = "WaniKani.Account.Subject.StudyMaterialMutation.v1."
 
+    static func hasReplyDraft(in defaults: UserDefaults) -> Bool {
+        let values = defaults.dictionaryRepresentation()
+        let prefix = "WaniKani.Account.Community.ReplyDrafts.v1."
+        if let raw = values["WaniKani.Account.Community.ReplyDraftKeys.v1"] {
+            guard let keys = raw as? [String], keys.allSatisfy({ $0.hasPrefix(prefix) }) else { return true }
+        }
+        for (key, value) in values where key.hasPrefix(prefix) {
+            guard let data = value as? Data else { return true }
+            let decoder = JSONDecoder()
+            if let archive = try? decoder.decode(CommunityReplyDraftArchive.self, from: data) {
+                guard archive.version == 1, archive.quarantinedPayload == nil,
+                      archive.drafts?.isEmpty == true else { return true }
+            } else if (try? decoder.decode([String: CommunityReplyDraft].self, from: data))?.isEmpty != true {
+                return true
+            }
+        }
+        return false
+    }
+
     static func pendingCount(in defaults: UserDefaults) -> Int {
         let values = defaults.dictionaryRepresentation()
         func registeredKeys(_ registry: String) -> Set<String>? {

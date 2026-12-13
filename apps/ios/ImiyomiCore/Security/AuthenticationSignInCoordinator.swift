@@ -15,6 +15,9 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     @Published public private(set) var draft = AuthenticationTokenDraftState()
     @Published public private(set) var isSubmitting = false
     @Published public private(set) var recoveryPresentation: AuthenticationRecoveryPresentation?
+    @Published private var verifiedReplacementRevision: Int?
+    @Published public private(set) var blockedBySavedWork = false
+    public var needsReplacementConfirmation: Bool { verifiedReplacementRevision != nil }
     private let validator: any APITokenValidating
     private let transactions: any AuthenticationTransactionPerforming
     private let accountRevision: @MainActor () -> Int
@@ -24,6 +27,7 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     private var attempt: UUID?
     private var recoveryRevision: Int?
     private var recoveryIdentity: UUID?
+    private var recoveryDisposition: AuthenticationLoginDisposition?
     private var isCommitting = false
 
     /// Requires explicit verification, transaction and account-generation dependencies.
@@ -43,6 +47,7 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     public func replaceToken(with token: String) {
         guard draft.replaceToken(with: token) else { return }
         invalidateVerification()
+        blockedBySavedWork = false
         discardStaleRecovery()
         recovery.discardLoginRecoveryIfDraftChanged(using: transactions)
         publishRecovery()
@@ -57,26 +62,40 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     /// Verifies first, then allows the owner to drain effects before the guarded local commit.
     @discardableResult
     public func submit(using boundary: LocalTransactionBoundary) async -> AuthenticationTransactionResult? {
-        guard !isSubmitting, attempt == nil, retryGate.allowsSubmission(at: now()), !Task.isCancelled else { return nil }
+        guard !isSubmitting, attempt == nil, !needsReplacementConfirmation,
+              retryGate.allowsSubmission(at: now()), !Task.isCancelled else { return nil }
         cancelRecovery()
+        blockedBySavedWork = false
         guard let token = draft.prepareForSubmission() else { return nil }
         let identity = UUID()
         let revision = accountRevision()
         attempt = identity
         isSubmitting = true
         defer {
-            if attempt == identity { invalidateVerification() }
+            if attempt == identity {
+                attempt = nil
+                isSubmitting = false
+            }
         }
         do {
             try await validator.validate(apiToken: token)
             guard attempt == identity, revision == accountRevision(), !Task.isCancelled else { return nil }
-            return await performLocalTransaction(using: boundary, identity: identity, revision: revision) { [self] in
-                retryGate.clear()
-                isCommitting = true
-                defer { isCommitting = false }
-                let result = transactions.login(apiKey: token)
-                recovery.record(result: result, intent: .login(apiToken: token))
-                return finish(result)
+            retryGate.clear()
+            let disposition = transactions.loginDisposition(for: token)
+            switch disposition {
+            case .confirmReplacement:
+                verifiedReplacementRevision = revision
+                return nil
+            case .unavailable, .unfinishedWork:
+                blockLogin(disposition)
+                return nil
+            case .unchanged:
+                // Do not retire a running review session for an unchanged token.
+                return await commitLogin(token, expecting: disposition, identity: identity,
+                                         revision: revision, using: { $0() })
+            case .connect:
+                return await commitLogin(token, expecting: disposition, identity: identity,
+                                         revision: revision, using: boundary)
             }
         } catch {
             guard attempt == identity, revision == accountRevision(), !Task.isCancelled,
@@ -88,12 +107,64 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
         }
     }
 
+    /// Confirmation belongs only to this verified, unedited draft and account.
+    /// Never hold the review drain open while the user is deciding.
+    @discardableResult
+    public func confirmReplacement(using boundary: LocalTransactionBoundary) async -> AuthenticationTransactionResult? {
+        guard let revision = verifiedReplacementRevision else { return nil }
+        verifiedReplacementRevision = nil
+        guard revision == accountRevision(), !Task.isCancelled,
+              let token = draft.prepareForSubmission() else {
+            draft.reset()
+            return nil
+        }
+        let identity = UUID()
+        attempt = identity
+        isSubmitting = true
+        defer { if attempt == identity { invalidateVerification() } }
+        return await commitLogin(token, expecting: .confirmReplacement, identity: identity,
+                                 revision: revision, using: boundary)
+    }
+
+    private func commitLogin(_ token: String, expecting disposition: AuthenticationLoginDisposition,
+                             identity: UUID, revision: Int, using boundary: LocalTransactionBoundary)
+        async -> AuthenticationTransactionResult? {
+        await performLocalTransaction(using: boundary, identity: identity, revision: revision) { [self] in
+            let current = transactions.loginDisposition(for: token)
+            guard current == disposition else {
+                blockLogin(current)
+                return nil
+            }
+            isCommitting = true
+            defer { isCommitting = false }
+            let result = transactions.login(apiKey: token)
+            recovery.record(result: result, intent: .login(apiToken: token))
+            recoveryDisposition = disposition
+            return finish(result)
+        }
+    }
+
+    private func blockLogin(_ disposition: AuthenticationLoginDisposition) {
+        cancelRecovery()
+        blockedBySavedWork = disposition == .unfinishedWork
+        draft.recordVerificationError(blockedBySavedWork
+            ? "Saved work needs attention. Finish your lesson or review and check pending changes before connecting a different token. Your saved work is still here."
+            : "Imiyomi couldn’t confirm the current session. Keep this account and try again after unlocking your device.")
+    }
+
     /// Retries only the retained local transaction, provided its account revision still matches.
     @discardableResult
     public func retryTransaction() -> AuthenticationTransactionResult? {
         discardStaleRecovery()
         guard recoveryPresentation != nil else { return nil }
         invalidateVerification()
+        if let token = recovery.retainedLoginToken {
+            let current = transactions.loginDisposition(for: token)
+            guard current == recoveryDisposition else {
+                blockLogin(current)
+                return nil
+            }
+        }
         isCommitting = true
         defer { isCommitting = false }
         guard let result = recovery.retry(using: transactions) else { return nil }
@@ -151,6 +222,7 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     /// Own synchronous cleanup must not erase the transaction whose result is being recorded.
     public func accountDidChange() {
         invalidateVerification()
+        blockedBySavedWork = false
         guard !isCommitting else { return }
         draft.reset()
         discardStaleRecovery()
@@ -159,6 +231,7 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     /// Clears the failed draft while retaining any server retry deadline.
     public func cancelVerification() {
         invalidateVerification()
+        blockedBySavedWork = false
         draft.reset()
     }
 
@@ -177,7 +250,7 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
 
     /// Returns whether the draft may begin verification at the supplied presentation time.
     public func allowsSubmission(at date: Date) -> Bool {
-        !isSubmitting && retryGate.allowsSubmission(at: date)
+        !isSubmitting && !needsReplacementConfirmation && retryGate.allowsSubmission(at: date)
     }
 
     /// Returns the current button title, including the source retry countdown.
@@ -211,6 +284,7 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     }
 
     private func invalidateVerification() {
+        verifiedReplacementRevision = nil
         attempt = nil
         isSubmitting = false
     }
@@ -224,6 +298,7 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     private func publishRecovery() {
         recoveryPresentation = recovery.presentation
         if recoveryPresentation == nil {
+            recoveryDisposition = nil
             recoveryRevision = nil
             recoveryIdentity = nil
         }

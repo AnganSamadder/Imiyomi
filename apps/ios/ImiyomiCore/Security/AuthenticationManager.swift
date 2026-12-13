@@ -16,6 +16,10 @@ public enum AuthenticationTransactionResult: Equatable, Sendable {
     case failed(AuthenticationTransactionFailure)
 }
 
+public enum AuthenticationLoginDisposition: Equatable, Sendable {
+    case connect, unchanged, confirmReplacement, unfinishedWork, unavailable
+}
+
 @MainActor
 public final class AuthenticationManager: ObservableObject {
     @Published public var isAuthenticated = false
@@ -77,6 +81,24 @@ public final class AuthenticationManager: ObservableObject {
         login(apiKey: apiKey, clearAccountState: {})
     }
 
+    public func loginDisposition(for apiKey: String) -> AuthenticationLoginDisposition {
+        let current: String?
+        do {
+            current = try keychain.retrieveString(forKey: "apiToken")
+        } catch KeychainError.itemNotFound {
+            current = nil
+        } catch {
+            return .unavailable
+        }
+        if current == apiKey { return .unchanged }
+        do {
+            if try sessionManager.blocksLogin(replacingCredential: current != nil) { return .unfinishedWork }
+        } catch {
+            return .unavailable
+        }
+        return current == nil ? .connect : .confirmReplacement
+    }
+
     /// Replaces a credential only after checked cleanup of the previous account.
     /// Per-call cleanup is skipped for a failed credential read, first login,
     /// or unchanged credential. Cleanup must tolerate retries and invalidate
@@ -101,6 +123,13 @@ public final class AuthenticationManager: ObservableObject {
             isAuthenticated = true
             transactionFailure = nil
             return .authenticated(accountChanged: false)
+        }
+
+        // Recheck inside the synchronous transaction, including direct/local
+        // retries. Sign-out is a separate, explicitly destructive decision.
+        guard (try? sessionManager.blocksLogin(replacingCredential: currentToken != nil)) == false else {
+            transactionFailure = .accountClear
+            return .failed(.accountClear)
         }
 
         if currentToken != nil {

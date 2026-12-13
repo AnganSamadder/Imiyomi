@@ -34,6 +34,8 @@ final class FixtureCredentialFailureTests: XCTestCase {
 
 @MainActor
 private final class FixtureClearProbe: SessionClearing {
+    func blocksLogin(replacingCredential: Bool) -> Bool { false }
+
     private(set) var count = 0
     func clearSession() throws { count += 1 }
 }

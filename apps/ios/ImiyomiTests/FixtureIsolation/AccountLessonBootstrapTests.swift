@@ -887,6 +887,8 @@ private final class HeldOwnerBootstrap: RootAppBootstrapping {
 
 @MainActor
 private final class OwnerFailingCleanup: SessionClearing {
+    func blocksLogin(replacingCredential: Bool) -> Bool { false }
+
     var fails = true
     var onClear: (() -> Void)?
     func clearSession() throws {

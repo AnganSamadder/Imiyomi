@@ -26,6 +26,11 @@ final class AccountSessionState: SessionClearing {
         self.offlineReferenceAuthority = offlineReferenceAuthority
     }
 
+    func blocksLogin(replacingCredential: Bool) throws -> Bool {
+        if try persistentCleanup?.blocksLogin(replacingCredential: replacingCredential) == true { return true }
+        return lessonOwner?.hasUnfinishedCommunityWork == true
+    }
+
     func clearSession() throws {
         revision += 1
         cleanupIncomplete = true
@@ -255,6 +260,12 @@ final class AccountRuntime: ObservableObject {
         closeLessons()
         bootstrapStatus.clear()
         if let defaults = lessonDefaults { revokeCommunityFeedRateLimitRecoveryScopes(defaults: defaults) }
+    }
+
+    fileprivate var hasUnfinishedCommunityWork: Bool {
+        guard let defaults = lessonDefaults else { return false }
+        return CachedAccountMutationInspection.pendingCount(in: defaults) > 0
+            || CachedAccountMutationInspection.hasReplyDraft(in: defaults)
     }
 
     func removeRegisteredAccountState() {
