@@ -49,6 +49,120 @@ struct SessionManagerCompositionTests {
     }
 
     #if DEBUG
+    // Mirrors finalReviewReturnsToTodayWithCompletionInsteadOfAcceptedFeedback.
+    private func completedWrapUp() -> ReviewSessionSnapshot {
+        let now = Date(timeIntervalSince1970: 1_790_000_000)
+        let subject = SubjectSnapshot(
+            id: 101, object: "radical", characters: "日", slug: "sun-1", level: 1,
+            meanings: [.init(meaning: "Sun", primary: true, acceptedAnswer: true)], readings: []
+        )
+        let attempt = ReviewAttemptSnapshot(
+            id: UUID(), assignmentID: 1, subjectID: subject.id, characters: "日", subjectMeaning: "Sun",
+            questionType: "Meaning", userAnswer: "Sun", wasCorrect: true, timestamp: now,
+            startingSRSStage: 1, endingSRSStage: 2
+        )
+        return ReviewSessionSnapshot(
+            state: "complete", phase: "answering", queuePolicy: "normal",
+            currentItem: nil, currentPromptSource: nil, unseenQueue: [], activeQueue: [],
+            readyOrder: [], delayedOrder: [], sessionItems: [], stepCount: 1, userAnswer: "",
+            lastAnswerCorrect: nil, answerFeedbackHint: nil, submissionError: nil, retryAvailableAt: nil,
+            pendingCommitAssignmentID: nil, attemptHistory: [attempt], undo: nil, canUndo: false,
+            isRetryingUndoPersistence: false, isWrapUpEnabled: false, wrapUpRemainingCount: 0,
+            timerModeEnabled: false, pendingHalfCompletionCount: 0, pronunciationRandomOffset: 17,
+            queueRandomState: 42, localResourceBundle: .init(subjects: [subject]), savedAt: now
+        )
+    }
+
+    @Test
+    func acceptedFinalWrapUpAllowsTokenReplacement() throws {
+        let name = "Imiyomi.tests.wrapUp.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let store = PersistenceManager(inMemory: true)
+        let session = SessionManager(persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults))
+        let auth = AuthenticationManager.fixture(sessionManager: session)
+        try #require(auth.login(apiKey: "fixture-first") == .authenticated(accountChanged: false))
+        let saved = completedWrapUp()
+        try store.saveReviewSession(saved)
+
+        #expect(auth.loginDisposition(for: "fixture-rotation") == .confirmReplacement)
+        #expect(try session.blocksLogin(replacingCredential: false))
+        #expect(try store.fetchReviewSession() == saved)
+        #expect(!store.context.hasChanges)
+        #expect(auth.login(apiKey: "fixture-rotation") == .authenticated(accountChanged: true))
+    }
+
+    enum UnsafeReview: CaseIterable {
+        case ready, feedback, unseen, queued, draft, pending, halfComplete, undo, retry, wrapUp
+        case unstamped, duplicateAttempt, missingBundle, rebuilding, quarantined, corrupt, future, mismatched
+        case unknownRow, archive, uncertainSubmission
+    }
+
+    @Test(arguments: UnsafeReview.allCases)
+    func unsafeReviewEvidenceStillBlocksReplacement(_ evidence: UnsafeReview) throws {
+        let name = "Imiyomi.tests.reviewEvidence.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let store = PersistenceManager(inMemory: true)
+        let session = SessionManager(persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults))
+        let saved = completedWrapUp()
+        let encoded = try JSONEncoder().encode(saved)
+        var json = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        var id = "active"
+        var version = saved.version
+        switch evidence {
+        case .ready: json["state"] = "ready"
+        case .feedback: json["phase"] = "feedback"
+        case .unseen:
+            let item: [String: Any] = ["assignmentID": 1, "subjectID": 101, "subjectType": "radical",
+                                       "questionType": "Meaning", "readyAtStep": 0, "srsStage": 2, "hidden": false]
+            json["unseenQueue"] = [item]
+        case .queued:
+            let key: [String: Any] = ["assignmentID": 1, "questionType": "Meaning"]
+            json["readyOrder"] = [key]
+        case .draft: json["userAnswer"] = "Sun"
+        case .pending: json["pendingCommitAssignmentID"] = 1
+        case .halfComplete: json["pendingHalfCompletionCount"] = 1
+        case .undo: json["canUndo"] = true
+        case .retry: json["retryAvailableAt"] = json["savedAt"]
+        case .wrapUp: json["isWrapUpEnabled"] = true
+        case .unstamped, .duplicateAttempt:
+            var attempts = try #require(json["attemptHistory"] as? [[String: Any]])
+            if evidence == .unstamped {
+                attempts[0]["endingSRSStage"] = nil
+            } else {
+                attempts.append(attempts[0])
+            }
+            json["attemptHistory"] = attempts
+        case .missingBundle: json["localResourceBundle"] = nil
+        case .rebuilding: json["needsQueueRebuildAfterQuarantine"] = true
+        case .quarantined: json["quarantinedAttemptIDs"] = saved.attemptHistory.map { $0.id.uuidString }
+        case .corrupt: json.removeAll()
+        case .future:
+            version += 1
+            json["version"] = version
+        case .mismatched: json["version"] = ReviewSessionSnapshot.legacyVersion
+        case .unknownRow, .archive:
+            try store.saveReviewSession(saved)
+            id = evidence == .archive ? "quarantine.\(UUID().uuidString)" : "unknown"
+        case .uncertainSubmission:
+            let payload = ReviewMutationPayload(assignmentID: 1, subjectID: 101, subjectType: "radical",
+                incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, createdAt: saved.savedAt)
+            try store.saveReviewMutation(.init(payload: payload, phase: .reconciliationRequired, updatedAt: saved.savedAt))
+        }
+        let data = try JSONSerialization.data(withJSONObject: json)
+        if evidence != .corrupt {
+            _ = try JSONDecoder().decode(ReviewSessionSnapshot.self, from: data)
+        }
+        let row = PersistentReviewSession(id: id, version: version, snapshotData: data, updatedAt: saved.savedAt)
+        store.context.insert(row)
+        try store.save()
+
+        #expect(try session.blocksLogin(replacingCredential: true))
+        #expect(row.snapshotData == data)
+        #expect(!store.context.hasChanges)
+    }
+
     @Test
     func missingCredentialCannotAdoptAStoredProfile() throws {
         let name = "Imiyomi.tests.orphan.\(UUID().uuidString)"

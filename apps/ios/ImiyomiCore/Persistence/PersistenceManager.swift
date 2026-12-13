@@ -1089,6 +1089,10 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             predicate: #Predicate<PersistentReviewSession> { $0.id == "active" }
         )
         guard let persistent = try context.fetch(descriptor).first else { return nil }
+        return try decodeReviewSession(persistent)
+    }
+
+    private func decodeReviewSession(_ persistent: PersistentReviewSession) throws -> ReviewSessionSnapshot {
         guard ReviewSessionSnapshot.isKnownVersion(persistent.version) else {
             throw ReviewMutationError.unsupportedVersion(persistent.version)
         }
@@ -1239,16 +1243,43 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     }
 
     /// This table holds both recovery evidence and a derived dictionary cache.
-    /// Keep every unknown, active or uncertain entry until it is explicitly resolved.
+    /// Final Wrap Up leaves accepted history in the active slot for the completion screen.
     func hasUnfinishedReviewWork() throws -> Bool {
         let descriptor = FetchDescriptor<PersistentReviewSession>(
             predicate: #Predicate { $0.id != "offline-review-synonyms" }
         )
         for row in try context.fetch(descriptor) {
+            if row.id == "active", isCompletedReviewSession(row) { continue }
             guard row.id.hasPrefix("offline-review."),
                   try decodeOfflineReviewCompletion(row).syncStatus == .synced else { return true }
         }
         return false
+    }
+
+    private func isCompletedReviewSession(_ row: PersistentReviewSession) -> Bool {
+        guard row.version == ReviewSessionSnapshot.currentVersion,
+              let snapshot = try? decodeReviewSession(row), snapshot.savedAt == row.updatedAt,
+              snapshot.state == "complete", snapshot.stateMessage == nil, snapshot.phase == "answering",
+              ["normal", "finishPendingOnly"].contains(snapshot.queuePolicy),
+              snapshot.currentItem == nil, snapshot.currentPromptSource == nil,
+              snapshot.unseenQueue.isEmpty, snapshot.activeQueue.isEmpty,
+              snapshot.readyOrder.isEmpty, snapshot.delayedOrder == [], snapshot.sessionItems.isEmpty,
+              snapshot.stepCount >= 0, snapshot.pronunciationRandomOffset >= 0, snapshot.queueRandomState != nil,
+              snapshot.userAnswer.isEmpty, snapshot.lastAnswerCorrect == nil, snapshot.answerFeedbackHint == nil,
+              snapshot.submissionError == nil, snapshot.retryAvailableAt == nil,
+              snapshot.pendingCommitAssignmentID == nil, snapshot.pendingHalfCompletionCount == 0,
+              snapshot.undo == nil, !snapshot.canUndo, !snapshot.isRetryingUndoPersistence,
+              !snapshot.isWrapUpEnabled, snapshot.wrapUpRemainingCount == 0, snapshot.wrapUpAssignmentIDs == nil,
+              snapshot.needsQueueRebuildAfterQuarantine != true, (snapshot.quarantinedAttemptIDs ?? []).isEmpty,
+              snapshot.attemptHistory.last?.wasCorrect == true,
+              Set(snapshot.attemptHistory.map(\.id)).count == snapshot.attemptHistory.count,
+              (try? snapshot.validatedLocalSubjects()) != nil else { return false }
+
+        // Acceptance stamps every attempt for the interval, including earlier mistakes.
+        return snapshot.attemptHistory.allSatisfy {
+            $0.assignmentID > 0 && (1...8).contains($0.startingSRSStage ?? 0) &&
+                (1...9).contains($0.endingSRSStage ?? 0)
+        }
     }
 
     public func fetchOfflineReviewCompletions() throws -> [OfflineReviewCompletion] {
