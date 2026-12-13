@@ -345,7 +345,8 @@ struct RootAppFlowView: View {
             persistSubjectCatalogRoot()
         }
         #if DEBUG
-            .overlay(alignment: .bottomTrailing) {
+            // Keep the fixture release control off the quiz retry button above the keyboard.
+            .overlay(alignment: selectedTab == .lessons ? .topTrailing : .bottomTrailing) {
                 if presentedRoute == nil,
                    lessonContentReplayPresentation == nil,
                    let controller = fixtureManualLoadingController {

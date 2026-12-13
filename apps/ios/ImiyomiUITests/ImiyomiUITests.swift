@@ -375,13 +375,16 @@ final class ImiyomiUITests: XCTestCase {
         let todayTab = activeApp.tabBars.buttons["Today"]
         XCTAssertTrue(todayTab.waitForExistence(timeout: 5))
         XCTAssertTrue(todayTab.isSelected)
-        let lessonMetric = activeApp.scrollViews.buttons["Today’s Lessons"]
-        let lessonsLoaded = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == true AND value == %@", "3 available"),
-            object: lessonMetric
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [lessonsLoaded], timeout: 5), .completed)
-        XCTAssertTrue(activeApp.buttons["12 reviews available"].exists)
+        func assertAvailability(_ app: XCUIApplication, title: String, count: Int) {
+            let metric = app.scrollViews.buttons[title]
+            let loaded = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == true AND value == %@", "\(count) available"),
+                object: metric
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 5), .completed)
+        }
+        assertAvailability(activeApp, title: "Today’s Lessons", count: 3)
+        assertAvailability(activeApp, title: "Reviews", count: 12)
         XCTAssertTrue(activeApp.staticTexts["Reviews are ready now"].exists)
 
         let workload = activeApp.staticTexts["dashboard-24-hour-workload"]
@@ -460,9 +463,9 @@ final class ImiyomiUITests: XCTestCase {
         )
         newUserApp.launch()
 
-        XCTAssertTrue(newUserApp.buttons["0 lessons available"].waitForExistence(timeout: 5))
-        XCTAssertTrue(newUserApp.buttons["0 reviews available"].exists)
-        XCTAssertTrue(newUserApp.staticTexts["No upcoming reviews"].exists)
+        assertAvailability(newUserApp, title: "Today’s Lessons", count: 0)
+        assertAvailability(newUserApp, title: "Reviews", count: 0)
+        XCTAssertTrue(newUserApp.staticTexts["No upcoming reviews"].waitForExistence(timeout: 5))
         XCTAssertTrue(newUserApp.staticTexts["No reviews due in the next 24 hours"].exists)
         XCTAssertTrue(newUserApp.staticTexts["No reviews scheduled in the next 5 days"].exists)
         XCTAssertFalse(newUserApp.staticTexts["External network requests are disabled for UI tests"].exists)
@@ -751,10 +754,9 @@ final class ImiyomiUITests: XCTestCase {
             XCTAssertTrue(answerField.waitForExistence(timeout: 5))
             answerField.tap()
             answerField.typeText(answer)
-            let dismissKeyboard = app.toolbars.buttons["Done"]
-            XCTAssertTrue(dismissKeyboard.waitForExistence(timeout: 2))
-            dismissKeyboard.tap()
-            XCTAssertTrue(submit.isHittable)
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(submit.isEnabled && submit.isHittable)
+            XCTAssertLessThanOrEqual(submit.frame.maxY, app.keyboards.firstMatch.frame.minY)
             submit.tap()
             let accepted = XCTNSPredicateExpectation(
                 predicate: NSPredicate(
@@ -791,6 +793,7 @@ final class ImiyomiUITests: XCTestCase {
             scenario: "activeMidLevel",
             colorTheme: "matcha"
         )
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] =
             "lesson-completion-retry-\(UUID().uuidString)"
         app.launchArguments += ["-UITestLessonCompletionFailureAssignmentID", "42"]
@@ -802,9 +805,14 @@ final class ImiyomiUITests: XCTestCase {
 
         let lessonPickerButton = app.buttons["lesson-picker-button"]
         XCTAssertTrue(lessonPickerButton.waitForExistence(timeout: 5))
+        LessonUITestViewport.reveal(lessonPickerButton, in: app)
         lessonPickerButton.tap()
         XCTAssertTrue(app.navigationBars["Lesson Picker"].waitForExistence(timeout: 5))
-        app.buttons["lesson-picker-select-all"].tap()
+        let selectAll = app.buttons["lesson-picker-select-all"]
+        XCTAssertTrue(selectAll.waitForExistence(timeout: 5))
+        XCTAssertTrue(selectAll.isEnabled && selectAll.isHittable)
+        selectAll.tap()
+        XCTAssertEqual(selectAll.value as? String, "3 of 3 selected")
         let interleaveToggle = app.switches["lesson-picker-interleave-toggle"]
         XCTAssertTrue(interleaveToggle.waitForExistence(timeout: 5))
         XCTAssertEqual(interleaveToggle.value as? String, "On")
@@ -838,12 +846,7 @@ final class ImiyomiUITests: XCTestCase {
 
         let studyMaterialButton = app.buttons["lesson-study-material-button"]
         XCTAssertTrue(studyMaterialButton.waitForExistence(timeout: 5))
-        let studyNavigationTop = app.frame.maxY - 170
-        for _ in 0..<4 where studyMaterialButton.frame.maxY >= studyNavigationTop {
-            app.swipeUp()
-        }
-        XCTAssertTrue(studyMaterialButton.isHittable)
-        XCTAssertLessThan(studyMaterialButton.frame.maxY, studyNavigationTop)
+        LessonUITestViewport.reveal(studyMaterialButton, in: app)
         studyMaterialButton.tap()
         XCTAssertTrue(app.navigationBars["Notes"].waitForExistence(timeout: 5))
         let meaningNoteEditor = app.textViews["lesson-meaning-note-editor"]
@@ -885,12 +888,8 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["lesson-patterns-section"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["学校で学ぶ"].exists)
         XCTAssertTrue(app.buttons["lesson-pattern-1"].exists)
-        for _ in 0..<6 where app.buttons["lesson-pattern-1"].frame.maxY >= studyNavigationTop {
-            app.swipeUp()
-        }
         let secondUsagePattern = app.buttons["lesson-pattern-1"]
-        XCTAssertTrue(secondUsagePattern.isHittable)
-        XCTAssertLessThan(secondUsagePattern.frame.maxY, studyNavigationTop)
+        LessonUITestViewport.reveal(secondUsagePattern, in: app)
         secondUsagePattern.tap()
         XCTAssertTrue(app.staticTexts["学校の先生"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["schoolteacher"].exists)
@@ -1030,6 +1029,10 @@ final class ImiyomiUITests: XCTestCase {
         acknowledgeCorrectAnswer(startsAssignment: true)
 
         let saveFailure = app.descendants(matching: .any)["lesson-quiz-feedback"]
+        let needsStatus = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Check Status"), object: submitButton
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [needsStatus], timeout: 5), .completed)
         XCTAssertTrue(saveFailure.waitForExistence(timeout: 5))
         XCTAssertTrue(saveFailure.label.contains("Your answer is preserved"))
         XCTAssertTrue(saveFailure.label.contains("Check WaniKani status before retrying"))
@@ -1245,21 +1248,25 @@ final class ImiyomiUITests: XCTestCase {
         field.typeText("und")
         XCTAssertEqual(field.value as? String, "ground")
         let keyboard = app.keyboards.firstMatch
-        let done = app.buttons["reading-keyboard-dismiss"]
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
         let controlsClear = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in
-                guard done.exists, !done.frame.isEmpty else { return false }
+                guard keyboard.exists, release.exists, retry.exists, retry.isHittable else { return false }
+                let screen = app.frame
+                let keys = keyboard.frame
+                let overlay = release.frame
+                guard screen.intersects(keys), !overlay.isEmpty else { return false }
                 return [field, warning, retry].allSatisfy {
-                    $0.exists && !$0.frame.isEmpty && app.frame.contains($0.frame)
-                        && $0.frame.minY >= app.frame.minY + 44
-                        && $0.frame.maxY <= min(done.frame.minY, keyboard.frame.minY)
+                    guard $0.exists else { return false }
+                    let frame = $0.frame
+                    return !frame.isEmpty && screen.contains(frame) && frame.minY >= screen.minY + 44
+                        && frame.maxY <= keys.minY && !frame.intersects(overlay)
                 }
             }, object: nil
         )
         XCTAssertEqual(
             XCTWaiter.wait(for: [controlsClear], timeout: 5), .completed,
-            "Edited answer, full error and Retry must clear Done and keyboard: \(field.frame), \(warning.frame), \(retry.frame), Done \(done.frame)."
+            "Edited answer, full error and Retry must clear the keyboard and fixture control."
         )
         retry.tap()
         XCTAssertEqual(retry.label, "Checking...")
@@ -1303,10 +1310,21 @@ final class ImiyomiUITests: XCTestCase {
         let quizSubject = app.descendants(matching: .any)["lesson-quiz-subject-identity"]
         let questionLabel = app.staticTexts["lesson-question-label"]
         let keyboard = app.keyboards.firstMatch
+        let feedback = app.descendants(matching: .any)["lesson-quiz-feedback"]
+
+        func assertCorrectAnswer(startsAssignment: Bool) {
+            let expected = startsAssignment
+                ? "Correct. Continue adds this item to your WaniKani reviews."
+                : "Correct. Your answer was accepted."
+            let accepted = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "label == %@", expected), object: feedback
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 5), .completed)
+        }
 
         func assertQuizInputVisibleBeforeRefocusing() {
             XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
-            let dismissButton = app.buttons["reading-keyboard-dismiss"]
+            XCTAssertFalse(app.buttons["reading-keyboard-dismiss"].exists)
             let observationStarted = Date()
             var evaluationCount = 0
             var lastSample = "No geometry sampled"
@@ -1317,8 +1335,6 @@ final class ImiyomiUITests: XCTestCase {
                     // AX frame reads are remote. Compare and report the same sampled values.
                     let appFrame = app.frame
                     let submitFrame = submitButton.frame
-                    let dismissExists = dismissButton.exists
-                    let dismissFrame = dismissExists ? dismissButton.frame : .zero
                     let content = [quizSubject, questionLabel, answerField].map { element in
                         let exists = element.exists
                         return (exists: exists, frame: exists ? element.frame : .zero)
@@ -1331,10 +1347,15 @@ final class ImiyomiUITests: XCTestCase {
                             sample.frame.maxY <= submitFrame.minY &&
                             appFrame.contains(sample.frame)
                     }
-                    let visible = keyboardExists && dismissExists && !dismissFrame.isEmpty && contentVisible &&
+                    let visible = keyboardExists && appFrame.intersects(keyboardFrame) && contentVisible &&
                         !submitFrame.isEmpty && appFrame.contains(submitFrame) &&
-                        submitFrame.maxY <= min(keyboardFrame.minY, dismissFrame.minY)
-                    lastSample = "Evaluation \(evaluationCount), \(sampleStarted)...\(Date().timeIntervalSince(observationStarted))s, visible=\(visible); app=\(appFrame); content=\(content); Submit=\(submitFrame); keyboard=\(keyboardFrame), exists=\(keyboardExists); Done=\(dismissFrame), exists=\(dismissExists)"
+                        submitFrame.maxY <= keyboardFrame.minY
+                    let elapsed = Date().timeIntervalSince(observationStarted)
+                    lastSample = """
+                        Check \(evaluationCount) at \(sampleStarted)...\(elapsed)s, visible=\(visible)
+                        App \(appFrame), content \(content), Submit \(submitFrame)
+                        Keyboard \(keyboardFrame), exists=\(keyboardExists)
+                        """
                     return visible
                 },
                 object: nil
@@ -1342,7 +1363,7 @@ final class ImiyomiUITests: XCTestCase {
             XCTAssertEqual(
                 XCTWaiter.wait(for: [inputVisible], timeout: 5),
                 .completed,
-                "The focused quiz must show its subject, question, full answer field and Submit above the software keyboard and Done without a rescuing tap. \(lastSample)"
+                "The subject, question, field and Submit must be visible above the keyboard on focus. \(lastSample)"
             )
         }
 
@@ -1353,7 +1374,7 @@ final class ImiyomiUITests: XCTestCase {
         answerField.typeText("ground\n")
 
         XCTAssertEqual(app.staticTexts["lesson-question-label"].label, "Radical Name")
-        XCTAssertTrue(app.staticTexts["Correct"].waitForExistence(timeout: 5))
+        assertCorrectAnswer(startsAssignment: true)
         XCTAssertEqual(submitButton.label, "Continue")
         submitButton.tap()
         let schoolPrompt = XCTNSPredicateExpectation(
@@ -1368,7 +1389,7 @@ final class ImiyomiUITests: XCTestCase {
         answerField.typeText("school\n")
 
         XCTAssertEqual(app.staticTexts["lesson-question-label"].label, "Meaning")
-        XCTAssertTrue(app.staticTexts["Correct"].waitForExistence(timeout: 5))
+        assertCorrectAnswer(startsAssignment: false)
         XCTAssertEqual(submitButton.label, "Continue")
         submitButton.tap()
         XCTAssertEqual(app.staticTexts["lesson-question-label"].label, "Reading")
@@ -1402,16 +1423,19 @@ final class ImiyomiUITests: XCTestCase {
         XCTAssertEqual(questionLabel.label, "Reading")
         XCTAssertEqual(answerField.value as? String, "コウ")
         assertQuizInputVisibleBeforeRefocusing()
-        let dismissKeyboardButton = app.buttons["reading-keyboard-dismiss"]
-        XCTAssertTrue(dismissKeyboardButton.waitForExistence(timeout: 5))
-        dismissKeyboardButton.tap()
+        // Opening the reference dismisses the keyboard without submitting the draft.
+        let chart = app.buttons["lesson-kana-chart-button"]
+        XCTAssertTrue(chart.isHittable)
+        chart.tap()
+        let chartBar = app.navigationBars["Kana Chart"]
+        XCTAssertTrue(chartBar.waitForExistence(timeout: 5))
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
-        answerField.tap()
+        chartBar.buttons["Done"].tap()
+        XCTAssertTrue(chartBar.waitForNonExistence(timeout: 5))
         assertQuizInputVisibleBeforeRefocusing()
+        XCTAssertEqual(answerField.value as? String, "コウ")
+        XCTAssertFalse(feedback.exists)
 
-        let accessoryToolbar = app.toolbars.containing(
-            .button, identifier: "reading-keyboard-dismiss"
-        ).firstMatch
         func assertQuizControlsClearAfterRotation(_ orientation: UIDeviceOrientation) {
             XCUIDevice.shared.orientation = orientation
             let observationStarted = Date()
@@ -1424,16 +1448,10 @@ final class ImiyomiUITests: XCTestCase {
                     let appFrame = app.frame
                     let isLandscape = appFrame.width > appFrame.height
                     lastSample = "Evaluation \(evaluationCount), app=\(appFrame), expected orientation=\(orientation.rawValue)"
-                    guard isLandscape == orientation.isLandscape,
-                          keyboard.exists, accessoryToolbar.exists,
-                          dismissKeyboardButton.exists else { return false }
+                    guard isLandscape == orientation.isLandscape, keyboard.exists else { return false }
                     let keyboardFrame = keyboard.frame
-                    let accessoryFrame = accessoryToolbar.frame
-                    let dismissFrame = dismissKeyboardButton.frame
-                    let accessoryTop = min(
-                        accessoryFrame.minY, dismissFrame.minY
-                    )
-                    let contentBottom = min(keyboardFrame.minY, accessoryTop)
+                    guard appFrame.intersects(keyboardFrame) else { return false }
+                    let contentBottom = keyboardFrame.minY
                     let elements = [quizSubject, questionLabel, answerField, submitButton]
                     let samples = elements.map { element in
                         let exists = element.exists
@@ -1449,7 +1467,12 @@ final class ImiyomiUITests: XCTestCase {
                         frames.dropFirst(index + 1).allSatisfy { !frame.intersects($0) }
                     }
                     let visible = contained && separated
-                    lastSample = "Evaluation \(evaluationCount), \(sampleStarted)...\(Date().timeIntervalSince(observationStarted))s, visible=\(visible), contained=\(contained), separated=\(separated); app=\(appFrame); content=\(samples); keyboard=\(keyboardFrame); accessory=\(accessoryFrame); Done=\(dismissFrame)"
+                    let elapsed = Date().timeIntervalSince(observationStarted)
+                    lastSample = """
+                        Check \(evaluationCount) at \(sampleStarted)...\(elapsed)s, visible=\(visible)
+                        Contained=\(contained), separated=\(separated)
+                        App \(appFrame), content \(samples), keyboard \(keyboardFrame)
+                        """
                     return visible
                 },
                 object: nil
@@ -1457,7 +1480,10 @@ final class ImiyomiUITests: XCTestCase {
             XCTAssertEqual(
                 XCTWaiter.wait(for: [rotatedQuizIsUnobscured], timeout: 5),
                 .completed,
-                "Rotating with the keyboard open must keep the subject, question, full input and Submit separate and above the keyboard/accessory without a rescuing tap. Orientation: \(orientation.rawValue). \(lastSample)"
+                """
+                Rotation must keep the subject, question, field and Submit separate and above the keyboard.
+                Orientation \(orientation.rawValue). \(lastSample)
+                """
             )
         }
         for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight, .portrait] {
@@ -1489,10 +1515,14 @@ final class ImiyomiUITests: XCTestCase {
         app.typeText("\u{8}u\n")
 
         XCTAssertEqual(app.staticTexts["lesson-question-label"].label, "Reading")
-        XCTAssertTrue(app.staticTexts["Correct"].waitForExistence(timeout: 5))
+        assertCorrectAnswer(startsAssignment: true)
         XCTAssertEqual(submitButton.label, "Continue")
         submitButton.tap()
-        XCTAssertTrue(app.staticTexts["Vocabulary"].waitForExistence(timeout: 5))
+        let vocabulary = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Quiz subject, 学校, Vocabulary"),
+            object: quizSubject
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [vocabulary], timeout: 5), .completed)
         XCTAssertEqual(app.staticTexts["lesson-question-label"].label, "Meaning")
         assertQuizInputVisibleBeforeRefocusing()
         for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight, .portrait] {
@@ -1501,7 +1531,7 @@ final class ImiyomiUITests: XCTestCase {
             XCTAssertEqual(questionLabel.label, "Meaning")
         }
         app.typeText("school\n")
-        XCTAssertTrue(app.staticTexts["Correct"].waitForExistence(timeout: 5))
+        assertCorrectAnswer(startsAssignment: false)
         submitButton.tap()
         XCTAssertEqual(questionLabel.label, "Reading")
         assertQuizInputVisibleBeforeRefocusing()
