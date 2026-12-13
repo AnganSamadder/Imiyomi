@@ -49,6 +49,19 @@ final class SettingsDestinationUITests: XCTestCase {
         XCTAssertTrue(blocked.waitForNonExistence(timeout: 3))
         let instructions = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Send Beta Feedback"))
         reveal(instructions.firstMatch, in: app)
+
+        let email = app.buttons["feedback-email"]
+        reveal(email, in: app)
+        email.tap()
+        let draft = app.alerts["Email the Developer"]
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        XCTAssertTrue(draft.buttons["Open Email Draft"].exists)
+        XCTAssertTrue(draft.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "+imiyomi@gmail.com")
+        ).firstMatch.exists)
+        draft.buttons["Cancel"].tap()
+        XCTAssertTrue(draft.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Send Feedback"].exists)
         goBack(in: app)
         goBack(in: app)
         XCTAssertTrue(app.buttons["settings-about"].waitForExistence(timeout: 5))

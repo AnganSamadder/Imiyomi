@@ -33,6 +33,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ImiyomiFeedbackEmail</key>
+	<string>rio.angan+imiyomi@gmail.com</string>
 	<key>ImiyomiPrivacyURL</key>
 	<string>https://imiyomi.leisurelycream10.chatgpt.site/privacy</string>
 	<key>ImiyomiSupportURL</key>

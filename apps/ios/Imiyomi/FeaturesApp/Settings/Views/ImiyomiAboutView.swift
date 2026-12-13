@@ -46,7 +46,7 @@ struct ImiyomiAboutView: View {
                     Divider()
                     AboutExternalButton(title: "Imiyomi Support", url: url)
                 }
-                Text("Send a quick report on the support site or use TestFlight for details and privacy questions.")
+                Text("Use the website for quick reports, TestFlight for details, or email if you need a reply.")
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
@@ -137,6 +137,7 @@ private struct ImiyomiFeedbackView: View {
                     Text(url.path())
                         .textSelection(.enabled)
                     AboutExternalButton(title: "Email the Developer", url: url)
+                        .accessibilityIdentifier("feedback-email")
                     Text("""
                         The developer will see your email address if you send a message. Include the app \
                         version to help identify the issue.
@@ -225,8 +226,8 @@ struct ImiyomiPrivacyView: View {
                     processes web requests to run the site.
                     """)
                 Text("""
-                    For privacy questions, use Send Beta Feedback in TestFlight. Keep tokens and personal \
-                    information out of reports.
+                    You can email the developer with privacy questions. Your address and message go to \
+                    the developer’s Gmail inbox. Keep tokens and personal study data out of reports.
                     """)
             }
 
