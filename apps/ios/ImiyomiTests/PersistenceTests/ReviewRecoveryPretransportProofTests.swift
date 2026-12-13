@@ -195,6 +195,13 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
         let completion = try saveOfflineCompletion(in: store)
         let receipt = offlineReceipt(for: completion)
         try store.saveSubmittedReview(receipt.review)
+        let name = "Imiyomi.tests.receipt.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let session = SessionManager(persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults))
+        // Completing the session retires the active row, but leaves its receipt.
+        try store.clearReviewSession()
+        XCTAssertTrue(try session.blocksLogin(replacingCredential: true))
         let remote = MockReviewRepository()
         remote.currentAssignment = offlineAssignment(for: completion, burnedAt: now.addingTimeInterval(-8_000))
         remote.submit = { _ in
@@ -206,6 +213,7 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
 
         XCTAssertEqual(remote.submitReviewCallCount, 1)
         XCTAssertEqual(try store.fetchOfflineReviewCompletion(id: completion.id)?.syncStatus, .synced)
+        XCTAssertFalse(try session.blocksLogin(replacingCredential: true))
         XCTAssertEqual(try store.context.fetch(FetchDescriptor<PersistentReview>()).map(\.id), [-1])
     }
 

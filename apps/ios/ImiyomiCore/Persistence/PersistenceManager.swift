@@ -1238,6 +1238,19 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         return prefix + archive.id.uuidString
     }
 
+    /// This table holds both recovery evidence and a derived dictionary cache.
+    /// Keep every unknown, active or uncertain entry until it is explicitly resolved.
+    func hasUnfinishedReviewWork() throws -> Bool {
+        let descriptor = FetchDescriptor<PersistentReviewSession>(
+            predicate: #Predicate { $0.id != "offline-review-synonyms" }
+        )
+        for row in try context.fetch(descriptor) {
+            guard row.id.hasPrefix("offline-review."),
+                  try decodeOfflineReviewCompletion(row).syncStatus == .synced else { return true }
+        }
+        return false
+    }
+
     public func fetchOfflineReviewCompletions() throws -> [OfflineReviewCompletion] {
         let descriptor = FetchDescriptor<PersistentReviewSession>(
             predicate: #Predicate<PersistentReviewSession> { $0.id.starts(with: "offline-review.") }

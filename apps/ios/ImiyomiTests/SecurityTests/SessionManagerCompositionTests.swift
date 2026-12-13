@@ -6,6 +6,48 @@ import Testing
 /// Executes with real audited construction only in the existing OS-denied Core lane.
 @MainActor
 struct SessionManagerCompositionTests {
+    @Test
+    func emptyStudyMaterialLookupIsNotUnfinishedWork() throws {
+        let name = "Imiyomi.tests.cache.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let store = PersistenceManager(inMemory: true)
+        let session = SessionManager(persistenceManager: store, preferencesManager: PreferencesManager(userDefaults: defaults))
+        try store.replaceStudyMaterials([], forRequestedSubjectIDs: [42])
+        #expect(try store.accountModelReadback().reviewSessionCount == 1)
+        #expect(try !session.blocksLogin(replacingCredential: true))
+        #expect(try session.blocksLogin(replacingCredential: false))
+    }
+
+    @Test(arguments: ["WaniKani.Account.Subject.StudyMaterialMutation.v1.orphan",
+                      "WaniKani.Account.ExtraStudy.Session.v1.orphan.quarantine",
+                      "WaniKani.Account.Community.ReplyDrafts.v1.orphan",
+                      "WaniKani.Account.Community.PendingMutations.v1.orphan"])
+    func deliberateSignOutAlsoRemovesOrphans(_ key: String) throws {
+        let name = "Imiyomi.tests.recovery.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let session = SessionManager(persistenceManager: PersistenceManager(inMemory: true),
+                                     preferencesManager: PreferencesManager(userDefaults: defaults))
+        defaults.set(Data([1]), forKey: key)
+        defaults.set("keep", forKey: "theme")
+        try session.clearSession()
+        #expect(defaults.object(forKey: key) == nil)
+        #expect(defaults.string(forKey: "theme") == "keep")
+        #expect(try !session.blocksLogin(replacingCredential: false))
+    }
+
+    @Test(arguments: ["lastSyncDate", "cachedAccountManifest.v1"])
+    func credentialLossCannotTransferMetadata(_ key: String) throws {
+        let name = "Imiyomi.tests.metadata.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(Data([1]), forKey: key)
+        let session = SessionManager(persistenceManager: PersistenceManager(inMemory: true),
+                                     preferencesManager: PreferencesManager(userDefaults: defaults))
+        #expect(try session.blocksLogin(replacingCredential: false))
+    }
+
     #if DEBUG
     @Test
     func missingCredentialCannotAdoptAStoredProfile() throws {

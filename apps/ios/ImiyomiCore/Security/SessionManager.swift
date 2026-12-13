@@ -47,9 +47,11 @@ public final class SessionManager: SessionClearing {
         if persistenceManager.context.hasChanges || preferencesManager.hasUnfinishedStudy { return true }
         let rows = try persistenceManager.accountModelReadback()
         // A missing Keychain item with residual rows is not a fresh install.
-        guard replacingCredential else { return !rows.isEmpty }
-        return rows.reviewSessionCount > 0 || rows.reviewMutationCount > 0
-            || rows.pendingReviewCount > 0 || rows.companionQueueItemCount > 0
+        guard replacingCredential else { return !rows.isEmpty || preferencesManager.hasRetainedAccountMetadata }
+        if rows.reviewMutationCount > 0 || rows.pendingReviewCount > 0 || rows.companionQueueItemCount > 0 {
+            return true
+        }
+        return try persistenceManager.hasUnfinishedReviewWork()
     }
 
     public func clearSession() throws {
@@ -59,6 +61,7 @@ public final class SessionManager: SessionClearing {
         preferencesManager.cachedAccountManifestData = nil
         try persistenceManager.clearAccountData()
         try preferencesManager.clearLessonSessionAccountData()
+        try preferencesManager.clearAccountJournals()
         preferencesManager.lastSyncDate = nil
         NotificationCenter.default.post(name: .logoutRequest, object: nil)
     }

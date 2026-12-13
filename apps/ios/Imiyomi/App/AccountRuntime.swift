@@ -28,7 +28,7 @@ final class AccountSessionState: SessionClearing {
 
     func blocksLogin(replacingCredential: Bool) throws -> Bool {
         if try persistentCleanup?.blocksLogin(replacingCredential: replacingCredential) == true { return true }
-        return lessonOwner?.hasUnfinishedCommunityWork == true
+        return lessonOwner?.blocksAccountConnection(replacingCredential: replacingCredential) == true
     }
 
     func clearSession() throws {
@@ -262,8 +262,15 @@ final class AccountRuntime: ObservableObject {
         if let defaults = lessonDefaults { revokeCommunityFeedRateLimitRecoveryScopes(defaults: defaults) }
     }
 
-    fileprivate var hasUnfinishedCommunityWork: Bool {
+    fileprivate func blocksAccountConnection(replacingCredential: Bool) -> Bool {
         guard let defaults = lessonDefaults else { return false }
+        if !replacingCredential {
+            // Match verifyRetainedAccount before storing a new credential.
+            for key in Self.accountRegistryKeys + [Self.communityFeedRateLimitRecoveryRegistryKey] {
+                guard let raw = defaults.object(forKey: key) else { continue }
+                guard let keys = raw as? [String], keys.isEmpty else { return true }
+            }
+        }
         return CachedAccountMutationInspection.pendingCount(in: defaults) > 0
             || CachedAccountMutationInspection.hasReplyDraft(in: defaults)
     }

@@ -512,6 +512,20 @@ public final class PreferencesManager {
         set { userDefaults.set(newValue, forKey: Keys.undoButtonEnabled) }
     }
 
+    private static let studyJournals = [
+        ("WaniKani.Account.Subject.StudyMaterialMutationKeys.v1", "WaniKani.Account.Subject.StudyMaterialMutation.v1."),
+        ("WaniKani.Account.ExtraStudy.SessionKeys.v1", "WaniKani.Account.ExtraStudy.Session.v1.")
+    ]
+    private static let accountJournals = studyJournals + [
+        ("WaniKani.Account.Community.PendingMutationKeys.v1", "WaniKani.Account.Community.PendingMutations.v1."),
+        ("WaniKani.Account.Community.ReplyDraftKeys.v1", "WaniKani.Account.Community.ReplyDrafts.v1.")
+    ]
+
+    var hasRetainedAccountMetadata: Bool {
+        userDefaults.object(forKey: Keys.lastSyncDate) != nil
+            || userDefaults.object(forKey: Keys.cachedAccountManifest) != nil
+    }
+
     /// Inspect the journal without loading a lesson (which can quarantine damaged data).
     var hasUnfinishedStudy: Bool {
         let values = userDefaults.dictionaryRepresentation()
@@ -519,10 +533,7 @@ public final class PreferencesManager {
             || values[Keys.lessonSessionCorruptionMarker] != nil { return true }
         // Registration can precede a first save or be interrupted. Inspect both
         // the registry and orphaned values rather than trusting either alone.
-        for (registry, prefix) in [
-            ("WaniKani.Account.Subject.StudyMaterialMutationKeys.v1", "WaniKani.Account.Subject.StudyMaterialMutation.v1."),
-            ("WaniKani.Account.ExtraStudy.SessionKeys.v1", "WaniKani.Account.ExtraStudy.Session.v1.")
-        ] {
+        for (registry, prefix) in Self.studyJournals {
             if let raw = values[registry] {
                 guard let keys = raw as? [String] else { return true }
                 if keys.contains(where: { !$0.hasPrefix(prefix) || values[$0] != nil }) { return true }
@@ -530,6 +541,18 @@ public final class PreferencesManager {
             if values.keys.contains(where: { $0.hasPrefix(prefix) }) { return true }
         }
         return false
+    }
+
+    /// A torn registry write may leave an account-owned journal unindexed.
+    /// Delete only known account keys, never arbitrary names from a damaged registry.
+    func clearAccountJournals() throws {
+        let keys = userDefaults.dictionaryRepresentation().keys.filter { key in
+            Self.accountJournals.contains { key == $0.0 || key.hasPrefix($0.1) }
+        }
+        for key in keys { userDefaults.removeObject(forKey: key) }
+        if keys.contains(where: { userDefaults.object(forKey: $0) != nil }) {
+            throw LessonSessionPersistenceError.resetFailed
+        }
     }
 
     public var lessonSession: LessonSessionSnapshot? {
