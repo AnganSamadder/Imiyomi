@@ -2111,6 +2111,28 @@ final class ReviewSessionViewModel: ObservableObject {
 
     // MARK: - Next
 
+    /// Sync can replace the cached assignment while the denial stays on screen.
+    /// Check the local due queue again before making the original POST eligible.
+    private func deniedReviewIsStillDue(
+        _ pending: PendingReviewSnapshot, mutation: ReviewMutationSnapshot
+    ) async throws -> Bool {
+        let due = try await reviewSessionRepository.startReviewSession()
+        try Task.checkCancellation()
+        guard effectLifecycle.isAcceptingEffects, pendingCommit == pending, pendingMutation == mutation else {
+            throw CancellationError()
+        }
+        let matches = due.filter { $0.id == pending.assignmentID }
+        guard matches.count == 1, let current = matches.first else { return false }
+        let frozen = currentItem.map(queueSnapshot)
+        if let frozen, !matchesReviewInterval(frozen, current) { return false }
+        do {
+            try validatePendingInterval(pending, currentAssignment: current, frozen: frozen.map { [$0] })
+            return true
+        } catch ReviewSessionRestorationError.changedAssignmentInterval {
+            return false
+        }
+    }
+
     func next() async {
         guard !isStudyMaterialEditorSaving else { return }
         let startedOffline = isReviewingOffline
@@ -2165,6 +2187,11 @@ final class ReviewSessionViewModel: ObservableObject {
                         try await finishAcceptedMutation(mutation)
 
                     case .prepared, .retryable:
+                        if mutation.submissionDeferral == .denied,
+                           try await !deniedReviewIsStillDue(commit, mutation: mutation) {
+                            await load(policy: currentQueuePolicy)
+                            return
+                        }
                         let result = try await reviewSessionRepository.submitReviewMutation(mutation)
                         switch result {
                         case .accepted(let accepted):

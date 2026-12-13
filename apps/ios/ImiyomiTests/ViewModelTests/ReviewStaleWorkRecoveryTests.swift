@@ -121,9 +121,10 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(repository.reviewSessionSnapshot?.userAnswer, "Draft typed during the initial save")
     }
 
-    private func submitDeniedReview(in repository: MockReviewSessionRepository) async -> ReviewMutationSnapshot {
+    private func submitDeniedReview(
+        in repository: MockReviewSessionRepository, model first: ReviewSessionViewModel
+    ) async -> ReviewMutationSnapshot {
         repository.mockAssignments = [assignment(stage: 4)]
-        let first = makeSUT(repository)
         await first.load()
         let denied = ReviewMutationSnapshot(
             payload: .init(assignmentID: 42, subjectID: 420, subjectType: "kanji",
@@ -144,9 +145,48 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         return denied
     }
 
+    func test_deniedRetryChecksTheLatestAssignmentWithoutLeavingTheReviewScreen() async throws {
+        for due in [[assignment(stage: 5)], [assignment(stage: 4, id: 43)], []] {
+            let repository = MockReviewSessionRepository()
+            let model = makeSUT(repository)
+            let denied = await submitDeniedReview(in: repository, model: model)
+            let saved = try XCTUnwrap(repository.reviewSessionSnapshot)
+            let answers = try XCTUnwrap(repository.pendingReviews[42])
+
+            // A sync can update the local assignment while the same model stays alive.
+            repository.mockAssignments = due
+            repository.mutationSubmissionResults = [.retryable(denied)]
+            await model.retrySubmission()
+
+            XCTAssertEqual(repository.submitReviewCalls.count, 1)
+            XCTAssertEqual(repository.reviewMutations[42], denied)
+            XCTAssertEqual(repository.pendingReviews[42], answers)
+            XCTAssertEqual(repository.reviewSessionSnapshot, saved)
+            XCTAssertEqual(model.staleReviewCount, 1)
+            XCTAssertTrue(repository.reviewQuarantines.isEmpty)
+        }
+    }
+
+    func test_deniedRetryWithTheSameIntervalSendsOnlyOnExplicitRetry() async {
+        let repository = MockReviewSessionRepository()
+        let model = makeSUT(repository)
+        let denied = await submitDeniedReview(in: repository, model: model)
+        repository.mutationSubmissionResults = [.retryable(denied)]
+        repository.error = NetworkError.noConnection
+        await model.retrySubmission()
+        XCTAssertEqual(repository.submitReviewCalls.count, 1)
+        XCTAssertEqual(repository.reviewMutations[42], denied)
+        XCTAssertTrue(model.canContinuePastDeniedReview)
+        repository.error = nil
+        await model.retrySubmission()
+        XCTAssertEqual(repository.submitReviewCalls.count, 2)
+        XCTAssertEqual(repository.submitReviewCalls.last?.createdAt, denied.payload.createdAt)
+        XCTAssertTrue(model.canContinuePastDeniedReview)
+    }
+
     func test_deniedSubmissionCanContinueAfterRelaunchWithoutRetryOrOfflineStudy() async throws {
         let repository = MockReviewSessionRepository()
-        let denied = await submitDeniedReview(in: repository)
+        let denied = await submitDeniedReview(in: repository, model: makeSUT(repository))
         let original = try XCTUnwrap(repository.reviewSessionSnapshot)
         let resumed = makeSUT(repository)
         await resumed.load()
