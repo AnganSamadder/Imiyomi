@@ -928,6 +928,10 @@ final class ReviewSessionViewModel: ObservableObject {
         policy: QueuePolicy = .normal,
         restoreSavedSession: Bool = true
     ) async {
+        await load(policy: policy, restoreSavedSession: restoreSavedSession, prefetch: false)
+    }
+
+    private func load(policy: QueuePolicy, restoreSavedSession: Bool, prefetch: Bool) async {
         guard let effectLease = effectLifecycle.acquire(.load) else { return }
         defer { effectLifecycle.release(effectLease) }
         if let loadTask {
@@ -943,7 +947,8 @@ final class ReviewSessionViewModel: ObservableObject {
         let task = Task { [self] in
             await performLoad(
                 policy: policy,
-                restoreSavedSession: restoreSavedSession
+                restoreSavedSession: restoreSavedSession,
+                prefetch: prefetch
             )
         }
         loadTask = task
@@ -960,7 +965,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     func prefetchIfNeeded() async {
         guard state == .idle else { return }
-        await load()
+        await load(policy: .normal, restoreSavedSession: true, prefetch: true)
     }
 
     /// Refresh local feedback preferences without rebuilding the active queue.
@@ -975,7 +980,8 @@ final class ReviewSessionViewModel: ObservableObject {
 
     private func performLoad(
         policy: QueuePolicy,
-        restoreSavedSession: Bool
+        restoreSavedSession: Bool,
+        prefetch: Bool
     ) async {
         // A fresh load re-evaluates dependencies; a prior restriction is not durable state.
         loadUnavailableReason = nil
@@ -1045,6 +1051,7 @@ final class ReviewSessionViewModel: ObservableObject {
             savedSession = restoreSavedSession
                 ? try await reviewSessionRepository.fetchReviewSession()
                 : nil
+            let hadSavedSession = savedSession != nil
             if let savedSession,
                !ReviewSessionSnapshot.isKnownVersion(savedSession.version) {
                 loadFailurePreservesDurableSession = true
@@ -1499,7 +1506,12 @@ final class ReviewSessionViewModel: ObservableObject {
 
             advanceToNextItem()
             state = currentItem == nil ? .empty : .ready
-            await persistVisibleSession()
+            // Today warms new prompts in memory. A visible draft or any prior recovery
+            // evidence still follows the normal durable path.
+            if !prefetch || hadSavedSession || !pendingByAssignment.isEmpty || !mutationByAssignment.isEmpty
+                || !persistedActive.isEmpty || pendingHalfCompletionCount != 0 || isReviewingOffline {
+                await persistVisibleSession()
+            }
             loadFailurePreservesDurableSession = false
         } catch is CancellationError {
             // Cancellation is lifecycle control, not a user-retryable queue

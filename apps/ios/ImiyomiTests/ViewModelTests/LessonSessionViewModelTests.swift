@@ -26,6 +26,63 @@ final class LessonSessionViewModelTests: XCTestCase {
         super.tearDown()
     }
 
+    func test_todayPrefetchStartsSavingOnlyWhenLessonsOpenAndRestoresThePosition() async {
+        repository.mockQueue = [
+            makeLessonQueueItem(assignmentID: 42, subjectID: 101, object: "radical", level: 1, meaning: "Sun"),
+            makeLessonQueueItem(assignmentID: 43, subjectID: 102, object: "radical", level: 1, meaning: "Moon")
+        ]
+        await sut.prefetchIfNeeded()
+        XCTAssertEqual(sut.state, .studying)
+        XCTAssertEqual(sut.currentSubject?.id, 101)
+        XCTAssertTrue(repository.lessonSession == nil, "Browsing Today must not create an unfinished lesson")
+
+        await sut.loadWhenPresented()
+        XCTAssertEqual(repository.lessonSession?.currentStudyAssignmentID, 42)
+        await sut.showNextStudySubject()
+        XCTAssertEqual(repository.lessonSession?.currentStudyAssignmentID, 43)
+
+        let restored = LessonSessionViewModel(
+            repository: repository, studyMaterialRepository: studyMaterialRepository
+        )
+        await restored.prefetchIfNeeded()
+        XCTAssertEqual(restored.currentSubject?.id, 102)
+        XCTAssertEqual(repository.lessonSession?.currentStudyAssignmentID, 43)
+        XCTAssertTrue(repository.attemptedLessonAssignmentIDs.isEmpty)
+    }
+
+    func test_todayPrefetchOpeningLessonsDuringFetchSavesTheFirstPositionOnce() async {
+        let item = makeLessonQueueItem(assignmentID: 42, subjectID: 101, object: "radical", level: 1, meaning: "Sun")
+        let delayed = StaleLessonQueueRepository(firstQueue: [item], secondQueue: [])
+        let model = LessonSessionViewModel(repository: delayed, studyMaterialRepository: studyMaterialRepository)
+        let prefetch = Task { await model.prefetchIfNeeded() }
+        await delayed.waitForFirstRequest()
+        await model.loadWhenPresented()
+        await delayed.resolveFirstRequest()
+        await prefetch.value
+
+        let writes = await delayed.savedPositions
+        XCTAssertEqual(writes, [42])
+        XCTAssertEqual(model.state, .studying)
+    }
+
+    func test_todayPrefetchFirstWriteFailureIsRecoverableWhenLessonsOpen() async {
+        let item = makeLessonQueueItem(assignmentID: 42, subjectID: 101, object: "radical", level: 1, meaning: "Sun")
+        let failing = FailsFirstLessonSessionWriteRepository(queue: [item])
+        let model = LessonSessionViewModel(repository: failing, studyMaterialRepository: studyMaterialRepository)
+        await model.prefetchIfNeeded()
+        XCTAssertEqual(model.state, .studying)
+        await model.loadWhenPresented()
+        guard case .retryWrite = model.sessionPersistenceRecovery else {
+            return XCTFail("The first write belongs to the lesson the learner opened")
+        }
+        await model.recoverSessionPersistence()
+        let writes = await failing.attemptedSnapshots()
+        XCTAssertEqual(writes.count, 2)
+        XCTAssertEqual(writes.first, writes.last)
+        XCTAssertEqual(writes.first?.currentStudyAssignmentID, 42)
+        XCTAssertEqual(model.state, .studying)
+    }
+
     func test_load_whenQueueEmpty_clearsStaleSessionAndRemainsEmptyAfterReconstruction() async {
         repository.mockQueue = []
         repository.lessonSession = LessonSessionSnapshot(
@@ -6047,6 +6104,7 @@ private final class LessonQueueTestClock: @unchecked Sendable {
 private actor StaleLessonQueueRepository: LessonSessionRepositoryProtocol {
     private let firstQueue: [LessonQueueItemSnapshot]
     private let secondQueue: [LessonQueueItemSnapshot]
+    private(set) var savedPositions: [Int?] = []
     private var requestCount = 0
     private var firstRequestContinuation: CheckedContinuation<Void, Never>?
     private var firstRequestWaiters: [CheckedContinuation<Void, Never>] = []
@@ -6077,7 +6135,9 @@ private actor StaleLessonQueueRepository: LessonSessionRepositoryProtocol {
     func fetchRelatedSubjects(ids _: [Int]) async throws -> [SubjectSnapshot] { [] }
     func completeLesson(assignmentID _: Int, startedAt _: Date) async throws {}
     func fetchLessonSession() async -> LessonSessionSnapshot? { nil }
-    func saveLessonSession(_: LessonSessionSnapshot) async {}
+    func saveLessonSession(_ session: LessonSessionSnapshot) async {
+        savedPositions.append(session.currentStudyAssignmentID)
+    }
     func clearLessonSession() async {}
 
     func fetchStudySettings() async -> StudySettingsSnapshot {

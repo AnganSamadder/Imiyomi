@@ -4,6 +4,25 @@ import XCTest
 
 @MainActor
 final class ReviewStaleWorkRecoveryTests: XCTestCase {
+    func test_todayPrefetchLeavesNoNewReviewJournalAndStillRestoresADraft() async {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let model = makeSUT(repository)
+        await model.prefetchIfNeeded()
+        XCTAssertEqual(model.state, .ready)
+        XCTAssertNotNil(model.prompt)
+        XCTAssertTrue(repository.reviewSessionSnapshot == nil, "Browsing Today must not create an unfinished review")
+
+        model.userAnswer = "a draft"
+        await model.persistVisibleSessionFromView()
+        XCTAssertEqual(repository.reviewSessionSnapshot?.userAnswer, "a draft")
+        let restored = makeSUT(repository)
+        await restored.prefetchIfNeeded()
+        XCTAssertEqual(restored.userAnswer, "a draft")
+        XCTAssertEqual(repository.reviewSessionSnapshot?.userAnswer, "a draft")
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
     func test_offlineMissingGradingDataPreservesAnExistingReviewDraft() async throws {
         let repository = MockReviewSessionRepository()
         repository.mockAssignments = [assignment(stage: 4)]

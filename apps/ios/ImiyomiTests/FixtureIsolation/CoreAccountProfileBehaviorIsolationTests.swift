@@ -62,6 +62,31 @@ struct CoreAccountProfileBehaviorIsolationTests {
         assertHermetic(context)
     }
 
+    @Test("Today alone permits a token change, but a saved review draft blocks it")
+    func todayPrefetchDoesNotBlockReplacementBeforeStudyStarts() async throws {
+        let context = try makeContext(.highWorkload)
+        defer { RootAppRuntime.disposeFixtureState(runID: context.runID) }
+        let auth = context.runtime.authentication
+        let dashboard = context.container.makeDashboardViewModel()
+        let lessons = context.container.makeLessonsViewModel()
+        let reviews = context.container.makeReviewsViewModel()
+        let replacement = "fixture-replacement"
+        try #require(auth.loginDisposition(for: replacement) == .confirmReplacement)
+
+        await dashboard.load()
+        async let readyLessons: Void = lessons.prefetchIfNeeded()
+        async let readyReviews: Void = reviews.prefetchIfNeeded()
+        _ = await (readyLessons, readyReviews)
+        try #require(lessons.state == .studying && reviews.state == .ready)
+        #expect(auth.loginDisposition(for: replacement) == .confirmReplacement)
+
+        reviews.userAnswer = "draft"
+        await reviews.persistVisibleSessionFromView()
+        #expect(auth.loginDisposition(for: replacement) == .unfinishedWork)
+        #expect(reviews.userAnswer == "draft")
+        assertHermetic(context)
+    }
+
     @Test("Empty-queue factories route loaded dashboard and explicit empty study states")
     func emptyQueuesRouteExplicitEmptyStatesHermetically() async throws {
         let context = try makeContext(.emptyQueues)

@@ -543,6 +543,7 @@ final class LessonSessionViewModel: ObservableObject {
     private var sessionIsActive: Bool { !isRetired && !Task.isCancelled }
     private var loadTask: Task<Void, Never>? = nil
     private var loadGeneration: UInt64 = 0
+    private var deferInitialSaveUntilPresented = false
     private var relatedContentGeneration: UInt64 = 0
     private var relatedContentOwner: RelatedContentOwner?
     private var studyMaterialLoadTask: Task<StudyMaterialLoadOutcome, Never>?
@@ -1001,6 +1002,14 @@ final class LessonSessionViewModel: ObservableObject {
 
     func loadWhenPresented() async {
         guard sessionIsActive else { return }
+        // Opening Lessons can race the Today prefetch. If the queue is still loading,
+        // the load itself will now write the initial position.
+        if deferInitialSaveUntilPresented {
+            deferInitialSaveUntilPresented = false
+            if state == .studying {
+                guard await persistSession(), sessionIsActive else { return }
+            }
+        }
         if state == .studying || state == .quizzing {
             guard sessionPersistenceRecovery == nil,
                   !isStudyMaterialSaving, !isSubmitting,
@@ -1020,6 +1029,10 @@ final class LessonSessionViewModel: ObservableObject {
     }
 
     func load() async {
+        await load(prefetch: false)
+    }
+
+    private func load(prefetch: Bool) async {
         guard sessionIsActive else { return }
         if let loadTask {
             await loadTask.value
@@ -1027,6 +1040,7 @@ final class LessonSessionViewModel: ObservableObject {
             return
         }
 
+        deferInitialSaveUntilPresented = prefetch
         loadGeneration &+= 1
         let generation = loadGeneration
         let task = Task { [self] in
@@ -1061,7 +1075,7 @@ final class LessonSessionViewModel: ObservableObject {
     func prefetchIfNeeded() async {
         guard sessionIsActive else { return }
         guard state == .idle else { return }
-        await load()
+        await load(prefetch: true)
         guard sessionIsActive else { return }
     }
 
@@ -1114,6 +1128,7 @@ final class LessonSessionViewModel: ObservableObject {
             let savedSession = try await repository.loadPersistedLessonSession()
             guard sessionIsActive else { return }
             guard isCurrentLoad(generation) else { return }
+            if savedSession != nil { deferInitialSaveUntilPresented = false }
 
             if let savedSession,
                let pendingAssignmentID = savedSession.pendingCompletionAssignmentID,
@@ -1285,8 +1300,10 @@ final class LessonSessionViewModel: ObservableObject {
                 questionType = .meaning
                 initialStudyContentLoadToken = beginInitialStudyContentLoad()
                 state = .studying
-                await persistSession()
-                guard sessionIsActive else { return }
+                if !deferInitialSaveUntilPresented {
+                    await persistSession()
+                    guard sessionIsActive else { return }
+                }
             }
             guard sessionPersistenceRecovery == nil else {
                 if let initialStudyContentLoadToken {
@@ -2471,6 +2488,7 @@ final class LessonSessionViewModel: ObservableObject {
     @discardableResult
     private func persistSession() async -> Bool {
         guard sessionIsActive else { return false }
+        deferInitialSaveUntilPresented = false
         guard !queue.isEmpty || pendingCompletionAssignmentID != nil else {
             return await clearPersistedSession()
         }
