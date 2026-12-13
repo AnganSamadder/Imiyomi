@@ -684,7 +684,7 @@ struct DashboardHomeView: View {
                     if let count = card.count {
                         Text("\(count)")
                             .font(.title2.weight(.bold).monospacedDigit())
-                            .foregroundStyle(count == 0 ? AppTheme.secondaryText(for: colorScheme) : WKColor.warning)
+                            .foregroundStyle(count == 0 ? AppTheme.secondaryText(for: colorScheme) : palette.accent)
                             .accessibilityHidden(true)
                     }
                 }
@@ -1306,12 +1306,11 @@ private struct DashboardRecentMistakesItemList: View {
             .padding(.vertical, 4)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .frame(minHeight: 44)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel(for: subject))
         .accessibilityHint("Opens this subject")
         .accessibilityIdentifier("dashboard-recent-mistake-item-\(subject.id)")
+        .buttonStyle(.plain)
+        .frame(minHeight: 44)
     }
 
     private func subjectTypeLabel(for subject: SubjectSnapshot) -> String {
