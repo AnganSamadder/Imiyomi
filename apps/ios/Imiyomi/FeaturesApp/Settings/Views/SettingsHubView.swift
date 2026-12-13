@@ -255,6 +255,15 @@ struct SettingsHubView: View {
                 destinationLabel("Community", detail: "WaniKani discussions", icon: "bubble.left.and.bubble.right.fill")
             }
             .accessibilityIdentifier("settings-community")
+            Divider()
+            NavigationLink {
+                ImiyomiAboutView()
+            } label: {
+                destinationLabel(
+                    "About Imiyomi", detail: "Privacy, feedback, and credits", icon: "info.circle.fill"
+                )
+            }
+            .accessibilityIdentifier("settings-about")
         }
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
@@ -1403,6 +1412,16 @@ private struct HelpThirdPartyIdentitySection: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            NavigationLink {
+                ImiyomiAboutView()
+            } label: {
+                Label("Privacy, Feedback, and Credits", systemImage: "info.circle")
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("help-about-imiyomi")
+
             ForEach(HelpSupportResponsibility.allCases) { responsibility in
                 Divider()
                 HStack(alignment: .top, spacing: 12) {
@@ -1694,7 +1713,7 @@ private struct HelpKnowledgeEmptySearchCard: View {
 
 private struct HelpOfficialResourcesSection: View {
     var body: some View {
-        AppSectionTitle(icon: "message.fill", text: "Support")
+        AppSectionTitle(icon: "message.fill", text: "WaniKani Support")
         AppCard {
             HelpOfficialHandoffButton(destination: .support)
         }

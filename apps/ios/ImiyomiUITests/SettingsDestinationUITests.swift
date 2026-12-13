@@ -11,6 +11,31 @@ final class SettingsDestinationUITests: XCTestCase {
 
     override func tearDownWithError() throws { application?.terminate() }
 
+    func testAboutOffersOfflinePrivacyAndTestFlightFeedback() {
+        let app = launchControlledSettings(extraArguments: [])
+        openPage("about", in: app)
+        XCTAssertTrue(app.navigationBars["About Imiyomi"].waitForExistence(timeout: 5))
+
+        let privacy = app.buttons["about-privacy"]
+        reveal(privacy, in: app)
+        privacy.tap()
+        XCTAssertTrue(app.navigationBars["Privacy"].waitForExistence(timeout: 5))
+        let removal = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Check Saved Work"))
+        reveal(removal.firstMatch, in: app)
+        goBack(in: app)
+
+        let feedback = app.buttons["about-feedback"]
+        reveal(feedback, in: app)
+        feedback.tap()
+        XCTAssertTrue(app.navigationBars["Send Feedback"].waitForExistence(timeout: 5))
+        let instructions = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Send Beta Feedback"))
+        reveal(instructions.firstMatch, in: app)
+        goBack(in: app)
+        goBack(in: app)
+        XCTAssertTrue(app.buttons["settings-about"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
     func testFailedAudioSaveRemainsRecoverableAfterBack_light() {
         exerciseFailedSave(appearance: .light)
     }
