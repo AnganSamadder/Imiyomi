@@ -391,6 +391,15 @@ struct NativeRootView: View {
             }()
             NavigationStack {
                 AppScreen(title: "Sync Failed", subtitle: "Couldn’t prepare your study data") {
+                    if failure.offersTokenEntry {
+                        NavigationLink {
+                            AuthTokenView(authSession: authSession, tokenValidator: runtime.tokenValidator)
+                        } label: {
+                            Label("Enter a Replacement Token", systemImage: "key.fill")
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("authentication-sync-replace-token")
+                    }
                     if runtime.permitsOfflineReviews && failure.kind == .offline {
                         Button("Review offline", action: openOfflineReviews)
                             .accessibilityIdentifier("review-offline-entry")

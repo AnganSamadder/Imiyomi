@@ -42,8 +42,18 @@ enum RootSyncStatus {
         let failure = AccountRuntime.safeBootstrapFailure(error)
         let message: String
         switch error {
+        case AccountRuntime.OwnershipError.cleanupIncomplete:
+            return RootBootstrapFailure(
+                kind: failure.kind,
+                message: "Account cleanup didn’t finish. Enter a replacement token to try again, or sign out to clear the local account. Sync can’t resume until cleanup finishes.",
+                offersTokenEntry: true
+            )
         case NetworkError.unauthorized:
-            message = "WaniKani didn’t accept your API token. Check that it’s still active before retrying."
+            return RootBootstrapFailure(
+                kind: failure.kind,
+                message: "WaniKani didn’t accept your API token. Check that it’s still active or enter a replacement.",
+                offersTokenEntry: true
+            )
         case NetworkError.rateLimited(let seconds) where seconds > 0:
             let unit = seconds == 1 ? "second" : "seconds"
             message = "WaniKani asked Imiyomi to wait \(seconds.formatted()) \(unit) before trying again."

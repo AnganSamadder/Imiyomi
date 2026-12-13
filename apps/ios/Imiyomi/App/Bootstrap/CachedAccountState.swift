@@ -95,13 +95,16 @@ struct RootBootstrapFailure: Equatable, Sendable {
 
     let kind: Kind
     let message: String
+    let offersTokenEntry: Bool
 
-    init(kind: Kind, message: String) {
+    init(kind: Kind, message: String, offersTokenEntry: Bool = false) {
         self.kind = kind
         self.message = message
+        self.offersTokenEntry = offersTokenEntry
     }
 
     init(error: Error) {
+        offersTokenEntry = false
         switch error {
         case NetworkError.noConnection:
             kind = .offline

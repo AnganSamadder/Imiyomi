@@ -5,6 +5,42 @@ import WaniKaniCore
 @MainActor
 struct AccountSessionCleanupTests {
     @Test
+    func cancellingFailedCleanupKeepsOldTokenAndOffersFreshReplacementBeforeSync() async throws {
+        let session = AccountSessionState()
+        let manager = AuthenticationManager.fixture(sessionManager: session)
+        #expect(manager.login(apiKey: "fixture-original") == .authenticated(accountChanged: false))
+        let coordinator = AuthenticationSignInCoordinator(
+            validator: LocalCredentialCheck(), transactions: manager, accountRevision: { session.revision }
+        )
+        session.coordinator = coordinator
+        session.additionalCleanup = { throw AccountSessionCleanupFailure.additional }
+        coordinator.replaceToken(with: "fixture-cancelled")
+        #expect(await coordinator.submit() == nil)
+        #expect(await coordinator.confirmReplacement(using: { $0() }) == .failed(.accountClear))
+        coordinator.dismiss()
+        #expect(coordinator.retryTransaction() == nil)
+        #expect(coordinator.draft.token.isEmpty)
+        #expect(manager.apiToken == "fixture-original")
+        do {
+            try session.requireCompletedCleanup()
+            Issue.record("Cancelling the retry must not admit a partially cleared account")
+        } catch {
+            #expect(RootSyncStatus.failure(for: error).offersTokenEntry)
+        }
+        session.additionalCleanup = nil
+        coordinator.replaceToken(with: "fixture-new")
+        #expect(await coordinator.submit() == nil)
+        try #require(coordinator.needsReplacementConfirmation)
+        #expect(await coordinator.confirmReplacement(using: { $0() }) == .authenticated(accountChanged: true))
+        try session.requireCompletedCleanup()
+        #expect(manager.apiToken == "fixture-new")
+    }
+
+    private struct LocalCredentialCheck: APITokenValidating {
+        func validate(apiToken: String) async throws {}
+    }
+
+    @Test
     func additionalCleanupObservesRevokedGenerationBeforePersistentCleanup() throws {
         let persistent = AccountSessionCleanupSpy()
         let session = AccountSessionState(persistentCleanup: persistent)

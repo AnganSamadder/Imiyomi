@@ -67,7 +67,9 @@ struct RootSyncStatusTests {
         #expect(limited.message.contains(37.formatted()))
         let offline = RootSyncStatus.failure(for: NetworkError.noConnection)
         #expect(offline.kind == .offline)
+        #expect(!offline.offersTokenEntry)
         let rejected = RootSyncStatus.failure(for: NetworkError.unauthorized)
+        #expect(rejected.offersTokenEntry)
         #expect(rejected.message.contains("token"))
         #expect(rejected.message != offline.message)
         let privateError = NSError(domain: "fixture", code: 1, userInfo: [

@@ -18,6 +18,10 @@ final class AccountSessionState: SessionClearing {
     weak var studyReminders: AppStudyReminders?
     var additionalCleanup: (@MainActor () throws -> Void)?
 
+    func requireCompletedCleanup() throws {
+        guard !cleanupIncomplete else { throw AccountRuntime.OwnershipError.cleanupIncomplete }
+    }
+
     init(
         persistentCleanup: (any SessionClearing)? = nil,
         offlineReferenceAuthority: OfflineReferenceAuthority? = nil
@@ -493,9 +497,10 @@ final class AccountRuntime: ObservableObject {
             return self.session.revision == revision && !self.session.cleanupIncomplete
                 && self.rootBootstrapAttempt == attempt
         }
-        guard !isFixture, !session.cleanupIncomplete,
+        try session.requireCompletedCleanup()
+        guard !isFixture,
               authentication.isAuthenticated, authentication.apiToken == token,
-              let defaults = productionDefaults else { throw OwnershipError.cleanupIncomplete }
+              let defaults = productionDefaults else { throw OwnershipError.retired }
         try await Self.verifyRetainedAccount(
             token: token, defaults: defaults, readback: accountReadback(), inspection: persistedInspection(),
             isCurrent: isCurrent, fetchUserID: { [weak self] in
