@@ -69,6 +69,7 @@ private struct AuthTokenForm: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var submissionRequestID: UUID?
     @State private var confirmsReplacement = false
+    @State private var showsSample = false
     @FocusState private var isTokenFieldFocused: Bool
     @AccessibilityFocusState private var isTokenFieldAccessibilityFocused: Bool
     @AccessibilityFocusState private var isErrorFocused: Bool
@@ -103,7 +104,7 @@ private struct AuthTokenForm: View {
                 Text("Enter your WaniKani API token")
                     .font(.subheadline)
                     .foregroundStyle(.primary)
-                Text("Find your v2 token in WaniKani Settings → API Tokens. Treat it like a password. Your token is verified before the connected account changes.")
+                Text("Use a v2 token from WaniKani Settings. A read-only token lets you browse. Lessons, reviews and edits can change your WaniKani account.")
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     .fixedSize(horizontal: false, vertical: true)
@@ -200,6 +201,28 @@ private struct AuthTokenForm: View {
                     .accessibilityHint("Discards this retry. Cleanup already completed is not undone.")
                 }
             }
+            AppCard {
+                DisclosureGroup("Token permissions") {
+                    ImiyomiTokenGuidance()
+                        .padding(.top, 8)
+                }
+                .accessibilityIdentifier("authentication-token-permissions")
+                if !isAuthenticated {
+                    Divider()
+                    Button("Try a sample") {
+                        isTokenFieldFocused = false
+                        showsSample = true
+                    }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("authentication-sample")
+                    .sheet(isPresented: $showsSample) { ImiyomiSampleView() }
+                }
+                Divider()
+                NavigationLink("Privacy") { ImiyomiPrivacyView() }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("authentication-privacy")
+            }
+            .disabled(submissionRequestID != nil || coordinator.isSubmitting)
         }
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
@@ -235,7 +258,7 @@ private struct AuthTokenForm: View {
             coordinator.dismiss()
         }
         .onAppear {
-            if focusTokenFieldOnAppear { focusTokenField() }
+            if focusTokenFieldOnAppear && !showsSample { focusTokenField() }
         }
     }
 

@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 
@@ -26,6 +27,7 @@ def main():
     ]:
         raise SystemExit("Expected one universal iOS icon")
     target = CATALOG / "AppIcon.png"
+    mark = CATALOG.parent / "ImiyomiMark.imageset" / "ImiyomiMark.png"
     with tempfile.TemporaryDirectory() as scratch:
         png = Path(scratch) / "render.png"
         subprocess.run(["sips", "-s", "format", "png", SOURCE, "--out", png], check=True, stdout=subprocess.DEVNULL)
@@ -35,6 +37,9 @@ def main():
             rgb = image.convert("RGB")
         if not args.check:
             rgb.save(target, compress_level=9)
+            shutil.copyfile(target, mark)
+        if mark.read_bytes() != target.read_bytes():
+            raise SystemExit("About icon differs from the approved app icon")
         with Image.open(target) as saved:
             if (saved.format, saved.mode, saved.size) != ("PNG", "RGB", rgb.size) or saved.tobytes() != rgb.tobytes():
                 raise SystemExit("Catalog pixels or format differ from the source render")
