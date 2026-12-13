@@ -116,7 +116,7 @@ struct ReviewDetailsPronunciationTests {
         await review.submitCurrentAnswer()
         let graded = start.duration(to: .now)
         #expect(review.phase == .feedback)
-        #expect(review.lastAnswerCorrect)
+        #expect(review.lastAnswerCorrect == true)
         #expect(await attempts.callCount == (condition == .cold ? 0 : 1))
         let downloads = await transfers.callCount
         #expect(downloads == (condition == .cold || condition == .metered ? 0 : 1))
