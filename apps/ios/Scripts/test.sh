@@ -13,7 +13,7 @@ RESULT_BUNDLE="${IOS_RESULT_BUNDLE:-build/TestResults.xcresult}"
 OUTPUT_LOG="${IOS_TEST_OUTPUT_LOG:-build/test-output.txt}"
 FIXTURE_STORE_PATH="${IOS_FIXTURE_STORE_PATH:-build/fixtures/default}"
 UI_TEST_RUN_ID="${IOS_UI_TEST_RUN_ID:-$(basename "${FIXTURE_STORE_PATH}")}"
-APP_BUNDLE_ID="${IOS_TEST_APP_BUNDLE_ID:-com.angansamadder.wanikani}"
+APP_BUNDLE_ID="${IOS_TEST_APP_BUNDLE_ID:-com.angansamadder.imiyomi}"
 if [[ ! "${APP_BUNDLE_ID}" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]]; then
   echo "IOS_TEST_APP_BUNDLE_ID must be a bundle identifier." >&2
   exit 64

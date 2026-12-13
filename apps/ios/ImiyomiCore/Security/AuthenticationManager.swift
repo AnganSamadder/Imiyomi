@@ -22,7 +22,7 @@ public final class AuthenticationManager: ObservableObject {
     @Published public private(set) var transactionFailure: AuthenticationTransactionFailure?
     private let keychain: CredentialStoring
     private let sessionManager: SessionClearing
-    private let logger = SmartLogger(subsystem: "com.angansamadder.wanikani", category: "Authentication")
+    private let logger = SmartLogger(subsystem: "com.angansamadder.imiyomi", category: "Authentication")
 
     /// Creates production authentication with explicit credential and account cleanup dependencies.
     public convenience init(keychain: CredentialStoring, sessionManager: SessionClearing) {

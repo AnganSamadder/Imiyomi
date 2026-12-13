@@ -140,12 +140,12 @@ check_app_wrapper() {
   local wrapper_script="${scripts_dir}/test-native-contracts.sh"
   local component_selection="${selection_mode}"
   local expects_fixture_skips=0
-  local expected_bundle_id=com.angansamadder.wanikani.componentcontracts
+  local expected_bundle_id=com.angansamadder.imiyomi.componentcontracts
   if [[ "${selection_mode}" == fixture* ]]; then
     wrapper_script="${scripts_dir}/test.sh"
     component_selection=0
     expects_fixture_skips=1
-    expected_bundle_id=com.angansamadder.wanikani
+    expected_bundle_id=com.angansamadder.imiyomi
   fi
   if [[ "${selection_mode}" == fixture-conflict ]]; then
     wrapper_arguments+=('WANIKANI_UI_TEST_RUN_ID=conflicting-namespace')

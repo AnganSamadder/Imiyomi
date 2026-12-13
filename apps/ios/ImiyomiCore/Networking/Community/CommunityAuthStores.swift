@@ -16,7 +16,7 @@ public actor DefaultCommunityAuthSessionStore: CommunityAuthSessionStore {
             .defaultCommunityAuthSessionStore
         )
         self.keychain = keychain ?? KeychainWrapper(
-            service: "com.angansamadder.wanikani.community"
+            service: "com.angansamadder.imiyomi.community"
         )
         self.tokenKey = tokenKey
     }

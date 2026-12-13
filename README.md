@@ -8,7 +8,7 @@ The [release preparation guide](docs/imiyomi-release-preparation.md) contains dr
 
 Read [Contributing](CONTRIBUTING.md) for PR, review, validation, and squash-merge requirements. [Repository identity](docs/repository-identity.md) explains the archive/new-repository cutover and independent PR numbering.
 
-The installed app uses bundle identifier `com.angansamadder.wanikani`. Distribution is managed separately from this repository.
+The iOS release uses `com.angansamadder.imiyomi`. It installs separately from WaniKani and Imiyomi Preview. Login and Saved Work stay in the app that created them. See [release preparation](docs/imiyomi-release-preparation.md).
 
 The [shared token package](packages/design-tokens/README.md) generates Swift and Kotlin constants. In that directory, run `bun run check` to validate committed output and `bun test` to exercise input validation and stale-output detection.
 

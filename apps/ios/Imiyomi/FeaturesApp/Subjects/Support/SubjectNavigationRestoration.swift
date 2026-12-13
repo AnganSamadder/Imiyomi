@@ -113,7 +113,7 @@ struct SubjectNavigationURLParser {
         }
 
         switch scheme {
-        case "wanikani":
+        case "imiyomi":
             guard components.port == nil else { return nil }
             return parseNative(host: host, pathSegments: pathSegments, components: components)
         case "https":
@@ -288,7 +288,7 @@ struct SubjectNavigationURLParser {
 }
 
 struct SubjectNavigationActivityParser {
-    static let activityType = "com.angansamadder.wanikani.subject-navigation"
+    static let activityType = "com.angansamadder.imiyomi.subject-navigation"
     static let universalLinkActivityType = "NSUserActivityTypeBrowsingWeb"
     static let payloadKey = "subjectNavigationPayload"
     static let currentVersion = 1

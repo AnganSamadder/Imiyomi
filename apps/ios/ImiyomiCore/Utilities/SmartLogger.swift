@@ -8,7 +8,7 @@ public struct SmartLogger {
         self.logger = Logger(subsystem: subsystem, category: category)
     }
 
-    public static let shared = SmartLogger(subsystem: "com.angansamadder.wanikani", category: "General")
+    public static let shared = SmartLogger(subsystem: "com.angansamadder.imiyomi", category: "General")
 
     public func debug(_ message: String, file: String = #file, function: String = #function, line: Int = #line) {
         #if DEBUG

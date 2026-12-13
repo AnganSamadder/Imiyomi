@@ -11,7 +11,7 @@ open apps/ios/Imiyomi.xcodeproj
 
 Choose the Imiyomi scheme and an iOS 17 or later Simulator. Use an isolated fixture session with network denial for verification. The generator creates both the app-local project and the root project. Generated projects and build output stay ignored.
 
-The Home Screen displays Imiyomi. The app uses bundle identifier `com.angansamadder.wanikani`. The Swift import names `WaniKani` and `WaniKaniCore` preserve runtime type identity, including for SwiftData. The ImiyomiCore target produces `WaniKaniCore.framework` so Swift can load the existing module.
+The Home Screen displays Imiyomi. The app uses bundle identifier `com.angansamadder.imiyomi`. The Swift import names `WaniKani` and `WaniKaniCore` preserve runtime type identity, including for SwiftData. The ImiyomiCore target produces `WaniKaniCore.framework` so Swift can load the existing module.
 
 For macOS package and credential verification, use the filtered SwiftPM invocation in the [native workflow](../../.github/workflows/native.yml) and these guarded entry points.
 

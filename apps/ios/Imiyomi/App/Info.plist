@@ -17,25 +17,25 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0</string>
+	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>CFBundleURLName</key>
-			<string>com.angansamadder.wanikani.subject-navigation</string>
+			<string>com.angansamadder.imiyomi.subject-navigation</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>wanikani</string>
+				<string>imiyomi</string>
 			</array>
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSUserActivityTypes</key>
 	<array>
-		<string>com.angansamadder.wanikani.subject-navigation</string>
+		<string>com.angansamadder.imiyomi.subject-navigation</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict/>

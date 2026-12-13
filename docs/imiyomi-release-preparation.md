@@ -42,15 +42,24 @@ Review app-owned file metadata reads for cache validation and local Community st
 
 Document what goes to WaniKani API and Community, what is read from external media and enrichment sources, what stays in local storage, and how sign-out and account removal behave. Verify those flows and the published policy and support URLs before filling the store record. Review data handling and the shipped asset and dependency inventory with the owner.
 
-## Installed app identity
+## First TestFlight build
 
-Keep the existing bundle ID for an in-place update. Match the prior signed artifact's App ID prefix, team and entitlements. Use an isolated prior build seeded with synthetic tokens, preferences, local SwiftData records and pending review recovery. Check clean install and in-place update with transport denied and compare state after relaunch. Check the legacy URL scheme and reminders. Preserve the prior signed build and leave the personal install in place.
+Use Imiyomi with the [approved vertical icon](brand/README.md). The app ID is `com.angansamadder.imiyomi` and the embedded framework ID is `com.angansamadder.imiyomi.core`. Swift module names stay stable for model type identity. The app registers `imiyomi://` and `com.angansamadder.imiyomi.subject-navigation`. Leave the old scheme with WaniKani. Continue to recognize supported official WaniKani URLs.
 
-If a new bundle ID is chosen, first verify the App Store Connect record and uploaded-build status. A record with a prior upload keeps its bundle ID. A different ID then needs a separate record. Test the two installs side by side with separate storage and Keychain access. Treat saved work in the old app as resident there unless an explicitly approved migration is proven. Never export the personal Keychain or seed from the live account. [Apple App Store Connect bundle ID rules](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information/) · [Apple Keychain access groups](https://developer.apple.com/documentation/Security/sharing-access-to-keychain-items-among-a-collection-of-apps)
+1. Confirm the paid team, role, agreements, explicit ID, existing app records and build history. Use the matching record if present. Only consider rebinding an unused record after verifying its history, audience and SKU. [Apple locks the bundle ID after upload and the SKU at creation](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information/). For a new record, check availability of SKU `imiyomi-ios`. Confirm version 1.0 and build 1 are unused before upload.
+2. Verify the signed archive and distribution export against that team, profile and ID. Check that there are no shared Keychain groups, app groups or associated domains. Expect a fresh login and separate storage. Leave WaniKani and Imiyomi Preview installed with their own Saved Work. Never export existing credentials.
+3. Inspect automatic distribution, including internal groups and any active public links. Stop if uploading would reach testers. Validate and [upload](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/) via TestFlight & App Store. Leave [TestFlight Internal Only](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/) off for later external testing. Keep the build number fixed. Save the receipt and check processing, compliance and build status separately. Do not submit for review or add testers during upload.
+
+## Before inviting the community
+
+- With separate approval, install the processed build through TestFlight on an iPhone. Verify the title, icon, fresh account state, sign-out, settings, appearance, reminders and `imiyomi://subject/kanji/302`. Check iPad too while it remains a supported device family.
+- Verify offline study stays unavailable and reconnect never replays old answers using isolated fixtures. Tell testers that online lessons and reviews can change their WaniKani progress. Start with browsing and appearance. Make any real submission a deliberate choice.
+- Provide working privacy and support pages, a monitored feedback contact, rights notices, and a short tester checklist. Exclude tokens and personal screenshots from feedback. Confirm beta review access requirements without sharing a personal account.
+- After approval to distribute, start with a small [external group and TestFlight review](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/). Test the invitation link from another eligible device before posting.
 
 ## Candidate sign-off
 
 - Verify synthetic iPhone screenshots in compact and large layouts, VoiceOver, larger Dynamic Type, and light and dark appearance. Confirm which device families the archive supports and supply the required screenshot sizes. Use only the approved icon, including default, dark and tinted appearances where supported.
-- Confirm content rights, record metadata, privacy and support destinations, and the exact compatible upgrade path before approving signing.
+- Confirm content rights, record metadata, privacy and support destinations, and separate-install behavior before approving signing.
 - Archive the approved SHA as Imiyomi.xcarchive and record its build number, bundle identity and artifact checksum. Check the actual app and embedded framework manifests and effective entitlements in that archive.
 - Run local archive checks. Use Organizer validation against the approved record only after separate approval. Keep upload and release separate.

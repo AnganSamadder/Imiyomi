@@ -18,7 +18,7 @@ public enum KeychainError: Error {
 public final class KeychainWrapper: CredentialStoring {
     private let service: String
 
-    public init(service: String = "com.wanikani.app") {
+    public init(service: String = "com.angansamadder.imiyomi") {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.keychainWrapper)
         self.service = service
     }

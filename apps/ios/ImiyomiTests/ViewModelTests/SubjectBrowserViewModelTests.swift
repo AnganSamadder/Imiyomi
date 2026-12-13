@@ -33,7 +33,7 @@ final class SubjectBrowserViewModelTests: XCTestCase {
         let parser = SubjectNavigationURLParser()
 
         XCTAssertEqual(
-            parser.parse(try XCTUnwrap(URL(string: "wanikani://subject/kanji/302"))),
+            parser.parse(try XCTUnwrap(URL(string: "imiyomi://subject/kanji/302"))),
             .subject(
                 SubjectNavigationReference(
                     family: .kanji,
@@ -41,11 +41,12 @@ final class SubjectBrowserViewModelTests: XCTestCase {
                 )
             )
         )
-        XCTAssertNil(parser.parse(try XCTUnwrap(URL(string: "wanikani://subject/302"))))
-        XCTAssertNil(parser.parse(try XCTUnwrap(URL(string: "wanikani://subject/kanji/0"))))
-        XCTAssertNil(parser.parse(try XCTUnwrap(URL(string: "wanikani://subject/kanji/302/extra"))))
-        XCTAssertNil(parser.parse(try XCTUnwrap(URL(string: "wanikani://subject/kanji//302"))))
-        XCTAssertNil(parser.parse(try XCTUnwrap(URL(string: "wanikani://subject/kanji/302/"))))
+        XCTAssertNil(parser.parse(try XCTUnwrap(URL(string: "wanikani://subject/kanji/302"))))
+        XCTAssertNil(parser.parse(try XCTUnwrap(URL(string: "imiyomi://subject/302"))))
+        XCTAssertNil(parser.parse(try XCTUnwrap(URL(string: "imiyomi://subject/kanji/0"))))
+        XCTAssertNil(parser.parse(try XCTUnwrap(URL(string: "imiyomi://subject/kanji/302/extra"))))
+        XCTAssertNil(parser.parse(try XCTUnwrap(URL(string: "imiyomi://subject/kanji//302"))))
+        XCTAssertNil(parser.parse(try XCTUnwrap(URL(string: "imiyomi://subject/kanji/302/"))))
     }
 
     func test_subjectNavigationURLParser_officialRoutes_preservesExplicitSemantics() throws {
@@ -121,11 +122,11 @@ final class SubjectBrowserViewModelTests: XCTestCase {
             .search(query: "へや")
         )
         XCTAssertEqual(
-            parser.parse(try XCTUnwrap(URL(string: "wanikani://search"))),
+            parser.parse(try XCTUnwrap(URL(string: "imiyomi://search"))),
             .search(query: "")
         )
         XCTAssertNil(
-            parser.parse(try XCTUnwrap(URL(string: "wanikani://search?query=room&query=chamber")))
+            parser.parse(try XCTUnwrap(URL(string: "imiyomi://search?query=room&query=chamber")))
         )
     }
 

@@ -12,7 +12,7 @@ if [[ -n "${IOS_DESTINATION:-}" ]]; then
   exit 64
 fi
 export IOS_SCHEME=Imiyomi-NativeContracts
-export IOS_TEST_APP_BUNDLE_ID=com.angansamadder.wanikani.componentcontracts
+export IOS_TEST_APP_BUNDLE_ID=com.angansamadder.imiyomi.componentcontracts
 export IOS_UI_TEST_RUN_ID="${IOS_UI_TEST_RUN_ID:-native-component-contracts}"
 if [[ -z "${IOS_FOCUSED_MINIMUM_UNIT_TESTS+x}${IOS_FOCUSED_MINIMUM_UI_TESTS+x}" ]]; then
   export IOS_FOCUSED_MINIMUM_UNIT_TESTS=40
