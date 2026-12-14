@@ -701,8 +701,8 @@ struct SettingsHubView: View {
                         ViewThatFits(in: .vertical) {
                             status.fixedSize(horizontal: false, vertical: true)
                             ScrollView { status }
+                                .frame(maxHeight: geometry.size.height / 2)
                         }
-                        .frame(maxHeight: geometry.size.height / 2)
                         .background(appearance.screenBackground)
                     }
                     destination.frame(maxWidth: .infinity, maxHeight: .infinity)
