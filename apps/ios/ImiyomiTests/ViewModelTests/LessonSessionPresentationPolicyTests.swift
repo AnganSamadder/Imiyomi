@@ -442,10 +442,17 @@ final class LessonSessionPresentationPolicyTests: XCTestCase {
         XCTAssertEqual(
             unknownSaveFailure?.detail,
             "Could not start assignment. Your answer is preserved. "
-                + "Check WaniKani status before retrying."
+                + "Check whether the lesson started before retrying."
         )
         XCTAssertEqual(unknownSaveFailure?.systemImage, "exclamationmark.triangle.fill")
         XCTAssertEqual(unknownSaveFailure?.tone, .error)
+
+        let missingReason = LessonQuizFeedbackPresentation(feedback: .submissionFailed("  \n"))
+        XCTAssertEqual(
+            missingReason?.accessibilityLabel,
+            "Progress not saved. Imiyomi couldn’t confirm the save. Your answer is preserved. "
+                + "Check whether the lesson started before retrying."
+        )
 
         let authorizedRetry = LessonQuizFeedbackPresentation(
             feedback: .submissionFailed("WaniKani confirmed this lesson was not started."),

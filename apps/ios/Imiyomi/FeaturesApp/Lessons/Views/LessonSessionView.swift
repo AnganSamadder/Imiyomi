@@ -361,7 +361,7 @@ struct LessonQuizFeedbackPresentation: Equatable {
                     + "Retry Save will use the preserved answer and assignment."
             case .unknown, .none:
                 detail = "\(failureSentence) Your answer is preserved. "
-                    + "Check WaniKani status before retrying."
+                    + "Check whether the lesson started before retrying."
             }
             systemImage = "exclamationmark.triangle.fill"
             tone = .error
@@ -375,7 +375,7 @@ struct LessonQuizFeedbackPresentation: Equatable {
     private static func sentence(from message: String) -> String {
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            return "WaniKani could not save this lesson."
+            return "Imiyomi couldn’t confirm the save."
         }
         guard trimmed.last.map({ ".!?".contains($0) }) != true else {
             return trimmed
