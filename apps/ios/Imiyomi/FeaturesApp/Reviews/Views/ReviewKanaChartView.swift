@@ -30,6 +30,7 @@ struct ReviewKanaChartView: View {
     @AppAppearance private var appearance
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @ScaledMetric(relativeTo: .body) private var minimumCellWidth = 80
 
     // Use spellings accepted by the existing keyboard converter, so the hint
@@ -43,76 +44,35 @@ struct ReviewKanaChartView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Current answer")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.primary)
-                        Text(japanese: answer.isEmpty ? "Tap kana below" : answer)
-                            .font(.title2.weight(.semibold))
-                            .accessibilityIdentifier("review-kana-current-answer")
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    ForEach(Self.groups) { group in
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text(group.title)
-                                .font(.headline)
-                            LazyVGrid(
-                                columns: [GridItem(.adaptive(minimum: minimumCellWidth), spacing: 10)],
-                                spacing: 6
-                            ) {
-                                ForEach(group.entries) { entry in
-                                    Button {
-                                        onInsert(entry.kana)
-                                    } label: {
-                                        VStack(spacing: 4) {
-                                            Text(entry.kana)
-                                                .font(.title2.weight(.medium))
-                                            Text(entry.romaji)
-                                                .font(.caption)
-                                        }
-                                        .foregroundStyle(Color.primary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                        .frame(maxWidth: .infinity, minHeight: 48)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .accessibilityIdentifier("review-kana-\(entry.kana)")
-                                    .accessibilityLabel("Insert \(entry.kana)")
-                                    .accessibilityHint("Type \(entry.romaji) on the keyboard.")
-                                }
-                            }
-                        }
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    currentAnswer
+                    if verticalSizeClass == .compact {
+                        backspace.labelStyle(.iconOnly).fixedSize(horizontal: true, vertical: false)
                     }
                 }
-                .padding()
+                .padding(.horizontal)
+                .padding(.vertical, verticalSizeClass == .compact ? 6 : 12)
+                .fixedSize(horizontal: false, vertical: true)
+
+                ScrollView {
+                    kanaGroups.padding()
+                }
+                .clipped()
+                .accessibilityIdentifier("review-kana-grid")
+
+                if verticalSizeClass != .compact {
+                    backspace
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                }
             }
-            .clipped()
             .background(appearance.screenBackground.ignoresSafeArea())
             .navigationTitle("Kana Chart")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(appearance.screenBackground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(colorScheme, for: .navigationBar)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Button(action: onBackspace) {
-                    Label("Backspace", systemImage: "delete.left")
-                        .foregroundStyle(appearance.cardBackground.legibleForeground)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .padding(.vertical, 6)
-                        .background(appearance.cardBackground, in: Capsule())
-                        .overlay(Capsule().strokeBorder(appearance.secondaryControlBorder))
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(answer.isEmpty)
-                .accessibilityIdentifier("review-kana-backspace-button")
-                .accessibilityHint("Deletes the last character without submitting your answer.")
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-                .background(appearance.screenBackground)
-            }
             .toolbar {
                 LegibleToolbarAction(
                     title: "Done",
@@ -123,5 +83,80 @@ struct ReviewKanaChartView: View {
                 ) { dismiss() }
             }
         }
+    }
+
+    private var currentAnswer: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Current answer")
+                .font(.caption.weight(.semibold))
+            ViewThatFits(in: .horizontal) {
+                answerText
+                ScrollView(.horizontal) {
+                    answerText
+                }
+                .defaultScrollAnchor(answer.isEmpty ? .leading : .trailing)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .foregroundStyle(appearance.screenBackground.legibleForeground)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var answerText: some View {
+        Text(japanese: answer.isEmpty ? "Tap kana below" : answer)
+            .font(.title2.weight(.semibold))
+            .fixedSize()
+            .accessibilityIdentifier("review-kana-current-answer")
+    }
+
+    private var kanaGroups: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            ForEach(Self.groups) { group in
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(group.title)
+                        .font(.headline)
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: minimumCellWidth), spacing: 10)],
+                        spacing: 6
+                    ) {
+                        ForEach(group.entries) { entry in
+                            Button {
+                                onInsert(entry.kana)
+                            } label: {
+                                VStack(spacing: 4) {
+                                    Text(entry.kana)
+                                        .font(.title2.weight(.medium))
+                                    Text(entry.romaji)
+                                        .font(.caption)
+                                }
+                                .foregroundStyle(Color.primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("review-kana-\(entry.kana)")
+                            .accessibilityLabel("Insert \(entry.kana)")
+                            .accessibilityHint("Type \(entry.romaji) on the keyboard.")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var backspace: some View {
+        Button(action: onBackspace) {
+            Label("Backspace", systemImage: "delete.left")
+                .foregroundStyle(appearance.cardBackground.legibleForeground)
+                .frame(minWidth: 56, maxWidth: .infinity, minHeight: 44)
+                .padding(.vertical, 6)
+                .background(appearance.cardBackground, in: Capsule())
+                .overlay(Capsule().strokeBorder(appearance.secondaryControlBorder))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(answer.isEmpty)
+        .accessibilityIdentifier("review-kana-backspace-button")
+        .accessibilityHint("Deletes the last character without submitting your answer.")
     }
 }

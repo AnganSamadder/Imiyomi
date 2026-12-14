@@ -1870,6 +1870,15 @@ extension ImiyomiUITests {
     }
 
     @MainActor
+    private func assertPinnedKanaAnswer(in app: XCUIApplication, grid: XCUIElement) {
+        let answer = app.staticTexts["review-kana-current-answer"]
+        let frame = answer.frame
+        XCTAssertTrue(!frame.isEmpty && app.frame.contains(frame) && answer.isHittable)
+        XCTAssertGreaterThanOrEqual(frame.minY, app.navigationBars["Kana Chart"].frame.maxY)
+        XCTAssertLessThanOrEqual(frame.maxY, grid.frame.minY)
+    }
+
+    @MainActor
     func test_reviewsVocabularyFixture_prioritizesAnsweredItemInfoHalf() throws {
         let app = UITestApplicationFactory.make(
             authenticated: true,
@@ -1894,15 +1903,18 @@ extension ImiyomiUITests {
             func tapVisibleKana(_ kana: String) throws {
                 let button = app.buttons["review-kana-\(kana)"]
                 let navigationBar = app.navigationBars["Kana Chart"]
+                let grid = app.scrollViews["review-kana-grid"]
+                XCTAssertTrue(grid.waitForExistence(timeout: 5))
                 func isFullyVisible() -> Bool {
                     button.exists && button.isHittable && !button.frame.isEmpty &&
                         app.frame.contains(button.frame) &&
+                        grid.frame.contains(button.frame) &&
                         button.frame.minY >= navigationBar.frame.maxY &&
                         button.frame.maxY <= backspaceButton.frame.minY
                 }
                 for _ in 0..<8 where !isFullyVisible() {
-                    let viewportTop = max(app.frame.minY, navigationBar.frame.maxY)
-                    let viewportBottom = min(app.frame.maxY, backspaceButton.frame.minY)
+                    let viewportTop = max(app.frame.minY, navigationBar.frame.maxY, grid.frame.minY)
+                    let viewportBottom = min(app.frame.maxY, backspaceButton.frame.minY, grid.frame.maxY)
                     let viewportHeight = viewportBottom - viewportTop
                     guard viewportHeight > 0 else { break }
                     let targetFrame = button.exists ? button.frame : .zero
@@ -1930,6 +1942,7 @@ extension ImiyomiUITests {
                         "Target: \(button.exists ? String(describing: button.frame) : "missing"); " +
                         "navigation: \(navigationBar.frame); Backspace: \(backspaceButton.frame); app: \(app.frame)."
                 )
+                assertPinnedKanaAnswer(in: app, grid: grid)
                 visibleButton.tap()
             }
             try tapVisibleKana("へ")
@@ -2973,15 +2986,18 @@ extension ImiyomiUITests {
             let button = app.buttons["review-kana-\(kana)"]
             let navigationBar = app.navigationBars["Kana Chart"]
             let backspace = app.buttons["review-kana-backspace-button"]
+            let grid = app.scrollViews["review-kana-grid"]
+            XCTAssertTrue(grid.waitForExistence(timeout: 5))
             func isFullyVisible() -> Bool {
                 button.exists && button.isHittable && !button.frame.isEmpty &&
                     app.frame.contains(button.frame) &&
+                    grid.frame.contains(button.frame) &&
                     button.frame.minY >= navigationBar.frame.maxY &&
                     button.frame.maxY <= backspace.frame.minY
             }
             for _ in 0..<8 where !isFullyVisible() {
-                let top = max(app.frame.minY, navigationBar.frame.maxY)
-                let bottom = min(app.frame.maxY, backspace.frame.minY)
+                let top = max(app.frame.minY, navigationBar.frame.maxY, grid.frame.minY)
+                let bottom = min(app.frame.maxY, backspace.frame.minY, grid.frame.maxY)
                 let height = bottom - top
                 guard height > 0 else { break }
                 let target = button.exists ? button.frame : .zero
@@ -2998,6 +3014,7 @@ extension ImiyomiUITests {
                 isFullyVisible() ? button : nil,
                 "Kana \(kana) must be fully visible between the navigation bar and Backspace before tapping."
             )
+            assertPinnedKanaAnswer(in: app, grid: grid)
             visible.tap()
         }
 
