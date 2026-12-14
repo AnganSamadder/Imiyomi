@@ -20,7 +20,7 @@ generate: ## Regenerate the Xcode project using xcodegen
 	./Scripts/generate.sh
 
 open: ## Open the generated project in Xcode
-	xed .
+	xed Imiyomi.xcodeproj
 
 build: ## Build the app
 	xcodebuild -project Imiyomi.xcodeproj -scheme $(IOS_SCHEME) -destination '$(DESTINATION)' build
@@ -30,4 +30,3 @@ test: ## Run unit tests
 
 clean: ## Clean build folder
 	xcodebuild -project Imiyomi.xcodeproj clean -scheme $(IOS_SCHEME)
-	rm -rf *.xcodeproj

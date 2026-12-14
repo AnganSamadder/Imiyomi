@@ -1,16 +1,36 @@
 # Imiyomi
 
-Imiyomi is an unofficial WaniKani client for iPhone. Connect an existing WaniKani account to study radicals, kanji and vocabulary. Lessons and reviews require a connection. Study content comes from the WaniKani API. WaniKani is a service from Tofugu LLC.
+Imiyomi is an unofficial WaniKani client for iPhone. Connect your existing account to study radicals, kanji and vocabulary. Lessons and reviews require an internet connection. Study content comes from Tofugu LLC through the WaniKani API.
 
-See the [iOS setup and verification guide](apps/ios/README.md) for local development. This private repository carries the app source and development history.
+## Develop locally
+
+The private Bun workspace has two packages. [`@imiyomi/ios`](apps/ios/README.md) owns the iPhone app, Swift core, tests and XcodeGen specification. [`@imiyomi/design-tokens`](packages/design-tokens/README.md) owns the shared colors, spacing and radii. The [public website](docs/beta-site/README.md) is maintained separately.
+
+From the repository root with Bun 1.3.9 installed, run
+
+```sh
+bun install --frozen-lockfile
+bun run check
+```
+
+This checks generated tokens, the iOS copy and the token generator tests. After editing the token source, run `bun run tokens:sync` and check again.
+
+On macOS with Xcode, XcodeGen and SwiftGen installed, run
+
+```sh
+bun run ios:generate
+bun run ios:open
+```
+
+The [iOS guide](apps/ios/README.md) covers native tests and isolated accounts. `bun run ios:build` and `bun run ios:test` use the iOS package’s existing build and test commands. They run separately from the workspace checks.
+
+## Release and history
 
 The [release preparation guide](docs/imiyomi-release-preparation.md) contains draft store copy, data credits and the checks for distribution.
 
 Read [Contributing](CONTRIBUTING.md) for PR, review, validation, and squash-merge requirements. [Repository identity](docs/repository-identity.md) explains the archive/new-repository cutover and independent PR numbering.
 
 The iOS release uses `com.angansamadder.imiyomi`. It installs separately from WaniKani and Imiyomi Preview. Login and Saved Work stay in the app that created them. See [release preparation](docs/imiyomi-release-preparation.md).
-
-The [shared token package](packages/design-tokens/README.md) generates Swift and Kotlin constants. In that directory, run `bun run check` to validate committed output and `bun test` to exercise input validation and stale-output detection.
 
 [Development history](docs/development-history.md) records the original milestones, archive mappings, and current acceptance limits.
 

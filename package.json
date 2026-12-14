@@ -1,0 +1,20 @@
+{
+  "name": "imiyomi",
+  "private": true,
+  "packageManager": "bun@1.3.9",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "check": "bun run tokens:check && bun run --cwd packages/design-tokens test",
+    "tokens:check": "bun run --cwd packages/design-tokens check && cmp packages/design-tokens/dist/WKDesignTokens+Generated.swift apps/ios/Imiyomi/Shared/Theme/WKDesignTokens+Generated.swift",
+    "tokens:sync": "bun run --cwd packages/design-tokens build && cp packages/design-tokens/dist/WKDesignTokens+Generated.swift apps/ios/Imiyomi/Shared/Theme/WKDesignTokens+Generated.swift",
+    "ios:generate": "make -C apps/ios generate",
+    "ios:open": "make -C apps/ios open",
+    "ios:build": "bun run --cwd apps/ios ios:build",
+    "ios:lint": "bun run --cwd apps/ios lint",
+    "ios:test": "bun run --cwd apps/ios ios:test",
+    "ios:test:unit": "bun run --cwd apps/ios ios:test:unit"
+  }
+}
