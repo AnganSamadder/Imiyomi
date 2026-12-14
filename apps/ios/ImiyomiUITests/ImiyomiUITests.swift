@@ -3129,6 +3129,7 @@ extension ImiyomiUITests {
         app.keyboards.buttons["Go"].tap()
         XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
 
+        XCTAssertEqual(app.staticTexts["extra-study-submitted-answer"].label, "Your answer: へや")
         let voice = app.staticTexts["extra-study-pronunciation-voice"]
         XCTAssertTrue(voice.waitForExistence(timeout: 5))
         XCTAssertEqual(voice.label, "Voice: Available audio • Prefer Masculine")
@@ -3170,6 +3171,46 @@ extension ImiyomiUITests {
 
         assertCompletionSummaryVisible()
         XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
+    }
+
+    @MainActor
+    func test_extraStudyFixture_wrapsSubmittedMeaningAndRestoresEditingOnRetry() throws {
+        let app = UITestApplicationFactory.make(
+            authenticated: true, initialExtraStudy: true, scenario: "activeMidLevel"
+        )
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchArguments += [
+            "-FixtureResetPersistentState",
+            "-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityMedium.rawValue
+        ]
+        app.launch()
+        let mistakes = app.buttons["extra-study-recentMistakes"]
+        XCTAssertTrue(mistakes.waitForExistence(timeout: 5))
+        mistakes.tap()
+        let field = app.textFields["extra-study-answer"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let lineHeight = field.frame.height
+        let draft = "the hallway around the corner and downstairs"
+        app.typeText(draft)
+        XCTAssertEqual(field.value as? String, draft)
+        app.keyboards.buttons["Go"].tap()
+        let submitted = app.staticTexts["extra-study-submitted-answer"]
+        XCTAssertTrue(submitted.waitForExistence(timeout: 5))
+        XCTAssertEqual(submitted.label, "Your answer: \(draft)")
+        XCTAssertGreaterThan(submitted.frame.height, lineHeight)
+        XCTAssertFalse(field.exists)
+        XCTAssertTrue(app.staticTexts["extra-study-incorrect"].exists)
+        try app.performAccessibilityAudit(for: .textClipped)
+
+        app.buttons["extra-study-primary-action"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(submitted.exists)
+        app.typeText("Room")
+        XCTAssertEqual(field.value as? String, "Room")
+        app.keyboards.buttons["Go"].tap()
+        XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
     }
 
     @MainActor

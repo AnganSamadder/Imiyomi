@@ -682,29 +682,42 @@ struct ExtraStudyView: View {
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("extra-study-question")
 
-        // Keep the same native field attached across question types.
-        RomajiTextField(
-            text: $viewModel.userAnswer,
-            placeholder: viewModel.answerPlaceholder,
-            targetScript: viewModel.readingInputScript,
-            onSubmit: submitAnswer,
-            onDismiss: {
-                cancelAnswerFocusRequest()
-                isAnswerFocused = false
+        Group {
+            if viewModel.feedback == .none {
+                studyAnswerField
+            } else {
+                // Submitted answers can wrap. A disabled single-line editor can clip kana and long meanings.
+                Text(japanese: viewModel.userAnswer)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel(Text(japanese: "Your answer: \(viewModel.userAnswer)"))
+                    .accessibilityIdentifier("extra-study-submitted-answer")
             }
-        )
-        .focused($isAnswerFocused)
-        .accessibilityIdentifier("extra-study-answer")
-        .disabled(
-            viewModel.feedback != .none
-                || viewModel.isSessionInteractionBlockedByPersistence
-        )
+        }
         .font(.title3)
         .padding(.vertical, usesCompactAccessibilityInput ? 4 : 10)
         .padding(.horizontal, 12)
         .frame(minHeight: usesCompactAccessibilityInput ? 44 : nil)
         .background(Color(.tertiarySystemBackground))
         .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2)))
+    }
+
+    private var studyAnswerField: some View {
+        // Both question types use the same editor throughout typing and rotation.
+        RomajiTextField(
+            text: $viewModel.userAnswer,
+            placeholder: viewModel.answerPlaceholder,
+            targetScript: viewModel.readingInputScript,
+            onSubmit: submitAnswer,
+            onDismiss: {
+                guard isAnswerFocused, viewModel.feedback == .none else { return }
+                cancelAnswerFocusRequest()
+                isAnswerFocused = false
+            }
+        )
+        .focused($isAnswerFocused)
+        .accessibilityIdentifier("extra-study-answer")
+        .disabled(viewModel.isSessionInteractionBlockedByPersistence)
     }
 
     private var primaryStudyAction: some View {
@@ -761,7 +774,7 @@ struct ExtraStudyView: View {
         let questionType = viewModel.questionType
         answerFocusTask = Task { @MainActor in
             guard viewModel.isSessionPresented else { return }
-            // Give the stable field's enabled state a chance to update before one focus request.
+            // Let the next editor appear before requesting focus.
             await Task.yield()
             guard !Task.isCancelled,
                   isRouteActive, kanaChartPresentation == nil,
