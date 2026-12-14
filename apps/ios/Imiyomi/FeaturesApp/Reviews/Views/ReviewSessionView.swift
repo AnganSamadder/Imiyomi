@@ -137,6 +137,21 @@ private extension VerticalAlignment {
     static let reviewEditorCenter = VerticalAlignment(ReviewEditorCenter.self)
 }
 
+private extension View {
+    @ViewBuilder
+    func cancelReviewPromptCorrectionOnScroll(_ pending: Binding<Bool>) -> some View {
+        if #available(iOS 18.0, *) {
+            onScrollPhaseChange { _, phase in
+                if pending.wrappedValue, phase == .tracking || phase == .interacting {
+                    pending.wrappedValue = false
+                }
+            }
+        } else {
+            self
+        }
+    }
+}
+
 @MainActor
 struct ReviewSessionView: View {
     private static let minimumWidthForSideBySidePrompt: CGFloat = 260
@@ -178,6 +193,9 @@ struct ReviewSessionView: View {
     @State private var confirmingDeniedReview = false
     @State private var showingKanaChart = false
     @State private var promptScrollRequest: AppScreenScrollRequest?
+    @State private var canCorrectPromptOffset = false
+    @Namespace private var studyViewport
+    @Environment(\.pixelLength) private var pixelLength
     @StateObject private var enrichment = SubjectEnrichmentViewModel()
     @FocusState private var isInputFocused: Bool
     @AccessibilityFocusState private var focusedAnswerFeedback: ReviewAnswerAccessibilityFocusTarget?
@@ -368,12 +386,21 @@ struct ReviewSessionView: View {
                 loadFailureContent(message: message)
             }
         }
+        .cancelReviewPromptCorrectionOnScroll($canCorrectPromptOffset)
         .onChange(of: placement == .besideAnswerWithSubmit ? studyHeight : nil) { _, height in
-            // Rotation can carry the portrait scroll offset into the shorter keyboard viewport.
-            guard let height, height > 0, isInputFocused, !showingHistory, !showingKanaChart,
-                  !isAnswerRecoveryPresented, viewModel.answerCorrection == nil else { return }
-            promptScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.contentTop)
+            canCorrectPromptOffset = (height ?? 0) > 0 && canAlignFocusedPrompt
+            if canCorrectPromptOffset { alignFocusedPrompt() }
         }
+    }
+
+    private var canAlignFocusedPrompt: Bool {
+        isInputFocused && !showingHistory && !showingKanaChart
+            && !isAnswerRecoveryPresented && viewModel.answerCorrection == nil
+    }
+
+    private func alignFocusedPrompt() {
+        // Another scroll animation can compete with the keyboard's own movement during rotation.
+        promptScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.contentTop, animation: nil)
     }
 
     private func loadFailureContent(message: String) -> some View {
@@ -438,6 +465,7 @@ struct ReviewSessionView: View {
                                   columnInsets: column.balancingInsets, studyHeight: study.size.height)
                         .toolbar { toolbarContent(placement: placement) }
                 }
+                .coordinateSpace(.named(studyViewport))
                 let pinsSubmit = viewModel.phase == .answering && !isAnswerRecoveryPresented && !inlineSubmit
                 if viewModel.state == .ready, pinsSubmit || pinsFeedbackActions {
                     actionFooter(columnInsets: column.balancingInsets)
@@ -934,16 +962,16 @@ struct ReviewSessionView: View {
 
     // MARK: - Ready content
 
-    @ViewBuilder
-    private func readyContent(
+    private func promptAndEditor(
         placement: PromptPlacement, showsCountBelowHeader: Bool, studyHeight: CGFloat
     ) -> some View {
+        let inlineLandscape = placement == .besideAnswerWithSubmit
         // The layout moves the same header (including loaded radical artwork) and editor.
         // Rotation must not recreate the native field while it holds marked text or a selection.
-        placement.layout {
+        return placement.layout {
             promptHeader(placement: placement, showsCountBelowHeader: showsCountBelowHeader)
                 // The scroll view proposes unlimited height. Fit both lines above the landscape keyboard.
-                .frame(maxHeight: placement == .besideAnswerWithSubmit ? max(44, studyHeight) : nil)
+                .frame(maxHeight: inlineLandscape ? max(44, studyHeight) : nil)
 
             if placement == .fullHeader {
                 readyStatus(showsCount: showsCountBelowHeader)
@@ -957,10 +985,26 @@ struct ReviewSessionView: View {
                 }
             }
             .frame(
-                minWidth: placement == .besideAnswerWithSubmit ? 0 : nil,
-                maxWidth: placement == .besideAnswerWithSubmit ? .infinity : nil
+                minWidth: inlineLandscape ? 0 : nil,
+                maxWidth: inlineLandscape ? .infinity : nil
             )
         }
+        .onGeometryChange(for: Bool.self) { [studyViewport, pixelLength] row in
+            guard inlineLandscape, row.size.height <= studyHeight + pixelLength else { return false }
+            return row.frame(in: .named(studyViewport)).minY < -pixelLength
+        } action: { clipped in
+            // The focused field can shift the row after the viewport stops resizing. Correct only once.
+            guard clipped, canCorrectPromptOffset, canAlignFocusedPrompt else { return }
+            canCorrectPromptOffset = false
+            alignFocusedPrompt()
+        }
+    }
+
+    @ViewBuilder
+    private func readyContent(
+        placement: PromptPlacement, showsCountBelowHeader: Bool, studyHeight: CGFloat
+    ) -> some View {
+        promptAndEditor(placement: placement, showsCountBelowHeader: showsCountBelowHeader, studyHeight: studyHeight)
 
         if placement != .fullHeader {
             readyStatus(showsCount: true, abbreviatesCount: placement == .narrowAboveAnswerWithSubmit)

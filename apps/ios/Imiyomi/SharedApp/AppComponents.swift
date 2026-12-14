@@ -5,11 +5,13 @@ import WaniKaniCore
 struct AppScreenScrollRequest: Equatable {
     let target: String
     let anchor: UnitPoint
+    let animation: Animation?
     private let id: UUID
 
-    init(target: String, anchor: UnitPoint = .top) {
+    init(target: String, anchor: UnitPoint = .top, animation: Animation? = .easeInOut(duration: 0.25)) {
         self.target = target
         self.anchor = anchor
+        self.animation = animation
         id = UUID()
     }
 }
@@ -137,7 +139,7 @@ struct AppScreen<Content: View>: View {
                 guard let request else { return }
                 // Repeated destinations are separate commands, including after keyboard layout.
                 // Keep this value one-way: clearing a binding can race the caller's next request.
-                withAnimation(.easeInOut(duration: 0.25)) {
+                withAnimation(request.animation) {
                     proxy.scrollTo(scrollDestination(request.target), anchor: request.anchor)
                 }
             }
