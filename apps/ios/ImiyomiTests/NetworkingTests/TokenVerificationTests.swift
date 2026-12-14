@@ -56,6 +56,24 @@ struct TokenVerificationTests {
         #expect(user.currentVacationStartedAt == nil)
     }
 
+    @Test @MainActor func unknownSubscriptionKeepsTheUserAndOnlyFreeAccess() async throws {
+        let session = session(using: UnknownSubscriptionProtocol.self)
+        defer { session.invalidateAndCancel() }
+        let api = WaniKaniAPI(
+            networkClient: URLSessionNetworkClient(session: session),
+            apiToken: "synthetic-unit-token"
+        )
+
+        let user = try await api.getUser()
+
+        #expect(user.id == "synthetic-account")
+        #expect(user.subscription == Subscription(active: false, type: .free, maxLevelGranted: 3))
+        let store = PersistenceManager(inMemory: true)
+        try store.saveUserOrThrow(user)
+        #expect(store.fetchUser() == user)
+        #expect(store.maximumSubjectLevel == 3)
+    }
+
     @Test func validatorRequiresARealDecodedUserResponse() async throws {
         let session = session(using: VerifiedUserProtocol.self)
         defer { session.invalidateAndCancel() }
@@ -222,14 +240,21 @@ private class SyntheticUserProtocol: URLProtocol, @unchecked Sendable {
     override func stopLoading() {}
 }
 
+private final class UnknownSubscriptionProtocol: SyntheticUserProtocol, @unchecked Sendable {
+    override class var responseData: Data { VerifiedUserProtocol.profile(subscriptionType: "unknown") }
+}
+
 private final class VerifiedUserProtocol: SyntheticUserProtocol, @unchecked Sendable {
-    override class var responseData: Data {
+    override class var responseData: Data { profile(subscriptionType: "recurring") }
+
+    static func profile(subscriptionType: String) -> Data {
         Data(#"""
         {"object":"user","url":"https://api.wanikani.com/v2/user","data_updated_at":null,
          "data":{"id":"synthetic-account","username":"Fixture","level":3,
          "profile_url":"https://www.wanikani.com/users/Fixture","started_at":"2024-01-01T00:00:00.125Z",
          "current_vacation_started_at":null,
-         "subscription":{"active":true,"type":"recurring","max_level_granted":60,"period_ends_at":"2025-01-01T00:00:00Z"},
+         "subscription":{"active":true,"type":"\#(subscriptionType)","max_level_granted":60,
+                         "period_ends_at":"2025-01-01T00:00:00Z"},
          "preferences":{"default_voice_actor_id":1,"lessons_autoplay_audio":false,"lessons_batch_size":5,
          "lessons_presentation_order":"ascending_level_then_subject","reviews_autoplay_audio":false,
          "reviews_display_srs_indicator":true,"extra_study_autoplay_audio":false,"reviews_presentation_order":"shuffled"}}}

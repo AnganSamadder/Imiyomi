@@ -58,6 +58,26 @@ public struct Subscription: Codable, Equatable {
         case periodEndsAt = "period_ends_at"
     }
 
+    public init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        let rawType = try fields.decode(String.self, forKey: .type)
+        let active = try fields.decode(Bool.self, forKey: .active)
+        let limit = try fields.decode(Int.self, forKey: .maxLevelGranted)
+        let end = try fields.decodeIfPresent(Date.self, forKey: .periodEndsAt)
+
+        // WaniKani defines "unknown" as free. Cap the stored grant too, since some readers use it directly.
+        if rawType == "unknown" {
+            self.init(active: false, type: .free, maxLevelGranted: min(limit, 3))
+            return
+        }
+        guard let type = SubscriptionType(rawValue: rawType) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .type, in: fields, debugDescription: "Unsupported subscription type"
+            )
+        }
+        self.init(active: active, type: type, maxLevelGranted: limit, periodEndsAt: end)
+    }
+
     public init(active: Bool, type: SubscriptionType, maxLevelGranted: Int, periodEndsAt: Date? = nil) {
         self.active = active
         self.type = type
