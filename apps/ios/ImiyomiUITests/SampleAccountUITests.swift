@@ -101,6 +101,19 @@ final class SampleAccountUITests: XCTestCase {
         }
     }
 
+    func testTodaySampleDiscussionStaysInsideTheSample() {
+        let app = openSample(from: "onboarding")
+        let discussion = app.buttons["dashboard-sample-community"]
+        tap(discussion, in: app)
+        XCTAssertTrue(app.staticTexts["Example discussion"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["community-topic--1"].exists)
+        XCTAssertFalse(app.buttons["external-handoff-community"].exists)
+        XCTAssertFalse(app.alerts["Open Official WaniKani Site?"].exists)
+        tap(app.buttons["presented-route-dismiss"], in: app)
+        XCTAssertTrue(app.tabBars.buttons["Today"].isSelected)
+        exitSample(in: app)
+    }
+
     func testLocalSearchAndCommunityExamples() {
         let app = openSample(from: "signedOut")
         tap(app.buttons["today-tool-search"], in: app)
@@ -119,11 +132,13 @@ final class SampleAccountUITests: XCTestCase {
         tap(app.tabBars.buttons["Settings"], in: app)
         tap(app.buttons["settings-community"], in: app)
         XCTAssertTrue(app.staticTexts["Example discussion"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["external-handoff-community"].exists)
         XCTAssertFalse(app.buttons["community-session-link"].exists)
         let topic = app.buttons["community-topic--1"]
         tap(topic, in: app)
         let notice = app.descendants(matching: .any)["community-topic-reader-notice"].firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["external-handoff-community"].exists)
         XCTAssertFalse(app.buttons["community-copy-post-link"].exists)
         XCTAssertFalse(app.buttons["community-share-post"].exists)
         XCTAssertFalse(app.buttons["community-reply"].exists)

@@ -208,9 +208,9 @@ struct ImiyomiPrivacyView: View {
             AppSectionTitle(icon: "network", text: "Community and downloads")
             AppCard {
                 Text("""
-                    Browsing Community sends searches and page requests to WaniKani’s public forum. \
-                    Imiyomi remembers where you were reading. To post, use the official forum in your \
-                    browser.
+                    Community opens the official WaniKani forum in your browser after you confirm. \
+                    Imiyomi doesn’t send your API token with the link. The sample discussion is \
+                    fictional and stays in the app.
                     """)
                 Text("""
                     Audio and images load from addresses supplied by WaniKani. Imiyomi can request a \

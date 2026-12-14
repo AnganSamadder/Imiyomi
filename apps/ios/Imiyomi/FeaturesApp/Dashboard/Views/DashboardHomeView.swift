@@ -482,7 +482,7 @@ struct DashboardHomeView: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("dashboard-sample-community")
-            } else {
+            } else if let onNavigateToCommunity {
                 Text("Learn together in the WaniKani Community")
                     .font(.headline.weight(.semibold))
                 Text("""
@@ -494,24 +494,22 @@ struct DashboardHomeView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 ForEach(DashboardCommunityDestination.allCases) { destination in
-                    communityDestinationButton(destination)
+                    communityDestinationButton(destination, open: onNavigateToCommunity)
                 }
+            } else {
+                SecureExternalHandoffButton(destination: .community)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Community Banner")
     }
 
-    private func communityDestinationButton(_ destination: DashboardCommunityDestination) -> some View {
-        let isAvailable = destination.requiresNativeCategoryResolution == false
-            || onNavigateToCommunity != nil
-
-        return Button {
-            if let onNavigateToCommunity {
-                onNavigateToCommunity(destination)
-            } else {
-                onNavigateToTab(.community)
-            }
+    private func communityDestinationButton(
+        _ destination: DashboardCommunityDestination,
+        open: @escaping (DashboardCommunityDestination) -> Void
+    ) -> some View {
+        Button {
+            open(destination)
         } label: {
             HStack(spacing: 10) {
                 Label(destination.displayName, systemImage: communityDestinationImage(destination))
@@ -525,9 +523,10 @@ struct DashboardHomeView: View {
         }
         .appSecondaryButtonStyle()
         .tint(palette.accent)
-        .disabled(isAvailable == false)
         .accessibilityLabel(destination.displayName)
-        .accessibilityHint(communityDestinationHint(destination, isAvailable: isAvailable))
+        .accessibilityHint(destination.requiresNativeCategoryResolution
+            ? "Opens this category in the app"
+            : "Opens the Community topic list")
         .accessibilityIdentifier("dashboard-open-community-\(destination.rawValue)")
     }
 
@@ -537,18 +536,6 @@ struct DashboardHomeView: View {
         case .studyJournals: "book.pages.fill"
         case .bookClubs: "books.vertical.fill"
         }
-    }
-
-    private func communityDestinationHint(
-        _ destination: DashboardCommunityDestination,
-        isAvailable: Bool
-    ) -> String {
-        guard isAvailable else {
-            return "Native Community category routing is not connected in this build"
-        }
-        return destination.requiresNativeCategoryResolution
-            ? "Opens this category in the native Community experience"
-            : "Opens the native Community topic list"
     }
 
     private var forecastDayDetailBinding: Binding<DashboardForecastDayDetail?> {

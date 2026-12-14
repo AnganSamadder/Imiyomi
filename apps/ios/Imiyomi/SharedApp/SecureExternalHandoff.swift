@@ -26,7 +26,7 @@ enum WaniKaniExternalDestination: String, CaseIterable, Hashable, Sendable {
         case .appSettings:
             "Review the complete website lesson and review preferences."
         case .community:
-            "Read and participate in the official WaniKani forums."
+            "Read and join discussions on the official forum in your browser."
         case .knowledgeGuide:
             "Open WaniKani’s official help and learning guide."
         }

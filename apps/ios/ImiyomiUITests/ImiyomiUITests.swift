@@ -766,17 +766,31 @@ extension ImiyomiUITests {
             XCTAssertTrue(app.tabBars.buttons["Today"].isSelected)
         }
 
-        let communityButton = app.buttons["dashboard-open-community-forums"]
+        assertCommunityOpensOfficialSiteFromToday(in: app)
+        XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
+    }
+
+    @MainActor
+    private func assertCommunityOpensOfficialSiteFromToday(in app: XCUIApplication) {
+        let communityButton = app.buttons["external-handoff-community"]
         XCTAssertTrue(communityButton.waitForExistence(timeout: 5))
         for _ in 0..<8 where !communityButton.isHittable {
             app.swipeUp()
         }
         XCTAssertTrue(communityButton.isHittable)
+        for category in ["forums", "studyJournals", "bookClubs"] {
+            XCTAssertFalse(app.buttons["dashboard-open-community-\(category)"].exists)
+        }
         communityButton.tap()
-        XCTAssertTrue(app.staticTexts["community-privacy-note"].waitForExistence(timeout: 5))
-        app.buttons["Done"].tap()
-
-        XCTAssertFalse(app.staticTexts["External network requests are disabled for UI tests"].exists)
+        let confirmation = app.alerts["Open Official WaniKani Site?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirmation.buttons["Continue in Browser"].isHittable)
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Today"].isSelected)
+        XCTAssertTrue(communityButton.isHittable)
+        XCTAssertFalse(app.staticTexts["community-privacy-note"].exists)
+        XCTAssertEqual(app.state, .runningForeground)
     }
 
     @MainActor

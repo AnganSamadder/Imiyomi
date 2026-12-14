@@ -105,15 +105,11 @@ struct SettingsHubView: View {
     @ObservedObject private var authSession: AppAuthenticationSession
     private let tokenValidator: any APITokenValidating
     private let onboardingProgressStore: OnboardingProgressStoring
-    @ObservedObject private var communityViewModel: CommunityHubViewModel
     @StateObject private var syncRetryCoordinator = SettingsSyncRetryCoordinator()
     @ObservedObject private var loadTaskOwner: SettingsLoadTaskOwner
-    private let communitySessionViewModel: CommunitySessionViewModel
-    private let onCommunityAuthorizationBoundary: (CommunityAuthorizationBoundaryIntent) -> Void
-    private let onCommunityRevocationBoundary: (CommunityRevocationBoundaryIntent) -> Void
     private let entitlementSourceState: @MainActor () -> WaniKaniEntitlementSourceState?
     private let notificationSettingsRecoveryRecorder: any NotificationSettingsRecoveryRecording
-    let onOpenCommunity: @MainActor () -> Void
+    let onOpenCommunity: (@MainActor () -> Void)?
     let onSignOut: @MainActor () -> Void
     private let onRetrySync: @MainActor () async -> Void
     @Environment(\.isSampleAccount) private var isSampleAccount
@@ -132,12 +128,8 @@ struct SettingsHubView: View {
         authSession: AppAuthenticationSession,
         tokenValidator: any APITokenValidating,
         onboardingProgressStore: OnboardingProgressStoring,
-        communityViewModel: CommunityHubViewModel,
-        communitySessionViewModel: CommunitySessionViewModel,
-        onCommunityAuthorizationBoundary: @escaping (CommunityAuthorizationBoundaryIntent) -> Void,
-        onCommunityRevocationBoundary: @escaping (CommunityRevocationBoundaryIntent) -> Void,
         entitlementSourceState: @escaping @MainActor () -> WaniKaniEntitlementSourceState?,
-        onOpenCommunity: @escaping @MainActor () -> Void = {},
+        onOpenCommunity: (@MainActor () -> Void)? = nil,
         onSignOut: @escaping @MainActor () -> Void,
         notificationSettingsRecoveryRecorder: (any NotificationSettingsRecoveryRecording)? = nil,
         onRetrySync: @escaping @MainActor () async -> Void = {}
@@ -148,10 +140,6 @@ struct SettingsHubView: View {
         self.authSession = authSession
         self.tokenValidator = tokenValidator
         self.onboardingProgressStore = onboardingProgressStore
-        self.communityViewModel = communityViewModel
-        self.communitySessionViewModel = communitySessionViewModel
-        self.onCommunityAuthorizationBoundary = onCommunityAuthorizationBoundary
-        self.onCommunityRevocationBoundary = onCommunityRevocationBoundary
         self.entitlementSourceState = entitlementSourceState
         self.onOpenCommunity = onOpenCommunity
         self.onSignOut = onSignOut
@@ -257,13 +245,17 @@ struct SettingsHubView: View {
             .tint(Color.primary)
             .accessibilityIdentifier("settings-help-guide")
             Divider()
-            Button(action: onOpenCommunity) {
-                destinationLabel(
-                    "Community", detail: isSampleAccount ? "Sample discussion" : "WaniKani discussions",
-                    icon: "bubble.left.and.bubble.right.fill"
-                )
+            if let onOpenCommunity {
+                Button(action: onOpenCommunity) {
+                    destinationLabel(
+                        "Community", detail: isSampleAccount ? "Sample discussion" : "WaniKani discussions",
+                        icon: "bubble.left.and.bubble.right.fill"
+                    )
+                }
+                .accessibilityIdentifier("settings-community")
+            } else {
+                SecureExternalHandoffButton(destination: .community)
             }
-            .accessibilityIdentifier("settings-community")
             Divider()
             NavigationLink {
                 ImiyomiAboutView()
