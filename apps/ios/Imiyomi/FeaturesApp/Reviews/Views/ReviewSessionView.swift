@@ -488,7 +488,7 @@ struct ReviewSessionView: View {
         } message: {
             let noun = viewModel.staleReviewCount == 1 ? "review" : "reviews"
             Text(
-                "Saved work for \(viewModel.staleReviewCount) \(noun) no longer matches WaniKani. " +
+                "Saved work for \(viewModel.staleReviewCount) \(noun) no longer matches the current review schedule. " +
                     "Keep the answers and original session in Saved Work, rebuild the active queue, and reset Undo. " +
                     "Compatible work stays saved. Uncertain submissions keep their existing recovery actions."
             )
@@ -664,7 +664,7 @@ struct ReviewSessionView: View {
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     Text(viewModel.retryStatusMessage(fallback: viewModel.isReviewingOffline ?
-                         "Check its WaniKani status when you’re back online." : message, at: context.date))
+                         "Check its status when you’re back online." : message, at: context.date))
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.errorText(for: colorScheme))
                         .accessibilityIdentifier("review-reconciliation-status")
@@ -1165,7 +1165,7 @@ struct ReviewSessionView: View {
                 actionButtons
             }
 
-            if let correction = viewModel.answerFeedbackHint,
+            if let correction = viewModel.answerFeedbackText,
                let correctionKind = viewModel.answerCorrection {
                 Label(
                     correction,
@@ -1310,7 +1310,7 @@ struct ReviewSessionView: View {
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
 
-            if let hint = viewModel.answerFeedbackHint {
+            if let hint = viewModel.answerFeedbackText {
                 Label(hint, systemImage: "exclamationmark.triangle.fill")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))

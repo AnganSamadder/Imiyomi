@@ -9,13 +9,13 @@ extension ExtraStudyRetryGuidance {
         case .useSmallKana:
             "That reading needs a small kana. Check the reading and try again."
         case .useAcceptedKanjiReading:
-            "That is another reading of this kanji. Try the reading WaniKani asks for."
+            "That’s a valid reading of this kanji. Try a different reading."
         case .includeVerbPrefix:
             "This is a verb meaning. Include “to” and try again."
         case .useReadingNotMeaning:
-            "WaniKani is looking for the reading, not the meaning. Try the reading again."
+            StudyContentLabels.readingCorrection
         case .useMeaningNotReading:
-            "WaniKani is looking for the meaning, not the reading. Try the meaning again."
+            StudyContentLabels.meaningCorrection
         }
     }
 }

@@ -8,6 +8,9 @@ enum StudyContentFamily {
 
 /// Section context supplies the family name; children label only new information.
 enum StudyContentLabels {
+    static let readingCorrection = "That’s the meaning. Try the Japanese reading."
+    static let meaningCorrection = "That’s the reading. Try the English meaning."
+
     static func title(for family: StudyContentFamily, subjectObject: String) -> String {
         family == .reading ? "Reading" : (subjectObject == "radical" ? "Name" : "Meaning")
     }
