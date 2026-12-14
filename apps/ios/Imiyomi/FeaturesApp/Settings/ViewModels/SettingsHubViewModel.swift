@@ -1277,8 +1277,8 @@ final class HelpKnowledgeViewModel: ObservableObject {
             id: "ios-app",
             title: HelpOfficialDestination.iosAppGuide.title,
             category: .apiAndThirdPartyApps,
-            summary: "Read WaniKani’s official explanation of third-party iOS clients and support responsibility.",
-            keywords: ["api", "third party", "iphone", "ios"],
+            summary: "Imiyomi is an unofficial client. Find out who handles app and account questions.",
+            keywords: ["api", "third party", "iphone", "ios", "the wanikani ios app"],
             destination: .iosAppGuide
         ),
         HelpKnowledgeArticle(

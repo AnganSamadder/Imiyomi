@@ -1477,8 +1477,7 @@ private struct HelpThirdPartyIdentitySection: View {
                 Divider()
                 HelpOfficialHandoffButton(
                     destination: .iosAppGuide,
-                    detailOverride: "Read WaniKani’s official explanation of third-party iOS clients "
-                        + "and support responsibility."
+                    detailOverride: "Read the official guide to support for third-party iOS apps."
                 )
             }
         }
