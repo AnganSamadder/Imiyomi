@@ -315,9 +315,21 @@ final class AppearanceUITests: XCTestCase {
         let field = app.textFields["lesson-answer-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
         field.typeText("wrong")
+        XCTAssertEqual(field.value as? String, "wrong")
         let submit = app.buttons["lesson-submit-button"]
         if largeText { reveal(submit, in: app) }
+        // A button can be hittable while the keyboard is still moving it under the tap.
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard keyboard.exists, submit.isHittable else { return false }
+            let button = submit.frame
+            let keys = keyboard.frame
+            return !button.isEmpty && !keys.isEmpty && button.maxY <= keys.minY
+                && submit.frame == button && keyboard.frame == keys
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
         submit.tap()
         let reference = app.navigationBars["Name"]
         XCTAssertTrue(reference.waitForExistence(timeout: 5))

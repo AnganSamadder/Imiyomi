@@ -302,7 +302,7 @@ struct ReviewSessionView: View {
     // MARK: - Body
 
     private func sessionScreen(
-        placement: PromptPlacement, showsCountBelowHeader: Bool, columnInsets: EdgeInsets
+        placement: PromptPlacement, showsCountBelowHeader: Bool, columnInsets: EdgeInsets, studyHeight: CGFloat
     ) -> some View {
         AppScreen(
             title: viewModel.prompt?.subjectCharacters ?? "Reviews",
@@ -314,7 +314,7 @@ struct ReviewSessionView: View {
             showsHeader: viewModel.state != .complete && viewModel.state != .ready,
             maximumContentWidth: ReviewStudyColumn.maximumWidth,
             contentInsets: columnInsets,
-            contentTopPadding: placement == .fullHeader || placement == .besideAnswerWithSubmit ? nil : 0,
+            contentTopPadding: placement == .fullHeader ? nil : 0,
             addsScrollTail: placement != .narrowAboveAnswerWithSubmit
         ) {
             switch viewModel.state {
@@ -324,7 +324,8 @@ struct ReviewSessionView: View {
                     .padding(.top, 24)
 
             case .ready:
-                readyContent(placement: placement, showsCountBelowHeader: showsCountBelowHeader)
+                readyContent(placement: placement, showsCountBelowHeader: showsCountBelowHeader,
+                             studyHeight: studyHeight)
 
             case .empty:
                 AppCard {
@@ -425,7 +426,7 @@ struct ReviewSessionView: View {
                     let placement = promptPlacement(in: CGSize(width: column.width, height: study.size.height),
                                                     inlineSubmit: inlineSubmit)
                     sessionScreen(placement: placement, showsCountBelowHeader: showsCountBelowHeader,
-                                  columnInsets: column.balancingInsets)
+                                  columnInsets: column.balancingInsets, studyHeight: study.size.height)
                         .toolbar { toolbarContent(placement: placement) }
                 }
                 let pinsSubmit = viewModel.phase == .answering && !isAnswerRecoveryPresented && !inlineSubmit
@@ -920,11 +921,15 @@ struct ReviewSessionView: View {
     // MARK: - Ready content
 
     @ViewBuilder
-    private func readyContent(placement: PromptPlacement, showsCountBelowHeader: Bool) -> some View {
+    private func readyContent(
+        placement: PromptPlacement, showsCountBelowHeader: Bool, studyHeight: CGFloat
+    ) -> some View {
         // The layout moves the same header (including loaded radical artwork) and editor.
         // Rotation must not recreate the native field while it holds marked text or a selection.
         placement.layout {
             promptHeader(placement: placement, showsCountBelowHeader: showsCountBelowHeader)
+                // The scroll view proposes unlimited height. Fit both lines above the landscape keyboard.
+                .frame(maxHeight: placement == .besideAnswerWithSubmit ? max(44, studyHeight) : nil)
 
             if placement == .fullHeader {
                 readyStatus(showsCount: showsCountBelowHeader)
@@ -986,7 +991,8 @@ struct ReviewSessionView: View {
         )
         // Share the row evenly so a long subject or draft leaves room for the other.
         .lineLimit(placement == .besideAnswerWithSubmit ? 2 : nil)
-        .minimumScaleFactor(placement == .besideAnswerWithSubmit ? 0.6 : 1)
+        // Allow two lines of kana to fit beside the answer type when the keyboard leaves little height.
+        .minimumScaleFactor(placement == .besideAnswerWithSubmit ? 0.45 : 1)
         .frame(
             minWidth: placement == .besideAnswerWithSubmit ? 0 : nil,
             maxWidth: placement == .besideAnswerWithSubmit ? .infinity : nil,

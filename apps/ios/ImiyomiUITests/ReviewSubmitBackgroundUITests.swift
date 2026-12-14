@@ -28,6 +28,10 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         try exerciseResizeReview(largerText: true)
     }
 
+    func test_resizingReadingWithLargestTextKeepsPromptAndCompositionVisible() throws {
+        try exerciseResizeReview(startOnReading: true, largerText: true)
+    }
+
     private func exerciseResizeReview(startOnReading: Bool = false, largerText: Bool = false) throws {
         let app = launchReview(appearance: .light, largerText: largerText)
         defer {
