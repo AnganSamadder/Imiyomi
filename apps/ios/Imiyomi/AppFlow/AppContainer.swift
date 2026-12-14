@@ -5,6 +5,7 @@ import WaniKaniCore
 
 enum RuntimeDependencyMode: Equatable, Sendable {
     case production
+    case sample
     case fixture(runID: String)
 
     var isFixture: Bool {

@@ -193,8 +193,7 @@ struct RootAppFlowView: View {
     @StateObject private var extraStudyViewModel: ExtraStudyViewModel
     @StateObject private var subjectCatalogViewModel: SubjectCatalogViewModel
     @StateObject private var subjectSearchViewModel: SubjectSearchViewModel
-    @StateObject private var communityViewModel: CommunityHubViewModel
-    @StateObject private var communitySessionViewModel: CommunitySessionViewModel
+    @StateObject private var community: CommunityPresentation
     @StateObject private var sharedAudioService: AudioPlaybackService
     @StateObject private var subjectNavigationProjectionOwner: SubjectNavigationProjectionOwner
     private let reviewPresentationDependencies: ReviewPresentationDependencies
@@ -274,9 +273,13 @@ struct RootAppFlowView: View {
         _extraStudyViewModel = StateObject(wrappedValue: container.makeExtraStudyViewModel())
         _subjectCatalogViewModel = StateObject(wrappedValue: container.makeSubjectCatalogViewModel())
         _subjectSearchViewModel = StateObject(wrappedValue: container.makeSubjectSearchViewModel())
-        _communityViewModel = StateObject(wrappedValue: container.makeCommunityViewModel())
-        _communitySessionViewModel = StateObject(
-            wrappedValue: container.makeCommunitySessionViewModel()
+        _community = StateObject(
+            wrappedValue: CommunityPresentation(mode: container.runtimeDependencyMode, initialTab: initialTab) {
+                CommunityPresentation.Reader(
+                    hub: container.makeCommunityViewModel(),
+                    session: container.makeCommunitySessionViewModel()
+                )
+            }
         )
         _sharedAudioService = StateObject(wrappedValue: container.makeAudioPlaybackService())
         _subjectNavigationProjectionOwner = StateObject(
@@ -289,8 +292,8 @@ struct RootAppFlowView: View {
         TabView(selection: $selectedTab) {
             ForEach(container.routeCatalog.filter(\.isPrimaryTab), id: \.route) { descriptor in
                 Group {
-                    if descriptor.route == .community {
-                        NavigationStack(path: $communityViewModel.navigationPath) {
+                    if descriptor.route == .community, let reader = community.reader {
+                        CommunityNavigationStack(hub: reader.hub) {
                             primaryRootView(for: descriptor.route)
                         }
                     } else {
@@ -360,8 +363,8 @@ struct RootAppFlowView: View {
                     NavigationStack(path: $subjectNavigationPath) {
                         presentedRouteContent(for: destination.route)
                     }
-                } else if destination.route == .community {
-                    NavigationStack(path: $communityViewModel.navigationPath) {
+                } else if destination.route == .community, let reader = community.reader {
+                    CommunityNavigationStack(hub: reader.hub) {
                         primaryRootView(
                             for: destination.route,
                             onCommunityDismiss: { presentedRoute = nil }
@@ -473,6 +476,16 @@ struct RootAppFlowView: View {
         presentedRoute = nil
     }
 
+    private var dashboardCommunityAction: ((DashboardCommunityDestination) -> Void)? {
+        guard community.reader != nil else { return nil }
+        return { destination in openCommunity(destination) }
+    }
+
+    private var settingsCommunityAction: (@MainActor () -> Void)? {
+        guard community.reader != nil else { return nil }
+        return { navigate(to: .community) }
+    }
+
     @ViewBuilder
     private func primaryRootView(
         for route: AppRoute,
@@ -497,9 +510,7 @@ struct RootAppFlowView: View {
                 },
                 onPresentLessonContentReplay: presentLessonContentReplay,
                 onNavigateToSubject: openSubject,
-                onNavigateToCommunity: { destination in
-                    openCommunity(destination)
-                }
+                onNavigateToCommunity: dashboardCommunityAction
             )
         case .reviews:
             // SwiftUI may reevaluate this tab while the signed-out parent is
@@ -563,12 +574,8 @@ struct RootAppFlowView: View {
                 authSession: authSession,
                 tokenValidator: tokenValidator,
                 onboardingProgressStore: onboardingProgressStore,
-                communityViewModel: communityViewModel,
-                communitySessionViewModel: communitySessionViewModel,
-                onCommunityAuthorizationBoundary: container.handleCommunityAuthorizationBoundary,
-                onCommunityRevocationBoundary: container.handleCommunityRevocationBoundary,
                 entitlementSourceState: container.currentSettingsEntitlementSourceState,
-                onOpenCommunity: { navigate(to: .community) },
+                onOpenCommunity: settingsCommunityAction,
                 onSignOut: onSignOut,
                 notificationSettingsRecoveryRecorder: notificationSettingsRecoveryRecorder,
                 onRetrySync: onRetrySync
@@ -589,15 +596,21 @@ struct RootAppFlowView: View {
                 lessonReplayRouting: lessonReplayRouting
             )
         case .community:
-            CommunityHubView(
-                viewModel: communityViewModel,
-                sessionViewModel: communitySessionViewModel,
-                onAuthorizationBoundary: container.handleCommunityAuthorizationBoundary,
-                onRevocationBoundary: container.handleCommunityRevocationBoundary,
-                navigationRequest: communityNavigationRequest,
-                onNavigationRequestHandled: handleCommunityNavigationRequest,
-                onDismiss: onCommunityDismiss
-            )
+            if let reader = community.reader {
+                CommunityHubView(
+                    viewModel: reader.hub,
+                    sessionViewModel: reader.session,
+                    onAuthorizationBoundary: container.handleCommunityAuthorizationBoundary,
+                    onRevocationBoundary: container.handleCommunityRevocationBoundary,
+                    navigationRequest: communityNavigationRequest,
+                    onNavigationRequestHandled: handleCommunityNavigationRequest,
+                    onDismiss: onCommunityDismiss
+                )
+            } else {
+                SecureExternalHandoffButton(destination: .community)
+                    .padding()
+                    .navigationTitle("Community")
+            }
         }
     }
 

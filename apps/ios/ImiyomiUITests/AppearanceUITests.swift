@@ -249,6 +249,8 @@ final class AppearanceUITests: XCTestCase {
             colorTheme: "ink", appearance: .dark
         )
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID", default: "appearance"] += "-surfaces"
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchArguments.append("-FixtureExternalHandoffDiscarded")
         app.launch()
         for tab in ["Progress", "Today"] {
             app.tabBars.buttons[tab].tap()
@@ -262,13 +264,27 @@ final class AppearanceUITests: XCTestCase {
         capture("appearance-ink-dark-customize-sheet", in: app)
         app.buttons["Done"].firstMatch.tap()
         app.tabBars.buttons["Settings"].tap()
-        let community = app.buttons["settings-community"]
+        let community = app.buttons["external-handoff-community"]
         reveal(community, in: app)
+        XCTAssertFalse(app.buttons["settings-community"].exists)
         community.tap()
-        let done = app.buttons["presented-route-dismiss"]
-        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        let confirmation = app.alerts["Open Official WaniKani Site?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
         capture("appearance-ink-dark-community", in: app)
-        done.tap()
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected)
+        XCTAssertTrue(community.isHittable)
+        community.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Continue in Browser"].tap()
+        let failure = app.alerts["Couldn’t Open WaniKani Community"]
+        XCTAssertTrue(failure.waitForExistence(timeout: 5))
+        failure.buttons["external-handoff-community-cancel"].firstMatch.tap()
+        XCTAssertTrue(failure.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected)
+        XCTAssertFalse(app.staticTexts["community-privacy-note"].exists)
+        XCTAssertEqual(app.state, .runningForeground)
         XCTAssertTrue(app.buttons["settings-appearance"].exists)
     }
 

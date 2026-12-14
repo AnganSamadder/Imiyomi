@@ -293,6 +293,7 @@ struct CommunitySessionView: View {
 }
 
 struct CommunityReadOnlyParticipationCard: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
     let accessibilityIdentifier: String
     @Environment(\.colorScheme) private var colorScheme
 
@@ -301,17 +302,24 @@ struct CommunityReadOnlyParticipationCard: View {
             Label("Read-only Community", systemImage: "text.bubble.fill")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Text(
-                "Browse public discussions here. Use the official forum website to reply, "
-                    + "start discussions, like posts or manage your Community account."
-            )
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                .fixedSize(horizontal: false, vertical: true)
-            SecureExternalHandoffButton(destination: .community)
-            Text("Opens the official forum home page at community.wanikani.com.")
-                .font(.caption)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            if isSampleAccount {
+                Text("These posts and names are fictional. You can read and search them without visiting the forum.")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(
+                    "Browse public discussions here. Use the official forum website to reply, "
+                        + "start discussions, like posts or manage your Community account."
+                )
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+                SecureExternalHandoffButton(destination: .community)
+                Text("Opens the official forum home page at community.wanikani.com.")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(accessibilityIdentifier)

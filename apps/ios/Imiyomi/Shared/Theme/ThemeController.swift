@@ -134,6 +134,16 @@ public final class ThemeController: ObservableObject {
             }
         )
     }
+    #endif
+
+    static func sampleAccount(colorTheme: AppColorTheme) -> ThemeController {
+        ThemeController(
+            initialMode: .system,
+            initialColorTheme: colorTheme,
+            saveThemeMode: { _ in },
+            saveColorTheme: { _ in }
+        )
+    }
 
     private init(
         initialMode: ThemeMode,
@@ -146,7 +156,6 @@ public final class ThemeController: ObservableObject {
         self.saveThemeModeHandler = saveThemeMode
         self.saveColorThemeHandler = saveColorTheme
     }
-    #endif
 
     private func saveThemeMode() {
         saveThemeModeHandler(themeMode)

@@ -32,6 +32,37 @@ extension Color {
     }
 }
 
+@MainActor
+struct LegibleToolbarAction: ToolbarContent {
+    let title: LocalizedStringKey
+    let placement: ToolbarItemPlacement
+    let background: Color
+    let id: String
+    let hint: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some ToolbarContent {
+        let item = ToolbarItem(placement: placement) {
+            Button(action: action) {
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(background.legibleForeground)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .background(background)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(id)
+            .accessibilityHint(hint)
+        }
+        if #available(iOS 26.0, *) {
+            item.sharedBackgroundVisibility(.hidden)
+        } else {
+            item
+        }
+    }
+}
+
 /// Keeps native prominent-button behavior while pairing theme fills with readable labels.
 private struct AppProminentButtonAppearance: ViewModifier {
     @AppAppearance private var appearance

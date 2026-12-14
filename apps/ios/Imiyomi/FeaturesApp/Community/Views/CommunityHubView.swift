@@ -5989,6 +5989,7 @@ enum CommunityGoogleSearchPolicy {
 }
 
 struct CommunityHubView: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
     @AppAppearance private var appearance
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -6043,12 +6044,12 @@ struct CommunityHubView: View {
     var body: some View {
         AppScreen(
             title: "Community",
-            subtitle: "Official WaniKani discussions",
+            subtitle: isSampleAccount ? "Example discussion" : "Official WaniKani discussions",
             showsHeader: false,
             scrollTarget: $hubScrollTarget
         ) {
             CommunityNavigationPersistenceNotice(viewModel: viewModel)
-            Text("Official WaniKani discussions")
+            Text(isSampleAccount ? "Example discussion" : "Official WaniKani discussions")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
@@ -6155,12 +6156,14 @@ struct CommunityHubView: View {
     private var nativeCommunityContent: some View {
         if viewModel.isReadOnlyCommunity {
             CommunityReadOnlyParticipationCard(accessibilityIdentifier: "community-reader-notice")
-            Text("Your WaniKani API token is never shared with Community.")
+            Text(isSampleAccount
+                ? "Search for mountain to find the sample discussion."
+                : "Your WaniKani API token is never shared with Community.")
                 .font(.footnote)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .accessibilityIdentifier("community-privacy-note")
         }
-        if let sessionViewModel {
+        if !isSampleAccount, let sessionViewModel {
             AppCard {
                 NavigationLink {
                     CommunitySessionView(
@@ -6733,7 +6736,7 @@ struct CommunityHubView: View {
                         systemImage: "magnifyingglass",
                         description: Text("No \(viewModel.selectedSearchScope.displayName.lowercased()) matched \(query).")
                     )
-                    if viewModel.showsGoogleFallback {
+                    if !isSampleAccount, viewModel.showsGoogleFallback {
                         googleFallbackContent
                     }
                 }

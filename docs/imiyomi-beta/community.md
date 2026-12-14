@@ -12,7 +12,7 @@
 
 Hi everyone! I’m building Imiyomi, an unofficial WaniKani client for iOS. I’m looking for a few people to try the beta, especially the first sync.
 
-You can check Today, look up a kanji, work through lessons and reviews, and change the theme in Settings → Appearance. You can read Community threads in the app too. To reply, you’ll need to open the forum.
+You can check Today, look up a kanji, work through lessons and reviews, and change the theme in Settings → Appearance. Tap Community and confirm to open the forum in your browser.
 
 **TestFlight** — [HOLD · verified invitation link]
 
@@ -20,9 +20,9 @@ You can check Today, look up a kanji, work through lessons and reviews, and chan
 
 [Try a sample review](https://imiyomi.angan.dev/) · [Privacy policy](https://imiyomi.angan.dev/privacy) · [Support](https://imiyomi.angan.dev/support)
 
-You can try a sample lesson and review without connecting anything. If you want to look around with your own progress, a read-only API token from your own WaniKani account is enough. Imiyomi saves the token in Keychain and uses it to fetch your study data from WaniKani. Please don’t enter your WaniKani password in Imiyomi or share your token with anyone.
+To try it without connecting anything, tap **Try a sample → Explore sample account** on the welcome screen. Try a review, look up a word or play with the themes. Exit resets the sample. If you want to look around with your own progress, a read-only API token from your own WaniKani account is enough. Imiyomi saves the token in Keychain and uses it to fetch your study data from WaniKani. Please don’t enter your WaniKani password in Imiyomi or share your token with anyone.
 
-**Studying changes your real account.** With write access, starting a lesson or submitting a review changes your progress. Saved notes and synonyms go to WaniKani too. Lessons and reviews need a connection. There’s no offline study, and reconnecting won’t automatically resend saved answers. If you’re unsure whether something went through, use Check Status if it’s available. Please don’t resubmit, replace your token, sign out or delete the app.
+**When you connect your account, studying can change your real progress.** With write access, starting a lesson or submitting a review changes your progress. Saved notes and synonyms go to WaniKani too. You’ll need a connection to study on your account. Reconnecting won’t automatically resend saved answers. If you’re unsure whether something went through, use Check Status if it’s available. Please don’t resubmit, replace your token, sign out or delete the app.
 
 If you have a minute, pick whichever question fits your experience.
 
@@ -32,4 +32,4 @@ If you have a minute, pick whichever question fits your experience.
 
 A short reply here is fine for general impressions. You can [report a problem on the site](https://imiyomi.angan.dev/support#report) without typing anything. For a detailed report, use **TestFlight → Imiyomi → Send Beta Feedback** without a screenshot. Apple gets that feedback too. TestFlight also shares installation, session and crash information with developers. Please leave out account details, private notes, logs and screenshots of your account. You can help without doing a single review.
 
-Study content comes from Tofugu LLC through the WaniKani API. I’m responsible for Imiyomi support. Thanks for taking a look!
+The sample uses original examples. When you connect, study content comes from Tofugu LLC through the WaniKani API. I’m responsible for Imiyomi support. Thanks for taking a look!

@@ -47,6 +47,7 @@ targets:
       - Imiyomi/AppFlow/CommunitySpoilerFixtureSelection.swift
       - Imiyomi/AppFlow/HermeticFixtureScriptLaunchSelection.swift
       - Imiyomi/AppFlow/Routing/AppRouteCatalog.swift
+      - Imiyomi/AppFlow/Routing/CommunityPresentation.swift
       - Imiyomi/AppFlow/AppStudyReminders.swift
       - Imiyomi/AppFlow/AppContainer.swift
       - Imiyomi/AppFlow/RootAppRuntime.swift

@@ -2,6 +2,44 @@ import XCTest
 @testable import WaniKani
 
 final class SecureExternalHandoffPolicyTests: XCTestCase {
+    @MainActor
+    func test_connectedCommunityNeverConstructsReaderOrSessionEvenForDirectRoutes() {
+        for route in AppRouteCatalog.all.map(\.route) {
+            let connected = CommunityPresentation(mode: .production, initialTab: route) {
+                XCTFail("A connected entry must not access the native forum or its account stores.")
+                return self.exampleReader()
+            }
+            XCTAssertNil(connected.reader)
+        }
+
+        for route in [AppRoute.dashboard, .settings] {
+            let ordinary = CommunityPresentation(mode: .fixture(runID: "ordinary"), initialTab: route) {
+                XCTFail("Normal UI fixtures must exercise the same browser handoff as a connected account.")
+                return self.exampleReader()
+            }
+            XCTAssertNil(ordinary.reader)
+        }
+    }
+
+    @MainActor
+    func test_examplesAndExplicitReaderFixtureUseLocalCommunity() {
+        let sample = CommunityPresentation(mode: .sample, initialTab: .dashboard, makeReader: exampleReader)
+        XCTAssertNotNil(sample.reader)
+        #if DEBUG
+        let fixture = CommunityPresentation(
+            mode: .fixture(runID: "reader"), initialTab: .community, makeReader: exampleReader
+        )
+        XCTAssertNotNil(fixture.reader)
+        XCTAssertFalse(fixture.reader?.hub === sample.reader?.hub)
+        #endif
+    }
+
+    @MainActor
+    private func exampleReader() -> CommunityPresentation.Reader {
+        let local = SampleAccountContainer()
+        return .init(hub: local.makeCommunityViewModel(), session: local.makeCommunitySessionViewModel())
+    }
+
     func test_catalogDestinations_useExactCredentialFreeHTTPSURLs() throws {
         let expectedURLs: [WaniKaniExternalDestination: String] = [
             .accountSettings: "https://www.wanikani.com/settings/account",
