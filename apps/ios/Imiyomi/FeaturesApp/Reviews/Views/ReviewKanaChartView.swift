@@ -54,7 +54,6 @@ struct ReviewKanaChartView: View {
                             .accessibilityIdentifier("review-kana-current-answer")
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .scrollTargetLayout()
 
                     ForEach(Self.groups) { group in
                         VStack(alignment: .leading, spacing: 12) {
@@ -62,7 +61,7 @@ struct ReviewKanaChartView: View {
                                 .font(.headline)
                             LazyVGrid(
                                 columns: [GridItem(.adaptive(minimum: minimumCellWidth), spacing: 10)],
-                                spacing: 8
+                                spacing: 6
                             ) {
                                 ForEach(group.entries) { entry in
                                     Button {
@@ -84,14 +83,11 @@ struct ReviewKanaChartView: View {
                                     .accessibilityHint("Type \(entry.romaji) on the keyboard.")
                                 }
                             }
-                            .scrollTargetLayout()
                         }
                     }
                 }
                 .padding()
             }
-            // Settle on a whole row below the toolbar, even as Dynamic Type changes the grid.
-            .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
             .clipped()
             .background(appearance.screenBackground.ignoresSafeArea())
             .navigationTitle("Kana Chart")
