@@ -93,16 +93,20 @@ struct ReviewKanaChartView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Button(action: onBackspace) {
                     Label("Backspace", systemImage: "delete.left")
-                        .foregroundStyle(answer.isEmpty ? Color.secondary : Color.primary)
+                        .foregroundStyle(appearance.cardBackground.legibleForeground)
                         .frame(maxWidth: .infinity, minHeight: 44)
+                        .padding(.vertical, 6)
+                        .background(appearance.cardBackground, in: Capsule())
+                        .overlay(Capsule().strokeBorder(appearance.secondaryControlBorder))
+                        .contentShape(Capsule())
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
                 .disabled(answer.isEmpty)
                 .accessibilityIdentifier("review-kana-backspace-button")
                 .accessibilityHint("Deletes the last character without submitting your answer.")
                 .padding(.horizontal)
                 .padding(.vertical, 8)
-                .background(.bar)
+                .background(appearance.screenBackground)
             }
             .toolbar {
                 LegibleToolbarAction(
