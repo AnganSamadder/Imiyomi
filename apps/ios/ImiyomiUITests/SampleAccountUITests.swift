@@ -31,8 +31,11 @@ final class SampleAccountUITests: XCTestCase {
             tap(next, in: app)
         }
         XCTAssertTrue(app.staticTexts["Review session complete"].waitForExistence(timeout: 5))
-        tap(app.tabBars.buttons["Today"], in: app)
+        XCTAssertTrue(app.staticTexts["These results reset when you exit the sample."].exists)
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        tap(app.buttons["review-completion-today-button"], in: app)
         expectCount(0, for: "Reviews", in: app)
+        XCTAssertTrue(app.tabBars.buttons["Today"].isSelected)
         exitSample(in: app)
         tap(app.buttons["sample-account-open"], in: app)
         expectCount(1, for: "Reviews", in: app)

@@ -747,13 +747,18 @@ struct ReviewSessionView: View {
         }
     }
 
+    private var completionMessage: String {
+        if isSampleAccount { return "These results reset when you exit the sample." }
+        if viewModel.isReviewingOffline { return "Your answers are saved on this device." }
+        return "Your progress is saved. Check Today for remaining and upcoming reviews."
+    }
+
     private var completionContent: some View {
         AppCard {
             Label("Review session complete", systemImage: "checkmark.seal.fill")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(AppTheme.successText(for: colorScheme))
-            Text(viewModel.isReviewingOffline ? "Your answers are saved on this device." :
-                    "Your progress is saved. Check Today for remaining and upcoming reviews.")
+            Text(completionMessage)
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
 
