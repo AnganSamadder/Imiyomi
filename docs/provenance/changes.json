@@ -142,7 +142,7 @@
       "requirements": [],
       "scope": "Complete subject, meaning, reading, catalog-state and assignment snapshot value contracts with preserved Codable shape and accepted-answer filtering. Reuses typed subject models. Persistence, catalog UI and study sessions remain separate work.",
       "pullRequest": 1,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "meaning-reading-answer-grading",
@@ -172,7 +172,7 @@
       ],
       "scope": "Callable meaning and reading grading with accepted alternatives, auxiliary meaning precedence, romaji/script normalization, actionable hints and wrong-question-kind outcomes. Keeps final graded-blacklist and unfinished-n behavior. Session/UI integration and canonical verdicts remain unchanged.",
       "pullRequest": 5,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "assignment-wire-values",
@@ -184,7 +184,7 @@
       "squashCommit": "bd59fdc44dd1fb9139aaf9f3ba8dfa62a5e5939e",
       "requirements": [],
       "scope": "Complete original Assignment and AssignmentData wire values, CodingKeys, SRS stage labels and availability conveniences, with their five original tests. Only trailing whitespace is trimmed. Queue eligibility, fetching, persistence and UI remain separate; canonical verdicts are unchanged.",
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "review-outcome-journal-values",
@@ -201,7 +201,7 @@
       "squashCommit": "7aca5206087b8383a00b537c251f86abc42cf621",
       "requirements": [],
       "scope": "Complete original Review response, updated assignment envelope, durable mutation payload/phase/result values and acceptance-coherence check, with four original model tests. No submission, journal storage or queue is activated; product verdicts remain unchanged.",
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "progress-value-calculations",
@@ -235,7 +235,7 @@
         "PROGRESS-036"
       ],
       "scope": "Complete original ProgressSnapshot calculations over supplied subjects, assignments, reviews and statistics: level/category totals, SRS distribution, daily activity, selected-period counts and percentages, critical/recent lists and optional account origin. Retains full ReviewStatistic wire values and six original tests. Only inherited whitespace is trimmed; acquisition, persistence, widgets and navigation remain separate, and canonical verdicts are unchanged.",
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "official-vocabulary-usage-reader",
@@ -253,7 +253,7 @@
         "SUBJECT-036"
       ],
       "scope": "Complete original anonymous vocabulary usage reader, parser, value types and policy-enforced URL loader. Retains original parser and deny-before-loading assertions with guarded test routing. This contributes data loading only; lesson/detail presentation and canonical partial verdicts remain unchanged.",
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "native-account-sign-in",
@@ -284,7 +284,7 @@
         "AUTH-018"
       ],
       "scope": "Native secure token entry, verification, connected and replacement state, local transaction recovery, confirmed sign-out and return to Kana using the accepted coordinator. Retained composition and task/cancellation fixes are publication work; presentation restores original source components. The actual app and both test targets compile for arm64 iOS Simulator. Earlier interaction evidence retains its recorded scope; no fresh restored-layout audit or full product acceptance is claimed.",
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "study-preferences-storage",
@@ -339,7 +339,7 @@
         "SETTINGS-026"
       ],
       "scope": "Preserves original preference defaults and legacy migration, versioned study-settings writes with readback and rollback, serialized file transactions, independent sync metadata, audio voice selection and review-order values. Retains lesson snapshot fields, corruption quarantine, checked replacement/reset and account cleanup storage methods. Contributions cover stored settings and restoration data only; screens, permission flows, account lifecycle composition and session execution remain separate. Canonical verdicts are unchanged.",
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "today-current-counts",
@@ -367,7 +367,7 @@
         "TODAY-016"
       ],
       "scope": "Authenticated Summary reads and static current lesson/review counts, distinct loading/unavailable/zero states, retained counts after refresh failure, and working Refresh, Retry and Account recovery. Scoped account invalidation, response-time calculation, deadline scheduling and fixed error copy are current publication corrections. The actual composed app and test targets compile for arm64 iOS Simulator. Earlier model, transport and UI evidence retains its recorded scope; the Dynamic Type audit remains unresolved. Study actions and forecast UI are outside this change.",
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "explicit-subject-search",
@@ -409,7 +409,7 @@
         "SUBJECT-049"
       ],
       "scope": "Explicit native subject search by characters, meaning, reading, slug and word type, with submitted-query ownership, static result rows, full-count/first-500 disclosure, loading and retained-query retry. Direct conversion, a transient account-owned corpus, mixed-position ordering and retry-clock corrections are current publication work. Catalog/detail navigation, assignment state and relaunch recovery remain separate; canonical verdicts are unchanged.",
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "official-study-record-reads",
@@ -430,7 +430,7 @@
       "squashCommit": "29c35023dc1695ceb042c3256ae96eaa96014d20",
       "requirements": [],
       "scope": "Adds six original GET contracts for assignment collections and one assignment, reviews, review statistics, level progressions and study materials; retains the accepted Summary read, with original LevelProgression and StudyMaterial values. Preserves filters and returned data while applying the accepted official-origin and exact-resource pagination rules, repeated-page detection and cancellation checks during publication. Retains seven original API cases and adds nine guard cases. Supplies read infrastructure only; repository synchronization, queue behavior, persistence, mutation and UI acceptance remain separate. Canonical verdicts are unchanged.",
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "swiftdata-study-store-and-journals",
@@ -487,7 +487,7 @@
         "2aeef063a1bdb88b8eea075ed69a07ec4b5e4f0a"
       ],
       "pullRequest": 15,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "14981826380238bbd63b8c64aa218223378fef23",
       "requirements": [],
       "scope": "Original callable SwiftData store, ten-family schema/readback, retained persistent snapshot conversions, review answer/Undo transactions and recovery journals, with fourteen original in-memory manager tests. No app account factory, lifecycle cleanup participant, sync, queue or UI is wired. Reuse StudyMaterial from PR14 without duplicate model credit; canonical verdicts remain unchanged."
@@ -520,7 +520,7 @@
       "squashCommit": "48a345e62d147be80b9b70788dda868de329421e",
       "requirements": [],
       "scope": "Adds original cached assignment and subject reads, batched subject hydration, and persistent subject catalog/search with assignment-state enrichment, official-family ordering and full-count/first-500 results. Reuses accepted Summary and Search contracts. Preserves 13 original repository cases; the current publication adds a known-before-missing lesson-position correction and one regression. Fourteen focused cases passed under probed OS network denial. No active app factory changes; source ancestry and these focused tests do not establish synchronization, account-storage composition, native navigation or new requirement acceptance. Canonical verdicts remain unchanged.",
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile"
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi"
     },
     {
       "id": "lesson-assignment-start-and-reconciliation",
@@ -558,7 +558,7 @@
         "ebb419be0a8eb774f097a04f0423e8557033d2af"
       ],
       "pullRequest": 17,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "648056786c2c7740b5fc5aaff58ac438a14363c1",
       "requirements": [],
       "scope": "Original callable Lesson assignment-start coordinator, session repository, reconciliation/protocol contracts and PUT method, with original SessionManager implementation and thirty complete original repository tests. No app factory, route, Lesson UI, durable completion owner or automatic retry loop is wired. Existing accepted models, GET guards, preferences and repositories are reused without duplicate credit."
@@ -643,7 +643,7 @@
         "55aec271ff9cc01f03dc2b65d2eb46e9217c890d"
       ],
       "pullRequest": 18,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "9378028ab0e02bb65fd258114631999a48e0ee4d",
       "requirements": [],
       "scope": "Complete original 2,796-line Lesson engine, moved 65-line related-subject presentation pair, original seven-line EmptyUsagePatternRepository and ten-line required StudyMaterialRepositoryProtocol; selected 117 unchanged engine/value tests and three exact mock declarations. No LessonSessionView, app factory/route, playback service or concrete StudyMaterialRepository is added; 29 complete original UI-policy tests remain deferred. Actual arm64 iOS Simulator app/test build-for-testing passed at 5abb25dc; generated fixture-host arguments, denial, unique run ID and guarded skips verified. Scoped unchanged original native recovery evidence is retained; no new 117-case execution or active Lesson route is claimed."
@@ -657,7 +657,7 @@
         "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
       ],
       "pullRequest": 19,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "5ee9ede4568596626866fc721771cef9cdf2191b",
       "requirements": [],
       "scope": "Original callable StudyMaterial repository and API mutation, with post-response account-generation persistence checks and filtered stale-row replacement. Reuses the accepted protocol from PR 18. All three original cases passed under OS network denial after a fixture-only envelope correction; the original type-mismatch failure is preserved separately. No app editing route, shared account factory, durable retry or remote rollback is claimed. Product verdicts remain unchanged."
@@ -676,7 +676,7 @@
         "60c1bed51294b727dacc852311a063bf271814ac"
       ],
       "pullRequest": 20,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "f6436324f45e3c3a753d154090eff3d701eb7a90",
       "requirements": [],
       "scope": "Complete original AudioPlaybackService and seven original direct cases, unchanged. Native app/test compilation passed; precise fixture-policy exclusions preserve five positive-policy cases and leave two denial cases enabled. The eighth fixture-completion case remains with its original admission/audio composition owner and receives no active credit. Historical audio passes retain their original scope; no current runtime, audible playback, active route or product verdict is claimed."
@@ -783,7 +783,7 @@
         "b67e40fa2e66248ae267083bc003a08f43d65452"
       ],
       "pullRequest": 21,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "d17d57e275426dff6e93e5318b6586c241bde518",
       "requirements": [],
       "scope": "Original Lesson study, quiz, picker, reference and study-material presentation with the native romaji field and shared glyph/markup/tag views; 34 unchanged original presentation and keyboard cases. Reuses the accepted related-subject pair, engine and Audio service. Original rotation and pending-n evidence retain their separate scopes; a later Light/Default School-meaning Submit/Done overlap remains an inherited unresolved limitation. No active Lesson route, account-owned factory, current runtime pass or product verdict is claimed. Actual arm64 native build-for-testing passed at c96b5ad7 in 116.988 seconds; emitted fixture configuration retains the exact twenty earlier exclusions and adds none for the 34 presentation cases. No current runtime pass is claimed."
@@ -807,7 +807,7 @@
         "9ab47625abbc498218e94013663f04cc551ba010"
       ],
       "pullRequest": 22,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "179c3dfb449c422eab34cd8505aa273551c03fe0",
       "requirements": [],
       "scope": "Original user/subject/assignment sync with required current-generation/cancellation and checked persistence corrections in the same first PR. Directly affected accepted user/subject/assignment writers and private accepted-review caller only; no app activation or deferred cache/transition composition credit. Current September 10 tests reproduce cancelled writes and dirty-context commits, then validate account fences, checked failures and cascade-safe rollback. All 26 new focused cases and 61 neighboring tests passed under OS network denial; actual arm64 native compilation passed in 126.084 seconds at ffaab8fb. Original empty replacement passed its red check and is not claimed as a reproduced failure. No iOS runtime, whole-sync atomicity or product verdict promotion."
@@ -822,7 +822,7 @@
         "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
       ],
       "pullRequest": 23,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "43cb3c369cd26ab29728f5f1c8b58c0b3f1eb5b5",
       "requirements": [],
       "scope": "September 10, 2026 correction to the accepted original SubjectRepository: required captured account ownership and cancellation checks at reads, returns, fallback and checked hydration writes. Ordinary network failures may fall back only for current stale-single detail; cancellation, invalid pagination/endpoints, policy denial and required persistence failures escape. Reuses PR 22 checked persistence and preserves source ordering, serial 100-ID chunks, detail rules and protocol signatures. Actual-base compilation passed in 44.28 seconds; all 16 focused and 56 neighboring cases passed under OS network denial at c17f46b1; three preserved red cases first produced 36 expected assertions. Actual arm64 app/Core/unit/UI-test compilation passed in 144.953 seconds; independent review approved the transplanted diff and regression results. No active Lesson route, runtime cleanup composition or product verdict change."
@@ -833,7 +833,7 @@
         "57ccd853ec6d20c6b26abfe043e8d82aeedf5f92"
       ],
       "pullRequest": 24,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "230515afccda3a1545a698e427191d73b99ba017",
       "requirements": [],
       "scope": "Original DailyReviewForecast and AssignmentReviewForecast calculate due and five-calendar-day incoming/cumulative workload, including Apprentice stages 1\u20134, from caller-supplied assignment snapshots. Both declarations and the one original seven-assertion test are unchanged; only its test class name is separated from the three accepted Summary tests. Actual PR23-base compilation passed in 65.39 seconds at 09857234, and the one original case passed with networking denied. No hourly detail, Forecast UI, configuration, active account store, cache freshness or product verdict is claimed."
@@ -850,7 +850,7 @@
         "1ce2c24a4f1174b5d35a5da2eef5c9406b8567c4"
       ],
       "pullRequest": 25,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "fa27f107e747e84ccb05fc601d0bd96793334043",
       "requirements": [],
       "scope": "Complete original bootstrap/cache values, evaluator, manifest stores, identity projection, bootstrap status, settings sync-attempt record/store/failure and Community attempt value. Preserves 474 source lines in three files plus 11 import/separator lines; no active bootstrapper, account owner, cleanup, route, recorder or persisted-store construction changes. Twelve new Swift Testing functions project 30 cases; actual arm64 native compilation passed in 128.844 seconds at c948b6d9, and no case execution is claimed. Original mixed root scenarios remain deferred. Requirement verdicts and PR24 contributions remain unchanged."
@@ -865,7 +865,7 @@
         "5b7791bc0f29bc0abdd786cc65dca06a2855a4df"
       ],
       "pullRequest": 26,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "04f2eb759c783502e37eae3af79271766224197d",
       "requirements": [],
       "scope": "Complete original Review effect leases, generation, close-and-drain lifecycle, opaque process-local proof and pending POST identity readback. All 145 production lines and four original tests in 90 lines are unchanged, including 21 assertions. The exact retained September 3 native selection passed all four cases; this is original evidence, not current execution. Actual arm64 native union compilation passed in 169.933 seconds at 2508d840; source/configuration remain identical after transplant onto accepted PR25. Caller-owned leases must release; a leaked lease can block drain indefinitely and cancelled waiters remain retained. No active Review owner, submission, route, account transition or product verdict is claimed."
@@ -879,7 +879,7 @@
         "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
       ],
       "pullRequest": 27,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "f89a48e0dd9353dc3084ea81976f546caa76f806",
       "requirements": [],
       "scope": "September 10, 2026 correction to the accepted original StudyMaterialRepository: require captured account ownership and check cancellation at cached reads, request admission, response persistence, API error delivery and successful completion. Reuses the original predicate label and invalidation error; checks and existing writes remain in one MainActor turn. Preserves filtered omission behavior, nil/empty IDs, POST response conversion and construction audit. Two files change; 17 tests include 14 new methods and three retained original cases with held revocation setup. Actual-base red compiled in 54.45 seconds; 17 cases ran under OS denial with nine passes and eight failures containing 56 intended assertions, zero unexpected failures. All three retained original cases passed. Green compiled in 8.96 seconds and all 17 cases passed under OS denial at fb3d1922; actual arm64 native compilation passed in 137.303 seconds. Independent review verified exact transplant and observed failures/passes. No native runtime is claimed. No remote rollback, storage-durability repair, active Lesson factory/route or requirement verdict change."
@@ -897,7 +897,7 @@
         "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
       ],
       "pullRequest": 28,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "4bbc7d7bb20c3791949f86340f196641721baa9a",
       "requirements": [],
       "scope": "Original Review POST method, stable sorted-key request encoder, submission protocol and forwarding repository. Retains 107 original production lines with four import/separator lines and both original API tests/helpers in 112 lines; only the test class name and eleven trailing-whitespace lines change. Package compilation passed in 81.39 seconds, and both original cases passed under probed OS network denial with twelve assertions and four unwraps. Actual arm64 native compilation passed in 169.049 seconds at a5a45b8f, retaining 27 existing test warnings and no production warnings, errors or analyzer findings; emitted host configuration and 96 product hashes were verified. Source/configuration remain identical at 9afa521a on accepted PR27. All five routing lists append only this test class, preserving audits and the denial probe. Typed mocks do not establish real response decoding, durable payload coherence, replay protection or account ownership. No native test execution, active owner, journal coordinator, route or requirement verdict change."
@@ -926,7 +926,7 @@
         "6dc52a39f250b62168df83668a797f99f32fad11"
       ],
       "pullRequest": 29,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
       "requirements": [],
       "scope": "Original ReviewSessionRepository, complete protocol/defaults and completion-timestamp error. Preserves frozen payload preparation, durable non-POSTable pre-transport state, response coherence, conservative reconciliation, accepted finalization, atomic answer/Undo delegation and audited construction. Six source/test files contain 548 production and 920 test/helper lines with all 16 original cases. Extraction build at 5a8d54bf failed because two split Swift Testing suites lacked Foundation; bd38be2b adds only those imports, compiles in 17.97 seconds and passes two XCTest plus fourteen Swift Testing cases under probed OS network denial, errno 1. Native arm64 app/Core/unit/UI-test compilation passed in 120.349 seconds at bd38be2b, with 33 original test-source warnings, including three generated Testing macro diagnostics, and zero production warnings, errors or analyzer findings. The emitted host retained ordered fixture arguments, denial flags, a unique run ID and all 27 exclusions; all 96 product hashes were verified. Independent actual-source review approved the complete extraction and two-import correction. Five routing lists across four files append only the three suites. No active Review owner, account store, route, native runtime or requirement verdict change. Retired post-await writes, cancellation/cleanup ordering, mutable journal authority, legacy direct-submit durability and method-specific storage/error limitations remain prerequisites to safe activation."
@@ -944,7 +944,7 @@
         "5168cc382024d64f3f21156da79aa07918d95b0d"
       ],
       "pullRequest": 31,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "7bbe977a97ff150bb7b4f132abd1bae0455f86e3",
       "requirements": [],
       "scope": "Original passive ForecastDayDetailView with supplied hourly values, incoming-relative bar scale, four themes, AppMetricTile, optional Apprentice counts, adaptive metrics, accessibility labels, sheet detents and Done callback. Preserves 205 selected production and 36 test lines as 212 production and 45 test lines, including two original cases and five assertions. Packaging adds explicit imports/wrapper, removes only top-level private on the sheet and one extra EOF blank line, and appends only its app-importing test file to SwiftPM exclusions. The strict native fixture host and all native test entries remain unchanged. Actual-source review approved b2f2a875. Arm64 app/Core/unit/UI-test compilation passed at that head in 146.268 seconds, with 33 existing test-source warnings and zero production warnings, errors or analyzer findings. Main verified the app architecture, ordered fixture arguments, denial flags, unique run ID, unchanged 27 native exclusions and all 96 product hashes. Both original cases compiled but remain unexecuted. Exact source at bea0c7ac supports September 1 manual empty/populated detail and dismissal in Light/Default and populated detail/dismissal in Dark/Default, not current packaging or routing. No current native runtime, Dashboard route/repository, account/cache/configuration owner, calendar calculation, refresh reconciliation, Accessibility Medium/VoiceOver acceptance or requirement verdict promotion."
@@ -1032,7 +1032,7 @@
         "b67e40fa2e66248ae267083bc003a08f43d65452"
       ],
       "pullRequest": 32,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
       "requirements": [],
       "scope": "Complete original ReviewSessionViewModel for paired-question queueing, grading, Wrap Up, Undo, retry deadlines, durable restoration and effect leases. Preserves the 3,262-line engine, 22 selected route/contract lines, four complete mocks and 147 original test functions with 148 statically projected cases. Shared protocol and mock files receive selected-range attribution only. Reuses accepted grading, values, persistence, submission transport, durable journal and effect lifecycle. Two presentation-policy tests and their exclusive helpers remain deferred. Packaging adds standalone imports, removes two final empty lines, excludes only the app-importing tests from SwiftPM and explicitly adds AppRoute to the native target after source review found missing membership. Native arm64 compilation passed at 489cd993 in 234.829 seconds across the app, Core, unit-test and UI-test targets, with 35 test-only diagnostics and zero production warnings, errors or analyzer findings. Main verified 217 tracked source files, 96 product hashes, the ordered strict fixture arguments and denial flags, the unique run ID and all 27 unchanged native exclusions. Independent review verified those source, product and fixture-host claims. No current tests or Review runtime have executed. Historical August 26 and 28 and September 3 results retain only their named scope and do not certify all current cases. No active Review factory, presentation, account-owned route, post-await account safety or requirement verdict change."
@@ -1046,7 +1046,7 @@
         "af2a4d57308a2fe6b9c8303a0e77a00caf593b0c"
       ],
       "pullRequest": 33,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "1cfaa343b178fafd431629a139d9870ca2589795",
       "requirements": [],
       "scope": "Original DashboardRepository and DashboardRepositoryProtocol, preserving Summary forwarding, cached assignment reads and progress calculation from local user, current-level subjects, assignments and recent review counts. Two standalone Core files contain 46 original lines plus four import/separator lines. MainActor isolation, Sendable contract, injected dependencies and production-construction audit remain unchanged. Actual-source review approved 4ae61dd4; the unchanged two-file transplant a9fdcbec on accepted Review engine PR 32 passed native app/Core compilation in 109.605 seconds with zero warnings, errors or analyzer findings. Main and independent review verified all 219 archived source files, 19 product hashes and the arm64 app. No test targets, tests or runtime were requested or produced. Eleven existing dependency cases and September 1 fixture observations do not establish direct adapter execution. Separate reads do not form an account-consistent snapshot; no generation, cancellation or cache-freshness check is added, and inherited local readers suppress storage errors into missing or empty data. No active factory, Dashboard owner, route, synchronization or requirement verdict change."
@@ -1061,7 +1061,7 @@
         "e3c2352fde4a3bc7b6569a2f298515c6febf7d83"
       ],
       "pullRequest": 34,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "fa062107fd78d2210bc22c398becf9dab4492c80",
       "requirements": [],
       "scope": "Original ExtraStudyRepository, read error and protocol select recent lessons, recent mistakes and burned subjects from local persistence. Preserves hidden-assignment filtering, started Apprentice stages 1 through 4, burned stage 9, checked rolling 24-hour latest-review history, earliest included expiry and fixed history-error translation. Two files retain 60 original production lines plus four import/separator lines, and the complete 179-line XCTest file retains all four cases unchanged. Five routing appends across four existing files send the audited suite through the established probed OS-denied lane without weakening constructor guards. Core compilation passed in 90.76 seconds and all four original cases passed with zero failures under confirmed errno 1 network denial at 3ed25d0e. Native arm64 build-for-testing passed at 3ed25d0e in 201.983 seconds across the app, Core, unit-test and UI-test targets, with 35 test-only diagnostics and zero production warnings, errors or analyzer findings. Main verified 222 source files, 96 products, the strict fixture host and 28 native exclusions. Independent review verified the native artifacts and the four executed Core cases. The native result is compilation evidence only; no native runtime is claimed. Assignment/subject readers can still suppress errors into empty results; order follows unsorted cached assignments and unique subject IDs are assumed. No account admission, synchronization, active factory, practice engine, route, remote mutation or requirement verdict change."
@@ -1118,7 +1118,7 @@
         "cf9d71ab4ea13b8f90a11c0a40ba1f342bac20d3"
       ],
       "pullRequest": 35,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
       "requirements": [],
       "scope": "Complete original ReviewSessionView, details/history panels, details model and actual linguistic enrichment, pitch and stroke providers. Seven production files retain 3,035 original lines with only two explicit Combine imports. Restores the main test file to its exact 7,073 lines, adding two deferred methods, three helpers and a separator while preserving 147 previously selected functions; the complete 36-line focus suite adds one original case. Combined main/queue/focus source has 150 functions and 151 projected cases, not current execution results. The ten-file diff adds 3,263 lines and removes one; Package only appends the focus-suite exclusion. Native app/Core/unit/UI-test compilation passed at 5d4eb7d1 in 248.542 seconds with 35 test-only diagnostics and zero production warnings, errors or analyzer findings. Main verified 230 source files, 96 products, arm64, strict fixture configuration and all 28 unchanged native exclusions. Final successor 5dd853a8 on accepted Extra Study PR 34 has an identical apps/scripts/.github tree. Independent native artifact review approved the built source, products and fixture configuration. No new-case execution, provider runtime or native journey is claimed. Historical two-policy and focus results remain scoped to their original runs; September 9 manual observations predate final chart changes. Provider caches, unretained enrichment tasks, post-await cache publication, audio retirement, synthetic pitch fallback, non-hard timeouts and rendered errors retain their original limitations. No active Review caller, account-owned route, pending-journal change or requirement verdict promotion."
@@ -1171,7 +1171,7 @@
         "92dffd650feb10ad250903c7d433e1724db188e3"
       ],
       "pullRequest": 36,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "fd035dce669a808af5cbc05dfaf910026b78cd00",
       "requirements": [],
       "scope": "Original Progress overview state, configuration rollback/retry, heat-map/calendar navigation, level selection, qualified study-streak information and load/refresh handling. Retains 2,034 original production lines plus eleven imports/separators and the exact 2,387-line, 77-method XCTest file. Package adds only its app-importing exclusion. Native four-target compilation passed at 211edb58 in 251.539 seconds with 35 test-only diagnostics and zero production warnings, errors or analyzer findings. Successor 5898c759 on accepted Review presentation PR 35 preserves the built source/configuration tree. No current Progress tests or runtime executed. Wave101 records 70 earlier passes; 68 current bodies match, one changed and eight were added or renamed, and its initial zero-test setup failure is not behavioral credit. Local refresh generation is not account ownership, ignored cancellation can still yield a successful response, optional stores default to memory, errors retain localizedDescription and authoritative production streak history remains unavailable. No concrete repository, screen, active owner or requirement verdict change."
@@ -1213,7 +1213,7 @@
         "08c6cf984db36057ef49bad99cb73f5f365dd1dc"
       ],
       "pullRequest": 30,
-      "pullRequestRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+      "pullRequestRepository": "https://github.com/AnganSamadder/Imiyomi",
       "squashCommit": "5343c8b37b2395587a961f83891c30f523550cbf",
       "requirements": [],
       "scope": "Previously reviewed account-owned Lesson integration, published under the rapid catch-up policy. Runtime acceptance remains unclaimed. Connects the accepted Lesson engine and presentation through the existing AccountRuntime with one shared store/preferences pair, original bootstrap progress/recorders, cached recovery declarations, registered-state cleanup and original SessionManager cleanup order. Adds current retained-account preflight, fixed revision/attempt/route checks, engine retirement and a Lesson-only bootstrap route while preserving Today and Search. Retains the reviewed older-manifest contradiction and queued-retry corrections. Four moved recovery/authority files preserve 372 selected source lines plus nine import/separator lines; other owner and bootstrap ranges are adapted, not whole-file copies. Current fixtures, tests, preflight, retirement and routing receive no historical source credit. Core compilation passed in 93.50 seconds at 48f43e02 and two real SessionManager Swift Testing cases passed under probed OS network denial. Native compilation at that head exposed an actor-isolation error in the new test parameter list; c38d31b6 moves the identical per-key body inside its actor-isolated test and still covers all thirteen keys. Corrected arm64 native compilation at c38d31b6 passed in 142.543 seconds across four targets, retaining 33 original test-source warnings and no production warnings, errors or analyzer findings. Recorded host verification retains strict fixture arguments/environment, a unique run ID, 28 exclusions and 96 product hashes; independent native/Core review verified all 216 archived source files, 96 products and the strict host configuration. Publisher Simulator startup stalled at Waiting on BackBoard for 45 seconds and launched no test. An alternate device lease was declined. The 49 projected owner cases, 30 retirement cases, four UI cases and remaining active-route checks remain unexecuted. No requirement verdict changes; partial sync/storage durability, already-dispatched mutation and inherited presentation limitations remain."

@@ -14,4 +14,6 @@ The [shared token package](packages/design-tokens/README.md) generates Swift and
 
 [Development history](docs/development-history.md) records the original milestones, archive mappings, and current acceptance limits.
 
+The [source intake at `2684c1ef`](docs/catchup-2684c1ef.md) covers 215 development commits. Its [requirement snapshot](docs/provenance/requirements/current-2684c1ef.md) records 357 requirements, including failures and blocked checks.
+
 [Historical publication handoff](docs/publication-handoff.md) preserves the earlier archive handoff. [Cutover mappings](docs/provenance/repository-cutover.json) identify the retained history and any recorded active-PR continuations.

@@ -14,7 +14,8 @@ SPEC = importlib.util.spec_from_file_location(
 )
 CHECKER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CHECKER)
-CURRENT = "https://github.com/AnganSamadder/wanikani-mobile"
+CURRENT = "https://github.com/AnganSamadder/Imiyomi"
+FORMER = "https://github.com/AnganSamadder/wanikani-mobile"
 ARCHIVE = "https://github.com/AnganSamadder/wanikani-mobile-archive"
 
 
@@ -49,6 +50,10 @@ class RepositoryIdentityTests(unittest.TestCase):
         self.add_pr_four(CURRENT)
         self.check()
 
+    def test_contributions_recorded_before_the_rename_still_verify(self):
+        self.add_pr_four(FORMER)
+        self.check()
+
     def test_archive_pr_four_cannot_replace_preserved_intake(self):
         self.add_pr_four(ARCHIVE)
         with self.assertRaisesRegex(ValueError, "Preserved archive intake PR 4"):
@@ -64,10 +69,12 @@ class RepositoryIdentityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identify its publication repository"):
             self.check()
 
-    def test_reused_old_url_cannot_identify_preserved_intake(self):
-        self.summary["preservedIntake"]["pullRequest"] = CURRENT + "/pull/4"
-        with self.assertRaisesRegex(ValueError, "Original preserved intake link"):
-            self.check()
+    def test_neither_name_of_current_repository_can_identify_preserved_intake(self):
+        for repository in (CURRENT, FORMER):
+            with self.subTest(repository=repository):
+                self.summary["preservedIntake"]["pullRequest"] = repository + "/pull/4"
+                with self.assertRaisesRegex(ValueError, "Original preserved intake link"):
+                    self.check()
 
     def test_preserved_intake_head_is_immutable(self):
         self.summary["preservedIntake"]["headCommit"] = "0" * 40

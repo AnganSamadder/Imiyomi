@@ -1,6 +1,6 @@
 # App appearance verification
 
-Focused native verification passed at `fb9b8a26f46b54ec20bed6f83c686be5d43bd8b3`. This records the evidence and its limits for [PR #196](https://github.com/AnganSamadder/wanikani-mobile/pull/196).
+Focused native verification passed at `fb9b8a26f46b54ec20bed6f83c686be5d43bd8b3`. This records the evidence and its limits for [PR #196](https://github.com/AnganSamadder/Imiyomi/pull/196).
 
 Settings → Appearance separates System, Light and Dark display mode from four app color themes: WaniKani, Matcha, Sakura and Ink. Presets update backgrounds, controls, headers, decorative artwork and activity intensity together. Preview content is inert. Restore defaults resets only appearance to WaniKani and System.
 
