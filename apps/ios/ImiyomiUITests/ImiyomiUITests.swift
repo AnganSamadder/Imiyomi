@@ -1879,6 +1879,98 @@ extension ImiyomiUITests {
     }
 
     @MainActor
+    private func assertWholeKanaRows(in app: XCUIApplication) throws {
+        let grid = try app.scrollViews["review-kana-grid"].snapshot()
+        var visible = 0
+        func check(_ item: XCUIElementSnapshot) {
+            if item.elementType == .button, item.identifier.hasPrefix("review-kana-"),
+               grid.frame.intersects(item.frame) {
+                visible += 1
+                XCTAssertTrue(
+                    grid.frame.contains(item.frame),
+                    "\(item.identifier) is clipped at rest. Key \(item.frame), grid \(grid.frame)."
+                )
+            }
+            item.children.forEach(check)
+        }
+        check(grid)
+        XCTAssertGreaterThan(visible, 0)
+    }
+
+    @MainActor
+    private func openLargeTextReadingChart(in app: XCUIApplication) {
+        let reviews = app.tabBars.buttons["Reviews"]
+        XCTAssertTrue(reviews.waitForExistence(timeout: 5))
+        reviews.tap()
+        let field = app.textFields["review-answer-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        if field.placeholderValue == "Enter meaning" {
+            field.tap()
+            field.typeText("Room")
+            XCTAssertEqual(field.value as? String, "Room")
+            field.typeText("\n")
+            let next = app.buttons["review-next-button"]
+            XCTAssertTrue(next.waitForExistence(timeout: 5))
+            next.tap()
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+        }
+        XCTAssertEqual(field.placeholderValue, "Enter reading")
+        let chart = app.buttons["review-kana-chart-button"]
+        XCTAssertTrue(chart.waitForExistence(timeout: 5))
+        chart.tap()
+    }
+
+    @MainActor
+    func test_reviewsKanaChart_keepsLongDraftAndWholeKeysAtLargestText() throws {
+        let app = UITestApplicationFactory.make(authenticated: true, scenario: "reviewVocabulary")
+        app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "chart-long-\(UUID().uuidString)"
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        defer {
+            app.terminate()
+            XCUIDevice.shared.orientation = .portrait
+        }
+        openLargeTextReadingChart(in: app)
+        let grid = app.scrollViews["review-kana-grid"]
+        let key = app.buttons["review-kana-あ"]
+        let answer = app.staticTexts["review-kana-current-answer"]
+        let backspace = app.buttons["review-kana-backspace-button"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertTrue(key.waitForExistence(timeout: 5))
+        XCTAssertTrue(grid.frame.contains(key.frame) && key.isHittable)
+        let draft = String(repeating: "あ", count: 13)
+        for _ in draft { key.tap() }
+        XCTAssertEqual(answer.label, draft)
+        try assertWholeKanaRows(in: app)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let rotated = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            app.frame.width > app.frame.height && grid.frame.width > grid.frame.height && backspace.isHittable
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [rotated], timeout: 5), .completed)
+        XCTAssertGreaterThanOrEqual(grid.frame.height, key.frame.height)
+        XCTAssertTrue(app.frame.contains(backspace.frame))
+        XCTAssertGreaterThanOrEqual(min(backspace.frame.width, backspace.frame.height), 44)
+        XCTAssertEqual(answer.label, draft)
+        try assertWholeKanaRows(in: app)
+        backspace.tap()
+        let edited = String(draft.dropLast())
+        XCTAssertEqual(answer.label, edited)
+        let before = key.frame
+        grid.swipeUp()
+        XCTAssertTrue(!key.exists || before.minY > key.frame.minY)
+        XCTAssertEqual(answer.label, edited)
+        try assertWholeKanaRows(in: app)
+        let done = app.buttons["review-kana-done-button"]
+        XCTAssertTrue(done.isHittable)
+        done.tap()
+        let field = app.textFields["review-answer-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, edited)
+        XCTAssertFalse(app.buttons["review-next-button"].exists)
+    }
+
+    @MainActor
     func test_reviewsVocabularyFixture_prioritizesAnsweredItemInfoHalf() throws {
         let app = UITestApplicationFactory.make(
             authenticated: true,
@@ -1945,8 +2037,10 @@ extension ImiyomiUITests {
                 assertPinnedKanaAnswer(in: app, grid: grid)
                 visibleButton.tap()
             }
+            try assertWholeKanaRows(in: app)
             try tapVisibleKana("へ")
             XCTAssertEqual(app.staticTexts["review-kana-current-answer"].label, "へ")
+            try assertWholeKanaRows(in: app)
             try tapVisibleKana("や")
             XCTAssertEqual(app.staticTexts["review-kana-current-answer"].label, "へや")
             XCTAssertTrue(backspaceButton.isEnabled)
@@ -1957,6 +2051,7 @@ extension ImiyomiUITests {
             try app.performAccessibilityAudit(
                 for: [.contrast, .hitRegion, .sufficientElementDescription, .textClipped, .trait]
             )
+            try assertWholeKanaRows(in: app)
             app.buttons["review-kana-done-button"].tap()
             XCTAssertTrue(answerField.waitForExistence(timeout: 5))
             XCTAssertEqual(answerField.value as? String, "へや")
@@ -3050,6 +3145,7 @@ extension ImiyomiUITests {
         chart.tap()
         try tapVisibleKana("や")
         XCTAssertEqual(currentAnswer.label, "へや")
+        try assertWholeKanaRows(in: app)
         app.buttons["review-kana-done-button"].tap()
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))

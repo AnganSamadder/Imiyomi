@@ -31,7 +31,9 @@ struct ReviewKanaChartView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.displayScale) private var displayScale
     @ScaledMetric(relativeTo: .body) private var minimumCellWidth = 80
+    @ScaledMetric(relativeTo: .title2) private var minimumRowHeight: CGFloat = 68
 
     // Use spellings accepted by the existing keyboard converter, so the hint
     // and the selectable value cannot diverge into separate kana tables.
@@ -55,11 +57,7 @@ struct ReviewKanaChartView: View {
                 .padding(.vertical, verticalSizeClass == .compact ? 6 : 12)
                 .fixedSize(horizontal: false, vertical: true)
 
-                ScrollView {
-                    kanaGroups.padding()
-                }
-                .clipped()
-                .accessibilityIdentifier("review-kana-grid")
+                kanaGrid
 
                 if verticalSizeClass != .compact {
                     backspace
@@ -114,16 +112,39 @@ struct ReviewKanaChartView: View {
             .accessibilityIdentifier("review-kana-current-answer")
     }
 
-    private var kanaGroups: some View {
-        VStack(alignment: .leading, spacing: 24) {
+    private var kanaGrid: some View {
+        GeometryReader { geometry in
+            let rows = KanaRowStops(
+                height: geometry.size.height,
+                minimum: max(68, minimumRowHeight),
+                scale: displayScale
+            )
+            ScrollView {
+                kanaGroups(rows: rows).padding(.horizontal)
+            }
+            .frame(height: rows.viewport)
+            .scrollTargetBehavior(rows)
+            .clipped()
+            .accessibilityIdentifier("review-kana-grid")
+        }
+    }
+
+    private func kanaGroups(rows: KanaRowStops) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Self.groups) { group in
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(group.title)
-                        .font(.headline)
+                let heading = Text(group.title)
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.vertical, 12)
+                    .frame(minHeight: rows.height)
+                VStack(alignment: .leading, spacing: 0) {
+                    if !rows.inlineHeading { heading }
                     LazyVGrid(
                         columns: [GridItem(.adaptive(minimum: minimumCellWidth), spacing: 10)],
-                        spacing: 6
+                        spacing: 0
                     ) {
+                        // In short windows, leave space for keys alongside the heading.
+                        if rows.inlineHeading { heading }
                         ForEach(group.entries) { entry in
                             Button {
                                 onInsert(entry.kana)
@@ -142,6 +163,8 @@ struct ReviewKanaChartView: View {
                             .accessibilityIdentifier("review-kana-\(entry.kana)")
                             .accessibilityLabel("Insert \(entry.kana)")
                             .accessibilityHint("Type \(entry.romaji) on the keyboard.")
+                            .padding(.vertical, 3)
+                            .frame(minHeight: rows.height)
                         }
                     }
                 }
@@ -163,5 +186,40 @@ struct ReviewKanaChartView: View {
         .disabled(answer.isEmpty)
         .accessibilityIdentifier("review-kana-backspace-button")
         .accessibilityHint("Deletes the last character without submitting your answer.")
+    }
+}
+
+// Keep both edges between rows after scrolling. Rounding once to a device pixel
+// prevents the gaps between rows from drifting across the length of the chart.
+private struct KanaRowStops: ScrollTargetBehavior {
+    let height: CGFloat?
+    let viewport: CGFloat?
+    let inlineHeading: Bool
+
+    init(height available: CGFloat, minimum: CGFloat, scale: CGFloat) {
+        let count = (available / minimum).rounded(.down)
+        inlineHeading = count == 1
+        guard count >= 1 else {
+            // If even one row needs more space, allow free scrolling at natural text size.
+            height = nil
+            viewport = nil
+            return
+        }
+        let step = (available * scale / count).rounded(.down) / scale
+        height = step
+        viewport = count * step
+    }
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        guard let height else { return }
+        let start = context.originalTarget.rect.minY
+        let proposed = target.rect.minY
+        var row = (proposed / height).rounded()
+        // A short, deliberate drag still advances from the current row.
+        if row == (start / height).rounded(), abs(proposed - start) >= height / 4 {
+            row += proposed > start ? 1 : -1
+        }
+        let end = max(0, context.contentSize.height - context.containerSize.height)
+        target.rect.origin.y = min(end, max(0, row * height))
     }
 }
