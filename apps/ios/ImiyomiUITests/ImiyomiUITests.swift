@@ -1949,18 +1949,18 @@ extension ImiyomiUITests {
             XCTAssertEqual(answerField.value as? String, "へや")
             let submitButton = app.buttons["review-submit-button"]
             let keyboard = app.keyboards.firstMatch
-            let accessoryToolbar = app.toolbars.firstMatch
             XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
-            XCTAssertTrue(accessoryToolbar.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["reading-keyboard-dismiss"].exists)
             let submitIsClearOfKeyboard = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in
-                    guard keyboard.exists, accessoryToolbar.exists else { return false }
-                    let keyboardTop = min(keyboard.frame.minY, accessoryToolbar.frame.minY)
-                    return [answerField, submitButton].allSatisfy { element in
-                        element.exists && !element.frame.isEmpty &&
-                            app.frame.contains(element.frame) &&
-                            element.frame.maxY <= keyboardTop
-                    } && answerField.frame.maxY <= submitButton.frame.minY &&
+                    guard keyboard.exists, answerField.exists, submitButton.exists else { return false }
+                    let appFrame = app.frame
+                    let keys = keyboard.frame
+                    let answer = answerField.frame
+                    let submit = submitButton.frame
+                    return !keys.isEmpty && appFrame.intersects(keys) && [answer, submit].allSatisfy {
+                        !$0.isEmpty && appFrame.contains($0) && $0.maxY <= keys.minY
+                    } && answer.maxY <= submit.minY && answerField.isHittable &&
                         submitButton.isEnabled && submitButton.isHittable
                 },
                 object: nil
@@ -1968,7 +1968,7 @@ extension ImiyomiUITests {
             XCTAssertEqual(
                 XCTWaiter.wait(for: [submitIsClearOfKeyboard], timeout: 5),
                 .completed,
-                "Returning from Kana Chart must keep the answer and Submit above the keyboard accessory without dismissing or scrolling it away."
+                "Returning from Kana Chart must keep the answer and Submit above the keyboard without dismissing or scrolling it away."
             )
             submitButton.tap()
         }
@@ -3034,23 +3034,26 @@ extension ImiyomiUITests {
         XCTAssertEqual(currentAnswer.label, "へや")
         app.buttons["review-kana-done-button"].tap()
         let keyboard = app.keyboards.firstMatch
-        let keyboardDismiss = app.buttons["reading-keyboard-dismiss"]
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["reading-keyboard-dismiss"].exists)
         let answerControlsAreClear = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in
-                guard keyboard.exists, keyboardDismiss.exists,
-                      answer.exists, primaryAction.exists else { return false }
+                guard keyboard.exists, answer.exists, primaryAction.exists else { return false }
                 let appFrame = app.frame
-                let bottom = min(keyboard.frame.minY, keyboardDismiss.frame.minY)
+                let keys = keyboard.frame
                 let frames = [answer.frame, primaryAction.frame]
-                return frames.allSatisfy {
-                    !$0.isEmpty && appFrame.contains($0) && $0.maxY <= bottom
-                } && !frames[0].intersects(frames[1])
+                return !keys.isEmpty && appFrame.intersects(keys) && frames.allSatisfy {
+                    !$0.isEmpty && appFrame.contains($0) && $0.maxY <= keys.minY
+                } && !frames[0].intersects(frames[1]) && answer.isHittable &&
+                    primaryAction.isEnabled && primaryAction.isHittable
             }, object: nil
         )
         XCTAssertEqual(XCTWaiter.wait(for: [answerControlsAreClear], timeout: 5), .completed,
                        "Wait for the restored answer and Submit to clear the keyboard before tapping.")
         XCTAssertEqual(answer.value as? String, "へや")
+        XCTAssertEqual(app.staticTexts["extra-study-question"].label, "Reading")
+        XCTAssertFalse(app.staticTexts["extra-study-correct"].exists)
+        XCTAssertFalse(app.staticTexts["extra-study-incorrect"].exists)
         primaryAction.tap()
         XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
         XCTAssertFalse(chart.exists)
