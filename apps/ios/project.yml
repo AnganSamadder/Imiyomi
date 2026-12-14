@@ -165,6 +165,8 @@ targets:
       - ImiyomiTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
       - ImiyomiTests/ViewModelTests/LessonStudyClockTests.swift
       - ImiyomiTests/ViewModelTests/LessonMaterialRouteEntryTests.swift
+      - ImiyomiTests/ViewModelTests/LessonSessionPresentationPolicyTests.swift
+      - ImiyomiTests/ViewModelTests/LessonSessionViewModelTests.swift
       - ImiyomiTests/ViewModelTests/ProgressRouteEntryTests.swift
       - ImiyomiTests/Helpers/MockLessonSessionRepository.swift
       - ImiyomiTests/FixtureSupport/HermeticFixtureAccountScenarioSelectorTests.swift
@@ -342,6 +344,12 @@ schemes:
             - ReviewStudyClockBoundaryTests
             - LessonStudyClockTests
             - LessonMaterialRouteEntryTests
+            - LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_pickerDismissedWithoutDeferredTransition_returnsNil
+            - LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_successfulPickerCompletionWithSameSubject_defersFocus
+            - LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_successfulPickerCompletion_defersAndConsumesMatchingSubject
+            - LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_pickerDismissalWithStaleSubject_clearsIntentWithoutFocus
+            - LessonSessionPresentationPolicyTests/test_studyAccessibilityFocusIntent_lateCompletionAfterDismissalAndReopen_doesNotRefocusOnCancel
+            - LessonSessionViewModelTests/test_loadLessonPicker_whenCancelled_thenReopenedErrorAndRetry_neverStartsUnreadyQueue
             - ProgressRouteEntryTests
             - SubjectReadingPitchPresentationTests
             - SubjectAdjacentLoadingTests

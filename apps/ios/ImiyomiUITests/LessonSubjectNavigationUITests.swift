@@ -22,6 +22,70 @@ final class LessonSubjectNavigationUITests: XCTestCase {
         exerciseNavigation(dark: true, largerText: true)
     }
 
+    func test_cancelLessonPicker_revealsSameSubjectHeaderAtLargerText() {
+        let app = launchLessons(dark: true, largerText: true)
+        let identity = app.descendants(matching: .any)
+            .matching(identifier: "lesson-subject-identity").firstMatch
+        XCTAssertTrue(identity.waitForExistence(timeout: 5))
+        let subject = identity.label
+        let phase = app.staticTexts["lesson-study-phase"]
+        let picker = app.buttons["lesson-picker-button"]
+        reveal(picker, in: app)
+        XCTAssertFalse(phase.isHittable)
+        picker.tap()
+        let cancel = app.navigationBars["Lesson Picker"].buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        cancel.tap()
+
+        waitForHeader(phase, identity: identity)
+        XCTAssertEqual(identity.label, subject)
+        captureScreenshot("Cancelled lesson picker at larger text", in: app)
+    }
+
+    func test_lessonPickerBatch_revealsSameSubjectHeader_light() {
+        exercisePickerBatch(subject: "Barb", dark: false, largerText: true)
+    }
+
+    func test_lessonPickerBatch_revealsChangedSubjectHeader_dark() {
+        exercisePickerBatch(subject: "Big", dark: true, largerText: true)
+    }
+
+    private func exercisePickerBatch(subject: String, dark: Bool, largerText: Bool) {
+        let app = launchLessons(dark: dark, largerText: largerText, scenario: "newUserFirstLessons")
+        let identity = app.descendants(matching: .any)
+            .matching(identifier: "lesson-subject-identity").firstMatch
+        XCTAssertTrue(identity.waitForExistence(timeout: 5))
+        XCTAssertTrue(identity.label.contains("Barb"), identity.label)
+        let phase = app.staticTexts["lesson-study-phase"]
+        let picker = app.buttons["lesson-picker-button"]
+        reveal(picker, in: app)
+        if phase.isHittable { app.swipeUp() }
+        XCTAssertFalse(phase.isHittable)
+        XCTAssertTrue(picker.isHittable)
+        picker.tap()
+
+        XCTAssertTrue(app.navigationBars["Lesson Picker"].waitForExistence(timeout: 5))
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", subject + ",")).firstMatch
+        for _ in 0..<5 where !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.isHittable)
+        row.tap()
+        XCTAssertEqual(row.value as? String, "Selected")
+        app.buttons["lesson-picker-batch-button"].tap()
+
+        XCTAssertTrue(app.navigationBars["Lesson Picker"].waitForNonExistence(timeout: 5))
+        waitForHeader(phase, identity: identity)
+        XCTAssertEqual(phase.label, "Subject 1/1")
+        XCTAssertTrue(identity.label.contains(subject), identity.label)
+        captureScreenshot("Lesson picker batch - \(subject)", in: app)
+    }
+
+    private func waitForHeader(_ phase: XCUIElement, identity: XCUIElement) {
+        let headerVisible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            phase.exists && phase.isHittable && identity.isHittable
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [headerVisible], timeout: 5), .completed)
+    }
+
     func test_defaultLessonViewport_showsFirstMnemonicWithoutScrolling() {
         let app = launchLessons(dark: false, largerText: false)
         let identity = app.descendants(matching: .any)
@@ -110,7 +174,9 @@ final class LessonSubjectNavigationUITests: XCTestCase {
         add(attachment)
     }
 
-    private func launchLessons(dark: Bool, largerText: Bool) -> XCUIApplication {
+    private func launchLessons(
+        dark: Bool, largerText: Bool, scenario: String = "activeMidLevel"
+    ) -> XCUIApplication {
         var arguments = [String]()
         if largerText {
             arguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
@@ -118,7 +184,7 @@ final class LessonSubjectNavigationUITests: XCTestCase {
         let app = UITestApplicationFactory.make(appearance: dark ? .dark : .light)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
-            "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState"
+            "-FixtureAccountScenario", scenario, "-FixtureResetPersistentState"
         ] + arguments
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         application = app
