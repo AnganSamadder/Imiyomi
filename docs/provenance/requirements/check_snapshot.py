@@ -40,6 +40,8 @@ def check_contributions(summary, changes_path):
         repository = change.get("pullRequestRepository")
         if repository not in {
             "https://github.com/AnganSamadder/wanikani-mobile-archive",
+            "https://github.com/AnganSamadder/Imiyomi",
+            # Older ledgers passed via --changes use the previous repository name.
             "https://github.com/AnganSamadder/wanikani-mobile",
         }:
             raise ValueError("Each contribution must identify its publication repository")
