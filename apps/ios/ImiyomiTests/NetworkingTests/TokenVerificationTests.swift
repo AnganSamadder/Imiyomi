@@ -200,7 +200,7 @@ struct TokenVerificationTests {
 
 // Every session installs one immutable protocol class. No global response handler,
 // registry, live service, credential store, or shared mutable fixture state is used.
-private class SyntheticUserProtocol: URLProtocol, @unchecked Sendable {
+private class SyntheticUserProtocol: URLProtocol {
     class var statusCode: Int { 200 }
     class var responseHeaders: [String: String] { [:] }
     class var responseData: Data { Data() }
@@ -240,11 +240,11 @@ private class SyntheticUserProtocol: URLProtocol, @unchecked Sendable {
     override func stopLoading() {}
 }
 
-private final class UnknownSubscriptionProtocol: SyntheticUserProtocol, @unchecked Sendable {
+private final class UnknownSubscriptionProtocol: SyntheticUserProtocol {
     override static var responseData: Data { VerifiedUserProtocol.profile(subscriptionType: "unknown") }
 }
 
-private final class VerifiedUserProtocol: SyntheticUserProtocol, @unchecked Sendable {
+private final class VerifiedUserProtocol: SyntheticUserProtocol {
     override static var responseData: Data { profile(subscriptionType: "recurring") }
 
     static func profile(subscriptionType: String) -> Data {
