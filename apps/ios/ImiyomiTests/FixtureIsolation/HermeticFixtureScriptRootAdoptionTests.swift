@@ -1097,7 +1097,7 @@ final class HermeticFixtureScriptRootAdoptionTests: XCTestCase {
             XCTAssertEqual(viewModel.queueFailure?.kind, .rateLimited)
             XCTAssertEqual(
                 viewModel.state,
-                .failed("WaniKani is limiting lesson requests.")
+                .failed("Too many lesson requests.")
             )
             XCTAssertTrue(viewModel.queueFailure?.allowsRetry(at: Date.distantPast) ?? false)
 
@@ -1127,7 +1127,7 @@ final class HermeticFixtureScriptRootAdoptionTests: XCTestCase {
         XCTAssertEqual(viewModel.queueFailure?.kind, .malformedRateLimit)
         XCTAssertEqual(
             viewModel.state,
-            .failed("WaniKani returned an invalid retry wait. Reopen Lessons later.")
+            .failed("Imiyomi couldn’t determine when to retry. Reopen Lessons later.")
         )
         XCTAssertFalse(viewModel.queueFailure?.allowsRetry(at: .distantFuture) ?? true)
         XCTAssertEqual(viewModel.queueFailure?.retryTitle(at: .distantFuture), "Retry unavailable")

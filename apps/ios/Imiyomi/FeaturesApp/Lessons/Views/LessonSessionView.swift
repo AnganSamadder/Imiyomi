@@ -771,7 +771,7 @@ struct LessonSessionView: View {
                         .font(.headline.weight(.semibold))
                     Text(
                         viewModel.isContentReplay
-                            ? "You reviewed all requested lesson content. WaniKani progress was not changed."
+                            ? "You finished revisiting these lessons. Your progress hasn’t changed."
                             : "You’ve finished all queued lessons."
                     )
                         .font(.subheadline)
@@ -782,7 +782,7 @@ struct LessonSessionView: View {
                                 ? "lesson-replay-return-to-today"
                                 : "lesson-complete-return-to-today")
                             .accessibilityHint(viewModel.isContentReplay
-                                ? "Returns to Today without changing WaniKani progress."
+                                ? "Returns to Today without changing your progress."
                                 : "Returns to Today without starting another lesson.")
                     }
                 }
@@ -1160,7 +1160,7 @@ struct LessonSessionView: View {
                     ? failure.message
                     : failure.allowsRetry(at: date)
                     ? "Loads the same Lesson queue again"
-                    : "Wait until WaniKani permits another Lesson request"
+                    : "Available after the retry delay"
             )
             .accessibilityIdentifier("lesson-retry")
         }

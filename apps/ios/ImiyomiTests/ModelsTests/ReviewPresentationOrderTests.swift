@@ -30,7 +30,7 @@ final class ReviewPresentationOrderTests: XCTestCase {
         )
         XCTAssertEqual(
             ReviewPresentationOrder.lowerLevelsFirst.explanation,
-            "Prioritizes items from lower WaniKani levels."
+            "Prioritizes items from lower levels."
         )
     }
 }

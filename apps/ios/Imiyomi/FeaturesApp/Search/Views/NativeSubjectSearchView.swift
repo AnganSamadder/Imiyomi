@@ -124,7 +124,7 @@ struct NativeSubjectSearchView: View {
                 .accessibilityHint(
                     viewModel.isRetryAvailable
                         ? "Searches again using the retained query"
-                        : "Available after WaniKani’s wait period"
+                        : "Available after the retry delay"
                 )
                 .accessibilityIdentifier("subject-search-retry")
             }

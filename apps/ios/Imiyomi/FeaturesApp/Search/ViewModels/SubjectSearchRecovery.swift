@@ -55,7 +55,7 @@ enum SubjectSearchFailure: Codable, Equatable, Sendable {
         case .offline:
             "You’re offline"
         case .serverError:
-            "WaniKani is unavailable"
+            "Search is temporarily unavailable"
         case .rateLimited:
             "Search is rate limited"
         case .unavailable:
@@ -68,11 +68,11 @@ enum SubjectSearchFailure: Codable, Equatable, Sendable {
         case .offline:
             "Reconnect and retry. Your query is still here."
         case .serverError(let statusCode):
-            "WaniKani returned server error \(statusCode). Your query is still here."
+            "The server returned error \(statusCode). Your query is still here."
         case .rateLimited(let retryAfter) where retryAfter > 0:
-            "WaniKani asked the app to wait \(retryAfter) seconds. Your query is still here."
+            "Try again in \(retryAfter) \(retryAfter == 1 ? "second" : "seconds"). Your query is still here."
         case .rateLimited:
-            "The wait is over. Retry your retained query."
+            "You can try your search again now."
         case .unavailable(let message):
             message
         }

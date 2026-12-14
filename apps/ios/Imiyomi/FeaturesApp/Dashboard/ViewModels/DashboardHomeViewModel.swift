@@ -146,7 +146,7 @@ enum DashboardCommunityDestination: String, CaseIterable, Hashable, Identifiable
 
     var displayName: String {
         switch self {
-        case .forums: "WaniKani Forums"
+        case .forums: "Forums"
         case .studyJournals: "Study Journals"
         case .bookClubs: "Book Clubs"
         }

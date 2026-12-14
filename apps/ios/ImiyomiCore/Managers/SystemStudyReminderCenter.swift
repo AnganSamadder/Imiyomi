@@ -28,9 +28,9 @@ public final class SystemStudyReminderCenter: StudyReminderCenter {
         content.title = request.kind == .review ? "Review reminder" : "Lesson reminder"
         content.body = request.kind == .review
             ? "At the last refresh, at least \(request.count) reviews were expected by this time. "
-                + "Open the app for current availability."
+                + "Open Imiyomi to see your reviews."
             : "At the last refresh, \(request.count) lessons were available. "
-                + "Open the app to check your current lessons."
+                + "Open Imiyomi to see your lessons."
         content.sound = .default
         // A forecast cannot establish the current SRS app-icon count.
         content.badge = nil

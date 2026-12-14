@@ -254,7 +254,7 @@ final class OfflineReferenceUITests: XCTestCase {
         app.buttons["review-last-answers-button"].tap()
         app.buttons["review-saved-work-button"].tap()
 
-        let check = app.buttons["Check WaniKani"]
+        let check = app.buttons["Check Status"]
         XCTAssertTrue(check.waitForExistence(timeout: 10))
         attachReviewScreenshot("unconfirmed-offline-upload", in: app)
         check.tap()
