@@ -166,7 +166,7 @@ private struct SampleAccountGuide: View {
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(colorScheme, for: .navigationBar)
             .toolbar {
-                SampleToolbarAction(
+                LegibleToolbarAction(
                     title: "Done", placement: .topBarTrailing, background: appearance.screenBackground,
                     id: "sample-account-guide-done", hint: "Returns to the sample account"
                 ) { dismiss() }

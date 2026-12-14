@@ -64,13 +64,13 @@ struct ImiyomiSampleView: View {
             .toolbarColorScheme(colorScheme, for: .navigationBar)
             .toolbar {
                 if step != .lesson && step != .complete {
-                    SampleToolbarAction(
+                    LegibleToolbarAction(
                         title: "Reset", placement: .topBarLeading, background: appearance.screenBackground,
                         id: "sample-reset",
                         hint: "Starts the sample lesson over"
                     ) { step = .lesson }
                 }
-                SampleToolbarAction(
+                LegibleToolbarAction(
                     title: "Done", placement: .topBarTrailing, background: appearance.screenBackground,
                     id: "sample-done",
                     hint: "Closes the sample and discards your answers"
@@ -134,37 +134,6 @@ struct ImiyomiSampleView: View {
             .font(.footnote)
             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         if step == .lesson { exploreAccount }
-    }
-}
-
-@MainActor
-struct SampleToolbarAction: ToolbarContent {
-    let title: LocalizedStringKey
-    let placement: ToolbarItemPlacement
-    let background: Color
-    let id: String
-    let hint: LocalizedStringKey
-    let action: () -> Void
-
-    var body: some ToolbarContent {
-        let item = ToolbarItem(placement: placement) {
-            Button(action: action) {
-                Text(title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(background.legibleForeground)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .background(background)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(id)
-            .accessibilityHint(hint)
-        }
-        if #available(iOS 26.0, *) {
-            item.sharedBackgroundVisibility(.hidden)
-        } else {
-            item
-        }
     }
 }
 

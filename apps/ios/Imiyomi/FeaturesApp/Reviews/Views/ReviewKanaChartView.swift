@@ -27,6 +27,7 @@ struct ReviewKanaChartView: View {
     let answer: String
     let onInsert: (String) -> Void
     let onBackspace: () -> Void
+    @AppAppearance private var appearance
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .body) private var minimumCellWidth = 80
@@ -86,7 +87,7 @@ struct ReviewKanaChartView: View {
             }
             .navigationTitle("Kana Chart")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color(.systemBackground), for: .navigationBar)
+            .toolbarBackground(appearance.screenBackground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(colorScheme, for: .navigationBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -104,11 +105,13 @@ struct ReviewKanaChartView: View {
                 .background(.bar)
             }
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .foregroundStyle(Color.primary)
-                        .accessibilityIdentifier("review-kana-done-button")
-                }
+                LegibleToolbarAction(
+                    title: "Done",
+                    placement: .topBarTrailing,
+                    background: appearance.screenBackground,
+                    id: "review-kana-done-button",
+                    hint: "Returns to your answer without submitting it."
+                ) { dismiss() }
             }
         }
     }
