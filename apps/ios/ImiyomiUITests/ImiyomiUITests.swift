@@ -1968,7 +1968,8 @@ extension ImiyomiUITests {
             XCTAssertEqual(
                 XCTWaiter.wait(for: [submitIsClearOfKeyboard], timeout: 5),
                 .completed,
-                "Returning from Kana Chart must keep the answer and Submit above the keyboard without dismissing or scrolling it away."
+                "Returning from Kana Chart must keep the answer and Submit above the keyboard "
+                    + "without dismissing or scrolling it away."
             )
             submitButton.tap()
         }
