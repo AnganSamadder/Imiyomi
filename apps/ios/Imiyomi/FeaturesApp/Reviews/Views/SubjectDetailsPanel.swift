@@ -216,7 +216,7 @@ struct SubjectDetailsPanel: View {
         } label: {
             Text("Details")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(subjectTint)
+                .foregroundStyle(Color.primary)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
                 .accessibilityIdentifier("review-item-info-button")
