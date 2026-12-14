@@ -13,7 +13,7 @@ set -euo pipefail
 if [[ "$1" == build-for-testing ]]; then
   mkdir -p "${IOS_DERIVED_DATA_PATH}/Build/Products"
   if [[ "${UNIT_STUB_STALE_ARTIFACT:-0}" == 1 ]]; then exit 0; fi
-  touch "${IOS_DERIVED_DATA_PATH}/Build/Products/WaniKani-Unit_iphonesimulator-stub.xctestrun"
+  touch "${IOS_DERIVED_DATA_PATH}/Build/Products/Imiyomi-Unit_iphonesimulator-stub.xctestrun"
 else
   if [[ "${UNIT_STUB_EXPECT_APP_NAMESPACE:-0}" == 1 ]]; then
     python3 - "$@" <<'PYTHON'
@@ -27,9 +27,9 @@ PYTHON
     python3 - "$@" <<'PYTHON'
 import sys
 arguments = sys.argv[1:]
-assert "-skip-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()" in arguments
-assert "-skip-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/failedSyncKeepsTheLastImmutableDisplaySnapshot()" in arguments
-assert "-skip-testing:WaniKaniTests/CommunityAuthSessionStoreTests" in arguments
+assert "-skip-testing:ImiyomiTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()" in arguments
+assert "-skip-testing:ImiyomiTests/RootFactoryScenarioIsolationTests/failedSyncKeepsTheLastImmutableDisplaySnapshot()" in arguments
+assert "-skip-testing:ImiyomiTests/CommunityAuthSessionStoreTests" in arguments
 PYTHON
   fi
   if [[ "${UNIT_STUB_EXPECT_COMPONENT_SELECTION:-0}" != 0 ]]; then
@@ -39,17 +39,17 @@ import sys
 selectors = [arg for arg in sys.argv[1:] if arg.startswith("-only-testing:")]
 assert not any(arg.startswith("-skip-testing:") for arg in sys.argv[1:]), sys.argv
 if os.environ["UNIT_STUB_EXPECT_COMPONENT_SELECTION"] == "focused":
-    assert selectors == ["-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()"], selectors
+    assert selectors == ["-only-testing:ImiyomiTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()"], selectors
 else:
     assert len(selectors) == 40, selectors
-    assert "-only-testing:WaniKaniTests/SubjectSearchRefinementRepositoryTests/test_searchRefinementReadsCompleteCommittedCatalogBeforeCapping" in selectors
-    assert "-only-testing:WaniKaniTests/SubjectSearchRefinementRepositoryTests/test_searchPagingRevalidatesCommittedCatalogAndAssignmentStage" in selectors
+    assert "-only-testing:ImiyomiTests/SubjectSearchRefinementRepositoryTests/test_searchRefinementReadsCompleteCommittedCatalogBeforeCapping" in selectors
+    assert "-only-testing:ImiyomiTests/SubjectSearchRefinementRepositoryTests/test_searchPagingRevalidatesCommittedCatalogAndAssignmentStage" in selectors
     assert (
-        "-only-testing:WaniKaniTests/PreferencesManagerTests/"
+        "-only-testing:ImiyomiTests/PreferencesManagerTests/"
         "test_atomicFileStore_fullSavePreservesAFormatPromotedByAnotherWriter"
     ) in selectors
-    assert "-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()" in selectors
-    assert "-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/failedSyncKeepsTheLastImmutableDisplaySnapshot()" in selectors
+    assert "-only-testing:ImiyomiTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()" in selectors
+    assert "-only-testing:ImiyomiTests/RootFactoryScenarioIsolationTests/failedSyncKeepsTheLastImmutableDisplaySnapshot()" in selectors
 PYTHON
   fi
   mkdir -p "${IOS_RESULT_BUNDLE}"
@@ -74,7 +74,7 @@ elif [[ "$1 $2 $3 $4" == 'xcresulttool get test-results tests' ]]; then
   python3 - <<'PY'
 import json
 import os
-print(json.dumps({"testNodes": [{"name": "WaniKaniTests", "nodeType": "Unit test bundle", "children": [
+print(json.dumps({"testNodes": [{"name": "ImiyomiTests", "nodeType": "Unit test bundle", "children": [
     {"nodeType": "Test Case", "result": os.environ.get("UNIT_STUB_RESULT", "Passed")}
     for _ in range(int(os.environ.get("UNIT_STUB_COUNT", "205")))
 ]}]}))
@@ -140,18 +140,18 @@ check_app_wrapper() {
   local wrapper_script="${scripts_dir}/test-native-contracts.sh"
   local component_selection="${selection_mode}"
   local expects_fixture_skips=0
-  local expected_bundle_id=com.angansamadder.wanikani.componentcontracts
+  local expected_bundle_id=com.angansamadder.imiyomi.componentcontracts
   if [[ "${selection_mode}" == fixture* ]]; then
     wrapper_script="${scripts_dir}/test.sh"
     component_selection=0
     expects_fixture_skips=1
-    expected_bundle_id=com.angansamadder.wanikani
+    expected_bundle_id=com.angansamadder.imiyomi
   fi
   if [[ "${selection_mode}" == fixture-conflict ]]; then
     wrapper_arguments+=('WANIKANI_UI_TEST_RUN_ID=conflicting-namespace')
   fi
   if [[ "${selection_mode}" == focused ]]; then
-    wrapper_arguments+=('-only-testing:WaniKaniTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()')
+    wrapper_arguments+=('-only-testing:ImiyomiTests/RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()')
   fi
   (
     cd "${scripts_dir}/.."
@@ -164,7 +164,7 @@ check_app_wrapper() {
       IOS_RESULT_BUNDLE="${temporary_directory}/component.xcresult" \
       IOS_TEST_OUTPUT_LOG="${temporary_directory}/component.log" \
       IOS_FIXTURE_STORE_PATH="${temporary_directory}/component-fixtures" \
-      IOS_SCHEME=WaniKani \
+      IOS_SCHEME=Imiyomi \
       UNIT_STUB_EXPECT_APP_NAMESPACE=1 \
       UNIT_STUB_EXPECT_COMPONENT_SELECTION="${component_selection}" \
       UNIT_STUB_EXPECT_FIXTURE_SKIPS="${expects_fixture_skips}" \

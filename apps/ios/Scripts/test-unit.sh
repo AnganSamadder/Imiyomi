@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-SCHEME="${IOS_SCHEME:-WaniKani-Unit}"
+SCHEME="${IOS_SCHEME:-Imiyomi-Unit}"
 TEST_TIMEOUT_SECONDS="${IOS_TEST_TIMEOUT_SECONDS:-1200}"
 BUILD_FOR_TESTING_TIMEOUT_SECONDS="${IOS_BUILD_FOR_TESTING_TIMEOUT_SECONDS:-1200}"
 SIMULATOR_BOOT_REQUEST_TIMEOUT_SECONDS="${IOS_SIMULATOR_BOOT_REQUEST_TIMEOUT_SECONDS:-${IOS_SIMULATOR_PROBE_TIMEOUT_SECONDS:-15}}"
@@ -138,7 +138,7 @@ trap 'rm -f "${build_sentinel}"' EXIT
   "${BUILD_LOG}" \
   "build-for-testing for ${SCHEME}" \
   xcodebuild build-for-testing \
-  -project WaniKani.xcodeproj \
+  -project Imiyomi.xcodeproj \
   -scheme "${SCHEME}" \
   -destination "${DESTINATION}" \
   -destination-timeout 120 \
@@ -168,12 +168,12 @@ test_arguments=(
   -test-timeouts-enabled YES
   -default-test-execution-time-allowance 60
   -maximum-test-execution-time-allowance 180
-  -only-testing:WaniKaniTests
+  -only-testing:ImiyomiTests
 )
 # Xcode 26 does not reliably apply method-level Swift Testing plan exclusions.
 # Keep the plan authoritative and enforce the same exclusions on the command.
-if [[ "${SCHEME}" == WaniKani || "${SCHEME}" == WaniKani-Unit ]]; then
-  fixture_skips="$(python3 "${scripts_directory}/test-plan-skips.py" "${scripts_directory}/../WaniKani.xctestplan")"
+if [[ "${SCHEME}" == Imiyomi || "${SCHEME}" == Imiyomi-Unit ]]; then
+  fixture_skips="$(python3 "${scripts_directory}/test-plan-skips.py" "${scripts_directory}/../Imiyomi.xctestplan")"
   while IFS= read -r identifier; do
     if [[ -n "${identifier}" ]]; then test_arguments+=("${identifier}"); fi
   done <<<"${fixture_skips}"

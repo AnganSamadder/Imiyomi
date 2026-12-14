@@ -1,0 +1,27 @@
+include:
+  - apps/ios/project.yml
+
+# The same sources feed both projects. These paths are relative to the
+# generated project's directory and XcodeGen does not rebase them.
+targets:
+  Imiyomi:
+    settings:
+      base:
+        INFOPLIST_FILE: apps/ios/Imiyomi/App/Info.plist
+
+schemes:
+  Imiyomi:
+    test:
+      testPlans:REPLACE:
+        - path: apps/ios/Imiyomi.xctestplan
+          defaultPlan: true
+  Imiyomi-Unit:
+    test:
+      testPlans:REPLACE:
+        - path: apps/ios/Imiyomi.xctestplan
+          defaultPlan: true
+  Imiyomi-NativeContracts:
+    test:
+      testPlans:REPLACE:
+        - path: apps/ios/Imiyomi-NativeContracts.xctestplan
+          defaultPlan: true

@@ -11,8 +11,8 @@ if [[ -n "${IOS_DESTINATION:-}" ]]; then
   echo 'Use IOS_SIMULATOR_UDID, not IOS_DESTINATION, for native component contracts.' >&2
   exit 64
 fi
-export IOS_SCHEME=WaniKani-NativeContracts
-export IOS_TEST_APP_BUNDLE_ID=com.angansamadder.wanikani.componentcontracts
+export IOS_SCHEME=Imiyomi-NativeContracts
+export IOS_TEST_APP_BUNDLE_ID=com.angansamadder.imiyomi.componentcontracts
 export IOS_UI_TEST_RUN_ID="${IOS_UI_TEST_RUN_ID:-native-component-contracts}"
 if [[ -z "${IOS_FOCUSED_MINIMUM_UNIT_TESTS+x}${IOS_FOCUSED_MINIMUM_UI_TESTS+x}" ]]; then
   export IOS_FOCUSED_MINIMUM_UNIT_TESTS=40
@@ -31,20 +31,20 @@ if [[ "${has_focused_selection}" == 1 ]]; then
   exec "${scripts_directory}/test.sh" \
     "$@"
 else
-  selection="$(python3 - "${scripts_directory}/../WaniKani-NativeContracts.xctestplan" <<'PYTHON'
+  selection="$(python3 - "${scripts_directory}/../Imiyomi-NativeContracts.xctestplan" <<'PYTHON'
 import json
 import sys
 with open(sys.argv[1]) as source:
     targets = json.load(source)["testTargets"]
-if len(targets) != 1 or targets[0]["target"]["name"] != "WaniKaniTests":
-    raise SystemExit("Native component plan must select only WaniKaniTests.")
+if len(targets) != 1 or targets[0]["target"]["name"] != "ImiyomiTests":
+    raise SystemExit("Native component plan must select only ImiyomiTests.")
 identifiers = targets[0]["selectedTests"]
 if not identifiers or len(set(identifiers)) != len(identifiers):
     raise SystemExit("Native component selection must be nonempty and unique.")
 for identifier in identifiers:
     if not isinstance(identifier, str) or "\n" in identifier or "/" not in identifier:
         raise SystemExit("Invalid native component test identifier.")
-    print("-only-testing:WaniKaniTests/" + identifier)
+    print("-only-testing:ImiyomiTests/" + identifier)
 PYTHON
 )"
   while IFS= read -r selector; do selectors+=("${selector}"); done <<<"${selection}"

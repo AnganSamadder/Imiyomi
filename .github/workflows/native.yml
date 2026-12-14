@@ -42,36 +42,36 @@ jobs:
           set -euo pipefail
           simulator_id=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for rows in d["devices"].values() for x in rows if x["name"].startswith("iPhone")))')
           xcodebuild test \
-            -project apps/ios/WaniKani.xcodeproj \
-            -scheme WaniKani \
-            -skip-testing:WaniKaniTests/TokenVerificationTests \
-            -skip-testing:WaniKaniTests/SubjectReadTests \
-            -skip-testing:WaniKaniTests/SubjectReadTransportTests \
-            -skip-testing:WaniKaniTests/OfficialUsageLoaderTests \
-            -skip-testing:WaniKaniTests/SummaryReadTests \
-            -skip-testing:WaniKaniTests/OfficialReadTests \
-            -skip-testing:WaniKaniTests/OfficialReadGuardTests \
-            -skip-testing:WaniKaniTests/SubjectSearchRepositoryTests \
-            -skip-testing:WaniKaniTests/PersistenceManagerTests \
-            -skip-testing:WaniKaniTests/SessionManagerCompositionTests \
-            -skip-testing:WaniKaniTests/SyncPersistenceTests \
-            -skip-testing:WaniKaniTests/SyncManagerTests \
-            -skip-testing:WaniKaniTests/SummaryRepositoryTests \
-            -skip-testing:WaniKaniTests/SubjectBrowserRepositoryTests \
-            -skip-testing:WaniKaniTests/SubjectRepositoryTests \
-            -skip-testing:WaniKaniTests/LessonSessionRepositoryTests \
-            -skip-testing:WaniKaniTests/StudyMaterialRepositoryTests \
-            -skip-testing:WaniKaniTests/AuthenticationManagerTests \
-            -skip-testing:WaniKaniTests/KeychainWrapperTests \
-            -skip-testing:WaniKaniTests/ReviewSubmissionAPITests \
-            -skip-testing:WaniKaniTests/ReviewSessionRepositoryTests \
-            -skip-testing:WaniKaniTests/ReviewMutationRepositoryTests \
-            -skip-testing:WaniKaniTests/ReviewAnswerPersistenceRepositoryTests \
-            -skip-testing:WaniKaniTests/ExtraStudyRepositoryTests \
-            -skip-testing:WaniKaniTests/NetworkClientTests \
-            -skip-testing:WaniKaniTests/WaniKaniAPITests \
-            -skip-testing:WaniKaniTests/ReviewHistoryRepositoryTests \
-            -skip-testing:WaniKaniTests/NotificationManagerTests \
+            -project apps/ios/Imiyomi.xcodeproj \
+            -scheme Imiyomi \
+            -skip-testing:ImiyomiTests/TokenVerificationTests \
+            -skip-testing:ImiyomiTests/SubjectReadTests \
+            -skip-testing:ImiyomiTests/SubjectReadTransportTests \
+            -skip-testing:ImiyomiTests/OfficialUsageLoaderTests \
+            -skip-testing:ImiyomiTests/SummaryReadTests \
+            -skip-testing:ImiyomiTests/OfficialReadTests \
+            -skip-testing:ImiyomiTests/OfficialReadGuardTests \
+            -skip-testing:ImiyomiTests/SubjectSearchRepositoryTests \
+            -skip-testing:ImiyomiTests/PersistenceManagerTests \
+            -skip-testing:ImiyomiTests/SessionManagerCompositionTests \
+            -skip-testing:ImiyomiTests/SyncPersistenceTests \
+            -skip-testing:ImiyomiTests/SyncManagerTests \
+            -skip-testing:ImiyomiTests/SummaryRepositoryTests \
+            -skip-testing:ImiyomiTests/SubjectBrowserRepositoryTests \
+            -skip-testing:ImiyomiTests/SubjectRepositoryTests \
+            -skip-testing:ImiyomiTests/LessonSessionRepositoryTests \
+            -skip-testing:ImiyomiTests/StudyMaterialRepositoryTests \
+            -skip-testing:ImiyomiTests/AuthenticationManagerTests \
+            -skip-testing:ImiyomiTests/KeychainWrapperTests \
+            -skip-testing:ImiyomiTests/ReviewSubmissionAPITests \
+            -skip-testing:ImiyomiTests/ReviewSessionRepositoryTests \
+            -skip-testing:ImiyomiTests/ReviewMutationRepositoryTests \
+            -skip-testing:ImiyomiTests/ReviewAnswerPersistenceRepositoryTests \
+            -skip-testing:ImiyomiTests/ExtraStudyRepositoryTests \
+            -skip-testing:ImiyomiTests/NetworkClientTests \
+            -skip-testing:ImiyomiTests/WaniKaniAPITests \
+            -skip-testing:ImiyomiTests/ReviewHistoryRepositoryTests \
+            -skip-testing:ImiyomiTests/NotificationManagerTests \
             -destination "platform=iOS Simulator,id=$simulator_id" \
             -derivedDataPath "$RUNNER_TEMP/wanikani-derived-data" \
             -resultBundlePath "$RUNNER_TEMP/wanikani-native-tests.xcresult" \

@@ -67,6 +67,7 @@ if [[ ${#auth_filter_args[@]} -eq 0 ]]; then
     ReviewSubmissionAPITests
     ReviewWireTimestampTests
     SessionManagerCompositionTests
+    StrokeOrderProviderTests
     StudyMaterialPreflightAccountTests
     StudyMaterialRepositoryTests
     StudyMaterialUpsertAPITests

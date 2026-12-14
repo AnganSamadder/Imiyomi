@@ -20,7 +20,7 @@ Generation writes only `packages/design-tokens/dist/`. It does not create app di
 
 | Artifact | App destination |
 | --- | --- |
-| `WKDesignTokens+Generated.swift` | `apps/ios/WaniKani/Shared/Theme/WKDesignTokens+Generated.swift` |
+| `WKDesignTokens+Generated.swift` | `apps/ios/Imiyomi/Shared/Theme/WKDesignTokens+Generated.swift` |
 | `WkTokensGenerated.kt` | `apps/android/app/src/main/kotlin/com/angansamadder/wanikani/android/tokens/WkTokensGenerated.kt` |
 
 The Kotlin package declaration and Swift type names retain the app's existing identity. The shared package's checks do not establish that an app copy is current or that the app meets product acceptance criteria.

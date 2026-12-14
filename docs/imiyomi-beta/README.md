@@ -1,0 +1,43 @@
+# Imiyomi · First external beta
+
+**Private draft. Keep Build 1 internal.** No submission, invitation, link or post is authorized. The numbers below are proposals. Clear each HOLD with the owner before taking that step. Keep decisions and evidence private. Never paste a HOLD into a live field.
+
+## Before TestFlight App Review
+
+- [ ] **HOLD · Build and devices.** Confirm the next unused version and build (proposed 1.0 (2)), source revision and signed export for `com.angansamadder.imiyomi`. Follow [release preparation](../imiyomi-release-preparation.md) for signing, privacy manifests, export compliance and upload approval. Before upload, check automatic assignments, notifications and existing links. Keep the candidate eligible for external testing but initially assign it only to the owner.
+- [ ] Verify a clean install and an in-place update from Build 1 with isolated synthetic data. Check account changes, interrupted writes, Saved Work, relaunch and reconnect. Require evidence of no lost work, cross-account data or automatic resubmission. Get owner acceptance of the processed TestFlight build on iPhone. Record actual device and OS coverage. The project targets iOS 17 or later. Limit invitations to verified combinations and hold iPad until tested.
+- [ ] **HOLD · Rights.** Verify permission for study content, screenshots and branding. Check the [data credits](../imiyomi-release-preparation.md#third-party-data), pinned KanjiVG diagrams and adaptation notices. Confirm automated HTML extraction and both pitch dictionaries remain disabled.
+- [x] **Contact and feedback.** Confirmed delivery to the tagged Gmail inbox, the configured TestFlight contact and receipt of a text-only report from 1.0 (1) on macOS. The website form recorded a separate test report.
+- [x] **Website.** Verified the [product page, support form and privacy policy](../beta-site/README.md) on `imiyomi.angan.dev` while signed out. App Store Connect returned the same website and privacy URLs for the English (US) TestFlight listing.
+- [ ] **HOLD · Processed build.** Test the in-app links, feedback and fallback on the proposed build. Compare the policy with actual storage, network requests, deletion and feedback handling. Keep private review contact details out of Git.
+- [ ] Complete the [TestFlight fields and private review checklist](testflight.md). Check every claim against the accepted build. Review the invitation preview separately. Apple can pull imagery from an approved App Store version. The shots below are for the Community post.
+
+## Rollout decisions
+
+1. **HOLD · Review.** With owner approval, create an empty external group, select only the accepted build, add What to Test and leave **Automatically notify testers** off. Submit for [TestFlight App Review](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/). Verify approval for that exact build before manual distribution. An internal install alone does not clear this step.
+2. **HOLD · Private trial.** With owner approval, invite 3–5 willing external testers by email. Keep public enrollment off. Verify independent installs, first sync, browsing, empty queues, larger text and a working feedback route. Resolve blockers before widening access.
+3. **HOLD · Link.** With owner approval, use **Filter by Criteria** for the tested devices and OS versions. Set the **public link** limit to 25. Anyone can forward it. Have one eligible person outside the team who hasn't joined open it privately, accept, install and confirm the build. Count that join against the limit. If the check fails, disable the link.
+4. **HOLD · Post.** Obtain approval for the exact [Community draft](community.md), URLs and cleared images. Recheck the warning in preview, link capacity, build expiry and group membership. Allow for moderation. Keep the support page current even if the topic is delayed.
+5. **HOLD · Expansion.** Triage reports over the first 48 hours by build, device, OS, action and severity. Raise the link limit to 50 only with owner approval, successful independent installs, useful feedback and no unresolved high-impact issues.
+
+## Community shots
+
+Use an isolated synthetic profile, stubbed responses and blocked external transport. Show the accepted UI with fictitious data. Label the set “Example screens with sample data.” Use the captions below as alt text if they match the final images.
+
+| Screen | Capture |
+| --- | --- |
+| Today | Lesson and review counts for a sample day |
+| Review | A reading prompt before typing, with the answer field visible |
+| Lesson | A kanji lesson card before the quiz |
+| Subject | A search result opened to its meaning and reading |
+| Appearance | Theme choices in Settings with Classic visible |
+
+Check compact and large layouts, light and dark, and larger text before choosing frames. Inspect full-size exports and metadata. Reject personal captures, even blurred ones. Exclude tokens, identifiers, notes, keyboard suggestions, notifications, forum content, official artwork and uncleared material. Recapture or omit any doubtful image.
+
+## Stop and respond
+
+- [ ] **Pause invitations and expansion** for a login loop, repeat crash, inaccessible primary action or broken feedback route. Disable any active public link while investigating.
+- [ ] **Stop new access immediately** for suspected lost work, duplicate or unexpected writes, mixed accounts or credential exposure. Escalate to the owner, halt invitations and automatic distribution, and disable every affected group link under the approved incident procedure. Verify the resulting state.
+- [ ] Disabling a link stops new joins through it. It leaves existing testers in place. Warn testers through approved channels, including a public status update for people who joined anonymously. Have the owner assess [expiring the build](https://developer.apple.com/help/app-store-connect/test-a-beta-version/stop-testing-a-build/), which prevents further internal and external installs. Never assume an installed copy is safe.
+- [ ] Tell affected testers to pause study, keep the app installed and stay signed in. Avoid repeating uncertain actions. If a token was exposed, revoke it on WaniKani and report suspected unauthorized account access to WaniKani. Never request the token or a live reproduction.
+- [ ] Keep only redacted timing, build, OS, device model, action and observed state in a restricted incident record. Reproduce with synthetic data. Verify recovery, account separation and submission counts on a corrected higher build. Repeat internal acceptance, applicable Apple review and a small trial before the owner reopens enrollment.

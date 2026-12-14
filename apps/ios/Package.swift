@@ -4,8 +4,8 @@ import PackageDescription
 // SwiftPM runs Core contracts on macOS and cannot import the iOS app, UIKit, or
 // SwiftUI presentation code. Keep membership explicit: when adding a test or
 // helper, list it in exactly one of these arrays after checking its dependencies.
-// Xcode's canonical WaniKaniTests target still compiles the entire directory via
-// project.yml (sources: [WaniKaniTests]), including every native-only file below.
+// Xcode's canonical ImiyomiTests target still compiles the entire directory via
+// project.yml (sources: [ImiyomiTests]), including every native-only file below.
 let coreTestSources: [String] = [
     // FixtureIsolation
     "FixtureIsolation/HermeticFixtureLessonInitialSessionScriptTests.swift",
@@ -46,6 +46,7 @@ let coreTestSources: [String] = [
 
     // ManagersTests
     "ManagersTests/NotificationManagerTests.swift",
+    "ManagersTests/StrokeOrderProviderTests.swift",
     "ManagersTests/StudyReminderCoordinatorTests.swift",
     "ManagersTests/StudyReminderPolicyTests.swift",
     "ManagersTests/SyncManagerTests.swift",
@@ -140,7 +141,7 @@ let coreTestSources: [String] = [
     "TodayTests/TodayCountsModelTests.swift",
 
     // Target root
-    "WaniKaniTests.swift",
+    "ImiyomiTests.swift"
 ]
 
 // Exclude the native-only files from SwiftPM to avoid unhandled-source warnings.
@@ -191,6 +192,7 @@ let nativeTestSources: [String] = [
     "FixtureIsolation/ReviewArchiveFixtureCASTests.swift",
     "FixtureIsolation/ReviewBatchFixtureAdmissionTests.swift",
     "FixtureIsolation/RootFactoryScenarioIsolationTests.swift",
+    "FixtureIsolation/RootSyncStatusTests.swift",
     "FixtureIsolation/SubjectAdjacentHeldRootTests.swift",
 
     // FixtureSupport
@@ -205,7 +207,9 @@ let nativeTestSources: [String] = [
     "PresentationTests/AppForegroundRefreshIntentTests.swift",
     "PresentationTests/AppScreenRefreshTests.swift",
     "PresentationTests/DashboardRecoveryRefreshControlTests.swift",
+    "PresentationTests/JapaneseTypographyTests.swift",
     "PresentationTests/ProgressNativeRefreshControlTests.swift",
+    "PresentationTests/ReviewStudyColumnTests.swift",
 
     // RepositoryTests
     "RepositoryTests/CommunityEditingReadbackAdmissionTests.swift",
@@ -236,6 +240,7 @@ let nativeTestSources: [String] = [
     "ViewModelTests/AccountSessionCleanupTests.swift",
     "ViewModelTests/AppColorThemeTests.swift",
     "ViewModelTests/AppContainerTests.swift",
+    "ViewModelTests/AppStudyReminderTests.swift",
     "ViewModelTests/AudioPlaybackServiceTests.swift",
     "ViewModelTests/AuthenticationRecoveryViewModelTests.swift",
     "ViewModelTests/CommunityAuthorizationSessionViewModelTests.swift",
@@ -252,6 +257,7 @@ let nativeTestSources: [String] = [
     "ViewModelTests/ExtraStudyKanaChartTests.swift",
     "ViewModelTests/ExtraStudySavedSessionProjectionTests.swift",
     "ViewModelTests/ForecastPresentationTests.swift",
+    "ViewModelTests/ImiyomiSupportInfoTests.swift",
     "ViewModelTests/LessonMaterialRouteEntryTests.swift",
     "ViewModelTests/LessonQuizReferencePresentationPolicyTests.swift",
     "ViewModelTests/LessonSessionPresentationPolicyTests.swift",
@@ -296,15 +302,19 @@ let nativeTestSources: [String] = [
 ]
 
 let package = Package(
-    name: "WaniKaniCore",
+    name: "ImiyomiCore",
     platforms: [.iOS(.v17), .macOS(.v14)],
-    products: [.library(name: "WaniKaniCore", targets: ["WaniKaniCore"])],
+    products: [.library(name: "ImiyomiCore", targets: ["WaniKaniCore"])],
     targets: [
-        .target(name: "WaniKaniCore", path: "WaniKaniCore"),
+        .target(
+            name: "WaniKaniCore",
+            path: "ImiyomiCore",
+            resources: [.copy("PrivacyInfo.xcprivacy")]
+        ),
         .testTarget(
-            name: "WaniKaniTests",
+            name: "ImiyomiTests",
             dependencies: ["WaniKaniCore"],
-            path: "WaniKaniTests",
+            path: "ImiyomiTests",
             exclude: nativeTestSources,
             sources: coreTestSources
         )

@@ -6,7 +6,7 @@ import sys
 
 
 def main():
-    source = Path(__file__).resolve().parents[1] / "WaniKani"
+    source = Path(__file__).resolve().parents[1] / "Imiyomi"
     failures = []
     for path in sorted(source.rglob("*.swift")):
         relative = path.relative_to(source).as_posix()
