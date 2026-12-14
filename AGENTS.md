@@ -1,6 +1,6 @@
-# WaniKani working agreements
+# Imiyomi working agreements
 
-Build a reliable native WaniKani client. Finish small user journeys and deliver them through reviewable PRs. These rules govern this repository; the latest explicit user instruction governs the current task.
+Imiyomi is an unofficial WaniKani client for iPhone. Finish small user journeys and deliver them through reviewable PRs. These rules govern this repository. The latest explicit user instruction governs the current task.
 
 ## Scope and authority
 

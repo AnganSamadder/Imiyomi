@@ -1,6 +1,6 @@
-# Native WaniKani app
+# Imiyomi for iOS
 
-The app currently opens an offline Kana Chart. Tap Kana Chart, select characters from Basic, Voiced, Combined or Small, use Backspace to delete one character, and tap Done to return. Reopening retains the composed text for the current app session. No account or network connection is needed.
+Imiyomi is an unofficial WaniKani client. The app connects to an existing WaniKani account for online lessons and reviews. WaniKani and its study content are provided by Tofugu LLC.
 
 Generate and open the native project:
 

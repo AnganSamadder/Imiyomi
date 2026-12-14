@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "currentRepository": "https://github.com/AnganSamadder/wanikani-mobile",
+  "currentRepository": "https://github.com/AnganSamadder/Imiyomi",
   "archiveRepository": "https://github.com/AnganSamadder/wanikani-mobile-archive",
   "copiedMainCommit": "6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf",
   "historyPolicy": "The current repository starts with the exact accepted main ancestry. Historical pull requests and archival branches stay in the archive repository. Accepted work is not replayed as new pull requests.",
@@ -14,21 +14,21 @@
   "activePullRequestMappings": [
     {
       "archivePullRequest": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/16",
-      "continuedPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/1",
+      "continuedPullRequest": "https://github.com/AnganSamadder/Imiyomi/pull/1",
       "branch": "feat/subjects-study-snapshots",
       "archiveHeadAtCutover": "26030b0875c2b48180ff17d28f8dd6f799715768",
       "continuedHeadAtCreation": "26030b0875c2b48180ff17d28f8dd6f799715768"
     },
     {
       "archivePullRequest": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/12",
-      "continuedPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+      "continuedPullRequest": "https://github.com/AnganSamadder/Imiyomi/pull/2",
       "branch": "feat/auth-account-screen",
       "archiveHeadAtCutover": "8e107eb6e00cb7df2b98dc9f216b75e7ffa7fd74",
       "continuedHeadAtCreation": "8e107eb6e00cb7df2b98dc9f216b75e7ffa7fd74"
     },
     {
       "archivePullRequest": "https://github.com/AnganSamadder/wanikani-mobile-archive/pull/14",
-      "continuedPullRequest": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+      "continuedPullRequest": "https://github.com/AnganSamadder/Imiyomi/pull/3",
       "branch": "feat/today-counts-screen",
       "archiveHeadAtCutover": "903792cf1bb1692006bbaa0f9c9c999f4af1dc82",
       "continuedHeadAtCreation": "903792cf1bb1692006bbaa0f9c9c999f4af1dc82"

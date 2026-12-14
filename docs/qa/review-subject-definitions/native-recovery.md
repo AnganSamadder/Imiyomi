@@ -58,7 +58,7 @@ and denied external transport. XCTest success alone is insufficient.
 The standard full target has inherited compilation failures in unrelated
 historical account tests. Bounded validation uses a local generated target with
 the same app/core sources and selected tests. Focused execution depends on
-wrapper prerequisite [PR #194](https://github.com/AnganSamadder/wanikani-mobile/pull/194).
+wrapper prerequisite [PR #194](https://github.com/AnganSamadder/Imiyomi/pull/194).
 An unchanged static safety test still has a stale validator-name assertion;
 the complete runtime safety wrapper passes for the cited accepted runs.
 Actions remain disabled. No hosted-check or phone-installation claim is made.
