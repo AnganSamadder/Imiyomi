@@ -130,6 +130,8 @@ struct SampleAccountView: View {
 
 private struct SampleAccountGuide: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @AppAppearance private var appearance
 
     var body: some View {
         NavigationStack {
@@ -154,11 +156,14 @@ private struct SampleAccountGuide: View {
             }
             .navigationTitle("Sample account")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(appearance.screenBackground, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(colorScheme, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .accessibilityIdentifier("sample-account-guide-done")
-                }
+                SampleToolbarAction(
+                    title: "Done", placement: .topBarTrailing, background: appearance.screenBackground,
+                    id: "sample-account-guide-done", hint: "Returns to the sample account"
+                ) { dismiss() }
             }
         }
     }

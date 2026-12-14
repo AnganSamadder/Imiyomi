@@ -46,9 +46,16 @@ final class SampleAccountUITests: XCTestCase {
         let app = openSample(from: "signedOut", appearance: .dark)
         expectCount(1, for: "Today’s Lessons", in: app)
         tap(app.scrollViews.buttons["Today’s Lessons"], in: app)
-        for section in ["lesson-readings-section", "lesson-context-section"] {
-            tap(app.buttons["lesson-next-subject-button"], in: app)
+        let subject = app.descendants(matching: .any)["lesson-subject-identity"].firstMatch
+        XCTAssertTrue(subject.waitForExistence(timeout: 5))
+        XCTAssertTrue(subject.label.contains("川"))
+        XCTAssertFalse(app.buttons["lesson-next-subject-button"].exists)
+        for (jump, section) in [("reading", "lesson-readings-section"), ("context", "lesson-context-section")] {
+            let link = app.buttons["lesson-study-section-\(jump)"]
+            LessonUITestViewport.reveal(link, in: app)
+            link.tap()
             XCTAssertTrue(app.staticTexts[section].waitForExistence(timeout: 5))
+            LessonUITestViewport.reveal(app.staticTexts[section], in: app)
         }
         tap(app.buttons["lesson-start-quiz-button"], in: app)
         for (question, answer) in [("Meaning", "river"), ("Reading", "kawa")] {
@@ -106,7 +113,7 @@ final class SampleAccountUITests: XCTestCase {
         let detail = app.descendants(matching: .any)["subject-detail-identity"].firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         XCTAssertTrue(detail.label.localizedCaseInsensitiveContains("mountain"))
-        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
+        tap(app.navigationBars["山, mountain"].buttons["BackButton"], in: app)
         XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
         tap(app.buttons["presented-route-dismiss"], in: app)
         tap(app.tabBars.buttons["Settings"], in: app)
@@ -137,7 +144,7 @@ final class SampleAccountUITests: XCTestCase {
         tap(app.buttons["settings-appearance"], in: app)
         XCTAssertTrue(matcha.waitForExistence(timeout: 5))
         XCTAssertNotEqual(matcha.value as? String, "Selected")
-        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
+        tap(app.navigationBars["Appearance"].buttons["BackButton"], in: app)
         tap(app.buttons["settings-data-account"], in: app)
         let exit = app.buttons["settings-exit-sample"]
         XCTAssertTrue(exit.waitForExistence(timeout: 5))
@@ -205,7 +212,8 @@ final class SampleAccountUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<8 where !element.waitForExistence(timeout: 1) || !element.isHittable {
+        for _ in 0..<8 {
+            if element.waitForExistence(timeout: 1), element.isHittable { break }
             if element.exists && element.frame.midY < app.frame.midY { app.swipeDown() } else { app.swipeUp() }
         }
         let ready = XCTNSPredicateExpectation(
