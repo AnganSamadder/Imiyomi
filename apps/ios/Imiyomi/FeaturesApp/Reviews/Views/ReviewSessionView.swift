@@ -165,6 +165,7 @@ struct ReviewSessionView: View {
     }
 
     private let windowMidX: CGFloat?
+    @Environment(\.isSampleAccount) private var isSampleAccount
     @Environment(\.layoutDirection) private var layoutDirection
     @AppAppearance private var appearance
     @StateObject private var viewModel: ReviewSessionViewModel
@@ -1338,7 +1339,7 @@ struct ReviewSessionView: View {
 
                 if viewModel.submissionError == nil {
                     AppPrimaryButton(
-                        title: viewModel.feedbackActionTitle,
+                        title: isSampleAccount ? "Continue sample" : viewModel.feedbackActionTitle,
                         tint: actionTint
                     ) {
                         Task { await viewModel.next() }

@@ -2,6 +2,7 @@ import SwiftUI
 import WaniKaniCore
 
 struct DashboardHomeView: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
     @StateObject private var viewModel: DashboardHomeViewModel
     @State private var isShowingDashboardCustomization = false
     @State private var recentMistakesFlashcardState = DashboardRecentMistakesFlashcardState()
@@ -472,18 +473,29 @@ struct DashboardHomeView: View {
     private var communityWidget: some View {
         AppSectionTitle(icon: DashboardWidgetFamily.community.systemImage, text: "Community Banner")
         AppCard {
-            Text("Learn together in the WaniKani Community")
-                .font(.headline.weight(.semibold))
-            Text("""
-                Read study journals and book club discussions here. To post or reply, use the official \
-                WaniKani forum.
-                """)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                .fixedSize(horizontal: false, vertical: true)
+            if isSampleAccount {
+                Button {
+                    onNavigateToTab(.community)
+                } label: {
+                    Label("Read a sample discussion", systemImage: "bubble.left.and.bubble.right.fill")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("dashboard-sample-community")
+            } else {
+                Text("Learn together in the WaniKani Community")
+                    .font(.headline.weight(.semibold))
+                Text("""
+                    Read study journals and book club discussions here. To post or reply, use the official \
+                    WaniKani forum.
+                    """)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
 
-            ForEach(DashboardCommunityDestination.allCases) { destination in
-                communityDestinationButton(destination)
+                ForEach(DashboardCommunityDestination.allCases) { destination in
+                    communityDestinationButton(destination)
+                }
             }
         }
         .accessibilityElement(children: .contain)

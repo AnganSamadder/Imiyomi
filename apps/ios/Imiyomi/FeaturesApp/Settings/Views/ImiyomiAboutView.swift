@@ -3,6 +3,7 @@ import WaniKaniCore
 
 struct ImiyomiAboutView: View {
     private let info = ImiyomiSupportInfo.installed
+    @Environment(\.isSampleAccount) private var isSampleAccount
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -35,33 +36,37 @@ struct ImiyomiAboutView: View {
                     AboutRow(title: "Privacy", icon: "hand.raised.fill")
                 }
                 .accessibilityIdentifier("about-privacy")
-                Divider()
-                NavigationLink {
-                    ImiyomiFeedbackView()
-                } label: {
-                    AboutRow(title: "Send Feedback", icon: "bubble.left.fill")
-                }
-                .accessibilityIdentifier("about-feedback")
-                if let url = info.supportURL {
+                if !isSampleAccount {
                     Divider()
-                    AboutExternalButton(title: "Imiyomi Support", url: url)
+                    NavigationLink {
+                        ImiyomiFeedbackView()
+                    } label: {
+                        AboutRow(title: "Send Feedback", icon: "bubble.left.fill")
+                    }
+                    .accessibilityIdentifier("about-feedback")
+                    if let url = info.supportURL {
+                        Divider()
+                        AboutExternalButton(title: "Imiyomi Support", url: url)
+                    }
+                    Text("Use the website for quick reports, TestFlight for details, or email if you need a reply.")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
-                Text("Use the website for quick reports, TestFlight for details, or email if you need a reply.")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
             .buttonStyle(.plain)
 
-            AppSectionTitle(icon: "message.fill", text: "WaniKani Support")
-            AppCard {
-                Text("WaniKani and Tofugu don’t make or support Imiyomi.")
-                HelpOfficialHandoffButton(
-                    destination: .support,
-                    detailOverride: """
-                        For WaniKani account, billing, or service issues, choose Chat with Us in the official \
-                        Knowledge Guide.
-                        """
-                )
+            if !isSampleAccount {
+                AppSectionTitle(icon: "message.fill", text: "WaniKani Support")
+                AppCard {
+                    Text("WaniKani and Tofugu don’t make or support Imiyomi.")
+                    HelpOfficialHandoffButton(
+                        destination: .support,
+                        detailOverride: """
+                            For WaniKani account, billing, or service issues, choose Chat with Us in the official \
+                            Knowledge Guide.
+                            """
+                    )
+                }
             }
 
             AppSectionTitle(icon: "books.vertical.fill", text: "Credits")
@@ -73,7 +78,9 @@ struct ImiyomiAboutView: View {
                 }
                 Divider()
                 ForEach(Self.sources, id: \.address) { source in
-                    if let url = URL(string: source.address) {
+                    if isSampleAccount {
+                        Text(source.title)
+                    } else if let url = URL(string: source.address) {
                         AboutExternalButton(title: source.title, url: url)
                     }
                 }
@@ -154,8 +161,15 @@ private struct ImiyomiFeedbackView: View {
 }
 
 struct ImiyomiPrivacyView: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
+
     var body: some View {
         AppScreen(title: "Privacy", showsHeader: false) {
+            if isSampleAccount {
+                AppCard {
+                    Text("Exiting discards the sample. The policy below describes connected accounts.")
+                }
+            }
             AppSectionTitle(icon: "key.fill", text: "Connecting to WaniKani")
             AppCard {
                 Text("""
@@ -167,7 +181,7 @@ struct ImiyomiPrivacyView: View {
                     Imiyomi keeps a local copy of your profile, assignments, study content, review \
                     history, notes, and synonyms so you can see your progress.
                     """)
-                if let url = ImiyomiSupportInfo.installed.privacyURL {
+                if !isSampleAccount, let url = ImiyomiSupportInfo.installed.privacyURL {
                     Divider()
                     AboutExternalButton(title: "Imiyomi Privacy Policy", url: url)
                 }
@@ -227,7 +241,9 @@ struct ImiyomiPrivacyView: View {
                     """)
                 Text("""
                     You can email the developer with privacy questions. Your address and message go to \
-                    the developer’s Gmail inbox. Keep tokens and personal study data out of reports.
+                    the developer’s Gmail inbox. Messages and attachments are kept only as long as needed to \
+                    investigate and reply. You can ask the developer to remove them. Keep tokens and personal \
+                    study data out of reports.
                     """)
             }
 
@@ -245,7 +261,9 @@ struct ImiyomiPrivacyView: View {
                     Signing out doesn’t delete your WaniKani account, reverse changes, or revoke a token. \
                     To stop a token from working, revoke it on WaniKani under Settings → API Tokens.
                     """)
-                SecureExternalHandoffButton(destination: .apiTokens)
+                if !isSampleAccount {
+                    SecureExternalHandoffButton(destination: .apiTokens)
+                }
             }
         }
         .navigationTitle("Privacy")

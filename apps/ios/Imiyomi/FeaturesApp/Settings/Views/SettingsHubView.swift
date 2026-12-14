@@ -116,6 +116,7 @@ struct SettingsHubView: View {
     let onOpenCommunity: @MainActor () -> Void
     let onSignOut: @MainActor () -> Void
     private let onRetrySync: @MainActor () async -> Void
+    @Environment(\.isSampleAccount) private var isSampleAccount
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
@@ -174,7 +175,7 @@ struct SettingsHubView: View {
 
     var body: some View {
         pageLifecycle(.hub) {
-            AppScreen(title: "Settings", subtitle: "App and study controls") {
+            AppScreen(title: "Settings", subtitle: isSampleAccount ? "Sample account" : "App and study controls") {
                 sharedPreferenceStatus(for: .hub)
                 preferenceDestinations
             }
@@ -219,7 +220,11 @@ struct SettingsHubView: View {
             NavigationLink {
                 notificationsDestination
             } label: {
-                destinationLabel("Notifications", detail: "Study reminders and website email", icon: "bell.fill")
+                destinationLabel(
+                    "Notifications",
+                    detail: isSampleAccount ? "Off in the sample account" : "Study reminders and website email",
+                    icon: "bell.fill"
+                )
             }
             .accessibilityIdentifier("settings-notifications")
             Divider()
@@ -227,7 +232,8 @@ struct SettingsHubView: View {
                 dataAccountDestination
             } label: {
                 destinationLabel(
-                    "Data and Account", detail: "Sync, access, and account tools",
+                    "Data and Account",
+                    detail: isSampleAccount ? "Exit sample" : "Sync, access, and account tools",
                     icon: "person.crop.rectangle.fill"
                 )
             }
@@ -243,7 +249,7 @@ struct SettingsHubView: View {
             } label: {
                 destinationLabel(
                     "Help and WaniKani Guide",
-                    detail: "Learning method and official resources",
+                    detail: isSampleAccount ? "Learning method and topics" : "Learning method and official resources",
                     icon: "questionmark.circle.fill"
                 )
             }
@@ -252,7 +258,10 @@ struct SettingsHubView: View {
             .accessibilityIdentifier("settings-help-guide")
             Divider()
             Button(action: onOpenCommunity) {
-                destinationLabel("Community", detail: "WaniKani discussions", icon: "bubble.left.and.bubble.right.fill")
+                destinationLabel(
+                    "Community", detail: isSampleAccount ? "Sample discussion" : "WaniKani discussions",
+                    icon: "bubble.left.and.bubble.right.fill"
+                )
             }
             .accessibilityIdentifier("settings-community")
             Divider()
@@ -260,7 +269,9 @@ struct SettingsHubView: View {
                 ImiyomiAboutView()
             } label: {
                 destinationLabel(
-                    "About Imiyomi", detail: "Privacy, feedback, and credits", icon: "info.circle.fill"
+                    "About Imiyomi",
+                    detail: isSampleAccount ? "Privacy and credits" : "Privacy, feedback, and credits",
+                    icon: "info.circle.fill"
                 )
             }
             .accessibilityIdentifier("settings-about")
@@ -498,8 +509,15 @@ struct SettingsHubView: View {
         pageLifecycle(.notifications) {
             AppScreen(title: "Notifications", showsHeader: false) {
                 sharedPreferenceStatus(for: .notifications)
-                notificationsSection
-                WebsiteEmailPreferencesSection()
+                if isSampleAccount {
+                    AppCard {
+                        Text("The sample account doesn’t schedule study reminders or send email.")
+                            .accessibilityIdentifier("settings-sample-notifications")
+                    }
+                } else {
+                    notificationsSection
+                    WebsiteEmailPreferencesSection()
+                }
             }
             .navigationTitle("Notifications")
         }
@@ -586,7 +604,19 @@ struct SettingsHubView: View {
         pageLifecycle(.dataAccount) {
             AppScreen(title: "Data and Account", showsHeader: false) {
                 sharedPreferenceStatus(for: .dataAccount)
-                dataAccountSections
+                if isSampleAccount {
+                    AppCard {
+                        Text("Sample account")
+                            .font(.headline)
+                        Text("Your progress and settings stay in this sample. No WaniKani account is connected.")
+                        Button("Exit sample", action: onSignOut)
+                            .appSecondaryButtonStyle()
+                            .controlSize(.large)
+                            .accessibilityIdentifier("settings-exit-sample")
+                    }
+                } else {
+                    dataAccountSections
+                }
             }
             .navigationTitle("Data and Account")
         }
@@ -770,7 +800,7 @@ struct SettingsHubView: View {
                 visiblePage = page
                 refreshVisiblePageContext()
                 focusFailures(on: page)
-                if page == .notifications, viewModel.loadState == .loaded {
+                if !isSampleAccount, page == .notifications, viewModel.loadState == .loaded {
                     Task { @MainActor [viewModel] in
                         await viewModel.refreshNotificationPermission()
                     }
@@ -793,7 +823,7 @@ struct SettingsHubView: View {
                     from: notificationRecoveryState
                 )
                 refreshVisiblePageContext()
-                guard viewModel.loadState == .loaded else { return }
+                guard !isSampleAccount, viewModel.loadState == .loaded else { return }
                 Task { @MainActor in
                     await viewModel.refreshNotificationPermission()
                 }
@@ -870,6 +900,7 @@ struct SettingsHubView: View {
     }
 
     private func refreshVisiblePageContext() {
+        guard !isSampleAccount else { return }
         viewModel.updateEntitlementSourceState(entitlementSourceState())
         viewModel.refreshSyncFreshness()
     }
@@ -885,6 +916,7 @@ struct SettingsHubView: View {
     }
 
     private func openNotificationSettingsRecovery() {
+        guard !isSampleAccount else { return }
         let transition = NotificationSettingsRecoveryFlow.continueAfterConfirmation(
             isFixtureIsolated: viewModel.usesFixtureIsolatedPersistence,
             recorder: notificationSettingsRecoveryRecorder
@@ -1256,6 +1288,7 @@ private struct WaniKaniAccessRangeRow: View {
 
 @MainActor
 private struct HelpKnowledgeView: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
     @StateObject private var viewModel = HelpKnowledgeViewModel()
     @ObservedObject private var authSession: AppAuthenticationSession
     private let tokenValidator: any APITokenValidating
@@ -1280,7 +1313,7 @@ private struct HelpKnowledgeView: View {
     var body: some View {
         AppScreen(
             title: "Imiyomi Help",
-            subtitle: "Native guide and official destinations"
+            subtitle: isSampleAccount ? "Sample account · Offline guide" : "Native guide and official destinations"
         ) {
             HelpKnowledgeSearchCard(viewModel: viewModel)
             HelpThirdPartyIdentitySection()
@@ -1292,13 +1325,7 @@ private struct HelpKnowledgeView: View {
                     shareRecorder: helpShareRecorder
                 )
                 HelpKnowledgeCategorySection(viewModel: viewModel)
-                HelpPublicFooterSection(
-                    authSession: authSession,
-                    tokenValidator: tokenValidator,
-                    systemActionPolicy: helpSystemActionPolicy,
-                    handoffRecorder: helpHandoffRecorder
-                )
-                HelpOfficialResourcesSection()
+                accountAndResources
             case .results(let query, let count):
                 HelpKnowledgeResultsSection(
                     query: query,
@@ -1307,18 +1334,25 @@ private struct HelpKnowledgeView: View {
                 )
             case .noResults(let query):
                 HelpKnowledgeEmptySearchCard(query: query)
-                HelpPublicFooterSection(
-                    authSession: authSession,
-                    tokenValidator: tokenValidator,
-                    systemActionPolicy: helpSystemActionPolicy,
-                    handoffRecorder: helpHandoffRecorder
-                )
-                HelpOfficialResourcesSection()
+                accountAndResources
             }
         }
         .navigationTitle("Help")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("help-knowledge-screen")
+    }
+
+    @ViewBuilder
+    private var accountAndResources: some View {
+        if !isSampleAccount {
+            HelpPublicFooterSection(
+                authSession: authSession,
+                tokenValidator: tokenValidator,
+                systemActionPolicy: helpSystemActionPolicy,
+                handoffRecorder: helpHandoffRecorder
+            )
+            HelpOfficialResourcesSection()
+        }
     }
 }
 
@@ -1400,6 +1434,8 @@ private struct HelpPublicFooterSection: View {
 }
 
 private struct HelpThirdPartyIdentitySection: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
+
     var body: some View {
         AppSectionTitle(icon: "info.circle.fill", text: "About Imiyomi")
         AppCard {
@@ -1415,10 +1451,13 @@ private struct HelpThirdPartyIdentitySection: View {
             NavigationLink {
                 ImiyomiAboutView()
             } label: {
-                Label("Privacy, Feedback, and Credits", systemImage: "info.circle")
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                Label(
+                    isSampleAccount ? "Privacy and Credits" : "Privacy, Feedback, and Credits",
+                    systemImage: "info.circle"
+                )
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .accessibilityIdentifier("help-about-imiyomi")
 
@@ -1440,11 +1479,14 @@ private struct HelpThirdPartyIdentitySection: View {
                 .accessibilityElement(children: .combine)
             }
 
-            Divider()
-            HelpOfficialHandoffButton(
-                destination: .iosAppGuide,
-                detailOverride: "Read WaniKani’s official explanation of third-party iOS clients and support responsibility."
-            )
+            if !isSampleAccount {
+                Divider()
+                HelpOfficialHandoffButton(
+                    destination: .iosAppGuide,
+                    detailOverride: "Read WaniKani’s official explanation of third-party iOS clients "
+                        + "and support responsibility."
+                )
+            }
         }
         .accessibilityIdentifier("help-third-party-identity")
     }
@@ -1452,6 +1494,7 @@ private struct HelpThirdPartyIdentitySection: View {
 
 @MainActor
 private struct HelpKnowledgeSearchCard: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
     @ObservedObject var viewModel: HelpKnowledgeViewModel
     @FocusState private var searchIsFocused: Bool
 
@@ -1465,10 +1508,15 @@ private struct HelpKnowledgeSearchCard: View {
                 .focused($searchIsFocused)
                 .accessibilityIdentifier("help-knowledge-search")
 
-            Text("This curated native index provides common starting points. The official Knowledge site remains the complete source.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                isSampleAccount
+                    ? "Search the topics included in the sample account."
+                    : "This curated native index provides common starting points. "
+                        + "The official Knowledge site remains the complete source."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
 
             if viewModel.hasSearchInput {
                 Button("Clear Search") {
@@ -1480,14 +1528,17 @@ private struct HelpKnowledgeSearchCard: View {
                 .accessibilityHint("Clears the query and returns to help categories")
             }
 
-            Divider()
-            HelpOfficialHandoffButton(destination: .knowledgeGuide)
+            if !isSampleAccount {
+                Divider()
+                HelpOfficialHandoffButton(destination: .knowledgeGuide)
+            }
         }
     }
 }
 
 @MainActor
 private struct HelpMethodSection: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
     let systemActionPolicy: HelpSystemActionPolicy
     let shareRecorder: any HelpShareRecording
 
@@ -1524,25 +1575,27 @@ private struct HelpMethodSection: View {
                 .accessibilityLabel("Step \(concept.position), \(concept.title). \(concept.explanation)")
             }
 
-            Divider()
-            HelpOfficialHandoffButton(destination: .methodGuide)
+            if !isSampleAccount {
+                Divider()
+                HelpOfficialHandoffButton(destination: .methodGuide)
 
-            Button("Share Official Method Guide", systemImage: "square.and.arrow.up") {
-                prepareShare()
-            }
-            .buttonStyle(.bordered)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .accessibilityIdentifier("help-method-share")
-            .accessibilityHint("Prepares the exact official guide for the iOS share sheet")
+                Button("Share Official Method Guide", systemImage: "square.and.arrow.up") {
+                    prepareShare()
+                }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier("help-method-share")
+                .accessibilityHint("Prepares the exact official guide for the iOS share sheet")
 
-            if let shareResult {
-                Label(shareResult.message, systemImage: shareResult.systemImage)
-                    .font(.caption)
-                    .foregroundStyle(shareResult.isFailure ? Color.red : Color.secondary)
-                    .accessibilityIdentifier("help-method-share-result")
+                if let shareResult {
+                    Label(shareResult.message, systemImage: shareResult.systemImage)
+                        .font(.caption)
+                        .foregroundStyle(shareResult.isFailure ? Color.red : Color.secondary)
+                        .accessibilityIdentifier("help-method-share-result")
+                }
             }
         }
-        .sheet(item: $shareRequest) { request in
+        .sheet(item: isSampleAccount ? .constant(nil) : $shareRequest) { request in
             HelpActivityShareSheet(request: request) { result in
                 shareResult = result
                 shareRequest = nil
@@ -1644,6 +1697,7 @@ private struct HelpActivityShareSheet: UIViewControllerRepresentable {
 
 @MainActor
 private struct HelpKnowledgeCategorySection: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
     @ObservedObject var viewModel: HelpKnowledgeViewModel
 
     var body: some View {
@@ -1655,15 +1709,31 @@ private struct HelpKnowledgeCategorySection: View {
                     .accessibilityAddTraits(.isHeader)
 
                 ForEach(viewModel.articles(in: category)) { article in
-                    HelpOfficialHandoffButton(
-                        destination: article.destination,
-                        detailOverride: article.summary
-                    )
+                    HelpKnowledgeArticleRow(article: article)
                 }
 
-                Divider()
-                HelpOfficialHandoffButton(destination: category.destination)
+                if !isSampleAccount {
+                    Divider()
+                    HelpOfficialHandoffButton(destination: category.destination)
+                }
             }
+        }
+    }
+}
+
+private struct HelpKnowledgeArticleRow: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
+    let article: HelpKnowledgeArticle
+
+    var body: some View {
+        if isSampleAccount {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(article.title).font(.body.weight(.semibold))
+                Text(article.summary).font(.caption).foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            HelpOfficialHandoffButton(destination: article.destination, detailOverride: article.summary)
         }
     }
 }
@@ -1685,10 +1755,7 @@ private struct HelpKnowledgeResultsSection: View {
                 Text(article.category.displayName)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                HelpOfficialHandoffButton(
-                    destination: article.destination,
-                    detailOverride: article.summary
-                )
+                HelpKnowledgeArticleRow(article: article)
             }
         }
         .accessibilityIdentifier("help-search-results")
@@ -1696,6 +1763,7 @@ private struct HelpKnowledgeResultsSection: View {
 }
 
 private struct HelpKnowledgeEmptySearchCard: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
     let query: String
 
     var body: some View {
@@ -1704,7 +1772,11 @@ private struct HelpKnowledgeEmptySearchCard: View {
             ContentUnavailableView(
                 "No results for “\(query)”",
                 systemImage: "magnifyingglass",
-                description: Text("Try a broader term or search the complete official Knowledge Guide.")
+                description: Text(
+                    isSampleAccount
+                        ? "Try a broader term."
+                        : "Try a broader term or search the complete official Knowledge Guide."
+                )
             )
             .accessibilityIdentifier("help-search-empty")
         }

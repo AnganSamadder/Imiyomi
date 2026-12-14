@@ -330,16 +330,21 @@ struct LessonQuizFeedbackPresentation: Equatable {
     init?(
         feedback: LessonSessionViewModel.Feedback,
         completionIntentState: LessonSessionSnapshot.CompletionIntentState? = nil,
-        continuingStartsAssignment: Bool = false
+        continuingStartsAssignment: Bool = false,
+        isSampleAccount: Bool = false
     ) {
         switch feedback {
         case .none:
             return nil
         case .correct:
             title = "Correct"
-            detail = continuingStartsAssignment
-                ? "Continue adds this item to your WaniKani reviews."
-                : "Your answer was accepted."
+            if continuingStartsAssignment {
+                detail = isSampleAccount
+                    ? "Continue finishes this sample lesson."
+                    : "Continue adds this item to your WaniKani reviews."
+            } else {
+                detail = "Your answer was accepted."
+            }
             systemImage = "checkmark.circle.fill"
             tone = .success
         case .incorrect(let expected):
@@ -611,6 +616,7 @@ private struct LessonPronunciationStatusView: View {
 }
 
 struct LessonSessionView: View {
+    @Environment(\.isSampleAccount) private var isSampleAccount
     @AppAppearance private var appearance
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
@@ -2246,7 +2252,8 @@ struct LessonSessionView: View {
         if let presentation = LessonQuizFeedbackPresentation(
             feedback: viewModel.feedback,
             completionIntentState: viewModel.completionIntentState,
-            continuingStartsAssignment: viewModel.continuingStartsAssignment
+            continuingStartsAssignment: viewModel.continuingStartsAssignment,
+            isSampleAccount: isSampleAccount
         ) {
             LessonQuizFeedbackView(presentation: presentation)
                 .accessibilityFocused($isQuizFeedbackAccessibilityFocused)

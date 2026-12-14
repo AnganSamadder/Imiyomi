@@ -175,6 +175,7 @@ final class AppAuthenticationSession: ObservableObject {
     @Published private(set) var transactionFailure: AuthenticationTransactionFailure?
     @Published private(set) var needsAccountRecovery = false
 
+    private let sampleOnly: Bool
     private var fixtureToken: String?
     private let productionManager: AuthenticationManager?
     private let fixtureIsolation: FixtureIsolationBoundary?
@@ -290,8 +291,10 @@ final class AppAuthenticationSession: ObservableObject {
         fixtureLoginFailure: AuthenticationTransactionFailure? = nil,
         fixtureLogoutFailure: AuthenticationTransactionFailure? = nil,
         checkedAccountCleanup: (@MainActor () throws -> Void)? = nil,
-        productionAccountRevision: (@MainActor () -> Int)? = nil
+        productionAccountRevision: (@MainActor () -> Int)? = nil,
+        sampleOnly: Bool = false
     ) {
+        self.sampleOnly = sampleOnly
         self.isAuthenticated = isAuthenticated
         transactionFailure = productionManager?.transactionFailure
         self.fixtureToken = fixtureToken
@@ -307,6 +310,22 @@ final class AppAuthenticationSession: ObservableObject {
         self.checkedAccountCleanup = checkedAccountCleanup
         self.productionAccountRevision = productionAccountRevision
         self.accountRevision = productionAccountRevision?() ?? 0
+    }
+
+    /// Settings requires a session object. This one has no credential or storage backend.
+    static func sampleAccount() -> AppAuthenticationSession {
+        AppAuthenticationSession(
+            isAuthenticated: false,
+            fixtureToken: nil,
+            productionManager: nil,
+            fixtureIsolation: nil,
+            fixtureAdmissionLedger: nil,
+            fixtureAccountSuiteName: nil,
+            fixtureAccountDefaults: nil,
+            invalidateFixtureAccountState: nil,
+            clearProductionAccountState: nil,
+            sampleOnly: true
+        )
     }
 
     static func production(
@@ -384,6 +403,7 @@ final class AppAuthenticationSession: ObservableObject {
     }
 
     func loginDisposition(for apiKey: String) -> AuthenticationLoginDisposition {
+        guard !sampleOnly else { return .unavailable }
         if let productionManager { return productionManager.loginDisposition(for: apiKey) }
         guard let current = fixtureToken else { return .connect }
         if current == apiKey { return .unchanged }
@@ -399,6 +419,7 @@ final class AppAuthenticationSession: ObservableObject {
 
     @discardableResult
     func login(apiKey: String) -> AuthenticationTransactionResult {
+        guard !sampleOnly else { return .failed(.credentialSave) }
         let initialRevision = accountRevision
         let initiallyAuthenticated = isAuthenticated
         defer {
@@ -486,6 +507,7 @@ final class AppAuthenticationSession: ObservableObject {
 
     @discardableResult
     func logout() -> AuthenticationTransactionResult {
+        guard !sampleOnly else { return .signedOut }
         defer { retainedSignInCoordinator?.accountDidChange() }
         if let productionManager {
             defer { synchronizeProductionRevision() }
@@ -1860,7 +1882,7 @@ struct RootAppRuntime {
         fixtureScriptExecutor: HermeticFixtureScriptExecutor? = nil
     ) {
         precondition(
-            isFixture == container.runtimeDependencyMode.isFixture,
+            container.runtimeDependencyMode != .sample && isFixture == container.runtimeDependencyMode.isFixture,
             "Runtime and container dependency modes must match."
         )
         precondition(

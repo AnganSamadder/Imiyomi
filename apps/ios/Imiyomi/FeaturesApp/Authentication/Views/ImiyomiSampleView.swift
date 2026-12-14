@@ -18,6 +18,8 @@ struct ImiyomiSampleView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @AppAppearance private var appearance
+    @Environment(\.appColorTheme) private var colorTheme
+    @State private var account: SampleAccountSession?
     @State private var step = Step.lesson
     @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 76
 
@@ -48,6 +50,7 @@ struct ImiyomiSampleView: View {
                             .accessibilityIdentifier("sample-complete")
                         Text(japanese: "You remembered both the meaning (mountain) and the reading (やま, yama).")
                     }
+                    exploreAccount
                     AppPrimaryButton(title: "Reset sample") { step = .lesson }
                         .accessibilityIdentifier("sample-reset")
                 }
@@ -73,6 +76,31 @@ struct ImiyomiSampleView: View {
             }
         }
         .tint(appearance.accent)
+        .fullScreenCover(item: $account) { session in
+            SampleAccountView(session: session)
+        }
+    }
+
+    private var exploreAccount: some View {
+        AppCard {
+            Text("Explore more of Imiyomi")
+                .font(.headline)
+            Text("Try Today, Reviews and Lessons with fictional data. Changes disappear when you exit.")
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                account = SampleAccountSession(colorTheme: colorTheme)
+            } label: {
+                Label("Explore sample account", systemImage: "rectangle.stack.person.crop")
+                    .font(.headline)
+                    .foregroundStyle(appearance.accent)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("sample-account-open")
+        }
     }
 
     @ToolbarContentBuilder
@@ -128,6 +156,7 @@ struct ImiyomiSampleView: View {
         Text("Practice one word without an account. Imiyomi won’t save or send your answers.")
             .font(.footnote)
             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+        if step == .lesson { exploreAccount }
     }
 }
 
