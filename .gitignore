@@ -4,7 +4,10 @@
 __pycache__/
 *.pyc
 
+node_modules/
+
 # Native build products
+/apps/ios/build/
 .build/
 .swiftpm/
 *.xcodeproj/

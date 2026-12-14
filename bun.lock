@@ -1,0 +1,25 @@
+{
+  "lockfileVersion": 1,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "imiyomi",
+    },
+    "apps/ios": {
+      "name": "@imiyomi/ios",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@imiyomi/design-tokens": "workspace:*",
+      },
+    },
+    "packages/design-tokens": {
+      "name": "@imiyomi/design-tokens",
+      "version": "0.1.0",
+    },
+  },
+  "packages": {
+    "@imiyomi/design-tokens": ["@imiyomi/design-tokens@workspace:packages/design-tokens"],
+
+    "@imiyomi/ios": ["@imiyomi/ios@workspace:apps/ios"],
+  }
+}
