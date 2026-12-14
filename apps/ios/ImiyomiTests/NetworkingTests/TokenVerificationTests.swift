@@ -241,11 +241,11 @@ private class SyntheticUserProtocol: URLProtocol, @unchecked Sendable {
 }
 
 private final class UnknownSubscriptionProtocol: SyntheticUserProtocol, @unchecked Sendable {
-    override class var responseData: Data { VerifiedUserProtocol.profile(subscriptionType: "unknown") }
+    override static var responseData: Data { VerifiedUserProtocol.profile(subscriptionType: "unknown") }
 }
 
 private final class VerifiedUserProtocol: SyntheticUserProtocol, @unchecked Sendable {
-    override class var responseData: Data { profile(subscriptionType: "recurring") }
+    override static var responseData: Data { profile(subscriptionType: "recurring") }
 
     static func profile(subscriptionType: String) -> Data {
         Data(#"""
