@@ -32,10 +32,10 @@ class AcceptanceLogTests(unittest.TestCase):
             ["git", *args], cwd=self.env.get("GIT_WORK_TREE", ROOT), env=self.env, text=True
         ).strip()
 
-    def check(self, *rejected):
+    def check(self, *rejected, cwd=None):
         run = subprocess.run(
             [sys.executable, ROOT / "scripts/check-repository.py"],
-            cwd=self.work, env=self.env, capture_output=True, text=True,
+            cwd=cwd or self.work, env=self.env, capture_output=True, text=True,
         )
         self.assertEqual(run.returncode, 1 if rejected else 0, run.stderr[:400])
         self.assertCountEqual(run.stderr.splitlines(), [
@@ -44,6 +44,10 @@ class AcceptanceLogTests(unittest.TestCase):
 
     def test_unchanged_archive_passes(self):
         self.check()
+
+    def test_nested_invocation_checks_the_whole_tree_with_root_relative_paths(self):
+        self.git("update-index", "--add", "--cacheinfo", "100644", self.blob, "outside.log")
+        self.check("outside.log", cwd=(self.work / LOG).parent)
 
     def test_changed_blob_at_the_original_path_is_rejected(self):
         other = self.git("rev-parse", "HEAD:README.md")

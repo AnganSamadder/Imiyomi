@@ -46,6 +46,8 @@ def violations(paths):
 
 
 def main():
+    # A nested invocation must check every tracked path against the same inventory.
+    os.chdir(subprocess.check_output(["git", "rev-parse", "--show-toplevel"]).rstrip(b"\n"))
     bad = violations(publication_paths())
     for name in bad:
         print(f"Excluded publication artifact: {name}", file=sys.stderr)
