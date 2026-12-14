@@ -476,6 +476,16 @@ struct RootAppFlowView: View {
         presentedRoute = nil
     }
 
+    private var dashboardCommunityAction: ((DashboardCommunityDestination) -> Void)? {
+        guard community.reader != nil else { return nil }
+        return { destination in openCommunity(destination) }
+    }
+
+    private var settingsCommunityAction: (@MainActor () -> Void)? {
+        guard community.reader != nil else { return nil }
+        return { navigate(to: .community) }
+    }
+
     @ViewBuilder
     private func primaryRootView(
         for route: AppRoute,
@@ -500,7 +510,7 @@ struct RootAppFlowView: View {
                 },
                 onPresentLessonContentReplay: presentLessonContentReplay,
                 onNavigateToSubject: openSubject,
-                onNavigateToCommunity: community.reader == nil ? nil : openCommunity
+                onNavigateToCommunity: dashboardCommunityAction
             )
         case .reviews:
             // SwiftUI may reevaluate this tab while the signed-out parent is
@@ -565,7 +575,7 @@ struct RootAppFlowView: View {
                 tokenValidator: tokenValidator,
                 onboardingProgressStore: onboardingProgressStore,
                 entitlementSourceState: container.currentSettingsEntitlementSourceState,
-                onOpenCommunity: community.reader == nil ? nil : { navigate(to: .community) },
+                onOpenCommunity: settingsCommunityAction,
                 onSignOut: onSignOut,
                 notificationSettingsRecoveryRecorder: notificationSettingsRecoveryRecorder,
                 onRetrySync: onRetrySync
