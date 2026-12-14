@@ -681,8 +681,8 @@ final class AccountRuntime: ObservableObject {
         let message: String
         switch failure.kind {
         case .offline: message = "The account could not connect. Reconnect and retry syncing."
-        case .server: message = "WaniKani is unavailable. Please retry syncing."
-        case .rateLimited: message = "WaniKani asked the app to wait. Please retry syncing shortly."
+        case .server: message = "Sync is unavailable. Try again in a moment."
+        case .rateLimited: message = "Too many requests. Try syncing again shortly."
         case .other:
             if error as? OwnershipError == .cleanupIncomplete {
                 message = "Account cleanup did not finish. Retry sign out or account replacement before opening Lessons."

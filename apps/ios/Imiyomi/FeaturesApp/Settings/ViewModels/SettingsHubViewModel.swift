@@ -58,10 +58,10 @@ enum WebsiteEmailPreferencesMapping {
     static let presentation = WebsiteEmailPreferencesPresentation(
         title: "Website Email Preferences",
         introduction: "Email preferences are managed on WaniKani.com. "
-            + "This app cannot read or change your current website email choices. "
+            + "Imiyomi cannot read or change your current website email choices. "
             + "Study reminders are local to this iPhone. Continuing opens the official account settings page "
             + "without sending your API token or app session; you may need to sign in there.",
-        ownershipExplanation: "Website email updates come from WaniKani and go to the email on your website account. Study reminders above are created by this app on this iPhone.",
+        ownershipExplanation: "Website emails come from WaniKani. Imiyomi schedules reminders on this iPhone.",
         privacyExplanation: "Reference only. The app does not read or display your current website choices, and nothing here changes them.",
         handoffExplanation: "To view or change the website choices, continue to official WaniKani Account Settings in your browser.",
         ownership: .officialWebsite,
@@ -677,7 +677,7 @@ enum HelpOfficialDestination: String, CaseIterable, Hashable, Sendable {
         case .websiteAppSettings: "App Settings"
         case .audioGuide: "Audio"
         case .readingsAndMeanings: "Readings vs Meanings"
-        case .iosAppGuide: "The WaniKani iOS App"
+        case .iosAppGuide: "Third-Party iOS Apps"
         case .extraStudyGuide: "Extra Study"
         case .heatMapGuide: "Heat Map"
         case .serviceStatus: "Live Service Status"
@@ -822,7 +822,7 @@ enum HelpPublicFooterAction: String, CaseIterable, Equatable, Identifiable, Send
         case .joinUs:
             "Create a new WaniKani account on the official website."
         case .existingUserSignIn:
-            "Connect this app to an existing WaniKani account with an API token. Website email and password credentials are never entered here."
+            "Use an API token to connect Imiyomi. Sign in only on the official WaniKani website."
         case .tofugu:
             "Visit the company that created WaniKani."
         }
@@ -854,7 +854,7 @@ enum HelpSupportResponsibility: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .appClient: "This app"
+        case .appClient: "Imiyomi"
         case .wanikaniAccountOrService: "WaniKani"
         }
     }
@@ -862,7 +862,7 @@ enum HelpSupportResponsibility: String, CaseIterable, Identifiable, Sendable {
     var guidance: String {
         switch self {
         case .appClient:
-            "Questions or bugs specific to this app belong with its creator, not WaniKani support."
+            "Contact the Imiyomi developer for app questions and bug reports."
         case .wanikaniAccountOrService:
             "Account or service questions belong with official WaniKani support."
         }
@@ -1269,13 +1269,13 @@ final class HelpKnowledgeViewModel: ObservableObject {
             id: "readings-meanings",
             title: "Readings vs Meanings",
             category: .japanese,
-            summary: "Understand when WaniKani asks for Japanese readings or English meanings.",
+            summary: "Learn when to enter a Japanese reading or an English meaning.",
             keywords: ["reading", "meaning", "onyomi", "kunyomi"],
             destination: .readingsAndMeanings
         ),
         HelpKnowledgeArticle(
             id: "ios-app",
-            title: "The WaniKani iOS App",
+            title: HelpOfficialDestination.iosAppGuide.title,
             category: .apiAndThirdPartyApps,
             summary: "Read WaniKani’s official explanation of third-party iOS clients and support responsibility.",
             keywords: ["api", "third party", "iphone", "ios"],

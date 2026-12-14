@@ -138,7 +138,7 @@ private struct SampleAccountGuide: View {
             List {
                 Section {
                     Text("This sample uses fictional data. You can study, edit notes and try different settings.")
-                    Text("Nothing goes to WaniKani. Exiting resets the sample.")
+                    Text("Your sample work stays on this iPhone and resets when you exit.")
                 }
                 Section {
                     Text(japanese: "山   mountain   やま (yama)")

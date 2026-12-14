@@ -104,7 +104,10 @@ struct AuthenticationTransactionBoundaryTests {
         #expect(await request.value == nil)
         #expect(context.transactions.calls == 2)
         #expect(context.sut.recoveryPresentation?.operation == .logout)
-        #expect(context.sut.recoveryPresentation?.message == "This iPhone couldn’t clear local WaniKani data. You are still signed in.")
+        #expect(
+            context.sut.recoveryPresentation?.message
+                == "Imiyomi couldn’t clear your account data on this iPhone. You’re still signed in."
+        )
     }
 
     @Test(arguments: BoundaryOperation.allCases)

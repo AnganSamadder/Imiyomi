@@ -316,7 +316,9 @@ struct SettingsHubSaveStateTests {
 
     @Test("Third-party app support and the exact official guide route stay separate")
     func test_helpSupportResponsibility_whenScopeChanges_routesOnlyOfficialServiceIssues() {
+        #expect(HelpSupportResponsibility.appClient.title == "Imiyomi")
         #expect(HelpSupportResponsibility.appClient.officialDestination == nil)
+        #expect(HelpOfficialDestination.iosAppGuide.title == "Third-Party iOS Apps")
         #expect(
             HelpSupportResponsibility.wanikaniAccountOrService.officialDestination
                 == .support

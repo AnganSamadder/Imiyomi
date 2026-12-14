@@ -11,6 +11,32 @@ final class SettingsDestinationUITests: XCTestCase {
 
     override func tearDownWithError() throws { application?.terminate() }
 
+    func testHelpExplainsWhoSupportsImiyomiAndOpensAbout() {
+        let app = launchControlledSettings(extraArguments: [])
+        let help = app.buttons["settings-help-guide"]
+        reveal(help, in: app)
+        XCTAssertTrue(help.label.contains("Help and Guides"))
+        help.tap()
+
+        XCTAssertTrue(app.navigationBars["Help"].waitForExistence(timeout: 5))
+        let disclosure = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Imiyomi is an unofficial WaniKani client.")
+        ).firstMatch
+        reveal(disclosure, in: app)
+        let about = app.buttons["help-about-imiyomi"]
+        reveal(about, in: app)
+        capture("imiyomi-help-attribution", in: app)
+        about.tap()
+
+        XCTAssertTrue(app.navigationBars["About Imiyomi"].waitForExistence(timeout: 5))
+        let identity = app.descendants(matching: .any)["about-app-info"]
+        XCTAssertTrue(identity.waitForExistence(timeout: 5))
+        XCTAssertTrue(identity.label.hasPrefix("Imiyomi"))
+        XCTAssertTrue(identity.label.contains("Unofficial WaniKani client"))
+        goBack(in: app)
+        XCTAssertTrue(app.navigationBars["Help"].waitForExistence(timeout: 5))
+    }
+
     func testAboutOffersOfflinePrivacyAndTestFlightFeedback() {
         let app = launchControlledSettings(extraArguments: [])
         openPage("about", in: app)

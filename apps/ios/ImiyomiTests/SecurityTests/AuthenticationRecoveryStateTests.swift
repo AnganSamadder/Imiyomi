@@ -49,15 +49,15 @@ struct AuthenticationRecoveryStateTests {
             ),
             (
                 .decodingFailed(TokenVerificationFixtureError()),
-                "WaniKani returned a response this app couldn’t read. Please try again."
+                "Imiyomi couldn’t read the verification response. Please try again."
             ),
             (
                 .invalidURL,
-                "This app couldn’t prepare a secure verification request. Please try again."
+                "Imiyomi couldn’t prepare a secure verification request. Please try again."
             ),
             (
                 .requestBlockedByPolicy,
-                "This app blocked the verification request. No credential was sent."
+                "Imiyomi blocked the verification request. No credential was sent."
             )
         ]
 
@@ -86,13 +86,13 @@ struct AuthenticationRecoveryStateTests {
             error: NetworkError.rateLimited(retryAfter: -1)
         )
 
-        #expect(oneSecond.message == "WaniKani is limiting requests. Try again in 1 second.")
+        #expect(oneSecond.message == "Too many requests. Try again in 1 second.")
         #expect(oneSecond.retryAfterSeconds == 1)
-        #expect(thirtySeconds.message == "WaniKani is limiting requests. Try again in 30 seconds.")
+        #expect(thirtySeconds.message == "Too many requests. Try again in 30 seconds.")
         #expect(thirtySeconds.retryAfterSeconds == 30)
-        #expect(zeroSeconds.message == "WaniKani is limiting requests right now. Please try again shortly.")
+        #expect(zeroSeconds.message == "Too many requests. Try again shortly.")
         #expect(zeroSeconds.retryAfterSeconds == nil)
-        #expect(negativeSeconds.message == "WaniKani is limiting requests right now. Please try again shortly.")
+        #expect(negativeSeconds.message == "Too many requests. Try again shortly.")
         #expect(negativeSeconds.retryAfterSeconds == nil)
     }
 
@@ -109,12 +109,18 @@ struct AuthenticationRecoveryStateTests {
         #expect(gate.allowsSubmission(at: now) == false)
         #expect(gate.remainingSeconds(at: now) == 30)
         #expect(gate.actionTitle(at: now) == "Try Again in 30 Seconds")
-        #expect(gate.failureMessage(defaultMessage: "ignored", at: now) == "WaniKani is limiting requests. Try again in 30 seconds.")
+        #expect(
+            gate.failureMessage(defaultMessage: "ignored", at: now)
+                == "Too many requests. Try again in 30 seconds."
+        )
         #expect(gate.actionTitle(at: now.addingTimeInterval(29)) == "Try Again in 1 Second")
         #expect(gate.allowsSubmission(at: now.addingTimeInterval(30)) == true)
         #expect(gate.remainingSeconds(at: now.addingTimeInterval(30)) == nil)
         #expect(gate.actionTitle(at: now.addingTimeInterval(30)) == "Continue")
-        #expect(gate.failureMessage(defaultMessage: "ignored", at: now.addingTimeInterval(30)) == "WaniKani’s retry wait has ended. Try connecting again.")
+        #expect(
+            gate.failureMessage(defaultMessage: "ignored", at: now.addingTimeInterval(30))
+                == "You can try connecting again now."
+        )
     }
 
     @Test
@@ -168,7 +174,7 @@ struct AuthenticationRecoveryStateTests {
             error: NetworkError.unknown(TokenVerificationFixtureError())
         )
 
-        #expect(presentation.message == "WaniKani couldn’t verify that token. Please try again.")
+        #expect(presentation.message == "Imiyomi couldn’t verify that token. Please try again.")
         #expect(presentation.message.contains("fixture-private-token") == false)
     }
 

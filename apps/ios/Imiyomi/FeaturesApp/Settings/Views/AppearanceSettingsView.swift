@@ -36,7 +36,7 @@ struct AppearanceSettingsView: View {
                     themeChoice(theme)
                 }
             }
-            Text("Applies throughout the app on this iPhone. Your WaniKani.com appearance stays the same.")
+            Text("This theme applies only to Imiyomi on this iPhone.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 

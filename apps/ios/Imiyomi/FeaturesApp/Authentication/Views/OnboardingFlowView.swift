@@ -125,7 +125,7 @@ struct OnboardingFlowView: View {
                 Text("Unofficial WaniKani client")
                     .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Connect your existing WaniKani account to study online.")
+                Text("Connect your existing account to study online.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -150,7 +150,7 @@ struct OnboardingFlowView: View {
             onboardingPoint(
                 icon: "calendar.badge.clock",
                 title: "Come back for reviews",
-                detail: "Recall each item when WaniKani schedules it."
+                detail: "Review each item when it’s due."
             )
         }
     }
@@ -370,8 +370,8 @@ struct OnboardingFlowView: View {
         switch viewModel.currentStep {
         case .learningLoop:
             return OnboardingStepContent(
-                title: "How WaniKani Works",
-                subtitle: "Lessons, Reviews, every day",
+                title: "Study with Imiyomi",
+                subtitle: "Lessons and daily reviews",
                 tint: .blue
             )
         case .memorySystem:
@@ -382,8 +382,8 @@ struct OnboardingFlowView: View {
             )
         case .connectAccount:
             return OnboardingStepContent(
-                title: "Connect WaniKani",
-                subtitle: "Use an API token from your account",
+                title: "Connect Your Account",
+                subtitle: "Use a WaniKani API token",
                 tint: .pink
             )
         }

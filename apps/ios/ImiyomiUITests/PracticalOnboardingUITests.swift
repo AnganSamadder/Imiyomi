@@ -53,6 +53,9 @@ final class PracticalOnboardingUITests: XCTestCase {
         XCTAssertTrue(learn.waitForExistence(timeout: 5))
         reveal(learn, in: app)
         learn.tap()
+        let title = app.staticTexts["app-screen-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, "Study with Imiyomi")
         let primary = app.buttons["onboarding-primary-action"]
         for _ in 0..<2 {
             reveal(primary, in: app)
@@ -61,6 +64,7 @@ final class PracticalOnboardingUITests: XCTestCase {
 
         let effects = app.staticTexts["token-account-effects"]
         XCTAssertTrue(effects.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, "Connect Your Account")
         let warning = "When you submit lessons, reviews or edits, you change your WaniKani account."
         XCTAssertEqual(effects.label, warning)
         let handoff = app.buttons["external-handoff-apiTokens"]

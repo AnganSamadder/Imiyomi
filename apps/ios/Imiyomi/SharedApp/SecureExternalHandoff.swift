@@ -11,7 +11,7 @@ enum WaniKaniExternalDestination: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .accountSettings: "Account Settings"
         case .apiTokens: "Manage API Tokens"
-        case .appSettings: "WaniKani App Settings"
+        case .appSettings: "Website Study Settings"
         case .community: "WaniKani Community"
         case .knowledgeGuide: "WaniKani Knowledge Guide"
         }
@@ -24,7 +24,7 @@ enum WaniKaniExternalDestination: String, CaseIterable, Hashable, Sendable {
         case .apiTokens:
             "Create or revoke personal access tokens on WaniKani."
         case .appSettings:
-            "Review the complete website lesson and review preferences."
+            "Manage lesson and review preferences on the WaniKani website."
         case .community:
             "Read and join discussions on the official forum in your browser."
         case .knowledgeGuide:

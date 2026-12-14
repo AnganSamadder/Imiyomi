@@ -67,7 +67,7 @@ struct AuthenticationTokenVerificationFailurePresentation: Equatable, Sendable {
         let resolvedMessage: String
 
         guard let networkError = error as? NetworkError else {
-            message = "WaniKani couldn’t verify that token. Please try again."
+            message = "Imiyomi couldn’t verify that token. Please try again."
             retryAfterSeconds = nil
             return
         }
@@ -79,24 +79,24 @@ struct AuthenticationTokenVerificationFailurePresentation: Equatable, Sendable {
             resolvedMessage = "You appear to be offline. Reconnect and try again."
         case let .rateLimited(retryAfter):
             guard retryAfter > 0 else {
-                message = "WaniKani is limiting requests right now. Please try again shortly."
+                message = "Too many requests. Try again shortly."
                 retryAfterSeconds = nil
                 return
             }
             let safeRetryAfter = min(retryAfter, Self.maximumRetryAfterSeconds)
             let unit = safeRetryAfter == 1 ? "second" : "seconds"
-            resolvedMessage = "WaniKani is limiting requests. Try again in \(safeRetryAfter) \(unit)."
+            resolvedMessage = "Too many requests. Try again in \(safeRetryAfter) \(unit)."
             resolvedRetryAfterSeconds = safeRetryAfter
         case let .serverError(statusCode):
             resolvedMessage = "WaniKani’s servers couldn’t verify the token (error \(statusCode)). Try again in a moment."
         case .decodingFailed:
-            resolvedMessage = "WaniKani returned a response this app couldn’t read. Please try again."
+            resolvedMessage = "Imiyomi couldn’t read the verification response. Please try again."
         case .invalidURL:
-            resolvedMessage = "This app couldn’t prepare a secure verification request. Please try again."
+            resolvedMessage = "Imiyomi couldn’t prepare a secure verification request. Please try again."
         case .requestBlockedByPolicy:
-            resolvedMessage = "This app blocked the verification request. No credential was sent."
+            resolvedMessage = "Imiyomi blocked the verification request. No credential was sent."
         case .unknown:
-            resolvedMessage = "WaniKani couldn’t verify that token. Please try again."
+            resolvedMessage = "Imiyomi couldn’t verify that token. Please try again."
         }
 
         message = resolvedMessage
@@ -148,10 +148,10 @@ struct AuthenticationTokenVerificationRetryGate: Equatable, Sendable {
     func failureMessage(defaultMessage: String, at date: Date) -> String {
         guard retryNotBefore != nil else { return defaultMessage }
         guard let remaining = remainingSeconds(at: date) else {
-            return "WaniKani’s retry wait has ended. Try connecting again."
+            return "You can try connecting again now."
         }
         let unit = remaining == 1 ? "second" : "seconds"
-        return "WaniKani is limiting requests. Try again in \(remaining) \(unit)."
+        return "Too many requests. Try again in \(remaining) \(unit)."
     }
 }
 
@@ -286,7 +286,7 @@ final class AuthenticationRecoveryViewModel: ObservableObject {
         case .credentialRead:
             return "This iPhone couldn’t read the saved credential. You are still signed in."
         case .accountClear:
-            return "This iPhone couldn’t clear local WaniKani data. You are still signed in."
+            return "Imiyomi couldn’t clear your account data on this iPhone. You’re still signed in."
         case .credentialSave:
             return "This iPhone couldn’t finish the sign-out transaction. You are still signed in."
         case .credentialDelete:
