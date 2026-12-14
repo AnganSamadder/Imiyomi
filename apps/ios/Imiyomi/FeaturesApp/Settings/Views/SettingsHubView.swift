@@ -682,8 +682,8 @@ struct SettingsHubView: View {
         }
     }
 
-    // Existing pages keep their own screen and navigation behavior. Recovery remains
-    // reachable above them, with a separate scroll area for larger text.
+    // Keep recovery and the destination in separate bounds. An inset lets the
+    // token field scroll behind the save message and intercepts taps on it.
     private func existingDestination<Content: View>(
         _ page: Page,
         @ViewBuilder content: () -> Content
@@ -691,19 +691,22 @@ struct SettingsHubView: View {
         let destination = content()
         return pageLifecycle(page) {
             GeometryReader { geometry in
-                destination
-                    .safeAreaInset(edge: .top, spacing: 0) {
-                        if viewModel.loadState != .loaded || viewModel.hasUnsavedPreference {
-                            ScrollView {
-                                VStack(alignment: .leading, spacing: AppTheme.spacing) {
-                                    sharedPreferenceStatus(for: page)
-                                }
-                                .padding(AppTheme.screenPadding)
-                            }
-                            .frame(maxHeight: geometry.size.height / 2)
-                            .background(appearance.screenBackground)
+                VStack(spacing: 0) {
+                    if viewModel.loadState != .loaded || viewModel.hasUnsavedPreference {
+                        let status = VStack(alignment: .leading, spacing: AppTheme.spacing) {
+                            sharedPreferenceStatus(for: page)
                         }
+                        .padding(AppTheme.screenPadding)
+
+                        ViewThatFits(in: .vertical) {
+                            status.fixedSize(horizontal: false, vertical: true)
+                            ScrollView { status }
+                        }
+                        .frame(maxHeight: geometry.size.height / 2)
+                        .background(appearance.screenBackground)
                     }
+                    destination.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
         }
     }
