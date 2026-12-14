@@ -86,9 +86,13 @@ struct ReviewKanaChartView: View {
     }
 
     private var currentAnswer: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let layout = verticalSizeClass == .compact
+            ? AnyLayout(HStackLayout(spacing: 12))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+        return layout {
             Text("Current answer")
                 .font(.caption.weight(.semibold))
+                .fixedSize(horizontal: verticalSizeClass == .compact, vertical: true)
             ViewThatFits(in: .horizontal) {
                 answerText
                 ScrollView(.horizontal) {
@@ -97,6 +101,7 @@ struct ReviewKanaChartView: View {
                 .defaultScrollAnchor(answer.isEmpty ? .leading : .trailing)
                 .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(appearance.screenBackground.legibleForeground)
         .frame(maxWidth: .infinity, alignment: .leading)
