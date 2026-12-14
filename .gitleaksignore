@@ -1,0 +1,4 @@
+# SHA-256 of CommunityAuthStores.swift at this commit, recorded in the source inventory.
+d726bf53f11026f790725f42f701d694688a0bb5:docs/acceptance/community-session-boundary-prerequisite-2026-10-13/dependencies.md:generic-api-key:78
+# Synthetic UserDefaults key for a pending study-material mutation in a restoration test.
+0f9b1761d2ad8b6f23887563e36288c57591dcb7:apps/ios/WaniKaniTests/ViewModelTests/SubjectBrowserViewModelTests.swift:generic-api-key:2481
