@@ -1436,6 +1436,7 @@ private struct HelpThirdPartyIdentitySection: View {
             Text("Imiyomi is an unofficial WaniKani client. Neither WaniKani nor Tofugu makes or supports Imiyomi.")
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("help-third-party-identity")
 
             Text("Know the meaning. Remember the reading.")
                 .font(.subheadline)
@@ -1481,7 +1482,6 @@ private struct HelpThirdPartyIdentitySection: View {
                 )
             }
         }
-        .accessibilityIdentifier("help-third-party-identity")
     }
 }
 

@@ -23,8 +23,10 @@ final class SettingsDestinationUITests: XCTestCase {
             NSPredicate(format: "label BEGINSWITH %@", "Imiyomi is an unofficial WaniKani client.")
         ).firstMatch
         reveal(disclosure, in: app)
+        XCTAssertEqual(disclosure.identifier, "help-third-party-identity")
         let about = app.buttons["help-about-imiyomi"]
         reveal(about, in: app)
+        XCTAssertEqual(about.label, "Privacy, Feedback, and Credits")
         capture("imiyomi-help-attribution", in: app)
         about.tap()
 
