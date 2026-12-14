@@ -176,6 +176,7 @@ struct ReviewSessionView: View {
     @State private var confirmingStaleArchive = false
     @State private var confirmingDeniedReview = false
     @State private var showingKanaChart = false
+    @State private var promptScrollRequest: AppScreenScrollRequest?
     @StateObject private var enrichment = SubjectEnrichmentViewModel()
     @FocusState private var isInputFocused: Bool
     @AccessibilityFocusState private var focusedAnswerFeedback: ReviewAnswerAccessibilityFocusTarget?
@@ -315,7 +316,8 @@ struct ReviewSessionView: View {
             maximumContentWidth: ReviewStudyColumn.maximumWidth,
             contentInsets: columnInsets,
             contentTopPadding: placement == .fullHeader ? nil : 0,
-            addsScrollTail: placement != .narrowAboveAnswerWithSubmit
+            addsScrollTail: placement != .narrowAboveAnswerWithSubmit,
+            scrollRequest: promptScrollRequest
         ) {
             switch viewModel.state {
             case .idle, .loading:
@@ -364,6 +366,12 @@ struct ReviewSessionView: View {
             case .failed(let message):
                 loadFailureContent(message: message)
             }
+        }
+        .onChange(of: placement == .besideAnswerWithSubmit ? studyHeight : nil) { _, height in
+            // Rotation can carry the portrait scroll offset into the shorter keyboard viewport.
+            guard let height, height > 0, isInputFocused, !showingHistory, !showingKanaChart,
+                  !isAnswerRecoveryPresented, viewModel.answerCorrection == nil else { return }
+            promptScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.contentTop)
         }
     }
 
