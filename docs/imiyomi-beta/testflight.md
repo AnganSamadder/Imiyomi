@@ -9,11 +9,11 @@ Imiyomi is an unofficial, third-party WaniKani client. WaniKani study content co
 
 Choose Try a sample → Explore sample account to try a lesson, a review and search with fictional data. Exit resets the sample. You don't need a token for this.
 
-Check what's due on Today, look up kanji and vocabulary, or read Community discussions. To see your progress, connect your own WaniKani account with an API token. Imiyomi stores the token in Keychain and uses it to request study data from WaniKani. A read-only token is enough to browse. Never enter your website password in Imiyomi.
+Check what's due on Today and look up kanji and vocabulary. To see your progress, connect your own WaniKani account with an API token. Imiyomi stores the token in Keychain and uses it to request study data from WaniKani. A read-only token is enough to browse. Never enter your website password in Imiyomi.
 
 Studying on a connected account requires an internet connection. With the matching permissions, starting lessons and submitting reviews change your real study progress. Saving notes or synonyms changes them on your WaniKani account. You can test without making any of these changes.
 
-Community is read-only in the app. Use the official forum to post. Imiyomi won’t automatically resend saved answers when you reconnect.
+With a connected account, Community opens the official forum in your browser after you confirm. The discussion in the sample is fictional and stays in the app. Imiyomi won’t automatically resend saved answers when you reconnect.
 
 TestFlight shares installation, session and crash information with developers. Written feedback is optional. Apple receives it too.
 
@@ -25,7 +25,7 @@ Support — https://imiyomi.angan.dev/support
 
 ```text
 1. From welcome or sign-in, tap Try a sample → Explore sample account. In Reviews, answer 山 with mountain and やま (yama). In Lessons, study 川 and answer river and かわ (kawa). Did the counts change on Today? Tap Sample account for hints. Exit and reopen to start over.
-2. Try search and larger text. Change the theme in Settings → Appearance. If you choose to connect your own account, are the token permissions and first sync clear? A read-only token is enough to browse. If you're already signed in, stay signed in and skip the sample.
+2. Try search and larger text. Change the theme in Settings → Appearance. If you choose to connect your own account, are the token permissions and first sync clear? A read-only token is enough to browse. If you're already signed in, stay signed in and skip the sample. Try opening Community from Today or Settings and cancel at the browser prompt.
 3. Only study online if you want to change your actual WaniKani progress. No real submission is needed. Reconnecting won't automatically resend answers. If a save is uncertain, use Check Status where offered. Don't repeat the action, replace your token, sign out or uninstall. If you see Saved Work, is it clear what reached WaniKani?
 
 If you'd like to report something, open TestFlight → Imiyomi → Send Beta Feedback → Don't Include Screenshot. Include the build, device model, OS, last step, expected result and what happened. Skip passwords, tokens, account details, notes, logs and personal screenshots. Apple also receives TestFlight feedback. You can also choose Send Feedback in About Imiyomi to file a quick report on the support site. It counts issues without collecting your contact details.
@@ -51,6 +51,8 @@ On the welcome or sign-in screen, tap Try a sample, then scroll to Explore sampl
 4. Tap Exit to discard this visit. Tap Explore sample account again to start over. Done returns to the welcome or sign-in screen.
 
 These examples run locally. Account authentication, server sync, remote writes, audio playback, website handoffs and device reminders are outside the sample. The sample does not use a live learner account.
+
+Outside the sample, Community asks for confirmation before opening https://community.wanikani.com/ in the default browser. No token is included in the link.
 
 In normal use, online lesson starts and review submissions affect progress. Saved notes and synonyms change account data. Each action requires its corresponding permission. A successful connection alone does not confirm write access. Lessons and reviews are online only. Reconnecting does not automatically replay saved answers. For an uncertain result, use Check Status when available and avoid resubmitting.
 ```

@@ -12,7 +12,7 @@
 
 Hi everyone! I’m building Imiyomi, an unofficial WaniKani client for iOS. I’m looking for a few people to try the beta, especially the first sync.
 
-You can check Today, look up a kanji, work through lessons and reviews, and change the theme in Settings → Appearance. You can read Community threads in the app too. To reply, you’ll need to open the forum.
+You can check Today, look up a kanji, work through lessons and reviews, and change the theme in Settings → Appearance. Tap Community and confirm to open the forum in your browser.
 
 **TestFlight** — [HOLD · verified invitation link]
 
