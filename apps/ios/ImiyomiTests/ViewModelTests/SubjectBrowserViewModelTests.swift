@@ -1530,6 +1530,12 @@ final class SubjectBrowserViewModelTests: XCTestCase {
         XCTAssertEqual(repository.queries, ["room", "room"])
     }
 
+    func test_rateLimitMessage_distinguishesOneSecondFromLongerAndElapsedWaits() {
+        XCTAssertTrue(SubjectSearchFailure.rateLimited(retryAfter: 1).message.contains("1 second."))
+        XCTAssertTrue(SubjectSearchFailure.rateLimited(retryAfter: 2).message.contains("2 seconds."))
+        XCTAssertTrue(SubjectSearchFailure.rateLimited(retryAfter: 0).message.contains("now"))
+    }
+
     func test_retrySubmittedQuery_rateLimited_waitsThenRecoversExactlyOnce() async throws {
         let repository = MockSubjectBrowserRepository()
         repository.error = NetworkError.rateLimited(retryAfter: 20)

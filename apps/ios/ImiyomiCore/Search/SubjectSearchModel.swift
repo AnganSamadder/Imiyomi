@@ -54,8 +54,9 @@ public final class SubjectSearchModel: ObservableObject {
         switch failure {
         case .offline: "Reconnect and retry. Your query is still here."
         case .unauthorized: "WaniKani rejected this credential. Check your account connection."
-        case .server: "WaniKani could not complete the search. Retry your retained query."
-        case .rateLimited: retryNotBefore == nil ? "The wait is over. Retry your retained query." : "WaniKani asked the app to wait before retrying."
+        case .server: "Search is temporarily unavailable. Your query is still here."
+        case .rateLimited:
+            retryNotBefore == nil ? "You can try your search again now." : "Wait a moment before searching again."
         case .unavailable: "Search is unavailable. Please retry."
         case nil: nil
         }

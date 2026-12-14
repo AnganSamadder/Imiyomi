@@ -15,9 +15,9 @@ enum SubjectContextualHelpContext: String, CaseIterable {
     var accessibilityHint: String {
         switch self {
         case .browse:
-            "Explains WaniKani radicals, kanji, and vocabulary"
+            "Explains radicals, kanji, and vocabulary"
         case .search:
-            "Explains WaniKani subject types and search behavior"
+            "Explains subject types and how to search in Imiyomi"
         }
     }
 }
@@ -89,7 +89,7 @@ private struct SubjectContextualHelpView: View {
                     Text("How subjects work")
                         .font(.title2.bold())
 
-                    Text("WaniKani has three subject families. Their colors and question types stay consistent across browsing and study.")
+                    Text("Imiyomi uses the same colors and question types when you browse and study.")
                         .font(.body)
                         .foregroundStyle(.secondary)
 

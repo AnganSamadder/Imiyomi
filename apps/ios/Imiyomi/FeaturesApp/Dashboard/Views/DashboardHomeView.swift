@@ -483,7 +483,7 @@ struct DashboardHomeView: View {
                 }
                 .accessibilityIdentifier("dashboard-sample-community")
             } else if let onNavigateToCommunity {
-                Text("Learn together in the WaniKani Community")
+                Text("Learn with the community")
                     .font(.headline.weight(.semibold))
                 Text("""
                     Read study journals and book club discussions here. To post or reply, use the official \

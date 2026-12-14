@@ -20,10 +20,10 @@ public enum TodayCountsFailure: Equatable, Sendable {
         switch self {
         case .offline: "Couldn’t update counts. Reconnect and try again."
         case .unauthorized: "WaniKani rejected this credential. Check your account connection."
-        case .rateLimited: "WaniKani is limiting requests. Retry when the wait has ended."
-        case .server: "WaniKani couldn’t return your counts. Try again in a moment."
-        case .unreadable: "WaniKani returned counts this app couldn’t read. Try again."
-        case .blocked: "This app blocked the counts request. No credential was sent."
+        case .rateLimited: "Too many requests. Try again shortly."
+        case .server: "Counts are temporarily unavailable. Try again in a moment."
+        case .unreadable: "Imiyomi couldn’t read your counts. Try again."
+        case .blocked: "Imiyomi blocked the counts request. No credential was sent."
         case .unknown: "Couldn’t update counts. Please try again."
         }
     }

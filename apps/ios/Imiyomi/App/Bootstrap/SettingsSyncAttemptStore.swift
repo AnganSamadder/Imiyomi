@@ -75,9 +75,9 @@ enum SettingsSyncAttemptFailure: Equatable, Sendable {
         case .offline:
             "The last sync could not connect."
         case .server:
-            "WaniKani was unavailable during the last sync."
+            "The server was unavailable during the last sync."
         case .rateLimited:
-            "WaniKani asked the app to wait before syncing again."
+            "Sync paused because of a request limit."
         case .unknown:
             "The last sync could not be completed."
         }

@@ -1288,8 +1288,8 @@ private extension ExtraStudyView {
                     .font(.title2.bold())
                     .accessibilityAddTraits(.isHeader)
                 Text(
-                    "This removes the quarantined local session evidence. It does not submit answers "
-                        + "or change WaniKani progress."
+                    "Imiyomi will remove this unreadable session from your iPhone. This won’t submit answers "
+                        + "or change your account progress."
                 )
                 .fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: 12) {

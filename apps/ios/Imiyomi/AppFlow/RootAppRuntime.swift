@@ -767,7 +767,7 @@ final class RootSignOutRecoveryController: ObservableObject {
     private static func message(for failure: AuthenticationTransactionFailure) -> String {
         switch failure {
         case .accountClear:
-            "Local WaniKani data could not be cleared. You are still signed in."
+            "Imiyomi couldn’t clear your account data on this iPhone. You’re still signed in."
         case .credentialDelete:
             "The saved credential could not be removed. You are still signed in."
         case .credentialRead, .credentialSave:

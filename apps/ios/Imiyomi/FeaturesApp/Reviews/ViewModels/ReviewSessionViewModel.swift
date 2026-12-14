@@ -690,6 +690,17 @@ final class ReviewSessionViewModel: ObservableObject {
 
     var detailsAvailable: Bool { phase == .feedback }
 
+    // Earlier versions identify these corrections by the exact stored hint. Keep that
+    // value for restoration and use the same visible wording as Extra Study.
+    var answerFeedbackText: String? {
+        guard let hint = answerFeedbackHint else { return nil }
+        switch hint {
+        case Self.meaningEnteredForReadingHint: return StudyContentLabels.readingCorrection
+        case Self.readingEnteredForMeaningHint: return StudyContentLabels.meaningCorrection
+        default: return hint
+        }
+    }
+
     /// Typed projection of the non-graded guidance that currently retains the
     /// prompt and answer. The durable session already stores the stable message,
     /// so this projection also restores without widening the snapshot schema.

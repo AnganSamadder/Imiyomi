@@ -325,7 +325,7 @@ final class LessonSessionViewModel: ObservableObject {
             guard let networkError = error as? NetworkError else {
                 kind = .generic
                 title = "Unable to load lessons"
-                message = "WaniKani couldn’t load lessons. Please try again."
+                message = "Imiyomi couldn’t load your lessons. Please try again."
                 retryNotBefore = nil
                 retryIsUnavailable = false
                 return
@@ -341,21 +341,21 @@ final class LessonSessionViewModel: ObservableObject {
             case .serverError(let statusCode):
                 kind = .server(statusCode: statusCode)
                 title = "Unable to load lessons"
-                message = "WaniKani’s servers couldn’t load lessons (error \(statusCode)). Try again in a moment."
+                message = "Lessons couldn’t load (server error \(statusCode)). Try again in a moment."
                 retryNotBefore = nil
                 retryIsUnavailable = false
             case .rateLimited(let retryAfter):
                 guard retryAfter <= Self.maximumRetryAfterSeconds else {
                     kind = .malformedRateLimit
                     title = "Lesson retry unavailable"
-                    message = "WaniKani returned an invalid retry wait. Reopen Lessons later."
+                    message = "Imiyomi couldn’t determine when to retry. Reopen Lessons later."
                     retryNotBefore = nil
                     retryIsUnavailable = true
                     return
                 }
                 kind = .rateLimited
                 title = "Lessons are temporarily limited"
-                message = "WaniKani is limiting lesson requests."
+                message = "Too many lesson requests."
                 retryNotBefore = retryAfter > 0
                     ? now.addingTimeInterval(TimeInterval(retryAfter))
                     : nil
@@ -369,13 +369,13 @@ final class LessonSessionViewModel: ObservableObject {
             case .requestBlockedByPolicy:
                 kind = .generic
                 title = "Lesson request blocked"
-                message = "This app blocked the lesson request. No account data was sent."
+                message = "Imiyomi blocked the lesson request. No account data was sent."
                 retryNotBefore = nil
                 retryIsUnavailable = false
             case .decodingFailed, .invalidURL, .unknown:
                 kind = .generic
                 title = "Unable to load lessons"
-                message = "WaniKani returned lesson data this app couldn’t use. Please try again."
+                message = "Imiyomi couldn’t read the lesson data. Please try again."
                 retryNotBefore = nil
                 retryIsUnavailable = false
             }

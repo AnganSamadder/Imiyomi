@@ -1189,7 +1189,7 @@ extension ImiyomiUITests {
         XCTAssertEqual(XCTWaiter.wait(for: [needsStatus], timeout: 5), .completed)
         XCTAssertTrue(saveFailure.waitForExistence(timeout: 5))
         XCTAssertTrue(saveFailure.label.contains("Your answer is preserved"))
-        XCTAssertTrue(saveFailure.label.contains("Check WaniKani status before retrying"))
+        XCTAssertTrue(saveFailure.label.contains("Check whether the lesson started before retrying"))
         XCTAssertEqual(submitButton.label, "Check Status")
 
         app.terminate()

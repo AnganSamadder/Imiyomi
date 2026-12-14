@@ -314,7 +314,7 @@ final class ExtraStudyViewModel: ObservableObject {
             case .corrupt:
                 "This device preserved the unreadable saved-session evidence. New Extra Study sessions stay blocked until you explicitly reset it."
             case .levelUnavailable:
-                "Your saved session includes a level you can’t access. Sync your WaniKani account and try again. "
+                "Your saved session includes a level you can’t access. Sync your account and try again. "
                     + "Your answers will stay on this device."
             }
         }
@@ -779,7 +779,7 @@ final class ExtraStudyViewModel: ObservableObject {
                         message = "The Extra Study wait has ended. You can retry now.\(savedSessionContext)"
                     }
                 } else {
-                    message = "WaniKani is limiting Extra Study requests. Try again shortly.\(savedSessionContext)"
+                    message = "Extra Study requests are temporarily limited. Try again shortly.\(savedSessionContext)"
                 }
             case let .other(failureMessage):
                 message = "\(failureMessage)\(savedSessionContext)"

@@ -59,7 +59,7 @@ enum RootSyncStatus {
             )
         case NetworkError.rateLimited(let seconds) where seconds > 0:
             let unit = seconds == 1 ? "second" : "seconds"
-            message = "WaniKani asked Imiyomi to wait \(seconds.formatted()) \(unit) before trying again."
+            message = "Too many requests. Try syncing again in \(seconds.formatted()) \(unit)."
         default:
             return failure
         }

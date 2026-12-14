@@ -4794,6 +4794,7 @@ final class ReviewSessionComplementaryQuestionKindTests: XCTestCase {
             context.viewModel.answerFeedbackHint,
             "WaniKani is looking for the reading, not the meaning. Try the reading again."
         )
+        XCTAssertEqual(context.viewModel.answerFeedbackText, "That’s the meaning. Try the Japanese reading.")
         XCTAssertTrue(context.viewModel.attemptHistory.isEmpty)
         XCTAssertFalse(context.viewModel.canUndo)
         XCTAssertEqual(context.repository.persistReviewAnswerAttemptCount, 0)
@@ -4828,6 +4829,7 @@ final class ReviewSessionComplementaryQuestionKindTests: XCTestCase {
             context.viewModel.answerFeedbackHint,
             "WaniKani is looking for the meaning, not the reading. Try the meaning again."
         )
+        XCTAssertEqual(context.viewModel.answerFeedbackText, "That’s the reading. Try the English meaning.")
         XCTAssertTrue(context.viewModel.attemptHistory.isEmpty)
         XCTAssertFalse(context.viewModel.canUndo)
         XCTAssertEqual(context.repository.persistReviewAnswerAttemptCount, 0)
@@ -4864,6 +4866,7 @@ final class ReviewSessionComplementaryQuestionKindTests: XCTestCase {
             context.viewModel.answerFeedbackHint,
             "WaniKani is looking for the reading, not the meaning. Try the reading again."
         )
+        XCTAssertEqual(context.viewModel.answerFeedbackText, "That’s the meaning. Try the Japanese reading.")
         XCTAssertTrue(context.viewModel.attemptHistory.isEmpty)
         XCTAssertFalse(context.viewModel.canUndo)
         XCTAssertEqual(context.repository.persistReviewAnswerAttemptCount, 0)
@@ -4884,14 +4887,17 @@ final class ReviewSessionComplementaryQuestionKindTests: XCTestCase {
         let subjectRepository = MockSubjectDetailRepository()
         let subjectRelationsRepository = MockSubjectRelationsRepository()
         let studyMaterialRepository = MockStudyMaterialRepository()
+        // The saved first answer belongs to this assignment's current interval.
+        let answeredAt = Date(timeIntervalSince1970: 1_777_000_000)
+        let availableAt = answeredAt.addingTimeInterval(-3_600)
         let assignment = AssignmentSnapshot(
             id: 437,
             subjectID: 4_037,
             subjectType: .vocabulary,
             srsStage: 4,
-            availableAt: Date(),
-            unlockedAt: Date(),
-            startedAt: Date(),
+            availableAt: availableAt,
+            unlockedAt: availableAt,
+            startedAt: availableAt,
             passedAt: nil,
             burnedAt: nil,
             hidden: false
@@ -4915,7 +4921,7 @@ final class ReviewSessionComplementaryQuestionKindTests: XCTestCase {
             readingCompleted: missingQuestion == .meaning,
             incorrectMeaningAnswers: 0,
             incorrectReadingAnswers: 0,
-            updatedAt: Date(timeIntervalSince1970: 4_037)
+            updatedAt: answeredAt
         )
         subjectRepository.subjectsByID[subject.id] = subject
         subjectRelationsRepository.subjectsByID[subject.id] = subject
@@ -4924,10 +4930,12 @@ final class ReviewSessionComplementaryQuestionKindTests: XCTestCase {
             subjectDetailRepository: subjectRepository,
             subjectRelationsRepository: subjectRelationsRepository,
             studyMaterialRepository: studyMaterialRepository,
-            reviewTTL: 5
+            reviewTTL: 5,
+            now: { answeredAt }
         )
 
         await viewModel.load()
+        XCTAssertEqual(viewModel.state, .ready)
         XCTAssertEqual(viewModel.prompt?.questionType, missingQuestion)
 
         return (viewModel, repository, assignment)

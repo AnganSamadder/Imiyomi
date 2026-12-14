@@ -316,7 +316,14 @@ struct SettingsHubSaveStateTests {
 
     @Test("Third-party app support and the exact official guide route stay separate")
     func test_helpSupportResponsibility_whenScopeChanges_routesOnlyOfficialServiceIssues() {
+        #expect(HelpSupportResponsibility.appClient.title == "Imiyomi")
         #expect(HelpSupportResponsibility.appClient.officialDestination == nil)
+        #expect(HelpOfficialDestination.iosAppGuide.title == "Third-Party iOS Apps")
+        let help = HelpKnowledgeViewModel()
+        for query in ["  IMIYOMI  ", "The WaniKani iOS App"] {
+            help.query = query
+            #expect(help.searchResults.map(\.destination) == [.iosAppGuide])
+        }
         #expect(
             HelpSupportResponsibility.wanikaniAccountOrService.officialDestination
                 == .support

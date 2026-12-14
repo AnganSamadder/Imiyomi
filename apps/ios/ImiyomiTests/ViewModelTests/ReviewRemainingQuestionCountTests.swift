@@ -11,6 +11,48 @@ struct ReviewRemainingQuestionCountTests {
     private let materials = MockStudyMaterialRepository()
     private let now = Date(timeIntervalSince1970: 1_790_000_000)
 
+    @Test(arguments: [ReviewSessionViewModel.QuestionType.meaning, .reading])
+    func questionKindGuidanceSurvivesRelaunchWithoutRegrading(
+        requested: ReviewSessionViewModel.QuestionType
+    ) async throws {
+        configureSubject(hasReadings: true)
+        let reading = requested == .reading
+        let pending = PendingReviewSnapshot(
+            assignmentID: 51, subjectID: 151, subjectType: "kanji", hasReadings: true,
+            meaningCompleted: reading, readingCompleted: !reading,
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: now
+        )
+        repository.pendingReviews[51] = pending
+        let original = makeSUT()
+        await original.load()
+        try #require(original.prompt?.questionType == requested)
+        let draft = answer(for: requested.opposite)
+        original.userAnswer = draft
+        await original.submitCurrentAnswer()
+
+        let legacy = reading
+            ? "WaniKani is looking for the reading, not the meaning. Try the reading again."
+            : "WaniKani is looking for the meaning, not the reading. Try the meaning again."
+        let message = reading ? "That’s the meaning. Try the Japanese reading."
+            : "That’s the reading. Try the English meaning."
+        let practice: ExtraStudyRetryGuidance = reading ? .useReadingNotMeaning : .useMeaningNotReading
+        #expect(practice.message == message)
+        #expect(original.answerFeedbackText == message)
+        try #require(repository.reviewSessionSnapshot?.answerFeedbackHint == legacy)
+
+        let restored = makeSUT()
+        await restored.load()
+        #expect(restored.prompt == original.prompt)
+        #expect(restored.answerCorrection == .questionKind)
+        #expect(restored.answerFeedbackText == message)
+        #expect(restored.userAnswer == draft)
+        #expect(restored.phase == .answering)
+        #expect(restored.attemptHistory.isEmpty)
+        #expect(repository.pendingReviews[51] == pending)
+        #expect(repository.persistReviewAnswerAttemptCount == 0)
+        #expect(repository.submitReviewCalls.isEmpty)
+    }
+
     @Test func forgivenMeaningTypoPreservesCorrectFeedbackAcrossRelaunchAndUndo() async throws {
         configureSubject(hasReadings: false)
         let sut = makeSUT()
@@ -21,6 +63,7 @@ struct ReviewRemainingQuestionCountTests {
         #expect(sut.lastAnswerCorrect == true)
         #expect(sut.answerFeedbackHint == "Your spelling was a bit off. Check the meaning to make sure you are correct.")
         #expect(sut.answerCorrection == nil)
+        #expect(sut.answerFeedbackText == sut.answerFeedbackHint)
         #expect(sut.remainingQuestionCount == 0)
         #expect(sut.completionSummary.correct == 1)
         #expect(sut.completionSummary.incorrect == 0)

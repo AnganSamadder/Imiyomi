@@ -236,7 +236,7 @@ struct SettingsHubView: View {
                 }
             } label: {
                 destinationLabel(
-                    "Help and WaniKani Guide",
+                    "Help and Guides",
                     detail: isSampleAccount ? "Learning method and topics" : "Learning method and official resources",
                     icon: "questionmark.circle.fill"
                 )
@@ -248,7 +248,7 @@ struct SettingsHubView: View {
             if let onOpenCommunity {
                 Button(action: onOpenCommunity) {
                     destinationLabel(
-                        "Community", detail: isSampleAccount ? "Sample discussion" : "WaniKani discussions",
+                        "Community", detail: isSampleAccount ? "Sample discussion" : "Forum discussions",
                         icon: "bubble.left.and.bubble.right.fill"
                     )
                 }
@@ -430,7 +430,7 @@ struct SettingsHubView: View {
                         .accessibilityIdentifier("settings-undo-button")
                         .disabled(viewModel.preferenceControlsDisabled)
 
-                        Text("Show Undo after an answered Review question, before moving to the next question. This native preference does not change WaniKani.com.")
+                        Text("Show Undo in Imiyomi after you answer a review question. You can undo until you move on.")
                             .font(.caption)
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
@@ -543,8 +543,7 @@ struct SettingsHubView: View {
                     }
 
                     Text(
-                        "After Today refreshes, the app plans reminders using your saved choices below. "
-                            + "This native preference does not change WaniKani.com."
+                        "When Today refreshes, Imiyomi schedules reminders on this iPhone using your choices below."
                     )
                         .font(.caption)
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
@@ -600,7 +599,7 @@ struct SettingsHubView: View {
                     AppCard {
                         Text("Sample account")
                             .font(.headline)
-                        Text("Your progress and settings stay in this sample. No WaniKani account is connected.")
+                        Text("Your progress and settings reset when you leave the sample. No account is connected.")
                         Button("Exit sample", action: onSignOut)
                             .appSecondaryButtonStyle()
                             .controlSize(.large)
@@ -866,8 +865,8 @@ struct SettingsHubView: View {
                 }
             } message: {
                 Text(
-                    "You can allow notifications in iOS Settings, then return here to refresh permission. "
-                        + "No WaniKani.com setting will change."
+                    "Allow notifications for Imiyomi in iOS Settings, then return here. "
+                        + "Your website settings won’t change."
                 )
             }
             .alert(
@@ -1359,13 +1358,13 @@ private struct HelpPublicFooterSection: View {
     let handoffRecorder: any HelpOfficialHandoffRecording
 
     var body: some View {
-        AppSectionTitle(icon: "person.2.fill", text: "WaniKani.com Account and Tofugu")
+        AppSectionTitle(icon: "person.2.fill", text: "Accounts and Credits")
         AppCard {
             Text("Official public destinations")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("WaniKani.com offers separate paths for creating a website account and connecting an existing account to this app.")
+            Text("Create a WaniKani account on the official website or connect an existing account to Imiyomi.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1408,7 +1407,7 @@ private struct HelpPublicFooterSection: View {
                     }
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier(action.accessibilityIdentifier)
-                    .accessibilityHint("Opens native API token authentication for an existing WaniKani account")
+                    .accessibilityHint("Opens Imiyomi’s API token entry for an existing WaniKani account")
                 }
             }
 
@@ -1437,6 +1436,7 @@ private struct HelpThirdPartyIdentitySection: View {
             Text("Imiyomi is an unofficial WaniKani client. Neither WaniKani nor Tofugu makes or supports Imiyomi.")
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("help-third-party-identity")
 
             Text("Know the meaning. Remember the reading.")
                 .font(.subheadline)
@@ -1478,12 +1478,10 @@ private struct HelpThirdPartyIdentitySection: View {
                 Divider()
                 HelpOfficialHandoffButton(
                     destination: .iosAppGuide,
-                    detailOverride: "Read WaniKani’s official explanation of third-party iOS clients "
-                        + "and support responsibility."
+                    detailOverride: "Read the official guide to support for third-party iOS apps."
                 )
             }
         }
-        .accessibilityIdentifier("help-third-party-identity")
     }
 }
 
@@ -1541,9 +1539,9 @@ private struct HelpMethodSection: View {
     @State private var shareResult: HelpShareResult?
 
     var body: some View {
-        AppSectionTitle(icon: "brain.head.profile", text: "How WaniKani Works")
+        AppSectionTitle(icon: "brain.head.profile", text: "How You Learn")
         AppCard {
-            Text("WaniKani connects these six ideas in this order. This is learning guidance, not a promise about completion time.")
+            Text("These six steps show how lessons and reviews fit together. Work at your own pace.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -30,7 +30,7 @@ public enum ReviewPresentationOrder: String, CaseIterable, Sendable, Hashable, I
         case .lowerSRSStagesFirst:
             "Serves Apprentice, Guru, Master, then Enlightened."
         case .lowerLevelsFirst:
-            "Prioritizes items from lower WaniKani levels."
+            "Prioritizes items from lower levels."
         }
     }
 

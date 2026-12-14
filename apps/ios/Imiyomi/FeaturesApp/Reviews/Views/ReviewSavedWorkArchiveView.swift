@@ -46,7 +46,7 @@ struct ReviewSavedWorkArchiveView: View {
                                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                                 }
                                 if completion.syncStatus == .unconfirmed, let checkUnconfirmedReview {
-                                    Button(checkingReviewID == completion.id ? "Checking WaniKani…" : "Check WaniKani") {
+                                    Button(checkingReviewID == completion.id ? "Checking…" : "Check Status") {
                                         checkingReviewID = completion.id
                                         Task {
                                             checkMessage = await checkUnconfirmedReview(completion.id)
@@ -54,7 +54,7 @@ struct ReviewSavedWorkArchiveView: View {
                                         }
                                     }
                                     .disabled(isLoading || checkingReviewID != nil)
-                                    .accessibilityHint("Checks if this card can return to Reviews")
+                                    .accessibilityHint("Checks whether this card is due without resending your answer")
                                 }
                             }
                         }
@@ -124,7 +124,7 @@ struct ReviewSavedWorkArchiveView: View {
         case .waiting:
             offlineStudyAvailability == .enabled ? "Waiting to sync" : "Saved on this device"
         case .synced: "Synced to WaniKani"
-        case .scheduleChanged: "WaniKani schedule changed"
+        case .scheduleChanged: "Review schedule changed"
         case .unconfirmed: "Upload could not be confirmed"
         case .unconfirmedReviewAvailable: "Upload unconfirmed · returned to Reviews"
         case .needsReview: "Could not sync this answer"

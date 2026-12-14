@@ -38,7 +38,7 @@ struct SessionHistoryPanel: View {
                         .accessibilityIdentifier("review-history-redo-lessons")
                         .disabled(showingSavedWork || replayRetirementOwner != nil)
                     } footer: {
-                        Text("Revisit lesson content for these answers without changing your WaniKani progress.")
+                        Text("Revisit these lessons without changing your progress.")
                     }
                 }
                 if visibleRecords.isEmpty, visibleCooldownRecords.isEmpty {
