@@ -737,8 +737,9 @@ extension ImiyomiUITests {
         }
         XCTAssertTrue(extraStudyButton.isHittable)
         extraStudyButton.tap()
-        XCTAssertTrue(app.staticTexts["extra-study-prompt"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["extra-study-prompt"].label, "部屋")
+        let prompt = app.descendants(matching: .any)["extra-study-prompt"]
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        XCTAssertEqual(prompt.label, "部屋")
         XCTAssertEqual(app.staticTexts["extra-study-question"].label, "Meaning")
         app.buttons["presented-route-dismiss"].tap()
 

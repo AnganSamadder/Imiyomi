@@ -120,7 +120,15 @@ final class SampleAccountUITests: XCTestCase {
         let field = app.textFields["subject-search-field"]
         tap(field, in: app)
         field.typeText("mountain")
-        tap(app.keyboards.buttons["Search"], in: app)
+        XCTAssertEqual(field.value as? String, "mountain")
+        // A hardware keyboard can leave a non-hittable Search key in the accessibility tree.
+        let key = app.keyboards.buttons["Search"]
+        if key.exists && key.isHittable {
+            XCTAssertTrue(key.isEnabled)
+            key.tap()
+        } else {
+            tap(app.buttons["subject-search-submit"], in: app)
+        }
         expectLabel("1 result found for mountain", on: app.staticTexts["subject-search-summary"])
         tap(app.buttons["subject-search-result-900001"], in: app)
         let detail = app.descendants(matching: .any)["subject-detail-identity"].firstMatch

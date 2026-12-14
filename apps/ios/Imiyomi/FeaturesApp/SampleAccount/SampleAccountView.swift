@@ -140,18 +140,24 @@ private struct SampleAccountGuide: View {
                     Text("This sample uses fictional data. You can study, edit notes and try different settings.")
                     Text("Nothing goes to WaniKani. Exiting resets the sample.")
                 }
-                Section("Try a review") {
+                Section {
                     Text(japanese: "山   mountain   やま (yama)")
                     Text("Open Reviews. Type the meaning or reading shown above when prompted.")
+                } header: {
+                    Text("Try a review").foregroundStyle(Color(uiColor: .label))
                 }
-                Section("Try a lesson") {
+                Section {
                     Text(japanese: "川   river   かわ (kawa)")
                     Text("Open Lessons. Study the word, then answer the quiz.")
+                } header: {
+                    Text("Try a lesson").foregroundStyle(Color(uiColor: .label))
                 }
-                Section("Explore") {
+                Section {
                     Text("Search for mountain on Today, check Progress or choose a theme in Settings.")
                     Text("Community has a fictional discussion about 山.")
                     Text("Account connections, audio, external links and reminders are off in the sample.")
+                } header: {
+                    Text("Explore").foregroundStyle(Color(uiColor: .label))
                 }
             }
             .navigationTitle("Sample account")

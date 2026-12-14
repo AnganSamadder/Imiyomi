@@ -280,7 +280,7 @@ final class AppearanceUITests: XCTestCase {
         confirmation.buttons["Continue in Browser"].tap()
         let failure = app.alerts["Couldn’t Open WaniKani Community"]
         XCTAssertTrue(failure.waitForExistence(timeout: 5))
-        failure.buttons["external-handoff-community-cancel"].tap()
+        failure.buttons["external-handoff-community-cancel"].firstMatch.tap()
         XCTAssertTrue(failure.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected)
         XCTAssertFalse(app.staticTexts["community-privacy-note"].exists)
