@@ -1,5 +1,5 @@
-public let ImiyomiCoreVersion = "1.0.0"
+import Foundation
 
-// Keep the original public symbol available to existing clients.
-@available(*, deprecated, renamed: "ImiyomiCoreVersion")
-public let WaniKaniCoreVersion = ImiyomiCoreVersion
+public let WaniKaniCoreVersion = "1.0.0"
+
+public let imiyomiCoreVersion = WaniKaniCoreVersion
