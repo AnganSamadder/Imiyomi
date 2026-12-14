@@ -1,10 +1,35 @@
 #!/usr/bin/env python3
 """Reject private operational files and accidental build artifacts in a PR tree."""
+import hashlib
 import os
 import pathlib
 import re
 import subprocess
 import sys
+
+
+# The 151 historical records are fixed. Adding a row cannot authorize a new log.
+ARCHIVE_SHA256 = "7f74f25b3fd8557856e0798ed79406c8f8aaf47f3874ef2741aa343973acd04a"
+
+
+def publication_paths():
+    # Frozen at 434a291ae with git ls-files --stage -- 'docs/acceptance/*.log'.
+    # Compare whole index records: mode, blob ID, merge stage and exact path.
+    archive = pathlib.Path(__file__).resolve().parents[1] / "docs/provenance/acceptance-logs.txt"
+    snapshot = archive.read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(snapshot).hexdigest() != ARCHIVE_SHA256:
+        sys.exit("The historical acceptance log inventory differs from 434a291ae.")
+    archived = set(snapshot.splitlines())
+    edited_logs = subprocess.check_output([
+        "git", "diff", "--name-only", "-z", "--", "docs/acceptance/*.log"
+    ]).split(b"\0")
+    entries = subprocess.check_output(["git", "ls-files", "--stage", "-z"])
+    for entry in entries.split(b"\0"):
+        if not entry:
+            continue
+        name = entry.split(b"\t", 1)[1]
+        if entry not in archived or name in edited_logs:
+            yield os.fsdecode(name)
 
 
 def violations(paths):
@@ -21,8 +46,7 @@ def violations(paths):
 
 
 def main():
-    paths = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
-    bad = violations(filter(None, paths))
+    bad = violations(publication_paths())
     for name in bad:
         print(f"Excluded publication artifact: {name}", file=sys.stderr)
     if bad:
