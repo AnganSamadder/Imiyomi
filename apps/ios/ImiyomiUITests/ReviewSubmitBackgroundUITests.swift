@@ -1,3 +1,4 @@
+import ImageIO
 import UIKit
 import Vision
 import XCTest
@@ -134,14 +135,67 @@ final class ReviewSubmitBackgroundUITests: FixtureUITestCase {
         guard ocr else { return }
 
         // AX labels can remain complete even when the navigation bar covers the glyphs.
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.recognitionLanguages = ["ja-JP"]
-        try VNImageRequestHandler(data: image.pngRepresentation).perform([request])
-        let rendered = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
-        for word in [subject, "Vocabulary", meaning ? "Meaning" : "Reading"] {
-            XCTAssertTrue(rendered.contains(word), "Expected \(word) in the screenshot. OCR read: \(rendered)")
+        // Check each script with its own recognizer against the same captured pixels.
+        let data = image.pngRepresentation
+        if XCUIDevice.shared.orientation.isLandscape {
+            try assertPromptPadding(data)
         }
+        let checks = [("ja-JP", [subject]), ("en-US", ["Vocabulary", meaning ? "Meaning" : "Reading"])]
+        for (language, words) in checks {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.recognitionLanguages = [language]
+            try VNImageRequestHandler(data: data).perform([request])
+            let rendered = (request.results ?? [])
+                .compactMap { $0.topCandidates(1).first?.string }
+                .joined(separator: " ")
+            for word in words {
+                XCTAssertTrue(rendered.contains(word), "Expected \(word) in the screenshot. OCR read: \(rendered)")
+            }
+        }
+    }
+
+    // In this light landscape fixture, the left card is purple with white study text.
+    // OCR can reconstruct a word even if its first or last strokes extend under system chrome.
+    private func assertPromptPadding(_ data: Data) throws {
+        let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 844
+        ]
+        let image = try XCTUnwrap(CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary))
+        let width = image.width
+        let height = image.height
+        XCTAssertGreaterThan(width, height)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        try pixels.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+            ))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        var card = IndexSet()
+        var text = IndexSet()
+        for row in 0..<height {
+            let start = row * width * 4
+            let band = stride(from: start, to: start + width * 2, by: 4).filter { index in
+                let green = Int(pixels[index + 1])
+                return Int(pixels[index + 2]) > green + 60 && Int(pixels[index]) > green + 25
+            }
+            guard band.count >= width / 20, let first = band.first, let last = band.last else { continue }
+            card.insert(row)
+            if stride(from: first, to: last, by: 4).contains(where: { index in
+                min(pixels[index], pixels[index + 1], pixels[index + 2]) > 241
+            }) {
+                text.insert(row)
+            }
+        }
+        let above = try XCTUnwrap(text.first) - XCTUnwrap(card.first)
+        let below = try XCTUnwrap(card.last) - XCTUnwrap(text.last)
+        XCTAssertGreaterThanOrEqual(min(above, below), 3, "Study text touches the top or bottom edge of the card.")
     }
 
     private func advanceToReading(in app: XCUIApplication, field: XCUIElement) {

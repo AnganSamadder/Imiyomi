@@ -92,6 +92,18 @@ enum UITestNativeControl {
         let control = element.switches.firstMatch
         if control.exists { control.tap() } else { element.tap() }
     }
+
+    static func waitForSubmit(_ submit: XCUIElement, above keyboard: XCUIElement) {
+        // A button can be hittable while the keyboard is still moving it under the tap.
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard keyboard.exists, submit.exists, submit.isEnabled, submit.isHittable else { return false }
+            let button = submit.frame
+            let keys = keyboard.frame
+            return !button.isEmpty && !keys.isEmpty && button.maxY <= keys.minY
+                && submit.frame == button && keyboard.frame == keys
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
+    }
 }
 
 final class ImiyomiUITests: XCTestCase {
@@ -1407,6 +1419,7 @@ extension ImiyomiUITests {
 
     @MainActor
     func test_lessonQuiz_keyboardReturnSubmitsMeaningAndReadingWithoutExternalTraffic() {
+        executionTimeAllowance = 180
         let app = UITestApplicationFactory.make(
             authenticated: true,
             scenario: "activeMidLevel"
@@ -3038,6 +3051,7 @@ extension ImiyomiUITests {
 
     @MainActor
     func test_extraStudyFixture_completesReadOnlyMeaningAndReadingPractice() throws {
+        executionTimeAllowance = 180
         let app = UITestApplicationFactory.make(
             authenticated: true,
             initialExtraStudy: true,
@@ -3220,7 +3234,7 @@ extension ImiyomiUITests {
             initialExtraStudy: true,
             scenario: "activeMidLevel"
         )
-        app.launchArguments.append("-FixtureExtraStudyAnswerVariants")
+        app.launchArguments += ["-FixtureExtraStudyAnswerVariants", "-FixtureResetPersistentState"]
         app.launch()
 
         let recentLessons = app.buttons["extra-study-recentLessons"]

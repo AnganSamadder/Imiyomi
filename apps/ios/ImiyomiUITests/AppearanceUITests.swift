@@ -294,19 +294,6 @@ final class AppearanceUITests: XCTestCase {
     }
 
     @MainActor
-    private func waitForSubmit(_ submit: XCUIElement, above keyboard: XCUIElement) {
-        // A button can be hittable while the keyboard is still moving it under the tap.
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            guard keyboard.exists, submit.isHittable else { return false }
-            let button = submit.frame
-            let keys = keyboard.frame
-            return !button.isEmpty && !keys.isEmpty && button.maxY <= keys.minY
-                && submit.frame == button && keyboard.frame == keys
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
-    }
-
-    @MainActor
     private func checkLessonReference(largeText: Bool) throws {
         LessonReferenceAccessibilityAudit.assertClassifierBoundaries()
         let app = UITestApplicationFactory.make(
@@ -334,7 +321,7 @@ final class AppearanceUITests: XCTestCase {
         XCTAssertEqual(field.value as? String, "wrong")
         let submit = app.buttons["lesson-submit-button"]
         if largeText { reveal(submit, in: app) }
-        waitForSubmit(submit, above: keyboard)
+        UITestNativeControl.waitForSubmit(submit, above: keyboard)
         submit.tap()
         let reference = app.navigationBars["Name"]
         XCTAssertTrue(reference.waitForExistence(timeout: 5))

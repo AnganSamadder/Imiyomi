@@ -48,7 +48,9 @@ final class ReadingSubmissionUITests: XCTestCase {
         if keyboardReturn {
             field.typeText("\n")
         } else {
-            app.buttons["review-submit-button"].tap()
+            let submit = app.buttons["review-submit-button"]
+            UITestNativeControl.waitForSubmit(submit, above: app.keyboards.firstMatch)
+            submit.tap()
         }
         let result = app.staticTexts["review-answer-result"]
         XCTAssertTrue(result.waitForExistence(timeout: 5))
