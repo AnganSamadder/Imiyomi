@@ -1045,7 +1045,7 @@ struct LessonSessionView: View {
         observedLessonScreen
         .sheet(
             item: $lessonPickerPresentation,
-            onDismiss: restoreStudySubjectAccessibilityFocusAfterPickerDismissal
+            onDismiss: restoreStudyPresentationAfterPickerDismissal
         ) { presentation in
             LessonPickerView(
                 viewModel: viewModel,
@@ -2122,13 +2122,15 @@ struct LessonSessionView: View {
         }
     }
 
-    private func restoreStudySubjectAccessibilityFocusAfterPickerDismissal() {
+    private func restoreStudyPresentationAfterPickerDismissal() {
+        // Cancel and same-subject batches both need the header even when the subject ID stays put.
+        if viewModel.state == .studying, viewModel.currentSubject != nil {
+            lessonScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.header)
+        }
         guard let subjectID = studyAccessibilityFocusIntent.resolvePickerDismissal(
             currentSubjectID: viewModel.currentSubject?.id,
             state: viewModel.state
         ) else { return }
-        // A successful batch can keep the same subject, so its ID change cannot reset the scroll.
-        lessonScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.header)
         focusStudySubjectAfterTransition(subjectID: subjectID)
     }
 
