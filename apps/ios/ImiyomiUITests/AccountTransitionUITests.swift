@@ -69,8 +69,20 @@ final class AccountTransitionUITests: FixtureUITestCase {
         field.tap()
         field.typeText("IMIYOMI-DEMO")
         let open = app.buttons["authentication-continue"]
+        // At accessibility sizes a full-screen swipe can start on the keyboard.
+        // Drag the visible instructions above the focused field instead.
+        if !open.isHittable {
+            let start = field.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: 40, dy: -40))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -150)),
+                        withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
         reveal(open, in: app)
         XCTAssertEqual(open.label, "Open sample account")
+        let buttonCapture = XCTAttachment(screenshot: app.screenshot())
+        buttonCapture.name = "Sample key action at larger text"
+        buttonCapture.lifetime = .keepAlways
+        add(buttonCapture)
         open.tap()
         XCTAssertTrue(app.buttons["sample-account-exit"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.tabBars.buttons["Today"].exists)
