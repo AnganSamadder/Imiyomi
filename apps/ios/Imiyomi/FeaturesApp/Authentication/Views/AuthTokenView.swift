@@ -179,7 +179,7 @@ private struct AuthTokenForm: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
-            if !isAuthenticated {
+            if offersSample {
                 Text("Enter **\(AuthenticationTokenDraftState.sampleKey)** to try a fictional account. Progress resets on exit.")
                     .font(.subheadline)
                     .foregroundStyle(.primary)
@@ -296,7 +296,7 @@ private struct AuthTokenForm: View {
                     .padding(.top, 8)
             }
             .accessibilityIdentifier("authentication-token-permissions")
-            if !isAuthenticated {
+            if offersSample {
                 Divider()
                 Button("Try a sample") {
                     isTokenFieldFocused = false
@@ -316,8 +316,12 @@ private struct AuthTokenForm: View {
 }
 
 extension AuthTokenForm {
+    private var offersSample: Bool {
+        !isAuthenticated && coordinator.recoveryPresentation == nil
+    }
+
     private var opensSample: Bool {
-        !isAuthenticated && coordinator.draft.isSampleKey
+        offersSample && coordinator.draft.isSampleKey
     }
 
     private func requestSubmission() {

@@ -193,6 +193,31 @@ struct AuthenticationSignInCoordinatorTests {
         #expect(context.sut.draft.token.isEmpty)
     }
 
+    @Test(arguments: [AuthenticationTransactionFailure.accountClear, .credentialDelete])
+    func sampleKeyCannotDiscardPendingSignOutRecovery(_ failure: AuthenticationTransactionFailure) async {
+        let transactions = Transactions()
+        transactions.logoutResults = [.failed(failure), .signedOut]
+        let validator = CountingValidator()
+        let coordinator = AuthenticationSignInCoordinator(
+            validator: validator, transactions: transactions, accountRevision: { 0 }
+        )
+        #expect(coordinator.signOut() == .failed(failure))
+        let clears = transactions.clearFailureCount
+
+        coordinator.replaceToken(with: " IMIYOMI-DEMO ")
+        #expect(!coordinator.allowsSubmission(at: Date()))
+        #expect(await coordinator.submit() == nil)
+        #expect(coordinator.recoveryPresentation?.operation == .logout)
+        #expect(transactions.clearFailureCount == clears)
+        #expect(transactions.logoutCount == 1)
+        #expect(transactions.loginTokens.isEmpty)
+        #expect(await validator.count == 0)
+
+        #expect(coordinator.retryTransaction() == .signedOut)
+        #expect(transactions.logoutCount == 2)
+        #expect(coordinator.recoveryPresentation == nil)
+    }
+
     @Test
     func signOutDeleteFailureCanRetryAfterOwnCleanup() {
         let context = Context()
