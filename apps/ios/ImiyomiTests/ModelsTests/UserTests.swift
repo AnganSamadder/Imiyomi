@@ -70,6 +70,27 @@ final class UserTests: XCTestCase {
         }
     }
 
+    func test_unknownSubscriptionPreservesALowerLevelLimit() throws {
+        let json = #"{"active":false,"type":"unknown","max_level_granted":2}"#
+        let subscription = try decoder.decode(Subscription.self, from: Data(json.utf8))
+
+        XCTAssertEqual(subscription, Subscription(active: false, type: .free, maxLevelGranted: 2))
+    }
+
+    func test_unknownSubscriptionDoesNotMaskInvalidFieldsOrOtherTypes() {
+        for json in [
+            #"{"active":false,"type":"other","max_level_granted":3}"#,
+            #"{"active":false,"type":null,"max_level_granted":3}"#,
+            #"{"active":false,"max_level_granted":3}"#,
+            #"{"active":false,"type":1,"max_level_granted":3}"#,
+            #"{"active":"yes","type":"unknown","max_level_granted":3}"#,
+            #"{"active":false,"type":"unknown","max_level_granted":"60"}"#,
+            #"{"active":false,"type":"unknown","max_level_granted":3,"period_ends_at":"invalid"}"#
+        ] {
+            XCTAssertThrowsError(try decoder.decode(Subscription.self, from: Data(json.utf8)), json)
+        }
+    }
+
     func test_user_onVacation_returnsTrue() throws {
         let json = """
         {
