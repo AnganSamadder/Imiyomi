@@ -17,8 +17,19 @@ public protocol AuthenticationTransactionPerforming: AnyObject {
 extension AuthenticationManager: AuthenticationTransactionPerforming {}
 
 public struct AuthenticationTokenDraftState: Equatable, Sendable {
+    /// Public shortcut to the in-memory sample. Never a credential for the API.
+    public static let sampleKey = "imiyomi-demo"
+
     public private(set) var token = ""
     public private(set) var verificationError: String?
+
+    private var normalizedToken: String {
+        token.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    public var isSampleKey: Bool {
+        normalizedToken.lowercased() == Self.sampleKey
+    }
 
     /// Returns `true` only when the credential draft actually changed.
     /// Any visible verification result belongs to the previous draft and must
@@ -32,7 +43,13 @@ public struct AuthenticationTokenDraftState: Equatable, Sendable {
     }
 
     mutating func prepareForSubmission() -> String? {
-        let normalizedToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The signed-out form consumes this locally. Reject it at the credential
+        // boundary as well, including token replacement and recovery.
+        guard !isSampleKey else {
+            token = ""
+            verificationError = "The sample key only works on the sign-in screen. Your account hasn’t changed."
+            return nil
+        }
         guard !normalizedToken.isEmpty else {
             verificationError = "Enter your API token to continue."
             return nil

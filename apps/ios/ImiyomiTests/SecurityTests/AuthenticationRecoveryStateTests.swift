@@ -4,6 +4,19 @@ import Testing
 
 @MainActor
 struct AuthenticationRecoveryStateTests {
+    @Test(arguments: ["imiyomi-demo", "  IMIYOMI-DEMO\n", "\timiyomi-demo "])
+    func sampleKeyCannotBecomeAWaniKaniCredential(_ key: String) {
+        var draft = AuthenticationTokenDraftState()
+        draft.replaceToken(with: key)
+        #expect(draft.prepareForSubmission() == nil)
+        #expect(draft.token.isEmpty)
+        #expect(draft.verificationError != nil)
+
+        draft.replaceToken(with: "  fixture-account-token  ")
+        #expect(draft.prepareForSubmission() == "fixture-account-token")
+        #expect(draft.verificationError == nil)
+    }
+
     @Test
     func test_tokenDraft_prepareWhitespaceThenEdit_clearsStaleErrorAndNormalizesReplacement() {
         var draft = AuthenticationTokenDraftState()

@@ -5,6 +5,99 @@ final class AccountTransitionUITests: FixtureUITestCase {
     private let currentToken = "fixture-account-token"
     private let replacementToken = "fixture-replacement-token"
 
+    func testSampleKeyUsesNormalSignInWithoutSpendingAVerificationAttempt() throws {
+        let app = UITestApplicationFactory.make(authenticationState: "onboarding")
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountScenario", "activeMidLevel",
+            "-FixtureResetPersistentState", "-FixtureTokenValidatorFailureOnce", "offline"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["IMIYOMI_EPHEMERAL_FIXTURE"] = "1"
+        app.launch()
+        defer { app.terminate() }
+
+        let connect = app.buttons["onboarding-connect-account"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 5))
+        connect.tap()
+        let field = app.secureTextFields["wanikani-api-token-field"]
+        let guidance = app.staticTexts["authentication-sample-key"]
+        reveal(guidance, in: app)
+        XCTAssertTrue(guidance.label.contains("imiyomi-demo"))
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "Public sample key at sign-in"
+        capture.lifetime = .keepAlways
+        add(capture)
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
+        submit("imiyomi-demo", in: app)
+        let exit = app.buttons["sample-account-exit"]
+        XCTAssertTrue(exit.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.tabBars.buttons["Today"].exists)
+        XCTAssertFalse(app.alerts["Replace this API token?"].exists)
+        exit.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["authentication-connected"].exists)
+        XCTAssertFalse(app.tabBars.buttons["Today"].exists)
+        XCTAssertEqual(field.value as? String ?? "", field.placeholderValue ?? "")
+
+        // The isolated validator's first attempt is still unspent.
+        submit(currentToken, in: app)
+        let error = app.staticTexts["authentication-error"]
+        XCTAssertTrue(error.waitForExistence(timeout: 5))
+        XCTAssertTrue(error.label.contains("offline"))
+        XCTAssertFalse(app.tabBars.buttons["Today"].exists)
+    }
+
+    func testSampleKeyButtonOpensFreshSessionAtLargerTextAndLeavesSignInOnRelaunch() throws {
+        let app = UITestApplicationFactory.make(authenticationState: "signedOut", appearance: .dark)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launch()
+        defer { app.terminate() }
+
+        let guidance = app.staticTexts["authentication-sample-key"]
+        reveal(guidance, in: app)
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "Public sample key at larger text in dark appearance"
+        capture.lifetime = .keepAlways
+        add(capture)
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
+        let field = app.secureTextFields["wanikani-api-token-field"]
+        reveal(field, in: app)
+        field.tap()
+        field.typeText("IMIYOMI-DEMO")
+        let open = app.buttons["authentication-continue"]
+        reveal(open, in: app)
+        XCTAssertEqual(open.label, "Open sample account")
+        open.tap()
+        XCTAssertTrue(app.buttons["sample-account-exit"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.tabBars.buttons["Today"].exists)
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        app.launch()
+        XCTAssertTrue(field.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["sample-account-exit"].exists)
+        XCTAssertFalse(app.tabBars.buttons["Today"].exists)
+    }
+
+    func testSampleKeyCannotReplaceAccountOrClearPendingReview() {
+        let app = launchAuthentication(
+            scenario: "pendingMutation", extraArguments: ["-UITestScenario", "reviewVocabulary"]
+        )
+        defer { app.terminate() }
+        XCTAssertFalse(app.staticTexts["authentication-sample-key"].exists)
+        submit("imiyomi-demo", in: app)
+        let error = app.staticTexts["authentication-error"]
+        XCTAssertTrue(error.waitForExistence(timeout: 5))
+        XCTAssertTrue(error.label.localizedCaseInsensitiveContains("sample"))
+        XCTAssertFalse(app.alerts["Replace this API token?"].exists)
+        XCTAssertFalse(app.buttons["sample-account-exit"].exists)
+        assertUnchangedToken(currentToken, in: app)
+        assertReplacementBlocked(in: app)
+    }
+
     func testCancelVerifiedReplacementKeepsAccount() {
         let app = launchAuthentication()
         defer { app.terminate() }
