@@ -1087,6 +1087,7 @@ struct ReviewSessionView: View {
     private var kanaChartButton: some View {
         Button(action: showKanaChart) {
             Label("Kana Chart", systemImage: "character.book.closed")
+                .foregroundStyle(Color.primary)
                 .frame(minWidth: 44, maxWidth: .infinity)
         }
         .accessibilityIdentifier("review-kana-chart-button")
@@ -1120,6 +1121,7 @@ struct ReviewSessionView: View {
                         ? "stop.fill"
                         : "speaker.wave.2.fill"
                 )
+                .foregroundStyle(Color.primary)
                 .frame(maxWidth: .infinity)
             }
             .appSecondaryButtonStyle()
