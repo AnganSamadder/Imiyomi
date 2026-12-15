@@ -66,8 +66,15 @@ final class LessonSubjectNavigationUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Lesson Picker"].waitForExistence(timeout: 5))
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", subject + ",")).firstMatch
-        for _ in 0..<5 where !row.isHittable { app.swipeUp() }
+        let footer = app.staticTexts["Configured batch size will be used"]
+        XCTAssertTrue(footer.waitForExistence(timeout: 5))
+        // A partially visible row can report as hittable while its center is under Batch, Please.
+        if row.exists, row.frame.maxY > footer.frame.minY {
+            captureScreenshot("Lesson picker before revealing \(subject)", in: app)
+        }
+        LessonUITestViewport.reveal(row, in: app, above: footer)
         XCTAssertTrue(row.isHittable)
+        XCTAssertLessThanOrEqual(row.frame.maxY, footer.frame.minY)
         row.tap()
         XCTAssertEqual(row.value as? String, "Selected")
         app.buttons["lesson-picker-batch-button"].tap()
@@ -215,11 +222,11 @@ final class LessonSubjectNavigationUITests: XCTestCase {
 
 @MainActor
 enum LessonUITestViewport {
-    static func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+    static func reveal(_ element: XCUIElement, in app: XCUIApplication, above fixedFooter: XCUIElement? = nil) {
         for _ in 0..<16 {
             guard element.exists else { app.swipeUp(); continue }
             let frame = element.frame
-            let viewport = contentFrame(in: app)
+            let viewport = contentFrame(in: app, above: fixedFooter)
             if element.isHittable, viewport.contains(frame) { break }
             let movesDown = frame.minY < viewport.minY
             let missing = movesDown ? viewport.minY - frame.minY : frame.maxY - viewport.maxY
@@ -237,14 +244,15 @@ enum LessonUITestViewport {
             return
         }
         XCTAssertTrue(element.isHittable)
-        XCTAssertTrue(contentFrame(in: app).contains(element.frame),
+        XCTAssertTrue(contentFrame(in: app, above: fixedFooter).contains(element.frame),
                       "The complete control must clear fixed navigation before tapping")
     }
 
-    private static func contentFrame(in app: XCUIApplication) -> CGRect {
+    private static func contentFrame(in app: XCUIApplication, above fixedFooter: XCUIElement?) -> CGRect {
         let navigation = app.navigationBars.firstMatch
         let top = navigation.exists ? navigation.frame.maxY : app.frame.minY + 62
         var bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        if let fixedFooter { bottom = min(bottom, fixedFooter.frame.minY) }
         for id in [
             "lesson-previous-subject-button", "lesson-next-subject-button",
             "lesson-start-quiz-button", "lesson-finish-content-replay-button"
