@@ -69,9 +69,11 @@ private struct AuthTokenForm: View {
     private enum Operation { case connect, replace, retry, signOut }
     @State private var requestedOperation = Operation.connect
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appColorTheme) private var colorTheme
     @State private var submissionRequestID: UUID?
     @State private var confirmsReplacement = false
     @State private var showsSample = false
+    @State private var sampleAccount: SampleAccountSession?
     @FocusState private var isTokenFieldFocused: Bool
     @AccessibilityFocusState private var isTokenFieldAccessibilityFocused: Bool
     @AccessibilityFocusState private var isErrorFocused: Bool
@@ -94,6 +96,9 @@ private struct AuthTokenForm: View {
         .toolbarBackground(appearance.screenBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
+        .fullScreenCover(item: $sampleAccount) { session in
+            SampleAccountView(session: session)
+        }
         .alert("Replace this API token?", isPresented: $confirmsReplacement) {
             Button("Replace Token and Clear Data", role: .destructive) {
                 requestLocalTransaction(.replace)
@@ -133,7 +138,7 @@ private struct AuthTokenForm: View {
         .onAppear {
             if nativeSession?.needsAccountRecovery == true {
                 isRecoveryFocused = true
-            } else if focusTokenFieldOnAppear && !showsSample {
+            } else if focusTokenFieldOnAppear && !showsSample && sampleAccount == nil {
                 focusTokenField()
             }
         }
@@ -174,6 +179,13 @@ private struct AuthTokenForm: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
+            if offersSample {
+                Text("Enter **\(AuthenticationTokenDraftState.sampleKey)** to try a fictional account. Progress resets on exit.")
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("authentication-sample-key")
+            }
             SecureField("API token", text: Binding(
                 get: { coordinator.draft.token },
                 set: {
@@ -218,7 +230,8 @@ private struct AuthTokenForm: View {
                 }
                 if coordinator.isSubmitting { ProgressView() }
                 AppPrimaryButton(
-                    title: coordinator.actionTitle(at: context.date),
+                    title: opensSample && coordinator.allowsSubmission(at: context.date)
+                        ? "Open sample account" : coordinator.actionTitle(at: context.date),
                     action: requestSubmission
                 )
                 .disabled(submissionRequestID != nil || !coordinator.allowsSubmission(at: context.date))
@@ -283,7 +296,7 @@ private struct AuthTokenForm: View {
                     .padding(.top, 8)
             }
             .accessibilityIdentifier("authentication-token-permissions")
-            if !isAuthenticated {
+            if offersSample {
                 Divider()
                 Button("Try a sample") {
                     isTokenFieldFocused = false
@@ -303,12 +316,25 @@ private struct AuthTokenForm: View {
 }
 
 extension AuthTokenForm {
+    private var offersSample: Bool {
+        !isAuthenticated && coordinator.recoveryPresentation == nil
+    }
+
+    private var opensSample: Bool {
+        offersSample && coordinator.draft.isSampleKey
+    }
+
     private func requestSubmission() {
-        guard submissionRequestID == nil, coordinator.allowsSubmission(at: Date()) else { return }
+        guard submissionRequestID == nil, sampleAccount == nil, coordinator.allowsSubmission(at: Date()) else { return }
         isTokenFieldFocused = false
         isTokenFieldAccessibilityFocused = false
         isErrorFocused = false
         isRecoveryFocused = false
+        if opensSample {
+            coordinator.cancelVerification()
+            sampleAccount = SampleAccountSession(colorTheme: colorTheme)
+            return
+        }
         requestedOperation = .connect
         submissionRequestID = UUID()
     }

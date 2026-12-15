@@ -62,8 +62,7 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
     /// Verifies first, then allows the owner to drain effects before the guarded local commit.
     @discardableResult
     public func submit(using boundary: LocalTransactionBoundary) async -> AuthenticationTransactionResult? {
-        guard !isSubmitting, attempt == nil, !needsReplacementConfirmation,
-              retryGate.allowsSubmission(at: now()), !Task.isCancelled else { return nil }
+        guard attempt == nil, !Task.isCancelled, allowsSubmission(at: now()) else { return nil }
         cancelRecovery()
         blockedBySavedWork = false
         guard let token = draft.prepareForSubmission() else { return nil }
@@ -256,7 +255,9 @@ public final class AuthenticationSignInCoordinator: ObservableObject {
 
     /// Returns whether the draft may begin verification at the supplied presentation time.
     public func allowsSubmission(at date: Date) -> Bool {
+        // A local sample must not replace a pending cleanup retry.
         !isSubmitting && !needsReplacementConfirmation && retryGate.allowsSubmission(at: date)
+            && (recoveryPresentation == nil || !draft.isSampleKey)
     }
 
     /// Returns the current button title, including the source retry countdown.

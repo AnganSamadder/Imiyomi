@@ -4,6 +4,28 @@ import Testing
 
 @MainActor
 struct AuthenticationSignInCoordinatorTests {
+    @Test(arguments: [AuthenticationLoginDisposition.connect, .confirmReplacement, .unfinishedWork])
+    func localSampleNeverInvokesValidationOrAccountTransition(_ disposition: AuthenticationLoginDisposition) async {
+        let transactions = Transactions()
+        transactions.disposition = disposition
+        let validator = CountingValidator()
+        let coordinator = AuthenticationSignInCoordinator(
+            validator: validator, transactions: transactions, accountRevision: { 0 }
+        )
+        coordinator.replaceToken(with: "imiyomi-demo")
+        let result = await coordinator.submit { _ in
+            Issue.record("The sample must never start a local account transition.")
+            return nil
+        }
+        #expect(result == nil)
+        #expect(await validator.count == 0)
+        #expect(transactions.loginTokens.isEmpty)
+        #expect(transactions.logoutCount == 0)
+        #expect(!coordinator.needsReplacementConfirmation)
+        #expect(coordinator.draft.token.isEmpty)
+        #expect(coordinator.draft.verificationError != nil)
+    }
+
     @Test(arguments: [false, true])
     func confirmedReplacementRechecksWorkAfterDrain(workArrives: Bool) async {
         let context = Context()
@@ -171,6 +193,31 @@ struct AuthenticationSignInCoordinatorTests {
         #expect(context.sut.draft.token.isEmpty)
     }
 
+    @Test(arguments: [AuthenticationTransactionFailure.accountClear, .credentialDelete])
+    func sampleKeyCannotDiscardPendingSignOutRecovery(_ failure: AuthenticationTransactionFailure) async {
+        let transactions = Transactions()
+        transactions.logoutResults = [.failed(failure), .signedOut]
+        let validator = CountingValidator()
+        let coordinator = AuthenticationSignInCoordinator(
+            validator: validator, transactions: transactions, accountRevision: { 0 }
+        )
+        #expect(coordinator.signOut() == .failed(failure))
+        let clears = transactions.clearFailureCount
+
+        coordinator.replaceToken(with: " IMIYOMI-DEMO ")
+        #expect(!coordinator.allowsSubmission(at: Date()))
+        #expect(await coordinator.submit() == nil)
+        #expect(coordinator.recoveryPresentation?.operation == .logout)
+        #expect(transactions.clearFailureCount == clears)
+        #expect(transactions.logoutCount == 1)
+        #expect(transactions.loginTokens.isEmpty)
+        #expect(await validator.count == 0)
+
+        #expect(coordinator.retryTransaction() == .signedOut)
+        #expect(transactions.logoutCount == 2)
+        #expect(coordinator.recoveryPresentation == nil)
+    }
+
     @Test
     func signOutDeleteFailureCanRetryAfterOwnCleanup() {
         let context = Context()
@@ -316,6 +363,11 @@ private struct PrivateError: LocalizedError {
 
 private enum Invalidation: CaseIterable, Sendable {
     case taskCancellation, verificationCancellation, dismissal, revisionOnly, accountChange, signOut, draftChange
+}
+
+private actor CountingValidator: APITokenValidating {
+    private(set) var count = 0
+    func validate(apiToken: String) async throws { count += 1 }
 }
 
 private actor GatedValidator: APITokenValidating {

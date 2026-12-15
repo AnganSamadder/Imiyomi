@@ -109,7 +109,7 @@ struct SampleAccountView: View {
             Button("Exit", action: exit)
                 .frame(minWidth: 44, minHeight: 44)
                 .accessibilityLabel("Exit sample")
-                .accessibilityHint("Discards the sample session and returns to the one-word exercise")
+                .accessibilityHint("Discards sample progress and returns to the previous screen.")
                 .accessibilityIdentifier("sample-account-exit")
         }
         .buttonStyle(.plain)
