@@ -143,6 +143,9 @@ final class AppColorThemeTests: XCTestCase {
                             XCTAssertGreaterThanOrEqual(contrastRatio(text, surface), minimum, context)
                         }
                     }
+                    XCTAssertGreaterThanOrEqual(
+                        contrastRatio(palette.cardBackground.legibleForeground, palette.cardBackground), minimum, context
+                    )
                     XCTAssertGreaterThanOrEqual(contrastRatio(.white, palette.headerStart), minimum, context)
                     XCTAssertGreaterThanOrEqual(contrastRatio(.white, palette.headerEnd), minimum, context)
                     XCTAssertGreaterThanOrEqual(contrastRatio(palette.accent, palette.cardBackground), minimum, context)

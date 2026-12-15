@@ -68,6 +68,14 @@ final class ThemeControllerTests: XCTestCase {
         }
     }
 
+    func test_savedAuroraTheme_restoresInSystemMode() {
+        let preferences = PreferencesManager(userDefaults: defaults)
+        preferences.colorThemeRawValue = "aurora"
+        let controller = ThemeController.fixture(preferences: preferences)
+        XCTAssertEqual(controller.colorTheme.rawValue, "aurora")
+        XCTAssertEqual(controller.themeMode, .system)
+    }
+
     func test_colorThemeAndDisplayMode_persistIndependently() {
         let preferences = PreferencesManager(userDefaults: defaults)
         let controller = ThemeController.fixture(preferences: preferences)
@@ -82,6 +90,7 @@ final class ThemeControllerTests: XCTestCase {
             }
         }
 
+        controller.colorTheme = .ink
         controller.themeMode = .light
         XCTAssertEqual(ThemeController.fixture(preferences: preferences).colorTheme, .ink)
     }

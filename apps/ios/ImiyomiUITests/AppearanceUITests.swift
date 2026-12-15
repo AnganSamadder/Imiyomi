@@ -1,6 +1,13 @@
 import XCTest
 import UIKit
 
+private let appearancePresets: [(id: String, name: String)] = [
+    ("imiyomi", "Imiyomi"), ("wanikani", "Classic"), ("matcha", "Matcha"), ("sakura", "Sakura"),
+    ("ink", "Ink"), ("aurora", "Aurora"), ("marigold", "Marigold"), ("deep-sea", "Deep Sea"),
+    ("ember", "Ember"), ("blue-hour", "Blue Hour"), ("parchment", "Parchment"),
+    ("wisteria", "Wisteria"), ("neon-dusk", "Neon Dusk")
+]
+
 private struct AppearanceAuditElement {
     let type: XCUIElement.ElementType
     let label: String
@@ -29,7 +36,7 @@ private enum AppearanceAuditScope {
         let reported = AppearanceAuditElement(type: element.elementType, label: element.label, frame: element.frame)
         let navigation = app.navigationBars.firstMatch
         guard navigation.exists else { return false }
-        for theme in ["imiyomi", "wanikani", "matcha", "sakura", "ink"] {
+        for (theme, _) in appearancePresets {
             let button = app.buttons["appearance-theme-\(theme)"]
             guard button.exists, button.label == reported.label else { continue }
             let preset = AppearanceAuditElement(type: button.elementType, label: button.label, frame: button.frame)
@@ -88,37 +95,57 @@ final class AppearanceUITests: XCTestCase {
         openAppearance(app)
         restoreDefaults(app)
 
-        for theme in ["imiyomi", "wanikani", "matcha", "sakura", "ink"] {
+        for (theme, name) in appearancePresets {
             let choice = app.buttons["appearance-theme-\(theme)"]
             reveal(choice, in: app)
+            XCTAssertEqual(choice.label, name)
+            XCTAssertTrue(choice.isEnabled)
+            XCTAssertGreaterThanOrEqual(choice.frame.height, 44)
             choice.tap()
+            XCTAssertTrue(choice.isSelected)
             XCTAssertEqual(choice.value as? String, "Selected")
             capture("appearance-\(theme)-light", in: app)
         }
+        checkThemePersistence("neon-dusk", name: "Neon Dusk", darkSurface: [31, 16, 38], in: app)
         let matcha = app.buttons["appearance-theme-matcha"]
-        reveal(matcha, in: app, downward: true)
+        reveal(matcha, in: app)
         matcha.tap()
+        checkThemePersistence("matcha", name: "Matcha", darkSurface: [20, 26, 18], in: app)
+    }
+
+    @MainActor
+    private func checkThemePersistence(
+        _ id: String, name: String, darkSurface: [Int], in app: XCUIApplication
+    ) {
         let mode = app.buttons["settings-theme-mode"]
         reveal(mode, in: app, downward: true)
         mode.tap()
         app.buttons["Dark"].tap()
         XCTAssertEqual(mode.value as? String, "Dark")
+        let choice = app.buttons["appearance-theme-\(id)"]
+        reveal(choice, in: app)
+        XCTAssertEqual(choice.value as? String, "Selected")
+        capture("appearance-\(id)-picker-dark", in: app)
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let appearance = app.buttons["settings-appearance"]
         XCTAssertTrue(appearance.waitForExistence(timeout: 5))
-        XCTAssertTrue((appearance.value as? String)?.contains("Matcha") == true)
+        XCTAssertTrue((appearance.value as? String)?.contains(name) == true)
         app.tabBars.buttons["Today"].tap()
         XCTAssertFalse(app.staticTexts["Blood and Matcha"].exists)
+        assertSurface(darkSurface, in: app)
+        capture("appearance-\(id)-today-dark", in: app)
         app.tabBars.buttons["Settings"].tap()
         openAppearance(app)
-        XCTAssertEqual(app.buttons["appearance-theme-matcha"].value as? String, "Selected")
+        reveal(choice, in: app)
+        XCTAssertEqual(choice.value as? String, "Selected")
 
         app.terminate()
         app.launch()
         openAppearance(app)
-        XCTAssertEqual(app.buttons["appearance-theme-matcha"].value as? String, "Selected")
         XCTAssertEqual(app.buttons["settings-theme-mode"].value as? String, "Dark")
+        reveal(choice, in: app)
+        XCTAssertEqual(choice.value as? String, "Selected")
         restoreDefaults(app)
         reveal(mode, in: app, downward: true)
         XCTAssertEqual(mode.value as? String, "System")
@@ -134,21 +161,20 @@ final class AppearanceUITests: XCTestCase {
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         openAppearance(app)
-        let ink = app.buttons["appearance-theme-ink"]
-        reveal(ink, in: app)
-        ink.tap()
-        XCTAssertEqual(ink.value as? String, "Selected")
-        let preview = app.staticTexts["appearance-current-theme"]
-        reveal(preview, in: app)
-        XCTAssertEqual(preview.label, "Ink")
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "appearance-dark-largest-text-preview"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        restoreDefaults(app)
-        let mode = app.buttons["settings-theme-mode"]
-        reveal(mode, in: app, downward: true)
-        XCTAssertEqual(mode.value as? String, "System")
+        for (id, name) in [("ink", "Ink"), ("parchment", "Parchment")] {
+            let choice = app.buttons["appearance-theme-\(id)"]
+            reveal(choice, in: app)
+            choice.tap()
+            XCTAssertEqual(choice.value as? String, "Selected")
+            let preview = app.staticTexts["appearance-current-theme"]
+            reveal(preview, in: app)
+            XCTAssertEqual(preview.label, name)
+            capture("appearance-\(id)-dark-largest-text-preview", in: app)
+            restoreDefaults(app)
+            let mode = app.buttons["settings-theme-mode"]
+            reveal(mode, in: app, downward: true)
+            XCTAssertEqual(mode.value as? String, "System")
+        }
     }
 
     @MainActor
