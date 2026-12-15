@@ -118,7 +118,7 @@ final class PracticalOnboardingUITests: XCTestCase {
         field.tap()
         field.typeText("invalid-token")
         XCTAssertFalse((field.value as? String ?? "").contains("invalid-token"))
-        app.keyboards.buttons["Go"].tap()
+        UITestNativeControl.submitToken(field, in: app)
         wait(for: [XCTNSPredicateExpectation(
             predicate: NSPredicate(
                 format: "label == %@", "That token isn’t valid. Check it in WaniKani and try again."
@@ -148,7 +148,7 @@ final class PracticalOnboardingUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("fixture-sample")
-        app.keyboards.buttons["Go"].tap()
+        UITestNativeControl.submitToken(field, in: app)
         let submit = app.buttons["authentication-continue"]
         wait(for: [XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "enabled == false"), object: submit
@@ -212,7 +212,7 @@ final class PracticalOnboardingUITests: XCTestCase {
         field.tap()
         field.typeText("invalid-token")
         XCTAssertFalse((field.value as? String ?? "").contains("invalid-token"))
-        app.keyboards.buttons["Go"].tap()
+        UITestNativeControl.submitToken(field, in: app)
         XCTAssertTrue(app.staticTexts["authentication-error"].waitForExistence(timeout: 5))
         let maskedDraft = field.value as? String
         let handoff = app.buttons["external-handoff-apiTokens"]

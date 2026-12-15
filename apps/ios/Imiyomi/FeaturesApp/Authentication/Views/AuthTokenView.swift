@@ -180,7 +180,7 @@ private struct AuthTokenForm: View {
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
             if !isAuthenticated {
-                Text("No token? Enter **\(AuthenticationTokenDraftState.sampleKey)** for a fictional account. Sample progress resets on exit.")
+                Text("Enter **\(AuthenticationTokenDraftState.sampleKey)** to try a fictional account. Progress resets on exit.")
                     .font(.subheadline)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)

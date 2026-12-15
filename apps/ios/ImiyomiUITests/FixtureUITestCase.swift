@@ -81,7 +81,7 @@ class FixtureUITestCase: XCTestCase {
         field.tap()
         field.typeText(token)
         XCTAssertFalse((field.value as? String ?? "").contains(token), "The token must stay masked.")
-        if usingGo { app.keyboards.buttons["Go"].tap() }
+        if usingGo { UITestNativeControl.submitToken(field, in: app) }
         else { app.buttons["authentication-continue"].tap() }
     }
 
@@ -95,6 +95,20 @@ class FixtureUITestCase: XCTestCase {
         let predicate = NSPredicate(format: "enabled == true")
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: button)
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: timeout), .completed)
+    }
+}
+
+extension UITestNativeControl {
+    static func submitToken(_ field: XCUIElement, in app: XCUIApplication) {
+        // A hardware keyboard can leave a Go key below the window in the AX tree.
+        // Press Return in the same focused field in that case.
+        let go = app.keyboards.buttons["Go"]
+        if go.exists && app.frame.intersects(go.frame) {
+            XCTAssertTrue(go.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            go.tap()
+        } else {
+            field.typeText("\n")
+        }
     }
 }
 
