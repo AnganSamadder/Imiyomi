@@ -23,38 +23,44 @@ Support — https://imiyomi.angan.dev/support
 
 ## What to Test
 
-```text
-1. From welcome or sign-in, tap Try a sample → Explore sample account. In Reviews, answer 山 with mountain and やま (yama). In Lessons, study 川 and answer river and かわ (kawa). Did the counts change on Today? Tap Sample account for hints. Exit and reopen to start over.
-2. Try search and larger text. Change the theme in Settings → Appearance. If you choose to connect your own account, are the token permissions and first sync clear? A read-only token is enough to browse. If you're already signed in, stay signed in and skip the sample. Try opening Community from Today or Settings and cancel at the browser prompt.
-3. Only study online if you want to change your actual WaniKani progress. No real submission is needed. Reconnecting won't automatically resend answers. If a save is uncertain, use Check Status where offered. Don't repeat the action, replace your token, sign out or uninstall. If you see Saved Work, is it clear what reached WaniKani?
+Use the following instructions only with a build that displays the sample code on the sign-in screen. For Build 4, keep the existing **Try a sample → Explore sample account** route.
 
-If you'd like to report something, open TestFlight → Imiyomi → Send Beta Feedback → Don't Include Screenshot. Include the build, device model, OS, last step, expected result and what happened. Skip passwords, tokens, account details, notes, logs and personal screenshots. Apple also receives TestFlight feedback. You can also choose Send Feedback in About Imiyomi to file a quick report on the support site. It counts issues without collecting your contact details.
+```text
+Try the new sample shortcut if you’re signed out. From welcome, tap Connect account. Enter imiyomi-demo in the API token field, then tap Open sample account. If you’re already signed in, stay signed in and skip this step.
+
+• In the sample, review 山 with mountain and yama (やま). Study 川 with river and kawa (かわ). Did the counts on Today change? Exit and try the sample again. It should start fresh.
+• Check the sign-in screen with larger text and dark mode. Could you read the sample instructions and reach the button above the keyboard?
+• On an existing account, check that your settings and Saved Work remain available after updating.
+
+Connected study uses your real WaniKani account. With write permission, starting lessons, submitting reviews or editing notes changes it. No real submission is needed. If a save is uncertain, use Check Status when available. Don’t resubmit, sign out or uninstall.
+
+Use Send Beta Feedback in TestFlight. Include the steps you took, what you expected and what happened. Leave out tokens, account details and private screenshots.
 ```
 
 ## Private Apple review checklist
 
-- [ ] **HOLD · Contact.** Enter a reachable review contact's name, email and international phone number only in [App Review information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information#app-review-information). Keep these separate from the tester-facing Feedback Email.
+- [ ] **HOLD · Contact.** Verify the four private reviewer contact fields under [Test Information](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-test-information/). Keep these separate from the tester-facing Feedback Email.
 - [ ] **HOLD · Access.** [Apple’s guidelines 2.1 and 2.2](https://developer.apple.com/app-store/review/guidelines/#app-completeness) require full access. When legal or security obligations prevent providing a demo account, relying on a built-in demo requires prior Apple approval. The local sample does not establish that approval. The [WaniKani account terms](https://www.wanikani.com/terms#b-account-terms) limit a login to one person. No shared learner login, personal token, fake credentials or hidden reviewer path.
 - [ ] Verify each step below from a clean launch on the processed build. Confirm that the reviewer can reach the tools Apple needs. Verify simulated effects and repeatability. Hold external review if a live demo is required and no authorized review account exists.
+- [ ] Treat the sample code as a public shortcut. Keep it out of Apple’s username and password fields. Use the steps below only when the tested build includes the shortcut.
 - [ ] **HOLD · Notes.** Confirm the access method before setting sign-in fields. Describe unresolved limitations. Never mark the entire app as credential-free based on the sample. Keep private contact details in [TestFlight test information](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-test-information/). No submission, invitation or outreach is part of this checklist.
 
 ## Review Notes
 
 ```text
-Imiyomi is an unofficial WaniKani client. Normal account access uses a personal WaniKani API token. The built-in sample uses fictional data and is available to every user. It needs no registration, token or purchase.
+Imiyomi is an unofficial WaniKani client for iPhone. I fund it myself. The beta has no charges or ads. Learners can connect their own WaniKani accounts. Their WaniKani subscription determines what they can access.
 
-On the welcome or sign-in screen, tap Try a sample, then scroll to Explore sample account. Today opens with one review and one lesson. Tap Sample account at the top for the answers.
+Sample access in version 1.0 (5)
 
-1. Open Reviews. For 山, enter mountain for Meaning and yama (やま) for Reading. Submit each answer and choose Continue sample. To try a correction, enter an incorrect meaning first and use Undo.
-2. Open Lessons. Read the sections for 川, start the quiz and enter river and kawa (かわ). Choose Continue after each answer. Return to Today to see the updated counts.
-3. On Today, open Search and enter mountain. Open 山, try a note and return to the result. Check Progress and try a theme in Settings → Appearance. Settings → Community opens a fictional read-only discussion.
-4. Tap Exit to discard this visit. Tap Explore sample account again to start over. Done returns to the welcome or sign-in screen.
+1. From the welcome screen choose Connect account. In the API token field enter imiyomi-demo and tap Open sample account or press Go. No email or password is required for this sample. The public code opens a built-in fictional account on the device. It is displayed to everyone and never sent to WaniKani. You can also choose Try a sample, then Explore sample account.
+2. Today has one review and one lesson. Tap Sample account at the top for hints. In Reviews, answer 山 with mountain for Meaning and yama (やま) for Reading. Choose Continue sample after submitting your answer. Return to Today to see the updated count.
+3. Open Today’s Lessons. Study 川 and start the quiz. Use river for Meaning and kawa (かわ) for Reading. Choose Continue after each answer.
+4. Search for mountain, inspect progress and change the theme in Settings → Appearance. The sample Community discussion uses fictional posts.
+5. Tap Exit. Sample changes are discarded. Enter the public code again to start over.
 
-These examples run locally. Account authentication, server sync, remote writes, audio playback, website handoffs and device reminders are outside the sample. The sample does not use a live learner account.
+The sample uses the app’s study and grading screens with in-memory data. It does not exercise account authentication, live sync, server writes, audio, external links or device reminders. Connected use requires an individual WaniKani API token. A read-only token permits browsing. Authorized lesson, review and note submissions affect the learner’s WaniKani account. The public code cannot replace a connected account. Lessons and reviews are online only. Reconnecting does not automatically replay saved answers. For an uncertain result, use Check Status when available and avoid resubmitting.
 
 Outside the sample, Community asks for confirmation before opening https://community.wanikani.com/ in the default browser. No token is included in the link.
-
-In normal use, online lesson starts and review submissions affect progress. Saved notes and synonyms change account data. Each action requires its corresponding permission. A successful connection alone does not confirm write access. Lessons and reviews are online only. Reconnecting does not automatically replay saved answers. For an uncertain result, use Check Status when available and avoid resubmitting.
 ```
 
 [Apple's tester guide](https://testflight.apple.com/) describes expiration and feedback privacy. Apple can associate submitted feedback with the tester’s Apple Account.
