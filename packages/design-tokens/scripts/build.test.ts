@@ -8,7 +8,7 @@ const artifacts = ["WKDesignTokens+Generated.swift", "WkTokensGenerated.kt"];
 const fixtures: string[] = [];
 
 function fixture() {
-  const root = mkdtempSync(join(tmpdir(), "wanikani-tokens-"));
+  const root = mkdtempSync(join(tmpdir(), "imiyomi-tokens-"));
   fixtures.push(root);
   const dir = join(root, "packages/design-tokens");
   cpSync(packageRoot, dir, { recursive: true });

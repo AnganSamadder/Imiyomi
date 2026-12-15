@@ -1,9 +1,9 @@
-# WaniKani iOS Makefile
+# Imiyomi iOS Makefile
 
 # Variables
 DEVICE_NAME ?= iPhone 17
 PLATFORM ?= iOS Simulator
-IOS_SCHEME ?= WaniKani
+IOS_SCHEME ?= Imiyomi
 DESTINATION = platform=$(PLATFORM),name=$(DEVICE_NAME)
 
 .PHONY: all help generate build test clean open
@@ -20,14 +20,13 @@ generate: ## Regenerate the Xcode project using xcodegen
 	./Scripts/generate.sh
 
 open: ## Open the generated project in Xcode
-	xed .
+	xed Imiyomi.xcodeproj
 
 build: ## Build the app
-	xcodebuild -project WaniKani.xcodeproj -scheme $(IOS_SCHEME) -destination '$(DESTINATION)' build
+	xcodebuild -project Imiyomi.xcodeproj -scheme $(IOS_SCHEME) -destination '$(DESTINATION)' build
 
 test: ## Run unit tests
-	xcodebuild -project WaniKani.xcodeproj -scheme $(IOS_SCHEME) -destination '$(DESTINATION)' test
+	xcodebuild -project Imiyomi.xcodeproj -scheme $(IOS_SCHEME) -destination '$(DESTINATION)' test
 
 clean: ## Clean build folder
-	xcodebuild -project WaniKani.xcodeproj clean -scheme $(IOS_SCHEME)
-	rm -rf *.xcodeproj
+	xcodebuild -project Imiyomi.xcodeproj clean -scheme $(IOS_SCHEME)

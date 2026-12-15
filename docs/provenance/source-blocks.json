@@ -5,7 +5,7 @@
   "blocks": [
     {
       "pr": 30,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/30",
       "title": "feat(lessons): bind study to the account bootstrap owner",
       "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -37,7 +37,7 @@
     },
     {
       "pr": 35,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/35",
       "title": "feat(reviews): present answer feedback and session recovery",
       "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -58,7 +58,7 @@
     },
     {
       "pr": 36,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/36",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/36",
       "title": "feat(progress): restore overview configuration and recovery",
       "squash": "fd035dce669a808af5cbc05dfaf910026b78cd00",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -75,7 +75,7 @@
     },
     {
       "pr": 37,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/37",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/37",
       "title": "feat(settings): schedule lesson and review reminders",
       "squash": "6cb48203732e18d6aea0b456de54f5baa9da917f",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -86,7 +86,7 @@
     },
     {
       "pr": 38,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/38",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/38",
       "title": "feat(settings): preserve preference save and recovery state",
       "squash": "09ff0e534977ecc7b8ebfe626ae3875db4671b82",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -97,7 +97,7 @@
     },
     {
       "pr": 39,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/39",
       "title": "feat(settings): present preferences, appearance and safe handoffs",
       "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -111,7 +111,7 @@
     },
     {
       "pr": 40,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/40",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/40",
       "title": "feat(extra-study): project saved progress and subject answers",
       "squash": "9de4caaaae7cd20a026a5cce2a7234ceab99e258",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -124,7 +124,7 @@
     },
     {
       "pr": 41,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/41",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/41",
       "title": "feat(extra-study): retain local practice sessions and recovery",
       "squash": "a7b89e5070ae85b5eb6588475b8624f7cd3b6374",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -134,7 +134,7 @@
     },
     {
       "pr": 42,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/42",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/42",
       "title": "feat(extra-study): present practice questions and saved-session recovery",
       "squash": "2862b874ab1581be43018cf74827f61b6f8c8c95",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -145,7 +145,7 @@
     },
     {
       "pr": 43,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/43",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/43",
       "title": "feat(dashboard): preserve original widget configuration",
       "squash": "443307ae1f5a2b33e5a719a27e485a0c70f7fc27",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -156,7 +156,7 @@
     },
     {
       "pr": 44,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/44",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/44",
       "title": "feat(dashboard): restore original loading and forecast owner",
       "squash": "3dc9c19ab0d20c8262147603bab60769a4cfe815",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -168,7 +168,7 @@
     },
     {
       "pr": 45,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/45",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/45",
       "title": "feat(dashboard): restore original home screen and widget controls",
       "squash": "b5a6819dc2442f65b10642f5ed40875eb75cf014",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -179,7 +179,7 @@
     },
     {
       "pr": 46,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/46",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/46",
       "title": "feat(subjects): retain detail readers and note mutation recovery",
       "squash": "d71f1177b3cef65359e94f1b66809c40ba9a33f9",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -192,7 +192,7 @@
     },
     {
       "pr": 47,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/47",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/47",
       "title": "feat(subjects): present relationships, progress and editable notes",
       "squash": "eb2499be5e728a0a70d4a0c5430f90cf677125e9",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -203,7 +203,7 @@
     },
     {
       "pr": 48,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/48",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/48",
       "title": "feat(progress): present history, heat maps and level detail",
       "squash": "cc4e3cbcf6a8ea7d2e282542d601590a6c8fa8a0",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -216,7 +216,7 @@
     },
     {
       "pr": 49,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
       "title": "feat(community): restore forum reading and rich content",
       "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -244,7 +244,7 @@
     },
     {
       "pr": 50,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/50",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/50",
       "title": "feat(community): confirm external link navigation",
       "squash": "3285f1121092fcf8f35fb3c3ce6f0118a883a8fc",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -255,7 +255,7 @@
     },
     {
       "pr": 51,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/51",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/51",
       "title": "feat(community): preserve post edits and uncertain outcomes",
       "squash": "c376a28c8263cd6da2bc6e3a5deb43f0a2f3ffc2",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -267,7 +267,7 @@
     },
     {
       "pr": 52,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/52",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/52",
       "title": "feat(community): compose topics with draft recovery",
       "squash": "46b8c4da35ed51d4692094a0ba0710cec5779332",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -279,7 +279,7 @@
     },
     {
       "pr": 53,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/53",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/53",
       "title": "feat(core): restore remaining cached readers and wire wrappers",
       "squash": "dc13f5eeb89babaaaaa36a8358dcfd7dfe52ce30",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -292,7 +292,7 @@
     },
     {
       "pr": 54,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/54",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/54",
       "title": "feat(subjects): restore catalog navigation and search state",
       "squash": "0f9b1761d2ad8b6f23887563e36288c57591dcb7",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -305,7 +305,7 @@
     },
     {
       "pr": 55,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/55",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/55",
       "title": "feat(subjects): present the original catalog and search screens",
       "squash": "f4b5253ad31dee5c6d57d859088b9bb6702eed2c",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -317,7 +317,7 @@
     },
     {
       "pr": 56,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/56",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/56",
       "title": "test(auth): retain original cached-continuation cases",
       "squash": "b3685f1f06dc18ca08702e7c95903d23a9e9ad01",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -327,7 +327,7 @@
     },
     {
       "pr": 57,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/57",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/57",
       "title": "feat(onboarding): restore the native guide and saved progress",
       "squash": "a5ff95ef9ec6c1a9e12aa65beea159bb1835e544",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -339,7 +339,7 @@
     },
     {
       "pr": 58,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/58",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/58",
       "title": "feat(app): restore route catalog and strict fixture helpers",
       "squash": "f89a5f2374a0d420eb05767115cbf32cfbac64dc",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -351,7 +351,7 @@
     },
     {
       "pr": 59,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/59",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/59",
       "title": "feat(app): preserve original bootstrap and account runtime source",
       "squash": "04e7e544c60cd943efb0812c21c1ead0f239b1b5",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -364,7 +364,7 @@
     },
     {
       "pr": 60,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/60",
       "title": "feat(theme): restore shared styling and generated assets",
       "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -379,7 +379,7 @@
     },
     {
       "pr": 61,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
       "title": "chore(ios): retain original development and fixture commands",
       "squash": "4ec190b2120b5c917888c079942a9db036465057",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -411,7 +411,7 @@
     },
     {
       "pr": 62,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
       "title": "feat(fixtures): restore scripted study platform contracts",
       "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -435,7 +435,7 @@
     },
     {
       "pr": 63,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/63",
       "title": "test(core): retain original wire and cached-history cases",
       "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -451,7 +451,7 @@
     },
     {
       "pr": 64,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
       "title": "test(fixtures): retain original root and UI scenarios",
       "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -471,7 +471,7 @@
     },
     {
       "pr": 65,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/65",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/65",
       "title": "fix(ios): reconcile source membership and guarded test selectors",
       "squash": "be9c4b3b0a16b74ca69145fd85073ae4b8ac285f",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -485,7 +485,7 @@
     },
     {
       "pr": 66,
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/66",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/66",
       "title": "fix(ios): restore omitted shared presentation helpers",
       "squash": "477e477e937f4904ef23f0c293677303aa1d4145",
       "source": "63aeb0432b56f3cdef9d7bb3591e39c833785724",
@@ -498,12 +498,12 @@
   ],
   "priorAcceptedPublications": [
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/3",
       "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/31",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/31",
       "squash": "7bbe977a97ff150bb7b4f132abd1bae0455f86e3",
       "role": "previously accepted source block or overlay"
     },
@@ -513,17 +513,17 @@
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/24",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/24",
       "squash": "230515afccda3a1545a698e427191d73b99ba017",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/25",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/25",
       "squash": "fa27f107e747e84ccb05fc601d0bd96793334043",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/6",
       "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
       "role": "previously accepted source block or overlay"
     },
@@ -538,7 +538,7 @@
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/2",
       "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
       "role": "previously accepted source block or overlay"
     },
@@ -548,27 +548,27 @@
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/32",
       "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/18",
       "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/21",
       "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/20",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/20",
       "squash": "f6436324f45e3c3a753d154090eff3d701eb7a90",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/22",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/22",
       "squash": "179c3dfb449c422eab34cd8505aa273551c03fe0",
       "role": "previously accepted source block or overlay"
     },
@@ -578,62 +578,62 @@
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/11",
       "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/14",
       "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/17",
       "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/19",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/19",
       "squash": "5ee9ede4568596626866fc721771cef9cdf2191b",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/28",
       "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/1",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/1",
       "squash": "b2b24ba4084fe8d0765aca15c77502b0bb066701",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/13",
       "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/15",
       "squash": "14981826380238bbd63b8c64aa218223378fef23",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/16",
       "squash": "48a345e62d147be80b9b70788dda868de329421e",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/29",
       "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/33",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/33",
       "squash": "1cfaa343b178fafd431629a139d9870ca2589795",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/34",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/34",
       "squash": "fa062107fd78d2210bc22c398becf9dab4492c80",
       "role": "previously accepted source block or overlay"
     },
@@ -643,32 +643,32 @@
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/5",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/5",
       "squash": "faef7d8814a3da1c3562a6935b1d764c68ad51a4",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/23",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/23",
       "squash": "43cb3c369cd26ab29728f5f1c8b58c0b3f1eb5b5",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/26",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/26",
       "squash": "04f2eb759c783502e37eae3af79271766224197d",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/9",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/9",
       "squash": "bd59fdc44dd1fb9139aaf9f3ba8dfa62a5e5939e",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/10",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/10",
       "squash": "7aca5206087b8383a00b537c251f86abc42cf621",
       "role": "previously accepted source block or overlay"
     },
     {
-      "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/12",
+      "url": "https://github.com/AnganSamadder/Imiyomi/pull/12",
       "squash": "1c5be5b60ac9ed6ebd471a2ab3e7f429c3016661",
       "role": "previously accepted source block or overlay"
     }
@@ -686,17 +686,17 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/3",
           "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/31",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/31",
           "squash": "7bbe977a97ff150bb7b4f132abd1bae0455f86e3",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/44",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/44",
           "squash": "3dc9c19ab0d20c8262147603bab60769a4cfe815",
           "role": "published source block, overlay or membership"
         }
@@ -712,17 +712,17 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/3",
           "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/31",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/31",
           "squash": "7bbe977a97ff150bb7b4f132abd1bae0455f86e3",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/45",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/45",
           "squash": "b5a6819dc2442f65b10642f5ed40875eb75cf014",
           "role": "published source block, overlay or membership"
         }
@@ -742,7 +742,7 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/24",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/24",
           "squash": "230515afccda3a1545a698e427191d73b99ba017",
           "role": "previously accepted source block or overlay"
         }
@@ -759,22 +759,22 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/3",
           "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/31",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/31",
           "squash": "7bbe977a97ff150bb7b4f132abd1bae0455f86e3",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/44",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/44",
           "squash": "3dc9c19ab0d20c8262147603bab60769a4cfe815",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/45",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/45",
           "squash": "b5a6819dc2442f65b10642f5ed40875eb75cf014",
           "role": "published source block, overlay or membership"
         }
@@ -788,7 +788,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/41",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/41",
           "squash": "a7b89e5070ae85b5eb6588475b8624f7cd3b6374",
           "role": "published source block, overlay or membership"
         }
@@ -802,7 +802,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/42",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/42",
           "squash": "2862b874ab1581be43018cf74827f61b6f8c8c95",
           "role": "published source block, overlay or membership"
         }
@@ -816,7 +816,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/66",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/66",
           "squash": "477e477e937f4904ef23f0c293677303aa1d4145",
           "role": "published source block, overlay or membership"
         }
@@ -830,7 +830,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/42",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/42",
           "squash": "2862b874ab1581be43018cf74827f61b6f8c8c95",
           "role": "published source block, overlay or membership"
         }
@@ -844,7 +844,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/36",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/36",
           "squash": "fd035dce669a808af5cbc05dfaf910026b78cd00",
           "role": "published source block, overlay or membership"
         }
@@ -858,7 +858,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/48",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/48",
           "squash": "cc4e3cbcf6a8ea7d2e282542d601590a6c8fa8a0",
           "role": "published source block, overlay or membership"
         }
@@ -872,7 +872,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/48",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/48",
           "squash": "cc4e3cbcf6a8ea7d2e282542d601590a6c8fa8a0",
           "role": "published source block, overlay or membership"
         }
@@ -886,7 +886,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/46",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/46",
           "squash": "d71f1177b3cef65359e94f1b66809c40ba9a33f9",
           "role": "published source block, overlay or membership"
         }
@@ -900,7 +900,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/47",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/47",
           "squash": "eb2499be5e728a0a70d4a0c5430f90cf677125e9",
           "role": "published source block, overlay or membership"
         }
@@ -914,7 +914,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/55",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/55",
           "squash": "f4b5253ad31dee5c6d57d859088b9bb6702eed2c",
           "role": "published source block, overlay or membership"
         }
@@ -928,7 +928,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/47",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/47",
           "squash": "eb2499be5e728a0a70d4a0c5430f90cf677125e9",
           "role": "published source block, overlay or membership"
         }
@@ -942,7 +942,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/66",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/66",
           "squash": "477e477e937f4904ef23f0c293677303aa1d4145",
           "role": "published source block, overlay or membership"
         }
@@ -956,7 +956,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/36",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/36",
           "squash": "fd035dce669a808af5cbc05dfaf910026b78cd00",
           "role": "published source block, overlay or membership"
         }
@@ -971,12 +971,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/25",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/25",
           "squash": "fa27f107e747e84ccb05fc601d0bd96793334043",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/38",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/38",
           "squash": "09ff0e534977ecc7b8ebfe626ae3875db4671b82",
           "role": "published source block, overlay or membership"
         }
@@ -990,7 +990,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/39",
           "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
           "role": "published source block, overlay or membership"
         }
@@ -1004,7 +1004,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/39",
           "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
           "role": "published source block, overlay or membership"
         }
@@ -1018,7 +1018,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/39",
           "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
           "role": "published source block, overlay or membership"
         }
@@ -1032,7 +1032,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/37",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/37",
           "squash": "6cb48203732e18d6aea0b456de54f5baa9da917f",
           "role": "published source block, overlay or membership"
         }
@@ -1046,7 +1046,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/37",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/37",
           "squash": "6cb48203732e18d6aea0b456de54f5baa9da917f",
           "role": "published source block, overlay or membership"
         }
@@ -1060,7 +1060,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/39",
           "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
           "role": "published source block, overlay or membership"
         }
@@ -1074,7 +1074,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/38",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/38",
           "squash": "09ff0e534977ecc7b8ebfe626ae3875db4671b82",
           "role": "published source block, overlay or membership"
         }
@@ -1088,7 +1088,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/39",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/39",
           "squash": "849a2ac122877bdec9f1c2072db957075347b5ed",
           "role": "published source block, overlay or membership"
         }
@@ -1102,7 +1102,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/51",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/51",
           "squash": "c376a28c8263cd6da2bc6e3a5deb43f0a2f3ffc2",
           "role": "published source block, overlay or membership"
         }
@@ -1116,7 +1116,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/50",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/50",
           "squash": "3285f1121092fcf8f35fb3c3ce6f0118a883a8fc",
           "role": "published source block, overlay or membership"
         }
@@ -1130,7 +1130,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1144,7 +1144,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1158,7 +1158,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/52",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/52",
           "squash": "46b8c4da35ed51d4692094a0ba0710cec5779332",
           "role": "published source block, overlay or membership"
         }
@@ -1172,7 +1172,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/51",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/51",
           "squash": "c376a28c8263cd6da2bc6e3a5deb43f0a2f3ffc2",
           "role": "published source block, overlay or membership"
         }
@@ -1186,7 +1186,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1200,7 +1200,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/52",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/52",
           "squash": "46b8c4da35ed51d4692094a0ba0710cec5779332",
           "role": "published source block, overlay or membership"
         }
@@ -1214,7 +1214,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/51",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/51",
           "squash": "c376a28c8263cd6da2bc6e3a5deb43f0a2f3ffc2",
           "role": "published source block, overlay or membership"
         }
@@ -1228,7 +1228,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/50",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/50",
           "squash": "3285f1121092fcf8f35fb3c3ce6f0118a883a8fc",
           "role": "published source block, overlay or membership"
         }
@@ -1243,12 +1243,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/25",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/25",
           "squash": "fa27f107e747e84ccb05fc601d0bd96793334043",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1262,7 +1262,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1276,7 +1276,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1290,7 +1290,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/52",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/52",
           "squash": "46b8c4da35ed51d4692094a0ba0710cec5779332",
           "role": "published source block, overlay or membership"
         }
@@ -1304,7 +1304,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1318,7 +1318,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1332,7 +1332,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1346,7 +1346,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1360,7 +1360,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1374,7 +1374,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1388,7 +1388,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1402,7 +1402,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1416,7 +1416,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1430,7 +1430,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -1446,12 +1446,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/54",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/54",
           "squash": "0f9b1761d2ad8b6f23887563e36288c57591dcb7",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/6",
           "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
           "role": "previously accepted source block or overlay"
         }
@@ -1466,12 +1466,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/55",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/55",
           "squash": "f4b5253ad31dee5c6d57d859088b9bb6702eed2c",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/6",
           "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
           "role": "previously accepted source block or overlay"
         }
@@ -1485,7 +1485,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/54",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/54",
           "squash": "0f9b1761d2ad8b6f23887563e36288c57591dcb7",
           "role": "published source block, overlay or membership"
         }
@@ -1499,7 +1499,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/54",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/54",
           "squash": "0f9b1761d2ad8b6f23887563e36288c57591dcb7",
           "role": "published source block, overlay or membership"
         }
@@ -1514,12 +1514,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/55",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/55",
           "squash": "f4b5253ad31dee5c6d57d859088b9bb6702eed2c",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/6",
           "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
           "role": "previously accepted source block or overlay"
         }
@@ -1533,7 +1533,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/54",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/54",
           "squash": "0f9b1761d2ad8b6f23887563e36288c57591dcb7",
           "role": "published source block, overlay or membership"
         }
@@ -1553,7 +1553,7 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/30",
           "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
           "role": "published source block, overlay or membership"
         }
@@ -1567,7 +1567,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/57",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/57",
           "squash": "a5ff95ef9ec6c1a9e12aa65beea159bb1835e544",
           "role": "published source block, overlay or membership"
         }
@@ -1595,12 +1595,12 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/2",
           "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/30",
           "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
           "role": "published source block, overlay or membership"
         }
@@ -1614,7 +1614,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/57",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/57",
           "squash": "a5ff95ef9ec6c1a9e12aa65beea159bb1835e544",
           "role": "published source block, overlay or membership"
         }
@@ -1634,7 +1634,7 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/56",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/56",
           "squash": "b3685f1f06dc18ca08702e7c95903d23a9e9ad01",
           "role": "published source block, overlay or membership"
         }
@@ -1648,7 +1648,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/57",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/57",
           "squash": "a5ff95ef9ec6c1a9e12aa65beea159bb1835e544",
           "role": "published source block, overlay or membership"
         }
@@ -1667,22 +1667,22 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/2",
           "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/3",
           "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/30",
           "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/6",
           "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
           "role": "previously accepted source block or overlay"
         }
@@ -1701,7 +1701,7 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/2",
           "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
           "role": "previously accepted source block or overlay"
         }
@@ -1716,12 +1716,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/25",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/25",
           "squash": "fa27f107e747e84ccb05fc601d0bd96793334043",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/59",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/59",
           "squash": "04e7e544c60cd943efb0812c21c1ead0f239b1b5",
           "role": "published source block, overlay or membership"
         }
@@ -1735,7 +1735,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/58",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/58",
           "squash": "f89a5f2374a0d420eb05767115cbf32cfbac64dc",
           "role": "published source block, overlay or membership"
         }
@@ -1749,7 +1749,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/58",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/58",
           "squash": "f89a5f2374a0d420eb05767115cbf32cfbac64dc",
           "role": "published source block, overlay or membership"
         }
@@ -1764,12 +1764,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/25",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/25",
           "squash": "fa27f107e747e84ccb05fc601d0bd96793334043",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/59",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/59",
           "squash": "04e7e544c60cd943efb0812c21c1ead0f239b1b5",
           "role": "published source block, overlay or membership"
         }
@@ -1783,7 +1783,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/59",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/59",
           "squash": "04e7e544c60cd943efb0812c21c1ead0f239b1b5",
           "role": "published source block, overlay or membership"
         }
@@ -1797,7 +1797,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/59",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/59",
           "squash": "04e7e544c60cd943efb0812c21c1ead0f239b1b5",
           "role": "published source block, overlay or membership"
         }
@@ -1812,12 +1812,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/32",
           "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/48",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/48",
           "squash": "cc4e3cbcf6a8ea7d2e282542d601590a6c8fa8a0",
           "role": "published source block, overlay or membership"
         }
@@ -1831,7 +1831,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/58",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/58",
           "squash": "f89a5f2374a0d420eb05767115cbf32cfbac64dc",
           "role": "published source block, overlay or membership"
         }
@@ -1846,12 +1846,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/18",
           "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/21",
           "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
           "role": "previously accepted source block or overlay"
         }
@@ -1865,12 +1865,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/20",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/20",
           "squash": "f6436324f45e3c3a753d154090eff3d701eb7a90",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
           "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
           "role": "published source block, overlay or membership"
         }
@@ -1885,12 +1885,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/18",
           "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/21",
           "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
           "role": "previously accepted source block or overlay"
         }
@@ -1904,7 +1904,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/22",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/22",
           "squash": "179c3dfb449c422eab34cd8505aa273551c03fe0",
           "role": "previously accepted source block or overlay"
         }
@@ -1924,7 +1924,7 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/24",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/24",
           "squash": "230515afccda3a1545a698e427191d73b99ba017",
           "role": "previously accepted source block or overlay"
         }
@@ -1963,7 +1963,7 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/53",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/53",
           "squash": "dc13f5eeb89babaaaaa36a8358dcfd7dfe52ce30",
           "role": "published source block, overlay or membership"
         }
@@ -1983,7 +1983,7 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/11",
           "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
           "role": "previously accepted source block or overlay"
         }
@@ -2022,27 +2022,27 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/14",
           "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/17",
           "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/19",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/19",
           "squash": "5ee9ede4568596626866fc721771cef9cdf2191b",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/28",
           "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/3",
           "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
           "role": "previously accepted source block or overlay"
         }
@@ -2060,22 +2060,22 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/1",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/1",
           "squash": "b2b24ba4084fe8d0765aca15c77502b0bb066701",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/13",
           "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/15",
           "squash": "14981826380238bbd63b8c64aa218223378fef23",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/6",
           "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
           "role": "previously accepted source block or overlay"
         }
@@ -2100,52 +2100,52 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/16",
           "squash": "48a345e62d147be80b9b70788dda868de329421e",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/17",
           "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/19",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/19",
           "squash": "5ee9ede4568596626866fc721771cef9cdf2191b",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/29",
           "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/33",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/33",
           "squash": "1cfaa343b178fafd431629a139d9870ca2589795",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/34",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/34",
           "squash": "fa062107fd78d2210bc22c398becf9dab4492c80",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/46",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/46",
           "squash": "d71f1177b3cef65359e94f1b66809c40ba9a33f9",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/48",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/48",
           "squash": "cc4e3cbcf6a8ea7d2e282542d601590a6c8fa8a0",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/53",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/53",
           "squash": "dc13f5eeb89babaaaaa36a8358dcfd7dfe52ce30",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/6",
           "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
           "role": "previously accepted source block or overlay"
         }
@@ -2162,17 +2162,17 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/16",
           "squash": "48a345e62d147be80b9b70788dda868de329421e",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/28",
           "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/3",
           "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
           "role": "previously accepted source block or overlay"
         }
@@ -2202,72 +2202,72 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/11",
           "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/13",
           "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/15",
           "squash": "14981826380238bbd63b8c64aa218223378fef23",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/16",
           "squash": "48a345e62d147be80b9b70788dda868de329421e",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/17",
           "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/18",
           "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/29",
           "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/32",
           "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/33",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/33",
           "squash": "1cfaa343b178fafd431629a139d9870ca2589795",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/34",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/34",
           "squash": "fa062107fd78d2210bc22c398becf9dab4492c80",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/46",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/46",
           "squash": "d71f1177b3cef65359e94f1b66809c40ba9a33f9",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/53",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/53",
           "squash": "dc13f5eeb89babaaaaa36a8358dcfd7dfe52ce30",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/6",
           "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
           "role": "previously accepted source block or overlay"
         }
@@ -2286,7 +2286,7 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/3",
           "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
           "role": "previously accepted source block or overlay"
         }
@@ -2320,12 +2320,12 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/17",
           "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/30",
           "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
           "role": "published source block, overlay or membership"
         }
@@ -2339,7 +2339,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/53",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/53",
           "squash": "dc13f5eeb89babaaaaa36a8358dcfd7dfe52ce30",
           "role": "published source block, overlay or membership"
         }
@@ -2353,7 +2353,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/60",
           "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
           "role": "published source block, overlay or membership"
         }
@@ -2367,7 +2367,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/60",
           "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
           "role": "published source block, overlay or membership"
         }
@@ -2381,12 +2381,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/2",
           "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/60",
           "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
           "role": "published source block, overlay or membership"
         }
@@ -2402,17 +2402,17 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/2",
           "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/21",
           "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/31",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/31",
           "squash": "7bbe977a97ff150bb7b4f132abd1bae0455f86e3",
           "role": "previously accepted source block or overlay"
         }
@@ -2426,7 +2426,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2440,7 +2440,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2454,7 +2454,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2468,7 +2468,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2482,7 +2482,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2496,7 +2496,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2510,7 +2510,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2524,7 +2524,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2538,7 +2538,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2552,7 +2552,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
           "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
           "role": "published source block, overlay or membership"
         }
@@ -2566,7 +2566,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
           "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
           "role": "published source block, overlay or membership"
         }
@@ -2580,7 +2580,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2594,7 +2594,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2608,7 +2608,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2622,7 +2622,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2636,7 +2636,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2650,7 +2650,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/62",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/62",
           "squash": "91d1b13f718ef896c46507c7cf62566ad68dcd24",
           "role": "published source block, overlay or membership"
         }
@@ -2664,7 +2664,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
           "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
           "role": "published source block, overlay or membership"
         }
@@ -2678,7 +2678,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
           "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
           "role": "published source block, overlay or membership"
         }
@@ -2702,42 +2702,42 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/14",
           "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/16",
           "squash": "48a345e62d147be80b9b70788dda868de329421e",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/17",
           "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/18",
           "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/29",
           "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/32",
           "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/44",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/44",
           "squash": "3dc9c19ab0d20c8262147603bab60769a4cfe815",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/63",
           "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
           "role": "published source block, overlay or membership"
         }
@@ -2757,7 +2757,7 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/15",
           "squash": "14981826380238bbd63b8c64aa218223378fef23",
           "role": "previously accepted source block or overlay"
         }
@@ -2778,12 +2778,12 @@
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/21",
           "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/5",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/5",
           "squash": "faef7d8814a3da1c3562a6935b1d764c68ad51a4",
           "role": "previously accepted source block or overlay"
         }
@@ -2797,12 +2797,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/22",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/22",
           "squash": "179c3dfb449c422eab34cd8505aa273551c03fe0",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/23",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/23",
           "squash": "43cb3c369cd26ab29728f5f1c8b58c0b3f1eb5b5",
           "role": "previously accepted source block or overlay"
         }
@@ -2816,7 +2816,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/63",
           "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
           "role": "published source block, overlay or membership"
         }
@@ -2830,7 +2830,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/63",
           "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
           "role": "published source block, overlay or membership"
         }
@@ -2844,7 +2844,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/63",
           "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
           "role": "published source block, overlay or membership"
         }
@@ -2859,12 +2859,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/11",
           "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/63",
           "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
           "role": "published source block, overlay or membership"
         }
@@ -2881,22 +2881,22 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/14",
           "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/28",
           "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/3",
           "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/63",
           "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
           "role": "published source block, overlay or membership"
         }
@@ -2913,12 +2913,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/29",
           "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/63",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/63",
           "squash": "5f6103dae42e3a5f0c77823a02c80116f82b1ea2",
           "role": "published source block, overlay or membership"
         }
@@ -2933,12 +2933,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/16",
           "squash": "48a345e62d147be80b9b70788dda868de329421e",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/19",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/19",
           "squash": "5ee9ede4568596626866fc721771cef9cdf2191b",
           "role": "previously accepted source block or overlay"
         }
@@ -2952,7 +2952,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/16",
           "squash": "48a345e62d147be80b9b70788dda868de329421e",
           "role": "previously accepted source block or overlay"
         }
@@ -2994,7 +2994,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/13",
           "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
           "role": "previously accepted source block or overlay"
         }
@@ -3008,7 +3008,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
           "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
           "role": "published source block, overlay or membership"
         }
@@ -3022,7 +3022,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
           "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
           "role": "published source block, overlay or membership"
         }
@@ -3036,7 +3036,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
           "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
           "role": "published source block, overlay or membership"
         }
@@ -3050,7 +3050,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
           "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
           "role": "published source block, overlay or membership"
         }
@@ -3064,7 +3064,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
           "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
           "role": "published source block, overlay or membership"
         }
@@ -3078,7 +3078,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/64",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/64",
           "squash": "4e47cbfb1e91e1655fe0a62f7b6bc8f2947b4b2f",
           "role": "published source block, overlay or membership"
         }
@@ -3092,7 +3092,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3106,7 +3106,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3120,7 +3120,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3134,7 +3134,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3148,7 +3148,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3162,7 +3162,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3176,7 +3176,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3190,7 +3190,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3204,7 +3204,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3218,7 +3218,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3232,7 +3232,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3246,7 +3246,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3260,7 +3260,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3274,7 +3274,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3288,7 +3288,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3302,7 +3302,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3316,7 +3316,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3330,7 +3330,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3344,7 +3344,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3358,7 +3358,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3372,7 +3372,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3386,7 +3386,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/60",
           "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
           "role": "published source block, overlay or membership"
         }
@@ -3400,7 +3400,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/60",
           "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
           "role": "published source block, overlay or membership"
         }
@@ -3414,7 +3414,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/60",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/60",
           "squash": "0a08f5aa2df500692ca4f29d480d0581aed2d753",
           "role": "published source block, overlay or membership"
         }
@@ -3428,7 +3428,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3442,102 +3442,102 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/14",
           "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/15",
           "squash": "14981826380238bbd63b8c64aa218223378fef23",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/16",
           "squash": "48a345e62d147be80b9b70788dda868de329421e",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/17",
           "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/18",
           "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/19",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/19",
           "squash": "5ee9ede4568596626866fc721771cef9cdf2191b",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/2",
           "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/20",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/20",
           "squash": "f6436324f45e3c3a753d154090eff3d701eb7a90",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/21",
           "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/22",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/22",
           "squash": "179c3dfb449c422eab34cd8505aa273551c03fe0",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/23",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/23",
           "squash": "43cb3c369cd26ab29728f5f1c8b58c0b3f1eb5b5",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/28",
           "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/29",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/29",
           "squash": "e1f6b8e29f436f80e248e2c6c13b3409de4a7471",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/3",
           "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/30",
           "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/32",
           "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/34",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/34",
           "squash": "fa062107fd78d2210bc22c398becf9dab4492c80",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/6",
           "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/65",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/65",
           "squash": "be9c4b3b0a16b74ca69145fd85073ae4b8ac285f",
           "role": "published source block, overlay or membership"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/66",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/66",
           "squash": "477e477e937f4904ef23f0c293677303aa1d4145",
           "role": "published source block, overlay or membership"
         }
@@ -3551,7 +3551,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/61",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/61",
           "squash": "4ec190b2120b5c917888c079942a9db036465057",
           "role": "published source block, overlay or membership"
         }
@@ -3685,7 +3685,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -3699,7 +3699,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/49",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/49",
           "squash": "7a8fe2e324ce5d2b8a28c2e759ff9de110df7399",
           "role": "published source block, overlay or membership"
         }
@@ -3763,12 +3763,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/18",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/18",
           "squash": "9378028ab0e02bb65fd258114631999a48e0ee4d",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/30",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/30",
           "squash": "5343c8b37b2395587a961f83891c30f523550cbf",
           "role": "published source block, overlay or membership"
         }
@@ -3782,7 +3782,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/21",
           "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
           "role": "previously accepted source block or overlay"
         }
@@ -3796,7 +3796,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/20",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/20",
           "squash": "f6436324f45e3c3a753d154090eff3d701eb7a90",
           "role": "previously accepted source block or overlay"
         }
@@ -3810,7 +3810,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/26",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/26",
           "squash": "04f2eb759c783502e37eae3af79271766224197d",
           "role": "previously accepted source block or overlay"
         }
@@ -3824,7 +3824,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/32",
           "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
           "role": "previously accepted source block or overlay"
         }
@@ -3838,7 +3838,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/35",
           "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
           "role": "published source block, overlay or membership"
         }
@@ -3866,7 +3866,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/35",
           "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
           "role": "published source block, overlay or membership"
         }
@@ -3880,7 +3880,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/35",
           "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
           "role": "published source block, overlay or membership"
         }
@@ -3894,7 +3894,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/35",
           "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
           "role": "published source block, overlay or membership"
         }
@@ -3908,7 +3908,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/21",
           "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
           "role": "previously accepted source block or overlay"
         }
@@ -3922,7 +3922,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/2",
           "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
           "role": "previously accepted source block or overlay"
         }
@@ -3936,7 +3936,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/2",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/2",
           "squash": "87e65f45b415c7ffc2c1603f961a71d16578ded3",
           "role": "previously accepted source block or overlay"
         }
@@ -3950,7 +3950,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/21",
           "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
           "role": "previously accepted source block or overlay"
         }
@@ -3964,7 +3964,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/5",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/5",
           "squash": "faef7d8814a3da1c3562a6935b1d764c68ad51a4",
           "role": "previously accepted source block or overlay"
         }
@@ -3992,7 +3992,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/35",
           "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
           "role": "published source block, overlay or membership"
         }
@@ -4006,7 +4006,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/35",
           "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
           "role": "published source block, overlay or membership"
         }
@@ -4020,7 +4020,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/35",
           "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
           "role": "published source block, overlay or membership"
         }
@@ -4034,7 +4034,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/9",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/9",
           "squash": "bd59fdc44dd1fb9139aaf9f3ba8dfa62a5e5939e",
           "role": "previously accepted source block or overlay"
         }
@@ -4048,7 +4048,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/14",
           "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
           "role": "previously accepted source block or overlay"
         }
@@ -4062,7 +4062,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/13",
           "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
           "role": "previously accepted source block or overlay"
         }
@@ -4076,7 +4076,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/10",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/10",
           "squash": "7aca5206087b8383a00b537c251f86abc42cf621",
           "role": "previously accepted source block or overlay"
         }
@@ -4090,7 +4090,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/13",
           "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
           "role": "previously accepted source block or overlay"
         }
@@ -4104,7 +4104,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/12",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/12",
           "squash": "1c5be5b60ac9ed6ebd471a2ab3e7f429c3016661",
           "role": "previously accepted source block or overlay"
         }
@@ -4118,7 +4118,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/14",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/14",
           "squash": "29c35023dc1695ceb042c3256ae96eaa96014d20",
           "role": "previously accepted source block or overlay"
         }
@@ -4146,7 +4146,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/11",
           "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
           "role": "previously accepted source block or overlay"
         }
@@ -4216,12 +4216,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/15",
           "squash": "14981826380238bbd63b8c64aa218223378fef23",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/22",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/22",
           "squash": "179c3dfb449c422eab34cd8505aa273551c03fe0",
           "role": "previously accepted source block or overlay"
         }
@@ -4236,12 +4236,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/15",
           "squash": "14981826380238bbd63b8c64aa218223378fef23",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/6",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/6",
           "squash": "0cfe2cfb101e8ddfbcda50d2f71b838c7ef47184",
           "role": "previously accepted source block or overlay"
         }
@@ -4255,7 +4255,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/12",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/12",
           "squash": "1c5be5b60ac9ed6ebd471a2ab3e7f429c3016661",
           "role": "previously accepted source block or overlay"
         }
@@ -4269,7 +4269,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/16",
           "squash": "48a345e62d147be80b9b70788dda868de329421e",
           "role": "previously accepted source block or overlay"
         }
@@ -4283,7 +4283,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/11",
           "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
           "role": "previously accepted source block or overlay"
         }
@@ -4297,7 +4297,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/28",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/28",
           "squash": "4bbc7d7bb20c3791949f86340f196641721baa9a",
           "role": "previously accepted source block or overlay"
         }
@@ -4311,12 +4311,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/16",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/16",
           "squash": "48a345e62d147be80b9b70788dda868de329421e",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/23",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/23",
           "squash": "43cb3c369cd26ab29728f5f1c8b58c0b3f1eb5b5",
           "role": "previously accepted source block or overlay"
         }
@@ -4330,7 +4330,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/3",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/3",
           "squash": "63db3d617cdea879ea7902c639ac3f2ad9f642d1",
           "role": "previously accepted source block or overlay"
         }
@@ -4344,7 +4344,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/13",
           "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
           "role": "previously accepted source block or overlay"
         }
@@ -4372,7 +4372,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/5",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/5",
           "squash": "faef7d8814a3da1c3562a6935b1d764c68ad51a4",
           "role": "previously accepted source block or overlay"
         }
@@ -4386,7 +4386,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/9",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/9",
           "squash": "bd59fdc44dd1fb9139aaf9f3ba8dfa62a5e5939e",
           "role": "previously accepted source block or overlay"
         }
@@ -4400,7 +4400,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/12",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/12",
           "squash": "1c5be5b60ac9ed6ebd471a2ab3e7f429c3016661",
           "role": "previously accepted source block or overlay"
         }
@@ -4414,7 +4414,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/13",
           "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
           "role": "previously accepted source block or overlay"
         }
@@ -4428,7 +4428,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/13",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/13",
           "squash": "e9c1c1f35db03b46e0945beecebccd67e03a0ef3",
           "role": "previously accepted source block or overlay"
         }
@@ -4442,7 +4442,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/10",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/10",
           "squash": "7aca5206087b8383a00b537c251f86abc42cf621",
           "role": "previously accepted source block or overlay"
         }
@@ -4470,7 +4470,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/15",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/15",
           "squash": "14981826380238bbd63b8c64aa218223378fef23",
           "role": "previously accepted source block or overlay"
         }
@@ -4484,7 +4484,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/34",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/34",
           "squash": "fa062107fd78d2210bc22c398becf9dab4492c80",
           "role": "previously accepted source block or overlay"
         }
@@ -4498,7 +4498,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/17",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/17",
           "squash": "648056786c2c7740b5fc5aaff58ac438a14363c1",
           "role": "previously accepted source block or overlay"
         }
@@ -4512,7 +4512,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/11",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/11",
           "squash": "5193d4ac21f35bfc4eba84adc82c8a53a14319a0",
           "role": "previously accepted source block or overlay"
         }
@@ -4526,7 +4526,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/21",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/21",
           "squash": "d17d57e275426dff6e93e5318b6586c241bde518",
           "role": "previously accepted source block or overlay"
         }
@@ -4540,7 +4540,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/35",
           "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
           "role": "published source block, overlay or membership"
         }
@@ -4554,7 +4554,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/26",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/26",
           "squash": "04f2eb759c783502e37eae3af79271766224197d",
           "role": "previously accepted source block or overlay"
         }
@@ -4568,7 +4568,7 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/32",
           "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
           "role": "previously accepted source block or overlay"
         }
@@ -4582,12 +4582,12 @@
       ],
       "publications": [
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/32",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/32",
           "squash": "b7a19fd53f4a260bd1713bb8c3c7102ca8635311",
           "role": "previously accepted source block or overlay"
         },
         {
-          "url": "https://github.com/AnganSamadder/wanikani-mobile/pull/35",
+          "url": "https://github.com/AnganSamadder/Imiyomi/pull/35",
           "squash": "ebbcb9b6a43f634e4effc12ce10fee27bb356e17",
           "role": "published source block, overlay or membership"
         }

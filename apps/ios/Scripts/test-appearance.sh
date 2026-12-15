@@ -73,7 +73,7 @@ from pathlib import Path
 import sys
 
 source = Path(sys.argv[1]).read_text()
-old = "    sources: [WaniKaniTests]\n"
+old = "    sources: [ImiyomiTests]\n"
 if source.count(old) != 1:
     raise SystemExit("Appearance manifest expected exactly one broad unit source entry.")
 tests = [
@@ -84,23 +84,22 @@ tests = [
     "PresentationTests/AdaptiveForegroundTests.swift",
     "ViewModelTests/StudyContentPresentationTests.swift",
 ]
-replacement = "    sources:\n" + "".join(f"      - WaniKaniTests/{test}\n" for test in tests)
+replacement = "    sources:\n" + "".join(f"      - ImiyomiTests/{test}\n" for test in tests)
 Path(sys.argv[2]).write_text(source.replace(old, replacement))
 PY
 
-run_owned_command env WANIKANI_INFO_PLIST_BUILD_PATH="WaniKani/App/Info.plist" \
-  xcodegen generate --spec "${spec_directory}/project.yml" --project . --project-root .
+run_owned_command xcodegen generate --spec "${spec_directory}/project.yml" --project . --project-root .
 
 if [[ "$#" -eq 0 ]]; then
   set -- \
-    -only-testing:WaniKaniTests/ThemeControllerTests \
-    -only-testing:WaniKaniTests/AppColorThemeTests \
-    -only-testing:WaniKaniTests/ForecastPresentationTests \
-    -only-testing:WaniKaniTests/ProgressSnapshotTests \
-    -only-testing:WaniKaniTests/AdaptiveForegroundTests \
-    -only-testing:WaniKaniTests/StudyContentPresentationTests \
-    -only-testing:WaniKaniUITests/AppearanceUITests \
-    -only-testing:WaniKaniUITests/WaniKaniUITests/test_settingsThemePicker_persistsAcrossRelaunch
+    -only-testing:ImiyomiTests/ThemeControllerTests \
+    -only-testing:ImiyomiTests/AppColorThemeTests \
+    -only-testing:ImiyomiTests/ForecastPresentationTests \
+    -only-testing:ImiyomiTests/ProgressSnapshotTests \
+    -only-testing:ImiyomiTests/AdaptiveForegroundTests \
+    -only-testing:ImiyomiTests/StudyContentPresentationTests \
+    -only-testing:ImiyomiUITests/AppearanceUITests \
+    -only-testing:ImiyomiUITests/ImiyomiUITests/test_settingsThemePicker_persistsAcrossRelaunch
 fi
 run_owned_command env IOS_FOCUSED_MINIMUM_UNIT_TESTS="${IOS_FOCUSED_MINIMUM_UNIT_TESTS:-39}" \
 IOS_FOCUSED_MINIMUM_UI_TESTS="${IOS_FOCUSED_MINIMUM_UI_TESTS:-7}" \

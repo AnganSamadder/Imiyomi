@@ -1,7 +1,13 @@
-# Repository and app identity
+# Imiyomi repository history
 
-`wanikani-mobile` is the new private publication repository. The previous repository is [wanikani-mobile-archive](https://github.com/AnganSamadder/wanikani-mobile-archive). The new repository starts from exact accepted main `6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf` and selected active branches. Old PRs, their reviews and archival refs remain in the archive; accepted work is not replayed.
+[Imiyomi](https://github.com/AnganSamadder/Imiyomi) is the private repository for the unofficial WaniKani client for iPhone. Its previous name was `wanikani-mobile`. The rename kept the same repository, commits, branches and pull request numbers.
 
-Repository and PR number together identify a review. Historical PR links use the archive name explicitly. New contribution entries name the current repository and its actual assigned PR number. [Cutover mappings](provenance/repository-cutover.json) record continued active work when its new PR is assigned. Repository-name reuse must not redirect an old PR reference to an unrelated new PR.
+Use `https://github.com/AnganSamadder/Imiyomi` for new contribution records. For an existing HTTPS checkout that still uses the former URL, run `git remote set-url origin https://github.com/AnganSamadder/Imiyomi`.
 
-The app name, bundle identifier, URL schemes, authentication configuration, Keychain identifiers and persisted-data keys remain unchanged. Repository workflows use checkout and local paths without a hard-coded owner/repository. Local remotes, protection rules, permissions and integrations are configured separately by the repository owner.
+## Earlier archive
+
+The [publication record](provenance/publication.json) identifies `wanikani-mobile-archive` as a separate repository with its own reviews and PR numbers. Imiyomi began with that archive’s accepted main commit `6a2e56dcc4c94c00d5f72a30f67c141490bfe8cf` and selected active branches. The [cutover mappings](provenance/repository-cutover.json) pair the original reviews with their continuations and preserve the references quoted in historical commits.
+
+Always identify a review by both repository and PR number. For example, [the original source intake](provenance/requirements/snapshot.json) records archive PR 4. [Imiyomi PR 4](https://github.com/AnganSamadder/Imiyomi/pull/4) is a separate contribution.
+
+Renaming the repository does not change the app’s bundle identifier, URL schemes, authentication configuration, Keychain identifiers or stored data.

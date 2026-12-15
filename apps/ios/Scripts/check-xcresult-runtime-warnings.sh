@@ -41,6 +41,6 @@ xcrun xcresulttool get test-results tests \
   --compact |
   python3 "${scripts_dir}/check-xcresult-runtime-warnings.py" \
     --build-results "${build_results}" \
-    --unit-test-bundle "${IOS_EXPECTED_UNIT_TEST_BUNDLE:-WaniKaniTests}" \
+    --unit-test-bundle "${IOS_EXPECTED_UNIT_TEST_BUNDLE:-ImiyomiTests}" \
     --minimum-unit-tests "${minimum_unit_tests}" \
     --minimum-ui-tests "${minimum_ui_tests}"

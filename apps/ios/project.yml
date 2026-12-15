@@ -1,4 +1,4 @@
-name: WaniKani
+name: Imiyomi
 
 options:
   bundleIdPrefix: com.angansamadder
@@ -18,204 +18,215 @@ settings:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG STRICT_FIXTURE_AUDIT"
   base:
     SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: &imiyomiBuild "2"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: "39YTAJZTZ6"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 
 targets:
-  WaniKani:
+  Imiyomi:
     type: application
     platform: iOS
     sources:
-      - path: WaniKani/App
+      - path: Imiyomi/App
         excludes: [Info.plist]
-      - path: WaniKani/FeaturesApp
-      - WaniKani/SharedApp
-      - WaniKani/Shared/Theme/WKTheme.swift
-      - WaniKani/Shared/Components/SubjectGlyphView.swift
-      - WaniKani/Shared/Components/WKBadge.swift
-      - WaniKani/Shared/Extensions/View+KeyboardDoneButton.swift
-      - WaniKani/AppFlow/Routing/AppRoute.swift
-      - WaniKani/Shared/Theme/ThemeController.swift
-      - WaniKani/Shared/Theme/AppColorTheme.swift
-      - WaniKani/Shared/Theme/AppColorTheme+Presets.swift
-      - WaniKani/Shared/Theme/WKDesignTokens+Generated.swift
-      - WaniKani/Generated/Assets+Generated.swift
-      - WaniKani/Assets.xcassets
-      - WaniKani/AppFlow/FixtureSilentAudioAssetWriter.swift
-      - WaniKani/AppFlow/CommunitySpoilerFixtureSelection.swift
-      - WaniKani/AppFlow/HermeticFixtureScriptLaunchSelection.swift
-      - WaniKani/AppFlow/Routing/AppRouteCatalog.swift
-      - WaniKani/AppFlow/AppStudyReminders.swift
-      - WaniKani/AppFlow/AppContainer.swift
-      - WaniKani/AppFlow/RootAppRuntime.swift
-      - WaniKani/AppFlow/RootAppView.swift
-      - WaniKani/AppFlow/RootReviewAccountEffectScope.swift
-      - WaniKani/AppFlow/FixtureSupport/HermeticExtraStudyEligibility.swift
-      - WaniKani/AppFlow/FixtureSupport/HermeticProgressRetainedActivityProbe.swift
+      - path: Imiyomi/FeaturesApp
+      - Imiyomi/SharedApp
+      - Imiyomi/Shared/Theme/WKTheme.swift
+      - Imiyomi/Shared/Components/SubjectGlyphView.swift
+      - Imiyomi/Shared/Components/WKBadge.swift
+      - Imiyomi/Shared/Extensions/View+KeyboardDoneButton.swift
+      - Imiyomi/AppFlow/Routing/AppRoute.swift
+      - Imiyomi/Shared/Theme/ThemeController.swift
+      - Imiyomi/Shared/Theme/AppColorTheme.swift
+      - Imiyomi/Shared/Theme/AppColorTheme+Presets.swift
+      - Imiyomi/Shared/Theme/WKDesignTokens+Generated.swift
+      - Imiyomi/Generated/Assets+Generated.swift
+      - Imiyomi/Assets.xcassets
+      - Imiyomi/AppFlow/FixtureSilentAudioAssetWriter.swift
+      - Imiyomi/AppFlow/CommunitySpoilerFixtureSelection.swift
+      - Imiyomi/AppFlow/HermeticFixtureScriptLaunchSelection.swift
+      - Imiyomi/AppFlow/Routing/AppRouteCatalog.swift
+      - Imiyomi/AppFlow/Routing/CommunityPresentation.swift
+      - Imiyomi/AppFlow/AppStudyReminders.swift
+      - Imiyomi/AppFlow/AppContainer.swift
+      - Imiyomi/AppFlow/RootAppRuntime.swift
+      - Imiyomi/AppFlow/RootAppView.swift
+      - Imiyomi/AppFlow/RootReviewAccountEffectScope.swift
+      - Imiyomi/AppFlow/FixtureSupport/HermeticExtraStudyEligibility.swift
+      - Imiyomi/AppFlow/FixtureSupport/HermeticProgressRetainedActivityProbe.swift
     dependencies:
-      - target: WaniKaniCore
+      - target: ImiyomiCore
     settings:
       configs:
         ComponentContracts:
-          PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.componentcontracts
+          PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.imiyomi.componentcontracts
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.imiyomi
+        # Keep runtime type names stable for the existing installed app.
+        PRODUCT_MODULE_NAME: WaniKani
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        INFOPLIST_FILE: WaniKani/App/Info.plist
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: Imiyomi/App/Info.plist
         WANIKANI_UI_TEST_RUN_ID: native-unit-tests
 
-  WaniKaniCore:
+  ImiyomiCore:
     type: framework
     platform: iOS
-    sources: [WaniKaniCore]
+    # Swift resolves the framework by its module name.
+    productName: WaniKaniCore
+    sources: [ImiyomiCore]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.core
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.imiyomi.core
+        # XcodeGen defaults frameworks to 1 even when the project has a newer build.
+        CURRENT_PROJECT_VERSION: *imiyomiBuild
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
+        # SwiftData models and existing callers use this module identity.
+        PRODUCT_NAME: WaniKaniCore
+        PRODUCT_MODULE_NAME: WaniKaniCore
         DEFINES_MODULE: YES
 
-  WaniKaniTests:
+  ImiyomiTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [WaniKaniTests]
+    sources: [ImiyomiTests]
     dependencies:
-      - target: WaniKaniCore
-      - target: WaniKani
+      - target: ImiyomiCore
+      - target: Imiyomi
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.imiyomi.tests
         GENERATE_INFOPLIST_FILE: YES
 
-  WaniKaniUITests:
+  ImiyomiUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [WaniKaniUITests]
+    sources: [ImiyomiUITests]
     dependencies:
-      - target: WaniKani
+      - target: Imiyomi
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.imiyomi.uitests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: WaniKani
+        TEST_TARGET_NAME: Imiyomi
 
-  WaniKaniIntegrationTests:
+  ImiyomiIntegrationTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - WaniKaniTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
-      - WaniKaniTests/FixtureIsolation/HermeticFixturePlatformTests.swift
-      - WaniKaniTests/FixtureIsolation/CommunitySpoilerFixtureAdmissionTests.swift
-      - WaniKaniTests/RepositoryTests/CommunitySpoilerContentTests.swift
-      - WaniKaniTests/RepositoryTests/CommunitySpoilerInsertionTests.swift
-      - WaniKaniTests/RepositoryTests/CommunityEditingReadbackTests.swift
-      - WaniKaniTests/RepositoryTests/CommunityEditingReadbackAdmissionTests.swift
-      - WaniKaniTests/ViewModelTests/CommunityEditingReadbackRefreshTests.swift
-      - WaniKaniTests/RepositoryTests/CommunityRichContentTests.swift
-      - WaniKaniTests/ViewModelTests/CommunityTopicCategoryRestorationTests.swift
-      - WaniKaniTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
-      - WaniKaniTests/FixtureIsolation/CanonicalActiveAccountAdmissionTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureStudyProfileAdmissionTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureExtraStudyAccountTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureExtraStudyAdoptionTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureStudyMaterialReaderTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureLessonMaterialRouteEntryTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureEmptyQueuesAgreementTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureEmptyQueueSeedAdmissionTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureEmptyQueueAccountProjectionTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureEmptyQueueEnvelopeLossTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureInitialPassedCreditTests.swift
-      - WaniKaniTests/FixtureIsolation/FixturePassedCreditRevisionAdmissionTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureNewUserAccountCoherenceTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift
-      - WaniKaniTests/FixtureIsolation/CommonNamedAccountReaderContractTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureActiveLessonAllowanceRestorationTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureCanonicalReviewQueueRateLimitTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureCanonicalReviewQueueRateLimitAdmissionTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureCanonicalReviewQueueBootstrapTests.swift
-      - WaniKaniTests/FixtureIsolation/AuthenticationFixtureRootStateTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureProgressRetainedActivityTests.swift
-      - WaniKaniTests/ViewModelTests/ProgressOverviewViewModelTests.swift
-      - WaniKaniTests/ViewModelTests/DashboardHomeViewModelTests.swift
-      - WaniKaniTests/Helpers/MockDashboardRepository.swift
-      - WaniKaniTests/ManagersTests/NotificationManagerTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureCriticalAccountCoherenceTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureCriticalStatisticsAdmissionTests.swift
-      - WaniKaniTests/FixtureIsolation/FixtureCriticalStudyRefusalTests.swift
-      - WaniKaniTests/ViewModelTests/ReviewSessionLoadRefusalTests.swift
-      - WaniKaniTests/ViewModelTests/ReviewDetailsPronunciationTests.swift
-      - WaniKaniTests/ViewModelTests/ReviewStudyMaterialEditorTests.swift
-      - WaniKaniTests/Helpers/MockUsagePatternRepository.swift
-      - WaniKaniTests/FixtureSupport/HermeticEmptyQueueAccountSeedTests.swift
-      - WaniKaniTests/FixtureSupport/HermeticFirstLessonsInitialAccountSeedTests.swift
-      - WaniKaniTests/FixtureSupport/HermeticFirstLessonsGroundContentSupplementTests.swift
-      - WaniKaniTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift
-      - WaniKaniTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
-      - WaniKaniTests/ViewModelTests/LessonStudyClockTests.swift
-      - WaniKaniTests/ViewModelTests/LessonMaterialRouteEntryTests.swift
-      - WaniKaniTests/ViewModelTests/ProgressRouteEntryTests.swift
-      - WaniKaniTests/Helpers/MockLessonSessionRepository.swift
-      - WaniKaniTests/FixtureSupport/HermeticFixtureAccountScenarioSelectorTests.swift
-      - WaniKaniTests/FixtureSupport/HermeticHighWorkloadSubjectCatalogTests.swift
-      - WaniKaniTests/FixtureSupport/HermeticActiveAccountFutureSubjectCatalogTests.swift
-      - WaniKaniTests/FixtureSupport/HermeticFixtureAccountProjectionTests.swift
-      - WaniKaniTests/ViewModelTests/SubjectReadingPitchPresentationTests.swift
-      - WaniKaniTests/ViewModelTests/SubjectAdjacentLoadingTests.swift
-      - WaniKaniTests/FixtureIsolation/SubjectAdjacentHeldRootTests.swift
-      - WaniKaniTests/NetworkingTests/CommunitySessionCoordinatorTests.swift
-      - WaniKaniTests/ViewModelTests/CommunityAuthorizationSessionViewModelTests.swift
-      - WaniKaniTests/RepositoryTests/CommunityRelatedTopicPresentationTests.swift
-      - WaniKaniTests/RepositoryTests/CommunityRelatedTopicStatusPresentationTests.swift
-      - WaniKaniTests/RepositoryTests/CommunityRelatedTopicParticipantPresentationTests.swift
-      - WaniKaniTests/RepositoryTests/CommunityParticipantAccessibilityPresentationTests.swift
-      - WaniKaniTests/RepositoryTests/CommunityRelatedParticipantFixtureProfileTests.swift
-      - WaniKaniTests/FixtureIsolation/CommunityRelatedParticipantRootProfileTests.swift
-      - WaniKaniTests/FixtureIsolation/CommunityOrdinaryBaseAccountAdmissionTests.swift
-      - WaniKaniTests/ViewModelTests/CommunitySessionBoundaryAvailabilityTests.swift
-      - WaniKaniTests/ViewModelTests/CommunitySessionViewModelTests.swift
-      - WaniKaniTests/ViewModelTests/AppContainerTests.swift
-      - WaniKaniTests/FixtureIsolation/CommunityReaderFactoryTransport.swift
-      - WaniKaniTests/Helpers/MockNetworkClient.swift
-      - WaniKaniTests/Helpers/User+Mock.swift
-      - WaniKaniTests/ViewModelTests/ReviewRemainingQuestionCountTests.swift
-      - WaniKaniTests/ViewModelTests/ReviewWrapUpTransitionTests.swift
-      - WaniKaniTests/ViewModelTests/ReviewServingPolicyTests.swift
-      - WaniKaniTests/Helpers/MockReviewEngineDependencies.swift
-      - WaniKaniTests/Helpers/MockStudyMaterialRepository.swift
-      - WaniKaniTests/FixtureIsolation/AccountLessonBootstrapTests.swift
-      - WaniKaniTests/FixtureIsolation/OfflineReferenceBrowserTests.swift
-      - WaniKaniTests/FixtureIsolation/OfflineReferenceRecoveryTests.swift
-      - WaniKaniTests/FixtureIsolation/OfflineReferenceNavigationTests.swift
-      - WaniKaniTests/FixtureIsolation/OfflineReferenceBrowserFixtures.swift
-      - WaniKaniTests/ViewModelTests/CommunityNavigationStorageBoundaryTests.swift
-      - WaniKaniTests/ViewModelTests/AccountSessionCleanupTests.swift
-      - WaniKaniTests/ViewModelTests/LessonSessionRetirementTests.swift
-      - WaniKaniTests/ViewModelTests/RootReviewAccountEffectScopeTests.swift
-      - WaniKaniTests/ViewModelTests/SubjectNavigationSuspensionTests.swift
-      - WaniKaniTests/ViewModelTests/SubjectNavigationDismissalTests.swift
-      - WaniKaniTests/FixtureIsolation/NativeAccountTransitionBoundaryTests.swift
-      - WaniKaniTests/SecurityTests/AuthenticationTransactionBoundaryTests.swift
-      - WaniKaniTests/SecurityTests/AuthenticationSignInCoordinatorTests.swift
-      - WaniKaniTests/LogicTests/AnswerCheckerContractTests.swift
-      - WaniKaniTests/LogicTests/RomajiTextFieldCompositionTests.swift
-      - WaniKaniTests/ViewModelTests/ExtraStudyKanaChartTests.swift
+      - ImiyomiTests/FixtureIsolation/RootFactoryScenarioIsolationTests.swift
+      - ImiyomiTests/FixtureIsolation/HermeticFixturePlatformTests.swift
+      - ImiyomiTests/FixtureIsolation/CommunitySpoilerFixtureAdmissionTests.swift
+      - ImiyomiTests/RepositoryTests/CommunitySpoilerContentTests.swift
+      - ImiyomiTests/RepositoryTests/CommunitySpoilerInsertionTests.swift
+      - ImiyomiTests/RepositoryTests/CommunityEditingReadbackTests.swift
+      - ImiyomiTests/RepositoryTests/CommunityEditingReadbackAdmissionTests.swift
+      - ImiyomiTests/ViewModelTests/CommunityEditingReadbackRefreshTests.swift
+      - ImiyomiTests/RepositoryTests/CommunityRichContentTests.swift
+      - ImiyomiTests/ViewModelTests/CommunityTopicCategoryRestorationTests.swift
+      - ImiyomiTests/FixtureIsolation/HermeticFixtureRootAdmissionTests.swift
+      - ImiyomiTests/FixtureIsolation/CanonicalActiveAccountAdmissionTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureStudyProfileAdmissionTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureExtraStudyAccountTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureExtraStudyAdoptionTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureStudyMaterialReaderTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureLessonMaterialRouteEntryTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureEmptyQueuesAgreementTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureEmptyQueueSeedAdmissionTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureEmptyQueueAccountProjectionTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureEmptyQueueEnvelopeLossTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureInitialPassedCreditTests.swift
+      - ImiyomiTests/FixtureIsolation/FixturePassedCreditRevisionAdmissionTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureNewUserAccountCoherenceTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureFirstLessonsAccountCoherenceTests.swift
+      - ImiyomiTests/FixtureIsolation/CommonNamedAccountReaderContractTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureActiveLessonAllowanceRestorationTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureCanonicalReviewQueueRateLimitTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureCanonicalReviewQueueRateLimitAdmissionTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureCanonicalReviewQueueBootstrapTests.swift
+      - ImiyomiTests/FixtureIsolation/AuthenticationFixtureRootStateTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureProgressRetainedActivityTests.swift
+      - ImiyomiTests/ViewModelTests/ProgressOverviewViewModelTests.swift
+      - ImiyomiTests/ViewModelTests/DashboardHomeViewModelTests.swift
+      - ImiyomiTests/Helpers/MockDashboardRepository.swift
+      - ImiyomiTests/ManagersTests/NotificationManagerTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureCriticalAccountCoherenceTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureCriticalStatisticsAdmissionTests.swift
+      - ImiyomiTests/FixtureIsolation/FixtureCriticalStudyRefusalTests.swift
+      - ImiyomiTests/ViewModelTests/ReviewSessionLoadRefusalTests.swift
+      - ImiyomiTests/ViewModelTests/ReviewDetailsPronunciationTests.swift
+      - ImiyomiTests/ViewModelTests/ReviewStudyMaterialEditorTests.swift
+      - ImiyomiTests/Helpers/MockUsagePatternRepository.swift
+      - ImiyomiTests/FixtureSupport/HermeticEmptyQueueAccountSeedTests.swift
+      - ImiyomiTests/FixtureSupport/HermeticFirstLessonsInitialAccountSeedTests.swift
+      - ImiyomiTests/FixtureSupport/HermeticFirstLessonsGroundContentSupplementTests.swift
+      - ImiyomiTests/FixtureSupport/HermeticExtraStudyEligibilityTests.swift
+      - ImiyomiTests/ViewModelTests/ReviewStudyClockBoundaryTests.swift
+      - ImiyomiTests/ViewModelTests/LessonStudyClockTests.swift
+      - ImiyomiTests/ViewModelTests/LessonMaterialRouteEntryTests.swift
+      - ImiyomiTests/ViewModelTests/ProgressRouteEntryTests.swift
+      - ImiyomiTests/Helpers/MockLessonSessionRepository.swift
+      - ImiyomiTests/FixtureSupport/HermeticFixtureAccountScenarioSelectorTests.swift
+      - ImiyomiTests/FixtureSupport/HermeticHighWorkloadSubjectCatalogTests.swift
+      - ImiyomiTests/FixtureSupport/HermeticActiveAccountFutureSubjectCatalogTests.swift
+      - ImiyomiTests/FixtureSupport/HermeticFixtureAccountProjectionTests.swift
+      - ImiyomiTests/ViewModelTests/SubjectReadingPitchPresentationTests.swift
+      - ImiyomiTests/ViewModelTests/SubjectAdjacentLoadingTests.swift
+      - ImiyomiTests/FixtureIsolation/SubjectAdjacentHeldRootTests.swift
+      - ImiyomiTests/NetworkingTests/CommunitySessionCoordinatorTests.swift
+      - ImiyomiTests/ViewModelTests/CommunityAuthorizationSessionViewModelTests.swift
+      - ImiyomiTests/RepositoryTests/CommunityRelatedTopicPresentationTests.swift
+      - ImiyomiTests/RepositoryTests/CommunityRelatedTopicStatusPresentationTests.swift
+      - ImiyomiTests/RepositoryTests/CommunityRelatedTopicParticipantPresentationTests.swift
+      - ImiyomiTests/RepositoryTests/CommunityParticipantAccessibilityPresentationTests.swift
+      - ImiyomiTests/RepositoryTests/CommunityRelatedParticipantFixtureProfileTests.swift
+      - ImiyomiTests/FixtureIsolation/CommunityRelatedParticipantRootProfileTests.swift
+      - ImiyomiTests/FixtureIsolation/CommunityOrdinaryBaseAccountAdmissionTests.swift
+      - ImiyomiTests/ViewModelTests/CommunitySessionBoundaryAvailabilityTests.swift
+      - ImiyomiTests/ViewModelTests/CommunitySessionViewModelTests.swift
+      - ImiyomiTests/ViewModelTests/AppContainerTests.swift
+      - ImiyomiTests/FixtureIsolation/CommunityReaderFactoryTransport.swift
+      - ImiyomiTests/Helpers/MockNetworkClient.swift
+      - ImiyomiTests/Helpers/User+Mock.swift
+      - ImiyomiTests/ViewModelTests/ReviewRemainingQuestionCountTests.swift
+      - ImiyomiTests/ViewModelTests/ReviewWrapUpTransitionTests.swift
+      - ImiyomiTests/ViewModelTests/ReviewServingPolicyTests.swift
+      - ImiyomiTests/Helpers/MockReviewEngineDependencies.swift
+      - ImiyomiTests/Helpers/MockStudyMaterialRepository.swift
+      - ImiyomiTests/FixtureIsolation/AccountLessonBootstrapTests.swift
+      - ImiyomiTests/FixtureIsolation/OfflineReferenceBrowserTests.swift
+      - ImiyomiTests/FixtureIsolation/OfflineReferenceRecoveryTests.swift
+      - ImiyomiTests/FixtureIsolation/OfflineReferenceNavigationTests.swift
+      - ImiyomiTests/FixtureIsolation/OfflineReferenceBrowserFixtures.swift
+      - ImiyomiTests/ViewModelTests/CommunityNavigationStorageBoundaryTests.swift
+      - ImiyomiTests/ViewModelTests/AccountSessionCleanupTests.swift
+      - ImiyomiTests/ViewModelTests/LessonSessionRetirementTests.swift
+      - ImiyomiTests/ViewModelTests/RootReviewAccountEffectScopeTests.swift
+      - ImiyomiTests/ViewModelTests/SubjectNavigationSuspensionTests.swift
+      - ImiyomiTests/ViewModelTests/SubjectNavigationDismissalTests.swift
+      - ImiyomiTests/FixtureIsolation/NativeAccountTransitionBoundaryTests.swift
+      - ImiyomiTests/FixtureIsolation/NativeAccountTransitionCancellationTests.swift
+      - ImiyomiTests/SecurityTests/AuthenticationTransactionBoundaryTests.swift
+      - ImiyomiTests/SecurityTests/AuthenticationSignInCoordinatorTests.swift
+      - ImiyomiTests/LogicTests/AnswerCheckerContractTests.swift
+      - ImiyomiTests/LogicTests/RomajiTextFieldCompositionTests.swift
+      - ImiyomiTests/ViewModelTests/ExtraStudyKanaChartTests.swift
     dependencies:
-      - target: WaniKaniCore
-      - target: WaniKani
+      - target: ImiyomiCore
+      - target: Imiyomi
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.wanikani.integration-tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.angansamadder.imiyomi.integration-tests
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:
-  WaniKani-StrictFixtureAudit:
+  Imiyomi-StrictFixtureAudit:
     build:
       targets:
-        WaniKani: [run, test]
-        WaniKaniIntegrationTests: [test]
+        Imiyomi: [run, test]
+        ImiyomiIntegrationTests: [test]
     run:
       config: StrictFixtureAudit
       commandLineArguments:
@@ -237,7 +248,7 @@ schemes:
         WANIKANI_UI_TEST_RUN_ID: "$(WANIKANI_UI_TEST_RUN_ID)"
         WANIKANI_NETWORK_DENY_ALL: "1"
       targets:
-        - name: WaniKaniIntegrationTests
+        - name: ImiyomiIntegrationTests
           selectedTests:
             - HermeticFixtureAccountProjectionTests
             - HermeticFixtureRootAdmissionTests
@@ -358,26 +369,26 @@ schemes:
             - VocabularyKanjiReadingContractTests
             - RomajiTextFieldCompositionTests
             - ExtraStudyKanaChartTests
-  WaniKani:
+  Imiyomi:
     build:
       targets:
-        WaniKani: all
+        Imiyomi: all
     test: &hermeticTests
       config: Debug
       testPlans:
-        - path: WaniKani.xctestplan
+        - path: Imiyomi.xctestplan
           defaultPlan: true
       environmentVariables:
         WANIKANI_NETWORK_DENY_ALL: "1"
-  WaniKani-Unit:
+  Imiyomi-Unit:
     build:
       targets:
-        WaniKani: all
+        Imiyomi: all
     test: *hermeticTests
-  WaniKani-NativeContracts:
+  Imiyomi-NativeContracts:
     build:
       targets:
-        WaniKani: all
+        Imiyomi: all
     test:
       config: ComponentContracts
       gatherCoverageData: false
@@ -385,5 +396,5 @@ schemes:
         WANIKANI_NETWORK_DENY_ALL: "1"
         WANIKANI_UI_TEST_RUN_ID: "$(WANIKANI_UI_TEST_RUN_ID)"
       testPlans:
-        - path: WaniKani-NativeContracts.xctestplan
+        - path: Imiyomi-NativeContracts.xctestplan
           defaultPlan: true

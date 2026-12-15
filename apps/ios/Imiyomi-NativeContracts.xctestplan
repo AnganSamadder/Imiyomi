@@ -1,0 +1,80 @@
+{
+  "configurations": [
+    {
+      "id": "AB8E6EAC-BE7D-495A-907C-48904BF7D731",
+      "name": "Isolated components",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "environmentVariableEntries": [
+      {
+        "key": "WANIKANI_NETWORK_DENY_ALL",
+        "value": "1",
+        "enabled": true
+      },
+      {
+        "key": "WANIKANI_UI_TEST_RUN_ID",
+        "value": "$(WANIKANI_UI_TEST_RUN_ID)",
+        "enabled": true
+      }
+    ],
+    "targetForVariableExpansion": {
+      "containerPath": "container:Imiyomi.xcodeproj",
+      "identifier": "82240470D16725F0AF95BCD5",
+      "name": "Imiyomi"
+    }
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:Imiyomi.xcodeproj",
+        "identifier": "91536A44E3E291936C28BF67",
+        "name": "ImiyomiTests"
+      },
+      "selectedTests": [
+        "SubjectSearchRefinementRepositoryTests/test_searchRefinementReadsCompleteCommittedCatalogBeforeCapping",
+        "SubjectSearchRefinementRepositoryTests/test_searchPagingRevalidatesCommittedCatalogAndAssignmentStage",
+        "PreferencesManagerTests/test_atomicFileStore_fullSavePreservesAFormatPromotedByAnotherWriter",
+        "AppContainerTests/test_accountScopedExtraStudyStore_whenCredentialChanges_neverRestoresAnotherAccount",
+        "AppContainerTests/test_accountScopedForecastStore_whenCredentialChanges_neverRestoresAnotherAccount",
+        "AppContainerTests/test_accountScopedProgressHeatMapStore_whenCredentialChanges_neverRestoresAnotherAccount",
+        "AppContainerTests/test_accountScopedProgressItemListStore_whenCredentialChanges_neverRestoresAnotherAccount",
+        "AppContainerTests/test_accountScopedProgressWidgetStore_whenCredentialChanges_neverRestoresAnotherAccount",
+        "AppContainerTests/test_accountScopedSubjectStudyMaterialStore_whenCredentialChanges_clearsOnlyRegisteredLedger",
+        "AppContainerTests/test_apiTokenValidator_whenUserRequestIsUnauthorized_propagatesFailure",
+        "AppContainerTests/test_apiTokenValidator_whenUserRequestSucceeds_usesCandidateToken",
+        "AppContainerTests/test_lessonContentReplayPosition_requiresExactQueueAndAccountScope",
+        "AppContainerTests/test_productionCommunityCooldownAuthority_terminalGenerationDeniesHeldStaleWriter",
+        "AppContainerTests/test_productionCommunityFactory_exposesNativeReadSurface",
+        "AppContainerTests/test_productionCommunityFactory_withoutExplicitCommunitySession_isSignedOutAndAccountStoresClear",
+        "AppContainerTests/test_productionSubjectNavigation_whenCredentialChanges_isAccountScopedAndRegisteredForClear",
+        "AppContainerTests/test_productionSubjectSearchRecovery_whenCredentialChanges_isAccountScopedAndCleared",
+        "AppContainerTests/test_progressFactory_whenRepositoryInjected_usesFixtureRepository",
+        "AppContainerTests/test_progressWidgetConfiguration_productionAuthenticationReplacementAndLogout_clearRegisteredAccounts",
+        "AppContainerTests/test_reviewsAndLessonsFactories_captureAccountGenerationPersistenceGuards",
+        "AppContainerTests/test_reviewsStudyMaterialRepository_whenAccountClearsDuringHeldSync_rejectsOldResponseAndAllowsNewGeneration",
+        "AppContainerTests/test_routeCatalog_containsExpectedPrimaryTabs",
+        "AppContainerTests/test_sessionManager_clearSession_clearsCacheManifestWithAccountData",
+        "AppContainerTests/test_viewModelFactories_returnInstances",
+        "AppContainerTests/test_productionAuthenticationSession_clearsStaleStateAndAdvancesReplacementRevision",
+        "AppContainerTests/test_productionAuthenticationSession_whenSessionClearFails_doesNotRunTrailingPostTransitionCallback",
+        "AppContainerTests/test_productionAuthenticationSession_whenReplacementCredentialSaveFails_stillInvalidatesClearedAccountState",
+        "AppContainerTests/test_productionAuthenticationSession_whenInitialCredentialSaveFails_doesNotInventAccountClear",
+        "AppContainerTests/test_productionAuthenticationSession_whenCredentialDeleteFails_stillInvalidatesClearedAccountState",
+        "DashboardHomeViewModelTests/test_notificationScheduler_whenEnabledAndAuthorized_replacesPendingStudyReminders",
+        "DashboardHomeViewModelTests/test_notificationScheduler_whenPermissionIsDenied_disablesPreferenceAndCancels",
+        "RootFactoryScenarioIsolationTests/productionBootstrapRecordsOnlySuccessfulSync()",
+        "RootFactoryScenarioIsolationTests/failedSyncKeepsTheLastImmutableDisplaySnapshot()",
+        "CommunityRepositoryTests/test_fetchTopics_whenClientReturnsData_forwardsTopics",
+        "CommunityRepositoryTests/test_searchCommunity_whenScopedSearchRequested_forwardsExactQueryAndScope",
+        "CommunityRepositoryTests/test_searchCommunity_whenAdvancedRequestIsForwarded_preservesPredicatesAndSort",
+        "CommunityRepositoryTests/test_createTopic_whenActionServiceSucceeds_returnsCreatedTopic",
+        "CommunityRepositoryTests/test_productionCommunityRepository_isReadOnlyAndSignedOutTopicAccessHasNoWriter",
+        "AppContainerTests/test_productionCommunityFactory_injectedReadClient_readsPublicContentWithoutAuthority",
+        "AppContainerTests/test_productionCommunityFactory_injectedReadFailure_preservesSavedWorkAndRecovers"
+      ]
+    }
+  ],
+  "version": 1
+}

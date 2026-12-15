@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Support · Imiyomi beta</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #faf9f4;
+      --ink: #182d30;
+      --quiet: #4b6264;
+      --teal: #006763;
+      --rule: #cbd8d4;
+      --wash: #e6f2ee;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #112123;
+        --ink: #f3f6ef;
+        --quiet: #bacac9;
+        --teal: #83e1d4;
+        --rule: #3c5356;
+        --wash: #193638;
+      }
+    }
+    body {
+      margin: auto;
+      max-width: 42rem;
+      padding: 0 clamp(1rem, 5vw, 3rem) 2rem;
+      background: var(--paper);
+      color: var(--ink);
+      font: 1.0625rem/1.6 system-ui, sans-serif;
+      overflow-wrap: anywhere;
+    }
+    header, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.3rem; }
+    header { justify-content: space-between; padding: 1.5rem 0; border-bottom: 1px solid var(--rule); }
+    header p, footer { margin: 0; color: var(--quiet); font-size: .9375rem; }
+    header strong { display: block; font-size: 1.4rem; line-height: 1.15; color: var(--ink); }
+    nav a { display: inline-block; padding: .65rem 0; }
+    [aria-current] { font-weight: 700; text-decoration-thickness: .15em; }
+    a { color: var(--teal); text-underline-offset: .2em; }
+    a:hover { text-decoration-thickness: .15em; }
+    a:focus-visible { outline: .18rem solid var(--teal); outline-offset: .2rem; }
+    h1 { font: bold clamp(2.2rem, 7vw, 3.4rem)/1.12 Georgia, serif; margin: 2.5rem 0 1rem; }
+    h2 { font-size: 1.35rem; line-height: 1.3; margin: 2.2rem 0 .6rem; }
+    p, ol, ul { margin: .6rem 0 1rem; }
+    ol, ul { padding-left: 1.4rem; }
+    li + li { margin-top: .6rem; }
+    li::marker { font-weight: bold; color: var(--teal); }
+    .lead { font-size: 1.18rem; }
+    .note { padding: 1rem 1.2rem; background: var(--wash); border-left: .25rem solid var(--teal); }
+    footer { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
+  </style>
+</head>
+<body>
+  <header>
+    <p><strong>Imiyomi</strong>Unofficial WaniKani client</p>
+    <nav aria-label="Beta help">
+      <a href="support.html" aria-current="page">Support</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Beta support</h1>
+    <p class="lead">You can try browsing with read access alone. Lessons and reviews need an internet connection and can change your real WaniKani progress.</p>
+    <p class="note"><strong>Missing a result?</strong> Open <strong>Saved Work</strong> from <strong>Last Answers</strong> in Reviews and check your progress on WaniKani before trying again. A lost connection can hide a successful submission.</p>
+    <p><a href="#feedback">Send feedback or ask a privacy question</a></p>
+
+    <h2>Connect your account</h2>
+    <ol>
+      <li>Sign in on WaniKani’s website and open <a href="https://www.wanikani.com/settings/personal_access_tokens">Personal Access Tokens</a>. Create a separate token for Imiyomi so you can revoke it independently.</li>
+      <li>Choose only the permissions you need. To finish lessons, allow assignment starts. To submit reviews, allow review creation. To save notes or synonyms, allow study material creation and updates.</li>
+      <li>In Imiyomi, choose <strong>Connect account</strong> and paste the token. Keep your website password on WaniKani. A successful connection checks read access only.</li>
+    </ol>
+
+    <h2>If syncing stops</h2>
+    <p>Check your connection and <a href="https://wanikani-status.com/">WaniKani’s service status</a>. Let the first sync finish before judging what’s due. If the app shows a wait time, let it expire before retrying.</p>
+    <p>If the token is rejected, check that you copied the entire token and that it’s still active on WaniKani. If you can browse but a save fails, check the token’s permissions. Keep a private copy of any unsaved note. Check Saved Work before replacing a token, signing out or deleting the app. You could lose unfinished work.</p>
+
+    <h2>If a lesson, review or edit is unconfirmed</h2>
+    <p>Reconnect and choose <strong>Check Status</strong> if offered. Compare the item or note on WaniKani. If you still can’t tell what happened, leave the saved record in place and report the problem. Don’t repeat a submission to test it.</p>
+
+    <h2 id="feedback">Send feedback</h2>
+    <p>Open <strong>TestFlight</strong>, select <strong>Imiyomi</strong>, then tap <strong>Send Beta Feedback</strong>. A short text report is enough. Include the screen, what you tried, what you expected and what happened. For a bug, add the build number and iOS version if you know them.</p>
+    <p>Leave out tokens, passwords, account details, private notes, logs and personal screenshots. If a token was exposed, revoke it immediately on WaniKani. See <a href="privacy.html#controls">how to disconnect</a> and <a href="https://testflight.apple.com/">Apple’s TestFlight instructions</a>.</p>
+
+    <h2>Where to get WaniKani help</h2>
+    <p>Imiyomi’s Community reader is read-only. To post, open the <a href="https://community.wanikani.com/">official forum</a>. For account access or billing, use the <a href="https://knowledge.wanikani.com/">WaniKani Knowledge Guide</a>.</p>
+  </main>
+  <footer>Imiyomi beta · <a href="privacy.html">Privacy policy</a></footer>
+</body>
+</html>

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-echo "WaniKani iOS setup"
+echo "Imiyomi iOS setup"
 
 if ! command -v brew >/dev/null 2>&1; then
   echo "Homebrew not found. Install from https://brew.sh"

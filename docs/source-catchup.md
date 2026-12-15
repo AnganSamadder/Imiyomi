@@ -12,37 +12,37 @@ All rows below were reviewed as source packages, checked against their prepared 
 
 | PR | Source or packaging change | Squash commit |
 | --- | --- | --- |
-| [#37](https://github.com/AnganSamadder/wanikani-mobile/pull/37) | feat(settings): schedule lesson and review reminders | `6cb48203` |
-| [#38](https://github.com/AnganSamadder/wanikani-mobile/pull/38) | feat(settings): preserve preference save and recovery state | `09ff0e53` |
-| [#39](https://github.com/AnganSamadder/wanikani-mobile/pull/39) | feat(settings): present preferences, appearance and safe handoffs | `849a2ac1` |
-| [#40](https://github.com/AnganSamadder/wanikani-mobile/pull/40) | feat(extra-study): project saved progress and subject answers | `9de4caaa` |
-| [#41](https://github.com/AnganSamadder/wanikani-mobile/pull/41) | feat(extra-study): retain local practice sessions and recovery | `a7b89e50` |
-| [#42](https://github.com/AnganSamadder/wanikani-mobile/pull/42) | feat(extra-study): present practice questions and saved-session recovery | `2862b874` |
-| [#43](https://github.com/AnganSamadder/wanikani-mobile/pull/43) | feat(dashboard): preserve original widget configuration | `443307ae` |
-| [#44](https://github.com/AnganSamadder/wanikani-mobile/pull/44) | feat(dashboard): restore original loading and forecast owner | `3dc9c19a` |
-| [#45](https://github.com/AnganSamadder/wanikani-mobile/pull/45) | feat(dashboard): restore original home screen and widget controls | `b5a6819d` |
-| [#46](https://github.com/AnganSamadder/wanikani-mobile/pull/46) | feat(subjects): retain detail readers and note mutation recovery | `d71f1177` |
-| [#47](https://github.com/AnganSamadder/wanikani-mobile/pull/47) | feat(subjects): present relationships, progress and editable notes | `eb2499be` |
-| [#48](https://github.com/AnganSamadder/wanikani-mobile/pull/48) | feat(progress): present history, heat maps and level detail | `cc4e3cbc` |
-| [#49](https://github.com/AnganSamadder/wanikani-mobile/pull/49) | feat(community): restore forum reading and rich content | `7a8fe2e3` |
-| [#50](https://github.com/AnganSamadder/wanikani-mobile/pull/50) | feat(community): confirm external link navigation | `3285f112` |
-| [#51](https://github.com/AnganSamadder/wanikani-mobile/pull/51) | feat(community): preserve post edits and uncertain outcomes | `c376a28c` |
-| [#52](https://github.com/AnganSamadder/wanikani-mobile/pull/52) | feat(community): compose topics with draft recovery | `46b8c4da` |
-| [#53](https://github.com/AnganSamadder/wanikani-mobile/pull/53) | feat(core): restore remaining cached readers and wire wrappers | `dc13f5ee` |
-| [#54](https://github.com/AnganSamadder/wanikani-mobile/pull/54) | feat(subjects): restore catalog navigation and search state | `0f9b1761` |
-| [#55](https://github.com/AnganSamadder/wanikani-mobile/pull/55) | feat(subjects): present the original catalog and search screens | `f4b5253a` |
-| [#56](https://github.com/AnganSamadder/wanikani-mobile/pull/56) | test(auth): retain original cached-continuation cases | `b3685f1f` |
-| [#57](https://github.com/AnganSamadder/wanikani-mobile/pull/57) | feat(onboarding): restore the native guide and saved progress | `a5ff95ef` |
-| [#58](https://github.com/AnganSamadder/wanikani-mobile/pull/58) | feat(app): restore route catalog and strict fixture helpers | `f89a5f23` |
-| [#59](https://github.com/AnganSamadder/wanikani-mobile/pull/59) | feat(app): preserve original bootstrap and account runtime source | `04e7e544` |
-| [#60](https://github.com/AnganSamadder/wanikani-mobile/pull/60) | feat(theme): restore shared styling and generated assets | `0a08f5aa` |
-| [#61](https://github.com/AnganSamadder/wanikani-mobile/pull/61) | chore(ios): retain original development and fixture commands | `4ec190b2` |
-| [#62](https://github.com/AnganSamadder/wanikani-mobile/pull/62) | feat(fixtures): restore scripted study platform contracts | `91d1b13f` |
-| [#63](https://github.com/AnganSamadder/wanikani-mobile/pull/63) | test(core): retain original wire and cached-history cases | `5f6103da` |
-| [#64](https://github.com/AnganSamadder/wanikani-mobile/pull/64) | test(fixtures): retain original root and UI scenarios | `4e47cbfb` |
-| [#65](https://github.com/AnganSamadder/wanikani-mobile/pull/65) | fix(ios): reconcile source membership and guarded test selectors | `be9c4b3b` |
+| [#37](https://github.com/AnganSamadder/Imiyomi/pull/37) | feat(settings): schedule lesson and review reminders | `6cb48203` |
+| [#38](https://github.com/AnganSamadder/Imiyomi/pull/38) | feat(settings): preserve preference save and recovery state | `09ff0e53` |
+| [#39](https://github.com/AnganSamadder/Imiyomi/pull/39) | feat(settings): present preferences, appearance and safe handoffs | `849a2ac1` |
+| [#40](https://github.com/AnganSamadder/Imiyomi/pull/40) | feat(extra-study): project saved progress and subject answers | `9de4caaa` |
+| [#41](https://github.com/AnganSamadder/Imiyomi/pull/41) | feat(extra-study): retain local practice sessions and recovery | `a7b89e50` |
+| [#42](https://github.com/AnganSamadder/Imiyomi/pull/42) | feat(extra-study): present practice questions and saved-session recovery | `2862b874` |
+| [#43](https://github.com/AnganSamadder/Imiyomi/pull/43) | feat(dashboard): preserve original widget configuration | `443307ae` |
+| [#44](https://github.com/AnganSamadder/Imiyomi/pull/44) | feat(dashboard): restore original loading and forecast owner | `3dc9c19a` |
+| [#45](https://github.com/AnganSamadder/Imiyomi/pull/45) | feat(dashboard): restore original home screen and widget controls | `b5a6819d` |
+| [#46](https://github.com/AnganSamadder/Imiyomi/pull/46) | feat(subjects): retain detail readers and note mutation recovery | `d71f1177` |
+| [#47](https://github.com/AnganSamadder/Imiyomi/pull/47) | feat(subjects): present relationships, progress and editable notes | `eb2499be` |
+| [#48](https://github.com/AnganSamadder/Imiyomi/pull/48) | feat(progress): present history, heat maps and level detail | `cc4e3cbc` |
+| [#49](https://github.com/AnganSamadder/Imiyomi/pull/49) | feat(community): restore forum reading and rich content | `7a8fe2e3` |
+| [#50](https://github.com/AnganSamadder/Imiyomi/pull/50) | feat(community): confirm external link navigation | `3285f112` |
+| [#51](https://github.com/AnganSamadder/Imiyomi/pull/51) | feat(community): preserve post edits and uncertain outcomes | `c376a28c` |
+| [#52](https://github.com/AnganSamadder/Imiyomi/pull/52) | feat(community): compose topics with draft recovery | `46b8c4da` |
+| [#53](https://github.com/AnganSamadder/Imiyomi/pull/53) | feat(core): restore remaining cached readers and wire wrappers | `dc13f5ee` |
+| [#54](https://github.com/AnganSamadder/Imiyomi/pull/54) | feat(subjects): restore catalog navigation and search state | `0f9b1761` |
+| [#55](https://github.com/AnganSamadder/Imiyomi/pull/55) | feat(subjects): present the original catalog and search screens | `f4b5253a` |
+| [#56](https://github.com/AnganSamadder/Imiyomi/pull/56) | test(auth): retain original cached-continuation cases | `b3685f1f` |
+| [#57](https://github.com/AnganSamadder/Imiyomi/pull/57) | feat(onboarding): restore the native guide and saved progress | `a5ff95ef` |
+| [#58](https://github.com/AnganSamadder/Imiyomi/pull/58) | feat(app): restore route catalog and strict fixture helpers | `f89a5f23` |
+| [#59](https://github.com/AnganSamadder/Imiyomi/pull/59) | feat(app): preserve original bootstrap and account runtime source | `04e7e544` |
+| [#60](https://github.com/AnganSamadder/Imiyomi/pull/60) | feat(theme): restore shared styling and generated assets | `0a08f5aa` |
+| [#61](https://github.com/AnganSamadder/Imiyomi/pull/61) | chore(ios): retain original development and fixture commands | `4ec190b2` |
+| [#62](https://github.com/AnganSamadder/Imiyomi/pull/62) | feat(fixtures): restore scripted study platform contracts | `91d1b13f` |
+| [#63](https://github.com/AnganSamadder/Imiyomi/pull/63) | test(core): retain original wire and cached-history cases | `5f6103da` |
+| [#64](https://github.com/AnganSamadder/Imiyomi/pull/64) | test(fixtures): retain original root and UI scenarios | `4e47cbfb` |
+| [#65](https://github.com/AnganSamadder/Imiyomi/pull/65) | fix(ios): reconcile source membership and guarded test selectors | `be9c4b3b` |
 
-The final comparison found two omitted shared helpers. [PR #66](https://github.com/AnganSamadder/wanikani-mobile/pull/66), squash `477e477e`, restores the original keyboard Done toolbar and subject/count badges with explicit target membership. Both source files match the frozen checkpoint byte for byte; this is a current publication omission repair. The assembled source checkpoint after that repair is `477e477e937f4904ef23f0c293677303aa1d4145`.
+The final comparison found two omitted shared helpers. [PR #66](https://github.com/AnganSamadder/Imiyomi/pull/66), squash `477e477e`, restores the original keyboard Done toolbar and subject/count badges with explicit target membership. Both source files match the frozen checkpoint byte for byte; this is a current publication omission repair. The assembled source checkpoint after that repair is `477e477e937f4904ef23f0c293677303aa1d4145`.
 
 ## Final source disposition
 

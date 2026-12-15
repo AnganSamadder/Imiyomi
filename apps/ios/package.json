@@ -1,20 +1,19 @@
 {
-  "name": "apps/ios",
+  "name": "@imiyomi/ios",
   "private": true,
   "version": "0.1.0",
-  "dependencies": {
-    "@wanikani/design-tokens": "workspace:*",
-    "@wanikani/parity-matrix": "workspace:*"
+  "devDependencies": {
+    "@imiyomi/design-tokens": "workspace:*"
   },
   "scripts": {
     "ios:generate": "./Scripts/generate.sh",
-    "ios:build": "xcodebuild -project WaniKani.xcodeproj -scheme \"${IOS_SCHEME:-WaniKani}\" -destination \"${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}\" -derivedDataPath \"${IOS_DERIVED_DATA_PATH:-build/DerivedData}\" build",
+    "ios:build": "xcodebuild -project Imiyomi.xcodeproj -scheme \"${IOS_SCHEME:-Imiyomi}\" -destination \"${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}\" -derivedDataPath \"${IOS_DERIVED_DATA_PATH:-build/DerivedData}\" build",
     "ios:test": "./Scripts/test.sh",
     "ios:test:unit": "./Scripts/test-unit.sh",
-    "typecheck": "xcodebuild -project WaniKani.xcodeproj -scheme \"${IOS_SCHEME:-WaniKani}\" -destination \"${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}\" -derivedDataPath \"${IOS_DERIVED_DATA_PATH:-build/DerivedData}\" -quiet build-for-testing",
+    "typecheck": "xcodebuild -project Imiyomi.xcodeproj -scheme \"${IOS_SCHEME:-Imiyomi}\" -destination \"${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}\" -derivedDataPath \"${IOS_DERIVED_DATA_PATH:-build/DerivedData}\" -quiet build-for-testing",
     "build": "bun run ios:build",
     "test": "bun run ios:test",
     "lint": "./Scripts/lint.sh",
-    "clean": "xcodebuild -project WaniKani.xcodeproj clean -scheme \"${IOS_SCHEME:-WaniKani}\" || true"
+    "clean": "make clean"
   }
 }

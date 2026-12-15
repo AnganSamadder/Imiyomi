@@ -22,10 +22,13 @@ if ! git rev-parse --verify "${base_ref}^{commit}" >/dev/null 2>&1; then
   exit 1
 fi
 
+# Both queries need the original and new paths. Passing only destinations to the
+# patch query makes Git report every line of a renamed file as an addition.
+swift_diff=(--find-renames --diff-filter=ACMR "${base_ref}...HEAD" -- '*.swift')
 swift_files=()
 while IFS= read -r swift_file; do
   [[ -n "${swift_file}" ]] && swift_files+=("${swift_file}")
-done < <(git diff --name-only --diff-filter=ACMR "${base_ref}...HEAD" -- '*.swift')
+done < <(git diff --name-only "${swift_diff[@]}")
 
 if [[ "${#swift_files[@]}" -eq 0 ]]; then
   echo "No changed Swift lines to lint."
@@ -40,7 +43,7 @@ trap cleanup EXIT
 
 diff_file="${temporary_dir}/changes.diff"
 violations_file="${temporary_dir}/violations.json"
-git diff --unified=0 --no-color "${base_ref}...HEAD" -- "${swift_files[@]}" >"${diff_file}"
+git diff --unified=0 --no-color "${swift_diff[@]}" >"${diff_file}"
 
 # The repository recovery snapshot has known legacy violations. Downgrade them
 # for collection, then fail only when a violation lands on a newly added line.

@@ -1416,7 +1416,7 @@ if [[ " $* " == *" build-for-testing "* ]]; then
     while true; do sleep 1; done
   fi
   mkdir -p "${IOS_DERIVED_DATA_PATH}/Build/Products"
-  : >"${IOS_DERIVED_DATA_PATH}/Build/Products/WaniKani-Unit_iphonesimulator-stub.xctestrun"
+  : >"${IOS_DERIVED_DATA_PATH}/Build/Products/Imiyomi-Unit_iphonesimulator-stub.xctestrun"
 else
   mkdir -p "${IOS_RESULT_BUNDLE}"
   if [[ "${WANIKANI_STUB_CREATE_MARKER:-0}" == "1" ]]; then
@@ -1483,8 +1483,8 @@ def bundle(name, node_type, prefix, count):
     }
 
 print(json.dumps({"testNodes": [
-    bundle("WaniKaniTests", "Unit test bundle", "unit", 205),
-    bundle("WaniKaniUITests", "UI test bundle", "ui", 4),
+    bundle("ImiyomiTests", "Unit test bundle", "unit", 205),
+    bundle("ImiyomiUITests", "UI test bundle", "ui", 4),
 ]}))
 PY
 elif [[ "$*" == "simctl bootstatus "* ]] &&
