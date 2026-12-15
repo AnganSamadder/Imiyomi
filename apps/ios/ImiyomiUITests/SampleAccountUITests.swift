@@ -126,7 +126,8 @@ final class SampleAccountUITests: XCTestCase {
         XCTAssertEqual(field.value as? String, "mountain")
         // A hardware keyboard can leave a non-hittable Search key in the accessibility tree.
         let key = app.keyboards.buttons["Search"]
-        if key.exists && key.isHittable {
+        // The query can land before the keyboard finishes appearing over the in-page button.
+        if key.waitForExistence(timeout: 3), key.wait(for: \.isHittable, toEqual: true, timeout: 5) {
             XCTAssertTrue(key.isEnabled)
             key.tap()
         } else {
