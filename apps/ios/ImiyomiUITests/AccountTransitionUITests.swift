@@ -69,15 +69,17 @@ final class AccountTransitionUITests: FixtureUITestCase {
         field.tap()
         field.typeText("IMIYOMI-DEMO")
         let open = app.buttons["authentication-continue"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
         // At accessibility sizes a full-screen swipe can start on the keyboard.
         // Drag the visible instructions above the focused field instead.
-        if !open.isHittable {
+        let keyboard = app.keyboards.firstMatch
+        if !open.isHittable || (keyboard.exists && open.frame.intersects(keyboard.frame)) {
             let start = field.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: 40, dy: -40))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -150)),
                         withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        reveal(open, in: app)
+        XCTAssertTrue(open.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertEqual(open.label, "Open sample account")
         let buttonCapture = XCTAttachment(screenshot: app.screenshot())
         buttonCapture.name = "Sample key action at larger text"
