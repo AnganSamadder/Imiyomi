@@ -2,6 +2,7 @@ import SwiftUI
 import WaniKaniCore
 
 struct LevelUpForecastView: View {
+    @Environment(\.colorScheme) private var colorScheme
     let forecast: LevelUpForecast
     let referenceDate: Date
     let isStale: Bool
@@ -47,7 +48,7 @@ struct LevelUpForecastView: View {
                 .accessibilityIdentifier("progress-forecast-estimate")
             Text("Assumes immediate lessons and perfect, on-time reviews.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             if !forecast.unknown.isEmpty {
                 Text("Only known schedules are included. Other kanji could move this earlier.")
                     .font(.caption)
@@ -107,7 +108,7 @@ struct LevelUpForecastView: View {
     private func group(_ title: String, _ items: [String], id: String) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).foregroundStyle(.secondary)
+                Text(title).foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 Text(items.joined(separator: " ")).font(.body)
             }
             .accessibilityElement(children: .combine)

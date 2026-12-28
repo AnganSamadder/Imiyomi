@@ -447,7 +447,7 @@ struct ProgressOverviewView: View {
                 } else if snapshot.currentLevel == nil {
                     Text("Sync your current level to see a level-up forecast.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
             } else if let presentation = viewModel.selectedLevelPresentation,
                       presentation.status == .lockedNext {
