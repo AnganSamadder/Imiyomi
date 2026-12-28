@@ -7,6 +7,7 @@ struct ProgressCoverageNote: View {
     enum Source {
         case savedAccountSnapshot
         case reviewEvents
+        case reviewStatistics
         case mixedActivity
 
         var explanation: String {
@@ -15,6 +16,8 @@ struct ProgressCoverageNote: View {
                 "Saved level and SRS data. Core sync does not restore complete review history."
             case .reviewEvents:
                 "Reviews recorded on this device. Earlier or other-device reviews may be missing."
+            case .reviewStatistics:
+                "Includes review statistics from any date. Hidden items are excluded. History may be incomplete."
             case .mixedActivity:
                 "Device-retained reviews and saved lesson-start dates. "
                     + "Lesson starts may come from other devices; gaps are unknown."
@@ -123,7 +126,7 @@ enum ProgressEmptyStatePresentation: Equatable {
         case .noHistory:
             "No retained reviews or lesson start dates are available on this device. Earlier activity or reviews completed elsewhere may be missing."
         case .historyUnavailable:
-            "Subject and assignment details are missing. Retained activity can still be shown, but percentages need subject details. Try refreshing."
+            "Subject and assignment details are missing. Accuracy by period needs subject details. Try refreshing."
         }
     }
 
@@ -134,7 +137,7 @@ enum ProgressEmptyStatePresentation: Equatable {
         case .noHistory:
             "No retained activity on this device. Earlier activity or reviews completed elsewhere may be missing."
         case .historyUnavailable:
-            "Subject details unavailable. Retained activity can still be shown, but percentages need subject details."
+            "Subject details unavailable. Accuracy by period needs subject details. Try refreshing."
         }
     }
 

@@ -279,6 +279,7 @@ public struct ProgressSnapshot: Sendable, Hashable {
     ///
     /// This remains true when a statistic's corresponding subject is not loaded.
     public let hasReviewStatisticHistory: Bool
+    public let answerAccuracy: ProgressAnswerAccuracy
     public let criticalItems: [ProgressSubjectItem]
     public let recentlyUnlocked: [ProgressSubjectItem]
     public let recentlyBurned: [ProgressSubjectItem]
@@ -347,6 +348,7 @@ public struct ProgressSnapshot: Sendable, Hashable {
         self.subjects = subjects
         self.assignments = visibleAssignments
         self.hasReviewStatisticHistory = !reviewStatistics.isEmpty
+        self.answerAccuracy = ProgressAnswerAccuracy(statistics: reviewStatistics)
         self.lastSyncDate = lastSyncDate
         self.activityCoverage = activityCoverage
 
