@@ -236,9 +236,10 @@ final class ReviewSessionViewModelTests: XCTestCase {
             reviewTTL: 0,
             now: { now }
         )
-        reviewRepository.error = NetworkError.rateLimited(retryAfter: 3)
+        reviewRepository.startReviewSessionError = NetworkError.rateLimited(retryAfter: 3)
 
         await sut.load()
+        reviewRepository.startReviewSessionError = nil
 
         XCTAssertEqual(sut.state, .failed("Rate limited. Try again in 3 seconds."))
         XCTAssertEqual(sut.retrySecondsRemaining(at: now), 3)
@@ -258,7 +259,6 @@ final class ReviewSessionViewModelTests: XCTestCase {
             sut.retryStatusMessage(fallback: "Rate limited. Try again in 3 seconds.", at: now),
             "Rate limit window cleared. Retry now."
         )
-        reviewRepository.error = nil
         reviewRepository.mockAssignments = []
 
         await sut.retryLoad()
@@ -373,8 +373,9 @@ final class ReviewSessionViewModelTests: XCTestCase {
         await sut.persistVisibleSession()
         let promptBeforeRateLimit = sut.prompt
 
-        reviewRepository.error = NetworkError.rateLimited(retryAfter: 3)
+        reviewRepository.startReviewSessionError = NetworkError.rateLimited(retryAfter: 3)
         await sut.load()
+        reviewRepository.startReviewSessionError = nil
         await sut.persistVisibleSessionFromView()
 
         XCTAssertEqual(reviewRepository.reviewSessionSnapshot?.state, "ready")
@@ -392,7 +393,6 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 2)
 
         now.addTimeInterval(3)
-        reviewRepository.error = nil
         await relaunched.retryLoad()
 
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 3)
@@ -415,7 +415,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         let durableSession = reviewRepository.reviewSessionSnapshot
         XCTAssertNotNil(durableSession)
 
-        reviewRepository.error = CancellationError()
+        reviewRepository.startReviewSessionError = CancellationError()
         let cancelled = ReviewSessionViewModel(
             reviewSessionRepository: reviewRepository,
             subjectDetailRepository: subjectRepository,
@@ -431,6 +431,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertNil(cancelled.retryAvailableAt)
         XCTAssertEqual(reviewRepository.reviewSessionSnapshot, durableSession)
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 2)
+        XCTAssertEqual(reviewRepository.startReviewSessionCallCount, 1)
         XCTAssertTrue(reviewRepository.submitReviewCalls.isEmpty)
     }
 
@@ -595,18 +596,27 @@ final class ReviewSessionViewModelTests: XCTestCase {
         subjectRepository.subjectsByID = [subject.id: subject]
         subjectRelationsRepository.subjectsByID = [subject.id: subject]
 
+        sut = makeRecoveryViewModel(at: now)
         await sut.load()
 
         guard case .reconciliationRequired = sut.state else {
             XCTFail("The seeded ambiguous Review must load before the cooldown is added")
             return
         }
-        reviewRepository.error = NetworkError.rateLimited(retryAfter: 7)
+        reviewRepository.startReviewSessionError = NetworkError.rateLimited(retryAfter: 7)
         await sut.load()
-        reviewRepository.error = nil
+        reviewRepository.startReviewSessionError = nil
 
-        let retryDeadline = try XCTUnwrap(reviewRepository.reviewSessionSnapshot?.retryAvailableAt)
-        let frozenSessionAssignmentID = reviewRepository.reviewSessionSnapshot?.pendingCommitAssignmentID
+        let frozenSession = try XCTUnwrap(reviewRepository.reviewSessionSnapshot)
+        let retryDeadline = try XCTUnwrap(frozenSession.retryAvailableAt)
+        XCTAssertEqual(retryDeadline, Date(timeIntervalSince1970: 3_107))
+        XCTAssertEqual(frozenSession.pendingCommitAssignmentID, assignment.id)
+        XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 2)
+        XCTAssertEqual(reviewRepository.startReviewSessionCallCount, 1)
+        // A journal-only launch must save enough subject identity for local recovery.
+        XCTAssertNoThrow(try frozenSession.validatePendingRecoveryIdentity(
+            assignmentID: assignment.id, subjectID: subject.id, subjectType: assignment.subjectType.rawValue
+        ))
         let queueAttemptsBeforeRelaunch = reviewRepository.startReviewSessionAttemptCount
         let submissionAttemptsBeforeRelaunch = reviewRepository.submitReviewCalls.count
         let subjectBatchCallsBeforeRelaunch = subjectRelationsRepository.fetchSubjectDetailsCalls
@@ -618,25 +628,14 @@ final class ReviewSessionViewModelTests: XCTestCase {
         )
         reviewRepository.mutationReconciliationResults = [.unknown(unknown)]
 
-        let relaunched = ReviewSessionViewModel(
-            reviewSessionRepository: reviewRepository,
-            subjectDetailRepository: subjectRepository,
-            subjectRelationsRepository: subjectRelationsRepository,
-            studyMaterialRepository: studyMaterialRepository,
-            reviewTTL: 0,
-            now: { now }
-        )
+        let relaunched = makeRecoveryViewModel(at: now)
         await relaunched.load()
 
-        guard case .reconciliationRequired(let message) = relaunched.state else {
-            XCTFail("An ambiguous Review must restore its check-only recovery card")
-            return
-        }
-        XCTAssertEqual(message, "The Review response was lost.")
+        XCTAssertEqual(relaunched.state, .reconciliationRequired("The Review response was lost."))
+        XCTAssertFalse(relaunched.presentationEffectsAllowed)
         XCTAssertEqual(relaunched.pendingSubmissionActionTitle, "Check Status")
         XCTAssertEqual(relaunched.retryAvailableAt, retryDeadline)
-        XCTAssertEqual(retryDeadline, Date(timeIntervalSince1970: 3_107))
-        XCTAssertEqual(frozenSessionAssignmentID, assignment.id)
+        XCTAssertFalse(relaunched.canRetryLoad(at: now))
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, queueAttemptsBeforeRelaunch)
         XCTAssertEqual(reviewRepository.submitReviewCalls.count, submissionAttemptsBeforeRelaunch)
         XCTAssertEqual(subjectRelationsRepository.fetchSubjectDetailsCalls, subjectBatchCallsBeforeRelaunch)
@@ -647,6 +646,10 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertTrue(relaunched.cooldownLastAnswers.isEmpty)
 
         await relaunched.retrySubmission()
+        await relaunched.retryLoad()
+
+        XCTAssertEqual(reviewRepository.reviewSessionSnapshot, frozenSession)
+        XCTAssertEqual(reviewRepository.acceptedMutationFinalizationAttemptCount, 0)
 
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, queueAttemptsBeforeRelaunch)
         XCTAssertEqual(reviewRepository.submitReviewCalls.count, submissionAttemptsBeforeRelaunch)
@@ -665,14 +668,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         reviewRepository.mockAssignments = [assignment]
         subjectRepository.subjectsByID = [subject.id: subject]
         subjectRelationsRepository.subjectsByID = [subject.id: subject]
-        sut = ReviewSessionViewModel(
-            reviewSessionRepository: reviewRepository,
-            subjectDetailRepository: subjectRepository,
-            subjectRelationsRepository: subjectRelationsRepository,
-            studyMaterialRepository: studyMaterialRepository,
-            reviewTTL: 0,
-            now: { now }
-        )
+        sut = makeRecoveryViewModel(at: now)
 
         await sut.load()
         sut.userAnswer = "Speech"
@@ -714,14 +710,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         let subjectBatchCallsBeforeRelaunch = subjectRelationsRepository.fetchSubjectDetailsCalls
         let subjectFallbackCallsBeforeRelaunch = subjectRepository.fetchSubjectDetailCalls
 
-        let relaunched = ReviewSessionViewModel(
-            reviewSessionRepository: reviewRepository,
-            subjectDetailRepository: subjectRepository,
-            subjectRelationsRepository: subjectRelationsRepository,
-            studyMaterialRepository: studyMaterialRepository,
-            reviewTTL: 0,
-            now: { now }
-        )
+        let relaunched = makeRecoveryViewModel(at: now)
         await relaunched.load()
 
         XCTAssertEqual(relaunched.pendingSubmissionActionTitle, "Finish on Device")
@@ -734,8 +723,23 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertEqual(subjectRepository.fetchSubjectDetailCalls, subjectFallbackCallsBeforeRelaunch)
         XCTAssertNil(reviewRepository.pendingReviews[assignment.id])
         XCTAssertNil(reviewRepository.reviewMutations[assignment.id])
-        XCTAssertNil(relaunched.retryAvailableAt)
+        XCTAssertEqual(reviewRepository.acceptedMutationFinalizationAttemptCount, 1)
         XCTAssertEqual(relaunched.state, .complete)
+        // Local finalization can finish during a server cooldown without lifting it.
+        XCTAssertEqual(relaunched.retryAvailableAt, retryDeadline)
+        let completed = try XCTUnwrap(reviewRepository.reviewSessionSnapshot)
+        XCTAssertEqual(completed.retryAvailableAt, retryDeadline)
+        XCTAssertNil(completed.pendingCommitAssignmentID)
+        await relaunched.retryLoad()
+        let beforeExpiry = makeRecoveryViewModel(at: retryDeadline.addingTimeInterval(-1))
+        await beforeExpiry.load()
+        await beforeExpiry.retryLoad()
+        XCTAssertEqual(beforeExpiry.retryAvailableAt, retryDeadline)
+        XCTAssertFalse(beforeExpiry.presentationEffectsAllowed)
+        XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, queueAttemptsBeforeRelaunch)
+        XCTAssertEqual(reviewRepository.submitReviewCalls.count, submissionAttemptsBeforeRelaunch)
+        XCTAssertEqual(reviewRepository.acceptedMutationFinalizationAttemptCount, 1)
+        XCTAssertEqual(reviewRepository.reviewSessionSnapshot, completed)
     }
 
     func test_load_whenAcceptedMutationRelaunchesDuringFutureCooldown_restoresFullMultiSubjectSessionLocally() async throws {
@@ -1478,6 +1482,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         subjectRepository.subjectsByID = [subject.id: subject]
         subjectRelationsRepository.subjectsByID = [subject.id: subject]
 
+        sut = makeRecoveryViewModel(at: now)
         await sut.load()
         sut.userAnswer = "Speech"
         await sut.submitCurrentAnswer()
@@ -1510,30 +1515,35 @@ final class ReviewSessionViewModelTests: XCTestCase {
             retryAvailableAt: retryDeadline,
             pendingCommitAssignmentID: assignment.id
         )
-        let frozenSession = reviewRepository.reviewSessionSnapshot
+        let frozenSession = try XCTUnwrap(reviewRepository.reviewSessionSnapshot)
         let queueAttemptsBeforeRelaunch = reviewRepository.startReviewSessionAttemptCount
         let submissionAttemptsBeforeRelaunch = reviewRepository.submitReviewCalls.count
         let subjectBatchCallsBeforeRelaunch = subjectRelationsRepository.fetchSubjectDetailsCalls
         let subjectFallbackCallsBeforeRelaunch = subjectRepository.fetchSubjectDetailCalls
+        let studySyncCalls = studyMaterialRepository.syncCallCount
+        let studyFetches = studyMaterialRepository.fetchedSubjectIDs
 
-        let relaunched = ReviewSessionViewModel(
-            reviewSessionRepository: reviewRepository,
-            subjectDetailRepository: subjectRepository,
-            subjectRelationsRepository: subjectRelationsRepository,
-            studyMaterialRepository: studyMaterialRepository,
-            reviewTTL: 0,
-            now: { now }
-        )
+        let relaunched = makeRecoveryViewModel(at: now)
         await relaunched.load()
 
-        guard case .failed = relaunched.state else {
-            XCTFail("A cross-wired accepted result must not expose local finalization")
-            return
-        }
-        XCTAssertNotEqual(relaunched.pendingSubmissionActionTitle, "Finish on Device")
-        XCTAssertTrue(
-            relaunched.sessionPersistenceNotice?.contains("incomplete or doesn’t match") == true
+        // Journal validation rejects the receipt before any cooldown projection.
+        XCTAssertEqual(
+            relaunched.state,
+            .failed(
+                "Review recovery for assignment \(assignment.id) could not be validated. No new review was sent; the existing journal was preserved."
+            )
         )
+        XCTAssertNotEqual(relaunched.pendingSubmissionActionTitle, "Finish on Device")
+        XCTAssertFalse(relaunched.presentationEffectsAllowed)
+        XCTAssertNil(relaunched.currentSubject)
+        XCTAssertNil(relaunched.prompt)
+        XCTAssertNil(relaunched.cooldownAnswerContext)
+        XCTAssertTrue(relaunched.cooldownLastAnswers.isEmpty)
+        await relaunched.retrySubmission()
+        await relaunched.persistVisibleSessionFromView()
+        XCTAssertEqual(reviewRepository.acceptedMutationFinalizationAttemptCount, 0)
+        XCTAssertEqual(studyMaterialRepository.syncCallCount, studySyncCalls)
+        XCTAssertEqual(studyMaterialRepository.fetchedSubjectIDs, studyFetches)
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, queueAttemptsBeforeRelaunch)
         XCTAssertEqual(reviewRepository.submitReviewCalls.count, submissionAttemptsBeforeRelaunch)
         XCTAssertEqual(subjectRelationsRepository.fetchSubjectDetailsCalls, subjectBatchCallsBeforeRelaunch)
@@ -1735,6 +1745,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         subjectRepository.subjectsByID = [subject.id: subject]
         subjectRelationsRepository.subjectsByID = [subject.id: subject]
 
+        sut = makeRecoveryViewModel(at: now)
         await sut.load()
         sut.userAnswer = "Speech"
         await sut.submitCurrentAnswer()
@@ -1760,34 +1771,45 @@ final class ReviewSessionViewModelTests: XCTestCase {
             in: savedSession,
             with: mismatchedItem
         )
+        let frozenSession = try XCTUnwrap(reviewRepository.reviewSessionSnapshot)
+        let frozenPending = try XCTUnwrap(reviewRepository.pendingReviews[assignment.id])
         let frozenMutation = try XCTUnwrap(reviewRepository.reviewMutations[assignment.id])
         reviewRepository.mutationReconciliationResults = [.unknown(frozenMutation)]
         let queueAttemptsBeforeRelaunch = reviewRepository.startReviewSessionAttemptCount
         let submissionAttemptsBeforeRelaunch = reviewRepository.submitReviewCalls.count
         let subjectBatchCallsBeforeRelaunch = subjectRelationsRepository.fetchSubjectDetailsCalls
         let subjectFallbackCallsBeforeRelaunch = subjectRepository.fetchSubjectDetailCalls
+        let studySyncCalls = studyMaterialRepository.syncCallCount
+        let studyFetches = studyMaterialRepository.fetchedSubjectIDs
 
-        let relaunched = ReviewSessionViewModel(
-            reviewSessionRepository: reviewRepository,
-            subjectDetailRepository: subjectRepository,
-            subjectRelationsRepository: subjectRelationsRepository,
-            studyMaterialRepository: studyMaterialRepository,
-            reviewTTL: 0,
-            now: { now }
-        )
+        let relaunched = makeRecoveryViewModel(at: now)
         await relaunched.load()
 
-        guard case .pendingSubmission = relaunched.state else {
-            XCTFail("The validated mutation card must survive a corrupt display snapshot")
-            return
-        }
+        // A conflicting subject type invalidates the link to the saved journal.
+        XCTAssertEqual(relaunched.state, .failed("Rate limited. Try again in 5 seconds."))
+        XCTAssertEqual(
+            relaunched.sessionPersistenceNotice,
+            ReviewSessionLocalResourceError.journalSessionMismatch(
+                "assignment \(assignment.id) subject identity"
+            ).localizedDescription
+        )
+        XCTAssertFalse(relaunched.canRetryLoad(at: now))
+        XCTAssertEqual(relaunched.retryAvailableAt, Date(timeIntervalSince1970: 3_055))
+        XCTAssertFalse(relaunched.presentationEffectsAllowed)
+        XCTAssertNil(relaunched.currentSubject)
         XCTAssertNil(relaunched.prompt)
         XCTAssertNil(relaunched.cooldownAnswerContext)
-        XCTAssertEqual(relaunched.cooldownLastAnswers.count, 1)
-        XCTAssertEqual(relaunched.retryAvailableAt, Date(timeIntervalSince1970: 3_055))
+        XCTAssertTrue(relaunched.cooldownLastAnswers.isEmpty)
+        await relaunched.retrySubmission()
+        await relaunched.persistVisibleSessionFromView()
+        XCTAssertEqual(reviewRepository.acceptedMutationFinalizationAttemptCount, 0)
+        XCTAssertEqual(studyMaterialRepository.syncCallCount, studySyncCalls)
+        XCTAssertEqual(studyMaterialRepository.fetchedSubjectIDs, studyFetches)
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, queueAttemptsBeforeRelaunch)
         XCTAssertEqual(reviewRepository.submitReviewCalls.count, submissionAttemptsBeforeRelaunch)
         XCTAssertEqual(reviewRepository.mutationReconciliationResults, [.unknown(frozenMutation)])
+        XCTAssertEqual(reviewRepository.reviewSessionSnapshot, frozenSession)
+        XCTAssertEqual(reviewRepository.pendingReviews[assignment.id], frozenPending)
         XCTAssertEqual(reviewRepository.reviewMutations[assignment.id], frozenMutation)
         XCTAssertEqual(subjectRelationsRepository.fetchSubjectDetailsCalls, subjectBatchCallsBeforeRelaunch)
         XCTAssertEqual(subjectRepository.fetchSubjectDetailCalls, subjectFallbackCallsBeforeRelaunch)
@@ -1804,6 +1826,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         subjectRepository.subjectsByID = [subject.id: subject]
         subjectRelationsRepository.subjectsByID = [subject.id: subject]
 
+        sut = makeRecoveryViewModel(at: now)
         await sut.load()
         sut.userAnswer = "Speech"
         await sut.submitCurrentAnswer()
@@ -1820,14 +1843,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         let subjectBatchCallsBeforeRelaunch = subjectRelationsRepository.fetchSubjectDetailsCalls
         let subjectFallbackCallsBeforeRelaunch = subjectRepository.fetchSubjectDetailCalls
 
-        let relaunched = ReviewSessionViewModel(
-            reviewSessionRepository: reviewRepository,
-            subjectDetailRepository: subjectRepository,
-            subjectRelationsRepository: subjectRelationsRepository,
-            studyMaterialRepository: studyMaterialRepository,
-            reviewTTL: 0,
-            now: { now }
-        )
+        let relaunched = makeRecoveryViewModel(at: now)
         await relaunched.load()
 
         guard case .pendingSubmission = relaunched.state else {
@@ -2608,7 +2624,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertEqual(sut.remainingCount, 1)
     }
 
-    func test_finishPendingMode_whenQueueDrains_navigatesDashboard() async {
+    func test_finishPendingMode_whenQueueDrains_navigatesDashboard() async throws {
         let assignment = AssignmentSnapshot(
             id: 12,
             subjectID: 202,
@@ -2650,13 +2666,21 @@ final class ReviewSessionViewModelTests: XCTestCase {
         )
         subjectRepository.subjectsByID = [202: subject]
         subjectRelationsRepository.subjectsByID = [202: subject]
+
+        await sut.setTimerModeEnabled(true)
+        XCTAssertEqual(sut.prompt?.questionType, .reading)
+
+        sut.userAnswer = "こう"
+        await sut.submitCurrentAnswer()
+        let pending = try XCTUnwrap(reviewRepository.pendingReviews[assignment.id])
+        XCTAssertTrue(pending.isComplete)
         reviewRepository.mockReview = Review(
             id: 2,
             object: "review",
             url: "",
             dataUpdatedAt: nil,
             data: ReviewData(
-                createdAt: Date(),
+                createdAt: pending.updatedAt,
                 assignmentID: assignment.id,
                 subjectID: assignment.subjectID,
                 spacedRepetitionSystemID: 1,
@@ -2666,19 +2690,18 @@ final class ReviewSessionViewModelTests: XCTestCase {
                 incorrectReadingAnswers: 0
             )
         )
-
-        await sut.setTimerModeEnabled(true)
-        XCTAssertEqual(sut.prompt?.questionType, .reading)
-
-        sut.userAnswer = "こう"
-        await sut.submitCurrentAnswer()
         await sut.next()
+
+        XCTAssertEqual(reviewRepository.submitReviewCalls.map(\.assignmentId), [assignment.id])
+        XCTAssertEqual(reviewRepository.submitReviewCalls.first?.createdAt, pending.updatedAt)
+        XCTAssertEqual(reviewRepository.acceptedMutationFinalizationAttemptCount, 1)
+        XCTAssertNil(reviewRepository.reviewMutations[assignment.id])
 
         XCTAssertEqual(sut.navigateToTab, .dashboard)
         XCTAssertEqual(sut.pendingHalfCompletionCount, 0)
     }
 
-    func test_finishPendingMode_whenFinalRecountFails_doesNotNavigateUsingStaleCount() async {
+    func test_finishPendingMode_whenFinalRecountFails_doesNotNavigateUsingStaleCount() async throws {
         let assignment = AssignmentSnapshot(
             id: 12_001,
             subjectID: 12_001,
@@ -2720,13 +2743,19 @@ final class ReviewSessionViewModelTests: XCTestCase {
         )
         subjectRepository.subjectsByID = [subject.id: subject]
         subjectRelationsRepository.subjectsByID = [subject.id: subject]
+
+        await sut.setTimerModeEnabled(true)
+        sut.userAnswer = "こう"
+        await sut.submitCurrentAnswer()
+        let pending = try XCTUnwrap(reviewRepository.pendingReviews[assignment.id])
+        XCTAssertTrue(pending.isComplete)
         reviewRepository.mockReview = Review(
             id: 12_001,
             object: "review",
             url: "",
             dataUpdatedAt: nil,
             data: ReviewData(
-                createdAt: Date(),
+                createdAt: pending.updatedAt,
                 assignmentID: assignment.id,
                 subjectID: assignment.subjectID,
                 spacedRepetitionSystemID: 1,
@@ -2736,20 +2765,21 @@ final class ReviewSessionViewModelTests: XCTestCase {
                 incorrectReadingAnswers: 0
             )
         )
-
-        await sut.setTimerModeEnabled(true)
-        sut.userAnswer = "こう"
-        await sut.submitCurrentAnswer()
         reviewRepository.countHalfCompletionsError = FailingActiveQueueRecoveryError.unavailable
 
         await sut.next()
+
+        XCTAssertEqual(reviewRepository.submitReviewCalls.map(\.assignmentId), [assignment.id])
+        XCTAssertEqual(reviewRepository.submitReviewCalls.first?.createdAt, pending.updatedAt)
+        XCTAssertEqual(reviewRepository.acceptedMutationFinalizationAttemptCount, 1)
+        XCTAssertNil(reviewRepository.reviewMutations[assignment.id])
 
         XCTAssertNil(sut.navigateToTab)
         XCTAssertEqual(sut.state, .complete)
         XCTAssertTrue(sut.sessionPersistenceNotice?.contains("could not be recounted") == true)
     }
 
-    func test_radicalCompletion_persistsPendingReviewUntilSubmissionSucceeds() async {
+    func test_radicalCompletion_persistsPendingReviewUntilSubmissionSucceeds() async throws {
         let assignment = AssignmentSnapshot(
             id: 13,
             subjectID: 203,
@@ -2773,13 +2803,19 @@ final class ReviewSessionViewModelTests: XCTestCase {
         )
         reviewRepository.mockAssignments = [assignment]
         subjectRepository.subjectsByID = [203: subject]
+
+        await sut.load()
+        sut.userAnswer = "Speech"
+        await sut.submitCurrentAnswer()
+        let pending = try XCTUnwrap(reviewRepository.pendingReviews[assignment.id])
+        XCTAssertTrue(pending.isComplete)
         reviewRepository.mockReview = Review(
             id: 3,
             object: "review",
             url: "",
             dataUpdatedAt: nil,
             data: ReviewData(
-                createdAt: Date(),
+                createdAt: pending.updatedAt,
                 assignmentID: assignment.id,
                 subjectID: assignment.subjectID,
                 spacedRepetitionSystemID: 1,
@@ -2790,13 +2826,14 @@ final class ReviewSessionViewModelTests: XCTestCase {
             )
         )
 
-        await sut.load()
-        sut.userAnswer = "Speech"
-        await sut.submitCurrentAnswer()
-
         XCTAssertEqual(reviewRepository.pendingReviews[assignment.id]?.meaningCompleted, true)
 
         await sut.next()
+
+        XCTAssertEqual(reviewRepository.submitReviewCalls.map(\.assignmentId), [assignment.id])
+        XCTAssertEqual(reviewRepository.submitReviewCalls.first?.createdAt, pending.updatedAt)
+        XCTAssertEqual(reviewRepository.acceptedMutationFinalizationAttemptCount, 1)
+        XCTAssertNil(reviewRepository.reviewMutations[assignment.id])
 
         XCTAssertTrue(reviewRepository.pendingReviews.isEmpty)
         XCTAssertEqual(reviewRepository.submitReviewCalls.count, 1)
@@ -3930,6 +3967,17 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertTrue(reviewRepository.submitReviewCalls.isEmpty)
     }
 
+    private func makeRecoveryViewModel(at now: Date) -> ReviewSessionViewModel {
+        ReviewSessionViewModel(
+            reviewSessionRepository: reviewRepository,
+            subjectDetailRepository: subjectRepository,
+            subjectRelationsRepository: subjectRelationsRepository,
+            studyMaterialRepository: studyMaterialRepository,
+            reviewTTL: 0,
+            now: { now }
+        )
+    }
+
     private func makeRecoveryAssignmentAndSubject(
         id: Int,
         completionTime: Date
@@ -3991,6 +4039,8 @@ final class ReviewSessionViewModelTests: XCTestCase {
             timerModeEnabled: snapshot.timerModeEnabled,
             pendingHalfCompletionCount: snapshot.pendingHalfCompletionCount,
             pronunciationRandomOffset: snapshot.pronunciationRandomOffset,
+            queueRandomState: snapshot.queueRandomState,
+            localResourceBundle: snapshot.localResourceBundle,
             savedAt: snapshot.savedAt
         )
     }
@@ -4017,6 +4067,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         subjectRepository.subjectsByID = [subject.id: subject]
         subjectRelationsRepository.subjectsByID = [subject.id: subject]
 
+        sut = makeRecoveryViewModel(at: now)
         await sut.load()
         await sut.setWrapUpEnabled(true)
         sut.userAnswer = "Speech"
@@ -4083,14 +4134,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         let subjectBatchCallsBeforeRelaunch = subjectRelationsRepository.fetchSubjectDetailsCalls
         let subjectFallbackCallsBeforeRelaunch = subjectRepository.fetchSubjectDetailCalls
 
-        let relaunched = ReviewSessionViewModel(
-            reviewSessionRepository: reviewRepository,
-            subjectDetailRepository: subjectRepository,
-            subjectRelationsRepository: subjectRelationsRepository,
-            studyMaterialRepository: studyMaterialRepository,
-            reviewTTL: 0,
-            now: { now }
-        )
+        let relaunched = makeRecoveryViewModel(at: now)
         await relaunched.load()
 
         guard case .pendingSubmission = relaunched.state else {
@@ -4367,7 +4411,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertEqual(sut.retrySecondsRemaining(at: now), 0)
     }
 
-    func test_next_afterSuccessfulReviewCommit_enrichesLastAnswersWithSRSChange() async {
+    func test_next_afterSuccessfulReviewCommit_enrichesLastAnswersWithSRSChange() async throws {
         let assignment = AssignmentSnapshot(
             id: 132,
             subjectID: 232,
@@ -4392,13 +4436,19 @@ final class ReviewSessionViewModelTests: XCTestCase {
         reviewRepository.mockAssignments = [assignment]
         subjectRepository.subjectsByID = [subject.id: subject]
         subjectRelationsRepository.subjectsByID = [subject.id: subject]
+
+        await sut.load()
+        sut.userAnswer = "Speech"
+        await sut.submitCurrentAnswer()
+        let pending = try XCTUnwrap(reviewRepository.pendingReviews[assignment.id])
+        XCTAssertTrue(pending.isComplete)
         reviewRepository.mockReview = Review(
             id: 32,
             object: "review",
             url: "",
             dataUpdatedAt: nil,
             data: ReviewData(
-                createdAt: Date(),
+                createdAt: pending.updatedAt,
                 assignmentID: assignment.id,
                 subjectID: subject.id,
                 spacedRepetitionSystemID: 1,
@@ -4409,13 +4459,14 @@ final class ReviewSessionViewModelTests: XCTestCase {
             )
         )
 
-        await sut.load()
-        sut.userAnswer = "Speech"
-        await sut.submitCurrentAnswer()
-
         XCTAssertNil(sut.attemptHistory.first?.srsTransitionText)
 
         await sut.next()
+
+        XCTAssertEqual(reviewRepository.submitReviewCalls.map(\.assignmentId), [assignment.id])
+        XCTAssertEqual(reviewRepository.submitReviewCalls.first?.createdAt, pending.updatedAt)
+        XCTAssertEqual(reviewRepository.acceptedMutationFinalizationAttemptCount, 1)
+        XCTAssertNil(reviewRepository.reviewMutations[assignment.id])
 
         XCTAssertEqual(sut.attemptHistory.first?.subject.id, subject.id)
         XCTAssertEqual(sut.attemptHistory.first?.srsTransitionText, "Apprentice III → Apprentice IV")
@@ -4655,15 +4706,17 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertEqual(reviewRepository.submitReviewCalls.first?.assignmentId, assignment.id)
     }
 
-    func test_restart_afterIncorrectAnswer_preservesIncorrectCountsForFinalSubmit() async {
+    func test_restart_afterIncorrectAnswer_preservesIncorrectCountsForFinalSubmit() async throws {
+        let answeredAt = Date(timeIntervalSince1970: 4_200)
+        sut = makeRecoveryViewModel(at: answeredAt)
         let assignment = AssignmentSnapshot(
             id: 17,
             subjectID: 207,
             subjectType: .kanji,
             srsStage: 1,
-            availableAt: Date(),
-            unlockedAt: Date(),
-            startedAt: Date(),
+            availableAt: answeredAt.addingTimeInterval(-60),
+            unlockedAt: answeredAt.addingTimeInterval(-120),
+            startedAt: answeredAt.addingTimeInterval(-120),
             passedAt: nil,
             burnedAt: nil,
             hidden: false
@@ -4680,40 +4733,33 @@ final class ReviewSessionViewModelTests: XCTestCase {
         reviewRepository.mockAssignments = [assignment]
         subjectRepository.subjectsByID = [207: subject]
         subjectRelationsRepository.subjectsByID = [207: subject]
+
+        await sut.load()
+        let first = try XCTUnwrap(sut.prompt)
+        sut.userAnswer = first.questionType == .reading ? "ばなな" : "definitely-wrong"
+        await sut.submitCurrentAnswer()
+
+        let persisted = try XCTUnwrap(reviewRepository.pendingReviews[assignment.id])
+        XCTAssertEqual(persisted.incorrectMeaningAnswers, first.questionType == .meaning ? 1 : 0)
+        XCTAssertEqual(persisted.incorrectReadingAnswers, first.questionType == .reading ? 1 : 0)
+
+        // Simulate a process restart with the same saved work.
+        sut = makeRecoveryViewModel(at: answeredAt)
         reviewRepository.mockReview = Review(
             id: 6,
             object: "review",
             url: "",
             dataUpdatedAt: nil,
             data: ReviewData(
-                createdAt: Date(),
+                createdAt: answeredAt,
                 assignmentID: assignment.id,
                 subjectID: assignment.subjectID,
                 spacedRepetitionSystemID: 1,
                 startingSRSStage: 1,
                 endingSRSStage: 2,
-                incorrectMeaningAnswers: 0,
-                incorrectReadingAnswers: 0
+                incorrectMeaningAnswers: persisted.incorrectMeaningAnswers,
+                incorrectReadingAnswers: persisted.incorrectReadingAnswers
             )
-        )
-
-        await sut.load()
-        sut.userAnswer = "definitely-wrong"
-        await sut.submitCurrentAnswer()
-
-        guard let persisted = reviewRepository.pendingReviews[assignment.id] else {
-            XCTFail("Expected pending review to be persisted")
-            return
-        }
-        XCTAssertEqual(persisted.incorrectMeaningAnswers + persisted.incorrectReadingAnswers, 1)
-
-        // Simulate process restart with same repositories/persistence state.
-        sut = ReviewSessionViewModel(
-            reviewSessionRepository: reviewRepository,
-            subjectDetailRepository: subjectRepository,
-            subjectRelationsRepository: subjectRelationsRepository,
-            studyMaterialRepository: studyMaterialRepository,
-            reviewTTL: 0
         )
 
         await sut.load()
@@ -4735,8 +4781,13 @@ final class ReviewSessionViewModelTests: XCTestCase {
         }
 
         XCTAssertEqual(reviewRepository.submitReviewCalls.count, 1)
-        XCTAssertEqual(reviewRepository.submitReviewCalls[0].incorrectMeaningAnswers, persisted.incorrectMeaningAnswers)
-        XCTAssertEqual(reviewRepository.submitReviewCalls[0].incorrectReadingAnswers, persisted.incorrectReadingAnswers)
+        let submission = try XCTUnwrap(reviewRepository.submitReviewCalls.first)
+        XCTAssertEqual(submission.incorrectMeaningAnswers, persisted.incorrectMeaningAnswers)
+        XCTAssertEqual(submission.incorrectReadingAnswers, persisted.incorrectReadingAnswers)
+        XCTAssertEqual(submission.createdAt, answeredAt)
+        XCTAssertEqual(reviewRepository.acceptedMutationFinalizationAttemptCount, 1)
+        XCTAssertNil(reviewRepository.pendingReviews[assignment.id])
+        XCTAssertNil(reviewRepository.reviewMutations[assignment.id])
     }
 
     func test_undo_restoresPromptAndClearsLatestAttempt() async {
@@ -5254,7 +5305,19 @@ struct ReviewSessionAuxiliaryMeaningTests {
         #expect(context.repository.submitReviewCalls.isEmpty)
 
         await restored.next()
-        #expect(restored.prompt?.questionType == .meaning)
+        // An incorrect answer requeues both sides. The first retry can be
+        // the reading even though the original half completion is retained.
+        let repeatsReading = restored.prompt?.questionType == .reading
+        if repeatsReading {
+            restored.userAnswer = "へや"
+            await restored.submitCurrentAnswer()
+            #expect(restored.lastAnswerCorrect == true)
+            #expect(context.repository.pendingReviews[context.assignment.id]?.meaningCompleted == false)
+            #expect(context.repository.reviewMutations.isEmpty)
+            #expect(context.repository.submitReviewCalls.isEmpty)
+            await restored.next()
+        }
+        try #require(restored.prompt?.questionType == .meaning)
         restored.userAnswer = "Room"
         await restored.submitCurrentAnswer()
 
@@ -5262,8 +5325,9 @@ struct ReviewSessionAuxiliaryMeaningTests {
         #expect(restored.lastAnswerCorrect == true)
         #expect(restored.answerCorrection == nil)
         #expect(restored.answerFeedbackHint == nil)
-        #expect(restored.attemptHistory.count == 2)
-        #expect(context.repository.persistReviewAnswerAttemptCount == 2)
+        let expectedAttempts = repeatsReading ? 3 : 2
+        #expect(restored.attemptHistory.count == expectedAttempts)
+        #expect(context.repository.persistReviewAnswerAttemptCount == expectedAttempts)
         #expect(context.repository.pendingReviews[context.assignment.id]?.meaningCompleted == true)
         #expect(context.repository.pendingReviews[context.assignment.id]?.incorrectMeaningAnswers == 1)
 
@@ -5455,18 +5519,7 @@ struct ReviewSessionAuxiliaryMeaningTests {
         let subjectRepository = MockSubjectDetailRepository()
         let subjectRelationsRepository = MockSubjectRelationsRepository()
         let studyMaterialRepository = RecoveringStudyMaterialRepository()
-        let assignment = AssignmentSnapshot(
-            id: 439,
-            subjectID: 4_039,
-            subjectType: .vocabulary,
-            srsStage: 4,
-            availableAt: Date(),
-            unlockedAt: Date(),
-            startedAt: Date(),
-            passedAt: nil,
-            burnedAt: nil,
-            hidden: false
-        )
+        let assignment = makeDueVocabulary(id: 439, subjectID: 4_039)
         let subject = SubjectSnapshot(
             id: assignment.subjectID,
             object: "vocabulary",
@@ -5485,7 +5538,9 @@ struct ReviewSessionAuxiliaryMeaningTests {
             readingCompleted: true,
             incorrectMeaningAnswers: 0,
             incorrectReadingAnswers: 0,
-            updatedAt: Date(timeIntervalSince1970: 4_039)
+            updatedAt: Date(timeIntervalSince1970: 4_039),
+            originalAvailableAt: assignment.availableAt,
+            originalSRSStage: assignment.srsStage
         )
         repository.mockAssignments = [assignment]
         repository.pendingReviews[assignment.id] = originalPending
@@ -5540,18 +5595,7 @@ struct ReviewSessionAuxiliaryMeaningTests {
         let repository = MockReviewSessionRepository()
         let subjectRepository = MockSubjectDetailRepository()
         let subjectRelationsRepository = MockSubjectRelationsRepository()
-        let assignment = AssignmentSnapshot(
-            id: 440,
-            subjectID: 4_040,
-            subjectType: .vocabulary,
-            srsStage: 4,
-            availableAt: Date(),
-            unlockedAt: Date(),
-            startedAt: Date(),
-            passedAt: nil,
-            burnedAt: nil,
-            hidden: false
-        )
+        let assignment = makeDueVocabulary(id: 440, subjectID: 4_040)
         let staleMaterial = StudyMaterialSnapshot(
             subjectID: assignment.subjectID,
             meaningNote: nil,
@@ -5580,7 +5624,9 @@ struct ReviewSessionAuxiliaryMeaningTests {
             readingCompleted: true,
             incorrectMeaningAnswers: 0,
             incorrectReadingAnswers: 0,
-            updatedAt: Date(timeIntervalSince1970: 4_040)
+            updatedAt: Date(timeIntervalSince1970: 4_040),
+            originalAvailableAt: assignment.availableAt,
+            originalSRSStage: assignment.srsStage
         )
         repository.mockAssignments = [assignment]
         repository.pendingReviews[assignment.id] = originalPending
@@ -5643,6 +5689,23 @@ struct ReviewSessionAuxiliaryMeaningTests {
         #expect(syncAttemptsAfterSuccessfulRetry == 3)
     }
 
+    // The pending answers below were recorded just after second 4,000.
+    // All three assignments must already have been available in that interval.
+    private func makeDueVocabulary(id: Int, subjectID: Int) -> AssignmentSnapshot {
+        AssignmentSnapshot(
+            id: id,
+            subjectID: subjectID,
+            subjectType: .vocabulary,
+            srsStage: 4,
+            availableAt: Date(timeIntervalSince1970: 4_000),
+            unlockedAt: Date(timeIntervalSince1970: 3_000),
+            startedAt: Date(timeIntervalSince1970: 3_100),
+            passedAt: nil,
+            burnedAt: nil,
+            hidden: false
+        )
+    }
+
     private func makeContext(
         questionType: ReviewSessionViewModel.QuestionType = .meaning,
         studyMaterialError: Error? = nil
@@ -5660,18 +5723,7 @@ struct ReviewSessionAuxiliaryMeaningTests {
         let subjectRelationsRepository = MockSubjectRelationsRepository()
         let studyMaterialRepository = MockStudyMaterialRepository()
         studyMaterialRepository.error = studyMaterialError
-        let assignment = AssignmentSnapshot(
-            id: 438,
-            subjectID: 4_038,
-            subjectType: .vocabulary,
-            srsStage: 4,
-            availableAt: Date(),
-            unlockedAt: Date(),
-            startedAt: Date(),
-            passedAt: nil,
-            burnedAt: nil,
-            hidden: false
-        )
+        let assignment = makeDueVocabulary(id: 438, subjectID: 4_038)
         let subject = SubjectSnapshot(
             id: assignment.subjectID,
             object: "vocabulary",
@@ -5696,7 +5748,9 @@ struct ReviewSessionAuxiliaryMeaningTests {
             readingCompleted: questionType == .meaning,
             incorrectMeaningAnswers: 0,
             incorrectReadingAnswers: 0,
-            updatedAt: Date(timeIntervalSince1970: 4_038)
+            updatedAt: Date(timeIntervalSince1970: 4_038),
+            originalAvailableAt: assignment.availableAt,
+            originalSRSStage: assignment.srsStage
         )
         subjectRepository.subjectsByID[subject.id] = subject
         subjectRelationsRepository.subjectsByID[subject.id] = subject
