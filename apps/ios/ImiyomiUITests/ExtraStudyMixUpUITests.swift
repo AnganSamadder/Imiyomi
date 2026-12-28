@@ -2,9 +2,8 @@ import XCTest
 
 @MainActor
 final class ExtraStudyMixUpUITests: XCTestCase {
-    func testWrongMeaningOpensPrivatePairAndReturnsToOriginalRetry() {
+    private func openRecentMistakes(in app: XCUIApplication) {
         continueAfterFailure = false
-        let app = UITestApplicationFactory.make()
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "activeMidLevel",
             "-FixtureResetPersistentState"
@@ -12,7 +11,6 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launchEnvironment["IMIYOMI_EPHEMERAL_FIXTURE"] = "1"
         app.launch()
-        defer { app.terminate() }
         XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
         let mistakes = app.buttons["dashboard-extra-study-recentMistakes"]
         LessonUITestViewport.reveal(mistakes, in: app)
@@ -21,6 +19,13 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         let prompt = app.descendants(matching: .any)["extra-study-prompt"]
         XCTAssertTrue(prompt.waitForExistence(timeout: 5))
         XCTAssertEqual(prompt.label, "部")
+    }
+
+    func testWrongMeaningOpensPrivatePairAndReturnsToOriginalRetry() {
+        let app = UITestApplicationFactory.make()
+        defer { app.terminate() }
+        openRecentMistakes(in: app)
+        let prompt = app.descendants(matching: .any)["extra-study-prompt"]
         let entry = app.buttons["extra-study-mix-up"]
         XCTAssertFalse(entry.exists)
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
@@ -88,12 +93,50 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         XCTAssertFalse(entry.exists)
     }
 
-    private func submit(_ answer: String, in app: XCUIApplication, field: String = "mix-up-answer") {
+    func testReadingPairFinalizesGradedKanaAndKeepsGuidedDraftEditable() {
+        let app = UITestApplicationFactory.make()
+        defer { app.terminate() }
+        openRecentMistakes(in: app)
+        submit("part", in: app, field: "extra-study-answer")
+        XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
+        app.buttons["extra-study-primary-action"].tap()
+        submit("oku", in: app, field: "extra-study-answer", expectedDraft: "オク")
+        XCTAssertTrue(app.staticTexts["extra-study-incorrect"].waitForExistence(timeout: 5))
+        let entry = app.buttons["extra-study-mix-up"]
+        LessonUITestViewport.reveal(entry, in: app)
+        entry.tap()
+        let practice = app.buttons["mix-up-practice-11"]
+        XCTAssertTrue(practice.waitForExistence(timeout: 5))
+        practice.tap()
+
+        submit("san", in: app, expectedDraft: "サn")
+        let submitted = app.staticTexts["mix-up-submitted-answer"]
+        XCTAssertTrue(submitted.waitForExistence(timeout: 5))
+        XCTAssertEqual(submitted.label, "Your answer: サン")
+        let advance = app.buttons["mix-up-advance"]
+        XCTAssertEqual(advance.label, "Try Again")
+        advance.tap()
+        submit("1san", in: app, expectedDraft: "1サn")
+        XCTAssertTrue(submitted.waitForExistence(timeout: 5))
+        XCTAssertEqual(submitted.label, "Your answer: 1サn")
+        XCTAssertEqual(advance.label, "Edit Answer")
+        advance.tap()
+        let draft = app.textFields["mix-up-answer"]
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        XCTAssertEqual(draft.value as? String, "1サn")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        app.typeText("a")
+        XCTAssertEqual(draft.value as? String, "1サナ")
+    }
+
+    private func submit(
+        _ answer: String, in app: XCUIApplication, field: String = "mix-up-answer", expectedDraft: String? = nil
+    ) {
         let input = app.textFields[field]
         XCTAssertTrue(input.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         app.typeText(answer)
-        XCTAssertEqual(input.value as? String, answer)
+        XCTAssertEqual(input.value as? String, expectedDraft ?? answer)
         app.keyboards.buttons["Go"].tap()
     }
 }

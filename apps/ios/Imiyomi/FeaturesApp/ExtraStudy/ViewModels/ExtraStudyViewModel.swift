@@ -691,8 +691,7 @@ final class ExtraStudyViewModel: ObservableObject {
 
     var readingInputScript: RomajiKanaConverter.KanaScript? {
         guard questionType == .reading else { return nil }
-        let primaryReadingType = currentSubject?.readings.first(where: \.primary)?.type
-        return primaryReadingType?.lowercased() == "onyomi" ? .katakana : .hiragana
+        return ExtraStudyGrade.readingScript(for: currentSubject)
     }
 
     var selectedPronunciationAudio: PronunciationAudio? {
@@ -1171,8 +1170,8 @@ final class ExtraStudyViewModel: ObservableObject {
                 feedback = .guidance(guidance)
                 return
             }
-            if let script = readingInputScript {
-                userAnswer = RomajiKanaConverter.convert(userAnswer, targetScript: script)
+            if questionKind == .reading {
+                userAnswer = grade.submittedAnswer
             }
             if grade.isCorrect {
                 feedback = .correct

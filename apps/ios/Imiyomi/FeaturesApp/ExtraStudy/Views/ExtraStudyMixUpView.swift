@@ -169,8 +169,9 @@ private struct MixUpPractice: View {
                     let info = ExtraStudySubjectPresentation(subject: quiz.current.subject)
                     prompt(info)
                     if let feedback = quiz.feedback {
-                        Text(japanese: "Your answer: \(answer)")
+                        Text(japanese: "Your answer: \(feedback.submittedAnswer)")
                             .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("mix-up-submitted-answer")
                         let correct = feedback.isCorrect
                         let message = feedback.guidance?.message
                             ?? (correct ? "Correct" : "Try again. Expected \(quiz.current.answer).")
@@ -223,8 +224,7 @@ private struct MixUpPractice: View {
 
     private var script: RomajiKanaConverter.KanaScript? {
         guard quiz.kind == .reading else { return nil }
-        let type = quiz.current.subject.readings.first(where: \.primary)?.type
-        return type?.lowercased() == "onyomi" ? .katakana : .hiragana
+        return ExtraStudyGrade.readingScript(for: quiz.current.subject)
     }
 
     private func submit() {

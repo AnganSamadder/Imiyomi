@@ -3,9 +3,15 @@
 public struct ExtraStudyGrade: Equatable, Sendable {
     public let evaluation: AnswerChecker.Evaluation
     public let guidance: ExtraStudyRetryGuidance?
+    public let submittedAnswer: String
 
     public var isCorrect: Bool { guidance == nil && evaluation.isCorrect }
-    public var keepsDraft: Bool { guidance == .checkSpelling }
+    public var keepsDraft: Bool { guidance != nil }
+
+    public static func readingScript(for subject: SubjectSnapshot?) -> RomajiKanaConverter.KanaScript {
+        let type = subject?.readings.first(where: \.primary)?.type
+        return type?.lowercased() == "onyomi" ? .katakana : .hiragana
+    }
 
     public init(
         _ answer: String, for subject: SubjectSnapshot, kind: AnswerChecker.QuestionKind,
@@ -22,6 +28,12 @@ public struct ExtraStudyGrade: Equatable, Sendable {
         case .readingEnteredForMeaning: guidance = .useMeaningNotReading
         case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo, .blacklistedMeaning, .incorrect:
             guidance = nil
+        }
+        // Leave unfinished input editable until the reading actually receives a grade.
+        if kind == .reading, guidance == nil {
+            submittedAnswer = RomajiKanaConverter.convert(answer, targetScript: Self.readingScript(for: subject))
+        } else {
+            submittedAnswer = answer
         }
     }
 }

@@ -168,6 +168,36 @@ struct ExtraStudyMixUpTests {
         #expect(quiz.current.id == part.id)
     }
 
+    @Test func readingFeedbackFinalizesTrailingNOnlyForGradedAnswers() throws {
+        let mountain = subject(18, "山", "Mountain", "さん")
+        let three = SubjectSnapshot(
+            id: 19, object: "kanji", characters: "三", slug: "three", level: 1,
+            meanings: [.init(meaning: "Three", primary: true, acceptedAnswer: true)],
+            readings: [.init(reading: "さん", primary: true, acceptedAnswer: true, type: "onyomi")]
+        )
+        let query = ExtraStudyMixUp(prompt: part, answer: "さん", kind: .reading)
+        guard case let .matches(original, choices) = try query.find(in: [mountain, three]) else {
+            Issue.record("Expected both readings")
+            return
+        }
+        try #require(choices.count == 2)
+        for (match, draft, final) in [(choices[0], "さn", "さん"), (choices[1], "サn", "サン")] {
+            var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: query)
+            quiz.submit("1" + draft)
+            #expect(quiz.feedback?.guidance == .useKanaOnly)
+            #expect(quiz.feedback?.submittedAnswer == "1" + draft)
+            #expect(quiz.feedback?.keepsDraft == true)
+            quiz.advance()
+            quiz.submit(draft)
+            #expect(quiz.feedback?.isCorrect == true)
+            #expect(quiz.feedback?.submittedAnswer == final)
+            quiz.advance()
+            quiz.submit("さn")
+            #expect(quiz.feedback?.evaluation == .incorrect)
+            #expect(quiz.feedback?.submittedAnswer == "さん")
+        }
+    }
+
     @Test func readingQuizAcceptsKanaAndRetriesOnlyTheFailedSide() throws {
         let query = ExtraStudyMixUp(prompt: part, answer: "オク", kind: .reading)
         guard case let .matches(original, matches) = try query.find(in: [part, roof]) else {
