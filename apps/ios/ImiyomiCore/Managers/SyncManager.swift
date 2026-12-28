@@ -228,15 +228,25 @@ public actor SyncManager {
                 }
                 mayRestoreAfterContentFailure = true
                 try await MainActor.run { try Self.check(isCurrentAccount) }
+                // An incremental retry cannot recover unchanged rows missing
+                // from the first traversal. Keep both publication and watermark
+                // behind this check, after revalidating account access and resets.
+                guard source.matchesFullCount else { throw OfflineReferenceError.invalidSubjects }
                 let publication = try await offlineReference.store.publishWithCurrentKanji(
                     attempt: referenceAttempt, evidence: initialEvidence, subjects: source.subjects,
                     sourceStartedAt: sourceStartedAt, completedAt: offlineReference.now()
                 )
                 // Publication verifies unique IDs and the same account and level on both reads.
-                catalog = source.matchesFullCount ? LevelKanjiCatalog(
+                catalog = LevelKanjiCatalog(
                     accountID: user.id, level: user.level, ids: publication.currentKanjiIDs
-                ) : nil
+                )
             } else {
+                // Without reference publication there is no separate ID validation.
+                if lastSyncDate == nil {
+                    guard liveSource.matchesFullCount,
+                          Set(liveSource.subjects.map(\.id)).count == liveSource.subjects.count
+                    else { throw OfflineReferenceError.invalidSubjects }
+                }
                 catalog = nil
             }
 

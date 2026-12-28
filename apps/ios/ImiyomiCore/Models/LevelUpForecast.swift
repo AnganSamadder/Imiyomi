@@ -6,6 +6,10 @@ struct LevelKanjiCatalog: Sendable, Equatable {
     let accountID: String
     let level: Int
     let ids: Set<Int>
+
+    func ids(for userID: String?, level currentLevel: Int?) -> Set<Int>? {
+        accountID == userID && level == currentLevel ? ids : nil
+    }
 }
 
 /// Both Today and Progress use the same visible subjects and permanent Guru credit.
@@ -14,9 +18,10 @@ struct CurrentLevelKanji {
     let hiddenIDs: Set<Int>
     let pending: [SubjectSnapshot]
     let progress: ProgressItemCount
+    let required: Int?
 
     init(level: Int?, subjects: [SubjectSnapshot], assignments: [Int: AssignmentSnapshot],
-         excludedIDs: Set<Int>, now: Date) {
+         excludedIDs: Set<Int>, expectedIDs: Set<Int>?, now: Date) {
         var hidden = Set<Int>()
         eligible = subjects.filter {
             guard $0.level == level, $0.object == SubjectType.kanji.rawValue else { return false }
@@ -29,6 +34,13 @@ struct CurrentLevelKanji {
         hiddenIDs = hidden
         pending = eligible.filter { !Self.hasPassed(assignments[$0.id], type: .kanji, now: now) }
         progress = ProgressItemCount(completed: eligible.count - pending.count, total: eligible.count)
+        // Round up to 90% only when the local IDs match the independent roster exactly.
+        if let level, (1..<60).contains(level), let expectedIDs, !expectedIDs.isEmpty,
+           expectedIDs.count == eligible.count, expectedIDs == Set(eligible.map(\.id)) {
+            required = expectedIDs.count - expectedIDs.count / 10
+        } else {
+            required = nil
+        }
     }
 
     static func hasPassed(_ assignment: AssignmentSnapshot?, type: SubjectType, now: Date) -> Bool {
@@ -76,21 +88,14 @@ public struct LevelUpForecast: Sendable, Hashable {
     public private(set) var unknown: [String] = []
 
     init(
-        level: Int, kanji: CurrentLevelKanji, expectedIDs: Set<Int>?, subjects: [Int: SubjectSnapshot],
+        level: Int, kanji: CurrentLevelKanji, subjects: [Int: SubjectSnapshot],
         assignments: [Int: AssignmentSnapshot], excludedIDs: Set<Int>,
         access: Access?, lastSyncDate: Date?, now: Date
     ) {
         self.level = level
         kanjiProgress = kanji.progress
-        // Round up to 90% only when the local IDs match the independent roster exactly.
-        if let expectedIDs, !expectedIDs.isEmpty, expectedIDs == Set(kanji.eligible.map(\.id)) {
-            let target = expectedIDs.count - expectedIDs.count / 10
-            required = target
-            remaining = max(0, target - kanjiProgress.completed)
-        } else {
-            required = nil
-            remaining = nil
-        }
+        required = kanji.required
+        remaining = kanji.required.map { max(0, $0 - kanji.progress.completed) }
 
         guard level < 60 else { timing = .finalLevel; return }
         guard let access, access.maximumLevel > 0 else { timing = .needsSync; return }

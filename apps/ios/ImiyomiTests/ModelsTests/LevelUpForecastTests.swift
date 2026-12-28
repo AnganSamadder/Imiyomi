@@ -17,11 +17,11 @@ struct LevelUpForecastTests {
         let forecast = try #require(snapshot.levelUpForecast)
         let today = DashboardProgressSnapshot(
             currentLevel: 3, currentLevelSubjects: subjects, assignments: assignments,
-            dailyReviewCounts: [:], now: now, hiddenSubjectIDs: [47]
+            dailyReviewCounts: [:], now: now, hiddenSubjectIDs: [47], expectedKanjiIDs: Set(1...45)
         )
 
         #expect(today.kanjiProgress == DashboardItemProgress(passed: 40, total: 45))
-        #expect(Int(ceil(Double(today.kanjiProgress.total) * 0.9)) == forecast.required)
+        #expect(today.requiredKanji == forecast.required)
         #expect(snapshot.currentLevelProgress.kanji == ProgressItemCount(completed: 40, total: 45))
         let breakdown = snapshot.levelBreakdown(for: 3).first { $0.category == .kanji }
         #expect(breakdown?.subjects.count == 45)
@@ -72,6 +72,12 @@ struct LevelUpForecastTests {
             assignment(3, type: .vocabulary, stage: 1, due: at(2))
         ]
         let forecast = snapshot(subjects, assignments, level: 1, roster: nil).levelUpForecast
+        let today = DashboardProgressSnapshot(
+            currentLevel: 1, currentLevelSubjects: subjects, assignments: assignments,
+            dailyReviewCounts: [:], now: now
+        )
+        #expect(today.kanjiProgress == DashboardItemProgress(passed: 0, total: 1))
+        #expect(today.requiredKanji == nil)
         #expect(forecast?.inReviews == ["2"])
         #expect(forecast?.timing == .incompleteCatalog)
         #expect(forecast?.required == nil)
@@ -83,11 +89,34 @@ struct LevelUpForecastTests {
             let assignments = [assignment(1, stage: 4, due: now, passed: passed)]
             for ids in [Set([1, 2]), Set([2])] {
                 let result = snapshot([subject(1)], assignments, roster: ids)
+                let today = DashboardProgressSnapshot(
+                    currentLevel: 3, currentLevelSubjects: [subject(1)], assignments: assignments,
+                    dailyReviewCounts: [:], now: now, expectedKanjiIDs: ids
+                )
+                #expect(today.requiredKanji == nil)
                 #expect(result.levelUpForecast?.timing == .incompleteCatalog)
                 #expect(result.levelUpForecast?.required == nil)
                 #expect(result.currentLevelProgress.kanji.completed == (passed ? 1 : 0))
             }
         }
+    }
+
+    @Test func todayRequiresDistinctKanjiAndANextLevelForTheVerifiedAccount() {
+        let roster = LevelKanjiCatalog(accountID: "synthetic", level: 3, ids: [1, 2])
+        #expect(roster.ids(for: "different", level: 3) == nil)
+        #expect(roster.ids(for: "synthetic", level: 4) == nil)
+        let verified = roster.ids(for: "synthetic", level: 3)
+        #expect(verified == Set([1, 2]))
+        let duplicate = DashboardProgressSnapshot(
+            currentLevel: 3, currentLevelSubjects: [subject(1), subject(2), subject(2)],
+            assignments: [], dailyReviewCounts: [:], now: now, expectedKanjiIDs: verified
+        )
+        #expect(duplicate.requiredKanji == nil)
+        let final = DashboardProgressSnapshot(
+            currentLevel: 60, currentLevelSubjects: [subject(1, level: 60)],
+            assignments: [], dailyReviewCounts: [:], now: now, expectedKanjiIDs: [1]
+        )
+        #expect(final.requiredKanji == nil)
     }
 
     @Test func aMissingScheduleCanChangeWhetherRenewalIsNeeded() {

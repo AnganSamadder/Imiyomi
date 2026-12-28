@@ -6,6 +6,9 @@ final class LevelUpForecastUITests: XCTestCase {
         let app = launch("activeMidLevel", completeLevel: true)
         defer { app.terminate() }
 
+        let todayTarget = reveal("dashboard-level-up-progress", in: app)
+        XCTAssertEqual(todayTarget.label, "16 of 17 kanji needed for level up")
+        openProgress(in: app)
         let target = reveal("progress-forecast-target", in: app)
         XCTAssertTrue(target.label.contains("1 more kanji"))
         let estimate = reveal("progress-forecast-estimate", in: app)
@@ -27,6 +30,10 @@ final class LevelUpForecastUITests: XCTestCase {
     func testMixedQueueDoesNotClaimAWholeLevelFromOneKanji() {
         let app = launch("reviewPreviewMixed")
         defer { app.terminate() }
+        _ = reveal("dashboard-level-kanji", in: app)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", "0 of 1 passed")).firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["dashboard-level-up-progress"].exists)
+        openProgress(in: app)
         _ = reveal("progress-forecast-catalog", in: app)
         XCTAssertFalse(app.descendants(matching: .any)["progress-forecast-target"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["progress-forecast-estimate"].exists)
@@ -37,6 +44,7 @@ final class LevelUpForecastUITests: XCTestCase {
     func testUnverifiedForecastStillAllowsCriticalPracticeAndReturn() {
         let app = launch("criticalItems")
         defer { app.terminate() }
+        openProgress(in: app)
         _ = reveal("progress-forecast-catalog", in: app)
         reveal("progress-forecast-details", in: app).tap()
         XCTAssertTrue(reveal("progress-forecast-unknown", in: app).label.contains("写"))
@@ -55,6 +63,7 @@ final class LevelUpForecastUITests: XCTestCase {
     func testMissingPrerequisitesShowSavedKanjiWithoutADateInDarkLargeText() {
         let app = launch("activeMidLevel", largeText: true)
         defer { app.terminate() }
+        openProgress(in: app)
 
         // The Level 4 catalog includes unassigned kanji with no component list.
         let message = reveal("progress-forecast-catalog", in: app)
@@ -80,11 +89,15 @@ final class LevelUpForecastUITests: XCTestCase {
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launchEnvironment["IMIYOMI_EPHEMERAL_FIXTURE"] = "1"
         app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    private func openProgress(in app: XCUIApplication) {
         let progress = app.tabBars.buttons["Progress"]
         XCTAssertTrue(progress.waitForExistence(timeout: 5))
         progress.tap()
         XCTAssertTrue(app.descendants(matching: .any)["progress-freshness"].waitForExistence(timeout: 5))
-        return app
     }
 
     private func reveal(_ id: String, in app: XCUIApplication, towardTop: Bool = false) -> XCUIElement {

@@ -49,7 +49,7 @@ actor ProgressStoreReader {
                 )
             },
             hiddenSubjectIDs: hiddenSubjectIDs,
-            expectedKanjiIDs: catalog?.accountID == user?.id && catalog?.level == user?.level ? catalog?.ids : nil
+            expectedKanjiIDs: catalog?.ids(for: user?.id, level: user?.level)
         )
         try Task.checkCancellation()
         return snapshot

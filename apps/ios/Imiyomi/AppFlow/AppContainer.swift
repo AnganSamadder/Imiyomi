@@ -854,7 +854,8 @@ struct AppContainer: AppContainerProtocol {
     private var dashboardRepository: DashboardRepositoryProtocol {
         DashboardRepository(
             summaryRepository: summaryRepository,
-            persistenceManager: persistenceManager
+            persistenceManager: persistenceManager,
+            preferencesManager: PreferencesManager()
         )
     }
 
@@ -1600,6 +1601,7 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
     var accountProjection: UITestFixtureAccountProjectionStore? = nil
     var studyCalendar: Calendar = .current
     var assignmentSummaryStudyDate: Date? = nil
+    var retainedActivityProbe: HermeticProgressRetainedActivityProbe? = nil
 
     func fetchDashboardSummary() async throws -> Summary {
         try await recoveryState?.beforeRequest()
@@ -1678,6 +1680,7 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
 
     func fetchDashboardProgress(now: Date) async throws -> DashboardProgressSnapshot {
         try await recoveryState?.beforeRequest()
+        if let level = retainedActivityProbe?.verifiedDashboardLevel(now: now) { return level }
         if let accountProjection {
             let account = try await accountProjection.snapshot()
             let calendar = studyCalendar
@@ -2305,7 +2308,8 @@ struct UITestDashboardAppContainer:
                         FixtureAccountScenario.criticalItems.rawValue,
                         FixtureAccountScenario.reviewPreviewMixed.rawValue,
                         FixtureAccountScenario.newUserFirstLessons.rawValue].contains(studyProfile?.accountKind ?? ""))
-                    ? clock.date : nil
+                    ? clock.date : nil,
+                retainedActivityProbe: retainedActivityProbe
             ),
             lessonRepository: makeFixtureLessonSessionRepository(),
             extraStudyRepository: makeFixtureExtraStudyRepository(),

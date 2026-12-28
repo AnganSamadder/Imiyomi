@@ -427,9 +427,9 @@ extension ImiyomiUITests {
         XCTAssertTrue(activeApp.descendants(matching: .any)["dashboard-level-radicals"].exists)
         XCTAssertTrue(activeApp.descendants(matching: .any)["dashboard-level-kanji"].exists)
         XCTAssertTrue(activeApp.descendants(matching: .any)["dashboard-level-vocabulary"].exists)
-        // The explicit activeMidLevel scenario has three passed kanji out of four and 18 vs 14 reviews.
-        let levelUp = activeApp.staticTexts["dashboard-level-up-progress"]
-        XCTAssertEqual(levelUp.label, "3 of 4 kanji needed for level up")
+        // Cached progress is still useful without a verified full-level roster.
+        XCTAssertTrue(activeApp.staticTexts.matching(NSPredicate(format: "label == %@", "3 of 4 passed")).firstMatch.exists)
+        XCTAssertFalse(activeApp.descendants(matching: .any)["dashboard-level-up-progress"].exists)
 
         let itemSpread = activeApp.staticTexts["dashboard-item-spread-title"]
         XCTAssertTrue(itemSpread.exists)

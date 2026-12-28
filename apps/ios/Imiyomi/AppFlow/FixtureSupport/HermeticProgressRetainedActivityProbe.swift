@@ -98,6 +98,18 @@ enum HermeticProgressRetainedActivityProbe: String, Sendable {
         )
     }
 
+    private static let levelOneKanjiIDs = Set(970001...970018)
+
+    func verifiedDashboardLevel(now: Date) -> DashboardProgressSnapshot? {
+        guard self == .completeLevelKanji else { return nil }
+        let level = levelOneSnapshot(now: now)
+        return DashboardProgressSnapshot(
+            currentLevel: level.currentLevel, currentLevelSubjects: level.subjects,
+            assignments: level.assignments, dailyReviewCounts: [:], now: now, calendar: calendar,
+            expectedKanjiIDs: Self.levelOneKanjiIDs
+        )
+    }
+
     // Isolated display probe. No changes to the shared mixed review queue or its catalog.
     private func levelOneSnapshot(now: Date) -> ProgressSnapshot {
         let glyphs = Array("上下大工八入山口九一人力川七十三二女")
@@ -118,7 +130,7 @@ enum HermeticProgressRetainedActivityProbe: String, Sendable {
         return ProgressSnapshot(
             currentLevel: 1, accountStartedAt: nil, subjects: subjects, assignments: assignments,
             retainedReviewActivity: [], reviewStatistics: [], lastSyncDate: now, now: now,
-            calendar: calendar, levelAccess: .init(maximumLevel: 3), expectedKanjiIDs: Set(970001...970018)
+            calendar: calendar, levelAccess: .init(maximumLevel: 3), expectedKanjiIDs: Self.levelOneKanjiIDs
         )
     }
 }

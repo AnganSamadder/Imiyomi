@@ -807,6 +807,7 @@ public struct DashboardProgressSnapshot: Sendable, Hashable {
     public let currentLevel: Int?
     public let radicalProgress: DashboardItemProgress
     public let kanjiProgress: DashboardItemProgress
+    public private(set) var requiredKanji: Int?
     public let vocabularyProgress: DashboardItemProgress
     public let srsStageCounts: SRSStageCounts
     public let reviewsCompletedToday: Int
@@ -837,7 +838,8 @@ public struct DashboardProgressSnapshot: Sendable, Hashable {
         dailyReviewCounts: [Date: Int],
         now: Date,
         calendar: Calendar = .current,
-        hiddenSubjectIDs: Set<Int> = []
+        hiddenSubjectIDs: Set<Int> = [],
+        expectedKanjiIDs: Set<Int>? = nil
     ) {
         var excludedIDs = hiddenSubjectIDs
         let visibleAssignments = assignments.filter {
@@ -859,15 +861,15 @@ public struct DashboardProgressSnapshot: Sendable, Hashable {
 
         let kanji = CurrentLevelKanji(
             level: currentLevel, subjects: currentLevelSubjects, assignments: assignmentsBySubjectID,
-            excludedIDs: excludedIDs, now: now
-        ).progress
+            excludedIDs: excludedIDs, expectedIDs: expectedKanjiIDs, now: now
+        )
         let today = calendar.startOfDay(for: now)
         let previousDay = calendar.date(byAdding: .day, value: -1, to: today)
 
         self.init(
             currentLevel: currentLevel,
             radicalProgress: progress(for: SubjectType.radical.rawValue),
-            kanjiProgress: DashboardItemProgress(passed: kanji.completed, total: kanji.total),
+            kanjiProgress: DashboardItemProgress(passed: kanji.progress.completed, total: kanji.progress.total),
             vocabularyProgress: progress(for: SubjectType.vocabulary.rawValue),
             srsStageCounts: SRSStageCounts(
                 apprentice: visibleAssignments.count { (1...4).contains($0.srsStage) },
@@ -879,6 +881,7 @@ public struct DashboardProgressSnapshot: Sendable, Hashable {
             reviewsCompletedToday: dailyReviewCounts[today, default: 0],
             reviewsCompletedPreviousDay: previousDay.map { dailyReviewCounts[$0, default: 0] } ?? 0
         )
+        requiredKanji = kanji.required
     }
 
     public static let empty = DashboardProgressSnapshot(

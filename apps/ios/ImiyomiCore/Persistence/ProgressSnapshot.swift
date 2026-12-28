@@ -403,12 +403,12 @@ public struct ProgressSnapshot: Sendable, Hashable {
             if level == currentLevel, level <= 60 {
                 let kanji = CurrentLevelKanji(
                     level: level, subjects: levelSubjects, assignments: assignmentsBySubjectID,
-                    excludedIDs: excludedIDs, now: now
+                    excludedIDs: excludedIDs, expectedIDs: expectedKanjiIDs, now: now
                 )
                 kanjiCount = kanji.progress
                 hiddenKanji = kanji.hiddenIDs
                 forecast = LevelUpForecast(
-                    level: level, kanji: kanji, expectedIDs: expectedKanjiIDs, subjects: subjectsByID,
+                    level: level, kanji: kanji, subjects: subjectsByID,
                     assignments: assignmentsBySubjectID, excludedIDs: excludedIDs,
                     access: levelAccess, lastSyncDate: lastSyncDate, now: now
                 )
