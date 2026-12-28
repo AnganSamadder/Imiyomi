@@ -91,22 +91,24 @@ private struct MixUpSheet: View {
             case .belongsToPrompt:
                 Text("This answer may belong to the original item. Your Extra Study result stays the same.")
             case let .matches(prompt, alternatives):
+                let original = ExtraStudySubjectPresentation(subject: prompt.subject)
                 Text("Closing this sheet clears the quiz. Your Extra Study progress stays the same.")
                     .font(.subheadline)
                 AppCard {
-                    item(prompt, title: "Original \(side)")
+                    item(prompt, info: original, title: "Original \(side)")
                 }
                 if alternatives.count > 1 {
                     Text("Several items match. Pick the one you had in mind.")
                         .font(.headline)
                 }
                 ForEach(alternatives) { match in
+                    let alternative = ExtraStudySubjectPresentation(subject: match.subject)
                     AppCard {
-                        item(match, title: "Matches your \(side)")
+                        item(match, info: alternative, title: "Matches your \(side)")
                         AppPrimaryButton(title: "Quiz Me on This Pair") {
                             quiz = ExtraStudyMixUp.Quiz(prompt: prompt, match: match, query: query)
                         }
-                        .accessibilityHint("Practice \(match.subject.characters ?? "") and \(prompt.subject.characters ?? "")")
+                        .accessibilityLabel("Quiz Me on This Pair, \(alternative.mixUpIdentity) and \(original.mixUpIdentity)")
                         .accessibilityIdentifier("mix-up-practice-\(match.id)")
                     }
                 }
@@ -119,9 +121,8 @@ private struct MixUpSheet: View {
 
     private var side: String { query.kind == .meaning ? "meaning" : "reading" }
 
-    private func item(_ item: ExtraStudyMixUp.Item, title: String) -> some View {
-        let info = ExtraStudySubjectPresentation(subject: item.subject)
-        return VStack(alignment: .leading, spacing: 4) {
+    private func item(_ item: ExtraStudyMixUp.Item, info: ExtraStudySubjectPresentation, title: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.subheadline.weight(.semibold))
             Text(japanese: info.displayName).font(.largeTitle.bold())
             Text(japanese: item.answer).font(.title3.weight(.semibold))
@@ -136,6 +137,10 @@ private struct MixUpSheet: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("mix-up-item-\(item.id)")
     }
+}
+
+private extension ExtraStudySubjectPresentation {
+    var mixUpIdentity: String { "\(subjectTypeLabel) \(displayName)" }
 }
 
 private struct MixUpPractice: View {
@@ -186,7 +191,7 @@ private struct MixUpPractice: View {
                         )
                         .frame(minHeight: 44)
                         .focused($focused)
-                        .accessibilityLabel("\(side) for \(info.subjectTypeLabel) \(info.displayName)")
+                        .accessibilityLabel("\(side) for \(info.mixUpIdentity)")
                         .accessibilityIdentifier("mix-up-answer")
                         .onAppear { focused = true }
                         AppPrimaryButton(title: "Check Answer", action: submit)

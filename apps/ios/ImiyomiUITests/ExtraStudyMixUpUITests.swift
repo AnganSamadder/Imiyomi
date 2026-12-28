@@ -41,6 +41,8 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         entry.tap()
         let practice = app.buttons["mix-up-practice-11"]
         XCTAssertTrue(practice.waitForExistence(timeout: 5))
+        XCTAssertTrue(practice.label.contains("Kanji 屋"))
+        XCTAssertTrue(practice.label.contains("Kanji 部"))
         let match = app.descendants(matching: .any)["mix-up-item-11"]
         XCTAssertTrue(match.label.contains("屋"))
         XCTAssertTrue(match.label.contains("Roof"))
