@@ -215,12 +215,70 @@ struct ReviewSessionSizeTests {
             await restored.returnToToday()
             #expect(restored.shouldLoadOnAppearance)
         } else {
+            #expect(restored.shouldLoadOnAppearance == false)
             #expect(restored.remainingQuestionCount == 2)
             #expect(restored.currentSubject?.id == 102)
             #expect(repository.reviewSessionSnapshot?.sessionItems.map(\.assignmentID) == [2])
             #expect(repository.reviewSessionSnapshot?.sessionSize == original.sessionSize)
         }
         #expect(repository.quarantineStaleReviewWorkRequests.first?.expectedSession == original)
+        #expect(repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test(arguments: [false, true])
+    func archivingLastChangedIntervalAllowsTabReentryOnlyAfterClear(clearFails: Bool) async throws {
+        configure(3)
+        let model = makeModel()
+        await model.load()
+        let setup = try #require(model.reviewSessionSetup)
+        let applied = await model.applySessionSize(1, to: setup)
+        try #require(applied)
+        let original = try #require(repository.reviewSessionSnapshot)
+        repository.mockAssignments[0] = AssignmentSnapshot(
+            id: 1, subjectID: 101, subjectType: .kanji, srsStage: 2,
+            availableAt: now, unlockedAt: now, startedAt: now, passedAt: nil, burnedAt: nil, hidden: false
+        )
+        let restored = makeModel()
+        await restored.load()
+        try #require(restored.staleReviewCount == 1)
+        if clearFails { repository.clearReviewSessionError = NetworkError.noConnection }
+        await restored.archiveStaleWorkAndReload()
+        try #require(restored.state == .empty)
+        #expect(restored.sessionSize == original.sessionSize)
+        #expect(restored.remainingQuestionCount == 0)
+        #expect(restored.navigateToTab == nil)
+        #expect(restored.shouldLoadOnAppearance == !clearFails)
+        let attempts = repository.startReviewSessionAttemptCount
+
+        // A tab switch flushes the view without calling returnToToday(). A
+        // successful clear must not depend on a second write during that flush.
+        repository.clearReviewSessionError = NetworkError.noConnection
+        await restored.persistVisibleSessionFromView()
+        repository.clearReviewSessionError = nil
+        if clearFails {
+            #expect(restored.shouldLoadOnAppearance == false)
+            #expect(restored.sessionPersistenceNotice != nil)
+            let successor = try #require(repository.reviewSessionSnapshot)
+            #expect(successor == repository.quarantineStaleReviewWorkRequests.first?.successorSession)
+            await restored.returnToToday()
+            #expect(restored.consumeNavigationRequest() == .dashboard)
+        }
+        #expect(restored.sessionPersistenceNotice == nil)
+        try #require(restored.shouldLoadOnAppearance)
+        #expect(repository.reviewSessionSnapshot == nil)
+        #expect(repository.startReviewSessionAttemptCount == attempts)
+        await restored.load()
+        #expect(repository.startReviewSessionAttemptCount == attempts + 1)
+        #expect(restored.state == .ready)
+        #expect(restored.shouldLoadOnAppearance == false)
+        #expect(restored.sessionSize == nil)
+        #expect(restored.reviewSessionSetup?.available == 3)
+        #expect(restored.remainingQuestionCount == 6)
+        #expect(repository.reviewSessionSnapshot?.currentItem?.srsStage == 2)
+        #expect(repository.reviewSessionSnapshot?.sessionItems.map(\.assignmentID) == [1, 2, 3])
+        #expect(repository.reviewQuarantines.count == 1)
+        let evidence = try #require(repository.reviewQuarantines.first?.originalSession)
+        #expect(try JSONDecoder().decode(ReviewSessionSnapshot.self, from: evidence.snapshotData) == original)
         #expect(repository.submitReviewCalls.isEmpty)
     }
 
@@ -257,6 +315,7 @@ struct ReviewSessionSizeTests {
         await empty.load()
         #expect(empty.state == .empty)
         #expect(empty.reviewSessionSetup == nil)
+        #expect(empty.shouldLoadOnAppearance == false)
 
         configure(1)
         let single = makeModel()

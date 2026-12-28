@@ -3434,6 +3434,11 @@ final class ReviewSessionViewModel: ObservableObject {
         visibleSessionPersistenceTail = nil
         switch outcome {
         case .succeeded:
+            // Archiving the last selected interval can empty a limited session.
+            // Switching tabs bypasses Return to Today, so remember this clear too.
+            if case .clear = operation, sessionSize != nil, !isReviewingOffline {
+                hasClearedSessionForNavigation = true
+            }
             sessionPersistenceNotice = pendingHalfCompletionCountNotice
             return true
         case .failed(let message):
