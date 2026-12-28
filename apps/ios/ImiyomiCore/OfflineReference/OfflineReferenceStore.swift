@@ -30,6 +30,25 @@ public actor OfflineReferenceStore {
             directory: support.appendingPathComponent("OfflineReference-v1", isDirectory: true))
     }
 
+    /// A partial refresh can reveal restrictions before the next page fails.
+    /// Compare IDs off the UI actor, outside the authority lock. If the prior
+    /// download cannot be verified, it cannot prove the restricted IDs are absent.
+    func requiresRevocation(restrictedIDs: Set<Int>, attempt: OfflineReferenceAttempt) throws -> Bool {
+        guard !restrictedIDs.isEmpty,
+              let previous = try authority.previousPublication(for: attempt) else { return false }
+        struct Index: Decodable {
+            struct Entry: Decodable { let id: Int }
+            let subjects: [Entry]
+        }
+        guard let bytes = try? files.read(previous.filename), bytes.count == previous.byteCount,
+              Self.digest(bytes) == previous.digest,
+              let index = try? JSONDecoder().decode(Index.self, from: bytes),
+              index.subjects.count == previous.downloadedSubjectCount else {
+            return true
+        }
+        return index.subjects.contains { restrictedIDs.contains($0.id) }
+    }
+
     @discardableResult
     public func publish(
         attempt: OfflineReferenceAttempt, evidence: OfflineReferenceEvidence, subjects: [SubjectData],
@@ -86,7 +105,7 @@ public actor OfflineReferenceStore {
         defer { Self.publicationLock.unlock() }
         try Task.checkCancellation()
         let (attempt, receipt, bytes) = (prepared.attempt, prepared.receipt, prepared.bytes)
-        let previous = try authority.previousPayloadFilename(for: attempt)
+        let previous = try authority.previousPublication(for: attempt)?.filename
         guard try authority.evidence(for: attempt) == receipt.evidence else { throw OfflineReferenceError.evidenceChanged }
         try files.write(receipt.filename, data: bytes)
         guard try files.read(receipt.filename) == bytes else { throw OfflineReferenceError.storageVerificationFailed }

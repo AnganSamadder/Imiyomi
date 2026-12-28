@@ -248,8 +248,17 @@ extension OfflineReferenceAuthority {
         }
     }
 
-    func previousPayloadFilename(for attempt: OfflineReferenceAttempt) throws -> String? {
-        try locked { try checking(attempt).publication?.filename }
+    func previousPublication(for attempt: OfflineReferenceAttempt) throws -> OfflineReferenceReceipt? {
+        try locked { try checking(attempt).publication }
+    }
+
+    func revokePreviousPublication(for attempt: OfflineReferenceAttempt) throws {
+        try locked {
+            var record = try checking(attempt)
+            guard record.publication != nil else { return }
+            try deny(&record)
+            try checkedWrite(record, name: recordName)
+        }
     }
 
     func publish(_ receipt: OfflineReferenceReceipt, attempt: OfflineReferenceAttempt) throws {

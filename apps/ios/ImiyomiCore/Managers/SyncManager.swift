@@ -96,7 +96,8 @@ public actor SyncManager {
     }
 
     private func syncSubjectValues(
-        updatedAfter: Date?, progress: ((SyncProgress) -> Void)?
+        updatedAfter: Date?, progress: ((SyncProgress) -> Void)?,
+        observePage: (([SubjectData]) -> Void)? = nil
     ) async throws -> (subjects: [SubjectData], matchesFullCount: Bool) {
         let state = await SubjectPageWriteState()
         try await MainActor.run {
@@ -106,6 +107,7 @@ public actor SyncManager {
         do {
             let isFullSync = updatedAfter == nil
             let subjects = try await api.subjectCollection(updatedAfter: updatedAfter) { [self] pageSubjects, count in
+                observePage?(pageSubjects)
                 await MainActor.run {
                     guard state.error == nil else { return }
                     do {
@@ -164,6 +166,7 @@ public actor SyncManager {
     public func syncEverything(progress: ((SyncProgress) -> Void)? = nil) async throws {
         var referenceAttempt: OfflineReferenceAttempt?
         var mayRestoreAfterContentFailure = false
+        var restrictedIDs = Set<Int>()
         let sourceStartedAt = offlineReference?.now() ?? Date()
         do {
             let lastSyncDate = try await MainActor.run {
@@ -197,7 +200,16 @@ public actor SyncManager {
                 try Self.check(isCurrentAccount)
                 progress?(.syncingSubjects(0))
             }
-            let liveSource = try await syncSubjectValues(updatedAfter: lastSyncDate, progress: progress)
+            // Both traversals deliver pages serially. Record restrictions before a
+            // persistence error or a later request can interrupt the traversal.
+            let access = initialEvidence?.access
+            let observePage: ([SubjectData]) -> Void = { page in
+                guard let access else { return }
+                for subject in page where !access.permits(subject) { restrictedIDs.insert(subject.id) }
+            }
+            let liveSource = try await syncSubjectValues(
+                updatedAfter: lastSyncDate, progress: progress, observePage: observePage
+            )
 
             try await MainActor.run {
                 try Self.check(isCurrentAccount)
@@ -213,7 +225,7 @@ public actor SyncManager {
                 if lastSyncDate == nil {
                     source = liveSource
                 } else {
-                    source = try await api.subjectCollection()
+                    source = try await api.subjectCollection { page, _ in observePage(page) }
                     try await MainActor.run { try Self.check(isCurrentAccount) }
                 }
                 mayRestoreAfterContentFailure = false
@@ -226,14 +238,28 @@ public actor SyncManager {
                 guard try offlineReference.store.authority.evidence(for: referenceAttempt) == initialEvidence else {
                     throw OfflineReferenceError.evidenceChanged
                 }
+                // Never republish a subject contradicted by another page of this sync.
+                guard !source.subjects.contains(where: {
+                    restrictedIDs.contains($0.id) && initialEvidence.access.permits($0)
+                })
+                else { throw OfflineReferenceError.evidenceChanged }
+                let mustRevoke = try await offlineReference.store.requiresRevocation(
+                    restrictedIDs: restrictedIDs, attempt: referenceAttempt
+                )
                 mayRestoreAfterContentFailure = true
                 try await MainActor.run { try Self.check(isCurrentAccount) }
                 // An incremental retry cannot recover unchanged rows missing
                 // from the first traversal. Keep both publication and watermark
                 // behind this check, after revalidating account access and resets.
                 guard source.matchesFullCount else { throw OfflineReferenceError.invalidSubjects }
+                var evidence = initialEvidence
+                if mustRevoke {
+                    // Rotate the epoch so previously opened readers cannot outlive the restriction.
+                    try offlineReference.store.authority.revokePreviousPublication(for: referenceAttempt)
+                    evidence = try offlineReference.store.authority.evidence(for: referenceAttempt)
+                }
                 let prepared = try await offlineReference.store.preparePublication(
-                    attempt: referenceAttempt, evidence: initialEvidence, subjects: source.subjects,
+                    attempt: referenceAttempt, evidence: evidence, subjects: source.subjects,
                     sourceStartedAt: sourceStartedAt, completedAt: offlineReference.now()
                 )
                 let kanji = prepared.currentKanjiIndices.map { source.subjects[$0] }
@@ -270,13 +296,19 @@ public actor SyncManager {
         } catch {
             var failure = error
             if let offlineReference, let referenceAttempt {
-                let current = await MainActor.run { isCurrentAccount() }
-                let allowPrevious = current && !Task.isCancelled
-                    && !OfflineReferenceFailurePolicy.deniesPrevious(error)
+                var allowPrevious = !OfflineReferenceFailurePolicy.deniesPrevious(error)
                     && (mayRestoreAfterContentFailure || OfflineReferenceFailurePolicy.isOrdinaryNetworkFailure(error))
+                if allowPrevious, !restrictedIDs.isEmpty {
+                    let mustRevoke = try? await offlineReference.store.requiresRevocation(
+                        restrictedIDs: restrictedIDs, attempt: referenceAttempt
+                    )
+                    allowPrevious = mustRevoke == false
+                }
+                let current = await MainActor.run { isCurrentAccount() }
                 do {
                     try offlineReference.store.authority.finishFailure(
-                        referenceAttempt, allowPrevious: allowPrevious, at: offlineReference.now()
+                        referenceAttempt, allowPrevious: current && !Task.isCancelled && allowPrevious,
+                        at: offlineReference.now()
                     )
                 } catch { failure = error }
             }

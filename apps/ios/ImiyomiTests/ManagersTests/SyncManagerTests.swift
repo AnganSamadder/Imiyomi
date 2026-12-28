@@ -426,6 +426,139 @@ final class SyncManagerTests: XCTestCase {
         }
     }
 
+    func test_hiddenSubjectBeforeAssignmentDisconnectRevokesHeldAndReopenedReaders() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("SyncReference-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let user = referenceSyncUser()
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let userHash = OfflineReferenceIdentity.digest(user.id)
+        let store = OfflineReferenceStore(directory: directory)
+        let context = OfflineReferenceSyncContext(store: store, credentialScope: scope, now: { now })
+        try await environment.makeSync(client: ReferenceSyncClient(user: user), offlineReference: context)
+            .syncEverything()
+        let held = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: now)
+        let original = try await held.subject(id: 2, at: now)
+        XCTAssertEqual(original?.primaryMeaning, "Ground")
+        let watermark = environment.preferences.lastSyncDate
+        let hidden = syncTestSubject(hiddenAt: now)
+        let client = ControlledSyncClient(responses: [
+            referenceUserEnvelope(user), referenceResetPage([]), subjectPage([hidden]), NetworkError.noConnection
+        ])
+        do {
+            try await environment.makeSync(client: client, offlineReference: context).syncEverything()
+            XCTFail("Expected an assignment disconnect")
+        } catch { XCTAssertEqual(error as? NetworkError, .noConnection) }
+        let paths = await client.paths()
+        XCTAssertEqual(paths, ["/user", "/resets", "/subjects", "/assignments"])
+        XCTAssertEqual(environment.preferences.lastSyncDate, watermark)
+        let freshContext = ModelContext(environment.persistence.container)
+        let saved = try freshContext.fetch(FetchDescriptor<PersistentSubject>())
+        XCTAssertEqual(saved.first(where: { $0.id == 2 })?.hiddenAt, now)
+        let reopened = OfflineReferenceStore(directory: directory)
+        XCTAssertFalse(reopened.authority.permitsLegacyPreview(credentialScope: scope, at: now))
+        do {
+            _ = try await reopened.open(credentialScope: scope, userIdentityHash: userHash, at: now)
+            XCTFail("Reopening restored the hidden definition")
+        } catch { XCTAssertEqual(error as? OfflineReferenceError, .unavailable) }
+        do {
+            _ = try await held.searchPage(query: "Ground", at: now)
+            XCTFail("A held reader still allowed search")
+        } catch { XCTAssertEqual(error as? OfflineReferenceError, .unavailable) }
+
+        var recovery = referenceSyncResponses(user)
+        recovery[2] = subjectPage([hidden], next: 2, total: 2)
+        recovery[5] = subjectPage([hidden], next: 2, total: 2)
+        try await environment.makeSync(client: ControlledSyncClient(responses: recovery), offlineReference: context)
+            .syncEverything()
+        let fresh = try await reopened.open(credentialScope: scope, userIdentityHash: userHash, at: now)
+        let results = try await fresh.search(query: "Ground", at: now)
+        XCTAssertEqual(results.subjects.map(\.id), [3])
+        do {
+            _ = try await held.subject(id: 2, at: now)
+            XCTFail("Publishing a safe replacement revived the old reader")
+        } catch { XCTAssertEqual(error as? OfflineReferenceError, .accountChanged) }
+    }
+
+    func test_successfulRefreshRetiresReaderContainingNewlyHiddenSubject() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("SyncReference-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let user = referenceSyncUser()
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let userHash = OfflineReferenceIdentity.digest(user.id)
+        let store = OfflineReferenceStore(directory: directory)
+        let context = OfflineReferenceSyncContext(store: store, credentialScope: scope)
+        try await environment.makeSync(client: ReferenceSyncClient(user: user), offlineReference: context)
+            .syncEverything()
+        let held = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: Date())
+        var responses = referenceSyncResponses(user)
+        responses[5] = subjectPage([syncTestSubject(hiddenAt: Date())], next: 2, total: 2)
+        try await environment.makeSync(client: ControlledSyncClient(responses: responses), offlineReference: context)
+            .syncEverything()
+        let fresh = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: Date())
+        let visible = try await fresh.subjects(ids: [2, 3], at: Date())
+        XCTAssertEqual(visible.map(\.id), [3])
+        do {
+            _ = try await held.search(query: "Ground", at: Date())
+            XCTFail("A previously opened reader exposed an item hidden by the refresh")
+        } catch { XCTAssertEqual(error as? OfflineReferenceError, .accountChanged) }
+
+        // A later full traversal contradicting the incremental restriction
+        // must neither republish item 3 nor keep the last reader alive.
+        responses[3] = subjectPage([syncTestSubject(id: 3, hiddenAt: Date())], total: 2)
+        do {
+            let client = ControlledSyncClient(responses: responses)
+            try await environment.makeSync(client: client, offlineReference: context).syncEverything()
+            XCTFail("Conflicting visibility was published")
+        } catch { XCTAssertEqual(error as? OfflineReferenceError, .evidenceChanged) }
+        do {
+            _ = try await fresh.subject(id: 3, at: Date())
+            XCTFail("The old definition survived conflicting visibility")
+        } catch { XCTAssertEqual(error as? OfflineReferenceError, .unavailable) }
+    }
+
+    func test_partialSubjectPagesOnlyRevokeDownloadsContainingRestrictedIDs() async throws {
+        for (page, subject, affected) in [
+            (2, syncTestSubject(level: 4), true),
+            (5, syncTestSubject(hiddenAt: Date()), true),
+            (5, syncTestSubject(id: 99, hiddenAt: Date()), false)
+        ] {
+            let environment = try SyncTestEnvironment()
+            defer { environment.clean() }
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("SyncReference-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let user = referenceSyncUser()
+            let scope = OfflineReferenceIdentity.digest("synthetic-token")
+            let store = OfflineReferenceStore(directory: directory)
+            let context = OfflineReferenceSyncContext(store: store, credentialScope: scope)
+            try await environment.makeSync(client: ReferenceSyncClient(user: user), offlineReference: context)
+                .syncEverything()
+            let held = try await store.open(credentialScope: scope,
+                userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: Date())
+            var responses = referenceSyncResponses(user)
+            responses[page] = subjectPage([subject], next: 2, total: 2)
+            responses[page + 1] = NetworkError.noConnection
+            do {
+                let client = ControlledSyncClient(responses: responses)
+                try await environment.makeSync(client: client, offlineReference: context).syncEverything()
+                XCTFail("Expected the second page to disconnect")
+            } catch { XCTAssertEqual(error as? NetworkError, .noConnection) }
+            if affected {
+                do {
+                    _ = try await held.subjects(ids: [2], at: Date())
+                    XCTFail("Partial subject traversal restored a restricted item")
+                } catch { XCTAssertEqual(error as? OfflineReferenceError, .unavailable) }
+            } else {
+                let subject = try await held.subject(id: 2, at: Date())
+                XCTAssertEqual(subject?.primaryMeaning, "Ground")
+            }
+        }
+    }
+
     func test_confirmedSameLevelResetBeforeLaterPageFailureDeniesReferenceAcrossRelaunch() async throws {
         let environment = try SyncTestEnvironment()
         defer { environment.clean() }
@@ -988,13 +1121,15 @@ private actor HeldSyncUserClient: NetworkClient {
     }
 }
 
-func syncTestSubject(id: Int = 2, meaning: String = "Ground") -> SubjectData {
+func syncTestSubject(
+    id: Int = 2, meaning: String = "Ground", hiddenAt: Date? = nil, level: Int = 1
+) -> SubjectData {
     SubjectData(
         id: id, object: "radical", url: "https://api.wanikani.com/v2/subjects/\(id)",
         dataUpdatedAt: nil,
         data: .radical(RadicalData(
-            createdAt: Date(timeIntervalSince1970: 1_700_000_000), level: 1,
-            slug: "ground", documentURL: "https://www.wanikani.com/radicals/ground",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000), level: level,
+            slug: "ground", hiddenAt: hiddenAt, documentURL: "https://www.wanikani.com/radicals/ground",
             characters: "一", characterImages: [],
             meanings: [Meaning(meaning: meaning, primary: true, acceptedAnswer: true)],
             auxiliaryMeanings: [], amalgamationSubjectIDs: [],
