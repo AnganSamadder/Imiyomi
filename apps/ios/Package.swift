@@ -210,6 +210,7 @@ let nativeTestSources: [String] = [
     "PresentationTests/JapaneseTypographyTests.swift",
     "PresentationTests/ProgressNativeRefreshControlTests.swift",
     "PresentationTests/ReviewStudyColumnTests.swift",
+    "PresentationTests/ReviewWidgetTimelineTests.swift",
 
     // RepositoryTests
     "RepositoryTests/CommunityEditingReadbackAdmissionTests.swift",

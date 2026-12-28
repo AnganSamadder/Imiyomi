@@ -267,6 +267,17 @@ struct SettingsHubView: View {
                 )
             }
             .accessibilityIdentifier("settings-about")
+            #if DEBUG
+            if viewModel.usesFixtureIsolatedPersistence {
+                Divider()
+                NavigationLink {
+                    ReviewWidgetPreview()
+                } label: {
+                    destinationLabel("Review Widget", detail: "Preview with sample data", icon: "rectangle.grid.1x2")
+                }
+                .accessibilityIdentifier("settings-review-widget")
+            }
+            #endif
         }
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
