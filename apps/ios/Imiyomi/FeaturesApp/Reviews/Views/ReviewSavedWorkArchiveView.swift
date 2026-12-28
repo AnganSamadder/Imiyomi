@@ -45,7 +45,13 @@ struct ReviewSavedWorkArchiveView: View {
             }
             .navigationTitle("Saved Work")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .tint(Color.primary)
+                }
+            }
             .accessibilityIdentifier("review-saved-work-list")
             .task(id: isLoading) {
                 guard isLoading else { return }
@@ -92,6 +98,7 @@ struct ReviewSavedWorkArchiveView: View {
                             answers(completion.attempts)
                         } footer: {
                             Text("The text you type stays out of review submissions.")
+                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                         }
                     }
                     .accessibilityIdentifier("review-saved-work-detail")
@@ -107,6 +114,7 @@ struct ReviewSavedWorkArchiveView: View {
             }
         } header: {
             Text("Completed offline · \(completion.payload.createdAt.formatted())")
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         }
     }
 
@@ -145,8 +153,10 @@ struct ReviewSavedWorkArchiveView: View {
             .accessibilityHint("Shows the original session, including any saved answers and draft")
         } header: {
             Text("Archived on this device · \(archive.quarantinedAt.formatted())")
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         } footer: {
             Text("Archived answers are for reference only. They can’t be submitted from Saved Work.")
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         }
     }
 
@@ -155,13 +165,13 @@ struct ReviewSavedWorkArchiveView: View {
         return List {
             Section {
                 Text("Archived assignments: " + archive.selections.map {
-                    String($0.assignmentID)
+                    "#\($0.assignmentID)"
                 }.joined(separator: ", "))
                 Text("The original session can include other reviews. Grades here show how you answered on this device.")
                     .font(.footnote)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
-            Section("Local answers") {
+            Section {
                 if let snapshot = session.snapshot {
                     if let draft = session.draftDescription {
                         Text(japanese: draft)
@@ -176,20 +186,29 @@ struct ReviewSavedWorkArchiveView: View {
                 } else {
                     Text("No original session was saved with this record.")
                 }
+            } header: {
+                Text("Local answers")
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
             if !archive.pendingReviews.isEmpty {
-                Section("Local progress at the time") {
+                Section {
                     ForEach(archive.pendingReviews, id: \.assignmentID) { pending in
                         pendingProgress(pending)
                     }
+                } header: {
+                    Text("Local progress at the time")
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
             }
             if !archive.mutations.isEmpty {
-                Section("Submission status at the time") {
+                Section {
                     ForEach(archive.mutations, id: \.assignmentID) { mutation in
                         let status = session.status(for: mutation.assignmentID)
                         Text("Assignment \(mutation.assignmentID) · \(status.title)")
                     }
+                } header: {
+                    Text("Submission status at the time")
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
             }
         }

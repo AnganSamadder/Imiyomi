@@ -141,7 +141,7 @@ enum ReviewSavedWorkStatus: Equatable {
         case .localOnly:
             "No confirmation is saved. This version won’t sync older offline reviews. Check your progress on WaniKani."
         case .waiting:
-            "Imiyomi has no confirmation yet. Reconnect and open Reviews to check sync progress."
+            "Reconnect and open Reviews to check."
         case .synced:
             "WaniKani confirmed this review. No further action is needed."
         case .scheduleChanged:

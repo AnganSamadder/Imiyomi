@@ -2,7 +2,7 @@ import XCTest
 
 extension OfflineReferenceUITests {
     /// All three fixtures use the same radical. Only the detail screen should expose the typed answer.
-    func inspectSavedSpeech(in app: XCUIApplication, link: String, title: String) {
+    func inspectSavedSpeech(in app: XCUIApplication, link: String, title: String) throws {
         let open = app.buttons[link]
         reveal(open, in: app)
         let answer = app.staticTexts["review-saved-local-answer"]
@@ -15,6 +15,7 @@ extension OfflineReferenceUITests {
         XCTAssertFalse(draft.exists)
         XCTAssertFalse(list.buttons["Check Status"].exists)
         XCTAssertFalse(list.staticTexts["Synced to WaniKani"].exists)
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
         open.tap()
 
         let detail = app.navigationBars[title]
@@ -36,6 +37,7 @@ extension OfflineReferenceUITests {
             XCTAssertFalse(control.isHittable, "A covered review control is reachable in Saved Work")
         }
 
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
         detail.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Saved Work"].waitForExistence(timeout: 5))
         XCTAssertTrue(open.waitForExistence(timeout: 5))
