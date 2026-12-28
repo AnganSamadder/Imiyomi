@@ -38,6 +38,7 @@ if [[ ${#auth_filter_args[@]} -eq 0 ]]; then
     CommunitySessionCoordinatorTests
     DashboardLocalActivityRepositoryTests
     DiscourseClientContractTests
+    ExtraStudyMixUpRepositoryTests
     ExtraStudyRepositoryTests
     FixtureCredentialFailureTests
     KeychainWrapperTests
