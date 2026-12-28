@@ -23,11 +23,11 @@ actor ProgressStoreReader {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         let user = try context.fetch(FetchDescriptor<PersistentUser>()).first
-        let visibleSubjects = SubjectAccess(user?.toDomain()).visibleSubjects
-        // SubjectSnapshot omits hiddenAt. Preserve this independent signal for
-        // practice without removing historical subjects from Progress totals.
+        let access = SubjectAccess(user?.toDomain())
+        // SubjectSnapshot omits hiddenAt. Keep it for practice and the level
+        // forecast without removing historical subjects from Progress totals.
         var hiddenSubjectIDs = Set<Int>()
-        let subjects = try context.fetch(visibleSubjects).map { subject in
+        let subjects = try context.fetch(access.visibleSubjects).map { subject in
             try Task.checkCancellation()
             if subject.hiddenAt != nil { hiddenSubjectIDs.insert(subject.id) }
             return SubjectSnapshot(from: subject)
@@ -41,6 +41,12 @@ actor ProgressStoreReader {
             currentLevel: user?.level, accountStartedAt: user?.startedAt,
             subjects: subjects, assignments: assignments, retainedReviewActivity: activity,
             reviewStatistics: reviewStatistics, lastSyncDate: lastSyncDate, now: now,
+            levelAccess: user.map {
+                LevelUpForecast.Access(
+                    maximumLevel: access.maximumLevel, isOnVacation: $0.currentVacationStartedAt != nil,
+                    paidThrough: $0.periodEndsAt
+                )
+            },
             hiddenSubjectIDs: hiddenSubjectIDs
         )
         try Task.checkCancellation()

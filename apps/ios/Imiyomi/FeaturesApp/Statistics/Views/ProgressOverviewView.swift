@@ -432,13 +432,26 @@ struct ProgressOverviewView: View {
                 levelStatusBanner(presentation)
                 levelRow("Radicals", count: summary.radicals, tint: WKColor.radical)
                 levelRow("Kanji", count: summary.kanji, tint: WKColor.kanji)
-                Text("Pass 90% of the level’s kanji to unlock the next level.")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                if presentation.status != .current {
+                    Text("Pass 90% of the level’s kanji to unlock the next level.")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                }
                 levelRow("Vocabulary", count: summary.vocabulary, tint: WKColor.vocabulary)
+                if presentation.status == .current, let forecast = snapshot.levelUpForecast {
+                    Divider()
+                    LevelUpForecastView(
+                        forecast: forecast, referenceDate: snapshot.referenceDate,
+                        isStale: viewModel.isSnapshotStale
+                    )
+                } else if snapshot.currentLevel == nil {
+                    Text("Sync your current level to see a level-up forecast.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             } else if let presentation = viewModel.selectedLevelPresentation,
                       presentation.status == .lockedNext {
-                ProgressLockedNextLevelCard(presentation: presentation)
+                ProgressLockedNextLevelCard(presentation: presentation, forecast: snapshot.levelUpForecast)
             }
         }
         if let level = viewModel.selectedLevelSummary?.level {
@@ -1580,6 +1593,14 @@ private struct ProgressLockedNextLevelCard: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     let presentation: ProgressLevelPresentation
+    let forecast: LevelUpForecast?
+
+    private var message: String? {
+        if case .accessLimit(let limit) = forecast?.timing {
+            return "Your saved account access ends at Level \(limit)."
+        }
+        return presentation.message
+    }
 
     private var palette: AppPalette {
         appColorTheme.palette(for: colorScheme, contrast: colorSchemeContrast)
@@ -1589,7 +1610,7 @@ private struct ProgressLockedNextLevelCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Level \(presentation.level) is Locked", systemImage: "lock.fill")
                 .font(.headline)
-            if let message = presentation.message {
+            if let message {
                 Text(message)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -1602,7 +1623,7 @@ private struct ProgressLockedNextLevelCard: View {
         .clipShape(.rect(cornerRadius: 10))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(presentation.accessibilityLabel)
-        .accessibilityValue(presentation.message ?? "")
+        .accessibilityValue(message ?? "")
         .accessibilityIdentifier("progress-level-locked-banner")
     }
 }
