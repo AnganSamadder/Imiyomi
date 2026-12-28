@@ -343,10 +343,10 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
     public let timerModeEnabled: Bool
     public let pendingHalfCompletionCount: Int
     public let pronunciationRandomOffset: Int
-    /// SplitMix64 state after the visible prompt was selected. Missing in older sessions.
-    public let queueRandomState: UInt64?
     /// A missing order preserves the original spaced scheduling of older sessions.
     public let reviewPromptOrder: ReviewPromptOrder?
+    /// SplitMix64 state after the visible prompt was selected. Missing in older sessions.
+    public let queueRandomState: UInt64?
     /// Complete local-only resources for future-deadline restoration. Optional
     /// so legacy snapshots still decode and can be rejected by version.
     public let localResourceBundle: ReviewSessionLocalResourceBundle?
@@ -386,8 +386,8 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         timerModeEnabled: Bool,
         pendingHalfCompletionCount: Int,
         pronunciationRandomOffset: Int,
-        queueRandomState: UInt64? = nil,
         reviewPromptOrder: ReviewPromptOrder? = nil,
+        queueRandomState: UInt64? = nil,
         localResourceBundle: ReviewSessionLocalResourceBundle? = nil,
         quarantinedAttemptIDs: [UUID]? = nil,
         needsQueueRebuildAfterQuarantine: Bool? = nil,
@@ -422,8 +422,8 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         self.timerModeEnabled = timerModeEnabled
         self.pendingHalfCompletionCount = pendingHalfCompletionCount
         self.pronunciationRandomOffset = pronunciationRandomOffset
-        self.queueRandomState = queueRandomState
         self.reviewPromptOrder = reviewPromptOrder
+        self.queueRandomState = queueRandomState
         self.localResourceBundle = localResourceBundle
         self.quarantinedAttemptIDs = quarantinedAttemptIDs
         self.needsQueueRebuildAfterQuarantine = needsQueueRebuildAfterQuarantine

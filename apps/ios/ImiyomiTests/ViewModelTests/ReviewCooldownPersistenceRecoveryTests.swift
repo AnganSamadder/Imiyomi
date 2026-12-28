@@ -170,9 +170,26 @@ extension ReviewCooldownIntervalRecoveryTests {
     func test_acceptedWrapUpBoundaryKeepsCooldownForNextQueueAcrossRelaunch() async throws {
         var clock = answeredAt
         let context = try await acceptedCooldownContext(wrapUp: true, now: { clock })
+        // A fresh Wrap Up selects both subjects. Model a saved batch with only the
+        // accepted radical selected, keeping the kanji in the next queue.
+        let saved = try XCTUnwrap(context.repository.reviewSessionSnapshot)
+        XCTAssertEqual(saved.wrapUpAssignmentIDs, [context.first.id, context.second.id])
+        XCTAssertEqual(saved.wrapUpRemainingCount, 2)
+        XCTAssertEqual(saved.pendingCommitAssignmentID, context.first.id)
+        let data = try JSONEncoder().encode(saved)
+        var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        fields["wrapUpAssignmentIDs"] = [context.first.id]
+        fields["wrapUpRemainingCount"] = 1
+        context.repository.reviewSessionSnapshot = try JSONDecoder().decode(
+            ReviewSessionSnapshot.self, from: JSONSerialization.data(withJSONObject: fields)
+        )
+
+        let requestsBefore = context.repository.startReviewSessionAttemptCount
         let restored = context.makeViewModel(now: { clock })
         await restored.load()
-        let requestsBefore = context.repository.startReviewSessionAttemptCount
+        XCTAssertTrue(restored.isWrapUpEnabled)
+        XCTAssertEqual(restored.wrapUpRemainingCount, 1)
+        XCTAssertEqual(context.repository.startReviewSessionAttemptCount, requestsBefore)
         XCTAssertEqual(restored.pendingSubmissionSecondsRemaining(at: clock), 0)
 
         await restored.retrySubmission()

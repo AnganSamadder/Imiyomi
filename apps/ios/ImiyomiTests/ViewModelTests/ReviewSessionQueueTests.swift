@@ -30,18 +30,16 @@ final class ReviewSessionQueueTests: XCTestCase {
 
     // MARK: - Factory helpers
 
-    private func makeSUT(
-        reviewTTL: Int = 5,
-        repository: ReviewSessionRepositoryProtocol? = nil,
-        now: @escaping () -> Date = Date.init
-    ) -> ReviewSessionViewModel {
+    private let answeredAt = Date(timeIntervalSince1970: 1_800_000_300)
+
+    private func makeSUT(reviewTTL: Int = 5) -> ReviewSessionViewModel {
         ReviewSessionViewModel(
-            reviewSessionRepository: repository ?? reviewRepository,
+            reviewSessionRepository: reviewRepository,
             subjectDetailRepository: subjectRepository,
             subjectRelationsRepository: subjectRelationsRepository,
             studyMaterialRepository: studyMaterialRepository,
             reviewTTL: reviewTTL,
-            now: now
+            now: { [answeredAt] in answeredAt }
         )
     }
 
@@ -52,7 +50,8 @@ final class ReviewSessionQueueTests: XCTestCase {
     ) -> AssignmentSnapshot {
         AssignmentSnapshot(
             id: id, subjectID: subjectID, subjectType: type, srsStage: 1,
-            availableAt: Date(), unlockedAt: Date(), startedAt: Date(),
+            availableAt: answeredAt.addingTimeInterval(-3600),
+            unlockedAt: answeredAt.addingTimeInterval(-7200), startedAt: answeredAt.addingTimeInterval(-7200),
             passedAt: nil, burnedAt: nil, hidden: false
         )
     }
@@ -79,18 +78,37 @@ final class ReviewSessionQueueTests: XCTestCase {
         )
     }
 
-    private func makeReview(
-        id: Int,
-        assignmentID: Int,
-        subjectID: Int,
-        createdAt: Date = Date()
-    ) -> Review {
-        Review(
+    private func submitWrongAnswer(
+        _ sut: ReviewSessionViewModel, file: StaticString = #filePath, line: UInt = #line
+    ) async {
+        guard let prompt = sut.prompt else { return XCTFail("Expected prompt", file: file, line: line) }
+        let attempts = sut.attemptHistory.count
+        sut.userAnswer = prompt.questionType == .reading ? "ばなな" : "unrelated"
+        await sut.submitCurrentAnswer()
+        XCTAssertEqual(sut.attemptHistory.count, attempts + 1, file: file, line: line)
+        XCTAssertEqual(sut.phase, .feedback, file: file, line: line)
+        XCTAssertEqual(sut.lastAnswerCorrect, false, file: file, line: line)
+    }
+
+    private func prepareReceipt(
+        id: Int, for assignment: AssignmentSnapshot,
+        incorrectMeaningAnswers: Int = 0, incorrectReadingAnswers: Int = 0,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        guard let pending = reviewRepository.pendingReviews[assignment.id] else {
+            return XCTFail("Missing saved answer", file: file, line: line)
+        }
+        XCTAssertEqual(pending.assignmentID, assignment.id, file: file, line: line)
+        XCTAssertEqual(pending.subjectID, assignment.subjectID, file: file, line: line)
+        XCTAssertEqual(pending.updatedAt, answeredAt, file: file, line: line)
+        XCTAssertEqual(pending.incorrectMeaningAnswers, incorrectMeaningAnswers, file: file, line: line)
+        XCTAssertEqual(pending.incorrectReadingAnswers, incorrectReadingAnswers, file: file, line: line)
+        reviewRepository.mockReview = Review(
             id: id, object: "review", url: "", dataUpdatedAt: nil,
             data: ReviewData(
-                createdAt: createdAt, assignmentID: assignmentID, subjectID: subjectID,
+                createdAt: pending.updatedAt, assignmentID: assignment.id, subjectID: assignment.subjectID,
                 spacedRepetitionSystemID: 1, startingSRSStage: 1, endingSRSStage: 2,
-                incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0
+                incorrectMeaningAnswers: incorrectMeaningAnswers, incorrectReadingAnswers: incorrectReadingAnswers
             )
         )
     }
@@ -110,8 +128,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         registerSubject(subject)
 
         await sut.load()
-        sut.userAnswer = "definitely-wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         await sut.next()
 
         XCTAssertEqual(sut.state, .ready)
@@ -134,8 +151,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         await sut.load()
         XCTAssertEqual(sut.remainingCount, 2)
 
-        sut.userAnswer = "not-water"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
 
         // 2 active (both sides) + 1 current (held in feedback) = 3
         XCTAssertEqual(sut.remainingCount, 3)
@@ -153,8 +169,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         await sut.load()
         guard let prompt = sut.prompt else { XCTFail("Expected prompt"); return }
 
-        sut.userAnswer = "ice"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
 
         guard let pending = reviewRepository.pendingReviews[assignment.id] else {
             XCTFail("Pending review should be saved after wrong answer")
@@ -173,29 +188,24 @@ final class ReviewSessionQueueTests: XCTestCase {
     }
 
     func test_ttl_withTTL1_wrongAnswerBothSidesReturnAfterOneMoreStep() async {
-        // TTL=1: wrong answer enqueues both sides with readyAtStep=1.
-        // After 1 more step (next()), both sides are drained from wake buckets into readyPool.
-        // The session has no more unseen items, so both remaining prompts come from readyPool.
+        // A TTL of one leaves one full intervening prompt when filler exists.
+        // This single-subject queue must fast-forward to the delayed pair.
         let sut = makeSUT(reviewTTL: 1)
         let assignment = makeAssignment(id: 52, subjectID: 502)
         let subject = makeKanji(id: 502, characters: "山", meaning: "Mountain", reading: "さん")
         reviewRepository.mockAssignments = [assignment]
         registerSubject(subject)
-        reviewRepository.mockReview = makeReview(id: 100, assignmentID: 52, subjectID: 502)
 
         await sut.load()
         XCTAssertEqual(sut.remainingCount, 2)
 
-        // Answer the first prompt wrong — both sides go to active (readyAtStep=1).
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         XCTAssertEqual(sut.remainingCount, 3)  // 2 active + 1 current
+        let saved = reviewRepository.reviewSessionSnapshot
+        XCTAssertEqual(saved?.activeQueue.map(\.readyAtStep), [2, 2])
         await sut.next()
 
-        // After 1 step, both sides are ready. remainingCount = 2 (active) + 1 (current).
-        // The session must still be running since there are items left.
-        XCTAssertEqual(sut.state, .ready,
-                       "After TTL=1 step, re-queued items become ready; session continues")
+        XCTAssertEqual(sut.state, .ready, "With no filler, delayed retries must remain available")
         XCTAssertEqual(sut.remainingCount, 2,
                        "Both sides in active (1 being served + 1 waiting)")
     }
@@ -212,8 +222,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         await sut.load()
         XCTAssertEqual(sut.state, .ready)
 
-        sut.userAnswer = "definitely-wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         await sut.next()
 
         XCTAssertEqual(sut.state, .ready,
@@ -233,22 +242,20 @@ final class ReviewSessionQueueTests: XCTestCase {
         let subject = makeRadical(id: 504, characters: "土", meaning: "Earth")
         reviewRepository.mockAssignments = [assignment]
         registerSubject(subject)
-        reviewRepository.mockReview = makeReview(id: 101, assignmentID: 54, subjectID: 504)
 
         await sut.load()
         XCTAssertEqual(sut.remainingCount, 1)  // radical: meaning only
 
         // Wrong, wrong, then correct
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         await sut.next()
 
-        sut.userAnswer = "also-wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         await sut.next()
 
         sut.userAnswer = "Earth"
         await sut.submitCurrentAnswer()
+        prepareReceipt(id: 101, for: assignment, incorrectMeaningAnswers: 2)
         await sut.next()
 
         XCTAssertEqual(sut.state, .complete)
@@ -273,10 +280,8 @@ final class ReviewSessionQueueTests: XCTestCase {
         registerSubject(subject)
 
         await sut.load()
-        let firstType = sut.prompt?.questionType
 
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
 
         // Allow async persistence tasks to complete
         try? await Task.sleep(nanoseconds: 10_000_000)
@@ -289,7 +294,6 @@ final class ReviewSessionQueueTests: XCTestCase {
             reviewRepository.activeQueueItems["\(assignment.id)-Reading"],
             "Reading side should be persisted in active queue after wrong answer"
         )
-        _ = firstType  // suppress warning
     }
 
     func test_wrongAnswer_radical_persistsOnlyMeaningSide() async {
@@ -302,8 +306,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         registerSubject(subject)
 
         await sut.load()
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
 
         try? await Task.sleep(nanoseconds: 10_000_000)
 
@@ -359,14 +362,12 @@ final class ReviewSessionQueueTests: XCTestCase {
         let subject = makeRadical(id: 508, characters: "日", meaning: "Sun")
         reviewRepository.mockAssignments = [assignment]
         registerSubject(subject)
-        reviewRepository.mockReview = makeReview(id: 102, assignmentID: 58, subjectID: 508)
 
         await sut.load()
         XCTAssertEqual(sut.remainingCount, 1)
 
         // First wrong answer
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         XCTAssertEqual(sut.remainingCount, 2)  // 1 active + 1 current
         await sut.next()
 
@@ -375,14 +376,14 @@ final class ReviewSessionQueueTests: XCTestCase {
         XCTAssertEqual(sut.state, .ready)
 
         // Second wrong answer (same side again)
-        sut.userAnswer = "wrong-again"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         XCTAssertEqual(sut.remainingCount, 2)  // still 1 active (deduped) + 1 current
         await sut.next()
 
         // Correct answer
         sut.userAnswer = "Sun"
         await sut.submitCurrentAnswer()
+        prepareReceipt(id: 102, for: assignment, incorrectMeaningAnswers: 2)
         await sut.next()
 
         XCTAssertEqual(sut.state, .complete)
@@ -405,8 +406,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         // Both sides start in unseen; one is served as current item.
         XCTAssertEqual(sut.remainingCount, 2)
 
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         await sut.next()
 
         // After wrong answer, other side should be in active (not unseen).
@@ -433,8 +433,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         let beforePrompt = sut.prompt
         let beforeRemaining = sut.remainingCount  // 2
 
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         // After wrong: 3 items (both active + current held)
         XCTAssertEqual(sut.remainingCount, 3)
 
@@ -464,8 +463,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         await sut.load()
         XCTAssertEqual(sut.prompt?.questionType, .meaning)
 
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         XCTAssertNotNil(reviewRepository.activeQueueItems["\(assignment.id)-Meaning"])
 
         await sut.undo()
@@ -486,8 +484,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         registerSubject(subject)
 
         await sut.load()
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
 
         XCTAssertNotNil(reviewRepository.pendingReviews[assignment.id],
                         "Wrong answer should persist incorrect count record")
@@ -563,33 +560,36 @@ final class ReviewSessionQueueTests: XCTestCase {
     }
 
     func test_undo_whenActiveDeleteFails_retriesWholeDurableRollbackBeforeFinalizing() async {
-        let repository = FailOnceActiveUndoRepository(
-            backing: reviewRepository,
-            operation: .delete
-        )
         let assignment = makeAssignment(id: 612, subjectID: 5_112, type: .radical)
         let subject = makeRadical(id: 5_112, characters: "下", meaning: "Below")
         reviewRepository.mockAssignments = [assignment]
         registerSubject(subject)
 
-        let sut = makeSUT(reviewTTL: 0, repository: repository)
+        let sut = makeSUT(reviewTTL: 0)
         await sut.load()
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         XCTAssertNotNil(reviewRepository.activeQueueItems["\(assignment.id)-Meaning"])
 
-        repository.arm()
+        let savedPending = reviewRepository.pendingReviews[assignment.id]
+        XCTAssertNotNil(savedPending)
+        reviewRepository.persistReviewUndoError = NSError(domain: "ReviewUndoPersistence", code: 1)
         await sut.undo()
 
-        XCTAssertEqual(repository.targetAttemptCount, 1)
+        XCTAssertEqual(reviewRepository.persistReviewUndoAttemptCount, 1)
+        XCTAssertEqual(reviewRepository.pendingReviews[assignment.id], savedPending)
+        XCTAssertEqual(reviewRepository.reviewSessionSnapshot?.isRetryingUndoPersistence, true)
         XCTAssertTrue(sut.canUndo)
         XCTAssertEqual(sut.phase, .feedback)
         XCTAssertNotNil(sut.submissionError)
         XCTAssertNotNil(reviewRepository.activeQueueItems["\(assignment.id)-Meaning"])
 
+        reviewRepository.persistReviewUndoError = nil
         await sut.retrySubmission()
 
-        XCTAssertEqual(repository.targetAttemptCount, 2)
+        XCTAssertEqual(reviewRepository.persistReviewUndoAttemptCount, 2)
+        XCTAssertNil(reviewRepository.pendingReviews[assignment.id])
+        XCTAssertEqual(reviewRepository.reviewSessionSnapshot?.isRetryingUndoPersistence, false)
+        XCTAssertTrue(reviewRepository.submitReviewCalls.isEmpty)
         XCTAssertFalse(sut.canUndo)
         XCTAssertEqual(sut.phase, .answering)
         XCTAssertNil(sut.submissionError)
@@ -597,10 +597,6 @@ final class ReviewSessionQueueTests: XCTestCase {
     }
 
     func test_undo_whenActiveUpsertFails_retriesWholeDurableRollbackAndRestoresPriorActiveEntry() async {
-        let repository = FailOnceActiveUndoRepository(
-            backing: reviewRepository,
-            operation: .upsert
-        )
         let assignment = makeAssignment(id: 613, subjectID: 5_113, type: .radical)
         let subject = makeRadical(id: 5_113, characters: "中", meaning: "Middle")
         reviewRepository.mockAssignments = [assignment]
@@ -613,7 +609,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         reviewRepository.activeQueueItems["\(assignment.id)-Meaning"] = priorActive
         registerSubject(subject)
 
-        let sut = makeSUT(reviewTTL: 0, repository: repository)
+        let sut = makeSUT(reviewTTL: 0)
         await sut.load()
         sut.userAnswer = "Middle"
         await sut.submitCurrentAnswer()
@@ -622,10 +618,14 @@ final class ReviewSessionQueueTests: XCTestCase {
             "Correct submission should consume the served active entry before Undo."
         )
 
-        repository.arm()
+        let savedPending = reviewRepository.pendingReviews[assignment.id]
+        XCTAssertNotNil(savedPending)
+        reviewRepository.persistReviewUndoError = NSError(domain: "ReviewUndoPersistence", code: 1)
         await sut.undo()
 
-        XCTAssertEqual(repository.targetAttemptCount, 1)
+        XCTAssertEqual(reviewRepository.persistReviewUndoAttemptCount, 1)
+        XCTAssertEqual(reviewRepository.pendingReviews[assignment.id], savedPending)
+        XCTAssertEqual(reviewRepository.reviewSessionSnapshot?.isRetryingUndoPersistence, true)
         XCTAssertTrue(sut.canUndo)
         XCTAssertEqual(sut.phase, .feedback)
         XCTAssertNotNil(sut.submissionError)
@@ -634,9 +634,13 @@ final class ReviewSessionQueueTests: XCTestCase {
             "The armed Undo failure must leave the consumed entry absent."
         )
 
+        reviewRepository.persistReviewUndoError = nil
         await sut.retrySubmission()
 
-        XCTAssertEqual(repository.targetAttemptCount, 2)
+        XCTAssertEqual(reviewRepository.persistReviewUndoAttemptCount, 2)
+        XCTAssertNil(reviewRepository.pendingReviews[assignment.id])
+        XCTAssertEqual(reviewRepository.reviewSessionSnapshot?.isRetryingUndoPersistence, false)
+        XCTAssertTrue(reviewRepository.submitReviewCalls.isEmpty)
         XCTAssertFalse(sut.canUndo)
         XCTAssertEqual(sut.phase, .answering)
         XCTAssertNil(sut.submissionError)
@@ -646,7 +650,7 @@ final class ReviewSessionQueueTests: XCTestCase {
             "Retry must reconstruct the exact active entry that existed before the answer."
         )
 
-        let relaunchedSUT = makeSUT(reviewTTL: 0, repository: repository)
+        let relaunchedSUT = makeSUT(reviewTTL: 0)
         await relaunchedSUT.load()
         XCTAssertEqual(relaunchedSUT.state, .ready)
         XCTAssertEqual(relaunchedSUT.prompt?.questionType, .meaning)
@@ -670,7 +674,7 @@ final class ReviewSessionQueueTests: XCTestCase {
             readingCompleted: false,
             incorrectMeaningAnswers: 2,
             incorrectReadingAnswers: 1,
-            updatedAt: assignment.availableAt ?? Date()
+            updatedAt: answeredAt.addingTimeInterval(-60)
         )
         reviewRepository.mockAssignments = [assignment]
         reviewRepository.pendingReviews[assignment.id] = priorPending
@@ -695,6 +699,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         XCTAssertEqual(restoredPending.incorrectMeaningAnswers, priorPending.incorrectMeaningAnswers)
         XCTAssertEqual(restoredPending.incorrectReadingAnswers, priorPending.incorrectReadingAnswers)
         XCTAssertEqual(restoredPending.hasReadings, priorPending.hasReadings)
+        XCTAssertEqual(restoredPending.updatedAt, priorPending.updatedAt)
 
         let relaunchedSUT = makeSUT()
         await relaunchedSUT.load()
@@ -784,8 +789,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         let originalPrompt = sut.prompt
 
         // Wrong answer → both sides to active
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
 
         try? await Task.sleep(nanoseconds: 10_000_000)
         XCTAssertNotNil(reviewRepository.activeQueueItems["\(assignment.id)-Meaning"])
@@ -800,8 +804,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         XCTAssertEqual(sut.prompt, originalPrompt)
 
         // Re-answer wrong → both sides re-added
-        sut.userAnswer = "wrong-again"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
 
         try? await Task.sleep(nanoseconds: 10_000_000)
         XCTAssertNotNil(reviewRepository.activeQueueItems["\(assignment.id)-Meaning"],
@@ -845,8 +848,7 @@ final class ReviewSessionQueueTests: XCTestCase {
 
         await sut.load()
         await sut.setWrapUpEnabled(true)
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
 
         XCTAssertTrue(sut.isWrapUpEnabled)
         XCTAssertEqual(sut.wrapUpRemainingCount, 1)
@@ -855,8 +857,7 @@ final class ReviewSessionQueueTests: XCTestCase {
     }
 
     func test_wrapUp_cancelAndCompletedReviews_updateCountdownWithoutLosingProgress() async {
-        let frozenTimestamp = Date(timeIntervalSince1970: 1_800_000_300)
-        let sut = makeSUT(now: { frozenTimestamp })
+        let sut = makeSUT()
         let first = makeAssignment(id: 30, subjectID: 1_030, type: .radical)
         let second = makeAssignment(id: 31, subjectID: 1_031, type: .radical)
         let assignments = [first, second]
@@ -884,12 +885,7 @@ final class ReviewSessionQueueTests: XCTestCase {
             XCTFail("The completed prompt must match an assignment in the frozen queue")
             return
         }
-        reviewRepository.mockReview = makeReview(
-            id: 99,
-            assignmentID: firstCompletedAssignment.id,
-            subjectID: firstCompletedSubjectID,
-            createdAt: frozenTimestamp
-        )
+        prepareReceipt(id: 99, for: firstCompletedAssignment)
         await sut.next()
 
         XCTAssertTrue(sut.isWrapUpEnabled)
@@ -905,12 +901,7 @@ final class ReviewSessionQueueTests: XCTestCase {
             XCTFail("The completed prompt must match an assignment in the frozen queue")
             return
         }
-        reviewRepository.mockReview = makeReview(
-            id: 100,
-            assignmentID: secondCompletedAssignment.id,
-            subjectID: secondCompletedSubjectID,
-            createdAt: frozenTimestamp
-        )
+        prepareReceipt(id: 100, for: secondCompletedAssignment)
         await sut.next()
 
         XCTAssertFalse(sut.isWrapUpEnabled)
@@ -938,10 +929,10 @@ final class ReviewSessionQueueTests: XCTestCase {
         XCTAssertEqual(sut.state, .ready)
         XCTAssertEqual(sut.remainingCount, 1)
 
+        XCTAssertEqual(sut.prompt?.questionType, .reading)
         // Wrong answer in fast-forward must NOT increase remaining count and the
         // served active entry should be deleted from persistence.
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
 
         XCTAssertEqual(sut.remainingCount, 1,
                        "Fast-forward wrong answer must not re-queue; remaining stays at 1 (current held)")
@@ -969,8 +960,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         await sut.setTimerModeEnabled(true)
         XCTAssertEqual(sut.prompt?.questionType, .meaning)
 
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         XCTAssertNil(reviewRepository.activeQueueItems["\(assignment.id)-Meaning"])
 
         await sut.undo()
@@ -997,10 +987,9 @@ final class ReviewSessionQueueTests: XCTestCase {
         reviewRepository.pendingReviews[assignment.id] = PendingReviewSnapshot(
             assignmentID: assignment.id, subjectID: subject.id, subjectType: "kanji",
             hasReadings: true, meaningCompleted: true, readingCompleted: false,
-            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: Date()
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: answeredAt.addingTimeInterval(-60)
         )
         registerSubject(subject)
-        reviewRepository.mockReview = makeReview(id: 103, assignmentID: 65, subjectID: 515)
 
         await sut.setTimerModeEnabled(true)
         XCTAssertEqual(sut.prompt?.questionType, .reading)
@@ -1048,10 +1037,9 @@ final class ReviewSessionQueueTests: XCTestCase {
         reviewRepository.pendingReviews[assignment.id] = PendingReviewSnapshot(
             assignmentID: assignment.id, subjectID: subject.id, subjectType: "kanji",
             hasReadings: true, meaningCompleted: true, readingCompleted: false,
-            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: Date()
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: answeredAt.addingTimeInterval(-60)
         )
         registerSubject(subject)
-        reviewRepository.mockReview = makeReview(id: 200, assignmentID: assignment.id, subjectID: subject.id)
 
         await sut.setTimerModeEnabled(true)
 
@@ -1067,6 +1055,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         XCTAssertEqual(sut.pendingHalfCompletionCount, 0,
                        "Half-completion count must drop to 0 once both sides are marked done")
 
+        prepareReceipt(id: 200, for: assignment)
         await sut.next()
 
         XCTAssertEqual(sut.navigateToTab, .dashboard,
@@ -1090,22 +1079,25 @@ final class ReviewSessionQueueTests: XCTestCase {
         reviewRepository.pendingReviews[assignment.id] = PendingReviewSnapshot(
             assignmentID: assignment.id, subjectID: subject.id, subjectType: "kanji",
             hasReadings: true, meaningCompleted: true, readingCompleted: false,
-            incorrectMeaningAnswers: 3, incorrectReadingAnswers: 0, updatedAt: Date()
+            incorrectMeaningAnswers: 3, incorrectReadingAnswers: 0, updatedAt: answeredAt.addingTimeInterval(-60)
         )
         registerSubject(subject)
-        reviewRepository.mockReview = makeReview(id: 205, assignmentID: assignment.id, subjectID: subject.id)
 
         await sut.setTimerModeEnabled(true)
         XCTAssertEqual(sut.prompt?.questionType, .reading)
 
         sut.userAnswer = "き"
         await sut.submitCurrentAnswer()
+        prepareReceipt(id: 205, for: assignment, incorrectMeaningAnswers: 3)
         await sut.next()
 
         XCTAssertEqual(reviewRepository.submitReviewCalls.count, 1)
         XCTAssertEqual(reviewRepository.submitReviewCalls.first?.incorrectMeaningAnswers, 3,
                        "Prior incorrect meaning count from pendingReview must be preserved on submit")
         XCTAssertEqual(reviewRepository.submitReviewCalls.first?.incorrectReadingAnswers, 0)
+        XCTAssertEqual(reviewRepository.submitReviewCalls.first?.createdAt, answeredAt)
+        XCTAssertEqual(sut.navigateToTab, .dashboard)
+        XCTAssertNil(reviewRepository.pendingReviews[assignment.id])
     }
 
     func test_fastForward_halfCompletion_wrongAnswer_discardsItemAndEndsSession() async {
@@ -1118,7 +1110,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         reviewRepository.pendingReviews[assignment.id] = PendingReviewSnapshot(
             assignmentID: assignment.id, subjectID: subject.id, subjectType: "kanji",
             hasReadings: true, meaningCompleted: true, readingCompleted: false,
-            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: Date()
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: answeredAt.addingTimeInterval(-60)
         )
         registerSubject(subject)
 
@@ -1126,10 +1118,9 @@ final class ReviewSessionQueueTests: XCTestCase {
         XCTAssertEqual(sut.state, .ready)
         XCTAssertEqual(sut.prompt?.questionType, .reading)
 
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
 
-        XCTAssertFalse(sut.lastAnswerCorrect == true)
+        XCTAssertEqual(reviewRepository.pendingReviews[assignment.id]?.incorrectReadingAnswers, 1)
 
         await sut.next()
 
@@ -1162,7 +1153,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         reviewRepository.pendingReviews[a2.id] = PendingReviewSnapshot(
             assignmentID: a2.id, subjectID: s2.id, subjectType: "kanji",
             hasReadings: true, meaningCompleted: false, readingCompleted: true,
-            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: Date()
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: answeredAt.addingTimeInterval(-60)
         )
         registerSubject(s1)
         registerSubject(s2)
@@ -1214,13 +1205,13 @@ final class ReviewSessionQueueTests: XCTestCase {
         reviewRepository.pendingReviews[a1.id] = PendingReviewSnapshot(
             assignmentID: a1.id, subjectID: s1.id, subjectType: "kanji",
             hasReadings: true, meaningCompleted: true, readingCompleted: false,
-            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: Date()
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: answeredAt.addingTimeInterval(-60)
         )
         // a2: reading done, meaning still pending — half-completion, no active queue entry
         reviewRepository.pendingReviews[a2.id] = PendingReviewSnapshot(
             assignmentID: a2.id, subjectID: s2.id, subjectType: "kanji",
             hasReadings: true, meaningCompleted: false, readingCompleted: true,
-            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: Date()
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: answeredAt.addingTimeInterval(-60)
         )
         registerSubject(s1)
         registerSubject(s2)
@@ -1329,7 +1320,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         reviewRepository.pendingReviews[assignment.id] = PendingReviewSnapshot(
             assignmentID: assignment.id, subjectID: subject.id, subjectType: "kanji",
             hasReadings: true, meaningCompleted: false, readingCompleted: true,
-            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: Date()
+            incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0, updatedAt: answeredAt.addingTimeInterval(-60)
         )
         registerSubject(subject)
 
@@ -1369,10 +1360,10 @@ final class ReviewSessionQueueTests: XCTestCase {
         reviewRepository.pendingReviews[assignment.id] = PendingReviewSnapshot(
             assignmentID: assignment.id, subjectID: subject.id, subjectType: "kanji",
             hasReadings: true, meaningCompleted: true, readingCompleted: true,
-            incorrectMeaningAnswers: 2, incorrectReadingAnswers: 1, updatedAt: Date()
+            incorrectMeaningAnswers: 2, incorrectReadingAnswers: 1, updatedAt: answeredAt
         )
         registerSubject(subject)
-        reviewRepository.mockReview = makeReview(id: 104, assignmentID: assignment.id, subjectID: subject.id)
+        prepareReceipt(id: 104, for: assignment, incorrectMeaningAnswers: 2, incorrectReadingAnswers: 1)
 
         await sut.load()
 
@@ -1400,7 +1391,6 @@ final class ReviewSessionQueueTests: XCTestCase {
         let subject = makeKanji(id: 524, characters: "上", meaning: "Above", reading: "うえ")
         reviewRepository.mockAssignments = [assignment]
         registerSubject(subject)
-        reviewRepository.mockReview = makeReview(id: 105, assignmentID: 74, subjectID: 524)
 
         await sut.load()
         XCTAssertEqual(sut.remainingCount, 2)
@@ -1413,8 +1403,10 @@ final class ReviewSessionQueueTests: XCTestCase {
         XCTAssertEqual(sut.remainingCount, 1)
 
         guard let secondPrompt = sut.prompt else { XCTFail(); return }
+        XCTAssertNotEqual(secondPrompt.questionType, firstPrompt.questionType)
         sut.userAnswer = secondPrompt.questionType == .meaning ? "Above" : "うえ"
         await sut.submitCurrentAnswer()
+        prepareReceipt(id: 105, for: assignment)
         await sut.next()
 
         XCTAssertEqual(sut.remainingCount, 0)
@@ -1430,14 +1422,12 @@ final class ReviewSessionQueueTests: XCTestCase {
         let subject = makeKanji(id: 525, characters: "下", meaning: "Below", reading: "した")
         reviewRepository.mockAssignments = [assignment]
         registerSubject(subject)
-        reviewRepository.mockReview = makeReview(id: 106, assignmentID: 75, subjectID: 525)
 
         await sut.load()
         XCTAssertEqual(sut.remainingCount, 2)
 
         // Wrong answer → both sides re-queued, other side removed from unseen
-        sut.userAnswer = "up"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
         XCTAssertEqual(sut.remainingCount, 3)  // 2 active + 1 current
 
         // After next(), one active item is served → 1 active + 1 current
@@ -1461,8 +1451,7 @@ final class ReviewSessionQueueTests: XCTestCase {
         registerSubject(subject)
 
         await sut.load()
-        sut.userAnswer = "wrong"
-        await sut.submitCurrentAnswer()
+        await submitWrongAnswer(sut)
 
         try? await Task.sleep(nanoseconds: 10_000_000)
 
@@ -1470,132 +1459,5 @@ final class ReviewSessionQueueTests: XCTestCase {
                         "Meaning side should be in active queue after wrong answer on vocabulary")
         XCTAssertNotNil(reviewRepository.activeQueueItems["\(assignment.id)-Reading"],
                         "Reading side should be in active queue after wrong answer on vocabulary")
-    }
-}
-
-private final class FailOnceActiveUndoRepository: ReviewSessionRepositoryProtocol, @unchecked Sendable {
-    enum Operation: Equatable {
-        case delete
-        case upsert
-    }
-
-    private let backing: MockReviewSessionRepository
-    private let operation: Operation
-    private var isArmed = false
-    private var hasFailed = false
-    private(set) var targetAttemptCount = 0
-
-    init(backing: MockReviewSessionRepository, operation: Operation) {
-        self.backing = backing
-        self.operation = operation
-    }
-
-    func arm() {
-        isArmed = true
-        hasFailed = false
-        targetAttemptCount = 0
-    }
-
-    func startReviewSession() async throws -> [AssignmentSnapshot] {
-        try await backing.startReviewSession()
-    }
-
-    func submitReview(
-        assignmentId: Int,
-        incorrectMeaningAnswers: Int,
-        incorrectReadingAnswers: Int
-    ) async throws -> Review {
-        try await backing.submitReview(
-            assignmentId: assignmentId,
-            incorrectMeaningAnswers: incorrectMeaningAnswers,
-            incorrectReadingAnswers: incorrectReadingAnswers
-        )
-    }
-
-    func fetchPendingReviews() async throws -> [PendingReviewSnapshot] {
-        try await backing.fetchPendingReviews()
-    }
-
-    func upsertPendingReview(_ pending: PendingReviewSnapshot) async throws {
-        try await backing.upsertPendingReview(pending)
-    }
-
-    func persistReviewAnswer(
-        pendingReview: PendingReviewSnapshot,
-        activeQueueUpserts: [ActiveQueueItemSnapshot],
-        activeQueueDeletes: [ActiveQueueItemSnapshot]
-    ) async throws {
-        try await backing.persistReviewAnswer(
-            pendingReview: pendingReview,
-            activeQueueUpserts: activeQueueUpserts,
-            activeQueueDeletes: activeQueueDeletes
-        )
-    }
-
-    func persistReviewAnswer(
-        pendingReview: PendingReviewSnapshot,
-        activeQueueUpserts: [ActiveQueueItemSnapshot],
-        activeQueueDeletes: [ActiveQueueItemSnapshot],
-        sessionSnapshot: ReviewSessionSnapshot?
-    ) async throws {
-        try await backing.persistReviewAnswer(
-            pendingReview: pendingReview,
-            activeQueueUpserts: activeQueueUpserts,
-            activeQueueDeletes: activeQueueDeletes,
-            sessionSnapshot: sessionSnapshot
-        )
-    }
-
-    func deletePendingReview(assignmentId: Int) async throws {
-        try await backing.deletePendingReview(assignmentId: assignmentId)
-    }
-
-    func countHalfCompletions() async throws -> Int {
-        try await backing.countHalfCompletions()
-    }
-
-    func prunePendingReviews(validAssignmentIDs: Set<Int>) async throws {
-        try await backing.prunePendingReviews(validAssignmentIDs: validAssignmentIDs)
-    }
-
-    func fetchStudyMaterial(subjectID: Int) async throws -> StudyMaterialSnapshot? {
-        try await backing.fetchStudyMaterial(subjectID: subjectID)
-    }
-
-    func fetchActiveQueueItems() async throws -> [ActiveQueueItemSnapshot] {
-        try await backing.fetchActiveQueueItems()
-    }
-
-    func upsertActiveQueueItem(_ item: ActiveQueueItemSnapshot) async throws {
-        try failOnceIfArmed(for: .upsert)
-        try await backing.upsertActiveQueueItem(item)
-    }
-
-    func deleteActiveQueueItem(assignmentID: Int, questionType: String) async throws {
-        try failOnceIfArmed(for: .delete)
-        try await backing.deleteActiveQueueItem(
-            assignmentID: assignmentID,
-            questionType: questionType
-        )
-    }
-
-    func clearActiveQueue() async throws {
-        try await backing.clearActiveQueue()
-    }
-
-    func pruneActiveQueue(validAssignmentIDs: Set<Int>) async throws {
-        try await backing.pruneActiveQueue(validAssignmentIDs: validAssignmentIDs)
-    }
-
-    private func failOnceIfArmed(for candidate: Operation) throws {
-        guard isArmed, candidate == operation else { return }
-        targetAttemptCount += 1
-        guard !hasFailed else { return }
-        hasFailed = true
-        throw NSError(
-            domain: "FailOnceActiveUndoRepository",
-            code: 1,
-            userInfo: [NSLocalizedDescriptionKey: "Active queue rollback failed once"]
-        )
     }
 }

@@ -347,8 +347,8 @@ public enum HermeticFixtureReviewLifecycleRequestValidator {
             timerModeEnabled: recoverySession.timerModeEnabled,
             pendingHalfCompletionCount: recoverySession.pendingHalfCompletionCount,
             pronunciationRandomOffset: recoverySession.pronunciationRandomOffset,
-            queueRandomState: recoverySession.queueRandomState,
             reviewPromptOrder: recoverySession.reviewPromptOrder,
+            queueRandomState: recoverySession.queueRandomState,
             localResourceBundle: recoverySession.localResourceBundle,
             savedAt: recoverySession.savedAt
         )
@@ -438,8 +438,8 @@ public enum HermeticFixtureReviewLifecycleRequestValidator {
             timerModeEnabled: false,
             pendingHalfCompletionCount: 0,
             pronunciationRandomOffset: atomicFinalSession.pronunciationRandomOffset,
-            queueRandomState: atomicFinalSession.queueRandomState,
             reviewPromptOrder: atomicFinalSession.reviewPromptOrder,
+            queueRandomState: atomicFinalSession.queueRandomState,
             localResourceBundle: atomicFinalSession.localResourceBundle,
             savedAt: atomicFinalSession.savedAt
         )
