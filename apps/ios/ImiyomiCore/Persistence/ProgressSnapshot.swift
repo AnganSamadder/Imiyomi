@@ -251,12 +251,38 @@ public struct ProgressSubjectItem: Sendable, Hashable, Identifiable {
     public let date: Date?
     public let percentageCorrect: Int?
 
+    /// Lifetime answer counts are available for practice only on a matching, started assignment.
+    public struct PracticeMisses: Sendable, Hashable {
+        public let meaning: Int
+        public let reading: Int
+
+        fileprivate init?(statistic: ReviewStatisticData, subject: SubjectSnapshot, assignment: AssignmentSnapshot?) {
+            guard let assignment, assignment.id > 0, assignment.startedAt != nil,
+                  (1...9).contains(assignment.srsStage), assignment.subjectType == statistic.subjectType,
+                  subject.object == statistic.subjectType.rawValue, subject.id > 0,
+                  subject.catalogState != .locked, subject.catalogState != .inLessons,
+                  statistic.percentageCorrect >= 0, statistic.meaningIncorrect >= 0,
+                  statistic.readingIncorrect >= 0 else { return nil }
+            meaning = statistic.meaningIncorrect
+            reading = statistic.readingIncorrect
+        }
+    }
+
+    public let practiceMisses: PracticeMisses?
     public var id: Int { subject.id }
 
     public init(subject: SubjectSnapshot, date: Date?, percentageCorrect: Int?) {
         self.subject = subject
         self.date = date
         self.percentageCorrect = percentageCorrect
+        self.practiceMisses = nil
+    }
+
+    fileprivate init(subject: SubjectSnapshot, statistic: ReviewStatisticData, assignment: AssignmentSnapshot?) {
+        self.subject = subject
+        date = nil
+        percentageCorrect = statistic.percentageCorrect
+        practiceMisses = PracticeMisses(statistic: statistic, subject: subject, assignment: assignment)
     }
 }
 
@@ -414,7 +440,9 @@ public struct ProgressSnapshot: Sendable, Hashable {
             .filter { !$0.hidden && $0.percentageCorrect < 75 }
             .compactMap { statistic in
                 subjectsByID[statistic.subjectID].map {
-                    ProgressSubjectItem(subject: $0, date: nil, percentageCorrect: statistic.percentageCorrect)
+                    ProgressSubjectItem(
+                        subject: $0, statistic: statistic, assignment: assignmentsBySubjectID[$0.id]
+                    )
                 }
             }
             .sorted {

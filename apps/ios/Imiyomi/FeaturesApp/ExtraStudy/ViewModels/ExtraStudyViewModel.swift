@@ -1125,44 +1125,17 @@ final class ExtraStudyViewModel: ObservableObject {
             questionKind = .reading
         }
 
-        let whitelistedMeanings = subject.auxiliaryMeanings
-            .filter { $0.type == "whitelist" }
-            .map(\.meaning)
-        let blacklistedMeanings = subject.auxiliaryMeanings
-            .filter { $0.type == "blacklist" }
-            .map(\.meaning)
-        let evaluation = AnswerChecker.evaluate(
-            userAnswer,
-            for: subject,
-            questionKind: questionKind,
-            userSynonyms: questionKind == .reading
-                ? whitelistedMeanings + blacklistedMeanings
-                : []
-        )
-
+        let result = Feedback.grade(userAnswer, for: subject, questionKind: questionKind, expected: expected)
         applySessionTransition {
-            if !evaluation.requiresNonGradedRetry, let script = readingInputScript {
+            if case .guidance = result {
+                feedback = result
+                return
+            }
+            if let script = readingInputScript {
                 userAnswer = RomajiKanaConverter.convert(userAnswer, targetScript: script)
             }
-            switch evaluation {
-            case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo:
-                feedback = .correct
-                completedQuestionCount += 1
-            case .blacklistedMeaning, .incorrect:
-                feedback = .incorrect(expected: expected)
-            case .smallKanaMismatch:
-                feedback = .guidance(.useSmallKana)
-            case .invalidReadingCharacters:
-                feedback = .guidance(.useKanaOnly)
-            case .alternateKanjiReading:
-                feedback = .guidance(.useAcceptedKanjiReading)
-            case .verbPrefixMissing:
-                feedback = .guidance(.includeVerbPrefix)
-            case .meaningEnteredForReading:
-                feedback = .guidance(.useReadingNotMeaning)
-            case .readingEnteredForMeaning:
-                feedback = .guidance(.useMeaningNotReading)
-            }
+            feedback = result
+            if result == .correct { completedQuestionCount += 1 }
         }
     }
 
