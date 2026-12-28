@@ -618,13 +618,16 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         return cached
     }
 
+    public nonisolated func canCheckSavedReview(_ record: OfflineReviewCompletion) -> Bool {
+        offlineStudyAvailability == .enabled && record.canCheckUnconfirmedReview()
+    }
+
     public func allowFreshReview(afterUnconfirmedOfflineReview id: UUID) async throws -> Bool {
         guard offlineStudyAvailability == .enabled else { return false }
         try checkOfflineSyncOwner()
         guard let record = try persistenceManager.fetchOfflineReviewCompletion(id: id),
-              record.syncStatus == .unconfirmed, record.hasConsistentAttemptHistory,
+              canCheckSavedReview(record), let revision = record.assignmentRevision,
               record.belongsTo(try persistenceManager.offlineReviewOwnerID()),
-              let revision = record.assignmentRevision, revision <= record.payload.createdAt,
               persistenceManager.sendingOfflineAssignmentID != record.interval.assignmentID else { return false }
         let user = try await reviewRepository.fetchCurrentReviewUser()
         try checkOfflineSyncOwner(of: record)

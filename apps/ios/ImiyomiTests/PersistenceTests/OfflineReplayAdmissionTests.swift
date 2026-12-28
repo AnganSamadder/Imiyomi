@@ -33,17 +33,77 @@ extension ReviewRecoveryPretransportProofTests {
         _ = try await worker.syncOfflineReviewBacklog()
         for (name, row, bytes) in originals {
             let original = try JSONDecoder().decode(OfflineReviewCompletion.self, from: bytes)
-            XCTAssertEqual(visible.first { $0.id == original.id }, original.transitioning(to: .needsReview), name)
-            if original.syncStatus == .waiting {
-                XCTAssertNil(try store.claimOfflineReview(original), name)
-            } else {
-                let released = try await worker.allowFreshReview(afterUnconfirmedOfflineReview: original.id)
-                XCTAssertFalse(released, name)
-            }
+            let projected = try XCTUnwrap(visible.first { $0.id == original.id })
+            try await assertOfflineWorkBlocked(original, projected: projected, store: store, worker: worker, name: name)
             XCTAssertEqual(row.snapshotData, bytes, name)
         }
         XCTAssertTrue(remote.checkedAssignmentIDs.isEmpty)
         XCTAssertEqual(remote.submitReviewCallCount, 0)
+    }
+
+    func test_impossibleOfflineSubjectHistoryCannotSendOrCheckAndKeepsUncertaintyReserved() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let saved = try saveOfflineCompletion(in: store)
+        let row = try XCTUnwrap(store.context.fetch(FetchDescriptor<PersistentReviewSession>()).first {
+            $0.id == "offline-review.\(saved.id.uuidString)"
+        })
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: row.snapshotData) as? [String: Any])
+        var interval = try XCTUnwrap(json["interval"] as? [String: Any])
+        var payload = try XCTUnwrap(json["payload"] as? [String: Any])
+        var attempt = try XCTUnwrap((json["attempts"] as? [[String: Any]])?.last)
+        let remote = MockReviewRepository()
+        remote.currentUserError = NetworkError.noConnection
+        let worker = backlogRepository(store, remote)
+        for kind in ["radical", "kana_vocabulary", "unknown"] {
+            interval["subjectType"] = kind
+            payload["subjectType"] = kind
+            json["interval"] = interval
+            for (question, errors) in [("Reading", 0), ("Meaning", 1), ("Meaning", 0)] {
+                attempt["questionType"] = question
+                payload["incorrectReadingAnswers"] = errors
+                json["attempts"] = [attempt]
+                json["payload"] = payload
+                for status in [OfflineReviewSyncStatus.waiting, .unconfirmed] {
+                    json["savedSyncStatus"] = status.rawValue
+                    let bytes = try JSONSerialization.data(withJSONObject: json)
+                    row.snapshotData = bytes
+                    try store.save()
+                    let original = try JSONDecoder().decode(OfflineReviewCompletion.self, from: bytes)
+                    let visible = try await worker.fetchOfflineReviewCompletions()
+                    let projected = try XCTUnwrap(visible.first)
+                    let label = "\(kind) \(question) \(errors) \(status)"
+                    if kind != "unknown", question == "Meaning", errors == 0 {
+                        XCTAssertEqual(projected, original, label)
+                        XCTAssertEqual(worker.canCheckSavedReview(projected), status == .unconfirmed, label)
+                        continue
+                    }
+                    _ = try await worker.syncOfflineReviewBacklog()
+                    try await assertOfflineWorkBlocked(
+                        original, projected: projected, store: store, worker: worker, name: label
+                    )
+                    XCTAssertEqual(row.snapshotData, bytes, label)
+                }
+            }
+        }
+        XCTAssertTrue(remote.checkedAssignmentIDs.isEmpty)
+        XCTAssertEqual(remote.submitReviewCallCount, 0)
+    }
+
+    private func assertOfflineWorkBlocked(
+        _ original: OfflineReviewCompletion, projected: OfflineReviewCompletion,
+        store: PersistenceManager, worker: ReviewSessionRepository, name: String
+    ) async throws {
+        XCTAssertFalse(worker.canCheckSavedReview(original), name)
+        XCTAssertFalse(projected.canCheckUnconfirmedReview(requiresAssignmentRevision: false), name)
+        if original.syncStatus == .waiting {
+            XCTAssertEqual(projected, original.transitioning(to: .needsReview), name)
+            XCTAssertNil(try store.claimOfflineReview(original), name)
+        } else {
+            XCTAssertEqual(projected, original, name)
+            XCTAssertTrue(projected.syncStatus.reservesOriginalInterval, name)
+            let released = try await worker.allowFreshReview(afterUnconfirmedOfflineReview: original.id)
+            XCTAssertFalse(released, name)
+        }
     }
 
     func test_restoredOfflineHistoryWithEarlierMistakeSyncsOnce() async throws {

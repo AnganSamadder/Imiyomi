@@ -7939,10 +7939,16 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         return nil
     }
 
+    nonisolated func canCheckSavedReview(_ record: OfflineReviewCompletion) -> Bool {
+        // The isolated fixture has assignment snapshots without server revisions.
+        offlineReplayEnabled && record.belongsTo(offlineReplayOwnerID) &&
+            record.canCheckUnconfirmedReview(requiresAssignmentRevision: false)
+    }
+
     func allowFreshReview(afterUnconfirmedOfflineReview id: UUID) async throws -> Bool {
         guard !isSyncingOfflineBacklog, offlineReplayEnabled,
               let completion = try await fetchOfflineReviewCompletions().first(where: { $0.id == id }),
-              completion.belongsTo(offlineReplayOwnerID), completion.syncStatus == .unconfirmed,
+              canCheckSavedReview(completion),
               try await startReviewSession().contains(where: { completion.matches($0) }) else { return false }
         try await setOfflineReviewSyncStatus(.unconfirmedReviewAvailable, for: completion)
         return true

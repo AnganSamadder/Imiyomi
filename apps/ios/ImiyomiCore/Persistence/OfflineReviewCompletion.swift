@@ -28,15 +28,11 @@ public struct OfflineReviewCompletion: Codable, Equatable, Identifiable, Sendabl
         guard syncEnabled else { return visible }
         let intervals = Dictionary(grouping: records, by: \.interval)
         return visible.map { record in
-            switch record.syncStatus {
-            case .waiting:
-                // A second answer for the same interval is ambiguous, even after a rejection.
-                guard intervals[record.interval]?.count == 1, record.canReplay(for: ownerID) else {
-                    return record.transitioning(to: .needsReview)
-                }
-            case .unconfirmed where !record.hasConsistentAttemptHistory:
+            // An unconfirmed send still reserves the interval, even if its evidence rules out a status check.
+            guard record.syncStatus == .waiting else { return record }
+            // A second answer for the same interval is ambiguous, even after a rejection.
+            guard intervals[record.interval]?.count == 1, record.canReplay(for: ownerID) else {
                 return record.transitioning(to: .needsReview)
-            default: break
             }
             return record
         }
@@ -47,12 +43,22 @@ public struct OfflineReviewCompletion: Codable, Equatable, Identifiable, Sendabl
             (assignmentRevision.map { $0 <= payload.createdAt } ?? true) && hasConsistentAttemptHistory
     }
 
-    var hasConsistentAttemptHistory: Bool {
+    /// Local evidence only. The repository filters by owner and rechecks the live interval on demand.
+    public func canCheckUnconfirmedReview(requiresAssignmentRevision: Bool = true) -> Bool {
+        guard syncStatus == .unconfirmed, replayOwnerID?.isEmpty == false,
+              hasConsistentAttemptHistory else { return false }
+        guard let assignmentRevision else { return !requiresAssignmentRevision }
+        return assignmentRevision <= payload.createdAt
+    }
+
+    private var hasConsistentAttemptHistory: Bool {
         guard payload.assignmentID == interval.assignmentID, payload.subjectID == interval.subjectID,
-              payload.subjectType == interval.subjectType,
+              payload.subjectType == interval.subjectType, let kind = SubjectType(rawValue: interval.subjectType),
               let last = attempts.last, last.id == id, last.wasCorrect,
               last.timestamp == payload.createdAt else { return false }
 
+        let acceptsReadings = kind == .kanji || kind == .vocabulary
+        guard acceptsReadings || payload.incorrectReadingAnswers == 0 else { return false }
         var seen = Set<UUID>()
         var meaningErrors = 0
         var readingErrors = 0
@@ -62,7 +68,7 @@ public struct OfflineReviewCompletion: Codable, Equatable, Identifiable, Sendabl
                   attempt.startingSRSStage == nil, attempt.endingSRSStage == nil else { return false }
             switch attempt.questionType {
             case "Meaning": if !attempt.wasCorrect { meaningErrors += 1 }
-            case "Reading": if !attempt.wasCorrect { readingErrors += 1 }
+            case "Reading" where acceptsReadings: if !attempt.wasCorrect { readingErrors += 1 }
             default: return false
             }
         }
