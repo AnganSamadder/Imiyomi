@@ -89,24 +89,6 @@ struct ReviewSessionSizeSheet: View {
             + "and leave a minute for retries. No timer or cutoff."
         return Section {
             option(matches == 1 ? "1 subject" : "All \(matches) subjects", count: matches, selection: .all)
-            option("I have five minutes", count: suggested, selection: .fiveMinutes, detail: estimate)
-                .accessibilityLabel("I have five minutes")
-                .accessibilityValue(estimate)
-            if setup.choice == .fiveMinutes {
-                Picker("Time per question", selection: $setup.pace) {
-                    ForEach(ReviewSessionPace.allCases, id: \.self) { pace in
-                        Text("\(pace.secondsPerQuestion) seconds").tag(pace)
-                    }
-                }
-                .pickerStyle(.menu)
-                .accessibilityLabel("Estimated time per question")
-                .accessibilityIdentifier("review-size-pace")
-                .onChange(of: estimate) { _, _ in
-                    AccessibilityNotification.Announcement(
-                        "\(amount) at \(setup.pace.secondsPerQuestion) seconds per question."
-                    ).post()
-                }
-            }
             ForEach([10, 25].filter { $0 < matches }, id: \.self) { amount in
                 option("\(amount) subjects", count: amount, selection: .preset(amount))
             }
@@ -127,6 +109,27 @@ struct ReviewSessionSizeSheet: View {
                 // At larger text sizes the label and field stack within a single focus frame.
                 .contentShape(Rectangle())
                 .onTapGesture { editingCustom = true }
+            }
+            // Keep the estimate out of the number pad’s way. Dismissing it restores the choice.
+            if !editingCustom {
+                option("I have five minutes", count: suggested, selection: .fiveMinutes, detail: estimate)
+                    .accessibilityLabel("I have five minutes")
+                    .accessibilityValue(estimate)
+            }
+            if setup.choice == .fiveMinutes {
+                Picker("Time per question", selection: $setup.pace) {
+                    ForEach(ReviewSessionPace.allCases, id: \.self) { pace in
+                        Text("\(pace.secondsPerQuestion) seconds").tag(pace)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityLabel("Estimated time per question")
+                .accessibilityIdentifier("review-size-pace")
+                .onChange(of: estimate) { _, _ in
+                    AccessibilityNotification.Announcement(
+                        "\(amount) at \(setup.pace.secondsPerQuestion) seconds per question."
+                    ).post()
+                }
             }
         } header: {
             Text("This session")
@@ -203,6 +206,7 @@ struct ReviewSessionSizeSheet: View {
                 .multilineTextAlignment(.leading)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 3)
                 Spacer()
                 Image(systemName: "checkmark")
                     .opacity(selected ? 1 : 0)
