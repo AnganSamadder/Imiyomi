@@ -325,6 +325,15 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(restored.remainingQuestionCount, 2)
         XCTAssertFalse(restored.offersNewSessionForReleasedReviews)
 
+        await restored.loadArchivedReviewWork()
+        let retained = try XCTUnwrap(restored.savedOfflineReviewWork.first)
+        XCTAssertEqual(retained, uncertain)
+        let check = restored.savedWorkCheck(for: retained)
+        XCTAssertNil(check)
+        XCTAssertEqual(ReviewSavedWorkStatus.offline(
+            retained.syncStatus, availability: restored.offlineStudyAvailability, checkAvailable: check != nil
+        ), .unconfirmed(canCheck: false))
+
         try await repository.clearReviewSession()
         repository.mockAssignments = [assignment(stage: 5)]
         let replacement = makeSUT(repository)
