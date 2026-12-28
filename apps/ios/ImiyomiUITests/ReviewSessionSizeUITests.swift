@@ -1,17 +1,16 @@
+import UIKit
 import XCTest
 
 @MainActor
 final class ReviewSessionSizeUITests: XCTestCase {
-    func testOneSubjectLeavesElevenForTheNextSession() throws {
+    private func openSizePicker(in app: XCUIApplication) {
         continueAfterFailure = false
-        let app = UITestApplicationFactory.make()
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "activeMidLevel",
             "-FixtureResetPersistentState", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launch()
-        defer { app.terminate() }
 
         let reviews = app.tabBars.buttons["Reviews"]
         XCTAssertTrue(reviews.waitForExistence(timeout: 10))
@@ -21,6 +20,36 @@ final class ReviewSessionSizeUITests: XCTestCase {
         XCTAssertTrue(size.waitForExistence(timeout: 5))
         XCTAssertEqual(size.value as? String, "12 of 12 subjects")
         size.tap()
+    }
+
+    func testTappingCustomAtLargerTextFillsAndAppliesTheSubjectCount() {
+        let app = UITestApplicationFactory.make(appearance: .dark)
+        defer { app.terminate() }
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityMedium.rawValue]
+        openSizePicker(in: app)
+
+        let custom = app.textFields["review-size-custom"]
+        for _ in 0..<3 where !custom.exists || !custom.isHittable { app.swipeUp() }
+        XCTAssertTrue(custom.isHittable)
+        // Tap the middle of the stacked row, without aiming at the trailing number.
+        custom.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        custom.typeText("4")
+        XCTAssertEqual(custom.value as? String, "4")
+        let apply = app.buttons["review-size-apply"]
+        XCTAssertTrue(apply.isEnabled)
+        apply.tap()
+        XCTAssertTrue(apply.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["8 questions left"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["review-session-size"].value as? String, "4 of 12 subjects")
+    }
+
+    func testOneSubjectLeavesElevenForTheNextSession() throws {
+        let app = UITestApplicationFactory.make()
+        defer { app.terminate() }
+        openSizePicker(in: app)
+        let reviews = app.tabBars.buttons["Reviews"]
+        let size = app.buttons["review-session-size"]
         let ten = app.buttons["review-size-10"]
         XCTAssertTrue(ten.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["review-size-25"].exists)

@@ -47,6 +47,9 @@ struct ReviewSessionSizeSheet: View {
                                 if focused { choice = nil }
                             }
                     }
+                    // At larger text sizes the label and field stack within a single focus frame.
+                    .contentShape(Rectangle())
+                    .onTapGesture { editingCustom = true }
                 } header: {
                     Text("This session")
                         .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
