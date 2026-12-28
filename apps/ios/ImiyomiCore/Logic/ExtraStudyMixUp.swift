@@ -5,7 +5,6 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
     public struct Item: Identifiable, Sendable {
         public let subject: SubjectSnapshot
         public let answer: String
-        public let matchedSynonym: String?
 
         public var id: Int { subject.id }
     }
@@ -32,17 +31,10 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
         self.requiresExactSpelling = requiresExactSpelling
     }
 
-    public func find(
-        in learned: some Sequence<SubjectSnapshot>,
-        synonyms: [Int: [String]] = [:]
-    ) throws -> Result {
+    /// Match only WaniKani answers. Cached personal material doesn't retain its visibility.
+    public func find(in learned: some Sequence<SubjectSnapshot>) throws -> Result {
         let evaluation = AnswerChecker.evaluateExtraStudy(answer, for: prompt, questionKind: kind)
         guard evaluation == .incorrect || evaluation == .blacklistedMeaning else { return .belongsToPrompt }
-        // A personal synonym can rule out a mix-up, but never override practice guidance or a blacklist.
-        if evaluation == .incorrect, let promptSynonyms = synonyms[prompt.id], !promptSynonyms.isEmpty,
-           AnswerChecker.evaluate(answer, for: prompt, questionKind: kind, userSynonyms: promptSynonyms) != .incorrect {
-            return .belongsToPrompt
-        }
         let expected: String?
         let key: String
         switch kind {
@@ -79,7 +71,6 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
                 guard subject.object != prompt.object else { continue }
                 if kind == .reading, subject.object == "kanji" { relatedKanji.append(subject) }
             }
-            var matchedSynonym: String?
             let match: String?
             switch kind {
             case .meaning:
@@ -87,21 +78,12 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
                     $0.type == "blacklist" && AnswerChecker.normalizeMeaning($0.meaning) == key
                 }) else { continue }
                 let accepted = AnswerChecker.acceptedMeaningAnswers(for: subject, userSynonyms: [])
-                if let exact = accepted.first(where: { AnswerChecker.normalizeMeaning($0) == key }) {
-                    match = exact
-                } else {
-                    // A personal synonym can identify a pair, but Extra Study expects a built-in meaning.
-                    guard let synonym = synonyms[subject.id]?.first(where: {
-                        AnswerChecker.normalizeMeaning($0) == key
-                    }) else { continue }
-                    matchedSynonym = synonym
-                    match = subject.meanings.first { $0.primary && $0.acceptedAnswer }?.meaning ?? accepted.first
-                }
+                match = accepted.first { AnswerChecker.normalizeMeaning($0) == key }
             case .reading:
                 match = subject.acceptedReadings.first { AnswerChecker.normalizeReading($0) == key }
             }
             guard let match else { continue }
-            alternatives.append(Item(subject: subject, answer: match, matchedSynonym: matchedSynonym))
+            alternatives.append(Item(subject: subject, answer: match))
         }
         if !relatedKanji.isEmpty,
            AnswerChecker.evaluateReading(answer, for: readingContext, relatedKanji: relatedKanji) == .alternateKanjiReading {
@@ -109,7 +91,7 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
         }
         guard !alternatives.isEmpty else { return .noMatch }
         return .matches(
-            prompt: Item(subject: prompt, answer: expected, matchedSynonym: nil),
+            prompt: Item(subject: prompt, answer: expected),
             alternatives: alternatives.sorted { $0.id < $1.id }
         )
     }

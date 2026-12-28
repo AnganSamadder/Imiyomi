@@ -22,13 +22,6 @@ actor ExtraStudyMixUpReader {
                 ? assignment.subjectID : nil
         })
         guard learned.contains(query.prompt.id) else { return .noMatch }
-        try Task.checkCancellation()
-        var materials = FetchDescriptor<PersistentStudyMaterial>()
-        materials.propertiesToFetch = [\.subjectID, \.meaningSynonyms]
-        var synonyms: [Int: [String]] = [:]
-        for material in try context.fetch(materials) where learned.contains(material.subjectID) {
-            synonyms[material.subjectID] = material.meaningSynonyms
-        }
 
         try Task.checkCancellation()
         var descriptor = access.visibleSubjects
@@ -53,6 +46,6 @@ actor ExtraStudyMixUpReader {
                 } ?? [] : []
             )
         }
-        return try query.find(in: subjects, synonyms: synonyms)
+        return try query.find(in: subjects)
     }
 }

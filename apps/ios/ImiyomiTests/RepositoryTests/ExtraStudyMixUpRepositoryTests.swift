@@ -5,7 +5,7 @@ import Testing
 
 @MainActor
 struct ExtraStudyMixUpRepositoryTests {
-    @Test func readsOnlyLearnedVisibleItemsAndRefusesAReplacedAccount() async throws {
+    private func makeStore() throws -> PersistenceManager {
         let store = PersistenceManager(inMemory: true)
         try store.saveUserOrThrow(user("first"))
         for id in 1...6 {
@@ -25,29 +25,56 @@ struct ExtraStudyMixUpRepositoryTests {
                 readings: [], meaningMnemonic: nil, meaningHint: nil, readingMnemonic: nil, readingHint: nil
             ))
         }
-        store.context.insert(PersistentStudyMaterial(
-            subjectID: 2, meaningNote: nil, readingNote: nil, meaningSynonyms: ["Rooftop"]
-        ))
         try store.save()
+        return store
+    }
+
+    @Test func readsOnlyLearnedVisibleItemsAndRefusesAReplacedAccount() async throws {
+        let store = try makeStore()
         let repository = ExtraStudyRepository(persistenceManager: store)
         let queues = try await repository.fetchExtraStudy(now: .now)
         let prompt = try #require(queues.recentLessons.first)
         #expect(queues.recentLessons.map(\.id) == [1])
-        for answer in ["Roof", "Rooftop"] {
-            let query = ExtraStudyMixUp(prompt: prompt, answer: answer, kind: .meaning)
-            guard case let .matches(_, matches) = try await repository.findMixUp(query, in: queues) else {
-                Issue.record("Missing an accessible learned item outside Extra Study queues")
-                return
-            }
-            #expect(matches.map(\.id) == [2])
-            #expect(matches.first?.answer == "Roof")
-            #expect(matches.first?.matchedSynonym == (answer == "Rooftop" ? answer : nil))
+        let query = ExtraStudyMixUp(prompt: prompt, answer: "Roof", kind: .meaning)
+        guard case let .matches(_, matches) = try await repository.findMixUp(query, in: queues) else {
+            Issue.record("Missing an accessible learned item outside Extra Study queues")
+            return
         }
+        #expect(matches.map(\.id) == [2])
+        #expect(matches.first?.answer == "Roof")
         try store.saveUserOrThrow(user("second"))
-        let stale = ExtraStudyMixUp(prompt: prompt, answer: "Roof", kind: .meaning)
         await #expect(throws: ExtraStudyReadError.persistenceUnavailable) {
-            try await repository.findMixUp(stale, in: queues)
+            try await repository.findMixUp(query, in: queues)
         }
+    }
+
+    @Test func hiddenAndAlreadyCachedSynonymsCannotCreateOrSuppressPairs() async throws {
+        let store = try makeStore()
+        // An older cached row has no visibility flag. The incoming material is explicitly hidden.
+        store.context.insert(PersistentStudyMaterial(
+            subjectID: 1, meaningNote: nil, readingNote: nil, meaningSynonyms: ["Roof"]
+        ))
+        try store.save()
+        try store.saveStudyMaterials([StudyMaterial(
+            id: 42, object: "study_material", url: "", dataUpdatedAt: nil,
+            data: StudyMaterialData(
+                createdAt: nil, subjectID: 2, meaningNote: nil, readingNote: nil,
+                meaningSynonyms: ["Ceiling"], hidden: true
+            )
+        )])
+        let repository = ExtraStudyRepository(persistenceManager: store)
+        let queues = try await repository.fetchExtraStudy(now: .now)
+        let prompt = try #require(queues.recentLessons.first)
+        let hidden = ExtraStudyMixUp(prompt: prompt, answer: "Ceiling", kind: .meaning)
+        let accepted = ExtraStudyMixUp(prompt: prompt, answer: "Roof", kind: .meaning)
+        guard case .noMatch = try await repository.findMixUp(hidden, in: queues),
+              case let .matches(_, matches) = try await repository.findMixUp(accepted, in: queues) else {
+            Issue.record("Personal material changed which public answers matched")
+            return
+        }
+        #expect(matches.map(\.id) == [2])
+        #expect(store.fetchStudyMaterial(subjectID: 1)?.meaningSynonyms == ["Roof"])
+        #expect(store.fetchStudyMaterial(subjectID: 2)?.meaningSynonyms == ["Ceiling"])
     }
 
     @Test func matchedVerbKeepsPrefixGuidanceDuringPractice() async throws {

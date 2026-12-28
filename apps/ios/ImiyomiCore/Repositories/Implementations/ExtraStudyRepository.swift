@@ -27,7 +27,7 @@ public final class ExtraStudyRepository: ExtraStudyRepositoryProtocol {
             throw ExtraStudyReadError.persistenceUnavailable
         }
 
-        // An old practice repository must never adopt a replacement account's synonyms.
+        // An old practice repository must never adopt a replacement account's learned items.
         if studyAccountID == nil { studyAccountID = persistenceManager.subjectAccess.accountID }
         return ExtraStudySnapshot(
             recentLessons: sortedSubjects(ids: recentLessonIDs),

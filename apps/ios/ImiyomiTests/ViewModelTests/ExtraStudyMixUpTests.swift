@@ -14,30 +14,27 @@ struct ExtraStudyMixUpTests {
         locked.catalogState = .inLessons
         let query = ExtraStudyMixUp(prompt: part, answer: "  ROOF. ", kind: .meaning)
         let catalog = [part, locked, alternate, blocked, roof, roof]
-        let result = try query.find(in: catalog, synonyms: [12: ["Roof"]])
+        let result = try query.find(in: catalog)
         guard case let .matches(_, alternatives) = result else {
             Issue.record("Expected the two distinct learned items accepting Roof")
             return
         }
         #expect(alternatives.map(\.id) == [11, 13])
         #expect(alternatives.map(\.answer) == ["Roof", "Roof"])
-        guard case .belongsToPrompt = try query.find(in: catalog, synonyms: [10: ["roof"]]),
-              case .belongsToPrompt = try ExtraStudyMixUp(prompt: part, answer: "club", kind: .meaning)
-                .find(in: [roof], synonyms: [11: ["club"]]),
+        guard case .belongsToPrompt = try ExtraStudyMixUp(prompt: part, answer: "club", kind: .meaning)
+                .find(in: [subject(15, "会", "Club", "かい")]),
               case .noMatch = try ExtraStudyMixUp(prompt: part, answer: "rooff", kind: .meaning).find(in: catalog),
               case .noMatch = try ExtraStudyMixUp(prompt: part, answer: "おく", kind: .meaning).find(in: catalog)
         else { Issue.record("An accepted answer, spelling approximation or other side became a mix-up"); return }
     }
 
-    @Test func personalSynonymsIdentifyThePairWithoutChangingEitherGrade() throws {
-        let query = ExtraStudyMixUp(prompt: part, answer: "ceiling", kind: .meaning)
-        let synonyms = [part.id: ["Section"], roof.id: ["Ceiling"]]
-        guard case let .matches(original, matches) = try query.find(in: [part, roof], synonyms: synonyms) else {
-            Issue.record("A cached synonym should still identify a learned item")
+    @Test func quizUsesBuiltInAnswersAndAcceptsOfficialAlternatives() throws {
+        let query = ExtraStudyMixUp(prompt: part, answer: "roof", kind: .meaning)
+        guard case let .matches(original, matches) = try query.find(in: [part, roof]) else {
+            Issue.record("Expected a pair for an accepted meaning")
             return
         }
         let match = try #require(matches.first)
-        #expect(match.matchedSynonym == "Ceiling")
         #expect(match.answer == "Roof")
         var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: query)
         for (synonym, accepted) in [("ceiling", "roof"), ("section", "club")] {
@@ -132,7 +129,7 @@ struct ExtraStudyMixUpTests {
         )
         let rejected = ExtraStudyMixUp(prompt: part, answer: "おく", kind: .reading)
         let knownAlternate = ExtraStudyMixUp(prompt: alternate, answer: "おく", kind: .reading)
-        guard case .noMatch = try rejected.find(in: [alternate], synonyms: [15: ["おく"]]),
+        guard case .noMatch = try rejected.find(in: [alternate]),
               case .belongsToPrompt = try knownAlternate.find(in: [roof]) else {
             Issue.record("A rejected reading or a guidance answer started a quiz")
             return
@@ -155,7 +152,7 @@ struct ExtraStudyMixUpTests {
         var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: query)
         for answer in ["House", "ほうせ", "ホウセ"] {
             let lookup = ExtraStudyMixUp(prompt: room, answer: answer, kind: .reading)
-            guard case .belongsToPrompt = try lookup.find(in: [collision], synonyms: [room.id: ["Lodging"]]) else {
+            guard case .belongsToPrompt = try lookup.find(in: [collision]) else {
                 Issue.record("A hint must take precedence over a different item's reading")
                 return
             }

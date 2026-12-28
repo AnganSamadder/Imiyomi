@@ -77,6 +77,10 @@ private struct MixUpSheet: View {
                 attempt += 1
             }
         } else if let result {
+            if query.kind == .meaning {
+                Text("Mix-ups use WaniKani meanings only. Personal synonyms are excluded.")
+                    .font(.subheadline)
+            }
             switch result {
             case .noMatch:
                 ContentUnavailableView(
@@ -85,7 +89,7 @@ private struct MixUpSheet: View {
                 )
                 .accessibilityIdentifier("mix-up-no-match")
             case .belongsToPrompt:
-                Text("This may be another answer for the original item or one of your synonyms. Your Extra Study result stays the same.")
+                Text("This answer may belong to the original item. Your Extra Study result stays the same.")
             case let .matches(prompt, alternatives):
                 Text("Closing this sheet clears the quiz. Your Extra Study progress stays the same.")
                     .font(.subheadline)
@@ -120,9 +124,6 @@ private struct MixUpSheet: View {
         return VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.subheadline.weight(.semibold))
             Text(japanese: info.displayName).font(.largeTitle.bold())
-            if let synonym = item.matchedSynonym {
-                Text(japanese: "Your synonym “\(synonym)” matches this item. Use a WaniKani meaning in the quiz.")
-            }
             Text(japanese: item.answer).font(.title3.weight(.semibold))
             Text("\(info.subjectTypeLabel) • \(info.levelText)").font(.caption)
             if query.kind == .reading || item.answer != info.primaryMeaning {

@@ -86,7 +86,7 @@ extension SampleAccountStore: DashboardRepositoryProtocol, ProgressRepositoryPro
     func findMixUp(
         _ query: ExtraStudyMixUp, in snapshot: ExtraStudySnapshot
     ) async throws -> ExtraStudyMixUp.Result {
-        try query.find(in: subjects, synonyms: materials.mapValues(\.meaningSynonyms))
+        try query.find(in: subjects)
     }
 
     func fetchExtraStudy(now: Date) async throws -> ExtraStudySnapshot {
