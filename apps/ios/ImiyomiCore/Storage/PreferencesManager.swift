@@ -261,13 +261,15 @@ private final class UserDefaultsLessonSessionPersistenceDataStore:
 
 public final class PreferencesManager {
     private let userDefaults: UserDefaults
+    private let reviewAutoAdvanceOwner: String?
     private let studySettingsDataStore: any StudySettingsSnapshotDataStoring
     private let lessonSessionDataStore: any LessonSessionPersistenceDataStoring
 
-    public convenience init() {
+    public convenience init(reviewAutoAdvanceOwner: String? = nil) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.preferencesManager)
         self.init(
             userDefaults: .standard,
+            reviewAutoAdvanceOwner: reviewAutoAdvanceOwner,
             studySettingsDataStore: AtomicFileStudySettingsSnapshotDataStore.productionStore(),
             lessonSessionDataStore: UserDefaultsLessonSessionPersistenceDataStore(
                 userDefaults: .standard
@@ -275,9 +277,10 @@ public final class PreferencesManager {
         )
     }
 
-    public convenience init(userDefaults: UserDefaults) {
+    public convenience init(userDefaults: UserDefaults, reviewAutoAdvanceOwner: String? = nil) {
         self.init(
             userDefaults: userDefaults,
+            reviewAutoAdvanceOwner: reviewAutoAdvanceOwner,
             studySettingsDataStore: UserDefaultsStudySettingsSnapshotDataStore(
                 userDefaults: userDefaults
             ),
@@ -315,10 +318,12 @@ public final class PreferencesManager {
 
     init(
         userDefaults: UserDefaults,
+        reviewAutoAdvanceOwner: String? = nil,
         studySettingsDataStore: any StudySettingsSnapshotDataStoring,
         lessonSessionDataStore: any LessonSessionPersistenceDataStoring
     ) {
         self.userDefaults = userDefaults
+        self.reviewAutoAdvanceOwner = reviewAutoAdvanceOwner
         self.studySettingsDataStore = studySettingsDataStore
         self.lessonSessionDataStore = lessonSessionDataStore
     }
@@ -701,7 +706,8 @@ public final class PreferencesManager {
         let persisted = try PersistedStudySettings.decode(data)
         return try persisted.snapshot(
             lastSyncDate: lastSyncDate,
-            legacyReviewCorrectAnswerVisible: reviewCorrectAnswerVisible
+            legacyReviewCorrectAnswerVisible: reviewCorrectAnswerVisible,
+            currentOwner: reviewAutoAdvanceOwner
         )
     }
 
@@ -711,7 +717,12 @@ public final class PreferencesManager {
     /// older consumers compatible without allowing a partial legacy write to become authoritative.
     public func saveStudySettingsSnapshot(_ settings: StudySettingsSnapshot) throws {
         try settings.studyReminderConfiguration.validate()
-        let persisted = PersistedStudySettings(settings: settings)
+        guard !settings.reviewAutoAdvance || reviewAutoAdvanceOwner?.isEmpty == false else {
+            throw StudySettingsSnapshotStorageError.invalidPreference
+        }
+        let persisted = PersistedStudySettings(
+            settings: settings, reviewAutoAdvanceOwner: settings.reviewAutoAdvance ? reviewAutoAdvanceOwner : nil
+        )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(persisted)
@@ -732,8 +743,10 @@ public final class PreferencesManager {
         var saved: StudySettingsSnapshot?
         try studySettingsDataStore.mutate { data in
             let current: StudySettingsSnapshot
+            var savedOwner: String?
             if let data {
                 let persisted = try PersistedStudySettings.decode(data)
+                savedOwner = persisted.reviewAutoAdvanceOwner
                 current = try persisted.snapshot(
                     lastSyncDate: self.lastSyncDate,
                     legacyReviewCorrectAnswerVisible: self.reviewCorrectAnswerVisible
@@ -762,7 +775,7 @@ public final class PreferencesManager {
             saved = updated
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
-            return try encoder.encode(PersistedStudySettings(settings: updated))
+            return try encoder.encode(PersistedStudySettings(settings: updated, reviewAutoAdvanceOwner: savedOwner))
         }
         if let saved {
             applyLegacyStudySettings(saved)
@@ -871,7 +884,8 @@ private struct PersistedStudySettings: Codable {
     let undoButtonEnabled: Bool
     // A stored false remains off; absent values use the current default.
     let reviewCorrectAnswerVisible: Bool?
-    let reviewAutoAdvance: Bool?
+    // A legacy device-wide Boolean cannot grant permission to submit reviews.
+    let reviewAutoAdvanceOwner: String?
 
     private enum CodingKeys: String, CodingKey {
         case version
@@ -889,7 +903,7 @@ private struct PersistedStudySettings: Codable {
         case notificationsEnabled
         case undoButtonEnabled
         case reviewCorrectAnswerVisible
-        case reviewAutoAdvance
+        case reviewAutoAdvanceOwner
     }
 
     init(from decoder: Decoder) throws {
@@ -910,10 +924,10 @@ private struct PersistedStudySettings: Codable {
         notificationsEnabled = try value.decode(Bool.self, forKey: .notificationsEnabled)
         undoButtonEnabled = try value.decode(Bool.self, forKey: .undoButtonEnabled)
         reviewCorrectAnswerVisible = try value.decodeIfPresent(Bool.self, forKey: .reviewCorrectAnswerVisible)
-        reviewAutoAdvance = try value.decodeIfPresent(Bool.self, forKey: .reviewAutoAdvance)
+        reviewAutoAdvanceOwner = try value.decodeIfPresent(String.self, forKey: .reviewAutoAdvanceOwner)
     }
 
-    init(settings: StudySettingsSnapshot) {
+    init(settings: StudySettingsSnapshot, reviewAutoAdvanceOwner: String?) {
         version = 2
         studyReminderConfiguration = settings.studyReminderConfiguration
         pronunciationVoicePreference = settings.pronunciationVoicePreference.rawValue
@@ -929,7 +943,7 @@ private struct PersistedStudySettings: Codable {
         notificationsEnabled = settings.notificationsEnabled
         undoButtonEnabled = settings.undoButtonEnabled
         reviewCorrectAnswerVisible = settings.reviewCorrectAnswerVisible
-        reviewAutoAdvance = settings.reviewAutoAdvance
+        self.reviewAutoAdvanceOwner = reviewAutoAdvanceOwner
     }
 
     static func decode(_ data: Data) throws -> PersistedStudySettings {
@@ -941,7 +955,9 @@ private struct PersistedStudySettings: Codable {
         return try JSONDecoder().decode(PersistedStudySettings.self, from: data)
     }
 
-    func snapshot(lastSyncDate: Date?, legacyReviewCorrectAnswerVisible: Bool) throws -> StudySettingsSnapshot {
+    func snapshot(
+        lastSyncDate: Date?, legacyReviewCorrectAnswerVisible: Bool, currentOwner: String? = nil
+    ) throws -> StudySettingsSnapshot {
         guard version == 1 || version == 2 else {
             throw StudySettingsCompatibilityError.unsupportedVersion(version)
         }
@@ -973,7 +989,7 @@ private struct PersistedStudySettings: Codable {
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,
             reviewCorrectAnswerVisible: reviewCorrectAnswerVisible ?? legacyReviewCorrectAnswerVisible,
-            reviewAutoAdvance: reviewAutoAdvance ?? false,
+            reviewAutoAdvance: currentOwner?.isEmpty == false && currentOwner == reviewAutoAdvanceOwner,
             lastSyncDate: lastSyncDate
         )
     }

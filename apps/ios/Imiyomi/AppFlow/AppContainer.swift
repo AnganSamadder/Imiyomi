@@ -213,7 +213,11 @@ enum FixtureSettingsEntitlementResolver {
 }
 
 private actor PreferencesSettingsPersistence: SettingsPersistenceProtocol {
-    private let preferencesManager = PreferencesManager()
+    private let preferencesManager: PreferencesManager
+
+    init(reviewAutoAdvanceOwner: String?) {
+        preferencesManager = PreferencesManager(reviewAutoAdvanceOwner: reviewAutoAdvanceOwner)
+    }
 
     func loadStudySettings() async throws -> StudySettingsSnapshot {
         do {
@@ -717,7 +721,9 @@ struct AppContainer: AppContainerProtocol {
             subjectDetailRepository: subjectDetailRepository,
             subjectRelationsRepository: subjectRelationsRepository,
             studyMaterialRepository: studyMaterialRepository,
-            settingsRepository: settingsRepository,
+            settingsRepository: SettingsRepository(
+                preferencesManager: PreferencesManager(reviewAutoAdvanceOwner: reviewAutoAdvanceOwner())
+            ),
             effectLifecycle: effectLifecycle
         )
         studyReminders?.observeConfirmedStudy(in: model)
@@ -976,11 +982,25 @@ struct AppContainer: AppContainerProtocol {
     }
 
     @MainActor
+    private func reviewAutoAdvanceOwner() -> String? {
+        let isCurrentAccount = accountValidity()
+        guard isCurrentAccount(),
+              let users = try? persistenceManager.inspectCachedAccount(includeDisplaySubjects: false).userIDs
+        else { return nil }
+        return ReviewAutoAdvance.verifiedOwner(
+            accountScope: subjectNavigationAccountScope(), userIDs: users,
+            manifestData: PreferencesManager().cachedAccountManifestData
+        )
+    }
+
+    @MainActor
     func makeSettingsHubViewModel() -> SettingsHubViewModel {
         let preferences = PreferencesManager()
+        let owner = reviewAutoAdvanceOwner()
         let model = SettingsHubViewModel(
-            persistence: PreferencesSettingsPersistence(),
+            persistence: PreferencesSettingsPersistence(reviewAutoAdvanceOwner: owner),
             notificationManager: SystemNotificationPermissionManager(),
+            canConfigureReviewAutoAdvance: owner != nil,
             entitlementSourceState: currentSettingsEntitlementSourceState(),
             syncFreshnessSourceState: SettingsSyncFreshnessAuthority.resolve(
                 accountScope: subjectNavigationAccountScope(),

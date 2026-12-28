@@ -404,6 +404,7 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var offlineSyncMessage: String?
     @Published private(set) var offersNewSessionForReleasedReviews = false
     private var offlineSyncTask: Task<Void, Never>?
+    private var reviewPathSatisfied = false
     private var canReachOfflineSync = false
     private var waitingOfflineAssignmentIDs: Set<Int> = []
     private var offlineAuthorization: OfflineReviewAuthorization?
@@ -434,11 +435,16 @@ final class ReviewSessionViewModel: ObservableObject {
         savedOfflineReviewWork = []
     }
 
+    func updateReviewPath(reachable: Bool) {
+        reviewPathSatisfied = reachable
+        if !reachable { cancelAutoAdvance() }
+    }
+
     func updateOfflineSyncConnection(
         reachable: Bool, authorizeCompletionDuringOutage: (@MainActor () throws -> OfflineReviewAuthorization)? = nil
     ) {
+        updateReviewPath(reachable: reachable)
         guard offlineStudyAvailability == .enabled else { return }
-        if !reachable { cancelAutoAdvance() }
         canReachOfflineSync = reachable
         self.authorizeCompletionDuringOutage = reachable ? nil : authorizeCompletionDuringOutage
         if self.authorizeCompletionDuringOutage == nil { outageSynonyms = nil }
@@ -2186,7 +2192,7 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     private var allowsAutomaticReviewProgress: Bool {
-        autoAdvanceEnabled && remotePresentationEffectsAllowed &&
+        autoAdvanceEnabled && reviewPathSatisfied && remotePresentationEffectsAllowed &&
             (offlineStudyAvailability == .onlineOnly || canReachOfflineSync) &&
             authorizeCompletionDuringOutage == nil &&
             !requiresSessionReloadBeforePendingAction && intervalValidationDeadline == nil &&

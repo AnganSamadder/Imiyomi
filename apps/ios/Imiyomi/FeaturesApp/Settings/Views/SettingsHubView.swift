@@ -454,9 +454,11 @@ struct SettingsHubView: View {
                             ))
                             .accessibilityIdentifier("settings-review-auto-advance")
                             .accessibilityHint("With VoiceOver or Switch Control on, you always choose when to continue.")
-                            .disabled(viewModel.preferenceControlsDisabled)
+                            .disabled(viewModel.preferenceControlsDisabled || !viewModel.canConfigureReviewAutoAdvance)
 
-                            Text("In online reviews, move on after 2 seconds and send completed reviews to WaniKani. Tap Pause to stay. Typos and alternate answers wait for you.")
+                            Text(viewModel.canConfigureReviewAutoAdvance
+                                ? "For this account, move on after 2 seconds online and send completed reviews to WaniKani. Tap Pause to stay. Typos and alternate answers wait for you."
+                                : "Sync to verify this account before turning on auto-advance.")
                                 .font(.caption)
                                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                         }

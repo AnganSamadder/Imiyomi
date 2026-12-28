@@ -27,7 +27,8 @@ struct ReviewAutoAdvanceTests {
     }
 
     private func makeSession(
-        settings: MockStudySettingsRepository?, availability: OfflineStudyAvailability = .onlineOnly
+        settings: MockStudySettingsRepository?, availability: OfflineStudyAvailability = .onlineOnly,
+        connected: Bool = true
     ) -> ReviewSessionViewModel {
         let subject = SubjectSnapshot(
             id: 301, object: "vocabulary", characters: "本", slug: "book", level: 1,
@@ -51,12 +52,14 @@ struct ReviewAutoAdvanceTests {
             data: ReviewData(createdAt: now, assignmentID: 52, subjectID: 301, spacedRepetitionSystemID: 1,
                              startingSRSStage: 1, endingSRSStage: 2, incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0)
         )
-        return ReviewSessionViewModel(
+        let model = ReviewSessionViewModel(
             reviewSessionRepository: repository, subjectDetailRepository: subjects,
             subjectRelationsRepository: relations, studyMaterialRepository: materials,
             settingsRepository: settings ?? MockStudySettingsRepository(settings: preferences(enabled: true)),
             shufflesInitialQueue: false, offlineStudyAvailability: availability, now: { now }
         )
+        if connected { model.updateReviewPath(reachable: true) }
+        return model
     }
 
     @Test
@@ -64,19 +67,55 @@ struct ReviewAutoAdvanceTests {
         let suite = "ReviewAutoAdvanceTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let store = PreferencesManager(userDefaults: defaults)
+        let store = PreferencesManager(userDefaults: defaults, reviewAutoAdvanceOwner: "first")
         #expect(try store.loadStudySettingsSnapshot().reviewAutoAdvance == false)
         try store.saveStudySettingsSnapshot(preferences(enabled: true))
-        try store.updateStudyNotificationsEnabled(true)
-        let saved = try PreferencesManager(userDefaults: defaults).loadStudySettingsSnapshot()
+        try PreferencesManager(userDefaults: defaults).updateStudyNotificationsEnabled(true)
+        let saved = try PreferencesManager(userDefaults: defaults, reviewAutoAdvanceOwner: "first")
+            .loadStudySettingsSnapshot()
         #expect(saved.reviewAutoAdvance && saved.notificationsEnabled)
         let key = "studySettingsSnapshot.v1"
         let data = try #require(defaults.data(forKey: key))
         var old = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        old.removeValue(forKey: "reviewAutoAdvance")
+        old.removeValue(forKey: "reviewAutoAdvanceOwner")
+        old["reviewAutoAdvance"] = true
         defaults.set(try JSONSerialization.data(withJSONObject: old), forKey: key)
         let legacy = try store.loadStudySettingsSnapshot()
         #expect(!legacy.reviewAutoAdvance && legacy.notificationsEnabled)
+    }
+
+    @Test
+    func permissionRequiresTheVerifiedUserAndCurrentCredentialInOneStore() throws {
+        let suite = "ReviewAutoAdvanceTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        func manifest(_ user: String, _ scope: String) throws -> Data {
+            try JSONEncoder().encode(CachedAccountManifest(
+                accountScope: scope, userIdentityHash: CachedAccountIdentityHasher.hash(user),
+                successfulSyncAt: now, displaySnapshot: nil
+            ))
+        }
+        func store(_ users: [String], _ scope: String?, _ data: Data?) -> PreferencesManager {
+            PreferencesManager(userDefaults: defaults, reviewAutoAdvanceOwner: ReviewAutoAdvance.verifiedOwner(
+                accountScope: scope, userIDs: users, manifestData: data
+            ))
+        }
+        let original = try manifest("A", "first")
+        let first = store(["A"], "first", original)
+        try first.saveStudySettingsSnapshot(preferences(enabled: true))
+        #expect(try store(["A"], "first", original).loadStudySettingsSnapshot().reviewAutoAdvance)
+
+        let second = store(["B"], "second", try manifest("B", "second"))
+        let replacement = store(["A"], "replacement", try manifest("A", "replacement"))
+        let differentUser = store(["B"], "first", try manifest("B", "first"))
+        for other in [second, replacement, differentUser, store([], nil, nil), store(["A"], "first", nil),
+                      store(["A", "B"], "first", original), store(["B"], "first", original),
+                      store(["A"], "replacement", original)] {
+            #expect(try other.loadStudySettingsSnapshot() == preferences(enabled: false))
+        }
+        try second.saveStudySettingsSnapshot(preferences(enabled: true))
+        #expect(try second.loadStudySettingsSnapshot().reviewAutoAdvance)
+        #expect(try !first.loadStudySettingsSnapshot().reviewAutoAdvance)
     }
 
     @Test
@@ -278,6 +317,47 @@ struct ReviewAutoAdvanceTests {
         await online.advanceAutomatically(attemptID: id)
         #expect(online.phase == .feedback && online.autoAdvanceAttemptID == nil)
         #expect(repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test
+    func onlineOnlyDisconnectCancelsSubmissionEvenAfterRapidReconnect() async throws {
+        let model = try await session()
+        model.userAnswer = "Book"
+        await model.submitCurrentAnswer()
+        let first = try #require(model.autoAdvanceAttemptID)
+        await model.advanceAutomatically(attemptID: first)
+        model.userAnswer = "ほん"
+        await model.submitCurrentAnswer()
+        let pending = try #require(model.autoAdvanceAttemptID)
+        try #require(model.autoAdvanceSendsReview)
+        model.updateReviewPath(reachable: false)
+        model.updateReviewPath(reachable: true)
+        await model.advanceAutomatically(attemptID: pending)
+        #expect(model.phase == .feedback && model.canUndo && model.autoAdvanceAttemptID == nil)
+        #expect(repository.prepareReviewMutationCallCount == 0 && repository.submitReviewCalls.isEmpty)
+        await model.next()
+        #expect(model.state == .complete && repository.submitReviewCalls.count == 1)
+    }
+
+    @Test
+    func onlineOnlyWaitsForAPathAndCancelsDuringPreparation() async throws {
+        let model = makeSession(settings: nil, connected: false)
+        await model.load()
+        model.userAnswer = "Book"
+        await model.submitCurrentAnswer()
+        #expect(model.phase == .feedback && model.autoAdvanceAttemptID == nil)
+        await model.next()
+        model.updateReviewPath(reachable: true)
+        model.userAnswer = "ほん"
+        await model.submitCurrentAnswer()
+        let id = try #require(model.autoAdvanceAttemptID)
+        repository.beforeSaveReviewSession = { await model.updateReviewPath(reachable: false) }
+        await model.advanceAutomatically(attemptID: id)
+        repository.beforeSaveReviewSession = nil
+        #expect(repository.reviewMutations[52]?.phase == .prepared)
+        #expect(repository.submitReviewCalls.isEmpty && model.canUndo)
+        await model.undo()
+        #expect(model.phase == .answering && repository.reviewMutations.isEmpty)
     }
 
     @Test

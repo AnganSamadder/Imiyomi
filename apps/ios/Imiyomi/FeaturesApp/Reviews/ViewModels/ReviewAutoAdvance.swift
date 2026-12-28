@@ -4,6 +4,18 @@ import WaniKaniCore
 /// A narrower presentation choice after grading. The checker remains the only
 /// authority on correctness, including synonyms and spelling tolerance.
 enum ReviewAutoAdvance {
+    /// Bind the opt-in to the user verified at bootstrap and the credential
+    /// used for that sync. Replacing a token requires a new opt-in.
+    static func verifiedOwner(accountScope: String?, userIDs: [String], manifestData: Data?) -> String? {
+        guard let accountScope, !accountScope.isEmpty, userIDs.count == 1,
+              let userID = userIDs.first, !userID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let manifestData, let manifest = try? JSONDecoder().decode(CachedAccountManifest.self, from: manifestData),
+              manifest.version == CachedAccountManifest.currentVersion, manifest.successfulSyncAt != nil,
+              manifest.accountScope == accountScope,
+              manifest.userIdentityHash == CachedAccountIdentityHasher.hash(userID) else { return nil }
+        return CachedAccountIdentityHasher.hash("reviewAutoAdvance.\(accountScope).\(manifest.userIdentityHash)")
+    }
+
     static func isExactPrimaryAnswer(
         _ answer: String, evaluation: AnswerChecker.Evaluation,
         subject: SubjectSnapshot, kind: AnswerChecker.QuestionKind
