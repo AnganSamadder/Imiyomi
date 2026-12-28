@@ -165,13 +165,15 @@ private struct MixUpPractice: View {
                         Text(japanese: "Your answer: \(answer)")
                             .fixedSize(horizontal: false, vertical: true)
                         let correct = feedback.isCorrect
-                        Label(correct ? "Correct" : "Try again. Expected \(quiz.current.answer).",
-                              systemImage: correct ? "checkmark.circle.fill" : "arrow.clockwise")
+                        let message = feedback.guidance?.message
+                            ?? (correct ? "Correct" : "Try again. Expected \(quiz.current.answer).")
+                        Label(message, systemImage: correct ? "checkmark.circle.fill" : "arrow.clockwise")
                             .accessibilityIdentifier(correct ? "mix-up-correct" : "mix-up-retry")
                             .accessibilityFocused($announceFeedback)
                             .onAppear { announceFeedback = true }
-                        AppPrimaryButton(title: correct ? (quiz.completed == 0 ? "Next Item" : "Finish") : "Try Again") {
-                            answer = ""
+                        let retryTitle = feedback.keepsDraft ? "Edit Answer" : "Try Again"
+                        AppPrimaryButton(title: correct ? (quiz.completed == 0 ? "Next Item" : "Finish") : retryTitle) {
+                            if !feedback.keepsDraft { answer = "" }
                             quiz.advance()
                         }
                         .accessibilityIdentifier("mix-up-advance")
@@ -197,7 +199,10 @@ private struct MixUpPractice: View {
         }
     }
 
-    private var side: String { quiz.kind == .reading ? "Reading" : "Meaning" }
+    private var side: String {
+        if quiz.kind == .reading { return "Reading" }
+        return quiz.requiresExactSpelling ? "Meaning • Exact spelling" : "Meaning"
+    }
 
     private var prompt: some View {
         let info = ExtraStudySubjectPresentation(subject: quiz.current.subject)

@@ -42,7 +42,7 @@ struct ExtraStudyMixUpTests {
         var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: query)
         for (synonym, accepted) in [("ceiling", "roof"), ("section", "club")] {
             quiz.submit(synonym)
-            #expect(quiz.feedback == .incorrect)
+            #expect(quiz.feedback?.evaluation == .incorrect)
             quiz.advance()
             quiz.submit(accepted)
             #expect(quiz.feedback?.isCorrect == true)
@@ -51,35 +51,74 @@ struct ExtraStudyMixUpTests {
         #expect(quiz.completed == 2)
     }
 
-    @Test func exactSpellingAppliesToLookupAndBothPracticeQuestions() throws {
+    @MainActor
+    @Test func exactSpellingAppliesToLookupAndBothPracticeQuestions() async throws {
+        let suite = "MixUpSpelling.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preference = ExtraStudySpellingPreference(defaults: defaults, key: "spelling")
+        let store = MixUpStore()
         let near = subject(16, "港", "Port", "みなと")
-        let normal = ExtraStudyMixUp(prompt: part, answer: "port", kind: .meaning)
-        guard case .belongsToPrompt = try normal.find(in: [near]) else {
-            Issue.record("The default grader accepts a one-letter typo")
+        let typo = ExtraStudyMixUp(prompt: part, answer: "port", kind: .meaning, requiresExactSpelling: true)
+        guard case .belongsToPrompt = try typo.find(in: [near]) else {
+            Issue.record("A spelling hint should take precedence over another item's exact meaning")
             return
         }
-        let strict = ExtraStudyMixUp(prompt: part, answer: "port", kind: .meaning, requiresExactSpelling: true)
-        guard case let .matches(original, matches) = try strict.find(in: [near]) else {
-            Issue.record("An exact match should remain discoverable when spelling tolerance is off")
+        let repository = MixUpRepository(items: [part, roof, near])
+        func makePractice() -> ExtraStudyViewModel {
+            ExtraStudyViewModel(repository: repository, sessionStore: store, spellingPreference: preference)
+        }
+
+        let study = makePractice()
+        await study.load()
+        study.start(mode: .recentLessons)
+        study.requiresExactSpelling = true
+        study.userAnswer = "port"
+        study.submitAnswer()
+        #expect(study.feedback == .guidance(.checkSpelling))
+        #expect(study.mixUpQuery == nil)
+        study.continueAfterFeedback()
+        #expect(study.userAnswer == "port")
+        study.userAnswer = "roof"
+        study.submitAnswer()
+        let saved = try #require(store.session)
+
+        let resumed = makePractice()
+        await resumed.load()
+        let writes = store.writes
+        let strict = try #require(resumed.mixUpQuery)
+        guard case let .matches(original, matches) = try await resumed.findMixUp(strict) else {
+            Issue.record("Expected a pair for the restored wrong answer")
             return
         }
         let match = try #require(matches.first)
         var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: strict)
-        quiz.submit("part")
-        #expect(quiz.feedback == .incorrect)
-        quiz.advance()
-        quiz.submit("port")
-        quiz.advance()
-        quiz.submit("port")
-        #expect(quiz.feedback == .incorrect)
-        quiz.advance()
-        quiz.submit("club")
-        quiz.advance()
+        for (index, typo, correction) in [(0, "rooff", "roof"), (1, "port", "club")] {
+            quiz.submit(typo)
+            #expect(quiz.feedback?.guidance == .checkSpelling)
+            #expect(quiz.feedback?.keepsDraft == true)
+            quiz.advance()
+            #expect(quiz.completed == index)
+            quiz.submit(correction)
+            quiz.advance()
+        }
         #expect(quiz.completed == 2)
+        #expect(store.writes == writes)
+        #expect(store.session == saved)
+        #expect(resumed.feedback == .incorrect(expected: "Part"))
+        #expect(resumed.completedQuestionCount == 0)
 
+        resumed.continueAfterFeedback()
+        resumed.requiresExactSpelling = false
+        resumed.userAnswer = "roof"
+        resumed.submitAnswer()
+        let normal = try #require(resumed.mixUpQuery)
+        await #expect(throws: CancellationError.self) { try await resumed.findMixUp(strict) }
         var tolerant = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: normal)
-        tolerant.submit("part")
-        #expect(tolerant.feedback == .meaningWithTypo)
+        tolerant.submit("rooff")
+        #expect(tolerant.feedback?.evaluation == .meaningWithTypo)
+        tolerant.advance()
+        #expect(tolerant.completed == 1)
     }
 
     @Test func rejectedAndAlternateReadingsNeverBecomePracticePairs() throws {
@@ -109,7 +148,7 @@ struct ExtraStudyMixUpTests {
         let match = try #require(matches.first)
         var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: query)
         quiz.submit("roof")
-        #expect(quiz.feedback == .meaningEnteredForReading)
+        #expect(quiz.feedback?.evaluation == .meaningEnteredForReading)
         quiz.submit("おく")
         quiz.advance()
         #expect(quiz.completed == 0)

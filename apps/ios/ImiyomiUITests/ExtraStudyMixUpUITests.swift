@@ -10,6 +10,7 @@ final class ExtraStudyMixUpUITests: XCTestCase {
             "-FixtureResetPersistentState"
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["IMIYOMI_EPHEMERAL_FIXTURE"] = "1"
         app.launch()
         defer { app.terminate() }
         XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
@@ -22,6 +23,16 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         XCTAssertEqual(prompt.label, "部")
         let entry = app.buttons["extra-study-mix-up"]
         XCTAssertFalse(entry.exists)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let spelling = app.descendants(matching: .any).matching(identifier: "extra-study-spelling-menu").firstMatch
+        XCTAssertTrue(spelling.waitForExistence(timeout: 5))
+        spelling.tap()
+        let exact = app.buttons["Require exact spelling"]
+        XCTAssertTrue(exact.waitForExistence(timeout: 5))
+        XCTAssertFalse(exact.isSelected)
+        exact.tap()
+        XCTAssertTrue(exact.waitForNonExistence(timeout: 5))
+        if !app.keyboards.firstMatch.exists { app.textFields["extra-study-answer"].tap() }
         submit("roof", in: app, field: "extra-study-answer")
         let incorrect = app.staticTexts["extra-study-incorrect"]
         XCTAssertTrue(incorrect.waitForExistence(timeout: 5))
@@ -40,11 +51,25 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         app.buttons["mix-up-reset"].tap()
         XCTAssertTrue(practice.waitForExistence(timeout: 5))
         practice.tap()
-        for answer in ["roof", "part"] {
-            submit(answer, in: app)
-            XCTAssertTrue(app.descendants(matching: .any)["mix-up-correct"].waitForExistence(timeout: 5))
-            app.buttons["mix-up-advance"].tap()
-        }
+        submit("rooff", in: app)
+        let advance = app.buttons["mix-up-advance"]
+        XCTAssertTrue(advance.waitForExistence(timeout: 5))
+        XCTAssertEqual(advance.label, "Edit Answer")
+        XCTAssertFalse(app.descendants(matching: .any)["mix-up-correct"].exists)
+        advance.tap()
+        let draft = app.textFields["mix-up-answer"]
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        XCTAssertEqual(draft.value as? String, "rooff")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        app.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertEqual(draft.value as? String, "roof")
+        app.keyboards.buttons["Go"].tap()
+        let correct = app.descendants(matching: .any)["mix-up-correct"]
+        XCTAssertTrue(correct.waitForExistence(timeout: 5))
+        advance.tap()
+        submit("part", in: app)
+        XCTAssertTrue(correct.waitForExistence(timeout: 5))
+        advance.tap()
         XCTAssertTrue(app.descendants(matching: .any)["mix-up-complete"].waitForExistence(timeout: 5))
         app.buttons["mix-up-done"].tap()
 

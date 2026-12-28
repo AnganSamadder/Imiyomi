@@ -39,8 +39,8 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
         let evaluation = AnswerChecker.evaluate(
             answer, for: prompt, questionKind: kind, userSynonyms: synonyms[prompt.id] ?? []
         )
-        guard evaluation == .incorrect || evaluation == .blacklistedMeaning
-                || (requiresExactSpelling && evaluation == .meaningWithTypo) else { return .belongsToPrompt }
+        // Even in exact mode, spelling guidance is an edit, never a graded mistake.
+        guard evaluation == .incorrect || evaluation == .blacklistedMeaning else { return .belongsToPrompt }
         let expected: String?
         let key: String
         switch kind {
@@ -117,9 +117,9 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
         public let kind: AnswerChecker.QuestionKind
         public private(set) var current: Item
         private let other: Item
-        private let requiresExactSpelling: Bool
+        public let requiresExactSpelling: Bool
         public private(set) var completed = 0
-        public private(set) var feedback: AnswerChecker.Evaluation?
+        public private(set) var feedback: ExtraStudyGrade?
 
         public init(prompt: Item, match: Item, query: ExtraStudyMixUp) {
             kind = query.kind
@@ -131,8 +131,9 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
         public mutating func submit(_ answer: String) {
             guard completed < 2, feedback == nil,
                   !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-            let evaluation = AnswerChecker.evaluate(answer, for: current.subject, questionKind: kind)
-            feedback = requiresExactSpelling && evaluation == .meaningWithTypo ? .incorrect : evaluation
+            feedback = ExtraStudyGrade(
+                answer, for: current.subject, kind: kind, requiresExactSpelling: requiresExactSpelling
+            )
         }
 
         public mutating func advance() {

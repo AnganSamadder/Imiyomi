@@ -558,7 +558,10 @@ final class ExtraStudyViewModel: ObservableObject {
               let subject = currentSubject, let characters = subject.characters, !characters.isEmpty else {
             return nil
         }
-        return ExtraStudyMixUp(prompt: subject, answer: userAnswer, kind: questionType == .meaning ? .meaning : .reading)
+        return ExtraStudyMixUp(
+            prompt: subject, answer: userAnswer, kind: questionType == .meaning ? .meaning : .reading,
+            requiresExactSpelling: requiresExactSpelling
+        )
     }
 
     func findMixUp(_ query: ExtraStudyMixUp) async throws -> ExtraStudyMixUp.Result {
@@ -1160,36 +1163,22 @@ final class ExtraStudyViewModel: ObservableObject {
             questionKind = .reading
         }
 
-        let evaluation = AnswerChecker.evaluateExtraStudy(
-            userAnswer,
-            for: subject,
-            questionKind: questionKind
+        let grade = ExtraStudyGrade(
+            userAnswer, for: subject, kind: questionKind, requiresExactSpelling: requiresExactSpelling
         )
-
         applySessionTransition {
-            if !evaluation.requiresNonGradedRetry, let script = readingInputScript {
+            if let guidance = grade.guidance {
+                feedback = .guidance(guidance)
+                return
+            }
+            if let script = readingInputScript {
                 userAnswer = RomajiKanaConverter.convert(userAnswer, targetScript: script)
             }
-            switch evaluation {
-            case .meaningWithTypo where requiresExactSpelling:
-                feedback = .guidance(.checkSpelling)
-            case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo:
+            if grade.isCorrect {
                 feedback = .correct
                 completedQuestionCount += 1
-            case .blacklistedMeaning, .incorrect:
+            } else {
                 feedback = .incorrect(expected: expected)
-            case .smallKanaMismatch:
-                feedback = .guidance(.useSmallKana)
-            case .invalidReadingCharacters:
-                feedback = .guidance(.useKanaOnly)
-            case .alternateKanjiReading:
-                feedback = .guidance(.useAcceptedKanjiReading)
-            case .verbPrefixMissing:
-                feedback = .guidance(.includeVerbPrefix)
-            case .meaningEnteredForReading:
-                feedback = .guidance(.useReadingNotMeaning)
-            case .readingEnteredForMeaning:
-                feedback = .guidance(.useMeaningNotReading)
             }
         }
     }
