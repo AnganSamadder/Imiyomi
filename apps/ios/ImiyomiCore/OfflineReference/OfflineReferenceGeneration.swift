@@ -121,12 +121,12 @@ struct OfflineReferenceGeneration: Codable, Sendable {
 
     static func project(
         _ source: [SubjectData], access: OfflineReferenceAccess
-    ) throws -> (subjects: [SubjectSnapshot], currentKanjiIDs: Set<Int>) {
+    ) throws -> (subjects: [SubjectSnapshot], currentKanjiIndices: [Int]) {
         guard !source.isEmpty, source.count <= 25_000, Set(source.map(\.id)).count == source.count else {
             throw OfflineReferenceError.invalidSubjects
         }
-        var currentKanjiIDs = Set<Int>()
-        let subjects = try source.compactMap { value -> SubjectSnapshot? in
+        var currentKanjiIndices = [Int]()
+        let subjects = try source.enumerated().compactMap { index, value -> SubjectSnapshot? in
             let hidden: Bool
             switch value.data {
             case .radical(let data): hidden = data.hiddenAt != nil
@@ -146,7 +146,7 @@ struct OfflineReferenceGeneration: Codable, Sendable {
                 throw OfflineReferenceError.invalidSubjects
             }
             if subject.level == access.level, subject.object == SubjectType.kanji.rawValue {
-                currentKanjiIDs.insert(subject.id)
+                currentKanjiIndices.append(index)
             }
             // URLs describe remote resources, not downloaded files. The first
             // reference generation deliberately includes no external assets.
@@ -161,7 +161,7 @@ struct OfflineReferenceGeneration: Codable, Sendable {
                 visuallySimilarSubjectIDs: subject.visuallySimilarSubjectIDs, partsOfSpeech: subject.partsOfSpeech
             )
         }.sorted { $0.id < $1.id }
-        return (subjects, currentKanjiIDs)
+        return (subjects, currentKanjiIndices)
     }
 
     func validate(receipt: OfflineReferenceReceipt) throws {

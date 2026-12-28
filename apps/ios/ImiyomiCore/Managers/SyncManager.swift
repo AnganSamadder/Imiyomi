@@ -232,13 +232,23 @@ public actor SyncManager {
                 // from the first traversal. Keep both publication and watermark
                 // behind this check, after revalidating account access and resets.
                 guard source.matchesFullCount else { throw OfflineReferenceError.invalidSubjects }
-                let publication = try await offlineReference.store.publishWithCurrentKanji(
+                let prepared = try await offlineReference.store.preparePublication(
                     attempt: referenceAttempt, evidence: initialEvidence, subjects: source.subjects,
                     sourceStartedAt: sourceStartedAt, completedAt: offlineReference.now()
                 )
-                // Publication verifies unique IDs and the same account and level on both reads.
+                let kanji = prepared.currentKanjiIndices.map { source.subjects[$0] }
+                try await MainActor.run {
+                    try Self.check(isCurrentAccount)
+                    if lastSyncDate != nil, !kanji.isEmpty {
+                        try persistence.insertMissingLevelKanji(
+                            kanji, access: initialEvidence.access, now: offlineReference.now()
+                        )
+                        try Self.check(isCurrentAccount)
+                    }
+                }
+                try await offlineReference.store.publish(prepared)
                 catalog = LevelKanjiCatalog(
-                    accountID: user.id, level: user.level, ids: publication.currentKanjiIDs
+                    accountID: user.id, level: user.level, ids: Set(kanji.map(\.id))
                 )
             } else {
                 // Without reference publication there is no separate ID validation.
