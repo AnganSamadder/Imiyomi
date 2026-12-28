@@ -3,11 +3,10 @@ import SwiftData
 import Testing
 @testable import WaniKaniCore
 
-@MainActor
-struct ReviewSessionSizePersistenceTests {
+extension ReviewAnswerPersistenceRepositoryTests {
     private enum Failure: Error { case injected }
 
-    @Test
+    @Test("A rejected session resize cannot leak into an unrelated save")
     func rejectedResizeCannotLeakIntoAnUnrelatedSave() async throws {
         let full = session(limited: false)
         let limited = session(limited: true)
@@ -29,10 +28,9 @@ struct ReviewSessionSizePersistenceTests {
         )
         try await repository.saveReviewSession(full)
 
-        do {
+        await #expect(throws: Failure.injected) {
             try await repository.saveReviewSession(limited)
-            Issue.record("The injected save failure was ignored")
-        } catch Failure.injected {}
+        }
         #expect(observedResize)
         #expect(store.context.hasChanges == false)
         #expect(try store.fetchReviewSession() == full)
@@ -40,10 +38,9 @@ struct ReviewSessionSizePersistenceTests {
         store.context.insert(PersistentCompanionQueueItem(
             assignmentID: 99, subjectID: 199, subjectType: "kanji", questionType: "Reading"
         ))
-        do {
+        await #expect(throws: ReviewAnswerPersistenceError.dirtyPersistenceContext) {
             try await repository.saveReviewSession(limited)
-            Issue.record("A resize must leave a dirty context to its owner")
-        } catch ReviewAnswerPersistenceError.dirtyPersistenceContext {}
+        }
         #expect(store.context.hasChanges)
         try store.save()
         let reader = ModelContext(store.container)

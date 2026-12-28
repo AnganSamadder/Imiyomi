@@ -268,7 +268,7 @@ final class ReviewSessionViewModelTests: XCTestCase {
         XCTAssertEqual(sut.retrySecondsRemaining(at: now), 0)
     }
 
-    func test_load_whenRateLimited_relaunchRestoresDeadlineBeforeQueueAccess() async {
+    func test_load_whenRateLimited_relaunchRestoresDeadlineBeforeQueueAccess() async throws {
         var now = Date(timeIntervalSince1970: 1_000)
         func makeViewModel() -> ReviewSessionViewModel {
             ReviewSessionViewModel(
@@ -281,51 +281,71 @@ final class ReviewSessionViewModelTests: XCTestCase {
             )
         }
         sut = makeViewModel()
-        reviewRepository.error = NetworkError.rateLimited(retryAfter: 3)
+        // Local journal reads must succeed before the queue request receives its 429.
+        reviewRepository.startReviewSessionError = NetworkError.rateLimited(retryAfter: 3)
 
         await sut.load()
+        reviewRepository.startReviewSessionError = nil
 
-        XCTAssertEqual(
-            reviewRepository.reviewSessionSnapshot?.retryAvailableAt,
-            Date(timeIntervalSince1970: 1_003)
-        )
+        let marker = try XCTUnwrap(reviewRepository.reviewSessionSnapshot)
+        XCTAssertEqual(marker.retryAvailableAt, Date(timeIntervalSince1970: 1_003))
+        XCTAssertNil(marker.currentItem)
+        XCTAssertTrue(marker.sessionItems.isEmpty)
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 1)
+        XCTAssertEqual(reviewRepository.startReviewSessionCallCount, 0)
 
         let relaunched = makeViewModel()
         await relaunched.load()
 
         XCTAssertEqual(relaunched.state, .failed("Rate limited. Try again in 3 seconds."))
         XCTAssertEqual(relaunched.retrySecondsRemaining(at: now), 3)
+        XCTAssertNil(relaunched.reviewSessionSetup)
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 1)
 
         now.addTimeInterval(2)
+        XCTAssertFalse(relaunched.canRetryLoad(at: now))
         await relaunched.retryLoad()
 
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 1)
+        XCTAssertEqual(reviewRepository.startReviewSessionCallCount, 0)
+        XCTAssertEqual(reviewRepository.reviewSessionSnapshot, marker)
 
         now.addTimeInterval(1)
-        reviewRepository.error = nil
-        let expiredMarker = reviewRepository.reviewSessionSnapshot
+        XCTAssertTrue(relaunched.canRetryLoad(at: now))
         reviewRepository.mockAssignments = []
         await relaunched.retryLoad()
 
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 2)
+        XCTAssertEqual(reviewRepository.startReviewSessionCallCount, 1)
         XCTAssertEqual(relaunched.state, .empty)
         XCTAssertNil(reviewRepository.reviewSessionSnapshot)
 
-        reviewRepository.reviewSessionSnapshot = expiredMarker
+        // A cold launch at the same deadline can also find newly due subjects.
+        reviewRepository.reviewSessionSnapshot = marker
         for id in [41_202, 41_203] {
             let (assignment, subject) = makeRecoveryAssignmentAndSubject(id: id, completionTime: now)
             reviewRepository.mockAssignments.append(assignment)
             subjectRelationsRepository.subjectsByID[subject.id] = subject
         }
         let withDueReviews = makeViewModel()
-        await withDueReviews.retryLoad()
+        await withDueReviews.load()
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 3)
+        XCTAssertEqual(reviewRepository.startReviewSessionCallCount, 2)
         XCTAssertEqual(withDueReviews.state, .ready)
-        XCTAssertNil(reviewRepository.reviewSessionSnapshot?.retryAvailableAt)
-        XCTAssertEqual(withDueReviews.reviewSessionSetup?.available, 2)
+        let fresh = try XCTUnwrap(reviewRepository.reviewSessionSnapshot)
+        XCTAssertNil(fresh.retryAvailableAt)
+        XCTAssertEqual(Set(fresh.sessionItems.map(\.assignmentID)), [41_202, 41_203])
+        let setup = try XCTUnwrap(withDueReviews.reviewSessionSetup)
+        XCTAssertEqual(setup.available, 2)
         XCTAssertEqual(withDueReviews.remainingQuestionCount, 2)
+
+        let resized = await withDueReviews.applySessionSize(1, to: setup)
+        XCTAssertTrue(resized)
+        XCTAssertEqual(withDueReviews.remainingQuestionCount, 1)
+        XCTAssertEqual(reviewRepository.reviewSessionSnapshot?.sessionSize?.selected, 1)
+        XCTAssertEqual(reviewRepository.reviewSessionSnapshot?.sessionSize?.available, 2)
+        XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 3)
+        XCTAssertTrue(reviewRepository.submitReviewCalls.isEmpty)
     }
 
     func test_load_whenRateLimited_preservesPriorQueueUntilRelaunchBoundary() async {
