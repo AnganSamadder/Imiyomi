@@ -303,6 +303,17 @@ public struct ReviewSessionLocalResourceBundle: Sendable, Codable, Hashable {
     }
 }
 
+/// Counts at the start of a limited session. The queue itself owns membership.
+public struct ReviewSessionSizeSnapshot: Sendable, Codable, Hashable {
+    public let selected: Int
+    public let available: Int
+
+    public init(selected: Int, available: Int) {
+        self.selected = selected
+        self.available = available
+    }
+}
+
 /// Versioned envelope for every visible and actionable Review-session state.
 public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
     public static let legacyVersion = 1
@@ -317,6 +328,7 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
     public let stateMessage: String?
     public let phase: String
     public let queuePolicy: String
+    public let sessionSize: ReviewSessionSizeSnapshot?
     public let currentItem: ReviewSessionQueueEntrySnapshot?
     public let currentPromptSource: String?
     public let unseenQueue: [ReviewSessionQueueEntrySnapshot]
@@ -360,6 +372,7 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         stateMessage: String? = nil,
         phase: String,
         queuePolicy: String,
+        sessionSize: ReviewSessionSizeSnapshot? = nil,
         currentItem: ReviewSessionQueueEntrySnapshot?,
         currentPromptSource: String?,
         unseenQueue: [ReviewSessionQueueEntrySnapshot],
@@ -395,6 +408,7 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
         self.stateMessage = stateMessage
         self.phase = phase
         self.queuePolicy = queuePolicy
+        self.sessionSize = sessionSize
         self.currentItem = currentItem
         self.currentPromptSource = currentPromptSource
         self.unseenQueue = unseenQueue

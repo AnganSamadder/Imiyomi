@@ -189,6 +189,7 @@ struct ReviewSessionView: View {
     private let makeSubjectDetailViewModel: (@MainActor (Int) -> SubjectDetailViewModel)?
     private let historyLessonReplayRouting: ReviewHistoryLessonReplayRouting?
     @State private var showingHistory = false
+    @State private var sessionSetup: ReviewSessionSetup?
     @State private var confirmingStaleArchive = false
     @State private var confirmingDeniedReview = false
     @State private var showingKanaChart = false
@@ -350,11 +351,18 @@ struct ReviewSessionView: View {
 
             case .empty:
                 AppCard {
-                    Text(viewModel.offersNewSessionForReleasedReviews && !viewModel.isReviewingOffline
-                         ? "A review is ready again."
-                         : viewModel.isReviewingOffline ? "No more offline reviews are ready." : "No reviews are ready yet.")
-                        .font(.headline.weight(.semibold))
-                    if !viewModel.offersNewSessionForReleasedReviews || viewModel.isReviewingOffline {
+                    if viewModel.offersNewSessionForReleasedReviews && !viewModel.isReviewingOffline {
+                        Text("A review is ready again.")
+                            .font(.headline.weight(.semibold))
+                    } else if viewModel.sessionSize != nil && !viewModel.isReviewingOffline {
+                        Text("No subjects remain in this session.")
+                            .font(.headline.weight(.semibold))
+                        Text("Open Reviews again to check what’s due.")
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    } else {
+                        Text(viewModel.isReviewingOffline ? "No more offline reviews are ready." : "No reviews are ready yet.")
+                            .font(.headline.weight(.semibold))
                         Text(viewModel.isReviewingOffline ? "Reconnect to check for more reviews." :
                                 "Check Today for your next review time, or complete lessons to schedule new reviews.")
                             .font(.subheadline)
@@ -493,6 +501,12 @@ struct ReviewSessionView: View {
                     "Compatible work stays saved. Uncertain submissions keep their existing recovery actions."
             )
         }
+        .sheet(item: $sessionSetup, onDismiss: restoreAnswerInputFocus) { setup in
+            ReviewSessionSizeSheet(setup: setup, viewModel: viewModel)
+        }
+        .onChange(of: viewModel.reviewSessionSetup?.id) { _, id in
+            if sessionSetup?.id != id { sessionSetup = nil }
+        }
         .sheet(isPresented: $showingHistory) {
             SessionHistoryPanel(
                 records: viewModel.attemptHistory,
@@ -511,7 +525,7 @@ struct ReviewSessionView: View {
             )
         }
         .task {
-            if viewModel.state == .idle {
+            if viewModel.shouldLoadOnAppearance {
                 await viewModel.load()
             } else {
                 await viewModel.refreshFeedbackPreferences()
@@ -778,6 +792,9 @@ struct ReviewSessionView: View {
     private var completionMessage: String {
         if isSampleAccount { return "These results reset when you exit the sample." }
         if viewModel.isReviewingOffline { return "Your answers are saved on this device." }
+        if let size = viewModel.sessionSize {
+            return "You chose \(size.selected) of \(size.available) subjects. Open Reviews again for the rest."
+        }
         return "Your progress is saved. Check Today for remaining and upcoming reviews."
     }
 
@@ -902,7 +919,30 @@ struct ReviewSessionView: View {
         }
     }
 
+    @ToolbarContentBuilder
     private func reviewToolbarItems(placement: PromptPlacement) -> some ToolbarContent {
+        if !isSampleAccount, let setup = viewModel.reviewSessionSetup {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    isInputFocused = false
+                    sessionSetup = setup
+                } label: {
+                    if verticalSizeClass == .compact || dynamicTypeSize.isAccessibilitySize {
+                        Image(systemName: "number")
+                    } else if let size = viewModel.sessionSize {
+                        Text("\(size.selected) of \(size.available)")
+                    } else {
+                        Text("Session size")
+                    }
+                }
+                .disabled(viewModel.isSubmitting)
+                .accessibilityLabel("Session size")
+                .accessibilityValue("\(viewModel.sessionSize?.selected ?? setup.available) of \(setup.available) subjects")
+                .accessibilityHint("Choose how many subjects to review this session")
+                .accessibilityIdentifier("review-session-size")
+            }
+        }
+
         ToolbarItemGroup(placement: .topBarTrailing) {
             if placement.showsKanaChartInToolbar, viewModel.prompt?.questionType == .reading {
                 kanaChartToolbarButton

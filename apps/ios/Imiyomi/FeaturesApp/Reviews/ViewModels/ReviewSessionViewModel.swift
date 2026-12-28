@@ -553,6 +553,8 @@ final class ReviewSessionViewModel: ObservableObject {
     private var currentItem: QueueItem?
     private var currentItemSource: PromptSource?
     private var sessionItems: [Int: SessionItem] = [:]
+    private var freshQueue: (setup: ReviewSessionSetup, unseen: [QueueItem], sessions: [Int: SessionItem])?
+    @Published private(set) var sessionSize: ReviewSessionSizeSnapshot?
     private var wrapUpAssignmentIDs: Set<Int>?
     private var pendingCommit: PendingReviewSnapshot? = nil
     private var pendingMutation: ReviewMutationSnapshot? = nil
@@ -936,6 +938,10 @@ final class ReviewSessionViewModel: ObservableObject {
 
     // MARK: - Load
 
+    var shouldLoadOnAppearance: Bool {
+        state == .idle || (hasClearedSessionForNavigation && sessionSize != nil && !isReviewingOffline)
+    }
+
     func load(
         policy: QueuePolicy = .normal,
         restoreSavedSession: Bool = true
@@ -1010,6 +1016,8 @@ final class ReviewSessionViewModel: ObservableObject {
         }
         hasClearedSessionForNavigation = false
         currentQueuePolicy = policy
+        freshQueue = nil
+        sessionSize = nil
         state = .loading
         phase = .answering
         userAnswer = ""
@@ -1380,7 +1388,8 @@ final class ReviewSessionViewModel: ObservableObject {
                         // priority/shuffle policy, without touching the retained sequence.
                         let retainedIDs = Set(sessionItems.keys).union(pendingByAssignment.keys)
                         let closedBatchIDs = (wrapUpAssignmentIDs ?? []).subtracting(retainedIDs)
-                        let newItems = currentQueuePolicy == .normal ? loadedItems.filter {
+                        // A limited session must not pull excluded subjects into a recovery rebuild.
+                        let newItems = currentQueuePolicy == .normal && sessionSize == nil ? loadedItems.filter {
                             !retainedIDs.contains($0.assignment.id) && !closedBatchIDs.contains($0.assignment.id)
                         } : []
                         let newIDs = Set(newItems.map { $0.assignment.id })
@@ -1518,6 +1527,11 @@ final class ReviewSessionViewModel: ObservableObject {
 
             advanceToNextItem()
             state = currentItem == nil ? .empty : .ready
+            if policy == .normal, !isReviewingOffline, !hadSavedSession, pendingByAssignment.isEmpty,
+               mutationByAssignment.isEmpty, persistedActive.isEmpty, pendingHalfCompletionCount == 0,
+               sessionItems.count > 1 {
+                freshQueue = (ReviewSessionSetup(available: sessionItems.count), unseenQueue, sessionItems)
+            }
             // Today warms new prompts in memory. A visible draft or any prior recovery
             // evidence still follows the normal durable path.
             if !prefetch || hadSavedSession || !pendingByAssignment.isEmpty || !mutationByAssignment.isEmpty
@@ -1786,6 +1800,52 @@ final class ReviewSessionViewModel: ObservableObject {
         }
         .sorted { $0.key < $1.key }
         .flatMap(\.value)
+    }
+
+    // MARK: - Session size
+
+    var reviewSessionSetup: ReviewSessionSetup? {
+        guard state == .ready, phase == .answering, !isReviewingOffline, authorizeCompletionDuringOutage == nil,
+              !timerModeEnabled, !isWrapUpEnabled, !isLoadingReviewSession, !areAccountEffectsClosed,
+              userAnswer.isEmpty, submissionError == nil else { return nil }
+        return freshQueue?.setup
+    }
+
+    /// The first prompt stays in place. Until grading starts, All can restore
+    /// the exact initial order from the same in-memory load.
+    func applySessionSize(_ count: Int, to setup: ReviewSessionSetup) async -> Bool {
+        guard !isSubmitting, reviewSessionSetup?.id == setup.id, (1...setup.available).contains(count),
+              let lease = effectLifecycle.acquire(.settings) else { return false }
+        defer { effectLifecycle.release(lease) }
+        if count == (sessionSize?.selected ?? setup.available) { return true }
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+        await waitForVisibleSessionPersistence()
+        guard !Task.isCancelled, reviewSessionSetup?.id == setup.id, let freshQueue, let currentItem else {
+            return false
+        }
+
+        let previous = (unseenQueue, sessionItems, sessionSize)
+        if count == setup.available {
+            unseenQueue = freshQueue.unseen
+            sessionItems = freshQueue.sessions
+            sessionSize = nil
+        } else {
+            let selected = ReviewSessionSetup.selectedAssignmentIDs(
+                in: [currentItem.assignment.id] + freshQueue.unseen.map { $0.assignment.id }, count: count
+            )
+            unseenQueue = freshQueue.unseen.filter { selected.contains($0.assignment.id) }
+            sessionItems = freshQueue.sessions.filter { selected.contains($0.key) }
+            sessionSize = ReviewSessionSizeSnapshot(selected: count, available: setup.available)
+        }
+        guard await persistVisibleSession() else {
+            if self.freshQueue?.setup.id == setup.id {
+                (unseenQueue, sessionItems, sessionSize) = previous
+            }
+            return false
+        }
+        return true
     }
 
     // MARK: - Submit Answer
@@ -2125,6 +2185,7 @@ final class ReviewSessionViewModel: ObservableObject {
             return
         }
 
+        freshQueue = nil
         _ = await refreshPendingHalfCompletionCount()
         lastAnswerCorrect = isCorrect
         answerFeedbackHint = feedbackHint
@@ -2540,6 +2601,7 @@ final class ReviewSessionViewModel: ObservableObject {
             stateMessage: nil,
             phase: current.phase,
             queuePolicy: current.queuePolicy,
+            sessionSize: current.sessionSize,
             currentItem: current.currentItem,
             currentPromptSource: current.currentPromptSource,
             unseenQueue: current.unseenQueue,
@@ -2639,6 +2701,7 @@ final class ReviewSessionViewModel: ObservableObject {
             stateMessage: snapshot.stateMessage,
             phase: snapshot.phase,
             queuePolicy: snapshot.queuePolicy,
+            sessionSize: snapshot.sessionSize,
             currentItem: snapshot.currentItem,
             currentPromptSource: snapshot.currentPromptSource,
             unseenQueue: snapshot.unseenQueue,
@@ -2947,6 +3010,7 @@ final class ReviewSessionViewModel: ObservableObject {
             state: "ready",
             phase: ReviewPhase.answering.rawValue,
             queuePolicy: currentQueuePolicy.rawValue,
+            sessionSize: sessionSize,
             currentItem: queueSnapshot(checkpoint.restoredQueueItem),
             currentPromptSource: checkpoint.previousPromptSource?.rawValue,
             unseenQueue: projectedUnseenQueue,
@@ -3377,6 +3441,7 @@ final class ReviewSessionViewModel: ObservableObject {
             stateMessage: stateMessage,
             phase: snapshotPhase.rawValue,
             queuePolicy: currentQueuePolicy.rawValue,
+            sessionSize: sessionSize,
             currentItem: currentItem.map(queueSnapshot),
             currentPromptSource: currentItemSource?.rawValue,
             unseenQueue: unseenQueue.map(queueSnapshot),
@@ -3817,6 +3882,7 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         currentQueuePolicy = QueuePolicy(rawValue: snapshot.queuePolicy) ?? .normal
+        sessionSize = snapshot.sessionSize
         quarantinedAttemptIDs = Set(snapshot.quarantinedAttemptIDs ?? [])
         needsQueueRebuildAfterQuarantine = snapshot.needsQueueRebuildAfterQuarantine == true
         timerModeEnabled = snapshot.timerModeEnabled

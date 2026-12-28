@@ -26,6 +26,7 @@ public extension ReviewRecoveryQuarantineRequest {
             stateMessage: staleCurrent ? nil : session.stateMessage,
             phase: staleCurrent ? "answering" : session.phase,
             queuePolicy: session.queuePolicy,
+            sessionSize: session.sessionSize,
             currentItem: staleCurrent ? nil : session.currentItem,
             currentPromptSource: staleCurrent ? nil : session.currentPromptSource,
             unseenQueue: session.unseenQueue.filter { !assignmentIDs.contains($0.assignmentID) },
