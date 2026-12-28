@@ -50,9 +50,9 @@ struct NativeRootView: View {
         case idle
         case syncing(String)
         case ready
-        case cached(CachedReadOnlyAccountSnapshot, CachedContinuationRootPresentation)
+        case cached(CachedReadOnlyAccountSnapshot?)
         case offlineReviews
-        case failed(RootBootstrapFailure, CachedContinuationRootPresentation?)
+        case failed(RootBootstrapFailure, OfflineLibraryOffer?)
 
     }
 
@@ -317,12 +317,12 @@ struct NativeRootView: View {
             } else {
                 closingAccountView
             }
-        case .cached(let snapshot, _):
-            if preparedAccountRevision == authSession.accountRevision {
-            OfflineReferenceBrowserView(
-                model: offlineReferenceBrowser, preview: snapshot,
-                onRetrySync: retrySynchronization, onSignOut: signOut
-            )
+        case .cached(let snapshot):
+            if preparedAccountRevision == authSession.accountRevision, authSession.transactionFailure == nil {
+                OfflineReferenceBrowserView(
+                    model: offlineReferenceBrowser, preview: snapshot,
+                    onRetrySync: retrySynchronization, onSignOut: signOut
+                )
             } else {
                 closingAccountView
             }
@@ -379,16 +379,9 @@ struct NativeRootView: View {
                 }
                 .navigationBarTitleDisplayMode(.inline)
             }
-        case .failed(let failure, let retainedPresentation):
-            let recoveryPresentation = retainedPresentation ?? {
-                let cachedContinuation = runtime.offlineStudyAvailability == .enabled
-                    ? runtime.cachedContinuationPolicy() : .unavailable
-                return CachedContinuationRootPresentation(
-                    syncFailure: failure,
-                    policy: cachedContinuation,
-                    referenceDate: Date()
-                )
-            }()
+        case .failed(let failure, let offer):
+            let currentOffer = offer?.revision == authSession.accountRevision && authSession.transactionFailure == nil
+                ? offer : nil
             NavigationStack {
                 AppScreen(title: "Sync Failed", subtitle: "Couldn’t prepare your study data") {
                     if failure.offersTokenEntry {
@@ -411,12 +404,11 @@ struct NativeRootView: View {
                     }
                     CachedContinuationRecoveryView(
                         syncFailureMessage: failure.message,
-                        presentation: recoveryPresentation.recovery,
+                        presentation: currentOffer?.recovery,
                         onRetrySync: retrySynchronization,
-                        onContinueWithCachedData: cachedContinuationAction(after: failure),
-                        onSignOut: {
-                            signOut()
-                        }
+                        onContinueWithCachedData: currentOffer.map(cachedContinuationAction),
+                        onSignOut: signOut,
+                        librarySyncDate: runtime.offlineStudyAvailability == .onlineOnly ? currentOffer?.lastSync : nil
                     )
                 }
                 .navigationBarTitleDisplayMode(.inline)
@@ -424,21 +416,17 @@ struct NativeRootView: View {
         }
     }
 
-    private func cachedContinuationAction(after failure: RootBootstrapFailure) -> (@MainActor () -> Void)? {
-        guard runtime.offlineStudyAvailability == .enabled else { return nil }
+    private func cachedContinuationAction(_ offer: OfflineLibraryOffer) -> @MainActor () -> Void {
         return {
-            switch CachedContinuationTransitionResolver.reevaluate(
-                syncFailure: failure,
-                referenceDate: Date(),
-                policyProvider: runtime.cachedContinuationPolicy,
-                authorize: runtime.bootstrapStatus.recordCachedContinuation
-            ) {
-            case .unavailable(let presentation):
-                bootstrapState = .failed(failure, presentation)
-            case .available(let snapshot, let presentation):
-                preparedAccountRevision = authSession.accountRevision
-                bootstrapState = .cached(snapshot, presentation)
+            guard case .failed(let failure, let current) = bootstrapState,
+                  current == offer, !isPreparingSignOut else { return }
+            guard let snapshot = offer.admit(in: runtime) else {
+                bootstrapState = .failed(failure, nil)
+                return
             }
+            preparedAccountRevision = offer.revision
+            // The online-only app may show published definitions, never a legacy preview.
+            bootstrapState = .cached(runtime.offlineStudyAvailability == .enabled ? snapshot : nil)
         }
     }
 
@@ -534,7 +522,8 @@ struct NativeRootView: View {
         if reviewNetworkReachable {
             Task { await reconnectOfflineReviews() }
         } else {
-            bootstrapState = .failed(.init(error: NetworkError.noConnection), nil)
+            let failure = RootBootstrapFailure(error: NetworkError.noConnection)
+            bootstrapState = .failed(failure, OfflineLibraryOffer(runtime: runtime, failure: failure))
         }
     }
 
@@ -746,7 +735,7 @@ struct NativeRootView: View {
                 bootstrapState = .offlineReviews
                 return
             }
-            bootstrapState = .failed(failure, nil)
+            bootstrapState = .failed(failure, OfflineLibraryOffer(runtime: runtime, failure: failure))
         }
     }
 }

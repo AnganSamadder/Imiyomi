@@ -520,7 +520,7 @@ final class AccountRuntime: ObservableObject {
     }
 
     func rootCachedContinuationPolicy() -> CachedContinuationPolicy {
-        evaluateCachedContinuationPolicy(ownershipVerified: rootRetainedAccountVerified)
+        evaluateCachedContinuationPolicy(ownershipVerified: rootRetainedAccountVerified, requireDefinitions: true)
     }
 
     func makeOfflineReviewAuthorization() throws -> OfflineReviewAuthorization {
@@ -577,7 +577,7 @@ final class AccountRuntime: ObservableObject {
                 let inspection = try cachedAccountInspection()
                 guard inspection.pendingMutationCount == 0 else { throw OfflineReferenceError.pendingMutations }
                 guard let offlineReferenceAuthority else { throw OfflineReferenceError.unavailable }
-                try offlineReferenceAuthority.validateLegacyPreviewAdmission(credentialScope: scope, at: Date())
+                try offlineReferenceAuthority.requireDefinitions(scope: scope, user: persistenceManager?.fetchUser())
                 if let receipt {
                     guard receipt.credentialScope == scope,
                           receipt.evidence.access.userIdentityHash == inspection.userIdentityHash else {
@@ -767,14 +767,22 @@ final class AccountRuntime: ObservableObject {
         evaluateCachedContinuationPolicy(ownershipVerified: retainedAccountVerified)
     }
 
-    private func evaluateCachedContinuationPolicy(ownershipVerified: Bool) -> CachedContinuationPolicy {
+    private func evaluateCachedContinuationPolicy(
+        ownershipVerified: Bool, requireDefinitions: Bool = false
+    ) -> CachedContinuationPolicy {
         guard ownershipVerified, !session.cleanupIncomplete,
               authentication.isAuthenticated else { return .unavailable }
         let accountScope = subjectNavigationAccountScope()
         if !isFixture || offlineReferenceAuthority != nil {
             guard let accountScope, let offlineReferenceAuthority else { return .accessUnverified }
             do {
-                try offlineReferenceAuthority.validateLegacyPreviewAdmission(credentialScope: accountScope, at: Date())
+                if requireDefinitions {
+                    try offlineReferenceAuthority.requireDefinitions(
+                        scope: accountScope, user: persistenceManager?.fetchUser()
+                    )
+                } else {
+                    try offlineReferenceAuthority.validateLegacyPreviewAdmission(credentialScope: accountScope, at: Date())
+                }
             } catch {
                 return .verificationRequired(reason: OfflineReferenceBrowserFailure(error).message)
             }

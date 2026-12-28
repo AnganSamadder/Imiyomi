@@ -6,10 +6,12 @@ import SwiftUI
 @MainActor
 struct CachedContinuationRecoveryView: View {
     let syncFailureMessage: String
-    let presentation: CachedContinuationRecoveryPresentation
+    let presentation: CachedContinuationRecoveryPresentation?
     let onRetrySync: @MainActor () -> Void
     let onContinueWithCachedData: (@MainActor () -> Void)?
     let onSignOut: @MainActor () -> Void
+
+    var librarySyncDate: Date? = nil
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -32,8 +34,31 @@ struct CachedContinuationRecoveryView: View {
                 .accessibilityIdentifier("authentication-sync-retry")
         }
 
-        if let onContinueWithCachedData {
-            cachedData(action: onContinueWithCachedData)
+        if let presentation, let onContinueWithCachedData {
+            if let librarySyncDate {
+                AppCard {
+                    Label("Read-only library", systemImage: "books.vertical")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Last synced \(librarySyncDate.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.subheadline)
+                        .accessibilityIdentifier("offline-library-last-sync")
+                    Text("Search saved definitions. Reconnect for lessons and reviews.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(action: onContinueWithCachedData) {
+                        Text("Browse Saved Definitions")
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("offline-library-open")
+                }
+            } else {
+                cachedData(presentation, action: onContinueWithCachedData)
+            }
         }
 
         AppCard {
@@ -47,7 +72,9 @@ struct CachedContinuationRecoveryView: View {
     }
 
     @ViewBuilder
-    private func cachedData(action: @escaping @MainActor () -> Void) -> some View {
+    private func cachedData(
+        _ presentation: CachedContinuationRecoveryPresentation, action: @escaping @MainActor () -> Void
+    ) -> some View {
         AppSectionTitle(icon: "externaldrive.fill", text: "Cached Data")
         AppCard {
             Label(

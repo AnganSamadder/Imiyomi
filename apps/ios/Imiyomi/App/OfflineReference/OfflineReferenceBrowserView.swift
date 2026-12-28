@@ -3,35 +3,31 @@ import WaniKaniCore
 
 struct OfflineReferenceBrowserView: View {
     @ObservedObject var model: OfflineReferenceBrowserModel
-    let preview: CachedReadOnlyAccountSnapshot
+    let preview: CachedReadOnlyAccountSnapshot?
     let onRetrySync: @MainActor () -> Void
     let onSignOut: @MainActor () -> Void
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack(path: $model.path) {
-            AppScreen(title: "Downloaded Reference", subtitle: "Read-only saved definitions") {
-                AppCard {
-                    Label("Offline reference", systemImage: "lock.fill").font(.headline)
-                    Text(
-                        "Search and read saved definitions. Study submissions, personal materials "
-                            + "and Community actions "
-                            + "require a connection."
-                    )
-                    .font(.subheadline).foregroundStyle(.secondary)
-                }
+            AppScreen(title: "Offline Library", subtitle: "Read-only saved definitions") {
                 content
                 AppCard {
-                    AppPrimaryButton(title: "Retry Sync") {
-                        model.suspend()
-                        onRetrySync()
-                    }
-                    .accessibilityIdentifier("cached-sync-retry")
                     ConfirmedSignOutButton(accessibilityIdentifier: "cached-sign-out", onConfirm: onSignOut)
                         .buttonStyle(.bordered)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Retry Sync") {
+                        model.suspend()
+                        onRetrySync()
+                    }
+                    .accessibilityHint("Reconnects to WaniKani to refresh your account and resume study.")
+                    .accessibilityIdentifier("cached-sync-retry")
+                }
+            }
             .navigationDestination(for: Int.self) { id in
                 if let snapshot = model.snapshot(id: id) {
                     OfflineReferenceDefinitionView(subject: snapshot, related: model.relatedSnapshots) { id in
@@ -79,7 +75,7 @@ struct OfflineReferenceBrowserView: View {
                 Text(failure.message).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("offline-reference-unavailable")
             }
-            if failure == .notDownloaded, model.allowsLegacyPreview {
+            if failure == .notDownloaded, model.allowsLegacyPreview, let preview {
                 AppSectionTitle(icon: "doc.text", text: "Saved preview")
                 AppCard {
                     Text("This older preview has names only. It does not contain searchable definitions.")
@@ -108,9 +104,8 @@ struct OfflineReferenceBrowserView: View {
                         .font(.caption).foregroundStyle(.secondary)
                     }
                     Text(
-                        "Only saved definitions are searchable. Access was checked through level "
-                            + "\(receipt.evidence.access.maximumLevel); hidden and restricted subjects "
-                            + "are not included."
+                        "Access was checked through level \(receipt.evidence.access.maximumLevel). "
+                            + "Hidden and restricted subjects are excluded. Reconnect for lessons and reviews."
                     )
                     .font(.caption).foregroundStyle(.secondary)
                 }
