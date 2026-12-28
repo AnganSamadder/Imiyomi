@@ -135,6 +135,27 @@ public struct AnswerChecker: Sendable {
         }
     }
 
+    /// Extra Study can point out a rejected meaning on a Reading prompt without
+    /// accepting it as a synonym or overriding a reading-specific correction.
+    public static func evaluateExtraStudy(
+        _ userAnswer: String,
+        for subject: SubjectSnapshot,
+        questionKind: QuestionKind
+    ) -> Evaluation {
+        let result = evaluate(userAnswer, for: subject, questionKind: questionKind)
+        guard questionKind == .reading, result == .incorrect || result == .invalidReadingCharacters else {
+            return result
+        }
+        let rejected = auxiliaryMeanings(ofType: "blacklist", for: subject)
+        guard !rejected.isEmpty else { return result }
+        // Match both a raw draft and the text converted by the native Reading field.
+        if matchesMeaningExactly(userAnswer, against: rejected)
+            || checkMeaningAfterReadingInputConversion(userAnswer, against: rejected) {
+            return .meaningEnteredForReading
+        }
+        return result
+    }
+
     /// Checks if a meaning answer is correct
     /// - Parameters:
     ///   - userAnswer: The user's input

@@ -1135,19 +1135,10 @@ final class ExtraStudyViewModel: ObservableObject {
             questionKind = .reading
         }
 
-        let whitelistedMeanings = subject.auxiliaryMeanings
-            .filter { $0.type == "whitelist" }
-            .map(\.meaning)
-        let blacklistedMeanings = subject.auxiliaryMeanings
-            .filter { $0.type == "blacklist" }
-            .map(\.meaning)
-        let evaluation = AnswerChecker.evaluate(
+        let evaluation = AnswerChecker.evaluateExtraStudy(
             userAnswer,
             for: subject,
-            questionKind: questionKind,
-            userSynonyms: questionKind == .reading
-                ? whitelistedMeanings + blacklistedMeanings
-                : []
+            questionKind: questionKind
         )
 
         applySessionTransition {

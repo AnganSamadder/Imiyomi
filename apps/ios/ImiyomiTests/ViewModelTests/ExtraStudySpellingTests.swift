@@ -90,6 +90,31 @@ struct ExtraStudySpellingTests {
         #expect(defaults.object(forKey: first.key) == nil)
     }
 
+    @Test(arguments: [false, true])
+    func rejectedMeaningOnReadingKeepsTheSamePrompt(exactSpelling: Bool) async throws {
+        let practice = ExtraStudyViewModel(repository: SpellingRepository())
+        practice.requiresExactSpelling = exactSpelling
+        await practice.load()
+        practice.start(mode: .recentLessons)
+        practice.userAnswer = "To Go In"
+        practice.submitAnswer()
+        try #require(practice.feedback == .correct)
+        practice.continueAfterFeedback()
+
+        practice.userAnswer = "  TO-Enters. "
+        practice.submitAnswer()
+        #expect(practice.feedback == .guidance(.useReadingNotMeaning))
+        #expect(practice.userAnswer == "  TO-Enters. ")
+        #expect(practice.completedQuestionCount == 1)
+        practice.continueAfterFeedback()
+        #expect(practice.questionType == .reading)
+        #expect(practice.userAnswer.isEmpty)
+        practice.userAnswer = "はいる"
+        practice.submitAnswer()
+        #expect(practice.feedback == .correct)
+        #expect(practice.completedQuestionCount == 2)
+    }
+
     @Test func exactSpellingKeepsExistingMeaningAndReadingRules() async throws {
         let practice = ExtraStudyViewModel(repository: SpellingRepository())
         practice.requiresExactSpelling = true

@@ -195,6 +195,49 @@ struct AnswerCheckerContractTests {
     }
 }
 
+struct ExtraStudyAnswerCheckerTests {
+    @Test func onlyExactRejectedMeaningsGivePracticeReadingHints() {
+        let subject = SubjectSnapshot(
+            id: 1, object: "vocabulary", characters: "部屋", slug: "room", level: 1,
+            meanings: [MeaningSnapshot(meaning: "Room", primary: true, acceptedAnswer: true)],
+            readings: [ReadingSnapshot(reading: "へや", primary: true, acceptedAnswer: true)],
+            auxiliaryMeanings: [
+                AuxiliaryMeaning(meaning: "Chamber", type: "whitelist"),
+                AuxiliaryMeaning(meaning: "House", type: "blacklist"),
+                AuxiliaryMeaning(meaning: "Home", type: "Blacklist")
+            ]
+        )
+        func practice(_ answer: String, _ kind: AnswerChecker.QuestionKind) -> AnswerChecker.Evaluation {
+            AnswerChecker.evaluateExtraStudy(answer, for: subject, questionKind: kind)
+        }
+        #expect(AnswerChecker.evaluate("House", for: subject, questionKind: .reading) == .incorrect)
+        #expect(practice("House", .meaning) == .blacklistedMeaning)
+        #expect(practice("Chamber", .meaning) == .whitelistedMeaning)
+        for answer in ["House", "  hOuSe,. ", "ほうせ", "ホウセ", "Chamber", "Room"] {
+            #expect(practice(answer, .reading) == .meaningEnteredForReading)
+        }
+        for answer in ["Housa", "ほうさ", "Home"] {
+            #expect(practice(answer, .reading) == .incorrect)
+        }
+        #expect(practice("House1", .reading) == .invalidReadingCharacters)
+    }
+
+    @Test func readingMatchesAndSpecificCorrectionsOutrankPracticeHints() {
+        let subject = SubjectSnapshot(
+            id: 2, object: "kanji", characters: "所", slug: "place", level: 3,
+            meanings: [MeaningSnapshot(meaning: "Place", primary: true, acceptedAnswer: true)],
+            readings: [
+                ReadingSnapshot(reading: "しょ", primary: true, acceptedAnswer: true),
+                ReadingSnapshot(reading: "ところ", primary: false, acceptedAnswer: false)
+            ],
+            auxiliaryMeanings: ["sho", "shiyo", "tokoro"].map { AuxiliaryMeaning(meaning: $0, type: "blacklist") }
+        )
+        #expect(AnswerChecker.evaluateExtraStudy("sho", for: subject, questionKind: .reading) == .correct)
+        #expect(AnswerChecker.evaluateExtraStudy("shiyo", for: subject, questionKind: .reading) == .smallKanaMismatch)
+        #expect(AnswerChecker.evaluateExtraStudy("tokoro", for: subject, questionKind: .reading) == .alternateKanjiReading)
+    }
+}
+
 struct VocabularyKanjiReadingContractTests {
     @Test(arguments: ["こく", "コク", "koku"])
     func knownReadingOfIdenticalKanjiWarnsWithoutAcceptingIt(answer: String) {
