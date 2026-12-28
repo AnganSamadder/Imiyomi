@@ -118,6 +118,66 @@ struct ReviewPromptOrderTests {
         #expect(repository.startReviewSessionCallCount == 1)
     }
 
+    @Test(arguments: [ReviewPromptOrder.readingFirst, .meaningFirst])
+    func changingPrefetchedOrderExchangesOnlyTheTwoSides(order: ReviewPromptOrder) async throws {
+        let initial: ReviewPromptOrder = order == .readingFirst ? .meaningFirst : .readingFirst
+        let reference = ReviewPromptOrderTests()
+        reference.configure([.kanji, .kanji])
+        await reference.makeSession(initial, shuffle: true).load()
+        let original = try #require(reference.repository.reviewSessionSnapshot)
+        let first = try #require(original.currentItem)
+        var expected = original.unseenQueue
+        let index = try #require(expected.firstIndex { $0.assignmentID == first.assignmentID })
+        let companion = expected[index]
+        expected[index] = first
+
+        configure([.kanji, .kanji])
+        let settings = MockStudySettingsRepository(settings: preferences(initial))
+        let sut = makeSession(initial, shuffle: true, settings: settings)
+        await sut.prefetchIfNeeded()
+        await settings.saveStudySettings(preferences(order))
+        await sut.refreshFeedbackPreferences()
+        await sut.persistVisibleSessionFromView()
+        let saved = try #require(repository.reviewSessionSnapshot)
+        #expect(saved.currentItem == companion)
+        #expect(saved.unseenQueue == expected)
+        #expect(saved.queueRandomState == original.queueRandomState)
+        #expect(repository.startReviewSessionCallCount == 1)
+
+        try await answer(sut, advance: false)
+        let resumed = try await relaunch()
+        await resumed.undo()
+        #expect(repository.reviewSessionSnapshot?.currentItem == companion)
+        #expect(repository.reviewSessionSnapshot?.unseenQueue == expected)
+        let preferred: ReviewSessionViewModel.QuestionType = order == .readingFirst ? .reading : .meaning
+        for _ in 0..<2 {
+            let subjectID = try #require(resumed.currentSubject?.id)
+            #expect(resumed.prompt?.questionType == preferred)
+            try await answer(resumed)
+            #expect(resumed.currentSubject?.id == subjectID)
+            #expect(resumed.prompt?.questionType == preferred.opposite)
+            try await answer(resumed)
+        }
+        #expect(resumed.state == .complete)
+        #expect(repository.submitReviewCalls.map(\.assignmentId).sorted() == [1, 2])
+        #expect(repository.pendingReviews.isEmpty)
+    }
+
+    @Test
+    func savedPrefetchRejectsALateChangeEvenWithAnEmptyDraft() async throws {
+        configure([.kanji, .kanji])
+        let settings = MockStudySettingsRepository(settings: preferences(.meaningFirst))
+        let sut = makeSession(.meaningFirst, settings: settings)
+        await sut.prefetchIfNeeded()
+        await sut.persistVisibleSessionFromView()
+        let original = try #require(repository.reviewSessionSnapshot)
+        await settings.saveStudySettings(preferences(.readingFirst))
+        await sut.refreshFeedbackPreferences()
+        await sut.persistVisibleSessionFromView()
+        #expect(repository.reviewSessionSnapshot == original)
+        #expect(sut.prompt?.questionType == .meaning)
+    }
+
     @Test
     func legacySessionRemainsSpacedEvenAfterOptingIn() async throws {
         configure([.kanji, .kanji])

@@ -1000,9 +1000,12 @@ final class ReviewSessionViewModel: ObservableObject {
               !isSubmitting, phase == .answering, userAnswer.isEmpty, attemptHistory.isEmpty,
               !isWrapUpEnabled, currentItemSource == .unseen, let first = currentItem else { return }
         reviewPromptOrder = settings.reviewPromptOrder
-        if takePreferredSideIfNeeded(of: first, source: .unseen) {
-            unseenQueue.insert(first, at: 0)
-        }
+        // Exchange only the two sides. Preserve every other position in the
+        // shuffled queue before any whole-subject selection is made.
+        guard prefersOtherSide(of: first), let index = unseenCompanionIndex(for: first) else { return }
+        let companion = unseenQueue[index]
+        unseenQueue[index] = first
+        setCurrentItem(companion, source: .unseen)
     }
 
     private func performLoad(
@@ -3329,6 +3332,9 @@ final class ReviewSessionViewModel: ObservableObject {
             return false
         }
 
+        // Once a visible queue is being saved, a late preference read must
+        // not swap its first prompt out from under that snapshot.
+        hasUnopenedPrefetch = false
         let operation: VisibleSessionPersistenceOperation = state == .empty
             ? .clear
             : .save(makeSessionSnapshot())
@@ -4446,7 +4452,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     // The normal draw still chooses the pool and assignment. A pair may only
     // change the side within that pool, never promote a sleeping retry.
-    private func takePreferredSideIfNeeded(of item: QueueItem, source: PromptSource) -> Bool {
+    private func prefersOtherSide(of item: QueueItem) -> Bool {
         guard reviewPromptOrder != .spaced, currentQueuePolicy == .normal,
               let progress = sessionItems[item.assignment.id], progress.hasReadings else { return false }
         let preferred: QuestionType
@@ -4456,20 +4462,22 @@ final class ReviewSessionViewModel: ObservableObject {
         } else {
             preferred = reviewPromptOrder == .readingFirst ? .reading : .meaning
         }
-        return item.questionType != preferred && takeOtherSide(of: item, source: source)
+        return item.questionType != preferred
+    }
+
+    private func unseenCompanionIndex(for item: QueueItem) -> Int? {
+        unseenQueue.firstIndex {
+            $0.assignment == item.assignment && $0.questionType == item.questionType.opposite
+        }
     }
 
     private func takeOtherSide(of item: QueueItem, source: PromptSource) -> Bool {
-        let id = item.assignment.id
-        let side = item.questionType.opposite
         switch source {
         case .unseen:
-            guard let index = unseenQueue.firstIndex(where: {
-                $0.assignment == item.assignment && $0.questionType == side
-            }) else { return false }
+            guard let index = unseenCompanionIndex(for: item) else { return false }
             setCurrentItem(unseenQueue.remove(at: index), source: .unseen)
         case .active:
-            let key = PromptKey(assignmentID: id, questionType: side)
+            let key = PromptKey(assignmentID: item.assignment.id, questionType: item.questionType.opposite)
             guard activeMap[key]?.assignment == item.assignment,
                   let index = readyPool.firstIndex(of: key),
                   let other = activeMap.removeValue(forKey: key) else { return false }
@@ -4502,12 +4510,13 @@ final class ReviewSessionViewModel: ObservableObject {
             (unseenIndex == nil || queueRandomGenerator.index(upperBound: 2) == 0) {
             let key = readyKeys[queueRandomGenerator.index(upperBound: readyKeys.count)]
             guard let item = activeMap[key], let index = readyPool.firstIndex(of: key) else { return }
-            if takePreferredSideIfNeeded(of: item, source: .active) { return }
+            if prefersOtherSide(of: item), takeOtherSide(of: item, source: .active) { return }
             activeMap[key] = nil
             readyPool.remove(at: index)
             setCurrentItem(item, source: .active)
         } else if let unseenIndex {
-            if takePreferredSideIfNeeded(of: unseenQueue[unseenIndex], source: .unseen) { return }
+            let item = unseenQueue[unseenIndex]
+            if prefersOtherSide(of: item), takeOtherSide(of: item, source: .unseen) { return }
             setCurrentItem(unseenQueue.remove(at: unseenIndex), source: .unseen)
         }
     }
