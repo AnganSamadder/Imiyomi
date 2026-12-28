@@ -1,13 +1,27 @@
+import UIKit
 import XCTest
 
 @MainActor
 final class ExtraStudySpellingUITests: XCTestCase {
-    func testRetryMeaningTypoFromToday() {
+    func testRetryMeaningTypoFromToday() throws {
+        try retryTypo(appearance: .light)
+    }
+
+    func testRetryMeaningTypoInDarkModeAtLargerText() throws {
+        try retryTypo(appearance: .dark, largerText: true)
+    }
+
+    private func retryTypo(appearance: UITestAppearance, largerText: Bool = false) throws {
         continueAfterFailure = false
-        let app = UITestApplicationFactory.make()
+        let app = UITestApplicationFactory.make(appearance: appearance)
+        if largerText {
+            app.launchArguments += [
+                "-UIPreferredContentSizeCategoryName", UIContentSizeCategory.extraExtraExtraLarge.rawValue
+            ]
+        }
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
-            "-FixtureAccountScenario", "activeMidLevel"
+            "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState"
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launchEnvironment["IMIYOMI_EPHEMERAL_FIXTURE"] = "1"
@@ -48,6 +62,10 @@ final class ExtraStudySpellingUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["extra-study-incorrect"].exists)
         XCTAssertEqual(progress.label, initialProgress)
         XCTAssertEqual(action.label, "Edit Answer")
+        let guidance = app.staticTexts["extra-study-guidance"]
+        XCTAssertTrue(guidance.label.contains("Check your spelling"))
+        XCTAssertTrue(action.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
         action.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))

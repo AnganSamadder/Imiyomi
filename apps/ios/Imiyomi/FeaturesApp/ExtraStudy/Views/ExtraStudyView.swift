@@ -853,6 +853,10 @@ struct ExtraStudyView: View {
         return "Play \(pronunciation)"
     }
 
+    private var guidanceText: Color {
+        colorScheme == .dark ? WKColor.warning : Color(red: 0.48, green: 0.29, blue: 0.02)
+    }
+
     @ViewBuilder
     private var feedback: some View {
         switch viewModel.feedback {
@@ -871,7 +875,7 @@ struct ExtraStudyView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Label("Incorrect. Expected: \(expected)", systemImage: "xmark.circle.fill")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(WKColor.error)
+                    .foregroundStyle(AppTheme.errorText(for: colorScheme))
                     .accessibilityLabel("Incorrect answer. Expected: \(expected)")
                     .accessibilityIdentifier("extra-study-incorrect")
                 auxiliaryFeedback
@@ -879,7 +883,7 @@ struct ExtraStudyView: View {
         case .guidance(let guidance):
             Label(guidance.message, systemImage: "exclamationmark.bubble.fill")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(WKColor.warning)
+                .foregroundStyle(guidanceText)
                 .accessibilityLabel("Answer guidance. \(guidance.message)")
                 .accessibilityIdentifier("extra-study-guidance")
         }
@@ -890,7 +894,7 @@ struct ExtraStudyView: View {
         if let auxiliaryFeedback = viewModel.auxiliaryFeedback {
             Label(auxiliaryFeedback.message, systemImage: "exclamationmark.bubble.fill")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(WKColor.warning)
+                .foregroundStyle(guidanceText)
                 .accessibilityLabel(auxiliaryFeedback.accessibilityLabel)
                 .accessibilityIdentifier(auxiliaryFeedback.accessibilityIdentifier)
         }
