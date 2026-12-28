@@ -65,6 +65,14 @@ final class ExtraStudySpellingUITests: XCTestCase {
         let guidance = app.staticTexts["extra-study-guidance"]
         XCTAssertTrue(guidance.label.contains("Check your spelling"))
         XCTAssertTrue(action.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        let done = app.buttons["presented-route-dismiss"]
+        XCTAssertEqual(done.label, "Done")
+        XCTAssertTrue(done.isHittable)
+        let heading = app.staticTexts["Recent Mistakes"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        let bar = app.navigationBars["Extra Study"]
+        XCTAssertTrue(bar.exists)
+        XCTAssertGreaterThanOrEqual(heading.frame.minY, bar.frame.maxY - 1)
         try app.performAccessibilityAudit(for: [.contrast, .textClipped])
         action.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -79,5 +87,9 @@ final class ExtraStudySpellingUITests: XCTestCase {
         action.tap()
         XCTAssertTrue(app.buttons["extra-study-kana-chart-button"].waitForExistence(timeout: 5))
         XCTAssertFalse(spelling.exists)
+
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
     }
 }

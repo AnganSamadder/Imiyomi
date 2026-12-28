@@ -43,6 +43,7 @@ struct ExtraStudyView: View {
     @EnvironmentObject private var audioService: AudioPlaybackService
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -92,10 +93,13 @@ struct ExtraStudyView: View {
         presentedScreen
     }
 
+    private let practiceNote = "Optional practice that never changes your SRS"
+
     private var studyScreen: some View {
         AppScreen(
             title: "Extra Study",
-            subtitle: "Optional practice that never changes your SRS",
+            subtitle: practiceNote,
+            showsHeader: !viewModel.isSessionPresented || !viewModel.isStudying || viewModel.hasProtectedLegacySession,
             protectsBottomSafeArea: !isSoftwareKeyboardPresented,
             scrollRequest: studyScrollRequest
         ) {
@@ -213,9 +217,9 @@ struct ExtraStudyView: View {
             }
         }
         .onChange(of: viewModel.userAnswer) { _, _ in
-            // Preserve the whole answer/action context while native caret placement reconciles.
+            // Keep the field and action visible without starting an animation on every keystroke.
             if isAnswerFocused {
-                revealStudyAnswer()
+                revealStudyAnswer(animated: false)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -224,6 +228,12 @@ struct ExtraStudyView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
             isSoftwareKeyboardPresented = false
+            // Once grading dismisses the keyboard, bring the mode and counts back below the bar.
+            // With less vertical space, keep the answer and correction action in view.
+            if isRouteActive, viewModel.isSessionPresented, viewModel.isStudying,
+               viewModel.feedback != .none, verticalSizeClass != .compact, !dynamicTypeSize.isAccessibilitySize {
+                studyScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.contentTop, animation: nil)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
             // Re-request the answer context after the keyboard reduces the scroll viewport.
@@ -659,6 +669,11 @@ struct ExtraStudyView: View {
                     }
                 }
 
+                Text(practiceNote)
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
                 endSessionButton
             }
         }
@@ -763,7 +778,7 @@ struct ExtraStudyView: View {
         .accessibilityIdentifier("extra-study-primary-action")
     }
 
-    private func revealStudyAnswer() {
+    private func revealStudyAnswer(animated: Bool = true) {
         guard isRouteActive, scenePhase == .active,
               kanaChartPresentation == nil,
               viewModel.isSessionPresented,
@@ -773,7 +788,10 @@ struct ExtraStudyView: View {
               viewModel.endSessionConfirmation == nil,
               subjectDetailPresentation == nil,
               lessonReplayPresentation == nil else { return }
-        studyScrollRequest = AppScreenScrollRequest(target: "extra-study-answer-context")
+        studyScrollRequest = AppScreenScrollRequest(
+            target: "extra-study-answer-context",
+            animation: animated && !reduceMotion ? .easeInOut(duration: 0.25) : nil
+        )
     }
 
     private func submitAnswer() {

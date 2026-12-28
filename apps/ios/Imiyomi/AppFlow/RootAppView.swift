@@ -421,13 +421,21 @@ struct RootAppFlowView: View {
         primaryRootView(for: route)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") {
+                    let close = {
                         dismissPresentedRoute(
                             for: route,
                             request: subjectDismissalRequest(for: route)
                         )
                     }
-                    .accessibilityIdentifier("presented-route-dismiss")
+                    if route == .extraStudy {
+                        Button("Done", systemImage: "xmark", action: close)
+                            .labelStyle(.iconOnly)
+                            .tint(Color.primary)
+                            .accessibilityIdentifier("presented-route-dismiss")
+                    } else {
+                        Button("Done", action: close)
+                            .accessibilityIdentifier("presented-route-dismiss")
+                    }
                 }
             }
     }
