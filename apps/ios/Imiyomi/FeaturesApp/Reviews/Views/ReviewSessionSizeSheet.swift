@@ -3,67 +3,61 @@ import WaniKaniCore
 
 @MainActor
 struct ReviewSessionSizeSheet: View {
-    let setup: ReviewSessionSetup
+    private enum Choice: Equatable {
+        case all
+        case preset(Int)
+        case custom
+    }
+
+    @State private var setup: ReviewSessionSetup
     @ObservedObject var viewModel: ReviewSessionViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
-    @State private var choice: Int?
+    @State private var showingFilters = false
+    @State private var choice: Choice
     @State private var customCount: String
     @FocusState private var editingCustom: Bool
     @State private var saveFailed = false
 
     init(setup: ReviewSessionSetup, viewModel: ReviewSessionViewModel) {
-        self.setup = setup
+        _setup = State(initialValue: setup)
         self.viewModel = viewModel
-        let initial = viewModel.sessionSize?.selected ?? setup.available
-        let preset = initial == setup.available || [10, 25].contains(initial)
-        _choice = State(initialValue: preset ? initial : nil)
-        _customCount = State(initialValue: preset ? "" : String(initial))
-    }
-
-    private var count: Int? {
-        guard let value = choice ?? Int(customCount), (1...setup.available).contains(value) else { return nil }
-        return value
+        let matches = setup.matchingCount
+        let initial = viewModel.sessionSize?.selected ?? matches
+        let initialChoice: Choice = if initial == matches {
+            .all
+        } else if [10, 25].contains(initial) {
+            .preset(initial)
+        } else {
+            .custom
+        }
+        _choice = State(initialValue: initialChoice)
+        _customCount = State(initialValue: initialChoice == .custom ? String(initial) : "")
     }
 
     var body: some View {
+        let matches = setup.matchingCount
+        let requested: Int? = switch choice {
+        case .all: matches
+        case .preset(let amount): amount
+        case .custom: Int(customCount)
+        }
+        let count = requested.flatMap { $0 > 0 && $0 <= matches ? $0 : nil }
         NavigationStack {
             Form {
-                Section {
-                    option("All \(setup.available) subjects", count: setup.available)
-                    ForEach([10, 25].filter { $0 < setup.available }, id: \.self) { amount in
-                        option("\(amount) subjects", count: amount)
-                    }
-                    LabeledContent("Custom") {
-                        TextField("Custom subject count", text: $customCount, prompt:
-                            Text("1–\(setup.available)").foregroundColor(AppTheme.secondaryText(for: colorScheme))
-                        )
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
-                            .focused($editingCustom)
-                            .accessibilityLabel("Custom subject count")
-                            .accessibilityIdentifier("review-size-custom")
-                            .onChange(of: editingCustom) { _, focused in
-                                if focused { choice = nil }
-                            }
-                    }
-                    // At larger text sizes the label and field stack within a single focus frame.
-                    .contentShape(Rectangle())
-                    .onTapGesture { editingCustom = true }
-                } header: {
-                    Text("This session")
-                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                } footer: {
-                    Group {
-                        if count == setup.available {
-                            Text("Review every due subject. Meaning and reading count together.")
-                        } else if let count {
-                            Text("\(count) of \(setup.available) subjects. Meaning and reading count together. The rest stay due.")
-                        } else {
-                            Text("Enter a whole number from 1 to \(setup.available).")
-                        }
-                    }
-                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                ReviewSessionFiltersSection(
+                    levels: setup.levels, matchingCount: matches, filter: $setup.filter, isExpanded: $showingFilters
+                )
+                if matches > 0 {
+                    sizeOptions(matches: matches, count: count)
+                }
+            }
+            .onChange(of: showingFilters) { _, _ in editingCustom = false }
+            .onChange(of: setup.filter) { _, _ in editingCustom = false }
+            .onChange(of: matches) { _, current in
+                if case .preset(let amount) = choice, amount >= current {
+                    customCount = String(amount)
+                    choice = .custom
                 }
             }
             .navigationTitle("Session size")
@@ -104,11 +98,55 @@ struct ReviewSessionSizeSheet: View {
         .presentationDetents([.large])
     }
 
-    private func option(_ title: String, count: Int) -> some View {
-        Button {
+    private func sizeOptions(matches: Int, count: Int?) -> some View {
+        Section {
+            option(matches == 1 ? "1 subject" : "All \(matches) subjects", count: matches, selection: .all)
+            ForEach([10, 25].filter { $0 < matches }, id: \.self) { amount in
+                option("\(amount) subjects", count: amount, selection: .preset(amount))
+            }
+            if matches > 1 {
+                LabeledContent("Custom") {
+                    TextField("Custom subject count", text: $customCount, prompt:
+                        Text("1–\(matches)").foregroundColor(AppTheme.secondaryText(for: colorScheme))
+                    )
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
+                        .focused($editingCustom)
+                        .accessibilityLabel("Custom subject count")
+                        .accessibilityIdentifier("review-size-custom")
+                        .onChange(of: editingCustom) { _, focused in
+                            if focused { choice = .custom }
+                        }
+                }
+                // At larger text sizes the label and field stack within a single focus frame.
+                .contentShape(Rectangle())
+                .onTapGesture { editingCustom = true }
+            }
+        } header: {
+            Text("This session")
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+        } footer: {
+            Group {
+                if count == setup.available {
+                    Text("Review every due subject. Meaning and reading count together.")
+                } else if let count {
+                    Text("\(count) of \(setup.available) subjects. Meaning and reading count together. The rest stay due.")
+                } else if matches == 1 {
+                    Text("Select the one matching subject or change your filters.")
+                } else {
+                    Text("Enter a whole number from 1 to \(matches).")
+                }
+            }
+            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+        }
+    }
+
+    private func option(_ title: String, count: Int, selection: Choice) -> some View {
+        let selected = choice == selection || (count == 1 && choice == .custom && Int(customCount) == 1)
+        return Button {
             editingCustom = false
             customCount = ""
-            choice = count
+            choice = selection
         } label: {
             HStack {
                 Text(title)
@@ -119,12 +157,12 @@ struct ReviewSessionSizeSheet: View {
                     .padding(.vertical, 3)
                 Spacer()
                 Image(systemName: "checkmark")
-                    .opacity(choice == count ? 1 : 0)
+                    .opacity(selected ? 1 : 0)
                     .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }
-        .accessibilityAddTraits(choice == count ? .isSelected : [])
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("review-size-\(count)")
     }
 }

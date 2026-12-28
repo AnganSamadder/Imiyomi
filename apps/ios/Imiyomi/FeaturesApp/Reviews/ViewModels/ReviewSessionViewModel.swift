@@ -1568,7 +1568,10 @@ final class ReviewSessionViewModel: ObservableObject {
             if policy == .normal, !isReviewingOffline, pendingByAssignment.isEmpty,
                mutationByAssignment.isEmpty, persistedActive.isEmpty, pendingHalfCompletionCount == 0,
                sessionItems.count > 1 {
-                freshQueue = (ReviewSessionSetup(available: sessionItems.count), [:], sessionItems)
+                let setup = ReviewSessionSetup(prompts: loadedItems.lazy.map { item in
+                    .init(assignmentID: item.assignment.id, type: item.assignment.subjectType, level: item.subject.level)
+                })
+                freshQueue = (setup, [:], sessionItems)
             }
             // Today warms new prompts in memory. A visible draft or any prior recovery
             // evidence still follows the normal durable path.
@@ -1849,13 +1852,13 @@ final class ReviewSessionViewModel: ObservableObject {
         return freshQueue?.setup
     }
 
-    /// The first prompt stays in place. Until grading starts, All can restore
-    /// the exact initial order from the same in-memory load.
+    /// Filter whole assignments before applying the budget. Clearing filters
+    /// restores excluded prompts without drawing another random number.
     func applySessionSize(_ count: Int, to setup: ReviewSessionSetup) async -> Bool {
         guard !isSubmitting, reviewSessionSetup?.id == setup.id, (1...setup.available).contains(count),
               let lease = effectLifecycle.acquire(.settings) else { return false }
         defer { effectLifecycle.release(lease) }
-        if count == (sessionSize?.selected ?? setup.available) { return true }
+        if count == (sessionSize?.selected ?? setup.available), setup.filter == freshQueue?.setup.filter { return true }
 
         isSubmitting = true
         defer { isSubmitting = false }
@@ -1865,8 +1868,9 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         // Use the live prompts: opening a prefetched session can swap the first
-        // question and its companion. Only the excluded positions need restoring.
-        let source = ReviewSessionSetup.restoring(freshQueue.excluded, into: unseenQueue)
+        // question and its companion. A filter can also exclude the visible prompt,
+        // so position zero belongs to the same sequence as the unseen prompts.
+        let source = ReviewSessionSetup.restoring(freshQueue.excluded, into: [currentItem] + unseenQueue)
         var expected = Set<PromptKey>()
         for session in freshQueue.sessions.values {
             expected.insert(PromptKey(assignmentID: session.assignmentID, questionType: .meaning))
@@ -1874,37 +1878,31 @@ final class ReviewSessionViewModel: ObservableObject {
                 expected.insert(PromptKey(assignmentID: session.assignmentID, questionType: .reading))
             }
         }
-        for item in [currentItem] + source {
+        for item in source {
             let key = PromptKey(assignmentID: item.assignment.id, questionType: item.questionType)
             guard expected.remove(key) != nil else { return false }
         }
         guard expected.isEmpty else { return false }
 
+        guard let selection = setup.selection(from: source, count: count, assignmentID: \.assignment.id),
+              let first = selection.prompts.first else { return false }
+
         let previous = (unseenQueue, sessionItems, sessionSize)
-        var excluded: [Int: QueueItem] = [:]
-        if count == setup.available {
-            unseenQueue = source
-            sessionItems = freshQueue.sessions
-            sessionSize = nil
-        } else {
-            let selected = ReviewSessionSetup.selectedAssignmentIDs(
-                in: [currentItem.assignment.id] + source.map { $0.assignment.id }, count: count
-            )
-            unseenQueue = source.enumerated().compactMap { index, item in
-                if selected.contains(item.assignment.id) { return item }
-                excluded[index] = item
-                return nil
-            }
-            sessionItems = freshQueue.sessions.filter { selected.contains($0.key) }
-            sessionSize = ReviewSessionSizeSnapshot(selected: count, available: setup.available)
-        }
+        setCurrentItem(first, source: .unseen)
+        unseenQueue = Array(selection.prompts.dropFirst())
+        sessionItems = freshQueue.sessions.filter { selection.ids.contains($0.key) }
+        sessionSize = count == setup.available ? nil : ReviewSessionSizeSnapshot(selected: count, available: setup.available)
         guard await persistVisibleSession() else {
             if self.freshQueue?.setup.id == setup.id {
+                setCurrentItem(currentItem, source: .unseen)
                 (unseenQueue, sessionItems, sessionSize) = previous
             }
             return false
         }
-        if self.freshQueue?.setup.id == setup.id { self.freshQueue?.excluded = excluded }
+        if self.freshQueue?.setup.id == setup.id {
+            self.freshQueue?.excluded = selection.excluded
+            self.freshQueue?.setup.filter = setup.filter
+        }
         return true
     }
 

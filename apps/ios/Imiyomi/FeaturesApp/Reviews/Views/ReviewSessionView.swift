@@ -938,7 +938,7 @@ struct ReviewSessionView: View {
                 .disabled(viewModel.isSubmitting)
                 .accessibilityLabel("Session size")
                 .accessibilityValue("\(viewModel.sessionSize?.selected ?? setup.available) of \(setup.available) subjects")
-                .accessibilityHint("Choose how many subjects to review this session")
+                .accessibilityHint("Filter by type or level and choose how many subjects to review")
                 .accessibilityIdentifier("review-session-size")
             }
         }
