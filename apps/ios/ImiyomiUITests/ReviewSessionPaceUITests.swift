@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 @MainActor
@@ -20,7 +21,26 @@ final class ReviewSessionPaceUITests: XCTestCase {
         size.tap()
     }
 
-    func testPaceUpdatesTheEstimateAndCancelKeepsTheAppliedPace() {
+    func testEstimatedWorkloadFitsAtAccessibilitySizeInDarkMode() throws {
+        let app = UITestApplicationFactory.make(appearance: .dark)
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityMedium.rawValue]
+        defer { app.terminate() }
+        openSessionSize(in: app)
+
+        let estimate = app.buttons["review-size-five-minutes"]
+        XCTAssertTrue(estimate.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        estimate.tap()
+        let pace = app.buttons["review-size-pace"]
+        XCTAssertTrue(pace.waitForExistence(timeout: 5))
+        XCTAssertTrue(estimate.isSelected)
+        XCTAssertTrue((estimate.value as? String)?.hasPrefix("8 subjects. We estimate 15 seconds") == true)
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
+        let apply = app.buttons["review-size-apply"]
+        apply.tap()
+        XCTAssertTrue(app.staticTexts["16 questions left"].waitForExistence(timeout: 5))
+    }
+
+    func testPaceUpdatesTheEstimateAndCancelKeepsTheAppliedPace() throws {
         let app = UITestApplicationFactory.make(appearance: .light)
         defer { app.terminate() }
         openSessionSize(in: app)
@@ -32,6 +52,7 @@ final class ReviewSessionPaceUITests: XCTestCase {
         XCTAssertFalse(pace.exists)
         estimate.tap()
         XCTAssertTrue(pace.waitForExistence(timeout: 5))
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
         pace.tap()
         let thirty = app.buttons["30 seconds"]
         XCTAssertTrue(thirty.waitForExistence(timeout: 5))
@@ -48,7 +69,9 @@ final class ReviewSessionPaceUITests: XCTestCase {
         XCTAssertTrue(ten.waitForExistence(timeout: 5))
         ten.tap()
         XCTAssertTrue((estimate.value as? String)?.hasPrefix("12 subjects. We estimate 10 seconds") == true)
-        app.buttons["review-size-cancel"].tap()
+        let cancel = app.buttons["review-size-cancel"]
+        XCTAssertEqual(cancel.label, "Cancel")
+        cancel.tap()
         XCTAssertTrue(apply.waitForNonExistence(timeout: 5))
         XCTAssertEqual(size.value as? String, "4 of 12 subjects")
         size.tap()

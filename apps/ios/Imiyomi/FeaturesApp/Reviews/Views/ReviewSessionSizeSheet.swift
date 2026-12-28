@@ -195,7 +195,9 @@ struct ReviewSessionSizeSheet: View {
                 VStack(alignment: .leading) {
                     Text(title).foregroundStyle(Color.primary)
                     if let detail {
-                        Text(detail).font(.footnote).foregroundStyle(.secondary)
+                        Text(detail)
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
                 }
                 .multilineTextAlignment(.leading)
