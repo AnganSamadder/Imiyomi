@@ -22,15 +22,17 @@ public struct OfflineReviewCompletion: Codable, Equatable, Identifiable, Sendabl
 
     public var syncStatus: OfflineReviewSyncStatus { savedSyncStatus ?? .waiting }
 
-    /// Project Saved Work for an enabled session without rewriting historical evidence.
-    public static func forOfflineSync(_ records: [Self], ownerID: String?) -> [Self] {
+    /// Owner filtering also applies when uploads are disabled. Never rewrite historical evidence.
+    public static func savedWork(_ records: [Self], ownerID: String?, syncEnabled: Bool) -> [Self] {
+        let visible = records.filter { $0.replayOwnerID == nil || $0.belongsTo(ownerID) }
+        guard syncEnabled else { return visible }
         let intervals = Dictionary(grouping: records, by: \.interval)
-        return records.compactMap { record in
-            if let owner = record.replayOwnerID, owner != ownerID { return nil }
+        return visible.map { record in
             guard record.syncStatus == .waiting else { return record }
             // A second answer for the same interval is ambiguous, even after a rejection.
             guard record.belongsTo(ownerID), record.savedSyncStatus == .waiting,
                   intervals[record.interval]?.count == 1,
+                  record.assignmentRevision.map({ $0 <= record.payload.createdAt }) ?? true,
                   let attempt = record.attempts.last, attempt.id == record.id, attempt.wasCorrect,
                   attempt.assignmentID == record.payload.assignmentID, attempt.subjectID == record.payload.subjectID,
                   attempt.timestamp == record.payload.createdAt else {
@@ -87,5 +89,52 @@ public struct OfflineReviewCompletion: Codable, Equatable, Identifiable, Sendabl
         attempts = expected.attemptHistory.filter {
             $0.assignmentID == pending.assignmentID && $0.endingSRSStage == nil && !retained.contains($0.id)
         }
+    }
+}
+
+/// Captured by the graded-answer transaction. A later cache refresh cannot supply missing evidence.
+struct OfflineReviewEvidence: Codable, Hashable, Sendable {
+    let attemptID: UUID
+    let ownerID: String
+    let revision: Date?
+    let interval: ReviewRecoveryIntervalIdentity
+    let payload: ReviewMutationPayload
+}
+
+public extension ReviewSessionSnapshot {
+    func recordingOfflineEvidence(
+        for pending: PendingReviewSnapshot, ownerID: String, revision: Date?
+    ) throws -> Self {
+        let answer = try OfflineReviewCompletion(expected: self, pending: pending)
+        var result = self
+        result.offlineReviewEvidence = OfflineReviewEvidence(
+            attemptID: answer.id, ownerID: ownerID, revision: revision, interval: answer.interval, payload: answer.payload
+        )
+        return result
+    }
+
+    /// The view rebuilds its feedback snapshot after grading and on restoration.
+    func retainingOfflineEvidence(from previous: Self?) -> Self {
+        var result = self
+        result.offlineReviewEvidence = nil
+        if let evidence = previous?.offlineReviewEvidence, evidence.attemptID == attemptHistory.last?.id,
+           pendingCommitAssignmentID == evidence.interval.assignmentID {
+            result.offlineReviewEvidence = evidence
+        }
+        return result
+    }
+
+    func offlineCompletion(for pending: PendingReviewSnapshot, ownerID: String?) throws -> OfflineReviewCompletion {
+        guard let evidence = offlineReviewEvidence else {
+            return try OfflineReviewCompletion(expected: self, pending: pending).transitioning(to: .needsReview)
+        }
+        guard evidence.ownerID == ownerID else { throw CancellationError() }
+        let answer = try OfflineReviewCompletion(
+            expected: self, pending: pending, assignmentRevision: evidence.revision, replayOwnerID: evidence.ownerID
+        )
+        guard answer.id == evidence.attemptID, answer.interval == evidence.interval, answer.payload == evidence.payload else {
+            throw ReviewMutationError.journalMismatch
+        }
+        return answer
     }
 }

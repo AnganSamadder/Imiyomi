@@ -3227,8 +3227,8 @@ struct UITestDashboardAppContainer:
                 ? makeFixtureSubjectStudyMaterialRepository() : nil,
             defaults: fixtureDefaults,
             isolation: isolation,
-            offlineReplayOwnerID: offlineStudyAvailability == .enabled && fixtureArguments.contains("-FixtureOfflineReview")
-                ? "fixture.\(fixtureRunID).\(fixtureScenario.rawValue)" : nil,
+            offlineReplayOwnerID: "fixture.\(fixtureRunID).\(fixtureScenario.rawValue)",
+            offlineReplayEnabled: offlineStudyAvailability == .enabled && fixtureArguments.contains("-FixtureOfflineReview"),
             reviewRecoverySeed: reviewRecoverySeed,
             reviewLifecycleRuntime: rootReviewFixtureLifecycleRuntime,
             accountProjection: accountProjection,
@@ -6199,11 +6199,22 @@ private struct UITestReviewPersistenceState: Codable, Sendable {
         )
     }
 
-    mutating func transitionOfflineReview(_ expected: OfflineReviewCompletion, to status: OfflineReviewSyncStatus) throws {
+    mutating func transitionOfflineReview(
+        _ expected: OfflineReviewCompletion, to status: OfflineReviewSyncStatus, fixture: UITestReviewFixture?
+    ) throws -> Bool {
         guard let index = offlineReviewCompletions?.firstIndex(of: expected) else {
             throw ReviewMutationError.journalMismatch
         }
+        if status == .unconfirmed {
+            let id = expected.interval.assignmentID
+            guard !pendingReviews.contains(where: { $0.resolvedAssignmentID(fixture: fixture) == id }),
+                  !reviewMutations.contains(where: { $0.payload.assignmentID == id }),
+                  offlineReviewCompletions?.contains(where: {
+                      $0.interval == expected.interval && $0.id != expected.id
+                  }) == false else { return false }
+        }
         offlineReviewCompletions?[index] = expected.transitioning(to: status)
+        return true
     }
 
     func quarantining(
@@ -6681,14 +6692,17 @@ private final class UITestReviewPersistenceStore {
         }
     }
 
-    func transitionOfflineReview(_ expected: OfflineReviewCompletion, to status: OfflineReviewSyncStatus) throws {
+    func transitionOfflineReview(
+        _ expected: OfflineReviewCompletion, to status: OfflineReviewSyncStatus, fixture: UITestReviewFixture?
+    ) throws -> Bool {
         try Self.reviewRecoverySeedLock.withLock {
             var state = try loadUnlocked()
-            try state.transitionOfflineReview(expected, to: status)
+            guard try state.transitionOfflineReview(expected, to: status, fixture: fixture) else { return false }
             let data = try prepareWrite(state)
             try Task.checkCancellation()
             defaults.set(data, forKey: answerStateStorageKey)
             recordSuccessfulWrite()
+            return true
         }
     }
 
@@ -6781,7 +6795,8 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     let defaults: UserDefaults
     let isolation: FixtureIsolationBoundary
     private let persistenceStore: UITestReviewPersistenceStore
-    private let offlineReplayOwnerID: String?
+    private let offlineReplayOwnerID: String
+    private let offlineReplayEnabled: Bool
     private var isSyncingOfflineBacklog = false
     private let reviewRecoverySeed: UITestReviewRecoverySeed?
     private let reviewLifecycleRuntime: RootReviewFixtureLifecycleRuntime?
@@ -6795,7 +6810,8 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         navigationMaterials: (any StudyMaterialRepositoryProtocol)? = nil,
         defaults: UserDefaults,
         isolation: FixtureIsolationBoundary,
-        offlineReplayOwnerID: String? = nil,
+        offlineReplayOwnerID: String,
+        offlineReplayEnabled: Bool,
         reviewRecoverySeed: UITestReviewRecoverySeed? = nil,
         reviewLifecycleRuntime: RootReviewFixtureLifecycleRuntime? = nil,
         accountProjection: UITestFixtureAccountProjectionStore? = nil,
@@ -6807,6 +6823,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         self.defaults = defaults
         self.isolation = isolation
         self.offlineReplayOwnerID = offlineReplayOwnerID
+        self.offlineReplayEnabled = offlineReplayEnabled
         self.reviewRecoverySeed = reviewRecoverySeed
         self.reviewLifecycleRuntime = reviewLifecycleRuntime
         self.accountProjection = accountProjection
@@ -7249,7 +7266,12 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
                 $0.assignmentID == item.assignmentID && $0.questionType == item.questionType
             }
         }
-        if let sessionSnapshot {
+        if var sessionSnapshot {
+            if offlineReplayEnabled, pendingReview.isComplete {
+                sessionSnapshot = try sessionSnapshot.recordingOfflineEvidence(
+                    for: pendingReview, ownerID: offlineReplayOwnerID, revision: nil
+                )
+            }
             state.reviewSession = sessionSnapshot
         }
         if let fixture,
@@ -7889,12 +7911,11 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
 
     func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion] {
         let records = try await loadPersistenceState().offlineReviewCompletions ?? []
-        guard let offlineReplayOwnerID else { return records }
-        return OfflineReviewCompletion.forOfflineSync(records, ownerID: offlineReplayOwnerID)
+        return OfflineReviewCompletion.savedWork(records, ownerID: offlineReplayOwnerID, syncEnabled: offlineReplayEnabled)
     }
 
     func syncOfflineReviewBacklog(while canSend: @escaping @MainActor @Sendable () -> Bool) async throws -> Date? {
-        guard offlineReplayOwnerID != nil, !isSyncingOfflineBacklog else { return nil }
+        guard offlineReplayEnabled, !isSyncingOfflineBacklog else { return nil }
         isSyncingOfflineBacklog = true
         defer { isSyncingOfflineBacklog = false }
         for completion in try await fetchOfflineReviewCompletions() where completion.syncStatus == .waiting {
@@ -7905,7 +7926,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
                 try await setOfflineReviewSyncStatus(.scheduleChanged, for: completion)
                 continue
             }
-            try await setOfflineReviewSyncStatus(.unconfirmed, for: completion)
+            guard try await setOfflineReviewSyncStatus(.unconfirmed, for: completion) else { continue }
             let review = try await submitReview(
                 assignmentId: payload.assignmentID, incorrectMeaningAnswers: payload.incorrectMeaningAnswers,
                 incorrectReadingAnswers: payload.incorrectReadingAnswers, createdAt: payload.createdAt
@@ -7919,7 +7940,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
     }
 
     func allowFreshReview(afterUnconfirmedOfflineReview id: UUID) async throws -> Bool {
-        guard !isSyncingOfflineBacklog, let offlineReplayOwnerID,
+        guard !isSyncingOfflineBacklog, offlineReplayEnabled,
               let completion = try await fetchOfflineReviewCompletions().first(where: { $0.id == id }),
               completion.belongsTo(offlineReplayOwnerID), completion.syncStatus == .unconfirmed,
               try await startReviewSession().contains(where: { completion.matches($0) }) else { return false }
@@ -7927,22 +7948,23 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
         return true
     }
 
+    @discardableResult
     private func setOfflineReviewSyncStatus(
         _ status: OfflineReviewSyncStatus, for expected: OfflineReviewCompletion
-    ) async throws {
+    ) async throws -> Bool {
         guard let accountProjection else {
-            try persistenceStore.transitionOfflineReview(expected, to: status)
-            return
+            return try persistenceStore.transitionOfflineReview(expected, to: status, fixture: fixture)
         }
         let original = try await accountProjection.reviewStateData()
         var state = try original.map {
             try JSONDecoder().decode(UITestReviewPersistenceState.self, from: $0)
         } ?? persistenceStore.load()
-        try state.transitionOfflineReview(expected, to: status)
+        guard try state.transitionOfflineReview(expected, to: status, fixture: fixture) else { return false }
         let data = try persistenceStore.prepareWrite(state)
         try Task.checkCancellation()
         try await accountProjection.replaceReviewStateData(data, expected: original)
         persistenceStore.recordSuccessfulWrite()
+        return true
     }
 
     func finalizeOfflineReview(
@@ -7955,8 +7977,8 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
             throw ReviewMutationError.journalMismatch
         }
         try expected.validateLocalFeedbackRecovery(pending: pending, mutations: [])
-        guard let offlineReplayOwnerID else { throw OfflineReferenceError.unavailable }
-        let completion = try OfflineReviewCompletion(expected: expected, pending: pending, replayOwnerID: offlineReplayOwnerID)
+        guard offlineReplayEnabled else { throw OfflineReferenceError.unavailable }
+        let completion = try expected.offlineCompletion(for: pending, ownerID: offlineReplayOwnerID)
         guard state.offlineReviewCompletions?.contains(where: { $0.id == completion.id }) != true else {
             throw ReviewMutationError.journalMismatch
         }
@@ -7970,7 +7992,7 @@ actor UITestReviewSessionRepository: ReviewSessionRepositoryProtocol,
 
     func saveReviewSession(_ snapshot: ReviewSessionSnapshot) async throws {
         var state = try await loadPersistenceState()
-        state.reviewSession = snapshot
+        state.reviewSession = snapshot.retainingOfflineEvidence(from: state.reviewSession)
         try await savePersistenceState(state)
     }
 

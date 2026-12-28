@@ -409,9 +409,12 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
         ])
         let answer = try OfflineReviewCompletion(expected: original, pending: pending)
         try store.saveAssignmentsOrThrow([offlineAssignment(for: answer)])
-        try store.upsertPendingReview(pending)
-        try store.saveReviewSession(original)
-        return try store.finalizeOfflineReview(pending: pending, expected: original, successor: successor)
+        try store.persistReviewAnswer(
+            pendingReview: pending, activeQueueUpserts: [], activeQueueDeletes: [],
+            sessionSnapshot: original, offlineStudyAvailability: .enabled
+        )
+        let feedback = try XCTUnwrap(store.fetchReviewSession())
+        return try store.finalizeOfflineReview(pending: pending, expected: feedback, successor: successor)
     }
 
     func offlineAssignment(

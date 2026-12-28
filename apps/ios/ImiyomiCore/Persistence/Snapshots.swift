@@ -332,6 +332,7 @@ public struct ReviewSessionSnapshot: Sendable, Codable, Hashable {
     public let submissionError: String?
     public let retryAvailableAt: Date?
     public let pendingCommitAssignmentID: Int?
+    var offlineReviewEvidence: OfflineReviewEvidence?
     public let attemptHistory: [ReviewAttemptSnapshot]
     public let undo: ReviewSessionUndoSnapshot?
     public let canUndo: Bool

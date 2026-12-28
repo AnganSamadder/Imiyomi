@@ -165,11 +165,13 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         activeQueueDeletes: [ActiveQueueItemSnapshot],
         sessionSnapshot: ReviewSessionSnapshot?
     ) async throws {
+        if offlineStudyAvailability == .enabled { try checkOfflineSyncOwner() }
         try persistenceManager.persistReviewAnswer(
             pendingReview: pendingReview,
             activeQueueUpserts: activeQueueUpserts,
             activeQueueDeletes: activeQueueDeletes,
-            sessionSnapshot: sessionSnapshot
+            sessionSnapshot: sessionSnapshot,
+            offlineStudyAvailability: offlineStudyAvailability
         )
     }
 
@@ -450,10 +452,12 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     }
 
     public func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion] {
-        let records = try persistenceManager.fetchOfflineReviewCompletions()
-        guard offlineStudyAvailability == .enabled else { return records }
         try checkOfflineSyncOwner()
-        return OfflineReviewCompletion.forOfflineSync(records, ownerID: try persistenceManager.offlineReviewOwnerID())
+        let records = try persistenceManager.fetchOfflineReviewCompletions()
+        guard !records.isEmpty else { return [] }
+        return OfflineReviewCompletion.savedWork(
+            records, ownerID: try persistenceManager.offlineReviewOwnerID(), syncEnabled: offlineStudyAvailability == .enabled
+        )
     }
 
     public func syncOfflineReviewBacklog(while canSend: @escaping @MainActor @Sendable () -> Bool) async throws -> Date? {
@@ -558,8 +562,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         }
         // There is no suspension between this last local check and marking the send.
         guard canSend(), try !hasOnlineReviewWork(id) else { return nil }
-        let outbound = record.transitioning(to: .unconfirmed)
-        try persistenceManager.updateOfflineReview(record, to: outbound)
+        guard let outbound = try persistenceManager.claimOfflineReview(record) else { return nil }
         persistenceManager.sendingOfflineAssignmentID = id
         defer { persistenceManager.sendingOfflineAssignmentID = nil }
 
@@ -620,7 +623,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         try checkOfflineSyncOwner()
         guard let record = try persistenceManager.fetchOfflineReviewCompletion(id: id),
               record.syncStatus == .unconfirmed, record.belongsTo(try persistenceManager.offlineReviewOwnerID()),
-              let revision = record.assignmentRevision,
+              let revision = record.assignmentRevision, revision <= record.payload.createdAt,
               persistenceManager.sendingOfflineAssignmentID != record.interval.assignmentID else { return false }
         let user = try await reviewRepository.fetchCurrentReviewUser()
         try checkOfflineSyncOwner(of: record)
@@ -680,8 +683,14 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     }
 
     public func saveReviewSession(_ snapshot: ReviewSessionSnapshot) async throws {
+        var snapshot = snapshot
+        if offlineStudyAvailability == .enabled, snapshot.pendingCommitAssignmentID != nil {
+            try checkOfflineSyncOwner()
+            snapshot = snapshot.retainingOfflineEvidence(from: try persistenceManager.fetchReviewSession())
+        }
         let encoded = try await sessionEncoder.encode(snapshot)
         try Task.checkCancellation()
+        if offlineStudyAvailability == .enabled { try checkOfflineSyncOwner() }
         try persistenceManager.saveEncodedReviewSession(encoded)
     }
 

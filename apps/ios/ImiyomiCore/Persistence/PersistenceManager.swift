@@ -1379,20 +1379,8 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             throw ReviewMutationError.journalMismatch
         }
         try expected.validateLocalFeedbackRecovery(pending: pending, mutations: [])
-        let revision: Date?
-        if let cached = try fetchAssignmentChecked(id: pending.assignmentID),
-           cached.subjectID == pending.subjectID, cached.subjectType == pending.subjectType,
-           cached.availableAt == pending.originalAvailableAt, cached.srsStage == pending.originalSRSStage,
-           !cached.hidden, cached.startedAt != nil {
-            revision = cached.serverRevision
-        } else {
-            revision = nil
-        }
-        let ownerID = try offlineReviewOwnerID()
-        let answer = try OfflineReviewCompletion(
-            expected: expected, pending: pending, assignmentRevision: revision, replayOwnerID: ownerID
-        )
-        let completion = revision != nil && ownerID != nil ? answer : answer.transitioning(to: .needsReview)
+        let answer = try expected.offlineCompletion(for: pending, ownerID: offlineReviewOwnerID())
+        let completion = answer.assignmentRevision == nil ? answer.transitioning(to: .needsReview) : answer
         // SwiftData's unique-key upsert must never replace a prior answer or its receipt.
         guard try offlineReviewRow(id: completion.id) == nil else { throw ReviewMutationError.journalMismatch }
         do {
@@ -1408,6 +1396,17 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             context.rollback()
             throw error
         }
+    }
+
+    /// Assignment lookup suspends. Recheck the interval against the durable rows at the point of claim.
+    func claimOfflineReview(_ record: OfflineReviewCompletion) throws -> OfflineReviewCompletion? {
+        guard record.syncStatus == .waiting, record.belongsTo(try offlineReviewOwnerID()),
+              try !fetchOfflineReviewCompletions().contains(where: {
+                  $0.interval == record.interval && $0.id != record.id
+              }) else { return nil }
+        let outbound = record.transitioning(to: .unconfirmed)
+        try updateOfflineReview(record, to: outbound)
+        return outbound
     }
 
     /// Commits transitions before transport and records a matching receipt with local activity in one save.
@@ -1578,13 +1577,31 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         }
     }
 
+    private func recordingOfflineEvidence(
+        _ snapshot: ReviewSessionSnapshot, pending: PendingReviewSnapshot
+    ) throws -> ReviewSessionSnapshot {
+        guard let owner = try offlineReviewOwnerID() else { return snapshot }
+        let revision: Date?
+        if let cached = try fetchAssignmentChecked(id: pending.assignmentID),
+           cached.subjectID == pending.subjectID, cached.subjectType == pending.subjectType,
+           cached.availableAt == pending.originalAvailableAt, cached.srsStage == pending.originalSRSStage,
+           !cached.hidden, cached.startedAt != nil,
+           let updated = cached.serverRevision, updated <= pending.updatedAt {
+            revision = updated
+        } else {
+            revision = nil
+        }
+        return try snapshot.recordingOfflineEvidence(for: pending, ownerID: owner, revision: revision)
+    }
+
     /// Saves the final graded answer and its frozen mutation preflight in the
     /// same SwiftData transaction.
     public func persistReviewAnswer(
         pendingReview: PendingReviewSnapshot,
         activeQueueUpserts: [ActiveQueueItemSnapshot],
         activeQueueDeletes: [ActiveQueueItemSnapshot],
-        sessionSnapshot: ReviewSessionSnapshot?
+        sessionSnapshot: ReviewSessionSnapshot?,
+        offlineStudyAvailability: OfflineStudyAvailability = .production
     ) throws {
         guard context.hasChanges == false else {
             throw ReviewAnswerPersistenceError.dirtyPersistenceContext
@@ -1605,7 +1622,10 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
                     questionType: item.questionType
                 )
             }
-            if let sessionSnapshot {
+            if var sessionSnapshot {
+                if offlineStudyAvailability == .enabled, pendingReview.isComplete {
+                    sessionSnapshot = try recordingOfflineEvidence(sessionSnapshot, pending: pendingReview)
+                }
                 try applyReviewSession(sessionSnapshot)
             }
             try save()
