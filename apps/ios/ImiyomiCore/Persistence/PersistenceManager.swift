@@ -1331,6 +1331,16 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         }
     }
 
+    // Different review screens can construct repositories over the same main-actor store.
+    var isSyncingOfflineBacklog = false
+    var sendingOfflineAssignmentID: Int?
+
+    func offlineReviewOwnerID() throws -> String? {
+        let users = try context.fetch(FetchDescriptor<PersistentUser>())
+        guard users.count == 1, let id = users.first?.id, !id.isEmpty else { return nil }
+        return id
+    }
+
     public func fetchOfflineReviewCompletions() throws -> [OfflineReviewCompletion] {
         let descriptor = FetchDescriptor<PersistentReviewSession>(
             predicate: #Predicate<PersistentReviewSession> { $0.id.starts(with: "offline-review.") }
@@ -1369,10 +1379,22 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
             throw ReviewMutationError.journalMismatch
         }
         try expected.validateLocalFeedbackRecovery(pending: pending, mutations: [])
-        let cachedAssignment = try fetchAssignmentChecked(id: pending.assignmentID)
-        let revision = cachedAssignment?.availableAt == pending.originalAvailableAt &&
-            cachedAssignment?.srsStage == pending.originalSRSStage ? cachedAssignment?.serverRevision : nil
-        let completion = try OfflineReviewCompletion(expected: expected, pending: pending, assignmentRevision: revision)
+        let revision: Date?
+        if let cached = try fetchAssignmentChecked(id: pending.assignmentID),
+           cached.subjectID == pending.subjectID, cached.subjectType == pending.subjectType,
+           cached.availableAt == pending.originalAvailableAt, cached.srsStage == pending.originalSRSStage,
+           !cached.hidden, cached.startedAt != nil {
+            revision = cached.serverRevision
+        } else {
+            revision = nil
+        }
+        let ownerID = try offlineReviewOwnerID()
+        let answer = try OfflineReviewCompletion(
+            expected: expected, pending: pending, assignmentRevision: revision, replayOwnerID: ownerID
+        )
+        let completion = revision != nil && ownerID != nil ? answer : answer.transitioning(to: .needsReview)
+        // SwiftData's unique-key upsert must never replace a prior answer or its receipt.
+        guard try offlineReviewRow(id: completion.id) == nil else { throw ReviewMutationError.journalMismatch }
         do {
             context.insert(PersistentReviewSession(
                 id: "offline-review.\(completion.id.uuidString)", version: 1,

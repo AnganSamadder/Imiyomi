@@ -11,12 +11,6 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     private let offlineStudyAvailability: OfflineStudyAvailability
     private let isCurrentAccount: @MainActor () -> Bool
     private let sessionEncoder = ReviewSessionEncoder()
-    private var isSyncingOfflineBacklog = false
-    private var sendingOfflineAssignmentID: Int?
-
-    private enum OfflineSyncAttempt {
-        case skipped, attempted, rateLimited(Date)
-    }
 
     public init(
         assignmentRepository: AssignmentRepositoryProtocol,
@@ -223,7 +217,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     public func prepareReviewMutation(
         _ payload: ReviewMutationPayload
     ) async throws -> ReviewMutationSnapshot {
-        guard sendingOfflineAssignmentID != payload.assignmentID else {
+        guard persistenceManager.sendingOfflineAssignmentID != payload.assignmentID else {
             throw ReviewMutationError.postForbidden(.reconciliationRequired)
         }
         if let existing = try persistenceManager.fetchReviewMutation(
@@ -456,19 +450,23 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
     }
 
     public func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion] {
-        try persistenceManager.fetchOfflineReviewCompletions()
+        let records = try persistenceManager.fetchOfflineReviewCompletions()
+        guard offlineStudyAvailability == .enabled else { return records }
+        try checkOfflineSyncOwner()
+        return OfflineReviewCompletion.forOfflineSync(records, ownerID: try persistenceManager.offlineReviewOwnerID())
     }
 
     public func syncOfflineReviewBacklog(while canSend: @escaping @MainActor @Sendable () -> Bool) async throws -> Date? {
-        guard offlineStudyAvailability == .enabled, canSend(), !isSyncingOfflineBacklog else { return nil }
-        isSyncingOfflineBacklog = true
-        defer { isSyncingOfflineBacklog = false }
-        try checkOfflineSyncOwner()
-        let records = try persistenceManager.fetchOfflineReviewCompletions()
+        guard offlineStudyAvailability == .enabled, canSend(),
+              !persistenceManager.isSyncingOfflineBacklog else { return nil }
+        persistenceManager.isSyncingOfflineBacklog = true
+        defer { persistenceManager.isSyncingOfflineBacklog = false }
+        let records = try await fetchOfflineReviewCompletions()
         let queued = records.filter { $0.syncStatus == .waiting }.sorted {
             ($0.payload.createdAt, $0.id.uuidString) < ($1.payload.createdAt, $1.id.uuidString)
         }
-        guard let first = queued.first else { return nil }
+        guard let first = queued.first, canSend() else { return nil }
+        try checkOfflineSyncOwner(of: first)
         if let deadline = queued.compactMap(\.retryAt).max(), deadline > now() { return deadline }
 
         let user: User
@@ -477,31 +475,20 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         } catch NetworkError.rateLimited(let seconds) {
             return try pauseOfflineSync(first, for: seconds)
         }
-        try checkOfflineSyncOwner()
-        guard user.id == persistenceManager.fetchUser()?.id else { throw CancellationError() }
+        try checkOfflineSyncOwner(of: first)
+        guard first.belongsTo(user.id) else { throw CancellationError() }
         guard !user.isOnVacation else { return nil }
 
-        var attemptedIntervals = Set(records.filter {
-            $0.syncStatus == .synced || $0.syncStatus == .scheduleChanged || $0.syncStatus.hadUnconfirmedUpload
-        }.map(\.interval))
         for record in queued {
-            try checkOfflineSyncOwner()
+            try checkOfflineSyncOwner(of: record)
             guard canSend() else { break }
-            if attemptedIntervals.contains(record.interval) {
-                try persistenceManager.updateOfflineReview(record, to: record.transitioning(to: .needsReview))
-                continue
-            }
             if user.subscription.maxLevelGranted < 60 {
                 guard let subject = persistenceManager.fetchSubjectSnapshot(id: record.interval.subjectID),
                       subject.level <= user.subscription.maxLevelGranted else { continue }
             }
             if try hasOnlineReviewWork(record.interval.assignmentID) { continue }
             do {
-                switch try await syncOfflineReview(record, canSend: canSend) {
-                case .skipped: break
-                case .attempted: attemptedIntervals.insert(record.interval)
-                case .rateLimited(let deadline): return deadline
-                }
+                if let deadline = try await syncOfflineReview(record, canSend: canSend) { return deadline }
             } catch NetworkError.rateLimited(let seconds) {
                 return try pauseOfflineSync(record, for: seconds)
             }
@@ -509,13 +496,16 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         return nil
     }
 
-    private func checkOfflineSyncOwner() throws {
+    private func checkOfflineSyncOwner(of record: OfflineReviewCompletion? = nil) throws {
         try Task.checkCancellation()
         guard isCurrentAccount() else { throw CancellationError() }
+        if let record, !record.belongsTo(try persistenceManager.offlineReviewOwnerID()) {
+            throw CancellationError()
+        }
     }
 
     private func pauseOfflineSync(_ record: OfflineReviewCompletion, for seconds: Int) throws -> Date {
-        try checkOfflineSyncOwner()
+        try checkOfflineSyncOwner(of: record)
         let deadline = now().addingTimeInterval(TimeInterval(max(1, seconds)))
         try persistenceManager.updateOfflineReview(record, to: record.transitioning(to: .waiting, retryAt: deadline))
         return deadline
@@ -528,55 +518,50 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
 
     private func syncOfflineReview(
         _ record: OfflineReviewCompletion, canSend: @MainActor () -> Bool
-    ) async throws -> OfflineSyncAttempt {
+    ) async throws -> Date? {
         let id = record.interval.assignmentID
         let assignment: Assignment
         do {
             assignment = try await reviewRepository.fetchCurrentAssignment(id: id)
         } catch let error where offlineSyncHTTPStatus(error) == 404 {
-            try checkOfflineSyncOwner()
+            try checkOfflineSyncOwner(of: record)
             try persistenceManager.updateOfflineReview(record, to: record.transitioning(to: .scheduleChanged))
-            return .skipped
+            return nil
         }
-        try checkOfflineSyncOwner()
+        try checkOfflineSyncOwner(of: record)
         guard assignment.id == id, assignment.data.subjectID == record.interval.subjectID,
               assignment.data.subjectType.rawValue == record.interval.subjectType,
               record.payload.assignmentID == id, record.payload.subjectID == record.interval.subjectID,
               record.payload.subjectType == record.interval.subjectType else {
             try persistenceManager.updateOfflineReview(record, to: record.transitioning(to: .needsReview))
-            return .skipped
+            return nil
         }
         if let cached = try newerCachedAssignment(than: assignment) {
             let status: OfflineReviewSyncStatus = cached.hidden || cached.availableAt != record.interval.availableAt ||
                 cached.srsStage != record.interval.srsStage ? .scheduleChanged : .needsReview
             try persistenceManager.updateOfflineReview(record, to: record.transitioning(to: status))
-            return .skipped
+            return nil
         }
         guard let due = assignment.data.availableAt, matchesActiveInterval(assignment, record.interval) else {
             try persistenceManager.updateOfflineReview(
                 record, to: record.transitioning(to: .scheduleChanged), observedAssignment: assignment
             )
-            return .skipped
+            return nil
         }
-        // Old completions lack a revision. Require server evidence that the assignment was
-        // already in its current state when the recorded interval first became due.
-        let revisionMatches = assignment.dataUpdatedAt.map { revision in
-            record.assignmentRevision.map { $0 == revision } ?? (revision <= due)
-        } ?? false
         let payload = record.payload
         let wireTime = ReviewRequestTimestamp.wireDate(from: payload.createdAt)
-        guard revisionMatches,
+        guard let revision = record.assignmentRevision, assignment.dataUpdatedAt == revision,
               payload.incorrectMeaningAnswers >= 0, payload.incorrectReadingAnswers >= 0,
               let wireTime, due < wireTime, wireTime < now() else {
             try persistenceManager.updateOfflineReview(record, to: record.transitioning(to: .needsReview))
-            return .skipped
+            return nil
         }
         // There is no suspension between this last local check and marking the send.
-        guard canSend(), try !hasOnlineReviewWork(id) else { return .skipped }
+        guard canSend(), try !hasOnlineReviewWork(id) else { return nil }
         let outbound = record.transitioning(to: .unconfirmed)
         try persistenceManager.updateOfflineReview(record, to: outbound)
-        sendingOfflineAssignmentID = id
-        defer { sendingOfflineAssignmentID = nil }
+        persistenceManager.sendingOfflineAssignmentID = id
+        defer { persistenceManager.sendingOfflineAssignmentID = nil }
 
         let receipt: ReviewSubmission
         do {
@@ -585,9 +570,9 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
                 incorrectReadingAnswers: payload.incorrectReadingAnswers, createdAt: payload.createdAt
             )
         } catch {
-            try checkOfflineSyncOwner()
+            try checkOfflineSyncOwner(of: record)
             if case NetworkError.rateLimited(let seconds) = error {
-                return .rateLimited(try pauseOfflineSync(outbound, for: seconds))
+                return try pauseOfflineSync(outbound, for: seconds)
             }
             if (error as? NetworkError) == .unauthorized || offlineSyncHTTPStatus(error) == 403 {
                 try persistenceManager.updateOfflineReview(outbound, to: record)
@@ -595,15 +580,15 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
             }
             if [404, 409, 422].contains(offlineSyncHTTPStatus(error) ?? 0) {
                 try persistenceManager.updateOfflineReview(outbound, to: record.transitioning(to: .needsReview))
-                return .skipped
+                return nil
             }
             if let error = error as? NetworkError, error == .noConnection || error.isServerError { throw error }
-            return .attempted
+            return nil
         }
-        try checkOfflineSyncOwner()
+        try checkOfflineSyncOwner(of: record)
         let accepted = ReviewMutationAcceptedResult(review: receipt.review, updatedAssignment: receipt.updatedAssignment)
         guard accepted.isCoherent(with: payload), receipt.review.data.startingSRSStage == record.interval.srsStage else {
-            return .attempted
+            return nil
         }
         let synced = record.transitioning(to: .synced)
         do {
@@ -612,7 +597,7 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
             // Retry only the local transaction with the already confirmed receipt.
             try persistenceManager.updateOfflineReview(outbound, to: synced, receipt: receipt)
         }
-        return .attempted
+        return nil
     }
 
     private func matchesActiveInterval(_ assignment: Assignment, _ interval: ReviewRecoveryIntervalIdentity) -> Bool {
@@ -634,18 +619,24 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         guard offlineStudyAvailability == .enabled else { return false }
         try checkOfflineSyncOwner()
         guard let record = try persistenceManager.fetchOfflineReviewCompletion(id: id),
-              record.syncStatus == .unconfirmed, sendingOfflineAssignmentID != record.interval.assignmentID else {
-            return false
-        }
+              record.syncStatus == .unconfirmed, record.belongsTo(try persistenceManager.offlineReviewOwnerID()),
+              let revision = record.assignmentRevision,
+              persistenceManager.sendingOfflineAssignmentID != record.interval.assignmentID else { return false }
+        let user = try await reviewRepository.fetchCurrentReviewUser()
+        try checkOfflineSyncOwner(of: record)
+        guard record.belongsTo(user.id), !user.isOnVacation else { return false }
         let assignment: Assignment
         do {
             assignment = try await reviewRepository.fetchCurrentAssignment(id: record.interval.assignmentID)
         } catch let error where offlineSyncHTTPStatus(error) == 404 {
             return false
         }
-        try checkOfflineSyncOwner()
-        guard assignment.dataUpdatedAt != nil, try newerCachedAssignment(than: assignment) == nil else { return false }
-        guard matchesActiveInterval(assignment, record.interval),
+        try checkOfflineSyncOwner(of: record)
+        guard assignment.id == record.interval.assignmentID,
+              assignment.data.subjectID == record.interval.subjectID,
+              assignment.data.subjectType.rawValue == record.interval.subjectType,
+              assignment.dataUpdatedAt != nil, try newerCachedAssignment(than: assignment) == nil else { return false }
+        guard assignment.dataUpdatedAt == revision, matchesActiveInterval(assignment, record.interval),
               assignment.data.availableAt.map({ $0 < now() }) == true else {
             try persistenceManager.updateOfflineReview(record, to: record, observedAssignment: assignment)
             return false
