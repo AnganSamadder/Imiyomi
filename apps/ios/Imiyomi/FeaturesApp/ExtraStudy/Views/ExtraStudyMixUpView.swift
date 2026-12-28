@@ -160,7 +160,8 @@ private struct MixUpPractice: View {
                 Text("Tap Done to return to the same Extra Study question.")
             } else {
                 AppCard {
-                    prompt
+                    let info = ExtraStudySubjectPresentation(subject: quiz.current.subject)
+                    prompt(info)
                     if let feedback = quiz.feedback {
                         Text(japanese: "Your answer: \(answer)")
                             .fixedSize(horizontal: false, vertical: true)
@@ -184,7 +185,7 @@ private struct MixUpPractice: View {
                         )
                         .frame(minHeight: 44)
                         .focused($focused)
-                        .accessibilityLabel("\(side) for \(quiz.current.subject.characters ?? "")")
+                        .accessibilityLabel("\(side) for \(info.subjectTypeLabel) \(info.displayName)")
                         .accessibilityIdentifier("mix-up-answer")
                         .onAppear { focused = true }
                         AppPrimaryButton(title: "Check Answer", action: submit)
@@ -204,9 +205,8 @@ private struct MixUpPractice: View {
         return quiz.requiresExactSpelling ? "Meaning • Exact spelling" : "Meaning"
     }
 
-    private var prompt: some View {
-        let info = ExtraStudySubjectPresentation(subject: quiz.current.subject)
-        return VStack(alignment: .leading) {
+    private func prompt(_ info: ExtraStudySubjectPresentation) -> some View {
+        VStack(alignment: .leading) {
             Text("\(side) • \(quiz.completed + 1) of 2").font(.headline)
             Text(japanese: info.displayName).font(.largeTitle.bold())
             Text(info.subjectTypeLabel).font(.subheadline)

@@ -59,6 +59,7 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         advance.tap()
         let draft = app.textFields["mix-up-answer"]
         XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        XCTAssertTrue(draft.label.contains("Kanji") && draft.label.contains("屋"))
         XCTAssertEqual(draft.value as? String, "rooff")
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         app.typeText(XCUIKeyboardKey.delete.rawValue)
@@ -67,6 +68,8 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         let correct = app.descendants(matching: .any)["mix-up-correct"]
         XCTAssertTrue(correct.waitForExistence(timeout: 5))
         advance.tap()
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        XCTAssertTrue(draft.label.contains("Kanji") && draft.label.contains("部"))
         submit("part", in: app)
         XCTAssertTrue(correct.waitForExistence(timeout: 5))
         advance.tap()
