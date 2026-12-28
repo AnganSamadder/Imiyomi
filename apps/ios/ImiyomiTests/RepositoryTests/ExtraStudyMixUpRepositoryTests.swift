@@ -49,6 +49,43 @@ struct ExtraStudyMixUpRepositoryTests {
         }
     }
 
+    @Test func singleKanjiVocabularyKeepsItsReadingContextAfterRestoration() async throws {
+        let store = PersistenceManager(inMemory: true)
+        try store.saveUserOrThrow(user("reader"))
+        for id in [1, 2] {
+            let type: SubjectType = id == 1 ? .vocabulary : .kanji
+            store.context.insert(PersistentAssignment(from: Assignment(
+                id: id, object: "assignment", url: "", dataUpdatedAt: nil,
+                data: AssignmentData(
+                    createdAt: .now, subjectID: id, subjectType: type,
+                    srsStage: id == 1 ? 2 : 6, startedAt: .now
+                )
+            )))
+            store.context.insert(PersistentSubject(
+                id: id, object: type.rawValue, url: "", dataUpdatedAt: nil, level: 1,
+                slug: "山", documentURL: "", hiddenAt: nil, characters: "山",
+                meanings: [.init(meaning: "Mountain", primary: true, acceptedAnswer: true)],
+                readings: [.init(reading: id == 1 ? "やま" : "さん", primary: true, acceptedAnswer: true)],
+                meaningMnemonic: nil, meaningHint: nil, readingMnemonic: nil, readingHint: nil,
+                componentSubjectIDsJSON: id == 1 ? try JSONEncoder().encode([2]) : nil
+            ))
+        }
+        try store.save()
+        let repository = ExtraStudyRepository(persistenceManager: store)
+        let queues = try await repository.fetchExtraStudy(now: .now)
+        let fresh = try #require(queues.recentLessons.first)
+        let restored = ExtraStudySessionSubject(subject: fresh).subject
+        #expect(fresh.componentSubjectIDs == [2])
+        #expect(restored.componentSubjectIDs.isEmpty)
+        for prompt in [fresh, restored] {
+            let query = ExtraStudyMixUp(prompt: prompt, answer: "サン", kind: .reading)
+            guard case .belongsToPrompt = try await repository.findMixUp(query, in: queues) else {
+                Issue.record("A valid kanji reading became a vocabulary mix-up")
+                return
+            }
+        }
+    }
+
     private func user(_ id: String) -> User {
         User(
             id: id, username: id, level: 4, profileURL: "", startedAt: .now,

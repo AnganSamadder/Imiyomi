@@ -44,7 +44,10 @@ actor ExtraStudyMixUpReader {
                 readings: row.readings.map { ReadingSnapshot(from: $0) },
                 auxiliaryMeanings: row.auxiliaryMeaningsJSON.flatMap {
                     try? decoder.decode([AuxiliaryMeaning].self, from: $0)
-                } ?? []
+                } ?? [],
+                componentSubjectIDs: row.id == query.prompt.id ? row.componentSubjectIDsJSON.flatMap {
+                    try? decoder.decode([Int].self, from: $0)
+                } ?? [] : []
             )
         }
         return try query.find(in: subjects, synonyms: synonyms)

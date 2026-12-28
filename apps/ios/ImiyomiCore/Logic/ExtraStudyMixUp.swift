@@ -48,14 +48,27 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
         }
         guard let expected, !key.isEmpty, let glyph = prompt.characters, !glyph.isEmpty else { return .noMatch }
 
-        var seen = Set([prompt.id])
+        // Saved prompts omit component IDs. Resolve the relationship from the same
+        // learned catalog regardless of whether the kanji or the word appears first.
+        var readingContext = prompt
+        var relatedKanji: [SubjectSnapshot] = []
+        var seen = Set<Int>()
         var alternatives: [Item] = []
         for subject in learned {
             try Task.checkCancellation()
             guard subject.catalogState != .locked, subject.catalogState != .inLessons,
                   let characters = subject.characters, !characters.isEmpty,
-                  characters != glyph || subject.object != prompt.object,
                   seen.insert(subject.id).inserted else { continue }
+            if subject.id == prompt.id {
+                if characters == glyph, subject.object == prompt.object, !subject.componentSubjectIDs.isEmpty {
+                    readingContext = subject
+                }
+                continue
+            }
+            if characters == glyph {
+                guard subject.object != prompt.object else { continue }
+                if kind == .reading, subject.object == "kanji" { relatedKanji.append(subject) }
+            }
             let personal = synonyms[subject.id] ?? []
             let match: String?
             switch kind {
@@ -69,11 +82,11 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
                 match = subject.acceptedReadings.first { AnswerChecker.normalizeReading($0) == key }
             }
             guard let match else { continue }
-            if kind == .reading,
-               AnswerChecker.evaluateReading(answer, for: prompt, relatedKanji: [subject]) == .alternateKanjiReading {
-                return .belongsToPrompt
-            }
             alternatives.append(Item(subject: subject, answer: match, synonyms: personal))
+        }
+        if !relatedKanji.isEmpty,
+           AnswerChecker.evaluateReading(answer, for: readingContext, relatedKanji: relatedKanji) == .alternateKanjiReading {
+            return .belongsToPrompt
         }
         guard !alternatives.isEmpty else { return .noMatch }
         return .matches(
