@@ -29,14 +29,15 @@ final class ReviewWidgetPreviewUITests: XCTestCase {
 
         let privacy = app.switches["review-widget-privacy"]
         UITestNativeControl.toggle(privacy)
-        expectLabel("Details hidden", on: face)
-        XCTAssertFalse(face.label.contains("18"))
-        XCTAssertFalse(face.label.contains("Next batch"))
-        XCTAssertFalse(face.label.contains("Updated"))
+        expectPrivateFace(face)
         UITestNativeControl.toggle(privacy)
         expectLabel("due now", on: face)
 
         let picker = app.buttons["review-widget-sample"]
+        picker.tap()
+        app.buttons["Caught up"].tap()
+        expectLabel("0 due now", on: face)
+        XCTAssertTrue(face.label.contains("Next batch"))
         picker.tap()
         app.buttons["Nothing scheduled"].tap()
         expectLabel("No upcoming reviews", on: face)
@@ -44,14 +45,33 @@ final class ReviewWidgetPreviewUITests: XCTestCase {
         app.buttons["Out of date"].tap()
         expectLabel("Out of date", on: face)
         XCTAssertFalse(face.label.contains("due now"))
-        app.buttons["review-widget-refresh"].tap()
+        let refresh = app.buttons["review-widget-refresh"]
+        refresh.tap()
         expectLabel("due now", on: face)
+
+        picker.tap()
+        app.buttons["No data"].tap()
+        expectLabel("No review data", on: face)
+        UITestNativeControl.toggle(privacy)
+        expectPrivateFace(face)
+        refresh.tap()
+        XCTAssertTrue(refresh.waitForNonExistence(timeout: 5))
+        expectPrivateFace(face)
+        UITestNativeControl.toggle(privacy)
+        expectLabel("18 due now", on: face)
 
         app.navigationBars["Review Widget"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(link.waitForExistence(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected)
         app.tabBars.buttons["Today"].tap()
         expectDashboardCount(on: reviews)
+    }
+
+    private func expectPrivateFace(_ face: XCUIElement) {
+        expectLabel("Details hidden", on: face)
+        XCTAssertFalse(face.label.contains("18"))
+        XCTAssertFalse(face.label.contains("Next batch"))
+        XCTAssertFalse(face.label.contains("Updated"))
     }
 
     private func expectDashboardCount(on reviews: XCUIElement) {

@@ -51,32 +51,30 @@ struct ReviewWidgetFace: View {
     @Environment(\.calendar) private var calendar
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            content.fixedSize(horizontal: false, vertical: true)
-            // Keep the entire summary on compact widget hosts. The scrollable
-            // in-app preview can expand to the full accessibility text size.
-            content.dynamicTypeSize(...DynamicTypeSize.large)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("review-widget-face")
-        .privacySensitive()
-    }
-
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label("Reviews", systemImage: "flame.fill")
-                .font(.headline)
-                .foregroundStyle(renderingMode == .fullColor ? appearance.accent : Color.primary)
-                .widgetAccentable()
-                .unredacted()
-            switch entry.displayState(redacted: !redactionReasons.isEmpty) {
-            case .current(let snapshot):
+        switch entry.displayState(redacted: !redactionReasons.isEmpty) {
+        case .hidden:
+            // A privacy-sensitive combined element also masks its children's
+            // accessibility labels. Only this static replacement opts out.
+            VStack(alignment: .leading, spacing: 4) {
+                title
+                Label("Details hidden", systemImage: "lock.fill")
+                    .font(.subheadline)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Reviews. Details hidden.")
+            .accessibilityIdentifier("review-widget-face")
+            .unredacted()
+        case .current(let snapshot):
+            summary {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(snapshot.dueCount, format: .number)
                         .font(.system(.largeTitle, design: .rounded, weight: .bold))
                         .monospacedDigit()
                     Text("due now").font(.headline)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(snapshot.dueCount) due now")
                 if let next = snapshot.nextBatch {
                     Text("Next batch \(timestamp(next))")
                 } else {
@@ -85,22 +83,47 @@ struct ReviewWidgetFace: View {
                 Text("Updated \(timestamp(snapshot.updatedAt))")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-            case .stale(let date):
+            }
+        case .stale(let date):
+            summary {
                 Text("Out of date").font(.title2.bold())
                 Text("Open Imiyomi to refresh.")
                 Text("Updated \(date.formatted(date: .abbreviated, time: .shortened))")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-            case .unavailable:
+            }
+        case .unavailable:
+            summary {
                 Text("No review data").font(.title2.bold())
                 Text("Open Imiyomi to sync.")
-            case .hidden:
-                Label("Details hidden", systemImage: "lock.fill")
-                    .unredacted()
             }
+        }
+    }
+
+    private var title: some View {
+        Label("Reviews", systemImage: "flame.fill")
+            .font(.headline)
+            .foregroundStyle(renderingMode == .fullColor ? appearance.accent : Color.primary)
+            .widgetAccentable()
+    }
+
+    private func summary<Details: View>(@ViewBuilder details: () -> Details) -> some View {
+        let content = VStack(alignment: .leading, spacing: 4) {
+            title
+            details()
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
+
+        return ViewThatFits(in: .vertical) {
+            content.fixedSize(horizontal: false, vertical: true)
+            // Keep the entire summary on compact widget hosts. The scrollable
+            // in-app preview can expand to the full accessibility text size.
+            content.dynamicTypeSize(...DynamicTypeSize.large)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("review-widget-face")
+        .privacySensitive()
     }
 
     private func timestamp(_ date: Date) -> String {
