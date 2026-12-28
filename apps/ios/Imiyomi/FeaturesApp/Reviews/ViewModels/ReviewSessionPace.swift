@@ -4,18 +4,18 @@ enum ReviewSessionPace {
     static let secondsPerQuestion = 15
 
     static func fiveMinuteCount(
-        in eligiblePrompts: some Sequence<(assignmentID: Int, hasReadings: Bool)>
+        in eligibleSubjects: some Sequence<ReviewSessionSetup.Subject>
     ) -> Int {
         var secondsLeft = 5 * 60 - 60
-        var included = Set<Int>()
-        for prompt in eligiblePrompts where !included.contains(prompt.assignmentID) {
+        var count = 0
+        for subject in eligibleSubjects {
             // The other side can be much later in the shuffled queue. Reserve
             // it now, and stop at the first subject that won't fit in order.
-            let cost = (prompt.hasReadings ? 2 : 1) * secondsPerQuestion
+            let cost = (subject.hasReadings ? 2 : 1) * secondsPerQuestion
             guard cost <= secondsLeft else { break }
             secondsLeft -= cost
-            included.insert(prompt.assignmentID)
+            count += 1
         }
-        return included.count
+        return count
     }
 }

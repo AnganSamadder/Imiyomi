@@ -36,6 +36,29 @@ final class ReviewSessionPaceUITests: XCTestCase {
         XCTAssertEqual(app.buttons["review-wrap-up-button"].value as? String, "Off")
 
         size.tap()
+        let disclosure = app.descendants(matching: .any).matching(identifier: "review-filter-disclosure").firstMatch
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 5))
+        disclosure.tap()
+        for id in ["review-filter-minimum", "review-filter-maximum"] {
+            let picker = app.buttons[id]
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            picker.tap()
+            let level = app.buttons["Level 4"]
+            XCTAssertTrue(level.waitForExistence(timeout: 5))
+            level.tap()
+        }
+        XCTAssertTrue(app.buttons["review-size-4"].waitForExistence(timeout: 5))
+        XCTAssertTrue(estimate.isSelected)
+        XCTAssertTrue((estimate.value as? String)?.hasPrefix("4 subjects.") == true)
+        apply.tap()
+        XCTAssertTrue(apply.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["8 questions left"].waitForExistence(timeout: 5))
+        XCTAssertEqual(size.value as? String, "4 of 12 subjects")
+
+        size.tap()
+        let clear = app.buttons["review-filter-clear"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 5))
+        clear.tap()
         let ten = app.buttons["review-size-10"]
         XCTAssertTrue(ten.waitForExistence(timeout: 5))
         XCTAssertTrue(estimate.isSelected)

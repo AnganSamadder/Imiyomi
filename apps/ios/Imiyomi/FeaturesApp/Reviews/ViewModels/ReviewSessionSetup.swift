@@ -19,7 +19,7 @@ struct ReviewSessionSetup: Identifiable {
 
     let id = UUID()
     private let subjects: [Int: Subject]
-    private let promptIDs: [Int]
+    private let orderedIDs: [Int]
     let levels: [Int]
     var filter = ReviewSessionFilter()
     var choice: Choice = .all
@@ -27,10 +27,8 @@ struct ReviewSessionSetup: Identifiable {
     var matchingCount: Int { subjects.values.lazy.filter(filter.includes).count }
 
     var fiveMinuteCount: Int {
-        let eligible = promptIDs.lazy.compactMap { subjects[$0] }.filter(filter.includes)
-        return ReviewSessionPace.fiveMinuteCount(in: eligible.map {
-            (assignmentID: $0.assignmentID, hasReadings: $0.hasReadings)
-        })
+        let eligible = orderedIDs.lazy.compactMap { subjects[$0] }.filter(filter.includes)
+        return ReviewSessionPace.fiveMinuteCount(in: eligible)
     }
 
     /// Keep assignment order for estimates. Prefetch can exchange the sides of
@@ -38,12 +36,12 @@ struct ReviewSessionSetup: Identifiable {
     init(prompts: some Sequence<Subject>) {
         var metadata: [Int: Subject] = [:]
         var ids: [Int] = []
-        for prompt in prompts {
+        for prompt in prompts where metadata[prompt.assignmentID] == nil {
             metadata[prompt.assignmentID] = prompt
             ids.append(prompt.assignmentID)
         }
         subjects = metadata
-        promptIDs = ids
+        orderedIDs = ids
         levels = Set(subjects.values.map(\.level)).sorted()
     }
 

@@ -62,7 +62,7 @@ struct ReviewSessionSizeSheet: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done", systemImage: "checkmark") {
                         guard let count else { return }
-                        Task {
+                        Task { [setup] in
                             if await viewModel.applySessionSize(count, to: setup) {
                                 dismiss()
                             } else {

@@ -7,25 +7,35 @@ import WaniKaniCore
 struct ReviewSessionPaceTests {
     @Test
     func neverPadsShortQueuesOrCountsTheSameSubjectTwice() {
-        let single = (assignmentID: 1, hasReadings: false)
-        let paired = (assignmentID: 2, hasReadings: true)
-        #expect(ReviewSessionPace.fiveMinuteCount(in: []) == 0)
-        #expect(ReviewSessionPace.fiveMinuteCount(in: [paired, paired]) == 1)
-        #expect(ReviewSessionPace.fiveMinuteCount(in: [single, paired, paired]) == 2)
+        let single = ReviewSessionSetup.Subject(assignmentID: 1, type: .radical, level: 1, hasReadings: false)
+        let paired = ReviewSessionSetup.Subject(assignmentID: 2, type: .kanji, level: 1, hasReadings: true)
+        #expect(ReviewSessionSetup(prompts: []).fiveMinuteCount == 0)
+        #expect(ReviewSessionSetup(prompts: [paired, paired]).fiveMinuteCount == 1)
+        #expect(ReviewSessionSetup(prompts: [single, paired, paired]).fiveMinuteCount == 2)
     }
 
     @Test
     func reservesLaterSidesWithoutSkippingAnExpensiveSubject() {
-        let pairs = (1...9).map { (assignmentID: $0, hasReadings: true) }
-        let single = (assignmentID: 10, hasReadings: false)
+        let pairs = (1...9).map {
+            ReviewSessionSetup.Subject(assignmentID: $0, type: .vocabulary, level: $0, hasReadings: true)
+        }
+        let singles = (10...11).map {
+            ReviewSessionSetup.Subject(assignmentID: $0, type: .kanaVocabulary, level: 4, hasReadings: false)
+        }
         // Seven pairs and a single leave one question. The next pair won't
         // fit, even though a later single would. Filtering changes that prefix.
-        let prompts = Array(pairs.prefix(7)) + [single] + Array(pairs.suffix(2))
-            + [(assignmentID: 11, hasReadings: false)] + pairs
-        #expect(ReviewSessionPace.fiveMinuteCount(in: prompts) == 8)
-        let filtered = prompts.filter { $0.assignmentID != 8 && $0.assignmentID != 9 }
-        #expect(ReviewSessionPace.fiveMinuteCount(in: filtered) == 9)
-        #expect(ReviewSessionPace.fiveMinuteCount(in: pairs + pairs) == 8)
+        var prompts = pairs
+        prompts.insert(singles[0], at: 7)
+        prompts.append(singles[1])
+        var setup = ReviewSessionSetup(prompts: prompts + pairs)
+        #expect(setup.fiveMinuteCount == 8)
+        setup.filter = .init(kind: .vocabulary, maximumLevel: 7)
+        #expect(setup.fiveMinuteCount == 9)
+        setup.filter.minimumLevel = 7
+        #expect(setup.fiveMinuteCount == 1)
+        setup.filter.kind = .kanji
+        #expect(setup.fiveMinuteCount == 0)
+        #expect(ReviewSessionSetup(prompts: pairs + pairs).fiveMinuteCount == 8)
     }
 
     @Test
@@ -36,7 +46,7 @@ struct ReviewSessionPaceTests {
         let assignments = (1...12).map { id in
             let type: SubjectType = id == 1 ? .radical : (id == 2 ? .kanaVocabulary : .kanji)
             let subject = SubjectSnapshot(
-                id: id + 100, object: type.rawValue, characters: "日", slug: "sun-\(id)", level: 1,
+                id: id + 100, object: type.rawValue, characters: "日", slug: "sun-\(id)", level: id <= 2 ? 1 : 2,
                 meanings: [MeaningSnapshot(meaning: "Sun", primary: true, acceptedAnswer: true)],
                 readings: type == .kanji
                     ? [ReadingSnapshot(reading: "にち", primary: true, acceptedAnswer: true, type: "onyomi")]
@@ -51,6 +61,10 @@ struct ReviewSessionPaceTests {
         let model = ReviewSessionViewModel(
             reviewSessionRepository: repository, subjectDetailRepository: MockSubjectDetailRepository(),
             subjectRelationsRepository: relations, studyMaterialRepository: MockStudyMaterialRepository(),
+            settingsRepository: MockStudySettingsRepository(settings: .init(
+                autoplayAudio: false, lessonBatchSize: 5, reviewPresentationOrder: .lowerLevelsFirst,
+                undoButtonEnabled: true, lastSyncDate: nil
+            )),
             shufflesInitialQueue: false, now: { now }
         )
         repository.mockAssignments = Array(assignments.dropFirst(2))
@@ -59,8 +73,9 @@ struct ReviewSessionPaceTests {
         #expect(prefetched.fiveMinuteCount == 8)
         #expect(repository.reviewSessionSnapshot == nil)
 
-        // Two meaning-only subjects become eligible before the first answer.
-        repository.mockAssignments = assignments
+        // Two new meaning-only subjects arrive last, but lower-level priority
+        // puts them first. Sizing in repository order would give eight, not nine.
+        repository.mockAssignments.append(contentsOf: assignments.prefix(2))
         await model.load()
         let stale = await model.applySessionSize(prefetched.fiveMinuteCount, to: prefetched)
         #expect(stale == false)
@@ -75,8 +90,9 @@ struct ReviewSessionPaceTests {
 
         now.addTimeInterval(3_600)
         await model.persistVisibleSessionFromView()
-        let reopened = try #require(model.reviewSessionSetup)
+        var reopened = try #require(model.reviewSessionSetup)
         #expect(reopened.fiveMinuteCount == 9)
+        reopened.choice = .fiveMinutes
         let applied = await model.applySessionSize(reopened.fiveMinuteCount, to: reopened)
         try #require(applied)
         let saved = try #require(repository.reviewSessionSnapshot)
@@ -93,6 +109,24 @@ struct ReviewSessionPaceTests {
         #expect(saved.timerModeEnabled == false)
         #expect(saved.isWrapUpEnabled == false)
         #expect(model.remainingQuestionCount == 16)
+        var filtered = try #require(model.reviewSessionSetup)
+        #expect(filtered.choice == .fiveMinutes)
+        filtered.filter.kind = .kanji
+        #expect(filtered.fiveMinuteCount == 8)
+        let limited = await model.applySessionSize(filtered.fiveMinuteCount, to: filtered)
+        try #require(limited)
+        let kanji = try #require(repository.reviewSessionSnapshot)
+        let first = try #require(kanji.currentItem)
+        let expected = full.unseenQueue.filter { (3...10).contains($0.assignmentID) }
+        #expect([first] + kanji.unseenQueue == expected)
+        #expect(kanji.queueRandomState == full.queueRandomState)
+
+        // Changing to a manual eight must stick even when the queue is identical.
+        filtered.choice = .custom
+        let manual = await model.applySessionSize(8, to: filtered)
+        try #require(manual)
+        #expect(model.reviewSessionSetup?.choice == .custom)
+        #expect(repository.reviewSessionSnapshot == kanji)
         #expect(repository.submitReviewCalls.isEmpty)
         #expect(repository.pendingReviews.isEmpty)
     }
