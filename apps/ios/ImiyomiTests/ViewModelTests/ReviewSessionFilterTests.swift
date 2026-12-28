@@ -105,7 +105,7 @@ struct ReviewSessionFilterTests {
         let applied = await model.applySessionSize(2, to: setup)
         try #require(applied)
         let filtered = try #require(repository.reviewSessionSnapshot)
-        for choice in [ReviewSessionSetup.Choice.custom, .all, .custom] {
+        for choice in [ReviewSessionSetup.Choice.custom, .all, .fiveMinutes, .custom] {
             setup.choice = choice
             let changed = await model.applySessionSize(2, to: setup)
             try #require(changed)
@@ -115,7 +115,10 @@ struct ReviewSessionFilterTests {
         }
         setup.filter = .init()
         #expect(setup.choice == .custom)
-        let cleared = await model.applySessionSize(2, to: setup)
+        let stored = try #require(model.sessionSize?.selected)
+        let manual = try #require(setup.counts(customCount: String(stored)).selected)
+        #expect(manual == 2)
+        let cleared = await model.applySessionSize(manual, to: setup)
         try #require(cleared)
         #expect(repository.reviewSessionSnapshot?.sessionItems.map(\.assignmentID) == [1, 2])
     }

@@ -39,6 +39,25 @@ struct ReviewSessionPaceTests {
     }
 
     @Test
+    func clearingFiltersDistinguishesManualAllAndEstimatedCounts() {
+        let subjects = (1...12).map {
+            ReviewSessionSetup.Subject(assignmentID: $0, type: .kanji, level: $0 <= 4 ? 4 : 1, hasReadings: true)
+        }
+        let choices: [(ReviewSessionSetup.Choice, Int)] = [(.custom, 4), (.all, 12), (.fiveMinutes, 8)]
+        for (choice, expected) in choices {
+            var setup = ReviewSessionSetup(prompts: subjects + subjects)
+            setup.filter = .init(minimumLevel: 4)
+            setup.choice = choice
+            let custom = choice == .custom ? "4" : ""
+            #expect(setup.counts(customCount: custom).selected == 4)
+            setup.filter = .init()
+            #expect(setup.counts(customCount: custom).selected == expected)
+            setup.filter.kind = .radicals
+            #expect(setup.counts(customCount: custom).selected == nil)
+        }
+    }
+
+    @Test
     func refreshedPrefetchKeepsWholeSubjectsThroughPauseAndResize() async throws {
         let repository = MockReviewSessionRepository()
         let relations = MockSubjectRelationsRepository()

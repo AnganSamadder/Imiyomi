@@ -31,6 +31,19 @@ struct ReviewSessionSetup: Identifiable {
         return ReviewSessionPace.fiveMinuteCount(in: eligible)
     }
 
+    func counts(customCount: String) -> (matches: Int, suggested: Int, selected: Int?) {
+        let matches = matchingCount
+        let suggested = fiveMinuteCount
+        let requested: Int? = switch choice {
+        case .all: matches
+        case .fiveMinutes: suggested
+        case .preset(let amount): amount
+        case .custom: Int(customCount)
+        }
+        let selected = requested.flatMap { $0 > 0 && $0 <= matches ? $0 : nil }
+        return (matches, suggested, selected)
+    }
+
     /// Keep assignment order for estimates. Prefetch can exchange the sides of
     /// a pair in place, so only the live queue can supply the actual questions.
     init(prompts: some Sequence<Subject>) {

@@ -20,15 +20,7 @@ struct ReviewSessionSizeSheet: View {
     }
 
     var body: some View {
-        let matches = setup.matchingCount
-        let suggested = setup.fiveMinuteCount
-        let requested: Int? = switch setup.choice {
-        case .all: matches
-        case .fiveMinutes: suggested
-        case .preset(let amount): amount
-        case .custom: Int(customCount)
-        }
-        let count = requested.flatMap { $0 > 0 && $0 <= matches ? $0 : nil }
+        let (matches, suggested, count) = setup.counts(customCount: customCount)
         NavigationStack {
             Form {
                 ReviewSessionFiltersSection(
