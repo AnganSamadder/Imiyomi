@@ -103,6 +103,7 @@ enum SettingsPreferenceFamily: String, CaseIterable, Hashable, Sendable {
     case interleaveAdvancedLessons
     case reviewSRSUpdateIndicator
     case reviewPresentationOrder
+    case reviewPromptOrder
     case notifications
     case reminderConfiguration
     case undoButton
@@ -128,6 +129,8 @@ enum SettingsPreferenceFamily: String, CaseIterable, Hashable, Sendable {
             "Review SRS update indicator"
         case .reviewPresentationOrder:
             "Review ordering"
+        case .reviewPromptOrder:
+            "Review question order"
         case .notifications:
             "Study reminders"
         case .reminderConfiguration:
@@ -1312,6 +1315,7 @@ final class SettingsHubViewModel: ObservableObject {
     @Published private(set) var interleaveAdvancedLessons = true
     @Published private(set) var reviewSRSUpdateIndicator = true
     @Published private(set) var reviewPresentationOrder: ReviewPresentationOrder = .shuffled
+    @Published private(set) var reviewPromptOrder: ReviewPromptOrder = .spaced
     @Published private(set) var notificationsEnabled = false
     @Published private(set) var notificationPermissionState: NotificationPermissionState = .notRequested
     @Published private(set) var notificationErrorMessage: String?
@@ -1591,6 +1595,11 @@ final class SettingsHubViewModel: ObservableObject {
     func setReviewPresentationOrder(_ value: ReviewPresentationOrder) async {
         reviewPresentationOrder = value
         await enqueueSave(for: .reviewPresentationOrder)
+    }
+
+    func setReviewPromptOrder(_ value: ReviewPromptOrder) async {
+        reviewPromptOrder = value
+        await enqueueSave(for: .reviewPromptOrder)
     }
 
     func setNotificationsEnabled(_ value: Bool) async {
@@ -2105,6 +2114,7 @@ final class SettingsHubViewModel: ObservableObject {
             interleaveAdvancedLessons: interleaveAdvancedLessons,
             reviewSRSUpdateIndicator: reviewSRSUpdateIndicator,
             reviewPresentationOrder: reviewPresentationOrder,
+            reviewPromptOrder: reviewPromptOrder,
             studyReminderConfiguration: studyReminderConfiguration,
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,
@@ -2124,6 +2134,7 @@ final class SettingsHubViewModel: ObservableObject {
         interleaveAdvancedLessons = settings.interleaveAdvancedLessons
         reviewSRSUpdateIndicator = settings.reviewSRSUpdateIndicator
         reviewPresentationOrder = settings.reviewPresentationOrder
+        reviewPromptOrder = settings.reviewPromptOrder
         studyReminderConfiguration = settings.studyReminderConfiguration
         notificationsEnabled = settings.notificationsEnabled
         undoButtonEnabled = settings.undoButtonEnabled
@@ -2155,6 +2166,8 @@ final class SettingsHubViewModel: ObservableObject {
             reviewSRSUpdateIndicator = settings.reviewSRSUpdateIndicator
         case .reviewPresentationOrder:
             reviewPresentationOrder = settings.reviewPresentationOrder
+        case .reviewPromptOrder:
+            reviewPromptOrder = settings.reviewPromptOrder
         case .notifications:
             notificationsEnabled = settings.notificationsEnabled
         case .reminderConfiguration:
@@ -2190,6 +2203,8 @@ final class SettingsHubViewModel: ObservableObject {
                 draft.reviewSRSUpdateIndicator != durable.reviewSRSUpdateIndicator
             case .reviewPresentationOrder:
                 draft.reviewPresentationOrder != durable.reviewPresentationOrder
+            case .reviewPromptOrder:
+                draft.reviewPromptOrder != durable.reviewPromptOrder
             case .notifications:
                 draft.notificationsEnabled != durable.notificationsEnabled
             case .reminderConfiguration:

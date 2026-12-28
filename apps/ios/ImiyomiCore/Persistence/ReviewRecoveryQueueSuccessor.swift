@@ -49,6 +49,7 @@ public extension ReviewRecoveryQuarantineRequest {
             pendingHalfCompletionCount: retainedPending.filter(\.isHalfComplete).count,
             pronunciationRandomOffset: session.pronunciationRandomOffset,
             queueRandomState: session.queueRandomState,
+            reviewPromptOrder: session.reviewPromptOrder,
             localResourceBundle: session.localResourceBundle,
             quarantinedAttemptIDs: Set(session.quarantinedAttemptIDs ?? []).union(
                 session.attemptHistory.filter { assignmentIDs.contains($0.assignmentID) }.map(\.id)
