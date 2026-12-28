@@ -524,6 +524,59 @@ final class SyncManagerTests: XCTestCase {
         XCTAssertEqual(results.subjects.map(\.id), [3])
     }
 
+    func test_failedKanjiRepairCannotRestoreRemovedDefinitionOrPublishReplacement() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("RepairRemoval-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let user = referenceSyncUser(level: 1)
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let hash = OfflineReferenceIdentity.digest(user.id)
+        let store = OfflineReferenceStore(directory: directory)
+        let context = OfflineReferenceSyncContext(store: store, credentialScope: scope)
+        let subjects = levelOneSyncSubjects()
+        environment.preferences.lastSyncDate = Date(timeIntervalSince1970: 1_700_000_000)
+        let first = incrementalKanjiClient(user, full: subjectPage([subjects[1]]))
+        try await environment.makeSync(client: first, offlineReference: context).syncEverything()
+        let watermark = try XCTUnwrap(environment.preferences.lastSyncDate)
+        let held = try await store.open(credentialScope: scope, userIdentityHash: hash, at: Date())
+        let original = try await held.subject(id: 2, at: Date())
+        XCTAssertNotNil(original)
+
+        // The full traversal omits 2 and needs to repair 1. Fail the repair
+        // after the user and assignment saves, before the new publication.
+        let replacement = subjectPage([subjects[18], subjects[0]])
+        environment.faults.failSaveAt = environment.faults.saveCount + 3
+        do {
+            let client = incrementalKanjiClient(user, full: replacement)
+            try await environment.makeSync(client: client, offlineReference: context).syncEverything()
+            XCTFail("Expected the repair save to fail")
+        } catch SyncTestFailure.save {}
+        XCTAssertEqual(environment.preferences.lastSyncDate, watermark)
+        XCTAssertNil(environment.persistence.levelKanjiCatalog)
+        XCTAssertNil(environment.persistence.fetchSubject(id: 1))
+        do {
+            _ = try await held.subject(id: 2, at: Date())
+            XCTFail("The failed repair restored a removed definition")
+        } catch OfflineReferenceError.unavailable {}
+        do {
+            _ = try await store.open(credentialScope: scope, userIdentityHash: hash, at: Date())
+            XCTFail("A failed repair published a replacement")
+        } catch OfflineReferenceError.unavailable {}
+
+        let retry = incrementalKanjiClient(user, full: replacement)
+        try await environment.makeSync(client: retry, offlineReference: context).syncEverything()
+        let queries = await retry.subjectQueries()
+        XCTAssertEqual(queries.count, 2)
+        XCTAssertNotNil(queries.first?["updated_after"])
+        XCTAssertEqual(queries.last, [:])
+        XCTAssertNotNil(environment.persistence.fetchSubject(id: 1))
+        XCTAssertNil(environment.persistence.fetchSubject(id: 19))
+        let fresh = try await store.open(credentialScope: scope, userIdentityHash: hash, at: Date())
+        let visible = try await fresh.subjects(ids: [1, 2, 19], at: Date())
+        XCTAssertEqual(visible.map(\.id), [1])
+    }
+
     func test_removedSubjectCannotSurviveReplacementAndLaterHiddenDelta() async throws {
         let environment = try SyncTestEnvironment()
         defer { environment.clean() }
