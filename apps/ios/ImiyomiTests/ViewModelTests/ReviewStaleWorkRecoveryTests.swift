@@ -620,6 +620,8 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertTrue(archive.mutations.isEmpty)
         let saved = ReviewSavedWorkSession(archive)
         XCTAssertEqual(saved.status(for: 42), .prepared)
+        XCTAssertEqual(saved.snapshot?.attemptHistory.last?.userAnswer, "がく")
+        XCTAssertNil(saved.draftDescription, "The graded answer already appears in the attempt history")
 
         let original = try XCTUnwrap(archive.originalSession)
         let otherJournal = ReviewRecoveryMutationEvidence(

@@ -19,6 +19,14 @@ struct ReviewSavedWorkSession {
     var draftDescription: String? {
         guard let snapshot, !snapshot.userAnswer.isEmpty, let prompt = snapshot.currentItem,
               archive.selections.contains(where: { $0.assignmentID == prompt.assignmentID }) else { return nil }
+        // Feedback keeps the graded text in the field. A later draft can have identical spelling.
+        if snapshot.phase == ReviewSessionViewModel.ReviewPhase.feedback.rawValue,
+           let last = snapshot.attemptHistory.last,
+           last.assignmentID == prompt.assignmentID, last.subjectID == prompt.subjectID,
+           last.questionType == prompt.questionType, last.wasCorrect == snapshot.lastAnswerCorrect,
+           last.userAnswer == snapshot.userAnswer {
+            return nil
+        }
         return "Assignment \(prompt.assignmentID) · \(prompt.questionType)\nSaved answer or draft: \(snapshot.userAnswer)"
     }
 

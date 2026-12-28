@@ -23,6 +23,8 @@ extension OfflineReferenceUITests {
         let savedAnswer = content.staticTexts["review-saved-local-answer"]
         reveal(savedAnswer, in: app)
         XCTAssertTrue(savedAnswer.label.contains("Speech"))
+        XCTAssertFalse(content.staticTexts["review-archived-draft"].exists,
+                       "A graded answer must not appear a second time as a possible draft")
         XCTAssertFalse(content.textFields.firstMatch.exists)
         XCTAssertFalse(content.textViews.firstMatch.exists)
         XCTAssertFalse(content.buttons.firstMatch.exists)
