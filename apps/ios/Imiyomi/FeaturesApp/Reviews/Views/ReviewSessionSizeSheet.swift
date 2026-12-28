@@ -6,6 +6,7 @@ struct ReviewSessionSizeSheet: View {
     let setup: ReviewSessionSetup
     @ObservedObject var viewModel: ReviewSessionViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var choice: Int?
     @State private var customCount: String
     @FocusState private var editingCustom: Bool
@@ -34,7 +35,9 @@ struct ReviewSessionSizeSheet: View {
                         option("\(amount) subjects", count: amount)
                     }
                     LabeledContent("Custom") {
-                        TextField("1–\(setup.available)", text: $customCount)
+                        TextField("Custom subject count", text: $customCount, prompt:
+                            Text("1–\(setup.available)").foregroundColor(AppTheme.secondaryText(for: colorScheme))
+                        )
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                             .focused($editingCustom)
@@ -46,24 +49,30 @@ struct ReviewSessionSizeSheet: View {
                     }
                 } header: {
                     Text("This session")
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 } footer: {
-                    if count == setup.available {
-                        Text("Review every due subject. Meaning and reading count together.")
-                    } else if let count {
-                        Text("\(count) of \(setup.available) subjects. Meaning and reading count together. The rest stay due.")
-                    } else {
-                        Text("Enter a whole number from 1 to \(setup.available).")
+                    Group {
+                        if count == setup.available {
+                            Text("Review every due subject. Meaning and reading count together.")
+                        } else if let count {
+                            Text("\(count) of \(setup.available) subjects. Meaning and reading count together. The rest stay due.")
+                        } else {
+                            Text("Enter a whole number from 1 to \(setup.available).")
+                        }
                     }
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
             }
             .navigationTitle("Session size")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .tint(Color.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                    Button("Done", systemImage: "checkmark") {
                         guard let count else { return }
                         Task {
                             if await viewModel.applySessionSize(count, to: setup) {
@@ -73,6 +82,7 @@ struct ReviewSessionSizeSheet: View {
                             }
                         }
                     }
+                    .labelStyle(.iconOnly)
                     .disabled(count == nil)
                     .accessibilityIdentifier("review-size-apply")
                 }
@@ -85,6 +95,7 @@ struct ReviewSessionSizeSheet: View {
         }
         .disabled(viewModel.isSubmitting)
         .interactiveDismissDisabled(viewModel.isSubmitting)
+        .presentationBackground(Color(uiColor: .systemGroupedBackground))
         .presentationDetents([.medium, .large])
     }
 
@@ -95,7 +106,7 @@ struct ReviewSessionSizeSheet: View {
             choice = count
         } label: {
             HStack {
-                Text(title).foregroundStyle(.primary)
+                Text(title).foregroundStyle(Color.primary)
                 Spacer()
                 if choice == count { Image(systemName: "checkmark").accessibilityHidden(true) }
             }

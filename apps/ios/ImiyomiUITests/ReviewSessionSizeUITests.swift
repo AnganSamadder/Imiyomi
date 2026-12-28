@@ -2,7 +2,7 @@ import XCTest
 
 @MainActor
 final class ReviewSessionSizeUITests: XCTestCase {
-    func testOneSubjectLeavesElevenForTheNextSession() {
+    func testOneSubjectLeavesElevenForTheNextSession() throws {
         continueAfterFailure = false
         let app = UITestApplicationFactory.make()
         app.launchArguments += [
@@ -24,8 +24,11 @@ final class ReviewSessionSizeUITests: XCTestCase {
         let ten = app.buttons["review-size-10"]
         XCTAssertTrue(ten.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["review-size-25"].exists)
+        XCTAssertTrue(ten.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
         ten.tap()
         let apply = app.buttons["review-size-apply"]
+        XCTAssertEqual(apply.label, "Done")
         apply.tap()
         XCTAssertTrue(app.staticTexts["20 questions left"].waitForExistence(timeout: 5))
         XCTAssertTrue(apply.waitForNonExistence(timeout: 5))
