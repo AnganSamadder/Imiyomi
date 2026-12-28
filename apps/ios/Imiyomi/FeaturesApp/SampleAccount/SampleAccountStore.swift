@@ -83,6 +83,12 @@ extension SampleAccountStore: DashboardRepositoryProtocol, ProgressRepositoryPro
         )
     }
 
+    func findMixUp(
+        _ query: ExtraStudyMixUp, in snapshot: ExtraStudySnapshot
+    ) async throws -> ExtraStudyMixUp.Result {
+        try query.find(in: subjects, synonyms: materials.mapValues(\.meaningSynonyms))
+    }
+
     func fetchExtraStudy(now: Date) async throws -> ExtraStudySnapshot {
         let window: TimeInterval = 24 * 60 * 60
         var seen = Set<Int>()

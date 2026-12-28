@@ -1,0 +1,116 @@
+import Foundation
+
+/// A one-shot lookup for an already graded Extra Study prompt. Never part of the saved queue.
+public struct ExtraStudyMixUp: Equatable, Sendable {
+    public struct Item: Identifiable, Sendable {
+        public let subject: SubjectSnapshot
+        public let answer: String
+        fileprivate let synonyms: [String]
+
+        public var id: Int { subject.id }
+    }
+
+    public enum Result: Sendable {
+        case belongsToPrompt
+        case matches(prompt: Item, alternatives: [Item])
+        case noMatch
+    }
+
+    public let prompt: SubjectSnapshot
+    public let answer: String
+    public let kind: AnswerChecker.QuestionKind
+
+    public init(prompt: SubjectSnapshot, answer: String, kind: AnswerChecker.QuestionKind) {
+        self.prompt = prompt
+        self.answer = answer
+        self.kind = kind
+    }
+
+    public func find(
+        in learned: some Sequence<SubjectSnapshot>,
+        synonyms: [Int: [String]] = [:]
+    ) throws -> Result {
+        let ownSynonyms = synonyms[prompt.id] ?? []
+        let evaluation = AnswerChecker.evaluate(answer, for: prompt, questionKind: kind, userSynonyms: ownSynonyms)
+        guard evaluation == .incorrect || evaluation == .blacklistedMeaning else { return .belongsToPrompt }
+        let expected: String?
+        let key: String
+        switch kind {
+        case .meaning:
+            expected = prompt.meanings.first { $0.primary && $0.acceptedAnswer }?.meaning
+                ?? prompt.acceptedMeanings.first
+            key = AnswerChecker.normalizeMeaning(answer)
+        case .reading:
+            expected = prompt.readings.first { $0.primary && $0.acceptedAnswer }?.reading
+                ?? prompt.acceptedReadings.first
+            let kana = RomajiKanaConverter.convert(answer, targetScript: .hiragana).filter { !$0.isWhitespace }
+            key = AnswerChecker.normalizeReading(kana)
+        }
+        guard let expected, !key.isEmpty, let glyph = prompt.characters, !glyph.isEmpty else { return .noMatch }
+
+        var seen = Set([prompt.id])
+        var alternatives: [Item] = []
+        for subject in learned {
+            try Task.checkCancellation()
+            guard subject.catalogState != .locked, subject.catalogState != .inLessons,
+                  let characters = subject.characters, !characters.isEmpty,
+                  characters != glyph || subject.object != prompt.object,
+                  seen.insert(subject.id).inserted else { continue }
+            let personal = synonyms[subject.id] ?? []
+            let match: String?
+            switch kind {
+            case .meaning:
+                guard !subject.auxiliaryMeanings.contains(where: {
+                    $0.type == "blacklist" && AnswerChecker.normalizeMeaning($0.meaning) == key
+                }) else { continue }
+                match = AnswerChecker.acceptedMeaningAnswers(for: subject, userSynonyms: personal)
+                    .first { AnswerChecker.normalizeMeaning($0) == key }
+            case .reading:
+                match = subject.acceptedReadings.first { AnswerChecker.normalizeReading($0) == key }
+            }
+            guard let match else { continue }
+            if kind == .reading,
+               AnswerChecker.evaluateReading(answer, for: prompt, relatedKanji: [subject]) == .alternateKanjiReading {
+                return .belongsToPrompt
+            }
+            alternatives.append(Item(subject: subject, answer: match, synonyms: personal))
+        }
+        guard !alternatives.isEmpty else { return .noMatch }
+        return .matches(
+            prompt: Item(subject: prompt, answer: expected, synonyms: ownSynonyms),
+            alternatives: alternatives.sorted { $0.id < $1.id }
+        )
+    }
+
+    /// Both questions stay on the side that caused the mix-up.
+    public struct Quiz {
+        public let kind: AnswerChecker.QuestionKind
+        public private(set) var current: Item
+        private let other: Item
+        public private(set) var completed = 0
+        public private(set) var feedback: AnswerChecker.Evaluation?
+
+        public init(prompt: Item, match: Item, kind: AnswerChecker.QuestionKind) {
+            self.kind = kind
+            current = match
+            other = prompt
+        }
+
+        public mutating func submit(_ answer: String) {
+            guard completed < 2, feedback == nil,
+                  !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            feedback = AnswerChecker.evaluate(
+                answer, for: current.subject, questionKind: kind, userSynonyms: current.synonyms
+            )
+        }
+
+        public mutating func advance() {
+            guard let feedback else { return }
+            if feedback.isCorrect {
+                completed += 1
+                current = other
+            }
+            self.feedback = nil
+        }
+    }
+}

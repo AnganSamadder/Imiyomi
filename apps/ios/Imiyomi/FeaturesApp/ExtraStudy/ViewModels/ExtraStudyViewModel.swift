@@ -552,6 +552,31 @@ final class ExtraStudyViewModel: ObservableObject {
     }
     var currentSubject: SubjectSnapshot? { isStudying ? queue[currentIndex] : nil }
 
+    var mixUpQuery: ExtraStudyMixUp? {
+        guard case .incorrect = feedback, isSessionPresented, state == .loaded,
+              !isSessionInteractionBlockedByPersistence, endSessionConfirmation == nil,
+              let subject = currentSubject, let characters = subject.characters, !characters.isEmpty else {
+            return nil
+        }
+        return ExtraStudyMixUp(prompt: subject, answer: userAnswer, kind: questionType == .meaning ? .meaning : .reading)
+    }
+
+    func findMixUp(_ query: ExtraStudyMixUp) async throws -> ExtraStudyMixUp.Result {
+        let generation = latestLoadGeneration
+        guard mixUpQuery == query else { throw CancellationError() }
+        let result = try await repository.findMixUp(query, in: snapshot)
+        try Task.checkCancellation()
+        guard generation == latestLoadGeneration, mixUpQuery == query, canAccess([query.prompt]) else {
+            throw CancellationError()
+        }
+        if case let .matches(prompt, alternatives) = result {
+            let maximum = maximumSubjectLevel()
+            let visible = alternatives.filter { $0.subject.level > 0 && $0.subject.level <= maximum }
+            return visible.isEmpty ? .noMatch : .matches(prompt: prompt, alternatives: visible)
+        }
+        return result
+    }
+
     var canOpenKanaChart: Bool {
         isSessionPresented && isStudying && questionType == .reading
             && feedback == .none && !isSessionInteractionBlockedByPersistence
