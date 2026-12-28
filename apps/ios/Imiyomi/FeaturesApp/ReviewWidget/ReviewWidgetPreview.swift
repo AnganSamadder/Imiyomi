@@ -33,6 +33,7 @@ enum ReviewWidgetSample: String, CaseIterable {
 // Set WANIKANI_UI_TESTING=1, WANIKANI_NETWORK_DENY_ALL=1 and IMIYOMI_EPHEMERAL_FIXTURE=1.
 // Open Settings → Review Widget.
 struct ReviewWidgetPreview: View {
+    @Environment(\.colorScheme) private var colorScheme
     @State private var sample = ReviewWidgetSample.due
     @State private var previewDate = Date.now
     @State private var hideDetails = false
@@ -49,7 +50,8 @@ struct ReviewWidgetPreview: View {
                 .frame(maxWidth: .infinity)
             Text("This preview uses sample data. It can’t be added to your Home Screen yet.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                .accessibilityIdentifier("review-widget-preview-note")
             AppCard {
                 LabeledContent("Sample") {
                     Picker("Sample", selection: $sample) {

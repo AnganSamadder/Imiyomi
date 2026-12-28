@@ -48,6 +48,7 @@ struct ReviewWidgetFace: View {
     @AppAppearance private var appearance
     @Environment(\.redactionReasons) private var redactionReasons
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.calendar) private var calendar
 
     var body: some View {
@@ -80,17 +81,13 @@ struct ReviewWidgetFace: View {
                 } else {
                     Text("No upcoming reviews")
                 }
-                Text("Updated \(timestamp(snapshot.updatedAt))")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                updated(timestamp(snapshot.updatedAt))
             }
         case .stale(let date):
             summary {
                 Text("Out of date").font(.title2.bold())
                 Text("Open Imiyomi to refresh.")
-                Text("Updated \(date.formatted(date: .abbreviated, time: .shortened))")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                updated(date.formatted(date: .abbreviated, time: .shortened))
             }
         case .unavailable:
             summary {
@@ -105,6 +102,12 @@ struct ReviewWidgetFace: View {
             .font(.headline)
             .foregroundStyle(renderingMode == .fullColor ? appearance.accent : Color.primary)
             .widgetAccentable()
+    }
+
+    private func updated(_ time: String) -> some View {
+        Text("Updated \(time)")
+            .font(.footnote)
+            .foregroundStyle(renderingMode == .fullColor ? AppTheme.secondaryText(for: colorScheme) : Color.primary)
     }
 
     private func summary<Details: View>(@ViewBuilder details: () -> Details) -> some View {
