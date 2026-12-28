@@ -1576,9 +1576,10 @@ final class ReviewSessionViewModel: ObservableObject {
             // Restored sessions returned above. An expired cold-start cooldown has no study progress.
             if policy == .normal, !isReviewingOffline, pendingByAssignment.isEmpty,
                mutationByAssignment.isEmpty, persistedActive.isEmpty, pendingHalfCompletionCount == 0,
-               sessionItems.count > 1 {
-                let setup = ReviewSessionSetup(prompts: loadedItems.lazy.map { item in
-                    .init(assignmentID: item.assignment.id, type: item.assignment.subjectType, level: item.subject.level)
+               sessionItems.count > 1, let currentItem {
+                let setup = ReviewSessionSetup(prompts: [[currentItem], unseenQueue].joined().lazy.map { item in
+                    .init(assignmentID: item.assignment.id, type: item.assignment.subjectType,
+                          level: item.subject.level, hasReadings: item.subject.hasReadings)
                 })
                 freshQueue = FreshQueue(setup: setup, sessions: sessionItems)
             }

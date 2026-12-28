@@ -21,8 +21,10 @@ struct ReviewSessionSizeSheet: View {
 
     var body: some View {
         let matches = setup.matchingCount
+        let suggested = setup.fiveMinuteCount
         let requested: Int? = switch setup.choice {
         case .all: matches
+        case .fiveMinutes: suggested
         case .preset(let amount): amount
         case .custom: Int(customCount)
         }
@@ -33,7 +35,7 @@ struct ReviewSessionSizeSheet: View {
                     levels: setup.levels, matchingCount: matches, filter: $setup.filter, isExpanded: $showingFilters
                 )
                 if matches > 0 {
-                    sizeOptions(matches: matches, count: count)
+                    sizeOptions(matches: matches, suggested: suggested, count: count)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: editingCustom ? 20 : 0) {
@@ -87,9 +89,15 @@ struct ReviewSessionSizeSheet: View {
         .presentationDetents([.large])
     }
 
-    private func sizeOptions(matches: Int, count: Int?) -> some View {
-        Section {
+    private func sizeOptions(matches: Int, suggested: Int, count: Int?) -> some View {
+        let amount = suggested == 1 ? "1 subject" : "\(suggested) subjects"
+        let estimate = "\(amount). We estimate \(ReviewSessionPace.secondsPerQuestion) seconds per question "
+            + "and leave a minute for retries. No timer or cutoff."
+        return Section {
             option(matches == 1 ? "1 subject" : "All \(matches) subjects", count: matches, selection: .all)
+            option("I have five minutes", count: suggested, selection: .fiveMinutes, detail: estimate)
+                .accessibilityLabel("I have five minutes")
+                .accessibilityValue(estimate)
             ForEach([10, 25].filter { $0 < matches }, id: \.self) { amount in
                 option("\(amount) subjects", count: amount, selection: .preset(amount))
             }
@@ -164,20 +172,26 @@ struct ReviewSessionSizeSheet: View {
         }
     }
 
-    private func option(_ title: String, count: Int, selection: ReviewSessionSetup.Choice) -> some View {
-        let selected = setup.choice == selection || (count == 1 && setup.choice == .custom && Int(customCount) == 1)
+    private func option(
+        _ title: String, count: Int, selection: ReviewSessionSetup.Choice, detail: String? = nil
+    ) -> some View {
+        let selected = setup.choice == selection ||
+            (selection == .all && count == 1 && setup.choice == .custom && Int(customCount) == 1)
         return Button {
             editingCustom = false
             customCount = ""
             setup.choice = selection
         } label: {
             HStack {
-                Text(title)
-                    .foregroundStyle(Color.primary)
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(nil)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 3)
+                VStack(alignment: .leading) {
+                    Text(title).foregroundStyle(Color.primary)
+                    if let detail {
+                        Text(detail).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Image(systemName: "checkmark")
                     .opacity(selected ? 1 : 0)
@@ -186,6 +200,6 @@ struct ReviewSessionSizeSheet: View {
             .contentShape(Rectangle())
         }
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("review-size-\(count)")
+        .accessibilityIdentifier(selection == .fiveMinutes ? "review-size-five-minutes" : "review-size-\(count)")
     }
 }
