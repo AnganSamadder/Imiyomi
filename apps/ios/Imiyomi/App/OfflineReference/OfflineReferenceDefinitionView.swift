@@ -3,6 +3,7 @@ import WaniKaniCore
 
 /// Snapshot text only: no audio, remote image, account or mutation dependencies.
 struct OfflineReferenceDefinitionView: View {
+    @Environment(\.colorScheme) private var colorScheme
     let subject: SubjectSnapshot
     var related: [Int: SubjectSnapshot] = [:]
     var onOpenRelated: @MainActor (Int) -> Void = { _ in }
@@ -14,11 +15,8 @@ struct OfflineReferenceDefinitionView: View {
         ) {
             AppCard {
                 Label("Saved definition", systemImage: "lock.fill").font(.headline)
-                Text(
-                    "This definition comes from the saved reference. Personal notes, synonyms and SRS status are not "
-                        + "included."
-                )
-                .font(.subheadline).foregroundStyle(.secondary)
+                Text("Personal notes, synonyms and SRS status aren’t shown here.")
+                    .font(.subheadline)
             }
             relationSection(subject.componentSubjectIDs, title: "Components")
             meaningContent
@@ -33,7 +31,7 @@ struct OfflineReferenceDefinitionView: View {
                     ForEach(Array(subject.contextSentences.enumerated()), id: \.offset) { _, sentence in
                         VStack(alignment: .leading, spacing: 5) {
                             Text(japanese: sentence.ja)
-                            Text(sentence.en).font(.subheadline).foregroundStyle(.secondary)
+                            Text(sentence.en).font(.subheadline).foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                         }
                     }
                 }
@@ -41,14 +39,18 @@ struct OfflineReferenceDefinitionView: View {
             relationSection(subject.amalgamationSubjectIDs, title: "Found in")
             relationSection(subject.visuallySimilarSubjectIDs, title: "Similar kanji")
             AppCard {
-                Label("Assets unavailable offline", systemImage: "speaker.slash")
-                    .font(.headline)
-                Text(
-                    subject.object == "radical" && subject.characters == nil
-                        ? "The image for this radical was not downloaded. Its saved name and text are shown here."
-                        : "Pronunciation audio and stroke or pitch assets were not downloaded."
+                let missingImage = subject.object == "radical" && subject.characters == nil
+                Label(
+                    missingImage ? "Image unavailable" : "Offline limits",
+                    systemImage: missingImage ? "photo" : "speaker.slash"
                 )
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.headline)
+                Text(
+                    missingImage
+                        ? "The image for this radical was not downloaded."
+                        : "Audio and diagrams were not downloaded."
+                )
+                .font(.subheadline)
                 .accessibilityIdentifier("offline-reference-missing-assets")
             }
         }
@@ -84,7 +86,7 @@ struct OfflineReferenceDefinitionView: View {
                 let missing = unique.filter { related[$0] == nil }.count
                 if missing > 0 {
                     Text("\(missing) related subjects were not downloaded.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
             }
         }
@@ -98,7 +100,7 @@ struct OfflineReferenceDefinitionView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(meaning.meaning).font(meaning.primary ? .headline : .body)
                         Text(StudyContentLabels.answerRole(primary: meaning.primary, accepted: meaning.acceptedAnswer))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
                 }
                 explanation(
@@ -132,7 +134,7 @@ struct OfflineReferenceDefinitionView: View {
             if let text, !text.isEmpty {
                 WKMarkupText(text: text)
             } else {
-                Text("This text was not included in the saved definition.").foregroundStyle(.secondary)
+                Text("This text was not included in the saved definition.").foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
         }
         .fixedSize(horizontal: false, vertical: true)

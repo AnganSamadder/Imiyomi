@@ -45,7 +45,7 @@ struct CachedContinuationRecoveryView: View {
                         .accessibilityIdentifier("offline-library-last-sync")
                     Text("Search saved definitions. Reconnect for lessons and reviews.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                     Button(action: onContinueWithCachedData) {
                         Text("Browse Saved Definitions")

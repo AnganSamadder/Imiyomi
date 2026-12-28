@@ -514,6 +514,36 @@ struct AppActionButtonLabel: View {
     }
 }
 
+/// Keep the submit label legible before the learner types a query or answer.
+struct AppEntrySubmitButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            AppActionButtonLabel(title: title)
+                .padding(.horizontal, 12)
+        }
+        .buttonStyle(EntrySubmitStyle())
+    }
+
+    private struct EntrySubmitStyle: ButtonStyle {
+        @AppAppearance private var appearance
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.colorScheme) private var colorScheme
+
+        func makeBody(configuration: Configuration) -> some View {
+            let accent = appearance.accent
+            configuration.label
+                .foregroundStyle(isEnabled ? accent.legibleForeground : AppTheme.secondaryText(for: colorScheme))
+                .background(isEnabled ? accent : Color.primary.opacity(0.07))
+                .clipShape(AppActionButtonLabel.shape)
+                .contentShape(AppActionButtonLabel.shape)
+                .opacity(configuration.isPressed ? 0.85 : 1)
+        }
+    }
+}
+
 struct AppPrimaryButton: View {
     @AppAppearance private var appearance
     let title: String
