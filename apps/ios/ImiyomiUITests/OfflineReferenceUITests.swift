@@ -231,6 +231,8 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["review-submit-button"].isHittable)
         attachReviewScreenshot("offline-focused-after-save", in: app)
+        answer.typeText("draft")
+        XCTAssertEqual(answer.value as? String, "draft")
 
         app.buttons["review-last-answers-button"].tap()
         let localAnswer = app.descendants(matching: .any)["review-offline-history-answer"].firstMatch
@@ -243,6 +245,11 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Waiting to sync"].waitForExistence(timeout: 5))
         attachReviewScreenshot("offline-saved-work", in: app)
         inspectSavedSpeech(in: app, link: "review-saved-offline-answers", title: "Local Answers")
+        app.navigationBars["Saved Work"].buttons["Done"].tap()
+        app.buttons["review-history-done"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertEqual(answer.value as? String, "draft")
+        XCTAssertTrue(answer.isHittable)
     }
 
     func testCheckingUnconfirmedOfflineUploadReturnsStillDueCardToReviews() {

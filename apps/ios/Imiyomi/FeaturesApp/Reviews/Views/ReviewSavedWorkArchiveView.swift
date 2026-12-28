@@ -94,6 +94,7 @@ struct ReviewSavedWorkArchiveView: View {
                             Text("The text you type stays out of review submissions.")
                         }
                     }
+                    .accessibilityIdentifier("review-saved-work-detail")
                     .navigationTitle("Local Answers")
                     .navigationBarTitleDisplayMode(.inline)
                 } label: {
@@ -192,6 +193,7 @@ struct ReviewSavedWorkArchiveView: View {
                 }
             }
         }
+        .accessibilityIdentifier("review-saved-work-detail")
         .navigationTitle("Original Session")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -13,18 +13,26 @@ extension OfflineReferenceUITests {
         XCTAssertFalse(exposed.firstMatch.exists)
         XCTAssertFalse(answer.exists)
         XCTAssertFalse(draft.exists)
-        XCTAssertFalse(app.buttons["Check Status"].exists)
-        XCTAssertFalse(app.staticTexts["Synced to WaniKani"].exists)
+        XCTAssertFalse(list.buttons["Check Status"].exists)
+        XCTAssertFalse(list.staticTexts["Synced to WaniKani"].exists)
         open.tap()
 
         let detail = app.navigationBars[title]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
-        reveal(answer, in: app)
-        XCTAssertTrue(answer.label.contains("Speech"))
-        XCTAssertFalse(app.textFields["review-answer-field"].exists)
-        XCTAssertFalse(app.buttons["review-submit-button"].exists)
-        XCTAssertFalse(app.buttons["review-retry-save-button"].exists)
-        XCTAssertFalse(app.buttons["Check Status"].exists)
+        let content = app.descendants(matching: .any)["review-saved-work-detail"].firstMatch
+        let savedAnswer = content.staticTexts["review-saved-local-answer"]
+        reveal(savedAnswer, in: app)
+        XCTAssertTrue(savedAnswer.label.contains("Speech"))
+        XCTAssertFalse(content.textFields.firstMatch.exists)
+        XCTAssertFalse(content.textViews.firstMatch.exists)
+        XCTAssertFalse(content.buttons.firstMatch.exists)
+
+        // XCTest can still see the active review behind the two sheets.
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        for control in [app.textFields["review-answer-field"], app.buttons["review-submit-button"],
+                        app.buttons["review-retry-save-button"], app.buttons["Check Status"]] where control.exists {
+            XCTAssertFalse(control.isHittable, "A covered review control is reachable in Saved Work")
+        }
 
         detail.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Saved Work"].waitForExistence(timeout: 5))
