@@ -28,18 +28,46 @@ public struct OfflineReviewCompletion: Codable, Equatable, Identifiable, Sendabl
         guard syncEnabled else { return visible }
         let intervals = Dictionary(grouping: records, by: \.interval)
         return visible.map { record in
-            guard record.syncStatus == .waiting else { return record }
-            // A second answer for the same interval is ambiguous, even after a rejection.
-            guard record.belongsTo(ownerID), record.savedSyncStatus == .waiting,
-                  intervals[record.interval]?.count == 1,
-                  record.assignmentRevision.map({ $0 <= record.payload.createdAt }) ?? true,
-                  let attempt = record.attempts.last, attempt.id == record.id, attempt.wasCorrect,
-                  attempt.assignmentID == record.payload.assignmentID, attempt.subjectID == record.payload.subjectID,
-                  attempt.timestamp == record.payload.createdAt else {
+            switch record.syncStatus {
+            case .waiting:
+                // A second answer for the same interval is ambiguous, even after a rejection.
+                guard intervals[record.interval]?.count == 1, record.canReplay(for: ownerID) else {
+                    return record.transitioning(to: .needsReview)
+                }
+            case .unconfirmed where !record.hasConsistentAttemptHistory:
                 return record.transitioning(to: .needsReview)
+            default: break
             }
             return record
         }
+    }
+
+    func canReplay(for ownerID: String?) -> Bool {
+        savedSyncStatus == .waiting && belongsTo(ownerID) &&
+            (assignmentRevision.map { $0 <= payload.createdAt } ?? true) && hasConsistentAttemptHistory
+    }
+
+    var hasConsistentAttemptHistory: Bool {
+        guard payload.assignmentID == interval.assignmentID, payload.subjectID == interval.subjectID,
+              payload.subjectType == interval.subjectType,
+              let last = attempts.last, last.id == id, last.wasCorrect,
+              last.timestamp == payload.createdAt else { return false }
+
+        var seen = Set<UUID>()
+        var meaningErrors = 0
+        var readingErrors = 0
+        for attempt in attempts {
+            guard seen.insert(attempt.id).inserted, attempt.assignmentID == interval.assignmentID,
+                  attempt.subjectID == interval.subjectID, attempt.timestamp <= payload.createdAt,
+                  attempt.startingSRSStage == nil, attempt.endingSRSStage == nil else { return false }
+            switch attempt.questionType {
+            case "Meaning": if !attempt.wasCorrect { meaningErrors += 1 }
+            case "Reading": if !attempt.wasCorrect { readingErrors += 1 }
+            default: return false
+            }
+        }
+        // A restored session may retain only the last part of the review.
+        return meaningErrors <= payload.incorrectMeaningAnswers && readingErrors <= payload.incorrectReadingAnswers
     }
 
     public func belongsTo(_ ownerID: String?) -> Bool {

@@ -1400,7 +1400,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
 
     /// Assignment lookup suspends. Recheck the interval against the durable rows at the point of claim.
     func claimOfflineReview(_ record: OfflineReviewCompletion) throws -> OfflineReviewCompletion? {
-        guard record.syncStatus == .waiting, record.belongsTo(try offlineReviewOwnerID()),
+        guard record.canReplay(for: try offlineReviewOwnerID()),
               try !fetchOfflineReviewCompletions().contains(where: {
                   $0.interval == record.interval && $0.id != record.id
               }) else { return nil }

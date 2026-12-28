@@ -622,7 +622,8 @@ public final class ReviewSessionRepository: ReviewSessionRepositoryProtocol {
         guard offlineStudyAvailability == .enabled else { return false }
         try checkOfflineSyncOwner()
         guard let record = try persistenceManager.fetchOfflineReviewCompletion(id: id),
-              record.syncStatus == .unconfirmed, record.belongsTo(try persistenceManager.offlineReviewOwnerID()),
+              record.syncStatus == .unconfirmed, record.hasConsistentAttemptHistory,
+              record.belongsTo(try persistenceManager.offlineReviewOwnerID()),
               let revision = record.assignmentRevision, revision <= record.payload.createdAt,
               persistenceManager.sendingOfflineAssignmentID != record.interval.assignmentID else { return false }
         let user = try await reviewRepository.fetchCurrentReviewUser()

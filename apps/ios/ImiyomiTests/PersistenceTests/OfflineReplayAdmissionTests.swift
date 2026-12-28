@@ -4,6 +4,111 @@ import XCTest
 
 // Reuse the network-denying host and the same complete answer/Undo evidence as online recovery.
 extension ReviewRecoveryPretransportProofTests {
+    func test_inconsistentOfflineHistoryCannotReplayOrReleaseAfterRestoration() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let remote = MockReviewRepository()
+        let corruptions: [(String, (inout [[String: Any]]) -> Void)] = [
+            ("stamped final answer", { $0[2]["endingSRSStage"] = 2 }),
+            ("stamped earlier answer", { $0[0]["startingSRSStage"] = 1 }),
+            ("duplicate earlier ID", { $0[0]["id"] = $0[1]["id"] }),
+            ("different assignment", { $0[0]["assignmentID"] = 999 }),
+            ("different subject", { $0[0]["subjectID"] = 999 }),
+            ("unknown prompt", { $0[0]["questionType"] = "Unknown" }),
+            ("later attempt", { $0[0]["timestamp"] = self.now.addingTimeInterval(1).timeIntervalSinceReferenceDate }),
+            ("unrecorded reading error", { $0[0]["questionType"] = "Reading" })
+        ]
+        var originals: [(String, PersistentReviewSession, Data)] = []
+        for status in [OfflineReviewSyncStatus.waiting, .unconfirmed] {
+            for (name, corrupt) in corruptions {
+                let saved = try saveOfflineCompletion(in: store, assignmentID: originals.count + 1)
+                let row = try restoreOfflineHistory(saved, in: store, status: status, edit: corrupt)
+                originals.append((name, row, row.snapshotData))
+            }
+        }
+        // An account lookup would throw, even before checking an assignment or sending an answer.
+        remote.currentUserError = NetworkError.noConnection
+        let worker = backlogRepository(store, remote)
+        let visible = try await worker.fetchOfflineReviewCompletions()
+        XCTAssertEqual(visible.count, originals.count)
+        _ = try await worker.syncOfflineReviewBacklog()
+        for (name, row, bytes) in originals {
+            let original = try JSONDecoder().decode(OfflineReviewCompletion.self, from: bytes)
+            XCTAssertEqual(visible.first { $0.id == original.id }, original.transitioning(to: .needsReview), name)
+            if original.syncStatus == .waiting {
+                XCTAssertNil(try store.claimOfflineReview(original), name)
+            } else {
+                let released = try await worker.allowFreshReview(afterUnconfirmedOfflineReview: original.id)
+                XCTAssertFalse(released, name)
+            }
+            XCTAssertEqual(row.snapshotData, bytes, name)
+        }
+        XCTAssertTrue(remote.checkedAssignmentIDs.isEmpty)
+        XCTAssertEqual(remote.submitReviewCallCount, 0)
+    }
+
+    func test_restoredOfflineHistoryWithEarlierMistakeSyncsOnce() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let saved = try saveOfflineCompletion(in: store)
+        let row = try restoreOfflineHistory(saved, in: store, status: .waiting)
+        let restored = try JSONDecoder().decode(OfflineReviewCompletion.self, from: row.snapshotData)
+        let remote = MockReviewRepository()
+        remote.currentAssignment = offlineAssignment(for: saved)
+        remote.mockSubmission = offlineReceipt(for: saved)
+        _ = try await backlogRepository(store, remote).syncOfflineReviewBacklog()
+        _ = try await backlogRepository(store, remote).syncOfflineReviewBacklog()
+        XCTAssertEqual(try store.fetchOfflineReviewCompletions(), [restored.transitioning(to: .synced)])
+        XCTAssertEqual(remote.checkedAssignmentIDs, [saved.interval.assignmentID])
+        XCTAssertEqual(remote.submitReviewCallCount, 1)
+    }
+
+    func test_ownerlessUnconfirmedHistoryStaysReservedWithoutCheckingOrSending() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let saved = try saveOfflineCompletion(in: store)
+        let row = try restoreOfflineHistory(saved, in: store, status: .unconfirmed, ownerless: true)
+        let bytes = row.snapshotData
+        let remote = MockReviewRepository()
+        remote.currentUserError = NetworkError.noConnection
+        let worker = backlogRepository(store, remote)
+        _ = try await worker.syncOfflineReviewBacklog()
+        let released = try await worker.allowFreshReview(afterUnconfirmedOfflineReview: saved.id)
+        let visible = try await worker.fetchOfflineReviewCompletions()
+        XCTAssertFalse(released)
+        XCTAssertEqual(visible.map(\.syncStatus), [.unconfirmed])
+        XCTAssertTrue(try XCTUnwrap(visible.first).syncStatus.reservesOriginalInterval)
+        XCTAssertEqual(row.snapshotData, bytes)
+        XCTAssertTrue(remote.checkedAssignmentIDs.isEmpty)
+        XCTAssertEqual(remote.submitReviewCallCount, 0)
+    }
+
+    private func restoreOfflineHistory(
+        _ saved: OfflineReviewCompletion, in store: PersistenceManager, status: OfflineReviewSyncStatus,
+        ownerless: Bool = false, edit: (inout [[String: Any]]) -> Void = { _ in }
+    ) throws -> PersistentReviewSession {
+        let row = try XCTUnwrap(store.context.fetch(FetchDescriptor<PersistentReviewSession>()).first {
+            $0.id == "offline-review.\(saved.id.uuidString)"
+        })
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: row.snapshotData) as? [String: Any])
+        let final = try XCTUnwrap((json["attempts"] as? [[String: Any]])?.last)
+        var meaning = final
+        meaning["id"] = UUID().uuidString
+        meaning["questionType"] = "Meaning"
+        meaning["timestamp"] = now.addingTimeInterval(-1).timeIntervalSinceReferenceDate
+        meaning["userAnswer"] = "One"
+        var mistake = meaning
+        mistake["id"] = UUID().uuidString
+        mistake["timestamp"] = now.addingTimeInterval(-2).timeIntervalSinceReferenceDate
+        mistake["userAnswer"] = "Two"
+        mistake["wasCorrect"] = false
+        var attempts = [mistake, meaning, final]
+        edit(&attempts)
+        json["attempts"] = attempts
+        json["savedSyncStatus"] = status.rawValue
+        if ownerless { json.removeValue(forKey: "replayOwnerID") }
+        row.snapshotData = try JSONSerialization.data(withJSONObject: json)
+        try store.save()
+        return row
+    }
+
     func test_enabledDrainLeavesInheritedAnswersUntouchedAndSendsOnlyFreshWork() async throws {
         let store = PersistenceManager(inMemory: true)
         let remote = MockReviewRepository()
@@ -23,6 +128,8 @@ extension ReviewRecoveryPretransportProofTests {
             let bytes = try JSONSerialization.data(withJSONObject: json)
             row.snapshotData = bytes
             try store.save()
+            let inherited = try JSONDecoder().decode(OfflineReviewCompletion.self, from: bytes)
+            XCTAssertNil(try store.claimOfflineReview(inherited))
             originals.append((row, bytes))
             remote.currentAssignments[id] = offlineAssignment(for: record)
         }
