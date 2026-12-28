@@ -71,7 +71,7 @@ struct ReviewSessionSizeSheet: View {
                         .labelStyle(.iconOnly)
                         .tint(Color.primary)
                 }
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Done", systemImage: "checkmark") {
                         guard let count else { return }
                         Task {
@@ -83,9 +83,10 @@ struct ReviewSessionSizeSheet: View {
                         }
                     }
                     .labelStyle(.iconOnly)
-                    .appProminentButtonStyle()
+                    .tint(Color.primary)
                     .disabled(count == nil)
                     .accessibilityIdentifier("review-size-apply")
+                    .accessibilityHint("Apply this size and return to Reviews")
                 }
             }
             .alert("Couldn’t save session size", isPresented: $saveFailed) {
@@ -97,7 +98,7 @@ struct ReviewSessionSizeSheet: View {
         .disabled(viewModel.isSubmitting)
         .interactiveDismissDisabled(viewModel.isSubmitting)
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
     }
 
     private func option(_ title: String, count: Int) -> some View {
@@ -107,9 +108,16 @@ struct ReviewSessionSizeSheet: View {
             choice = count
         } label: {
             HStack {
-                Text(title).foregroundStyle(Color.primary)
+                Text(title)
+                    .foregroundStyle(Color.primary)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 3)
                 Spacer()
-                if choice == count { Image(systemName: "checkmark").accessibilityHidden(true) }
+                Image(systemName: "checkmark")
+                    .opacity(choice == count ? 1 : 0)
+                    .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }
