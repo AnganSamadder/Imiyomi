@@ -5,6 +5,36 @@ import Testing
 
 @MainActor
 struct ExtraStudySpellingTests {
+    @Test func onlyExactAcceptedServerMeaningsOverridePracticeBlocks() {
+        let subject = SubjectSnapshot(
+            id: 2, object: "vocabulary", characters: "居間", slug: "living-room", level: 1,
+            meanings: [
+                MeaningSnapshot(meaning: "Lounge", primary: true, acceptedAnswer: true),
+                MeaningSnapshot(meaning: "Living Room", primary: false, acceptedAnswer: true),
+                MeaningSnapshot(meaning: "Living Rooms", primary: false, acceptedAnswer: false)
+            ],
+            readings: [],
+            auxiliaryMeanings: [
+                AuxiliaryMeaning(meaning: "living-room", type: "blacklist"),
+                AuxiliaryMeaning(meaning: "Living Rooms", type: "blacklist"),
+                AuxiliaryMeaning(meaning: "Parlor", type: "whitelist"),
+                AuxiliaryMeaning(meaning: "Parlor", type: "blacklist")
+            ]
+        )
+        let details = ExtraStudySubjectPresentation(subject: subject)
+        #expect(details.acceptedAlternativeMeanings == ["Living Room"])
+        #expect(details.notAcceptedMeanings == ["Living Rooms", "Parlor"])
+        func practice(_ answer: String) -> AnswerChecker.Evaluation {
+            AnswerChecker.evaluateExtraStudy(answer, for: subject, questionKind: .meaning)
+        }
+        let exact = "  LIVING-room. "
+        #expect(AnswerChecker.evaluate(exact, for: subject, questionKind: .meaning) == .blacklistedMeaning)
+        #expect(practice(exact) == .correct)
+        #expect(practice("living rooms") == .blacklistedMeaning)
+        #expect(practice("parlor") == .blacklistedMeaning)
+        #expect(practice("living rooom") == .meaningWithTypo)
+    }
+
     @Test func typoToleranceIsTheDefaultAndCanBeRestored() async throws {
         let practice = ExtraStudyViewModel(repository: SpellingRepository())
         await practice.load()

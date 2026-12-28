@@ -143,6 +143,11 @@ public struct AnswerChecker: Sendable {
         questionKind: QuestionKind
     ) -> Evaluation {
         let result = evaluate(userAnswer, for: subject, questionKind: questionKind)
+        // In practice, an exact accepted server meaning wins over a contradictory auxiliary entry.
+        if questionKind == .meaning, result == .blacklistedMeaning,
+           matchesMeaningExactly(userAnswer, against: subject.acceptedMeanings) {
+            return .correct
+        }
         guard questionKind == .reading, result == .incorrect || result == .invalidReadingCharacters else {
             return result
         }
@@ -154,6 +159,27 @@ public struct AnswerChecker: Sendable {
             return .meaningEnteredForReading
         }
         return result
+    }
+
+    /// Answer lists for Extra Study use the same normalization and precedence as
+    /// practice grading. Show each meaning once, preferring its original spelling.
+    public static func extraStudyAlternativeMeanings(
+        for subject: SubjectSnapshot,
+        excluding primary: String
+    ) -> (accepted: [String], rejected: [String]) {
+        var seen = Set([normalizeMeaning(primary)])
+        func firstOccurrence(_ meaning: String) -> Bool {
+            let key = normalizeMeaning(meaning)
+            return !key.isEmpty && seen.insert(key).inserted
+        }
+
+        let blocked = auxiliaryMeanings(ofType: "blacklist", for: subject)
+        let allowed = auxiliaryMeanings(ofType: "whitelist", for: subject).filter {
+            !matchesMeaningExactly($0, against: blocked)
+        }
+        let accepted = (subject.acceptedMeanings + allowed).filter(firstOccurrence)
+        let rejected = subject.meanings.filter { !$0.acceptedAnswer }.map(\.meaning)
+        return (accepted, (rejected + blocked).filter(firstOccurrence))
     }
 
     /// Checks if a meaning answer is correct
