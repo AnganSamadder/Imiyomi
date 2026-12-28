@@ -120,7 +120,7 @@ private struct CriticalItemsPracticeView: View {
             .padding(.vertical, 6)
             .foregroundStyle(WKColor.forSubjectType(question.subject.object).legibleForeground)
             .background(WKColor.forSubjectType(question.subject.object), in: .rect(cornerRadius: 12))
-        Text(kind).font(.headline)
+        Text(question.title).font(.headline)
         let misses = question.misses == 1 ? "1 miss" : "\(question.misses) misses"
         Text("\(question.percentage)% correct overall · \(misses) on \(kind.lowercased())")
             .font(.subheadline)
@@ -134,7 +134,7 @@ private struct CriticalItemsPracticeView: View {
             .frame(minHeight: 44)
             .padding(.horizontal, 12)
             .background(Color(.tertiarySystemBackground), in: .rect(cornerRadius: 10))
-            .accessibilityLabel(Text(japanese: "\(kind) for \(question.subject.characters ?? "")"))
+            .accessibilityLabel(Text(japanese: question.answerFieldLabel))
             .accessibilityIdentifier("critical-practice-answer")
             .onAppear { focused = true }
             AppPrimaryButton(title: "Submit Answer", action: submit)

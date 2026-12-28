@@ -41,9 +41,14 @@ final class CriticalItemsPracticeUITests: XCTestCase {
             XCTAssertEqual(next.label, action)
             next.tap()
         }
+        XCTAssertTrue(app.staticTexts["Vocabulary Meaning"].waitForExistence(timeout: 5))
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.label, "Vocabulary Meaning for 部屋")
         answer("house", expecting: "Try Again")
         answer("room", expecting: "Continue")
-        XCTAssertTrue(app.staticTexts["Reading"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Vocabulary Reading"].waitForExistence(timeout: 5))
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.label, "Vocabulary Reading for 部屋")
         answer("heya", expecting: "Finish")
         let done = app.buttons["critical-practice-done"]
         XCTAssertTrue(done.waitForExistence(timeout: 5))

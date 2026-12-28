@@ -48,6 +48,48 @@ struct CriticalItemsPracticeTests {
         #expect(CriticalItemsPractice(items: missing.criticalItems, maximumLevel: 60).candidates.isEmpty)
     }
 
+    @Test("A hidden subject cannot enter practice through a visible assignment and statistic")
+    func hiddenSubject() {
+        let snapshot = ProgressSnapshot(
+            currentLevel: 1, accountStartedAt: nil, subjects: [subject(1), subject(2)],
+            assignments: [assignment(1), assignment(2)], retainedReviewActivity: [],
+            reviewStatistics: [statistic(1), statistic(2)], lastSyncDate: nil, now: now,
+            hiddenSubjectIDs: [1]
+        )
+        #expect(snapshot.criticalItems.map(\.id) == [1, 2])
+        let quiz = CriticalItemsPractice(items: snapshot.criticalItems, maximumLevel: 1)
+        #expect(quiz.candidates.map(\.subject.id) == [2, 2])
+    }
+
+    @Test("Shared glyphs identify which reading to give in the heading and focused answer field")
+    func sharedGlyphReadings() {
+        let items = snapshot(
+            subjects: [
+                subject(1, text: "山", meaning: "Mountain", reading: "さん", type: .kanji),
+                subject(2, text: "山", meaning: "Mountain", reading: "やま")
+            ],
+            assignments: [assignment(1, type: .kanji), assignment(2)],
+            statistics: [statistic(1, meaning: 0, type: .kanji), statistic(2, meaning: 0)]
+        ).criticalItems
+        var quiz = CriticalItemsPractice(items: items, maximumLevel: 1)
+        quiz.start(includeSingleMisses: false)
+        #expect(quiz.current?.title == "Kanji Reading")
+        #expect(quiz.current?.answerFieldLabel == "Kanji Reading for 山")
+        quiz.answer = "san"
+        quiz.submit()
+        #expect(quiz.feedback == .correct)
+        quiz.advance()
+        #expect(quiz.current?.title == "Vocabulary Reading")
+        #expect(quiz.current?.answerFieldLabel == "Vocabulary Reading for 山")
+        quiz.answer = "san"
+        quiz.submit()
+        #expect(quiz.feedback == .incorrect(expected: "やま"))
+        quiz.advance()
+        quiz.answer = "yama"
+        quiz.submit()
+        #expect(quiz.feedback == .correct)
+    }
+
     @Test("Practice only answerable sides and fall back to single misses without inventing statistics")
     func incompleteRecords() {
         let items = snapshot(
@@ -89,6 +131,10 @@ struct CriticalItemsPracticeTests {
         quiz.answer = "chamber"
         quiz.submit()
         #expect(quiz.feedback == .correct)
+        quiz.advance()
+        quiz.answer = RomajiKanaConverter.convert("house", targetScript: .hiragana)
+        quiz.submit()
+        #expect(quiz.feedback == .guidance(.useReadingNotMeaning))
         quiz.advance()
         quiz.answer = "123"
         quiz.submit()

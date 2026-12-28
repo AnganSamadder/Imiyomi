@@ -1,23 +1,22 @@
 import WaniKaniCore
 
-extension ExtraStudyViewModel.Feedback {
-    static func grade(
-        _ userAnswer: String, for subject: SubjectSnapshot,
-        questionKind: AnswerChecker.QuestionKind, expected: String
-    ) -> Self {
-        let whitelistedMeanings = subject.auxiliaryMeanings
-            .filter { $0.type == "whitelist" }
-            .map(\.meaning)
-        let blacklistedMeanings = subject.auxiliaryMeanings
-            .filter { $0.type == "blacklist" }
-            .map(\.meaning)
+extension CriticalItemsPractice.Question {
+    var title: String {
+        let type = SubjectDetailIdentityPresentation(subject: subject).subjectTypeLabel
+        return "\(type) \(kind == .meaning ? "Meaning" : "Reading")"
+    }
+
+    var answerFieldLabel: String {
+        "\(title) for \(subject.characters ?? "")"
+    }
+
+    func grade(_ answer: String) -> ExtraStudyViewModel.Feedback {
+        // Match Extra Study’s cross-kind hints without opening a session or reading preferences.
+        let hints = kind == .reading ? subject.auxiliaryMeanings
+            .filter { $0.type == "whitelist" || $0.type == "blacklist" }
+            .map(\.meaning) : []
         let evaluation = AnswerChecker.evaluate(
-            userAnswer,
-            for: subject,
-            questionKind: questionKind,
-            userSynonyms: questionKind == .reading
-                ? whitelistedMeanings + blacklistedMeanings
-                : []
+            answer, for: subject, questionKind: kind, userSynonyms: hints
         )
 
         switch evaluation {

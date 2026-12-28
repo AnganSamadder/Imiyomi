@@ -358,7 +358,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
         lastSyncDate: Date?,
         now: Date,
         calendar: Calendar = .current,
-        activityCoverage: ProgressActivityCoverage = .retainedLocalHistory
+        activityCoverage: ProgressActivityCoverage = .retainedLocalHistory,
+        hiddenSubjectIDs: Set<Int> = []
     ) {
         let visibleAssignments = assignments.filter { !$0.hidden }
         let subjectsByID = Dictionary(uniqueKeysWithValues: subjects.map { ($0.id, $0) })
@@ -441,7 +442,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
             .compactMap { statistic in
                 subjectsByID[statistic.subjectID].map {
                     ProgressSubjectItem(
-                        subject: $0, statistic: statistic, assignment: assignmentsBySubjectID[$0.id]
+                        subject: $0, statistic: statistic,
+                        assignment: hiddenSubjectIDs.contains($0.id) ? nil : assignmentsBySubjectID[$0.id]
                     )
                 }
             }

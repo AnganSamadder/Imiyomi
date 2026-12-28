@@ -77,7 +77,7 @@ struct CriticalItemsPractice {
     mutating func submit() {
         guard let current, feedback == .none,
               !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        feedback = .grade(answer, for: current.subject, questionKind: current.kind, expected: current.expected)
+        feedback = current.grade(answer)
         if case .guidance = feedback { return }
         if let script = current.script {
             answer = RomajiKanaConverter.convert(answer, targetScript: script)
