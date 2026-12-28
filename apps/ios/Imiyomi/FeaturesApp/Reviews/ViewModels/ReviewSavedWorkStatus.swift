@@ -1,6 +1,38 @@
 import Foundation
 import WaniKaniCore
 
+/// A saved session can include the current prompt for work that wasn't archived.
+struct ReviewSavedWorkSession {
+    let archive: ReviewRecoveryQuarantine
+    let snapshot: ReviewSessionSnapshot?
+
+    init(_ archive: ReviewRecoveryQuarantine) {
+        self.archive = archive
+        snapshot = archive.originalSession.flatMap { evidence in
+            guard ReviewSessionSnapshot.isKnownVersion(evidence.version),
+                  let session = try? JSONDecoder().decode(ReviewSessionSnapshot.self, from: evidence.snapshotData),
+                  session.version == evidence.version else { return nil }
+            return session
+        }
+    }
+
+    var draftDescription: String? {
+        guard let snapshot, !snapshot.userAnswer.isEmpty, let prompt = snapshot.currentItem,
+              archive.selections.contains(where: { $0.assignmentID == prompt.assignmentID }) else { return nil }
+        return "Assignment \(prompt.assignmentID) · \(prompt.questionType)\nSaved answer or draft: \(snapshot.userAnswer)"
+    }
+
+    func status(for assignmentID: Int) -> ReviewSavedWorkStatus {
+        let canVerifyFeedback = archive.deferredThrough == nil
+            && archive.originalSession?.updatedAt == snapshot?.savedAt
+            && archive.selections.contains { $0.assignmentID == assignmentID }
+        return .archived(
+            assignmentID: assignmentID, mutations: archive.mutations, pending: archive.pendingReviews,
+            session: canVerifyFeedback ? snapshot : nil
+        )
+    }
+}
+
 /// A historical result. Only a separate, currently available check can inspect the due date.
 enum ReviewSavedWorkStatus: Equatable {
     case localOnly, waiting, synced, scheduleChanged, needsReview
@@ -22,7 +54,8 @@ enum ReviewSavedWorkStatus: Equatable {
 
     /// An archive captures the whole session, including journals for other assignments.
     static func archived(
-        assignmentID: Int, mutations: [ReviewRecoveryMutationEvidence], pending: [ReviewRecoveryPendingEvidence]
+        assignmentID: Int, mutations: [ReviewRecoveryMutationEvidence], pending: [ReviewRecoveryPendingEvidence],
+        session: ReviewSessionSnapshot? = nil
     ) -> Self {
         let matches = mutations.filter { $0.assignmentID == assignmentID }
         let records = pending.filter { $0.assignmentID == assignmentID }
@@ -31,6 +64,21 @@ enum ReviewSavedWorkStatus: Equatable {
         if let progress,
            !progress.meaningCompleted || (progress.hasReadings && !progress.readingCompleted) {
             return matches.isEmpty ? .incomplete : .unknown
+        }
+        // Even another assignment’s journal rules out the local feedback proof.
+        if mutations.isEmpty, let progress, let session, let prompt = session.currentItem,
+           progress.originalSRSStage == prompt.srsStage, progress.originalAvailableAt == prompt.availableAt {
+            let local = PendingReviewSnapshot(
+                assignmentID: progress.assignmentID, subjectID: progress.subjectID, subjectType: progress.subjectType,
+                hasReadings: progress.hasReadings, meaningCompleted: progress.meaningCompleted,
+                readingCompleted: progress.readingCompleted, incorrectMeaningAnswers: progress.incorrectMeaningAnswers,
+                incorrectReadingAnswers: progress.incorrectReadingAnswers, updatedAt: progress.updatedAt,
+                originalAvailableAt: progress.originalAvailableAt, originalSRSStage: progress.originalSRSStage
+            )
+            do {
+                try session.validateLocalFeedbackRecovery(pending: local, mutations: [])
+                return .prepared
+            } catch { return .unknown }
         }
         guard matches.count == 1, let evidence = matches.first,
               evidence.version == ReviewMutationSnapshot.currentVersion,

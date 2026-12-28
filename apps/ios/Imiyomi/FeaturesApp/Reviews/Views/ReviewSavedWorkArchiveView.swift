@@ -122,23 +122,18 @@ struct ReviewSavedWorkArchiveView: View {
     }
 
     private func archivedSession(_ archive: ReviewRecoveryQuarantine) -> some View {
-        let session = archive.originalSession.flatMap {
-            try? JSONDecoder().decode(ReviewSessionSnapshot.self, from: $0.snapshotData)
-        }
+        let session = ReviewSavedWorkSession(archive)
         return Section {
             if archive.deferredThrough == nil {
                 Text(archive.reason)
             }
             ForEach(archive.selections, id: \.assignmentID) { selection in
                 let id = selection.assignmentID
-                let attempt = session?.attemptHistory.last { $0.assignmentID == id }
-                summary(
-                    .archived(assignmentID: id, mutations: archive.mutations, pending: archive.pendingReviews),
-                    subject: attempt?.characters ?? "Assignment \(id)"
-                )
+                let attempt = session.snapshot?.attemptHistory.last { $0.assignmentID == id }
+                summary(session.status(for: id), subject: attempt?.characters ?? "Assignment \(id)")
             }
             NavigationLink {
-                originalSession(archive, session: session)
+                originalSession(session)
             } label: {
                 Text("View local session")
             }
@@ -153,8 +148,9 @@ struct ReviewSavedWorkArchiveView: View {
         }
     }
 
-    private func originalSession(_ archive: ReviewRecoveryQuarantine, session: ReviewSessionSnapshot?) -> some View {
-        List {
+    private func originalSession(_ session: ReviewSavedWorkSession) -> some View {
+        let archive = session.archive
+        return List {
             Section {
                 Text("Archived assignments: " + archive.selections.map {
                     String($0.assignmentID)
@@ -164,16 +160,15 @@ struct ReviewSavedWorkArchiveView: View {
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
             Section("Local answers") {
-                if let session {
-                    if !session.userAnswer.isEmpty {
-                        Text(japanese: "Saved answer or draft: \(session.userAnswer)")
+                if let snapshot = session.snapshot {
+                    if let draft = session.draftDescription {
+                        Text(japanese: draft)
                             .privacySensitive()
                             .accessibilityIdentifier("review-archived-draft")
+                    } else if snapshot.attemptHistory.isEmpty {
+                        Text("No local answers to display for this archive.")
                     }
-                    if session.userAnswer.isEmpty && session.attemptHistory.isEmpty {
-                        Text("No answers or draft were saved in this session.")
-                    }
-                    answers(session.attemptHistory, showAssignment: true)
+                    answers(snapshot.attemptHistory, showAssignment: true)
                 } else if archive.originalSession != nil {
                     Text("The original session is preserved, but this version cannot display its answers.")
                 } else {
@@ -190,10 +185,7 @@ struct ReviewSavedWorkArchiveView: View {
             if !archive.mutations.isEmpty {
                 Section("Submission status at the time") {
                     ForEach(archive.mutations, id: \.assignmentID) { mutation in
-                        let status = ReviewSavedWorkStatus.archived(
-                            assignmentID: mutation.assignmentID, mutations: archive.mutations,
-                            pending: archive.pendingReviews
-                        )
+                        let status = session.status(for: mutation.assignmentID)
                         Text("Assignment \(mutation.assignmentID) · \(status.title)")
                     }
                 }
