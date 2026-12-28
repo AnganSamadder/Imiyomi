@@ -3,7 +3,7 @@ import XCTest
 @MainActor
 final class LevelUpForecastUITests: XCTestCase {
     func testCurrentForecastExplainsTheEstimateAndFollowsLevelSelection() {
-        let app = launch("reviewPreviewMixed")
+        let app = launch("activeMidLevel", completeLevel: true)
         defer { app.terminate() }
 
         let target = reveal("progress-forecast-target", in: app)
@@ -13,7 +13,7 @@ final class LevelUpForecastUITests: XCTestCase {
         let expected = Date(timeIntervalSince1970: 1_736_956_800 + 35 * 3_600)
         XCTAssertTrue(estimate.label.contains(expected.formatted(date: .abbreviated, time: .shortened)), estimate.label)
         reveal("progress-forecast-details", in: app).tap()
-        XCTAssertTrue(reveal("progress-forecast-reviews", in: app).label.contains("部"))
+        XCTAssertTrue(reveal("progress-forecast-reviews", in: app).label.contains("二"))
         let assumptions = reveal("progress-forecast-assumptions", in: app)
         XCTAssertTrue(assumptions.label.contains("correctly"))
 
@@ -24,25 +24,38 @@ final class LevelUpForecastUITests: XCTestCase {
         XCTAssertTrue(estimate.waitForExistence(timeout: 5))
     }
 
-    func testMissingPrerequisitesShowRemainingKanjiWithoutADateInDarkLargeText() {
+    func testMixedQueueDoesNotClaimAWholeLevelFromOneKanji() {
+        let app = launch("reviewPreviewMixed")
+        defer { app.terminate() }
+        _ = reveal("progress-forecast-catalog", in: app)
+        XCTAssertFalse(app.descendants(matching: .any)["progress-forecast-target"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["progress-forecast-estimate"].exists)
+        reveal("progress-forecast-details", in: app).tap()
+        XCTAssertTrue(reveal("progress-forecast-reviews", in: app).label.contains("部"))
+    }
+
+    func testMissingPrerequisitesShowSavedKanjiWithoutADateInDarkLargeText() {
         let app = launch("activeMidLevel", largeText: true)
         defer { app.terminate() }
 
         // The Level 4 catalog includes unassigned kanji with no component list.
-        let message = reveal("progress-forecast-incomplete", in: app)
+        let message = reveal("progress-forecast-catalog", in: app)
         XCTAssertTrue(message.label.contains("Sync"))
         XCTAssertFalse(app.descendants(matching: .any)["progress-forecast-estimate"].exists)
         reveal("progress-forecast-details", in: app).tap()
         XCTAssertTrue(reveal("progress-forecast-unknown", in: app).label.contains("写"))
     }
 
-    private func launch(_ scenario: String, largeText: Bool = false) -> XCUIApplication {
+    private func launch(_ scenario: String, largeText: Bool = false, completeLevel: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         let app = UITestApplicationFactory.make(appearance: largeText ? .dark : .light)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", scenario,
             "-FixtureResetPersistentState"
         ]
+        if completeLevel {
+            app.launchArguments += ["-FixtureProgressRetainedActivity", "completeLevelKanji"]
+        }
         if largeText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         }

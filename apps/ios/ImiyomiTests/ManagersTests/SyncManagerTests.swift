@@ -5,6 +5,81 @@ import SwiftData
 // Real constructors require the existing probed OS network-deny lane.
 @MainActor
 final class SyncManagerTests: XCTestCase {
+    func test_levelForecastRequiresTheMatchingCompleteSyncRoster() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("Roster-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let context = OfflineReferenceSyncContext(
+            store: OfflineReferenceStore(directory: directory),
+            credentialScope: OfflineReferenceIdentity.digest("synthetic-token")
+        )
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let base = referenceSyncUser()
+        let user = User(id: base.id, username: base.username, level: 1, profileURL: base.profileURL,
+                        startedAt: date, subscription: base.subscription, preferences: base.preferences)
+        let subjects = (1...19).map { id in
+            SubjectData(id: id, object: "kanji", url: "", dataUpdatedAt: nil, data: .kanji(KanjiData(
+                createdAt: date, level: 1, slug: "local-\(id)", hiddenAt: id == 19 ? date : nil,
+                documentURL: "", characters: "一",
+                meanings: [Meaning(meaning: "One", primary: true, acceptedAnswer: true)], auxiliaryMeanings: [],
+                readings: [Reading(reading: "いち", primary: true, acceptedAnswer: true)],
+                componentSubjectIDs: [], amalgamationSubjectIDs: [], visuallySimilarSubjectIDs: [],
+                meaningMnemonic: "", meaningHint: nil, readingMnemonic: "", readingHint: nil,
+                lessonPosition: id, spacedRepetitionSystemID: 2
+            )))
+        }
+        let assignments = (1...18).map { id in
+            Assignment(id: id, object: "assignment", url: "", dataUpdatedAt: nil, data: AssignmentData(
+                createdAt: date, subjectID: id, subjectType: .kanji, srsStage: 4,
+                unlockedAt: date, startedAt: date, availableAt: date
+            ))
+        }
+        @MainActor
+        func sync(_ pages: [CollectionEnvelope<SubjectData>]) async throws -> LevelUpForecast {
+            var responses: [Any] = [referenceUserEnvelope(user), referenceResetPage([])]
+            if environment.preferences.lastSyncDate == nil {
+                responses.append(contentsOf: pages)
+                responses.append(assignmentPage(assignments))
+            } else {
+                responses += [subjectPage([]), assignmentPage([])]
+                responses.append(contentsOf: pages)
+            }
+            responses += [referenceUserEnvelope(user), referenceResetPage([])]
+            try await environment.makeSync(client: ControlledSyncClient(responses: responses), offlineReference: context)
+                .syncEverything()
+            let syncedAt = try XCTUnwrap(environment.preferences.lastSyncDate)
+            let snapshot = try await environment.persistence.fetchProgressSnapshot(
+                reviewStatistics: [], lastSyncDate: syncedAt, now: syncedAt
+            )
+            return try XCTUnwrap(snapshot.levelUpForecast)
+        }
+
+        let complete = try await sync([
+            subjectPage([subjects[0]], next: 1, total: subjects.count),
+            subjectPage(Array(subjects.dropFirst()), total: subjects.count)
+        ])
+        XCTAssertEqual(complete.required, 17)
+        let syncedAt = try XCTUnwrap(environment.preferences.lastSyncDate)
+        XCTAssertEqual(complete.timing, .earliest(syncedAt))
+        let otherSync = try await environment.persistence.fetchProgressSnapshot(
+            reviewStatistics: [], lastSyncDate: syncedAt.addingTimeInterval(-60), now: syncedAt
+        )
+        XCTAssertEqual(otherSync.levelUpForecast?.timing, .incompleteCatalog)
+        // Even a matching set of local IDs is insufficient if pagination totals disagree.
+        let inconsistent = try await sync([
+            subjectPage([subjects[0]], next: 1, total: subjects.count + 1),
+            subjectPage(Array(subjects.dropFirst()), total: subjects.count)
+        ])
+        XCTAssertEqual(inconsistent.timing, .incompleteCatalog)
+        let truncated = try await sync([subjectPage(subjects, total: subjects.count + 1)])
+        XCTAssertEqual(truncated.timing, .incompleteCatalog)
+        let changed = try await sync([subjectPage(Array(subjects.dropFirst()))])
+        XCTAssertEqual(changed.timing, .incompleteCatalog)
+        let restored = try await sync([subjectPage(subjects)])
+        XCTAssertEqual(restored.required, 17)
+    }
+
     func test_completedSyncPublishesReferenceIndependentOfLaterMutableRows() async throws {
         let environment = try SyncTestEnvironment()
         defer { environment.clean() }
@@ -882,11 +957,11 @@ private func syncUserEnvelope() -> ResourceEnvelope<User> {
     ResourceEnvelope(object: "user", url: "https://api.wanikani.com/v2/user", dataUpdatedAt: nil, data: .mock())
 }
 
-private func subjectPage(_ data: [SubjectData], next: Int? = nil) -> CollectionEnvelope<SubjectData> {
+private func subjectPage(_ data: [SubjectData], next: Int? = nil, total: Int? = nil) -> CollectionEnvelope<SubjectData> {
     CollectionEnvelope(
         object: "collection", url: "https://api.wanikani.com/v2/subjects",
         pages: CollectionPage(perPage: 1, nextURL: next.map { "https://api.wanikani.com/v2/subjects?page_after_id=\($0)" }, previousURL: nil),
-        totalCount: data.count, dataUpdatedAt: nil, data: data
+        totalCount: total ?? data.count, dataUpdatedAt: nil, data: data
     )
 }
 

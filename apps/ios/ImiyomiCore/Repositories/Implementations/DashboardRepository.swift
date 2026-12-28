@@ -27,7 +27,7 @@ public final class DashboardRepository: DashboardRepositoryProtocol {
         let today = calendar.startOfDay(for: now)
         let previousDay = calendar.date(byAdding: .day, value: -1, to: today) ?? today
         let currentLevel = persistenceManager.fetchUser()?.level
-        let subjects = currentLevel.map { persistenceManager.fetchSubjectSnapshots(level: $0) } ?? []
+        let subjects = currentLevel.map { persistenceManager.fetchSubjectRows(level: $0) } ?? []
         let assignments = persistenceManager.fetchAssignmentSnapshots()
         let retainedActivity = try persistenceManager.fetchRetainedReviewActivityChecked()
         var dailyReviewCounts: [Date: Int] = [:]
@@ -39,11 +39,12 @@ public final class DashboardRepository: DashboardRepositoryProtocol {
 
         return DashboardProgressSnapshot(
             currentLevel: currentLevel,
-            currentLevelSubjects: subjects,
+            currentLevelSubjects: subjects.map { SubjectSnapshot(from: $0) },
             assignments: assignments,
             dailyReviewCounts: dailyReviewCounts,
             now: now,
-            calendar: calendar
+            calendar: calendar,
+            hiddenSubjectIDs: Set(subjects.compactMap { $0.hiddenAt == nil ? nil : $0.id })
         )
     }
 }

@@ -15,11 +15,11 @@ struct LevelUpForecastView: View {
                 Text("Level-up forecast")
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
-                if forecast.required > 0, forecast.remaining > 0 {
-                    Text("\(forecast.remaining) more kanji to Guru")
+                if let required = forecast.required, let remaining = forecast.remaining, remaining > 0 {
+                    Text("\(remaining) more kanji to Guru")
                         .font(.subheadline.weight(.semibold))
                         .accessibilityIdentifier("progress-forecast-target")
-                    Text("Pass \(forecast.required) of \(forecast.kanjiProgress.total) kanji to reach 90%.")
+                    Text("Pass \(required) of \(forecast.kanjiProgress.total) kanji to reach 90%.")
                 }
                 if isStale {
                     Text("Retry the Progress refresh for an updated estimate.")
@@ -55,6 +55,9 @@ struct LevelUpForecastView: View {
         case .missingSchedule:
             Text("Some review times or radical requirements are missing. Sync and check Progress again.")
                 .accessibilityIdentifier("progress-forecast-incomplete")
+        case .incompleteCatalog:
+            Text("You need 90% of this level’s kanji at Guru. Sync to verify the full list before estimating a date.")
+                .accessibilityIdentifier("progress-forecast-catalog")
         case .needsSync:
             if forecast.kanjiProgress.total == 0 {
                 Text("There are no saved kanji for this level. A forecast needs the level’s kanji and review times.")
@@ -86,7 +89,7 @@ struct LevelUpForecastView: View {
                 group("Timing unknown", forecast.unknown, id: "unknown")
                 Text("A kanji counts the first time it reaches Guru, even if it later drops a stage.")
                 if case .earliest = forecast.timing {
-                    Text("This assumes all kanji for the level are saved, you take lessons as soon as they unlock and you answer reviews correctly as soon as they’re due, even overnight.")
+                    Text("This assumes you take lessons as soon as they unlock and answer reviews correctly as soon as they’re due, even overnight.")
                         .accessibilityIdentifier("progress-forecast-assumptions")
                     Text("Calculated \(referenceDate.formatted(date: .abbreviated, time: .shortened)) from saved review times. Later waits use WaniKani’s usual intervals, accelerated for Levels 1 and 2.")
                 }
@@ -94,7 +97,7 @@ struct LevelUpForecastView: View {
             .font(.footnote)
             .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
-            Text("Remaining kanji and timing")
+            Text(forecast.required == nil ? "Saved kanji and timing" : "Remaining kanji and timing")
                 .frame(minHeight: 44, alignment: .leading)
                 .accessibilityIdentifier("progress-forecast-details")
         }

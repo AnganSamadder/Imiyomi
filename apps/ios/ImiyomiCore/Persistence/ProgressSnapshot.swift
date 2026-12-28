@@ -364,7 +364,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
         calendar: Calendar = .current,
         activityCoverage: ProgressActivityCoverage = .retainedLocalHistory,
         levelAccess: LevelUpForecast.Access? = nil,
-        hiddenSubjectIDs: Set<Int> = []
+        hiddenSubjectIDs: Set<Int> = [],
+        expectedKanjiIDs: Set<Int>? = nil
     ) {
         let visibleAssignments = assignments.filter { !$0.hidden }
         let subjectsByID = Dictionary(uniqueKeysWithValues: subjects.map { ($0.id, $0) })
@@ -389,11 +390,12 @@ public struct ProgressSnapshot: Sendable, Hashable {
         self.hiddenKanjiIDs = hiddenKanjiIDs
         let forecast = currentLevel.flatMap { level -> LevelUpForecast? in
             guard (1...60).contains(level) else { return nil }
-            let kanji = subjects.filter {
-                $0.level == level && $0.object == SubjectType.kanji.rawValue && !hiddenKanjiIDs.contains($0.id)
-            }
+            let kanji = CurrentLevelKanji(
+                level: level, subjects: subjects, assignments: assignmentsBySubjectID,
+                excludedIDs: excludedIDs, now: now
+            )
             return LevelUpForecast(
-                level: level, kanji: kanji, subjects: subjectsByID,
+                level: level, kanji: kanji, expectedIDs: expectedKanjiIDs, subjects: subjectsByID,
                 assignments: assignmentsBySubjectID, excludedIDs: excludedIDs,
                 access: levelAccess, lastSyncDate: lastSyncDate, now: now
             )

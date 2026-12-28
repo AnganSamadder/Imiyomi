@@ -1,5 +1,44 @@
 import Foundation
 
+/// The current level's roster from the independently checked full sync.
+/// Kept only for that account and sync, never inferred from mutable store rows.
+struct LevelKanjiCatalog: Sendable, Equatable {
+    let accountID: String
+    let level: Int
+    let ids: Set<Int>
+
+    init(user: User, subjects: [SubjectData]) {
+        accountID = user.id
+        level = user.level
+        ids = Set(subjects.compactMap { subject in
+            guard case .kanji(let data) = subject.data, data.level == user.level, data.hiddenAt == nil
+            else { return nil }
+            return subject.id
+        })
+    }
+}
+
+/// Both Today and Progress use the same visible subjects and permanent Guru credit.
+struct CurrentLevelKanji {
+    let eligible: [SubjectSnapshot]
+    let pending: [SubjectSnapshot]
+    let progress: ProgressItemCount
+
+    init(level: Int?, subjects: [SubjectSnapshot], assignments: [Int: AssignmentSnapshot],
+         excludedIDs: Set<Int>, now: Date) {
+        eligible = subjects.filter {
+            $0.level == level && $0.object == SubjectType.kanji.rawValue && !excludedIDs.contains($0.id)
+        }
+        pending = eligible.filter { !Self.hasPassed(assignments[$0.id], type: .kanji, now: now) }
+        progress = ProgressItemCount(completed: eligible.count - pending.count, total: eligible.count)
+    }
+
+    static func hasPassed(_ assignment: AssignmentSnapshot?, type: SubjectType, now: Date) -> Bool {
+        guard let assignment, assignment.subjectType == type, let passed = assignment.passedAt else { return false }
+        return passed.timeIntervalSince1970.isFinite && passed <= now
+    }
+}
+
 /// A best case for the current level, calculated once with the Progress read's clock and indexes.
 public struct LevelUpForecast: Sendable, Hashable {
     public struct Access: Sendable {
@@ -21,6 +60,7 @@ public struct LevelUpForecast: Sendable, Hashable {
         case renewalNeeded
         case vacation
         case needsSync
+        case incompleteCatalog
         case stale
         case missingSchedule
         case targetReached
@@ -28,8 +68,8 @@ public struct LevelUpForecast: Sendable, Hashable {
 
     public let level: Int
     public let kanjiProgress: ProgressItemCount
-    public let required: Int
-    public let remaining: Int
+    public let required: Int?
+    public let remaining: Int?
     public let timing: Timing
     public private(set) var inReviews: [String] = []
     public private(set) var lessons: [String] = []
@@ -38,31 +78,36 @@ public struct LevelUpForecast: Sendable, Hashable {
     public private(set) var unknown: [String] = []
 
     init(
-        level: Int, kanji: [SubjectSnapshot], subjects: [Int: SubjectSnapshot],
+        level: Int, kanji: CurrentLevelKanji, expectedIDs: Set<Int>?, subjects: [Int: SubjectSnapshot],
         assignments: [Int: AssignmentSnapshot], excludedIDs: Set<Int>,
         access: Access?, lastSyncDate: Date?, now: Date
     ) {
         self.level = level
-        // ceil(90% of the level). First Guru credit survives a drop back to Apprentice.
-        required = kanji.count - kanji.count / 10
-        let pending = kanji.filter { !Self.hasPassed(assignments[$0.id], type: .kanji, now: now) }
-        kanjiProgress = ProgressItemCount(completed: kanji.count - pending.count, total: kanji.count)
-        remaining = max(0, required - kanjiProgress.completed)
+        kanjiProgress = kanji.progress
+        // Round up to 90% only when the local IDs match the independent roster exactly.
+        if let expectedIDs, !expectedIDs.isEmpty, expectedIDs == Set(kanji.eligible.map(\.id)) {
+            let target = expectedIDs.count - expectedIDs.count / 10
+            required = target
+            remaining = max(0, target - kanjiProgress.completed)
+        } else {
+            required = nil
+            remaining = nil
+        }
 
         guard level < 60 else { timing = .finalLevel; return }
         guard let access, access.maximumLevel > 0 else { timing = .needsSync; return }
         guard level < access.maximumLevel else { timing = .accessLimit(access.maximumLevel); return }
-        guard !kanji.isEmpty, let lastSyncDate, lastSyncDate <= now,
+        guard !kanji.eligible.isEmpty, let lastSyncDate, lastSyncDate <= now,
               lastSyncDate.timeIntervalSince1970.isFinite,
               now.timeIntervalSince1970.isFinite else { timing = .needsSync; return }
         // Match the app's 24-hour cached-account freshness window.
         guard now.timeIntervalSince(lastSyncDate) <= 86_400 else { timing = .stale; return }
-        guard remaining > 0 else { timing = .targetReached; return }
+        if remaining == 0 { timing = .targetReached; return }
         guard !access.isOnVacation else { timing = .vacation; return }
 
         var dates: [Date] = []
         var blockerIDs: Set<Int> = []
-        for item in pending.sorted(by: { $0.id < $1.id }) {
+        for item in kanji.pending.sorted(by: { $0.id < $1.id }) {
             let name = item.characters ?? item.slug
             if let assignment = assignments[item.id], !Self.isLockedKanji(assignment) {
                 guard let date = Self.firstPass(item, assignment, now: now) else {
@@ -91,10 +136,12 @@ public struct LevelUpForecast: Sendable, Hashable {
         radicals = blockerIDs.sorted().compactMap { subjects[$0]?.characters ?? subjects[$0]?.slug }
 
         // A late level can have enough immediately available kanji to skip a radical wave.
+        guard let remaining else { timing = .incompleteCatalog; return }
         guard dates.count >= remaining else { timing = .missingSchedule; return }
         let date = dates.sorted()[remaining - 1]
         if level >= 3, let end = access.paidThrough, date >= end {
-            timing = .renewalNeeded
+            let beforeExpiry = dates.count { $0 < end }
+            timing = beforeExpiry + unknown.count >= remaining ? .missingSchedule : .renewalNeeded
         } else {
             timing = .earliest(date)
         }
@@ -118,17 +165,12 @@ public struct LevelUpForecast: Sendable, Hashable {
             guard let radical = subjects[id], radical.object == SubjectType.radical.rawValue,
                   (1...item.level).contains(radical.level), !excludedIDs.contains(id),
                   let prerequisite = assignments[id] else { return nil }
-            if hasPassed(prerequisite, type: .radical, now: now) { continue }
+            if CurrentLevelKanji.hasPassed(prerequisite, type: .radical, now: now) { continue }
             guard let date = firstPass(radical, prerequisite, now: now) else { return nil }
             blockers.append(id)
             unlock = max(unlock, date)
         }
         return blockers.isEmpty ? nil : (unlock, blockers)
-    }
-
-    private static func hasPassed(_ assignment: AssignmentSnapshot?, type: SubjectType, now: Date) -> Bool {
-        guard let assignment, assignment.subjectType == type, let passed = assignment.passedAt else { return false }
-        return passed.timeIntervalSince1970.isFinite && passed <= now
     }
 
     private static func firstPass(_ item: SubjectSnapshot, _ assignment: AssignmentSnapshot, now: Date) -> Date? {

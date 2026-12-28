@@ -199,6 +199,7 @@ extension SubjectAccess {
 
 @MainActor
 public final class PersistenceManager: AccountPersistenceReadbackVerifying {
+    var levelKanjiCatalog: (syncDate: Date, catalog: LevelKanjiCatalog)?
     public let container: ModelContainer
     public let context: ModelContext
     private let saveChanges: @MainActor (ModelContext) throws -> Void
@@ -277,6 +278,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
 
     /// Removes all account-derived data before another API token can be used.
     public func clearAccountData() throws {
+        levelKanjiCatalog = nil
         try context.delete(model: PersistentReviewSession.self)
         try context.delete(model: PersistentReviewMutation.self)
         try context.delete(model: PersistentCompanionQueueItem.self)
@@ -619,6 +621,10 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     }
 
     public func fetchSubjectSnapshots(level: Int? = nil) -> [SubjectSnapshot] {
+        fetchSubjectRows(level: level).map { SubjectSnapshot(from: $0) }
+    }
+
+    func fetchSubjectRows(level: Int?) -> [PersistentSubject] {
         let access = subjectAccess
         let descriptor: FetchDescriptor<PersistentSubject>
         if let level {
@@ -627,7 +633,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         } else {
             descriptor = access.visibleSubjects
         }
-        return ((try? context.fetch(descriptor)) ?? []).map { SubjectSnapshot(from: $0) }
+        return (try? context.fetch(descriptor)) ?? []
     }
 
     /// Navigation needs identities, not mnemonics, audio, or example payloads.
@@ -644,8 +650,14 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     ) async throws -> ProgressSnapshot {
         let reader = ProgressStoreReader(container: container, historyFetcher: retainedReviewActivityFetcher)
         let access = subjectAccess
-        let snapshot = try await reader.fetch(reviewStatistics: reviewStatistics, lastSyncDate: lastSyncDate, now: now)
-        guard access == subjectAccess else { throw SubjectRepositoryError.accountChanged }
+        let coverage = levelKanjiCatalog
+        let snapshot = try await reader.fetch(
+            reviewStatistics: reviewStatistics, lastSyncDate: lastSyncDate, now: now,
+            catalog: coverage?.syncDate == lastSyncDate ? coverage?.catalog : nil
+        )
+        guard access == subjectAccess, coverage?.syncDate == levelKanjiCatalog?.syncDate else {
+            throw SubjectRepositoryError.accountChanged
+        }
         return snapshot
     }
 

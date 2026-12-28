@@ -13,9 +13,15 @@ struct LevelUpForecastTests {
         ]
         let assignments = (1...40).map { assignment($0, stage: 2, passed: true) }
             + [assignment(41, stage: 4, due: at(3)), assignment(46, stage: 5, hidden: true)]
-        let snapshot = snapshot(subjects, assignments, hidden: [47])
+        let snapshot = snapshot(subjects, assignments, hidden: [47], roster: Set(1...45))
         let forecast = try #require(snapshot.levelUpForecast)
+        let today = DashboardProgressSnapshot(
+            currentLevel: 3, currentLevelSubjects: subjects, assignments: assignments,
+            dailyReviewCounts: [:], now: now, hiddenSubjectIDs: [47]
+        )
 
+        #expect(today.kanjiProgress == DashboardItemProgress(passed: 40, total: 45))
+        #expect(Int(ceil(Double(today.kanjiProgress.total) * 0.9)) == forecast.required)
         #expect(snapshot.currentLevelProgress.kanji == ProgressItemCount(completed: 40, total: 45))
         let breakdown = snapshot.levelBreakdown(for: 3).first { $0.category == .kanji }
         #expect(breakdown?.subjects.count == 45)
@@ -27,7 +33,7 @@ struct LevelUpForecastTests {
         #expect(forecast.timing == .earliest(at(3)))
     }
 
-    @Test func mixedReviewFixtureUsesItsDueKanjiAndIgnoresOtherReviewTypes() {
+    @Test func mixedReviewFixtureHasNoEvidenceForALevelDate() {
         let subjects = [subject(1, type: .radical, level: 1), subject(2, level: 1),
                         subject(3, type: .vocabulary, level: 1)]
         let assignments = [
@@ -35,9 +41,35 @@ struct LevelUpForecastTests {
             assignment(2, stage: 1, due: now),
             assignment(3, type: .vocabulary, stage: 1, due: at(2))
         ]
-        let forecast = snapshot(subjects, assignments, level: 1).levelUpForecast
+        let forecast = snapshot(subjects, assignments, level: 1, roster: nil).levelUpForecast
         #expect(forecast?.inReviews == ["2"])
-        #expect(forecast?.timing == .earliest(at(35)))
+        #expect(forecast?.timing == .incompleteCatalog)
+        #expect(forecast?.required == nil)
+        #expect(forecast?.remaining == nil)
+    }
+
+    @Test func missingOrSubstitutedSubjectsPreventBothDateAndTargetClaims() {
+        for passed in [false, true] {
+            let assignments = [assignment(1, stage: 4, due: now, passed: passed)]
+            for ids in [Set([1, 2]), Set([2])] {
+                let result = snapshot([subject(1)], assignments, roster: ids)
+                #expect(result.levelUpForecast?.timing == .incompleteCatalog)
+                #expect(result.levelUpForecast?.required == nil)
+                #expect(result.currentLevelProgress.kanji.completed == (passed ? 1 : 0))
+            }
+        }
+    }
+
+    @Test func aMissingScheduleCanChangeWhetherRenewalIsNeeded() {
+        let subjects = (1...10).map { subject($0) }
+        let early = (1...8).map { assignment($0, stage: 4, due: at(1)) }
+        let late = [assignment(9, stage: 4, due: at(3))]
+        let access = LevelUpForecast.Access(maximumLevel: 60, paidThrough: at(2))
+        let ambiguous = snapshot(subjects, early + late, access: access, roster: Set(1...10))
+        #expect(ambiguous.levelUpForecast?.timing == .missingSchedule)
+        let tooLate = early.dropLast() + late + [assignment(8, stage: 4, due: at(2))]
+        let certain = snapshot(subjects, Array(tooLate), access: access, roster: Set(1...10))
+        #expect(certain.levelUpForecast?.timing == .renewalNeeded)
     }
 
     @Test func nextReviewUsesTheServerDateAndOnlyLaterIntervalsAreRounded() {
@@ -85,7 +117,7 @@ struct LevelUpForecastTests {
             + [subject(10, level: 59, components: [11]), subject(11, type: .radical, level: 59)]
         let assignments = (1...9).map { assignment($0, stage: 4, due: at(10 - $0)) }
             + [assignment(11, type: .radical)]
-        let forecast = try #require(snapshot(subjects, assignments, level: 59).levelUpForecast)
+        let forecast = try #require(snapshot(subjects, assignments, level: 59, roster: Set(1...10)).levelUpForecast)
         #expect(forecast.remaining == 9)
         #expect(forecast.timing == .earliest(at(9)))
         #expect(forecast.locked == ["10"])
@@ -101,7 +133,7 @@ struct LevelUpForecastTests {
             assignment(4, stage: 4, due: at(2)), assignment(6, type: .radical),
             assignment(7, type: .radical, stage: 5, passed: true)
         ]
-        let forecast = try #require(snapshot(subjects, assignments).levelUpForecast)
+        let forecast = try #require(snapshot(subjects, assignments, roster: Set(1...5)).levelUpForecast)
         #expect(forecast.timing == .missingSchedule)
         #expect(forecast.unknown == ["1", "2", "3", "5"])
         #expect(forecast.inReviews == ["4"])
@@ -133,7 +165,8 @@ struct LevelUpForecastTests {
         func timing(_ sync: Date?) -> LevelUpForecast.Timing? {
             ProgressSnapshot(
                 currentLevel: 3, accountStartedAt: nil, subjects: [subject(1)], assignments: [assignment(1)],
-                reviews: [], reviewStatistics: [], lastSyncDate: sync, now: now, levelAccess: .init(maximumLevel: 60)
+                retainedReviewActivity: [], reviewStatistics: [], lastSyncDate: sync, now: now,
+                levelAccess: .init(maximumLevel: 60), expectedKanjiIDs: [1]
             ).levelUpForecast?.timing
         }
         #expect(timing(nil) == .needsSync)
@@ -146,12 +179,13 @@ struct LevelUpForecastTests {
 
     private func snapshot(
         _ subjects: [SubjectSnapshot], _ assignments: [AssignmentSnapshot], level: Int = 3,
-        access: LevelUpForecast.Access? = .init(maximumLevel: 60), hidden: Set<Int> = []
+        access: LevelUpForecast.Access? = .init(maximumLevel: 60), hidden: Set<Int> = [],
+        roster: Set<Int>? = [1]
     ) -> ProgressSnapshot {
         ProgressSnapshot(
             currentLevel: level, accountStartedAt: nil, subjects: subjects, assignments: assignments,
             retainedReviewActivity: [], reviewStatistics: [], lastSyncDate: hour, now: now,
-            levelAccess: access, hiddenSubjectIDs: hidden
+            levelAccess: access, hiddenSubjectIDs: hidden, expectedKanjiIDs: roster
         )
     }
 

@@ -16,7 +16,8 @@ actor ProgressStoreReader {
     }
 
     func fetch(
-        reviewStatistics: [ReviewStatisticData], lastSyncDate: Date?, now: Date
+        reviewStatistics: [ReviewStatisticData], lastSyncDate: Date?, now: Date,
+        catalog: LevelKanjiCatalog? = nil
     ) throws -> ProgressSnapshot {
         try Task.checkCancellation()
         // Construct here, on this actor, rather than transferring the UI write context.
@@ -47,7 +48,8 @@ actor ProgressStoreReader {
                     paidThrough: $0.periodEndsAt
                 )
             },
-            hiddenSubjectIDs: hiddenSubjectIDs
+            hiddenSubjectIDs: hiddenSubjectIDs,
+            expectedKanjiIDs: catalog?.accountID == user?.id && catalog?.level == user?.level ? catalog?.ids : nil
         )
         try Task.checkCancellation()
         return snapshot

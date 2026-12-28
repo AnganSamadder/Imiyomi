@@ -836,9 +836,14 @@ public struct DashboardProgressSnapshot: Sendable, Hashable {
         assignments: [AssignmentSnapshot],
         dailyReviewCounts: [Date: Int],
         now: Date,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        hiddenSubjectIDs: Set<Int> = []
     ) {
-        let visibleAssignments = assignments.filter { !$0.hidden }
+        var excludedIDs = hiddenSubjectIDs
+        let visibleAssignments = assignments.filter {
+            if $0.hidden { excludedIDs.insert($0.subjectID) }
+            return !$0.hidden
+        }
         let assignmentsBySubjectID = Dictionary(
             visibleAssignments.map { ($0.subjectID, $0) },
             uniquingKeysWith: { existing, _ in existing }
@@ -852,13 +857,17 @@ public struct DashboardProgressSnapshot: Sendable, Hashable {
             return DashboardItemProgress(passed: passed, total: subjects.count)
         }
 
+        let kanji = CurrentLevelKanji(
+            level: currentLevel, subjects: currentLevelSubjects, assignments: assignmentsBySubjectID,
+            excludedIDs: excludedIDs, now: now
+        ).progress
         let today = calendar.startOfDay(for: now)
         let previousDay = calendar.date(byAdding: .day, value: -1, to: today)
 
         self.init(
             currentLevel: currentLevel,
             radicalProgress: progress(for: SubjectType.radical.rawValue),
-            kanjiProgress: progress(for: SubjectType.kanji.rawValue),
+            kanjiProgress: DashboardItemProgress(passed: kanji.completed, total: kanji.total),
             vocabularyProgress: progress(for: SubjectType.vocabulary.rawValue),
             srsStageCounts: SRSStageCounts(
                 apprentice: visibleAssignments.count { (1...4).contains($0.srsStage) },
