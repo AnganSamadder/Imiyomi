@@ -3846,8 +3846,8 @@ final class ReviewSessionViewModel: ObservableObject {
             )
         }
 
-        currentQueuePolicy = QueuePolicy(rawValue: snapshot.queuePolicy) ?? .normal
         reviewPromptOrder = snapshot.reviewPromptOrder ?? .spaced
+        currentQueuePolicy = QueuePolicy(rawValue: snapshot.queuePolicy) ?? .normal
         quarantinedAttemptIDs = Set(snapshot.quarantinedAttemptIDs ?? [])
         needsQueueRebuildAfterQuarantine = snapshot.needsQueueRebuildAfterQuarantine == true
         timerModeEnabled = snapshot.timerModeEnabled
