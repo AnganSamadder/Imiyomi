@@ -24,79 +24,22 @@ struct ReviewSavedWorkArchiveView: View {
                 } else if let errorMessage {
                     Section {
                         Text(errorMessage)
-                        Button("Retry") { isLoading = true }
+                        if !archives.isEmpty || !offlineReviews.isEmpty {
+                            Text("Showing the last records Imiyomi could read. Their status may have changed.")
+                        }
+                        Button("Retry loading") { isLoading = true }
                             .disabled(checkingReviewID != nil)
+                            .accessibilityHint("Reads saved work again without submitting any answers")
                     }
                 } else if archives.isEmpty && offlineReviews.isEmpty {
                     Text("No archived review work.")
                 }
-                if !offlineReviews.isEmpty {
-                    Section("Saved offline") {
-                        ForEach(offlineReviews.sorted { $0.payload.createdAt > $1.payload.createdAt }) { completion in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(syncStatus(for: completion.syncStatus))
-                                    .font(.subheadline.weight(.medium))
-                                Text(completion.payload.createdAt.formatted())
-                                    .font(.footnote)
-                                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                                ForEach(completion.attempts) { attempt in
-                                    Text(japanese: "\(attempt.characters) · \(attempt.questionType): \(attempt.userAnswer)")
-                                    Text(attempt.wasCorrect ? "Correct" : "Incorrect")
-                                        .font(.footnote)
-                                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                                }
-                                if completion.syncStatus == .unconfirmed, let checkUnconfirmedReview {
-                                    Button(checkingReviewID == completion.id ? "Checking…" : "Check Status") {
-                                        checkingReviewID = completion.id
-                                        Task {
-                                            checkMessage = await checkUnconfirmedReview(completion.id)
-                                            checkingReviewID = nil
-                                        }
-                                    }
-                                    .disabled(isLoading || checkingReviewID != nil)
-                                    .accessibilityHint("Checks whether this card is due without resending your answer")
-                                }
-                            }
-                        }
+                if !isLoading {
+                    ForEach(offlineReviews.sorted { $0.payload.createdAt > $1.payload.createdAt }) { completion in
+                        offlineReview(completion)
                     }
-                }
-                ForEach(archives.sorted { $0.quarantinedAt > $1.quarantinedAt }) { archive in
-                    Section {
-                        Text(archive.reason)
-                        Text("Archived assignments: " + archive.selections.map {
-                            String($0.assignmentID)
-                        }.joined(separator: ", "))
-                        Text(
-                            "These records are preserved for reference. " +
-                                "Answers cannot be submitted from this archive. Other saved work may still be active."
-                        )
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        if let original = archive.originalSession {
-                            originalSession(original)
-                        }
-                        ForEach(archive.pendingReviews, id: \.assignmentID) { pending in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Subject \(pending.subjectID) · assignment \(pending.assignmentID)")
-                                Text("Meaning: \(pending.meaningCompleted ? "complete" : "unfinished")")
-                                Text("Reading: " + (pending.hasReadings
-                                    ? (pending.readingCompleted ? "complete" : "unfinished") : "not required"))
-                                Text(
-                                    "Mistakes: \(pending.incorrectMeaningAnswers) meaning, " +
-                                        "\(pending.incorrectReadingAnswers) reading"
-                                )
-                                if let stage = pending.originalSRSStage { Text("Original SRS stage: \(stage)") }
-                                if let available = pending.originalAvailableAt {
-                                    Text("Original interval: \(available.formatted())")
-                                }
-                            }
-                            .font(.subheadline)
-                        }
-                        ForEach(archive.mutations, id: \.assignmentID) { mutation in
-                            Text("Submission record \(mutation.assignmentID): \(mutation.phase)")
-                        }
-                    } header: {
-                        Text(archive.quarantinedAt.formatted())
+                    ForEach(archives.sorted { $0.quarantinedAt > $1.quarantinedAt }) { archive in
+                        archivedSession(archive)
                     }
                 }
             }
@@ -119,35 +62,182 @@ struct ReviewSavedWorkArchiveView: View {
         }
     }
 
-    private func syncStatus(for status: OfflineReviewSyncStatus) -> LocalizedStringKey {
-        switch status {
-        case .waiting:
-            offlineStudyAvailability == .enabled ? "Waiting to sync" : "Saved on this device"
-        case .synced: "Synced to WaniKani"
-        case .scheduleChanged: "Review schedule changed"
-        case .unconfirmed: "Upload could not be confirmed"
-        case .unconfirmedReviewAvailable: "Upload unconfirmed · returned to Reviews"
-        case .needsReview: "Could not sync this answer"
+    private func offlineReview(_ completion: OfflineReviewCompletion) -> some View {
+        let status = ReviewSavedWorkStatus.offline(
+            completion.syncStatus, availability: offlineStudyAvailability,
+            checkAvailable: checkUnconfirmedReview != nil && errorMessage == nil
+        )
+        let subject = completion.attempts.last?.characters ?? "Subject \(completion.interval.subjectID)"
+        return Section {
+            summary(status, subject: subject)
+            if status == .unconfirmed(canCheck: true), let checkUnconfirmedReview {
+                Button(checkingReviewID == completion.id ? "Checking…" : "Check Status") {
+                    checkingReviewID = completion.id
+                    Task {
+                        checkMessage = await checkUnconfirmedReview(completion.id)
+                        checkingReviewID = nil
+                    }
+                }
+                .disabled(isLoading || checkingReviewID != nil)
+                .accessibilityValue(subject)
+                .accessibilityHint("Checks whether this card is due without resending your answer")
+            }
+            if completion.attempts.isEmpty {
+                Text("No individual answers were saved.")
+            } else {
+                NavigationLink {
+                    List {
+                        Section {
+                            answers(completion.attempts)
+                        } footer: {
+                            Text("The text you type stays out of review submissions.")
+                        }
+                    }
+                    .navigationTitle("Local Answers")
+                    .navigationBarTitleDisplayMode(.inline)
+                } label: {
+                    Text("View local answers")
+                }
+                .disabled(checkingReviewID != nil)
+                .accessibilityIdentifier("review-saved-offline-answers")
+                .accessibilityValue(subject)
+                .accessibilityHint("Shows your answers and grades on this device without submitting them")
+            }
+        } header: {
+            Text("Completed offline · \(completion.payload.createdAt.formatted())")
         }
     }
 
-    @ViewBuilder
-    private func originalSession(_ evidence: ReviewRecoverySessionEvidence) -> some View {
-        if let session = try? JSONDecoder().decode(ReviewSessionSnapshot.self, from: evidence.snapshotData) {
-            if !session.userAnswer.isEmpty {
-                Text(japanese: "Saved answer or draft: \(session.userAnswer)")
-                    .accessibilityIdentifier("review-archived-draft")
+    private func summary(_ status: ReviewSavedWorkStatus, subject: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(japanese: subject)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Text(status.title)
+                .font(.subheadline.weight(.semibold))
+            Text(status.guidance)
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+        }
+    }
+
+    private func archivedSession(_ archive: ReviewRecoveryQuarantine) -> some View {
+        let session = archive.originalSession.flatMap {
+            try? JSONDecoder().decode(ReviewSessionSnapshot.self, from: $0.snapshotData)
+        }
+        return Section {
+            if archive.deferredThrough == nil {
+                Text(archive.reason)
             }
-            ForEach(session.attemptHistory, id: \.id) { attempt in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(japanese: "\(attempt.characters) · \(attempt.questionType)")
-                    Text(japanese: "Answer: \(attempt.userAnswer)")
-                    Text(attempt.wasCorrect ? "Correct" : "Incorrect")
-                        .foregroundStyle(.secondary)
+            ForEach(archive.selections, id: \.assignmentID) { selection in
+                let id = selection.assignmentID
+                let attempt = session?.attemptHistory.last { $0.assignmentID == id }
+                summary(
+                    .archived(assignmentID: id, mutations: archive.mutations, pending: archive.pendingReviews),
+                    subject: attempt?.characters ?? "Assignment \(id)"
+                )
+            }
+            NavigationLink {
+                originalSession(archive, session: session)
+            } label: {
+                Text("View local session")
+            }
+            .disabled(checkingReviewID != nil)
+            .accessibilityIdentifier("review-saved-original-session")
+            .accessibilityValue(archive.quarantinedAt.formatted())
+            .accessibilityHint("Shows the original session, including any saved answers and draft")
+        } header: {
+            Text("Archived on this device · \(archive.quarantinedAt.formatted())")
+        } footer: {
+            Text("Archived answers are for reference only. They can’t be submitted from Saved Work.")
+        }
+    }
+
+    private func originalSession(_ archive: ReviewRecoveryQuarantine, session: ReviewSessionSnapshot?) -> some View {
+        List {
+            Section {
+                Text("Archived assignments: " + archive.selections.map {
+                    String($0.assignmentID)
+                }.joined(separator: ", "))
+                Text("The original session can include other reviews. Grades here show how you answered on this device.")
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            }
+            Section("Local answers") {
+                if let session {
+                    if !session.userAnswer.isEmpty {
+                        Text(japanese: "Saved answer or draft: \(session.userAnswer)")
+                            .privacySensitive()
+                            .accessibilityIdentifier("review-archived-draft")
+                    }
+                    if session.userAnswer.isEmpty && session.attemptHistory.isEmpty {
+                        Text("No answers or draft were saved in this session.")
+                    }
+                    answers(session.attemptHistory, showAssignment: true)
+                } else if archive.originalSession != nil {
+                    Text("The original session is preserved, but this version cannot display its answers.")
+                } else {
+                    Text("No original session was saved with this record.")
                 }
             }
-        } else {
-            Text("The original session is preserved, but this version cannot display its answers.")
+            if !archive.pendingReviews.isEmpty {
+                Section("Local progress at the time") {
+                    ForEach(archive.pendingReviews, id: \.assignmentID) { pending in
+                        pendingProgress(pending)
+                    }
+                }
+            }
+            if !archive.mutations.isEmpty {
+                Section("Submission status at the time") {
+                    ForEach(archive.mutations, id: \.assignmentID) { mutation in
+                        let status = ReviewSavedWorkStatus.archived(
+                            assignmentID: mutation.assignmentID, mutations: archive.mutations,
+                            pending: archive.pendingReviews
+                        )
+                        Text("Assignment \(mutation.assignmentID) · \(status.title)")
+                    }
+                }
+            }
+        }
+        .navigationTitle("Original Session")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func pendingProgress(_ pending: ReviewRecoveryPendingEvidence) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Subject \(pending.subjectID) · assignment \(pending.assignmentID)")
+            Text("Meaning: \(pending.meaningCompleted ? "complete" : "unfinished")")
+            Text("Reading: " + (pending.hasReadings
+                ? (pending.readingCompleted ? "complete" : "unfinished") : "not required"))
+            Text(
+                "Mistakes: \(pending.incorrectMeaningAnswers) meaning, " +
+                    "\(pending.incorrectReadingAnswers) reading"
+            )
+            if let stage = pending.originalSRSStage { Text("Original SRS stage: \(stage)") }
+            if let available = pending.originalAvailableAt {
+                Text("Original interval: \(available.formatted())")
+            }
+        }
+        .font(.subheadline)
+    }
+
+    private func answers(_ attempts: [ReviewAttemptSnapshot], showAssignment: Bool = false) -> some View {
+        ForEach(attempts) { attempt in
+            VStack(alignment: .leading, spacing: 4) {
+                Text(japanese: "\(attempt.characters) · \(attempt.questionType)")
+                    .font(.headline)
+                if showAssignment {
+                    Text("Assignment \(attempt.assignmentID)")
+                        .font(.footnote)
+                }
+                Text(japanese: "Answer: \(attempt.userAnswer)")
+                    .privacySensitive()
+                    .accessibilityIdentifier("review-saved-local-answer")
+                Text(attempt.wasCorrect ? "Correct" : "Incorrect")
+                Text("Answered on this device · \(attempt.timestamp.formatted())")
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            }
         }
     }
 }
