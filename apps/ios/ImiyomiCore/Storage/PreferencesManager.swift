@@ -756,6 +756,7 @@ public final class PreferencesManager {
                 notificationsEnabled: isEnabled,
                 undoButtonEnabled: current.undoButtonEnabled,
                 reviewCorrectAnswerVisible: current.reviewCorrectAnswerVisible,
+                reviewAutoAdvance: current.reviewAutoAdvance,
                 lastSyncDate: current.lastSyncDate
             )
             saved = updated
@@ -870,6 +871,7 @@ private struct PersistedStudySettings: Codable {
     let undoButtonEnabled: Bool
     // A stored false remains off; absent values use the current default.
     let reviewCorrectAnswerVisible: Bool?
+    let reviewAutoAdvance: Bool?
 
     private enum CodingKeys: String, CodingKey {
         case version
@@ -887,6 +889,7 @@ private struct PersistedStudySettings: Codable {
         case notificationsEnabled
         case undoButtonEnabled
         case reviewCorrectAnswerVisible
+        case reviewAutoAdvance
     }
 
     init(from decoder: Decoder) throws {
@@ -907,6 +910,7 @@ private struct PersistedStudySettings: Codable {
         notificationsEnabled = try value.decode(Bool.self, forKey: .notificationsEnabled)
         undoButtonEnabled = try value.decode(Bool.self, forKey: .undoButtonEnabled)
         reviewCorrectAnswerVisible = try value.decodeIfPresent(Bool.self, forKey: .reviewCorrectAnswerVisible)
+        reviewAutoAdvance = try value.decodeIfPresent(Bool.self, forKey: .reviewAutoAdvance)
     }
 
     init(settings: StudySettingsSnapshot) {
@@ -925,6 +929,7 @@ private struct PersistedStudySettings: Codable {
         notificationsEnabled = settings.notificationsEnabled
         undoButtonEnabled = settings.undoButtonEnabled
         reviewCorrectAnswerVisible = settings.reviewCorrectAnswerVisible
+        reviewAutoAdvance = settings.reviewAutoAdvance
     }
 
     static func decode(_ data: Data) throws -> PersistedStudySettings {
@@ -968,6 +973,7 @@ private struct PersistedStudySettings: Codable {
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,
             reviewCorrectAnswerVisible: reviewCorrectAnswerVisible ?? legacyReviewCorrectAnswerVisible,
+            reviewAutoAdvance: reviewAutoAdvance ?? false,
             lastSyncDate: lastSyncDate
         )
     }

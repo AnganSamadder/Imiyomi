@@ -443,6 +443,24 @@ struct SettingsHubView: View {
                             .font(.caption)
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
+
+                    if !isSampleAccount {
+                        Divider()
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Toggle("Auto-advance on exact answers", isOn: binding(
+                                get: { viewModel.reviewAutoAdvance },
+                                set: viewModel.setReviewAutoAdvance
+                            ))
+                            .accessibilityIdentifier("settings-review-auto-advance")
+                            .accessibilityHint("With VoiceOver or Switch Control on, you always choose when to continue.")
+                            .disabled(viewModel.preferenceControlsDisabled)
+
+                            Text("In online reviews, move on after 2 seconds and send completed reviews to WaniKani. Tap Pause to stay. Typos and alternate answers wait for you.")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                        }
+                    }
                 }
             }
         }

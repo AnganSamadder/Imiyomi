@@ -108,6 +108,7 @@ enum SettingsPreferenceFamily: String, CaseIterable, Hashable, Sendable {
     case reminderConfiguration
     case undoButton
     case reviewCorrectAnswerVisibility
+    case reviewAutoAdvance
 
     var displayName: String {
         switch self {
@@ -139,6 +140,8 @@ enum SettingsPreferenceFamily: String, CaseIterable, Hashable, Sendable {
             "Undo answers"
         case .reviewCorrectAnswerVisibility:
             "Show correct answers"
+        case .reviewAutoAdvance:
+            "Auto-advance"
         }
     }
 }
@@ -1321,6 +1324,7 @@ final class SettingsHubViewModel: ObservableObject {
     @Published private(set) var notificationErrorMessage: String?
     @Published private(set) var undoButtonEnabled = true
     @Published private(set) var reviewCorrectAnswerVisible = true
+    @Published private(set) var reviewAutoAdvance = false
     @Published private(set) var lastSyncDate: Date?
     @Published private(set) var isLoaded = false
     @Published private(set) var loadState: SettingsLoadState = .idle
@@ -1693,6 +1697,11 @@ final class SettingsHubViewModel: ObservableObject {
     func setReviewCorrectAnswerVisible(_ value: Bool) async {
         reviewCorrectAnswerVisible = value
         await enqueueSave(for: .reviewCorrectAnswerVisibility)
+    }
+
+    func setReviewAutoAdvance(_ value: Bool) async {
+        reviewAutoAdvance = value
+        await enqueueSave(for: .reviewAutoAdvance)
     }
 
     var preferenceControlsDisabled: Bool {
@@ -2119,6 +2128,7 @@ final class SettingsHubViewModel: ObservableObject {
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,
             reviewCorrectAnswerVisible: reviewCorrectAnswerVisible,
+            reviewAutoAdvance: reviewAutoAdvance,
             lastSyncDate: lastSyncDate
         )
     }
@@ -2139,6 +2149,7 @@ final class SettingsHubViewModel: ObservableObject {
         notificationsEnabled = settings.notificationsEnabled
         undoButtonEnabled = settings.undoButtonEnabled
         reviewCorrectAnswerVisible = settings.reviewCorrectAnswerVisible
+        reviewAutoAdvance = settings.reviewAutoAdvance
         lastSyncDate = settings.lastSyncDate
     }
 
@@ -2176,6 +2187,8 @@ final class SettingsHubViewModel: ObservableObject {
             undoButtonEnabled = settings.undoButtonEnabled
         case .reviewCorrectAnswerVisibility:
             reviewCorrectAnswerVisible = settings.reviewCorrectAnswerVisible
+        case .reviewAutoAdvance:
+            reviewAutoAdvance = settings.reviewAutoAdvance
         }
     }
 
@@ -2213,6 +2226,8 @@ final class SettingsHubViewModel: ObservableObject {
                 draft.undoButtonEnabled != durable.undoButtonEnabled
             case .reviewCorrectAnswerVisibility:
                 draft.reviewCorrectAnswerVisible != durable.reviewCorrectAnswerVisible
+            case .reviewAutoAdvance:
+                draft.reviewAutoAdvance != durable.reviewAutoAdvance
             }
         }
     }

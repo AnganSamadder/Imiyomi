@@ -1,0 +1,271 @@
+import Foundation
+import Testing
+import WaniKaniCore
+@testable import WaniKani
+
+@MainActor
+struct ReviewAutoAdvanceTests {
+    private let repository = MockReviewSessionRepository()
+    private let subjects = MockSubjectDetailRepository()
+    private let relations = MockSubjectRelationsRepository()
+    private let materials = MockStudyMaterialRepository()
+    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+
+    private func preferences(enabled: Bool) -> StudySettingsSnapshot {
+        StudySettingsSnapshot(autoplayAudio: false, lessonBatchSize: 5, undoButtonEnabled: true,
+                              reviewAutoAdvance: enabled, lastSyncDate: nil)
+    }
+
+    private func session(
+        settings: MockStudySettingsRepository? = nil,
+        availability: OfflineStudyAvailability = .onlineOnly
+    ) async throws -> ReviewSessionViewModel {
+        let subject = SubjectSnapshot(
+            id: 301, object: "vocabulary", characters: "本", slug: "book", level: 1,
+            meanings: [.init(meaning: "Book", primary: true, acceptedAnswer: true),
+                       .init(meaning: "Volume", primary: false, acceptedAnswer: true)],
+            readings: [.init(reading: "ほん", primary: true, acceptedAnswer: true),
+                       .init(reading: "もと", primary: false, acceptedAnswer: true)],
+            auxiliaryMeanings: [.init(meaning: "Text", type: "whitelist")]
+        )
+        subjects.subjectsByID[301] = subject
+        relations.subjectsByID[301] = subject
+        materials.materialsBySubjectID[301] = StudyMaterialSnapshot(
+            subjectID: 301, meaningNote: nil, readingNote: nil, meaningSynonyms: ["Novel"], updatedAt: now
+        )
+        repository.mockAssignments = [AssignmentSnapshot(
+            id: 52, subjectID: 301, subjectType: .vocabulary, srsStage: 1, availableAt: now,
+            unlockedAt: now, startedAt: now, passedAt: nil, burnedAt: nil, hidden: false
+        )]
+        repository.mockReview = Review(
+            id: 1, object: "review", url: "", dataUpdatedAt: nil,
+            data: ReviewData(createdAt: now, assignmentID: 52, subjectID: 301, spacedRepetitionSystemID: 1,
+                             startingSRSStage: 1, endingSRSStage: 2, incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0)
+        )
+        let model = ReviewSessionViewModel(
+            reviewSessionRepository: repository, subjectDetailRepository: subjects,
+            subjectRelationsRepository: relations, studyMaterialRepository: materials,
+            settingsRepository: settings ?? MockStudySettingsRepository(settings: preferences(enabled: true)),
+            shufflesInitialQueue: false, offlineStudyAvailability: availability, now: { now }
+        )
+        await model.load()
+        try #require(model.state == .ready)
+        return model
+    }
+
+    @Test
+    func defaultAndOldSnapshotsStayManualAndOptInSurvivesOtherChanges() throws {
+        let suite = "ReviewAutoAdvanceTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = PreferencesManager(userDefaults: defaults)
+        #expect(try store.loadStudySettingsSnapshot().reviewAutoAdvance == false)
+        try store.saveStudySettingsSnapshot(preferences(enabled: true))
+        try store.updateStudyNotificationsEnabled(true)
+        let saved = try PreferencesManager(userDefaults: defaults).loadStudySettingsSnapshot()
+        #expect(saved.reviewAutoAdvance && saved.notificationsEnabled)
+        let key = "studySettingsSnapshot.v1"
+        let data = try #require(defaults.data(forKey: key))
+        var old = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        old.removeValue(forKey: "reviewAutoAdvance")
+        defaults.set(try JSONSerialization.data(withJSONObject: old), forKey: key)
+        let legacy = try store.loadStudySettingsSnapshot()
+        #expect(!legacy.reviewAutoAdvance && legacy.notificationsEnabled)
+    }
+
+    @Test
+    func enablingOnRetainedSessionOnlyAffectsFutureAnswers() async throws {
+        let settings = MockStudySettingsRepository(settings: preferences(enabled: false))
+        let model = try await session(settings: settings)
+        model.userAnswer = "Book"
+        await model.submitCurrentAnswer()
+        #expect(model.phase == .feedback && model.autoAdvanceAttemptID == nil)
+        await settings.saveStudySettings(preferences(enabled: true))
+        await model.refreshFeedbackPreferences()
+        #expect(model.autoAdvanceAttemptID == nil)
+        await model.next()
+        model.userAnswer = "ほん"
+        await model.submitCurrentAnswer()
+        let id = try #require(model.autoAdvanceAttemptID)
+        await settings.saveStudySettings(preferences(enabled: false))
+        await model.refreshFeedbackPreferences()
+        await model.advanceAutomatically(attemptID: id)
+        #expect(model.phase == .feedback && model.canUndo)
+        #expect(repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test
+    func onlyFreshExactAnswersAdvanceAndThePairPostsOnce() async throws {
+        let model = try await session()
+        model.userAnswer = " book "
+        await model.submitCurrentAnswer()
+        await model.submitCurrentAnswer()
+        let first = try #require(model.autoAdvanceAttemptID)
+        #expect(model.canUndo && !model.autoAdvanceSendsReview)
+        await model.advanceAutomatically(attemptID: first)
+        try #require(model.prompt?.questionType == .reading)
+        #expect(model.userAnswer.isEmpty && repository.submitReviewCalls.isEmpty)
+        model.userAnswer = "ほn"
+        await model.advanceAutomatically(attemptID: first)
+        #expect(model.userAnswer == "ほn")
+        await model.submitCurrentAnswer()
+        let second = try #require(model.autoAdvanceAttemptID)
+        #expect(model.userAnswer == "ほん" && model.autoAdvanceSendsReview)
+        await model.advanceAutomatically(attemptID: first)
+        #expect(model.autoAdvanceAttemptID == second && repository.submitReviewCalls.isEmpty)
+        await model.advanceAutomatically(attemptID: second)
+        await model.advanceAutomatically(attemptID: second)
+        await model.next()
+        #expect(model.state == .complete)
+        #expect(repository.persistReviewAnswerAttemptCount == 2)
+        #expect(repository.submitReviewCalls.count == 1)
+        #expect(repository.acceptedMutationFinalizationAttemptCount == 1)
+    }
+
+    @Test
+    func exactMatchInBothDomainsRequiresConfirmation() {
+        let subject = SubjectSnapshot(
+            id: 1, object: "vocabulary", characters: "部屋", slug: "room", level: 1,
+            meanings: [.init(meaning: "へや", primary: true, acceptedAnswer: true)],
+            readings: [.init(reading: "へや", primary: true, acceptedAnswer: true)]
+        )
+        for kind in [AnswerChecker.QuestionKind.meaning, .reading] {
+            let result = AnswerChecker.evaluate("へや", for: subject, questionKind: kind)
+            #expect(result == .correct)
+            #expect(ReviewAutoAdvance.isExactPrimaryAnswer(
+                "へや", evaluation: result, subject: subject, kind: kind
+            ) == false)
+        }
+    }
+
+    @Test(arguments: ["Bokk", "Volume", "B.ook", "Book!", "Text", "Novel", "Zebra", "ほん"])
+    func alternateOrInexactFeedbackKeepsItsOriginalGrade(answer: String) async throws {
+        let model = try await session()
+        model.userAnswer = answer
+        await model.submitCurrentAnswer()
+        if answer == "ほん" {
+            #expect(model.answerCorrection == .questionKind)
+            #expect(model.attemptHistory.isEmpty)
+        } else {
+            #expect(model.phase == .feedback && model.canUndo)
+            #expect(model.lastAnswerCorrect == (answer != "Zebra"))
+        }
+        #expect(model.autoAdvanceAttemptID == nil && repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test
+    func alternateReadingAndUndoRequireAFreshAttempt() async throws {
+        let model = try await session()
+        model.userAnswer = "Book"
+        await model.submitCurrentAnswer()
+        let first = try #require(model.autoAdvanceAttemptID)
+        await model.next()
+        await model.advanceAutomatically(attemptID: first)
+        model.userAnswer = "もと"
+        await model.submitCurrentAnswer()
+        #expect(model.lastAnswerCorrect == true && model.autoAdvanceAttemptID == nil)
+        await model.undo()
+        model.userAnswer = "ほん"
+        await model.submitCurrentAnswer()
+        let undone = try #require(model.autoAdvanceAttemptID)
+        await model.undo()
+        model.userAnswer = "ほ"
+        await model.advanceAutomatically(attemptID: undone)
+        #expect(model.phase == .answering && model.userAnswer == "ほ")
+        #expect(repository.submitReviewCalls.isEmpty && repository.reviewMutations.isEmpty)
+    }
+
+    @Test
+    func cancellationDuringSaveAndRestoredFeedbackStayManual() async throws {
+        let model = try await session()
+        repository.beforeHalfCompletionCount = { await model.cancelAutoAdvance() }
+        model.userAnswer = "Book"
+        await model.submitCurrentAnswer()
+        repository.beforeHalfCompletionCount = nil
+        #expect(model.phase == .feedback && model.autoAdvanceAttemptID == nil)
+        await model.next()
+        model.userAnswer = "ほん"
+        await model.submitCurrentAnswer()
+        let id = try #require(model.autoAdvanceAttemptID)
+        let restored = try await session()
+        await restored.advanceAutomatically(attemptID: id)
+        #expect(restored.phase == .feedback && restored.autoAdvanceAttemptID == nil)
+        #expect(restored.canUndo && repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test
+    func retryAfterFailedSaveAndUncertainRecountNeedManualAction() async throws {
+        let model = try await session()
+        repository.persistReviewAnswerError = NetworkError.noConnection
+        model.userAnswer = "Book"
+        await model.submitCurrentAnswer()
+        #expect(model.submissionError != nil && model.autoAdvanceAttemptID == nil)
+        repository.persistReviewAnswerError = nil
+        await model.submitCurrentAnswer()
+        #expect(model.phase == .feedback && model.autoAdvanceAttemptID == nil)
+        await model.next()
+        repository.countHalfCompletionsError = NetworkError.noConnection
+        model.userAnswer = "ほん"
+        await model.submitCurrentAnswer()
+        #expect(model.sessionPersistenceNotice != nil && model.autoAdvanceAttemptID == nil)
+        #expect(repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test
+    func offlineAndClosedAccountCannotAdvance() async throws {
+        let model = try await session(availability: .enabled)
+        model.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 1 } })
+        model.userAnswer = "Book"
+        await model.submitCurrentAnswer()
+        #expect(model.phase == .feedback && model.autoAdvanceAttemptID == nil)
+        await model.undo()
+        let online = try await session()
+        online.userAnswer = "Book"
+        await online.submitCurrentAnswer()
+        let id = try #require(online.autoAdvanceAttemptID)
+        _ = await online.cancelAndDrainAccountEffects()
+        await online.advanceAutomatically(attemptID: id)
+        #expect(online.phase == .feedback && online.autoAdvanceAttemptID == nil)
+        #expect(repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test
+    func departureWhilePreparingSubmissionLeavesUndoAvailableWithoutPosting() async throws {
+        let model = try await session()
+        model.userAnswer = "Book"
+        await model.submitCurrentAnswer()
+        await model.next()
+        model.userAnswer = "ほん"
+        await model.submitCurrentAnswer()
+        let id = try #require(model.autoAdvanceAttemptID)
+        repository.beforeSaveReviewSession = { await model.cancelAutoAdvance() }
+        await model.advanceAutomatically(attemptID: id)
+        repository.beforeSaveReviewSession = nil
+        #expect(repository.reviewMutations[52]?.phase == .prepared)
+        #expect(repository.submitReviewCalls.isEmpty && model.canUndo)
+        await model.undo()
+        #expect(model.phase == .answering && repository.reviewMutations.isEmpty)
+        #expect(repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test
+    func uncertainResponseNeverRestartsCountdownOrPostsAgain() async throws {
+        let model = try await session()
+        model.userAnswer = "Book"
+        await model.submitCurrentAnswer()
+        await model.next()
+        model.userAnswer = "ほん"
+        await model.submitCurrentAnswer()
+        let id = try #require(model.autoAdvanceAttemptID)
+        repository.submitReviewError = NetworkError.noConnection
+        await model.advanceAutomatically(attemptID: id)
+        guard case .reconciliationRequired = model.state else {
+            Issue.record("Expected explicit status recovery after a lost response")
+            return
+        }
+        await model.advanceAutomatically(attemptID: id)
+        #expect(model.autoAdvanceAttemptID == nil)
+        #expect(repository.submitReviewCalls.count == 1)
+        #expect(repository.reviewMutations[52]?.phase == .reconciliationRequired)
+    }
+}

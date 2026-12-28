@@ -16,6 +16,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
     public let notificationsEnabled: Bool
     public let undoButtonEnabled: Bool
     public let reviewCorrectAnswerVisible: Bool
+    public let reviewAutoAdvance: Bool
     public let lastSyncDate: Date?
 
     public var autoplayAudio: Bool { lessonAudioAutoplay }
@@ -35,6 +36,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
         notificationsEnabled: Bool = false,
         undoButtonEnabled: Bool,
         reviewCorrectAnswerVisible: Bool = true,
+        reviewAutoAdvance: Bool = false,
         lastSyncDate: Date?
     ) {
         self.pronunciationVoicePreference = pronunciationVoicePreference
@@ -51,6 +53,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
         self.notificationsEnabled = notificationsEnabled
         self.undoButtonEnabled = undoButtonEnabled
         self.reviewCorrectAnswerVisible = reviewCorrectAnswerVisible
+        self.reviewAutoAdvance = reviewAutoAdvance
         self.lastSyncDate = lastSyncDate
     }
 
@@ -66,6 +69,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
         notificationsEnabled: Bool = false,
         undoButtonEnabled: Bool,
         reviewCorrectAnswerVisible: Bool = true,
+        reviewAutoAdvance: Bool = false,
         lastSyncDate: Date?
     ) {
         self.init(
@@ -83,6 +87,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,
             reviewCorrectAnswerVisible: reviewCorrectAnswerVisible,
+            reviewAutoAdvance: reviewAutoAdvance,
             lastSyncDate: lastSyncDate
         )
     }
