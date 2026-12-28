@@ -305,12 +305,27 @@ final class ReviewSessionViewModelTests: XCTestCase {
 
         now.addTimeInterval(1)
         reviewRepository.error = nil
+        let expiredMarker = reviewRepository.reviewSessionSnapshot
         reviewRepository.mockAssignments = []
         await relaunched.retryLoad()
 
         XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 2)
         XCTAssertEqual(relaunched.state, .empty)
         XCTAssertNil(reviewRepository.reviewSessionSnapshot)
+
+        reviewRepository.reviewSessionSnapshot = expiredMarker
+        for id in [41_202, 41_203] {
+            let (assignment, subject) = makeRecoveryAssignmentAndSubject(id: id, completionTime: now)
+            reviewRepository.mockAssignments.append(assignment)
+            subjectRelationsRepository.subjectsByID[subject.id] = subject
+        }
+        let withDueReviews = makeViewModel()
+        await withDueReviews.retryLoad()
+        XCTAssertEqual(reviewRepository.startReviewSessionAttemptCount, 3)
+        XCTAssertEqual(withDueReviews.state, .ready)
+        XCTAssertNil(reviewRepository.reviewSessionSnapshot?.retryAvailableAt)
+        XCTAssertEqual(withDueReviews.reviewSessionSetup?.available, 2)
+        XCTAssertEqual(withDueReviews.remainingQuestionCount, 2)
     }
 
     func test_load_whenRateLimited_preservesPriorQueueUntilRelaunchBoundary() async {

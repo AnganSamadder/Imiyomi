@@ -553,7 +553,7 @@ final class ReviewSessionViewModel: ObservableObject {
     private var currentItem: QueueItem?
     private var currentItemSource: PromptSource?
     private var sessionItems: [Int: SessionItem] = [:]
-    private var freshQueue: (setup: ReviewSessionSetup, unseen: [QueueItem], sessions: [Int: SessionItem])?
+    private var freshQueue: (setup: ReviewSessionSetup, excluded: [Int: QueueItem], sessions: [Int: SessionItem])?
     @Published private(set) var sessionSize: ReviewSessionSizeSnapshot?
     private var wrapUpAssignmentIDs: Set<Int>?
     private var pendingCommit: PendingReviewSnapshot? = nil
@@ -1411,7 +1411,7 @@ final class ReviewSessionViewModel: ObservableObject {
                                 return
                             }
                             loadFailurePreservesDurableSession = false
-                            navigateToTab = .dashboard
+                            await navigateAfterWrapUp()
                             return
                         }
                         if currentItem == nil, pendingCommit == nil {
@@ -1431,7 +1431,7 @@ final class ReviewSessionViewModel: ObservableObject {
                        await refreshPendingHalfCompletionCount() {
                         finishWrapUpBoundary()
                         await persistVisibleSession()
-                        navigateToTab = .dashboard
+                        await navigateAfterWrapUp()
                     }
                     loadFailurePreservesDurableSession = false
                     return
@@ -1527,10 +1527,11 @@ final class ReviewSessionViewModel: ObservableObject {
 
             advanceToNextItem()
             state = currentItem == nil ? .empty : .ready
-            if policy == .normal, !isReviewingOffline, !hadSavedSession, pendingByAssignment.isEmpty,
+            // Restored sessions returned above. An expired cold-start cooldown has no study progress.
+            if policy == .normal, !isReviewingOffline, pendingByAssignment.isEmpty,
                mutationByAssignment.isEmpty, persistedActive.isEmpty, pendingHalfCompletionCount == 0,
                sessionItems.count > 1 {
-                freshQueue = (ReviewSessionSetup(available: sessionItems.count), unseenQueue, sessionItems)
+                freshQueue = (ReviewSessionSetup(available: sessionItems.count), [:], sessionItems)
             }
             // Today warms new prompts in memory. A visible draft or any prior recovery
             // evidence still follows the normal durable path.
@@ -1826,16 +1827,37 @@ final class ReviewSessionViewModel: ObservableObject {
             return false
         }
 
+        // Use the live prompts: opening a prefetched session can swap the first
+        // question and its companion. Only the excluded positions need restoring.
+        let source = ReviewSessionSetup.restoring(freshQueue.excluded, into: unseenQueue)
+        var expected = Set<PromptKey>()
+        for session in freshQueue.sessions.values {
+            expected.insert(PromptKey(assignmentID: session.assignmentID, questionType: .meaning))
+            if session.hasReadings {
+                expected.insert(PromptKey(assignmentID: session.assignmentID, questionType: .reading))
+            }
+        }
+        for item in [currentItem] + source {
+            let key = PromptKey(assignmentID: item.assignment.id, questionType: item.questionType)
+            guard expected.remove(key) != nil else { return false }
+        }
+        guard expected.isEmpty else { return false }
+
         let previous = (unseenQueue, sessionItems, sessionSize)
+        var excluded: [Int: QueueItem] = [:]
         if count == setup.available {
-            unseenQueue = freshQueue.unseen
+            unseenQueue = source
             sessionItems = freshQueue.sessions
             sessionSize = nil
         } else {
             let selected = ReviewSessionSetup.selectedAssignmentIDs(
-                in: [currentItem.assignment.id] + freshQueue.unseen.map { $0.assignment.id }, count: count
+                in: [currentItem.assignment.id] + source.map { $0.assignment.id }, count: count
             )
-            unseenQueue = freshQueue.unseen.filter { selected.contains($0.assignment.id) }
+            unseenQueue = source.enumerated().compactMap { index, item in
+                if selected.contains(item.assignment.id) { return item }
+                excluded[index] = item
+                return nil
+            }
             sessionItems = freshQueue.sessions.filter { selected.contains($0.key) }
             sessionSize = ReviewSessionSizeSnapshot(selected: count, available: setup.available)
         }
@@ -1845,6 +1867,7 @@ final class ReviewSessionViewModel: ObservableObject {
             }
             return false
         }
+        if self.freshQueue?.setup.id == setup.id { self.freshQueue?.excluded = excluded }
         return true
     }
 
@@ -2358,7 +2381,7 @@ final class ReviewSessionViewModel: ObservableObject {
             }
             finishWrapUpBoundary()
             await persistVisibleSession()
-            navigateToTab = .dashboard
+            await navigateAfterWrapUp()
             return
         }
 
@@ -3080,6 +3103,14 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     // MARK: - Finish-pending mode
+
+    private func navigateAfterWrapUp() async {
+        if state == .complete, sessionSize != nil, !isReviewingOffline {
+            await returnToToday()
+        } else {
+            navigateToTab = .dashboard
+        }
+    }
 
     /// Consume only the accepted feedback; the next unanswered prompt stays
     /// current so returning to Reviews resumes it without grading or submission.

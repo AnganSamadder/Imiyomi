@@ -44,6 +44,72 @@ struct ReviewSessionSizeTests {
         #expect(repository.submitReviewCalls.isEmpty)
     }
 
+    @Test(arguments: [false, true])
+    func resizingAfterAPrefetchedSideSwapKeepsBothQuestions(readingFirst: Bool) async throws {
+        let current = readingFirst ? "Reading" : "Meaning"
+        let companion = readingFirst ? "Meaning" : "Reading"
+        let restored = ReviewSessionSetup.restoring([0: "Other meaning", 2: "Other reading"], into: [companion])
+        #expect([current] + restored == [current, "Other meaning", companion, "Other reading"])
+
+        configure(2)
+        let model = makeModel(shuffle: readingFirst, seed: 4)
+        await model.prefetchIfNeeded()
+        let setup = try #require(model.reviewSessionSetup)
+        for size in [1, 2, 1] {
+            let applied = await model.applySessionSize(size, to: setup)
+            try #require(applied)
+            let snapshot = try #require(repository.reviewSessionSnapshot)
+            let first = try #require(snapshot.currentItem)
+            #expect(first.questionType == current)
+            let remaining = snapshot.unseenQueue.filter { $0.assignmentID == first.assignmentID }
+            #expect(remaining.map(\.questionType) == [companion])
+            #expect(model.remainingQuestionCount == size * 2)
+        }
+        model.userAnswer = readingFirst ? "にち" : "Sun"
+        await model.submitCurrentAnswer()
+        try #require(model.lastAnswerCorrect == true)
+        let resumed = makeModel()
+        await resumed.load()
+        await resumed.undo()
+        #expect(resumed.prompt?.questionType.rawValue == current)
+        #expect(resumed.remainingQuestionCount == 2)
+        try await answerAndAdvance(resumed)
+        #expect(resumed.prompt?.questionType.rawValue == companion)
+        try await answerAndAdvance(resumed)
+        #expect(resumed.state == .complete)
+        #expect(repository.submitReviewCalls.map(\.assignmentId) == [1])
+        #expect(repository.pendingReviews.isEmpty)
+    }
+
+    @Test(arguments: [1, 11])
+    func wrapUpRefreshesOnlyWhenTheLimitedSessionIsExhausted(limit: Int) async throws {
+        configure(12)
+        let model = makeModel()
+        await model.load()
+        let setup = try #require(model.reviewSessionSetup)
+        let applied = await model.applySessionSize(limit, to: setup)
+        try #require(applied)
+        await model.setWrapUpEnabled(true)
+        for _ in 0..<(2 * min(10, limit)) { try await answerAndAdvance(model) }
+        #expect(model.consumeNavigationRequest() == .dashboard)
+        #expect(repository.pendingReviews.isEmpty)
+        let submitted = repository.submitReviewCalls.map(\.assignmentId)
+        #expect(submitted.sorted() == Array(1...min(10, limit)))
+        repository.mockAssignments.removeAll { submitted.contains($0.id) }
+        if limit == 1 {
+            try #require(model.shouldLoadOnAppearance)
+            #expect(repository.reviewSessionSnapshot == nil)
+            await model.load()
+            #expect(model.reviewSessionSetup?.available == 11)
+            #expect(model.remainingQuestionCount == 22)
+        } else {
+            #expect(model.shouldLoadOnAppearance == false)
+            #expect(model.remainingQuestionCount == 2)
+            #expect(model.currentSubject?.id == 111)
+            #expect(repository.reviewSessionSnapshot?.sessionItems.map(\.assignmentID) == [11])
+        }
+    }
+
     @Test
     func completingOneLeavesEveryOtherAssignmentDueOnReentry() async throws {
         configure(4)
@@ -70,17 +136,7 @@ struct ReviewSessionSizeTests {
         #expect(resumed.sessionSize?.selected == 1)
         #expect(resumed.sessionSize?.available == 4)
         #expect(resumed.remainingQuestionCount == 1)
-        resumed.userAnswer = "にち"
-        await resumed.submitCurrentAnswer()
-        let pending = try #require(repository.pendingReviews[1])
-        repository.mockReview = Review(
-            id: 1, object: "review", url: "", dataUpdatedAt: nil,
-            data: ReviewData(
-                createdAt: pending.updatedAt, assignmentID: 1, subjectID: 101, spacedRepetitionSystemID: 1,
-                startingSRSStage: 1, endingSRSStage: 2, incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0
-            )
-        )
-        await resumed.next()
+        try await answerAndAdvance(resumed)
         #expect(resumed.state == .complete)
         #expect(resumed.completionSummary.subjectsReviewed == 1)
         #expect(resumed.completionSummary.answers == 2)
@@ -258,6 +314,25 @@ struct ReviewSessionSizeTests {
         #expect(repository.submitReviewCalls.isEmpty)
     }
 
+    private func answerAndAdvance(_ model: ReviewSessionViewModel) async throws {
+        let current = try #require(repository.reviewSessionSnapshot?.currentItem)
+        model.userAnswer = model.prompt?.questionType == .reading ? "にち" : "Sun"
+        await model.submitCurrentAnswer()
+        try #require(model.lastAnswerCorrect == true)
+        let pending = try #require(repository.pendingReviews[current.assignmentID])
+        if pending.isComplete {
+            repository.mockReview = Review(
+                id: pending.assignmentID, object: "review", url: "", dataUpdatedAt: nil,
+                data: ReviewData(
+                    createdAt: pending.updatedAt, assignmentID: pending.assignmentID, subjectID: pending.subjectID,
+                    spacedRepetitionSystemID: 1, startingSRSStage: current.srsStage, endingSRSStage: current.srsStage + 1,
+                    incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0
+                )
+            )
+        }
+        await model.next()
+    }
+
     private func configure(_ count: Int) {
         repository.mockAssignments = (1...count).map { id in
             let subject = SubjectSnapshot(
@@ -274,7 +349,9 @@ struct ReviewSessionSizeTests {
         }
     }
 
-    private func makeModel(order: ReviewPresentationOrder = .shuffled, shuffle: Bool = false) -> ReviewSessionViewModel {
+    private func makeModel(
+        order: ReviewPresentationOrder = .shuffled, shuffle: Bool = false, seed: UInt64 = 42
+    ) -> ReviewSessionViewModel {
         ReviewSessionViewModel(
             reviewSessionRepository: repository, subjectDetailRepository: MockSubjectDetailRepository(),
             subjectRelationsRepository: relations, studyMaterialRepository: materials,
@@ -282,7 +359,7 @@ struct ReviewSessionSizeTests {
                 autoplayAudio: false, lessonBatchSize: 5, reviewPresentationOrder: order,
                 undoButtonEnabled: true, lastSyncDate: nil
             )),
-            shufflesInitialQueue: shuffle, queueRandomSeed: 42, offlineStudyAvailability: .enabled, now: { now }
+            shufflesInitialQueue: shuffle, queueRandomSeed: seed, offlineStudyAvailability: .enabled, now: { now }
         )
     }
 }

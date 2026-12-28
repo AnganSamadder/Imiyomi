@@ -96,6 +96,7 @@ let coreTestSources: [String] = [
     "PersistenceTests/ReviewRecoveryQuarantineContractTests.swift",
     "PersistenceTests/ReviewRecoveryQuarantineMockTests.swift",
     "PersistenceTests/ReviewRecoveryQuarantinePersistenceTests.swift",
+    "PersistenceTests/ReviewSessionSizePersistenceTests.swift",
     "PersistenceTests/ReviewStorageTestCase.swift",
     "PersistenceTests/SyncPersistenceTests.swift",
 
@@ -280,6 +281,7 @@ let nativeTestSources: [String] = [
     "ViewModelTests/ReviewSessionIntervalRecoveryTests.swift",
     "ViewModelTests/ReviewSessionLoadRefusalTests.swift",
     "ViewModelTests/ReviewSessionQueueTests.swift",
+    "ViewModelTests/ReviewSessionSizeTests.swift",
     "ViewModelTests/ReviewSessionViewModelTests.swift",
     "ViewModelTests/ReviewStaleWorkRecoveryTests.swift",
     "ViewModelTests/ReviewStudyClockBoundaryTests.swift",
