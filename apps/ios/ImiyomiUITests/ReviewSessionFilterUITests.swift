@@ -35,8 +35,33 @@ final class ReviewSessionFilterUITests: XCTestCase {
         let custom = app.textFields["review-size-custom"]
         XCTAssertTrue(custom.waitForExistence(timeout: 5))
         custom.tap()
-        custom.typeText("4")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        custom.typeText("5")
         let apply = app.buttons["review-size-apply"]
+        XCTAssertFalse(apply.isEnabled)
+        let hint = app.staticTexts["Enter a whole number from 1 to 4."]
+        let visible = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                guard keyboard.exists, custom.isHittable, hint.isHittable else { return false }
+                let field = custom.frame
+                let message = hint.frame
+                let keys = keyboard.frame
+                return !field.isEmpty && !message.isEmpty && !keys.isEmpty
+                    && field.maxY <= message.minY && message.maxY <= keys.minY
+                    && custom.frame == field && hint.frame == message && keyboard.frame == keys
+            }, object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 5), .completed,
+                       "Keep the whole custom count and the permitted range visible above the number pad")
+        custom.typeText(XCUIKeyboardKey.delete.rawValue)
+        custom.typeText("4")
+        XCTAssertTrue(apply.isEnabled)
+        let hide = app.buttons["review-size-hide-keyboard"]
+        XCTAssertTrue(hide.isHittable)
+        hide.tap()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(custom.value as? String, "4")
         apply.tap()
         XCTAssertTrue(apply.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["写"].waitForExistence(timeout: 5))

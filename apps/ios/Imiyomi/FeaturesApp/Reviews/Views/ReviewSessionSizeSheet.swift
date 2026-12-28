@@ -36,6 +36,11 @@ struct ReviewSessionSizeSheet: View {
                     sizeOptions(matches: matches, count: count)
                 }
             }
+            .safeAreaInset(edge: .bottom, spacing: editingCustom ? 20 : 0) {
+                if editingCustom && matches > 1 {
+                    countAccessory(matches: matches, count: count)
+                }
+            }
             .onChange(of: showingFilters) { _, _ in editingCustom = false }
             .onChange(of: setup.filter) { _, _ in editingCustom = false }
             .onChange(of: matches) { _, current in
@@ -110,18 +115,52 @@ struct ReviewSessionSizeSheet: View {
             Text("This session")
                 .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
         } footer: {
-            Group {
-                if count == setup.available {
-                    Text("Review every due subject. Meaning and reading count together.")
-                } else if let count {
-                    Text("\(count) of \(setup.available) subjects. Meaning and reading count together. The rest stay due.")
-                } else if matches == 1 {
-                    Text("Select the one matching subject or change your filters.")
-                } else {
-                    Text("Enter a whole number from 1 to \(matches).")
-                }
+            if !editingCustom {
+                footer(matches: matches, count: count)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }
-            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+        }
+    }
+
+    private func countAccessory(matches: Int, count: Int?) -> some View {
+        HStack(spacing: 12) {
+            if let count {
+                Text(count == 1 ? "1 subject selected" : "\(count) subjects selected")
+            } else {
+                Text("Enter a whole number from 1 to \(matches).")
+            }
+            Spacer(minLength: 0)
+            Button {
+                editingCustom = false
+            } label: {
+                Image(systemName: "keyboard.chevron.compact.down")
+                    .font(.body)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Hide Keyboard")
+            .accessibilityIdentifier("review-size-hide-keyboard")
+        }
+        .font(.subheadline)
+        .foregroundStyle(Color.primary)
+        .padding(.leading, 20)
+        .padding(.trailing, 10)
+        .padding(.vertical, 4)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    @ViewBuilder
+    private func footer(matches: Int, count: Int?) -> some View {
+        if count == setup.available {
+            Text("Review every due subject. Meaning and reading count together.")
+        } else if let count {
+            Text("\(count) of \(setup.available) subjects. Meaning and reading count together. The rest stay due.")
+        } else if matches == 1 {
+            Text("Select the one matching subject or change your filters.")
+        } else {
+            Text("Enter a whole number from 1 to \(matches).")
         }
     }
 
