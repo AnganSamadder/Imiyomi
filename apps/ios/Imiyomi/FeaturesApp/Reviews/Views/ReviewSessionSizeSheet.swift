@@ -83,6 +83,7 @@ struct ReviewSessionSizeSheet: View {
                         }
                     }
                     .labelStyle(.iconOnly)
+                    .appProminentButtonStyle()
                     .disabled(count == nil)
                     .accessibilityIdentifier("review-size-apply")
                 }
