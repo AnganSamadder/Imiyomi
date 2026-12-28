@@ -28,6 +28,20 @@ struct ExtraStudyMixUpTests {
         else { Issue.record("An accepted answer, spelling approximation or other side became a mix-up"); return }
     }
 
+    @Test func acceptedServerMeaningWinsAContradictionButAnAuxiliaryMeaningDoesNot() throws {
+        let server = subject(17, "屋根", "Roof", "やね", auxiliary: [.init(meaning: "roof.", type: "blacklist")])
+        let conflict = subject(18, "家", "House", "いえ", auxiliary: [
+            .init(meaning: "Roof", type: "whitelist"), .init(meaning: "roof.", type: "blacklist")
+        ])
+        let query = ExtraStudyMixUp(prompt: part, answer: "roof", kind: .meaning)
+        guard case let .matches(_, alternatives) = try query.find(in: [part, conflict, server]) else {
+            Issue.record("The accepted server meaning must be available for practice")
+            return
+        }
+        #expect(alternatives.map(\.id) == [server.id])
+        #expect(alternatives.map(\.answer) == ["Roof"])
+    }
+
     @Test func quizUsesBuiltInAnswersAndAcceptsOfficialAlternatives() throws {
         let query = ExtraStudyMixUp(prompt: part, answer: "roof", kind: .meaning)
         guard case let .matches(original, matches) = try query.find(in: [part, roof]) else {

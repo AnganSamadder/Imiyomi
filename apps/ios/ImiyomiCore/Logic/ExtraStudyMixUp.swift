@@ -74,11 +74,12 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
             let match: String?
             switch kind {
             case .meaning:
-                guard !subject.auxiliaryMeanings.contains(where: {
-                    $0.type == "blacklist" && AnswerChecker.normalizeMeaning($0.meaning) == key
-                }) else { continue }
                 let accepted = AnswerChecker.acceptedMeaningAnswers(for: subject, userSynonyms: [])
-                match = accepted.first { AnswerChecker.normalizeMeaning($0) == key }
+                // Check the exact spelling first, so near matches never become practice pairs.
+                guard let candidate = accepted.first(where: { AnswerChecker.normalizeMeaning($0) == key }),
+                      AnswerChecker.evaluateExtraStudy(candidate, for: subject, questionKind: .meaning).isCorrect
+                else { continue }
+                match = candidate
             case .reading:
                 match = subject.acceptedReadings.first { AnswerChecker.normalizeReading($0) == key }
             }
