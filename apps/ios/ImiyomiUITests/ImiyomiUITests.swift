@@ -2842,7 +2842,16 @@ extension ImiyomiUITests {
 
 extension ImiyomiUITests {
     @MainActor
-    func test_extraStudyFixture_keyboardAccessoryDismissal_neverGradesDrafts() throws {
+    private func hidePracticeKeyboard(in app: XCUIApplication) {
+        let hide = app.buttons["extra-study-hide-keyboard"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        hide.tap()
+        XCTAssertTrue(hide.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func test_extraStudyFixture_keyboardDismissal_neverGradesDrafts() throws {
         let app = UITestApplicationFactory.make(initialExtraStudy: true)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
@@ -2852,15 +2861,12 @@ extension ImiyomiUITests {
         app.launchEnvironment["WANIKANI_UI_TEST_RUN_ID"] = "extra-dismiss-ui-\(UUID().uuidString)"
         let answer = app.textFields["extra-study-answer"]
         let primaryAction = app.buttons["extra-study-primary-action"]
-        let dismissKeyboard = app.buttons["reading-keyboard-dismiss"]
 
         func dismissWithoutGrading(draft: String, progress: String) {
-            XCTAssertTrue(dismissKeyboard.waitForExistence(timeout: 5))
-            dismissKeyboard.tap()
+            hidePracticeKeyboard(in: app)
             XCTAssertFalse(app.staticTexts["extra-study-correct"].exists,
-                           "The keyboard accessory must dismiss, not grade the draft.")
+                           "Hiding the keyboard must leave the draft ungraded.")
             XCTAssertFalse(app.staticTexts["extra-study-incorrect"].exists)
-            XCTAssertTrue(dismissKeyboard.waitForNonExistence(timeout: 5))
             XCTAssertEqual(answer.value as? String, draft)
             XCTAssertEqual(app.staticTexts["extra-study-question-progress"].label, progress)
         }
@@ -3015,6 +3021,7 @@ extension ImiyomiUITests {
         }
         func openConfirmation() {
             let end = app.buttons["extra-study-end"]
+            if app.buttons["extra-study-hide-keyboard"].exists { hidePracticeKeyboard(in: app) }
             XCTAssertTrue(end.waitForExistence(timeout: 5))
             if !end.isHittable { app.swipeUp() }
             end.tap()
@@ -3030,8 +3037,7 @@ extension ImiyomiUITests {
         primaryAction.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         answer.typeText("he")
-        app.buttons["reading-keyboard-dismiss"].tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        hidePracticeKeyboard(in: app)
         assertDraftPreserved()
 
         openConfirmation()
@@ -3041,10 +3047,13 @@ extension ImiyomiUITests {
         openConfirmation()
         confirmation.buttons["Keep and Exit"].tap()
         XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 5))
         let resume = app.buttons["dashboard-extra-study-saved-session"]
-        XCTAssertTrue(resume.waitForExistence(timeout: 5))
-        for _ in 0..<16 where !resume.isHittable { app.swipeUp() }
-        XCTAssertTrue(resume.isHittable)
+        for _ in 0..<16 {
+            if resume.exists && resume.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(resume.exists && resume.isHittable)
         resume.tap()
         assertDraftPreserved()
 

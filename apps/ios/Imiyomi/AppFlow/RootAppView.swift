@@ -482,6 +482,10 @@ struct RootAppFlowView: View {
             lastProjectedSubjectNavigationState = nil
         }
         presentedRoute = nil
+        if route == .extraStudy {
+            // Today stays mounted under the practice sheet. Re-read the saved draft on return.
+            dashboardViewModel.refreshSavedExtraStudySession()
+        }
     }
 
     private var dashboardCommunityAction: ((DashboardCommunityDestination) -> Void)? {

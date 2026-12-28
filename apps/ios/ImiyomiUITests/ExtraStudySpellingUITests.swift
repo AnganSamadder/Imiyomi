@@ -11,6 +11,61 @@ final class ExtraStudySpellingUITests: XCTestCase {
         try retryTypo(appearance: .dark, largerText: true)
     }
 
+    func testSavedQuestionStaysReachableThroughRefreshFailure() {
+        continueAfterFailure = false
+        let app = UITestApplicationFactory.make(initialExtraStudy: true, appearance: .dark)
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState",
+            "-UIPreferredContentSizeCategoryName", UIContentSizeCategory.extraExtraExtraLarge.rawValue
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launch()
+        defer { app.terminate() }
+        let start = app.buttons["extra-study-recentMistakes"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        let answer = app.textFields["extra-study-answer"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        answer.typeText("roo")
+        XCTAssertEqual(answer.value as? String, "roo")
+        app.terminate()
+
+        app.launchArguments.removeAll { $0 == "-FixtureResetPersistentState" }
+        app.launchArguments += ["-FixtureExtraStudyReadFailure", "serverError", "-FixtureExtraStudyReadFailureCount", "always"]
+        app.launch()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        let workload = app.staticTexts["extra-study-item-progress"]
+        XCTAssertTrue(workload.waitForExistence(timeout: 5))
+        XCTAssertTrue(workload.label.contains("count unavailable until queues refresh"))
+        XCTAssertEqual(answer.value as? String, "roo")
+        let keys = app.keyboards.firstMatch
+        XCTAssertTrue(keys.waitForExistence(timeout: 5))
+        app.typeText("m")
+        XCTAssertEqual(answer.value as? String, "room")
+        let check = app.buttons["extra-study-primary-action"]
+        let bar = app.navigationBars["Extra Study"]
+        let visible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let bottom = min(app.frame.maxY, keys.frame.minY)
+            let button = check.frame
+            let field = answer.frame
+            return !field.isEmpty && !button.isEmpty && answer.isHittable && check.isHittable
+                && check.isEnabled && field.minY >= bar.frame.maxY - 1
+                && field.maxY <= button.minY && button.maxY <= bottom
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 5), .completed)
+        XCTAssertEqual(app.staticTexts["extra-study-question-progress"].label, "Questions: 0 of 2 complete")
+        check.tap()
+        XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["extra-study-question-progress"].label, "Questions: 1 of 2 complete")
+        let retry = app.buttons["Retry Queue Refresh"]
+        for _ in 0..<4 {
+            if retry.exists && retry.isHittable { break }
+            app.swipeDown()
+        }
+        XCTAssertTrue(retry.exists && retry.isHittable)
+    }
+
     private func retryTypo(appearance: UITestAppearance, largerText: Bool = false) throws {
         continueAfterFailure = false
         let app = UITestApplicationFactory.make(appearance: appearance)
@@ -41,6 +96,10 @@ final class ExtraStudySpellingUITests: XCTestCase {
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertTrue(action.exists)
+        XCTAssertFalse(action.isEnabled)
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
+        XCTAssertTrue(app.buttons["extra-study-hide-keyboard"].isHittable)
         let initialProgress = progress.label
         app.typeText("partt")
         let spelling = app.descendants(matching: .any).matching(identifier: "extra-study-spelling-menu").firstMatch
