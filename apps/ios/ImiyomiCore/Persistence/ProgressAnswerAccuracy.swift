@@ -38,8 +38,21 @@ public struct ProgressAnswerAccuracy: Hashable, Sendable {
     public let lowestPercentage: Int?
 
     init(statistics: [ReviewStatisticData]) {
+        // Pages can overlap. These are cumulative counters with no update timestamp
+        // here, so never choose between conflicting copies, even on visibility.
+        var firstIndex: [Int: Int] = [:]
+        var conflicts = Set<Int>()
+        for (index, item) in statistics.enumerated() {
+            if let first = firstIndex[item.subjectID] {
+                if statistics[first] != item { conflicts.insert(item.subjectID) }
+            } else {
+                firstIndex[item.subjectID] = index
+            }
+        }
+
         var byType: [SubjectType: Group] = [:]
-        for item in statistics where !item.hidden {
+        for (index, item) in statistics.enumerated() where !item.hidden {
+            guard firstIndex[item.subjectID] == index, !conflicts.contains(item.subjectID) else { continue }
             let type = item.subjectType
             var group = byType[type] ?? Group(id: type)
             meaning.add(correct: item.meaningCorrect, incorrect: item.meaningIncorrect, group: &group.meaning)

@@ -3,6 +3,44 @@ import Testing
 @testable import WaniKaniCore
 
 struct ProgressAnswerAccuracyTests {
+    @Test func overlappingPagesCountEachSubjectOnceEvenWhenTwoSubjectsHaveEqualScores() {
+        let repeated = statistic(1, .kanji, meaning: (7, 3), reading: (4, 6))
+        let pageOne = [statistic(2, .vocabulary, meaning: (1, 1), reading: (0, 2)), repeated]
+        let pageTwo = [repeated, statistic(3, .kanji, meaning: (7, 3), reading: (4, 6))]
+        let snapshot = ProgressSnapshot(
+            currentLevel: 4, accountStartedAt: nil, subjects: [], assignments: [],
+            retainedReviewActivity: [], reviewStatistics: pageOne + pageTwo,
+            lastSyncDate: nil, now: Date(timeIntervalSince1970: 1_736_956_800)
+        )
+
+        let accuracy = snapshot.answerAccuracy
+        #expect(accuracy.meaning.correct == 15)
+        #expect(accuracy.meaning.total == 22)
+        #expect(accuracy.meaning.percentage == 68)
+        #expect(accuracy.reading.correct == 8)
+        #expect(accuracy.reading.total == 22)
+        #expect(accuracy.groups.first?.meaning.total == 20)
+        #expect(accuracy.groups.first?.reading.total == 20)
+        #expect(snapshot.summary(for: .today).completed == 0)
+    }
+
+    @Test func conflictingCopiesExcludeOnlyTheDisputedSubjectInEitherOrder() {
+        let original = statistic(1, .kanji, meaning: (7, 3), reading: (4, 6))
+        let other = statistic(2, .vocabulary, meaning: (1, 1), reading: (0, 2))
+        let expected = ProgressAnswerAccuracy(statistics: [other])
+        for conflict in [
+            statistic(1, .kanji, meaning: (8, 3), reading: (4, 6)),
+            statistic(1, .kanji, meaning: (7, 3), reading: (4, 7)),
+            statistic(1, .vocabulary, meaning: (7, 3), reading: (4, 6)),
+            statistic(1, .kanji, meaning: (7, 3), reading: (4, 6), hidden: true),
+            statistic(1, .kanji, meaning: (Int.max, 1))
+        ] {
+            #expect(ProgressAnswerAccuracy(statistics: [original, other, conflict, original]) == expected)
+            #expect(ProgressAnswerAccuracy(statistics: [conflict, original, other]) == expected)
+            #expect(ProgressAnswerAccuracy(statistics: [original, conflict]).groups.isEmpty)
+        }
+    }
+
     @Test func weightsAnswersAcrossSubjectsAndExcludesHiddenItems() throws {
         let accuracy = ProgressAnswerAccuracy(statistics: [
             statistic(1, .vocabulary, meaning: (2, 1), reading: (0, 3)),
