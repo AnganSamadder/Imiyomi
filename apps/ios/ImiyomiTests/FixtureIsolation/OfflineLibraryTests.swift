@@ -121,8 +121,8 @@ struct OfflineLibraryTests {
         #expect(throws: OfflineReferenceError.unavailable) {
             try authority.requireDefinitions(scope: scope, user: owner)
         }
-        _ = try await fixture.publish()
-        try authority.requireDefinitions(scope: scope, user: owner)
+        let original = try await fixture.publish()
+        try authority.requireDefinitions(scope: scope, user: owner, matching: original.receipt)
         for denied in [nil, user(id: "another-user", maximum: 3), user(id: base.id, maximum: 2)] {
             #expect(throws: OfflineReferenceError.self) {
                 try authority.requireDefinitions(scope: scope, user: denied)
@@ -137,6 +137,11 @@ struct OfflineLibraryTests {
         try authority.finishFailure(attempt, allowPrevious: false, at: Date())
         #expect(throws: OfflineReferenceError.unavailable) {
             try authority.requireDefinitions(scope: scope, user: owner)
+        }
+        let replacement = try await fixture.publish()
+        try authority.requireDefinitions(scope: scope, user: owner, matching: replacement.receipt)
+        #expect(throws: OfflineReferenceError.accountChanged) {
+            try authority.requireDefinitions(scope: scope, user: owner, matching: original.receipt)
         }
     }
 

@@ -241,25 +241,15 @@ public actor SyncManager {
                 // Never republish a subject contradicted by another page of this sync.
                 guard !source.subjects.contains(where: {
                     restrictedIDs.contains($0.id) && initialEvidence.access.permits($0)
-                })
-                else { throw OfflineReferenceError.evidenceChanged }
-                let mustRevoke = try await offlineReference.store.requiresRevocation(
-                    restrictedIDs: restrictedIDs, attempt: referenceAttempt
-                )
+                }) else { throw OfflineReferenceError.evidenceChanged }
                 mayRestoreAfterContentFailure = true
                 try await MainActor.run { try Self.check(isCurrentAccount) }
                 // An incremental retry cannot recover unchanged rows missing
                 // from the first traversal. Keep both publication and watermark
                 // behind this check, after revalidating account access and resets.
                 guard source.matchesFullCount else { throw OfflineReferenceError.invalidSubjects }
-                var evidence = initialEvidence
-                if mustRevoke {
-                    // Rotate the epoch so previously opened readers cannot outlive the restriction.
-                    try offlineReference.store.authority.revokePreviousPublication(for: referenceAttempt)
-                    evidence = try offlineReference.store.authority.evidence(for: referenceAttempt)
-                }
                 let prepared = try await offlineReference.store.preparePublication(
-                    attempt: referenceAttempt, evidence: evidence, subjects: source.subjects,
+                    attempt: referenceAttempt, evidence: initialEvidence, subjects: source.subjects,
                     sourceStartedAt: sourceStartedAt, completedAt: offlineReference.now()
                 )
                 let kanji = prepared.currentKanjiIndices.map { source.subjects[$0] }

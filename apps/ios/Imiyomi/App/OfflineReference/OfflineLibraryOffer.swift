@@ -46,12 +46,16 @@ struct OfflineLibraryOffer: Equatable {
 extension OfflineReferenceAuthority {
     /// A names-only manifest carries no subject grants. Require a published
     /// download for this credential and user, within the retained user's cap.
-    func requireDefinitions(scope: String, user: User?, now: Date = Date()) throws {
+    func requireDefinitions(
+        scope: String, user: User?, now: Date = Date(), matching held: OfflineReferenceReceipt? = nil
+    ) throws {
         guard let user else { throw OfflineReferenceError.accessDenied }
         let access = try OfflineReferenceAccess(user: user, observedAt: now)
-        let limit = try publishedMaximumLevel(
-            credentialScope: scope, userIdentityHash: access.userIdentityHash, at: now
+        let receipt = try definitionReceipt(
+            credentialScope: scope, userIdentityHash: access.userIdentityHash, at: now, matching: held
         )
-        guard limit <= access.maximumLevel else { throw OfflineReferenceError.accessDenied }
+        guard receipt.evidence.access.maximumLevel <= access.maximumLevel else {
+            throw OfflineReferenceError.accessDenied
+        }
     }
 }

@@ -99,6 +99,9 @@ public struct OfflineReferenceReceipt: Codable, Equatable, Sendable {
     public let completedAt: Date
     public let downloadedSubjectCount: Int
     public let sourceSubjectCount: Int
+    // Absent on inherited downloads, whose pagination and subsequent
+    // visibility changes were never checked by the library.
+    let verifiedCatalogCount: Int?
     let byteCount: Int
     let digest: String
 

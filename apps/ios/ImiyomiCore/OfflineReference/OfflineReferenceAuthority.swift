@@ -252,12 +252,19 @@ extension OfflineReferenceAuthority {
         try locked { try checking(attempt).publication }
     }
 
-    func revokePreviousPublication(for attempt: OfflineReferenceAttempt) throws {
+    func revokePreviousPublication(
+        for attempt: OfflineReferenceAttempt, matching evidence: OfflineReferenceEvidence
+    ) throws -> OfflineReferenceEvidence {
         try locked {
             var record = try checking(attempt)
-            guard record.publication != nil else { return }
+            guard record.publication != nil, record.epoch == evidence.epoch,
+                  record.check?.access == evidence.access, record.check?.confirmedResets == evidence.confirmedResets
+            else { throw OfflineReferenceError.evidenceChanged }
             try deny(&record)
             try checkedWrite(record, name: recordName)
+            return OfflineReferenceEvidence(
+                access: evidence.access, confirmedResets: evidence.confirmedResets, epoch: record.epoch
+            )
         }
     }
 
@@ -359,10 +366,29 @@ extension OfflineReferenceAuthority {
         }
     }
 
+    /// Read-only admission is independent of study authorization. Older
+    /// receipts remain decodable but need one complete sync before browsing.
+    public func definitionReceipt(
+        credentialScope: String, userIdentityHash: String, at now: Date,
+        matching held: OfflineReferenceReceipt? = nil
+    ) throws -> OfflineReferenceReceipt {
+        let current = try receipt(scope: credentialScope, userHash: userIdentityHash, at: now)
+        guard current.verifiedCatalogCount == current.sourceSubjectCount else {
+            throw OfflineReferenceError.accessDenied
+        }
+        if let held {
+            guard current.evidence.epoch == held.evidence.epoch else { throw OfflineReferenceError.accountChanged }
+            guard held.verifiedCatalogCount == held.sourceSubjectCount else { throw OfflineReferenceError.accessDenied }
+            try held.validate(scope: credentialScope, userHash: userIdentityHash, at: now)
+        }
+        return current
+    }
+
     func validate(_ held: OfflineReferenceReceipt, at now: Date) throws {
-        let current = try receipt(scope: held.credentialScope, userHash: held.evidence.access.userIdentityHash, at: now)
-        guard current.evidence.epoch == held.evidence.epoch else { throw OfflineReferenceError.accountChanged }
-        try held.validate(scope: held.credentialScope, userHash: nil, at: now)
+        _ = try definitionReceipt(
+            credentialScope: held.credentialScope, userIdentityHash: held.evidence.access.userIdentityHash,
+            at: now, matching: held
+        )
     }
 
     public func publishedMaximumLevel(credentialScope: String, userIdentityHash: String, at now: Date) throws -> Int {

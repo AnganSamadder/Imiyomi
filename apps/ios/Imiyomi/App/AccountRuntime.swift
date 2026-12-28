@@ -577,7 +577,9 @@ final class AccountRuntime: ObservableObject {
                 let inspection = try cachedAccountInspection()
                 guard inspection.pendingMutationCount == 0 else { throw OfflineReferenceError.pendingMutations }
                 guard let offlineReferenceAuthority else { throw OfflineReferenceError.unavailable }
-                try offlineReferenceAuthority.requireDefinitions(scope: scope, user: persistenceManager?.fetchUser())
+                try offlineReferenceAuthority.requireDefinitions(
+                    scope: scope, user: persistenceManager?.fetchUser(), matching: receipt
+                )
                 if let receipt {
                     guard receipt.credentialScope == scope,
                           receipt.evidence.access.userIdentityHash == inspection.userIdentityHash else {

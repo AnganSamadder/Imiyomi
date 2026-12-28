@@ -279,7 +279,10 @@ final class SyncManagerTests: XCTestCase {
                 XCTFail("Incomplete or overlapping pages must not replace a good reference")
             } catch OfflineReferenceError.invalidSubjects {}
             XCTAssertEqual(environment.preferences.lastSyncDate, syncedAt)
-            XCTAssertEqual(try context.store.authority.receipt(scope: scope, userHash: hash, at: Date()), original)
+            let retained = try context.store.authority.definitionReceipt(
+                credentialScope: scope, userIdentityHash: hash, at: Date()
+            )
+            XCTAssertEqual(retained, original)
             let afterFailure = try await environment.persistence.fetchProgressSnapshot(
                 reviewStatistics: [], lastSyncDate: syncedAt, now: syncedAt
             )
@@ -424,6 +427,150 @@ final class SyncManagerTests: XCTestCase {
             XCTAssertEqual(value?.primaryMeaning, "Ground")
             XCTAssertEqual(environment.preferences.lastSyncDate, watermark)
         }
+    }
+
+    func test_truncatedFirstSyncCannotPublishDefinitionsOrSeedForecast() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("Truncated-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let user = referenceSyncUser()
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let store = OfflineReferenceStore(directory: directory)
+        let context = OfflineReferenceSyncContext(store: store, credentialScope: scope)
+        let client = ControlledSyncClient(responses: [
+            referenceUserEnvelope(user), referenceResetPage([]),
+            subjectPage([syncTestSubject()], total: 2), assignmentPage([]),
+            referenceUserEnvelope(user), referenceResetPage([])
+        ])
+        do {
+            try await environment.makeSync(client: client, offlineReference: context).syncEverything()
+            XCTFail("Missing the last page cannot establish a complete sync")
+        } catch OfflineReferenceError.invalidSubjects {}
+        XCTAssertNil(environment.preferences.lastSyncDate)
+        XCTAssertNil(environment.persistence.levelKanjiCatalog)
+        do {
+            _ = try await store.open(
+                credentialScope: scope, userIdentityHash: OfflineReferenceIdentity.digest(user.id), at: Date()
+            )
+            XCTFail("Truncated catalog produced a reader")
+        } catch OfflineReferenceError.unavailable {}
+    }
+
+    func test_coldOfflineLaunchWithholdsBuild5DownloadUntilCompleteRefresh() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("Upgrade-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let user = referenceSyncUser()
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let userHash = OfflineReferenceIdentity.digest(user.id)
+        let store = OfflineReferenceStore(directory: directory)
+        let context = OfflineReferenceSyncContext(store: store, credentialScope: scope)
+        try await environment.makeSync(client: ReferenceSyncClient(user: user), offlineReference: context)
+            .syncEverything()
+        let original = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: Date())
+        let definition = try await original.subject(id: 2, at: Date())
+        XCTAssertEqual(definition?.primaryMeaning, "Ground")
+
+        // Build 5 saved the hidden delta, then restored the old publication on
+        // assignment disconnect. Its receipt predates catalog verification.
+        let hidden = syncTestSubject(hiddenAt: Date())
+        try environment.persistence.saveSubjectsOrThrow([hidden])
+        let pointer = directory.appendingPathComponent("authority-v1.json")
+        var record = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: pointer)) as? [String: Any])
+        var publication = try XCTUnwrap(record["publication"] as? [String: Any])
+        XCTAssertNotNil(publication.removeValue(forKey: "verifiedCatalogCount"))
+        record["publication"] = publication
+        try JSONSerialization.data(withJSONObject: record).write(to: pointer, options: .atomic)
+
+        @MainActor
+        func coldLaunch() async throws -> OfflineReferenceStore {
+            let reopened = OfflineReferenceStore(directory: directory)
+            let client = ControlledSyncClient(responses: [NetworkError.noConnection])
+            do {
+                try await environment.makeSync(client: client, offlineReference: .init(
+                    store: reopened, credentialScope: scope
+                )).syncEverything()
+                XCTFail("Expected an offline launch")
+            } catch NetworkError.noConnection {}
+            let paths = await client.paths()
+            XCTAssertEqual(paths, ["/user"])
+            return reopened
+        }
+
+        let legacy = try await coldLaunch()
+        let beforeAdmission = try Data(contentsOf: pointer)
+        XCTAssertThrowsError(try legacy.authority.definitionReceipt(
+            credentialScope: scope, userIdentityHash: userHash, at: Date()
+        )) { XCTAssertEqual($0 as? OfflineReferenceError, .accessDenied) }
+        do {
+            _ = try await legacy.open(credentialScope: scope, userIdentityHash: userHash, at: Date())
+            XCTFail("Inherited definitions require a verified sync")
+        } catch OfflineReferenceError.accessDenied {}
+        XCTAssertEqual(try Data(contentsOf: pointer), beforeAdmission)
+        XCTAssertEqual(try legacy.authority.publishedMaximumLevel(
+            credentialScope: scope, userIdentityHash: userHash, at: Date()
+        ), user.subscription.maxLevelGranted)
+
+        var responses = referenceSyncResponses(user)
+        responses[2] = subjectPage([hidden], next: 2, total: 2)
+        responses[5] = subjectPage([hidden], next: 2, total: 2)
+        let client = ControlledSyncClient(responses: responses)
+        try await environment.makeSync(client: client, offlineReference: context).syncEverything()
+        let verified = try await coldLaunch()
+        let fresh = try await verified.open(credentialScope: scope, userIdentityHash: userHash, at: Date())
+        let results = try await fresh.search(query: "Ground", at: Date())
+        XCTAssertEqual(results.subjects.map(\.id), [3])
+    }
+
+    func test_removedSubjectCannotSurviveReplacementAndLaterHiddenDelta() async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("Removal-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let user = referenceSyncUser()
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let userHash = OfflineReferenceIdentity.digest(user.id)
+        let store = OfflineReferenceStore(directory: directory)
+        let context = OfflineReferenceSyncContext(store: store, credentialScope: scope)
+        try await environment.makeSync(client: ReferenceSyncClient(user: user), offlineReference: context)
+            .syncEverything()
+        let first = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: Date())
+        let initial = try await first.searchPage(query: "Ground", at: Date())
+        XCTAssertEqual(initial.subjects.map(\.id), [2, 3])
+
+        // A replacement with the same count drops item 2 without a hidden row.
+        let replacement = ControlledSyncClient(responses: [
+            referenceUserEnvelope(user), referenceResetPage([]), subjectPage([]), assignmentPage([]),
+            subjectPage([syncTestSubject(id: 3), syncTestSubject(id: 4)]),
+            referenceUserEnvelope(user), referenceResetPage([])
+        ])
+        try await environment.makeSync(client: replacement, offlineReference: context).syncEverything()
+        let second = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: Date())
+        do {
+            _ = try await first.subject(id: 2, at: Date())
+            XCTFail("A removed item remained visible in a pinned reader")
+        } catch OfflineReferenceError.accountChanged {}
+
+        let client = ControlledSyncClient(responses: [
+            referenceUserEnvelope(user), referenceResetPage([]),
+            subjectPage([syncTestSubject(hiddenAt: Date())]), NetworkError.noConnection
+        ])
+        do {
+            try await environment.makeSync(client: client, offlineReference: context).syncEverything()
+            XCTFail("Expected an assignment disconnect")
+        } catch NetworkError.noConnection {}
+        do {
+            _ = try await first.searchPage(query: "Ground", at: Date())
+            XCTFail("Keeping the unaffected replacement revived the first reader")
+        } catch OfflineReferenceError.accountChanged {}
+        let retained = try await OfflineReferenceStore(directory: directory).open(
+            credentialScope: scope, userIdentityHash: userHash, at: Date()
+        )
+        XCTAssertEqual(retained.receipt, second.receipt)
+        let visible = try await second.subjects(ids: [2, 3, 4], at: Date())
+        XCTAssertEqual(visible.map(\.id), [3, 4])
     }
 
     func test_hiddenSubjectBeforeAssignmentDisconnectRevokesHeldAndReopenedReaders() async throws {
