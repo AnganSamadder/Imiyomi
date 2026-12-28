@@ -33,6 +33,36 @@ struct LevelUpForecastTests {
         #expect(forecast.timing == .earliest(at(3)))
     }
 
+    @Test func forecastAndPracticeShareVisibilityButKeepTheirOwnRequirements() {
+        let subjects = [subject(1), subject(2), subject(3), subject(4), subject(5, level: 2)]
+        let assignments = [
+            assignment(1, stage: 4, due: at(1)), assignment(2, stage: 4, due: at(2)),
+            assignment(3, stage: 4, due: at(3), hidden: true), assignment(4),
+            assignment(5, stage: 4, due: at(4))
+        ]
+        let statistics = subjects.map {
+            ReviewStatisticData(
+                createdAt: hour, subjectID: $0.id, subjectType: .kanji, meaningCorrect: 1,
+                meaningIncorrect: 2, meaningMaxStreak: 1, meaningCurrentStreak: 0,
+                readingCorrect: 0, readingIncorrect: 0, readingMaxStreak: 0,
+                readingCurrentStreak: 0, percentageCorrect: 33, hidden: false
+            )
+        }
+        for roster in [Set([1, 4]), Set([1, 4, 6])] {
+            let result = ProgressSnapshot(
+                currentLevel: 3, accountStartedAt: nil, subjects: subjects, assignments: assignments,
+                retainedReviewActivity: [], reviewStatistics: statistics, lastSyncDate: hour, now: now,
+                levelAccess: .init(maximumLevel: 60), hiddenSubjectIDs: [2], expectedKanjiIDs: roster
+            )
+            #expect(result.criticalItems.map(\.id) == [1, 2, 3, 4, 5])
+            #expect(result.criticalItems.filter { $0.practiceMisses != nil }.map(\.id) == [1, 5])
+            #expect(result.levelUpForecast?.inReviews == ["1"])
+            #expect(result.levelUpForecast?.lessons == ["4"])
+            #expect(result.levelUpForecast?.kanjiProgress.total == 2)
+            #expect(result.levelUpForecast?.timing == (roster.contains(6) ? .incompleteCatalog : .earliest(at(82))))
+        }
+    }
+
     @Test func mixedReviewFixtureHasNoEvidenceForALevelDate() {
         let subjects = [subject(1, type: .radical, level: 1), subject(2, level: 1),
                         subject(3, type: .vocabulary, level: 1)]

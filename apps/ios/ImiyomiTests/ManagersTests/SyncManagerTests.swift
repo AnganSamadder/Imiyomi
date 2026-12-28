@@ -78,6 +78,22 @@ final class SyncManagerTests: XCTestCase {
         XCTAssertEqual(changed.timing, .incompleteCatalog)
         let restored = try await sync([subjectPage(subjects)])
         XCTAssertEqual(restored.required, 17)
+
+        // The advertised total still matches if the second page repeats the
+        // first ID in place of a missing one. Publication must reject it.
+        do {
+            _ = try await sync([
+                subjectPage([subjects[0]], next: 1, total: subjects.count),
+                subjectPage(Array(subjects.dropLast()), total: subjects.count)
+            ])
+            XCTFail("Overlapping pages cannot certify the roster")
+        } catch OfflineReferenceError.invalidSubjects {}
+        let lastSuccess = try XCTUnwrap(environment.preferences.lastSyncDate)
+        let afterFailure = try await environment.persistence.fetchProgressSnapshot(
+            reviewStatistics: [], lastSyncDate: lastSuccess, now: lastSuccess
+        )
+        XCTAssertEqual(afterFailure.levelUpForecast?.timing, .incompleteCatalog)
+        XCTAssertNil(afterFailure.levelUpForecast?.required)
     }
 
     func test_completedSyncPublishesReferenceIndependentOfLaterMutableRows() async throws {

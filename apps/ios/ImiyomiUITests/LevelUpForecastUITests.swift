@@ -34,6 +34,24 @@ final class LevelUpForecastUITests: XCTestCase {
         XCTAssertTrue(reveal("progress-forecast-reviews", in: app).label.contains("部"))
     }
 
+    func testUnverifiedForecastStillAllowsCriticalPracticeAndReturn() {
+        let app = launch("criticalItems")
+        defer { app.terminate() }
+        _ = reveal("progress-forecast-catalog", in: app)
+        reveal("progress-forecast-details", in: app).tap()
+        XCTAssertTrue(reveal("progress-forecast-unknown", in: app).label.contains("写"))
+
+        let entry = app.buttons.matching(NSPredicate(format: "label == %@", "Practice Critical Items")).firstMatch
+        reveal(entry, in: app).tap()
+        let start = app.buttons["critical-practice-start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertEqual(start.label, "Start 2 Questions")
+        app.navigationBars.buttons["Done"].tap()
+        XCTAssertTrue(entry.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        _ = reveal("progress-forecast-unknown", in: app, towardTop: true)
+        XCTAssertFalse(app.descendants(matching: .any)["progress-forecast-estimate"].exists)
+    }
+
     func testMissingPrerequisitesShowSavedKanjiWithoutADateInDarkLargeText() {
         let app = launch("activeMidLevel", largeText: true)
         defer { app.terminate() }
@@ -60,6 +78,7 @@ final class LevelUpForecastUITests: XCTestCase {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         }
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["IMIYOMI_EPHEMERAL_FIXTURE"] = "1"
         app.launch()
         let progress = app.tabBars.buttons["Progress"]
         XCTAssertTrue(progress.waitForExistence(timeout: 5))
@@ -69,15 +88,18 @@ final class LevelUpForecastUITests: XCTestCase {
     }
 
     private func reveal(_ id: String, in app: XCUIApplication, towardTop: Bool = false) -> XCUIElement {
-        let element = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        reveal(app.descendants(matching: .any).matching(identifier: id).firstMatch, in: app, towardTop: towardTop)
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) -> XCUIElement {
         let scroll = app.scrollViews.firstMatch
-        for _ in 0..<16 {
+        for _ in 0..<24 {
             if element.exists && element.isHittable { return element }
             let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: towardTop ? 0.3 : 0.75))
             let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: towardTop ? 0.75 : 0.3))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        XCTFail("Could not reach \(id)")
+        XCTFail("Could not reach \(element)")
         return element
     }
 }

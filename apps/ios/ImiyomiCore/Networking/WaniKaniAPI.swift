@@ -73,17 +73,17 @@ public final class WaniKaniAPI {
         ).subjects
     }
 
-    // The live cache can contain individual pages or partial updates. Only a
-    // finished, unfiltered traversal with consistent totals can certify a roster.
+    // Count consistency is necessary but not sufficient. The reference
+    // projection also rejects duplicate IDs before a roster can be used.
     func subjectCollection(
         types: [SubjectType]? = nil,
         levels: [Int]? = nil,
         updatedAfter: Date? = nil,
         subjectIDs: [Int]? = nil,
         onPageFetched: ((_ pageSubjects: [SubjectData], _ totalFetched: Int) async -> Void)? = nil
-    ) async throws -> (subjects: [SubjectData], complete: Bool) {
+    ) async throws -> (subjects: [SubjectData], matchesFullCount: Bool) {
         var expectedCount: Int?
-        var complete = types == nil && levels == nil && updatedAfter == nil && subjectIDs == nil
+        var matchesFullCount = types == nil && levels == nil && updatedAfter == nil && subjectIDs == nil
         var allSubjects: [SubjectData] = []
         var nextURL: String? = nil
         var isFirstRequest = true
@@ -130,7 +130,7 @@ public final class WaniKaniAPI {
 
             let envelope: CollectionEnvelope<SubjectData> = try await networkClient.request(currentEndpoint)
             try Task.checkCancellation()
-            if let expectedCount, expectedCount != envelope.totalCount { complete = false }
+            if let expectedCount, expectedCount != envelope.totalCount { matchesFullCount = false }
             expectedCount = envelope.totalCount
             allSubjects.append(contentsOf: envelope.data)
             if let onPageFetched {
@@ -140,7 +140,7 @@ public final class WaniKaniAPI {
             nextURL = envelope.pages.nextURL
         }
 
-        return (allSubjects, complete && expectedCount == allSubjects.count)
+        return (allSubjects, matchesFullCount && expectedCount == allSubjects.count)
     }
 
     private func officialReadNextEndpoint(_ urlString: String, path: String) throws -> Endpoint {

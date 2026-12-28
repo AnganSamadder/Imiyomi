@@ -6,29 +6,27 @@ struct LevelKanjiCatalog: Sendable, Equatable {
     let accountID: String
     let level: Int
     let ids: Set<Int>
-
-    init(user: User, subjects: [SubjectData]) {
-        accountID = user.id
-        level = user.level
-        ids = Set(subjects.compactMap { subject in
-            guard case .kanji(let data) = subject.data, data.level == user.level, data.hiddenAt == nil
-            else { return nil }
-            return subject.id
-        })
-    }
 }
 
 /// Both Today and Progress use the same visible subjects and permanent Guru credit.
 struct CurrentLevelKanji {
     let eligible: [SubjectSnapshot]
+    let hiddenIDs: Set<Int>
     let pending: [SubjectSnapshot]
     let progress: ProgressItemCount
 
     init(level: Int?, subjects: [SubjectSnapshot], assignments: [Int: AssignmentSnapshot],
          excludedIDs: Set<Int>, now: Date) {
+        var hidden = Set<Int>()
         eligible = subjects.filter {
-            $0.level == level && $0.object == SubjectType.kanji.rawValue && !excludedIDs.contains($0.id)
+            guard $0.level == level, $0.object == SubjectType.kanji.rawValue else { return false }
+            if excludedIDs.contains($0.id) {
+                hidden.insert($0.id)
+                return false
+            }
+            return true
         }
+        hiddenIDs = hidden
         pending = eligible.filter { !Self.hasPassed(assignments[$0.id], type: .kanji, now: now) }
         progress = ProgressItemCount(completed: eligible.count - pending.count, total: eligible.count)
     }

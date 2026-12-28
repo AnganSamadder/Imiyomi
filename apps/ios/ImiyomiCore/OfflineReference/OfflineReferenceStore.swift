@@ -35,12 +35,24 @@ public actor OfflineReferenceStore {
         attempt: OfflineReferenceAttempt, evidence: OfflineReferenceEvidence, subjects: [SubjectData],
         sourceStartedAt: Date, completedAt: Date
     ) throws -> OfflineReferenceReceipt {
+        try publishWithCurrentKanji(
+            attempt: attempt, evidence: evidence, subjects: subjects,
+            sourceStartedAt: sourceStartedAt, completedAt: completedAt
+        ).receipt
+    }
+
+    // Return the current level's IDs from the existing validation pass. They
+    // stay in memory and are only available after successful publication.
+    func publishWithCurrentKanji(
+        attempt: OfflineReferenceAttempt, evidence: OfflineReferenceEvidence, subjects: [SubjectData],
+        sourceStartedAt: Date, completedAt: Date
+    ) throws -> (receipt: OfflineReferenceReceipt, currentKanjiIDs: Set<Int>) {
         Self.publicationLock.lock()
         defer { Self.publicationLock.unlock() }
         try Task.checkCancellation()
         let previous = try authority.previousPayloadFilename(for: attempt)
         guard try authority.evidence(for: attempt) == evidence else { throw OfflineReferenceError.evidenceChanged }
-        let projected = try OfflineReferenceGeneration.project(subjects, access: evidence.access)
+        let (projected, currentKanjiIDs) = try OfflineReferenceGeneration.project(subjects, access: evidence.access)
         guard !projected.isEmpty else { throw OfflineReferenceError.invalidSubjects }
         let generation = OfflineReferenceGeneration(
             version: 1, generationID: UUID(), credentialScope: attempt.credentialScope,
@@ -62,7 +74,7 @@ public actor OfflineReferenceStore {
         try Task.checkCancellation()
         try authority.publish(receipt, attempt: attempt)
         pruneSupersededPayloads(keeping: Set([receipt.filename, previous].compactMap { $0 }))
-        return receipt
+        return (receipt, currentKanjiIDs)
     }
 
     public func open(

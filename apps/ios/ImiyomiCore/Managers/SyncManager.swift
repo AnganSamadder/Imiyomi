@@ -97,7 +97,7 @@ public actor SyncManager {
 
     private func syncSubjectValues(
         updatedAfter: Date?, progress: ((SyncProgress) -> Void)?
-    ) async throws -> (subjects: [SubjectData], complete: Bool) {
+    ) async throws -> (subjects: [SubjectData], matchesFullCount: Bool) {
         let state = await SubjectPageWriteState()
         try await MainActor.run {
             try Self.check(isCurrentAccount)
@@ -209,7 +209,7 @@ public actor SyncManager {
             if let offlineReference, let referenceAttempt, let initialEvidence {
                 // A complete reference traversal is independent of the live
                 // watermark. Later traversals never rewrite full SwiftData pages.
-                let source: (subjects: [SubjectData], complete: Bool)
+                let source: (subjects: [SubjectData], matchesFullCount: Bool)
                 if lastSyncDate == nil {
                     source = liveSource
                 } else {
@@ -228,12 +228,14 @@ public actor SyncManager {
                 }
                 mayRestoreAfterContentFailure = true
                 try await MainActor.run { try Self.check(isCurrentAccount) }
-                try await offlineReference.store.publish(
+                let publication = try await offlineReference.store.publishWithCurrentKanji(
                     attempt: referenceAttempt, evidence: initialEvidence, subjects: source.subjects,
                     sourceStartedAt: sourceStartedAt, completedAt: offlineReference.now()
                 )
                 // Publication verifies unique IDs and the same account and level on both reads.
-                catalog = source.complete ? LevelKanjiCatalog(user: user, subjects: source.subjects) : nil
+                catalog = source.matchesFullCount ? LevelKanjiCatalog(
+                    accountID: user.id, level: user.level, ids: publication.currentKanjiIDs
+                ) : nil
             } else {
                 catalog = nil
             }
