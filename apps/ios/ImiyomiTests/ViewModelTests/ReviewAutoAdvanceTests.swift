@@ -20,6 +20,15 @@ struct ReviewAutoAdvanceTests {
         settings: MockStudySettingsRepository? = nil,
         availability: OfflineStudyAvailability = .onlineOnly
     ) async throws -> ReviewSessionViewModel {
+        let model = makeSession(settings: settings, availability: availability)
+        await model.load()
+        try #require(model.state == .ready)
+        return model
+    }
+
+    private func makeSession(
+        settings: MockStudySettingsRepository?, availability: OfflineStudyAvailability = .onlineOnly
+    ) -> ReviewSessionViewModel {
         let subject = SubjectSnapshot(
             id: 301, object: "vocabulary", characters: "本", slug: "book", level: 1,
             meanings: [.init(meaning: "Book", primary: true, acceptedAnswer: true),
@@ -42,15 +51,12 @@ struct ReviewAutoAdvanceTests {
             data: ReviewData(createdAt: now, assignmentID: 52, subjectID: 301, spacedRepetitionSystemID: 1,
                              startingSRSStage: 1, endingSRSStage: 2, incorrectMeaningAnswers: 0, incorrectReadingAnswers: 0)
         )
-        let model = ReviewSessionViewModel(
+        return ReviewSessionViewModel(
             reviewSessionRepository: repository, subjectDetailRepository: subjects,
             subjectRelationsRepository: relations, studyMaterialRepository: materials,
             settingsRepository: settings ?? MockStudySettingsRepository(settings: preferences(enabled: true)),
             shufflesInitialQueue: false, offlineStudyAvailability: availability, now: { now }
         )
-        await model.load()
-        try #require(model.state == .ready)
-        return model
     }
 
     @Test
@@ -120,6 +126,51 @@ struct ReviewAutoAdvanceTests {
         #expect(repository.persistReviewAnswerAttemptCount == 2)
         #expect(repository.submitReviewCalls.count == 1)
         #expect(repository.acceptedMutationFinalizationAttemptCount == 1)
+    }
+
+    @Test(arguments: [ReviewPromptOrder.readingFirst, .meaningFirst])
+    func prefetchedPairAdvancesTogetherButStopsOnAMissedCompanion(order: ReviewPromptOrder) async throws {
+        let settings = MockStudySettingsRepository(settings: preferences(enabled: false))
+        let model = makeSession(settings: settings)
+        // Spaced mode would serve this other subject between the two sides of 本.
+        repository.mockAssignments.append(AssignmentSnapshot(
+            id: 53, subjectID: 302, subjectType: .radical, srsStage: 1, availableAt: now,
+            unlockedAt: now, startedAt: now, passedAt: nil, burnedAt: nil, hidden: false
+        ))
+        relations.subjectsByID[302] = SubjectSnapshot(
+            id: 302, object: "radical", characters: "一", slug: "ground", level: 1,
+            meanings: [.init(meaning: "Ground", primary: true, acceptedAnswer: true)], readings: []
+        )
+        await model.prefetchIfNeeded()
+        try #require(model.prompt?.questionType == .meaning && repository.reviewSessionSnapshot == nil)
+        await settings.saveStudySettings(StudySettingsSnapshot(
+            autoplayAudio: false, lessonBatchSize: 5, reviewPromptOrder: order, undoButtonEnabled: true,
+            reviewCorrectAnswerVisible: false, reviewAutoAdvance: true, lastSyncDate: nil
+        ))
+        await model.refreshFeedbackPreferences()
+        let first: ReviewSessionViewModel.QuestionType = order == .readingFirst ? .reading : .meaning
+        try #require(model.currentSubject?.id == 301 && model.prompt?.questionType == first)
+        #expect(!model.shouldShowCorrectAnswer && repository.startReviewSessionCallCount == 1)
+        model.userAnswer = first == .reading ? "ほん" : "Book"
+        await model.submitCurrentAnswer()
+        let firstID = try #require(model.autoAdvanceAttemptID)
+        await model.advanceAutomatically(attemptID: firstID)
+        try #require(model.currentSubject?.id == 301 && model.prompt?.questionType == first.opposite)
+        #expect(repository.submitReviewCalls.isEmpty)
+
+        model.userAnswer = first == .reading ? "Zebra" : "さかな"
+        await model.submitCurrentAnswer()
+        await model.advanceAutomatically(attemptID: firstID)
+        try #require(model.phase == .feedback && model.lastAnswerCorrect == false)
+        #expect(model.autoAdvanceAttemptID == nil && repository.submitReviewCalls.isEmpty)
+        await model.undo()
+        model.userAnswer = first == .reading ? "Book" : "ほん"
+        await model.submitCurrentAnswer()
+        let secondID = try #require(model.autoAdvanceAttemptID)
+        await model.advanceAutomatically(attemptID: secondID)
+        await model.advanceAutomatically(attemptID: secondID)
+        #expect(repository.submitReviewCalls.map(\.assignmentId) == [52])
+        #expect(model.currentSubject?.id == 302 && model.remainingQuestionCount == 1)
     }
 
     @Test
