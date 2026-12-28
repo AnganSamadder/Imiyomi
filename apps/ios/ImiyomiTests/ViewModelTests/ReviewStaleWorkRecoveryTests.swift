@@ -364,6 +364,37 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
     }
 
+    func test_inheritedUnconfirmedAnswerIsReadOnlyAndFailedCheckDoesNotClaimAServerResponse() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let materials = MockStudyMaterialRepository()
+        materials.offlineSynonyms = [420: []]
+        let first = makeSUT(repository, materials: materials)
+        await first.load()
+        first.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 60 } })
+        for _ in 0..<2 {
+            first.userAnswer = first.prompt?.questionType == .meaning ? "Study" : "がく"
+            await first.submitCurrentAnswer()
+            await first.next()
+        }
+        let saved = try XCTUnwrap(repository.offlineCompletions.first).transitioning(to: .unconfirmed)
+        repository.offlineCompletions = [saved]
+
+        let restored = makeSUT(repository)
+        await restored.loadArchivedReviewWork()
+        let inherited = try XCTUnwrap(restored.savedOfflineReviewWork.first)
+        XCTAssertEqual(inherited, saved)
+        XCTAssertNil(restored.savedWorkCheck(for: inherited))
+
+        // A check already in flight can also return false without reaching the server.
+        let message = await restored.checkUnconfirmedOfflineReview(id: saved.id)
+        XCTAssertTrue(message.contains("Imiyomi couldn’t tell"))
+        XCTAssertFalse(message.contains("WaniKani could not confirm"))
+        XCTAssertEqual(repository.offlineCompletions, [saved])
+        XCTAssertFalse(restored.offersNewSessionForReleasedReviews)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
     func test_observedOutageGradesTheConfirmedSynonymFromTheLocalCache() async throws {
         let repository = MockReviewSessionRepository()
         repository.mockAssignments = [assignment(stage: 4)]

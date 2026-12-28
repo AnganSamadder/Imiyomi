@@ -8,7 +8,7 @@ struct ReviewSavedWorkArchiveView: View {
     let offlineStudyAvailability: OfflineStudyAvailability
     let errorMessage: String?
     let load: () async -> Void
-    let checkUnconfirmedReview: ((UUID) async -> String)?
+    let checkUnconfirmedReview: @MainActor (OfflineReviewCompletion) -> (() async -> String)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @State private var isLoading = true
@@ -63,18 +63,19 @@ struct ReviewSavedWorkArchiveView: View {
     }
 
     private func offlineReview(_ completion: OfflineReviewCompletion) -> some View {
+        let check = checkUnconfirmedReview(completion)
         let status = ReviewSavedWorkStatus.offline(
             completion.syncStatus, availability: offlineStudyAvailability,
-            checkAvailable: checkUnconfirmedReview != nil && errorMessage == nil
+            checkAvailable: check != nil && errorMessage == nil
         )
         let subject = completion.attempts.last?.characters ?? "Subject \(completion.interval.subjectID)"
         return Section {
             summary(status, subject: subject)
-            if status == .unconfirmed(canCheck: true), let checkUnconfirmedReview {
+            if status == .unconfirmed(canCheck: true), let check {
                 Button(checkingReviewID == completion.id ? "Checking…" : "Check Status") {
                     checkingReviewID = completion.id
                     Task {
-                        checkMessage = await checkUnconfirmedReview(completion.id)
+                        checkMessage = await check()
                         checkingReviewID = nil
                     }
                 }

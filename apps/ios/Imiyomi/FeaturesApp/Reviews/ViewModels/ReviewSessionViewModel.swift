@@ -406,6 +406,7 @@ final class ReviewSessionViewModel: ObservableObject {
     private var offlineSyncTask: Task<Void, Never>?
     private var canReachOfflineSync = false
     private var waitingOfflineAssignmentIDs: Set<Int> = []
+    private var unconfirmedSyncIDs: Set<UUID> = []
     private var offlineAuthorization: OfflineReviewAuthorization?
     private var authorizeCompletionDuringOutage: (@MainActor () throws -> OfflineReviewAuthorization)?
     private var offlineSynonyms: [Int: [String]] = [:]
@@ -478,6 +479,9 @@ final class ReviewSessionViewModel: ObservableObject {
                     }
                     let results = try await reviewSessionRepository.fetchOfflineReviewCompletions()
                     let outcomes = results.filter { pendingIDs.contains($0.id) }
+                    // Only these records went from waiting to unconfirmed in this account's sync.
+                    // A historical status alone doesn't establish that a check is available.
+                    unconfirmedSyncIDs.formUnion(outcomes.filter { $0.syncStatus == .unconfirmed }.map(\.id))
                     let syncedIDs = Set(outcomes.filter { $0.syncStatus == .synced }.map(\.id))
                     if isReviewingOffline {
                         let visibleIDs = Set(savedOfflineReviewWork.map(\.id))
@@ -3600,18 +3604,24 @@ final class ReviewSessionViewModel: ObservableObject {
         }
     }
 
+    func savedWorkCheck(for record: OfflineReviewCompletion) -> (() async -> String)? {
+        guard offlineStudyAvailability == .enabled, !isReviewingOffline, archiveReadError == nil,
+              record.syncStatus == .unconfirmed, unconfirmedSyncIDs.contains(record.id) else { return nil }
+        return { await self.checkUnconfirmedOfflineReview(id: record.id) }
+    }
+
     func checkUnconfirmedOfflineReview(id: UUID) async -> String {
+        let unknown = "Imiyomi couldn’t tell whether this review is still due. " +
+            "Your answer is saved. Check your progress on WaniKani before answering again."
         guard offlineStudyAvailability == .enabled, !isReviewingOffline,
               let lease = effectLifecycle.acquire(.offlineSync) else {
-            return "Reconnect to WaniKani to check this review."
+            return unknown
         }
         defer { effectLifecycle.release(lease) }
         do {
             let canReviewAgain = try await reviewSessionRepository.allowFreshReview(afterUnconfirmedOfflineReview: id)
             await loadArchivedReviewWork()
-            guard canReviewAgain else {
-                return "WaniKani could not confirm that the original review is still due. Your answer is still saved."
-            }
+            guard canReviewAgain else { return unknown }
             offersNewSessionForReleasedReviews = true
             if state == .empty || state == .complete {
                 await startNewSessionForReleasedReviews()
@@ -3619,7 +3629,7 @@ final class ReviewSessionViewModel: ObservableObject {
             }
             return "Start a new session when you finish your current reviews. Your original answer is still saved."
         } catch {
-            return "Couldn’t check this review. Your answer is still saved. Try again when you’re connected."
+            return unknown
         }
     }
 

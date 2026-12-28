@@ -116,8 +116,7 @@ struct SessionHistoryPanel: View {
                 offlineStudyAvailability: reviewViewModel.offlineStudyAvailability,
                 errorMessage: reviewViewModel.archiveReadError,
                 load: { await reviewViewModel.loadArchivedReviewWork() },
-                checkUnconfirmedReview: reviewViewModel.offlineStudyAvailability == .enabled && !reviewViewModel.isReviewingOffline
-                    ? { id in await reviewViewModel.checkUnconfirmedOfflineReview(id: id) } : nil
+                checkUnconfirmedReview: reviewViewModel.savedWorkCheck(for:)
             )
         }
         .sheet(item: $lessonReplayPresentation, onDismiss: {
