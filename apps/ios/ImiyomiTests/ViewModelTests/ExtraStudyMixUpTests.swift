@@ -225,6 +225,92 @@ struct ExtraStudyMixUpTests {
     }
 
     @MainActor
+    @Test func repeatedPairsAreBidirectionalSeparateByKindAndResetWithTheSession() async throws {
+        let store = MixUpStore()
+        let repository = MixUpRepository(items: [part, roof])
+        let study = ExtraStudyViewModel(repository: repository, sessionStore: store)
+        await study.load()
+        study.start(mode: .recentLessons)
+        func submit(_ answer: String) {
+            study.userAnswer = answer
+            study.submitAnswer()
+        }
+
+        submit("roof")
+        let first = try #require(study.mixUpQuery)
+        let writes = store.writes
+        _ = try await study.findMixUp(first)
+        _ = try await study.findMixUp(first)
+        #expect(study.mixUpHistory.count(first, matchID: roof.id) == 1)
+        #expect(store.writes == writes)
+        await study.load()
+        _ = try await study.findMixUp(first)
+        #expect(study.mixUpHistory.count(first, matchID: roof.id) == 1)
+        study.continueAfterFeedback()
+        submit("part")
+        study.continueAfterFeedback()
+        submit("おく")
+        let reading = try #require(study.mixUpQuery)
+        _ = try await study.findMixUp(reading)
+        #expect(study.mixUpHistory.count(reading, matchID: roof.id) == 1)
+        study.continueAfterFeedback()
+        submit("ぶ")
+        study.continueAfterFeedback()
+        submit("part")
+        let reverse = try #require(study.mixUpQuery)
+        _ = try await study.findMixUp(reverse)
+        #expect(study.mixUpHistory.count(reverse, matchID: part.id) == 2)
+        #expect(study.mixUpHistory.count(reading, matchID: roof.id) == 1)
+
+        let restored = ExtraStudyViewModel(repository: repository, sessionStore: store)
+        await restored.load()
+        #expect(restored.mixUpQuery == reverse)
+        #expect(restored.mixUpHistory.count(reverse, matchID: part.id) == 0)
+        study.requestEndSession()
+        study.discardSession()
+        study.start(mode: .recentLessons)
+        submit("roof")
+        let next = try #require(study.mixUpQuery)
+        _ = try await study.findMixUp(next)
+        #expect(study.mixUpHistory.count(first, matchID: roof.id) == 1)
+    }
+
+    @MainActor
+    @Test func ambiguousPairsCountOneChoicePerGradedMistakeAndPrioritizeRepeats() async throws {
+        let other = subject(13, "屋根", "Rooftop", "やね", auxiliary: [.init(meaning: "Roof", type: "whitelist")])
+        let study = ExtraStudyViewModel(repository: MixUpRepository(items: [part, roof, other]))
+        await study.load()
+        study.start(mode: .recentLessons)
+        study.userAnswer = "roof"
+        study.submitAnswer()
+        let query = try #require(study.mixUpQuery)
+        guard case let .matches(_, choices) = try await study.findMixUp(query) else {
+            Issue.record("Expected multiple matches")
+            return
+        }
+        try #require(choices.map(\.id) == [roof.id, other.id])
+        #expect(study.mixUpHistory.count(query, matchID: roof.id) == 0)
+        #expect(study.mixUpHistory.count(query, matchID: other.id) == 0)
+        let firstID = study.mixUpHistory.mistakeID
+        #expect(study.selectMixUp(choices[1], for: query, mistakeID: firstID))
+        #expect(study.selectMixUp(choices[1], for: query, mistakeID: firstID))
+        #expect(study.selectMixUp(choices[0], for: query, mistakeID: firstID))
+        #expect(study.mixUpHistory.count(query, matchID: other.id) == 1)
+        #expect(study.mixUpHistory.count(query, matchID: roof.id) == 0)
+        #expect(study.mixUpHistory.ranked(choices, for: query).first?.id == roof.id)
+
+        study.continueAfterFeedback()
+        study.userAnswer = "roof"
+        study.submitAnswer()
+        _ = try await study.findMixUp(query)
+        #expect(!study.selectMixUp(choices[0], for: query, mistakeID: firstID))
+        #expect(study.mixUpHistory.count(query, matchID: other.id) == 1)
+        #expect(study.selectMixUp(choices[1], for: query, mistakeID: study.mixUpHistory.mistakeID))
+        #expect(study.mixUpHistory.count(query, matchID: other.id) == 2)
+        #expect(study.mixUpHistory.ranked(choices, for: query).map(\.id) == [other.id, roof.id])
+    }
+
+    @MainActor
     @Test func practicePreservesSavedFeedbackAndRevokesLookupAfterRetry() async throws {
         let store = MixUpStore()
         let repository = MixUpRepository(items: [part, roof])

@@ -396,7 +396,12 @@ final class ExtraStudyViewModel: ObservableObject {
     @Published private(set) var retryNotBefore: Date?
     @Published private(set) var loadIsRunning = false
     @Published private(set) var snapshot: ExtraStudySnapshot = .empty
-    @Published private(set) var selectedMode: ExtraStudyMode?
+    @Published private(set) var selectedMode: ExtraStudyMode? {
+        didSet {
+            if selectedMode != oldValue { mixUpHistory = .init() }
+        }
+    }
+    @Published private(set) var mixUpHistory = ExtraStudyMixUpHistory()
     @Published private(set) var currentIndex = 0
     @Published private(set) var questionType: QuestionType = .meaning
     @Published private(set) var feedback: Feedback = .none
@@ -566,18 +571,30 @@ final class ExtraStudyViewModel: ObservableObject {
 
     func findMixUp(_ query: ExtraStudyMixUp) async throws -> ExtraStudyMixUp.Result {
         let generation = latestLoadGeneration
+        let mistakeID = mixUpHistory.mistakeID
         guard mixUpQuery == query else { throw CancellationError() }
         let result = try await repository.findMixUp(query, in: snapshot)
         try Task.checkCancellation()
-        guard generation == latestLoadGeneration, mixUpQuery == query, canAccess([query.prompt]) else {
+        guard generation == latestLoadGeneration, mistakeID == mixUpHistory.mistakeID,
+              mixUpQuery == query, canAccess([query.prompt]) else {
             throw CancellationError()
         }
         if case let .matches(prompt, alternatives) = result {
             let maximum = maximumSubjectLevel()
             let visible = alternatives.filter { $0.subject.level > 0 && $0.subject.level <= maximum }
+            if visible.count == 1 {
+                mixUpHistory.record(query, matchID: visible[0].id)
+            }
             return visible.isEmpty ? .noMatch : .matches(prompt: prompt, alternatives: visible)
         }
         return result
+    }
+
+    func selectMixUp(_ match: ExtraStudyMixUp.Item, for query: ExtraStudyMixUp, mistakeID: UUID) -> Bool {
+        guard mistakeID == mixUpHistory.mistakeID, mixUpQuery == query,
+              canAccess([query.prompt, match.subject]) else { return false }
+        mixUpHistory.record(query, matchID: match.id)
+        return true
     }
 
     var canOpenKanaChart: Bool {
@@ -1177,6 +1194,7 @@ final class ExtraStudyViewModel: ObservableObject {
                 feedback = .correct
                 completedQuestionCount += 1
             } else {
+                mixUpHistory.beginMistake()
                 feedback = .incorrect(expected: expected)
             }
         }
@@ -1408,6 +1426,7 @@ final class ExtraStudyViewModel: ObservableObject {
             return
         }
         sessionStore.resetQuarantinedSession()
+        mixUpHistory = .init()
         sessionPersistenceIssue = nil
         pendingSessionPersistenceSnapshot = nil
         protectedLegacySession = nil
@@ -1495,6 +1514,11 @@ final class ExtraStudyViewModel: ObservableObject {
 
         isRestoringSession = true
 
+        // A refresh can replace the saved queue even when its mode is unchanged.
+        if isStudying, session.pronunciationSelectionSeed != pronunciationSelectionSeed
+            || !session.queueSubjectIDs.elementsEqual(queue.lazy.map(\.id)) {
+            mixUpHistory = .init()
+        }
         queue = restored.queue
         pronunciationSelectionSeed = session.pronunciationSelectionSeed
             ?? pronunciationSeedGenerator.makeSeed()

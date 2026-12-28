@@ -129,6 +129,37 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         XCTAssertEqual(draft.value as? String, "1サナ")
     }
 
+    func testOnlyANewGradedMistakeShowsTheSessionRepeatLabel() {
+        let app = UITestApplicationFactory.make()
+        defer { app.terminate() }
+        openRecentMistakes(in: app)
+        let entry = app.buttons["extra-study-mix-up"]
+        let practice = app.buttons["mix-up-practice-11"]
+        let repeated = app.descendants(matching: .any)["mix-up-repeat-11"]
+        let incorrect = app.staticTexts["extra-study-incorrect"]
+        func openComparison() {
+            XCTAssertTrue(incorrect.waitForExistence(timeout: 5))
+            LessonUITestViewport.reveal(entry, in: app)
+            entry.tap()
+            XCTAssertTrue(practice.waitForExistence(timeout: 5))
+        }
+
+        submit("roof", in: app, field: "extra-study-answer")
+        for _ in 0..<2 {
+            openComparison()
+            XCTAssertFalse(repeated.exists)
+            app.buttons["mix-up-done"].tap()
+        }
+        XCTAssertTrue(incorrect.waitForExistence(timeout: 5))
+        app.buttons["extra-study-primary-action"].tap()
+        submit("roof", in: app, field: "extra-study-answer")
+        openComparison()
+        XCTAssertTrue(repeated.waitForExistence(timeout: 5))
+        XCTAssertEqual(repeated.label, "2 confirmed mix-ups this session")
+        practice.tap()
+        XCTAssertTrue(app.textFields["mix-up-answer"].waitForExistence(timeout: 5))
+    }
+
     private func submit(
         _ answer: String, in app: XCUIApplication, field: String = "mix-up-answer", expectedDraft: String? = nil
     ) {

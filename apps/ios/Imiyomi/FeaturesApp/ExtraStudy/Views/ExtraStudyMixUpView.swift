@@ -3,7 +3,7 @@ import WaniKaniCore
 
 struct ExtraStudyMixUpButton: View {
     let query: ExtraStudyMixUp
-    let lookup: @MainActor (ExtraStudyMixUp) async throws -> ExtraStudyMixUp.Result
+    let viewModel: ExtraStudyViewModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var presented = false
 
@@ -19,7 +19,7 @@ struct ExtraStudyMixUpButton: View {
         .accessibilityHint("Find a learned item that matches your answer and practice the pair.")
         .accessibilityIdentifier("extra-study-mix-up")
         .sheet(isPresented: $presented) {
-            MixUpSheet(query: query, lookup: lookup)
+            MixUpSheet(query: query, mistakeID: viewModel.mixUpHistory.mistakeID, viewModel: viewModel)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { presented = false }
@@ -30,7 +30,8 @@ struct ExtraStudyMixUpButton: View {
 
 private struct MixUpSheet: View {
     let query: ExtraStudyMixUp
-    let lookup: @MainActor (ExtraStudyMixUp) async throws -> ExtraStudyMixUp.Result
+    let mistakeID: UUID
+    @ObservedObject var viewModel: ExtraStudyViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var result: ExtraStudyMixUp.Result?
     @State private var failed = false
@@ -59,7 +60,11 @@ private struct MixUpSheet: View {
         }
         .task(id: attempt) {
             do {
-                result = try await lookup(query)
+                guard mistakeID == viewModel.mixUpHistory.mistakeID else {
+                    dismiss()
+                    return
+                }
+                result = try await viewModel.findMixUp(query)
             } catch is CancellationError {
                 if !Task.isCancelled { dismiss() }
             } catch {
@@ -101,14 +106,27 @@ private struct MixUpSheet: View {
                     Text("Several items match. Pick the one you had in mind.")
                         .font(.headline)
                 }
-                ForEach(alternatives) { match in
+                ForEach(viewModel.mixUpHistory.ranked(alternatives, for: query)) { match in
                     let alternative = ExtraStudySubjectPresentation(subject: match.subject)
+                    let count = viewModel.mixUpHistory.count(query, matchID: match.id)
+                    let repeatLabel = count > 1 ? "\(count) confirmed mix-ups this session" : ""
                     AppCard {
+                        if count > 1 {
+                            Label(repeatLabel, systemImage: "repeat")
+                                .font(.subheadline.weight(.semibold))
+                                .accessibilityLabel(repeatLabel)
+                                .accessibilityIdentifier("mix-up-repeat-\(match.id)")
+                        }
                         item(match, info: alternative, title: "Matches your \(side)")
                         AppPrimaryButton(title: "Quiz Me on This Pair") {
+                            guard viewModel.selectMixUp(match, for: query, mistakeID: mistakeID) else {
+                                dismiss()
+                                return
+                            }
                             quiz = ExtraStudyMixUp.Quiz(prompt: prompt, match: match, query: query)
                         }
                         .accessibilityLabel("Quiz Me on This Pair, \(alternative.mixUpIdentity) and \(original.mixUpIdentity)")
+                        .accessibilityValue(repeatLabel)
                         .accessibilityIdentifier("mix-up-practice-\(match.id)")
                     }
                 }
