@@ -4,6 +4,8 @@ import WaniKaniCore
 extension ExtraStudyRetryGuidance {
     var message: String {
         switch self {
+        case .checkSpelling:
+            "Check your spelling and try again."
         case .useKanaOnly:
             "Use kana for the reading. Remove any remaining letters, numbers, or punctuation and try again."
         case .useSmallKana:

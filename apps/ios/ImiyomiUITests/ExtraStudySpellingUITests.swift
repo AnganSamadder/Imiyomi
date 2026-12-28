@@ -1,0 +1,65 @@
+import XCTest
+
+@MainActor
+final class ExtraStudySpellingUITests: XCTestCase {
+    func testRetryMeaningTypoFromToday() {
+        continueAfterFailure = false
+        let app = UITestApplicationFactory.make()
+        app.launchArguments += [
+            "-FixtureAccount", "-FixtureAccountAuthenticated",
+            "-FixtureAccountScenario", "activeMidLevel"
+        ]
+        app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
+        app.launchEnvironment["IMIYOMI_EPHEMERAL_FIXTURE"] = "1"
+        app.launch()
+        defer { app.terminate() }
+
+        // The ordinary active account starts Recent Mistakes with 部 (Part).
+        let practice = app.buttons["dashboard-extra-study-recentMistakes"]
+        XCTAssertTrue(practice.waitForExistence(timeout: 5))
+        for _ in 0..<16 where !practice.isHittable { app.swipeUp() }
+        XCTAssertTrue(practice.isHittable)
+        practice.tap()
+
+        let field = app.textFields["extra-study-answer"]
+        let progress = app.staticTexts["extra-study-question-progress"]
+        let action = app.buttons["extra-study-primary-action"]
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let initialProgress = progress.label
+        app.typeText("partt")
+        let spelling = app.descendants(matching: .any).matching(identifier: "extra-study-spelling-menu").firstMatch
+        XCTAssertTrue(spelling.waitForExistence(timeout: 5))
+        spelling.tap()
+        let option = app.buttons["Require exact spelling"]
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        XCTAssertFalse(option.isSelected)
+        option.tap()
+        XCTAssertTrue(option.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, "partt")
+        XCTAssertEqual(progress.label, initialProgress)
+        if keyboard.exists { UITestNativeControl.waitForSubmit(action, above: keyboard) }
+        XCTAssertTrue(action.isHittable)
+        action.tap()
+
+        XCTAssertTrue(app.staticTexts["extra-study-guidance"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["extra-study-correct"].exists)
+        XCTAssertFalse(app.staticTexts["extra-study-incorrect"].exists)
+        XCTAssertEqual(progress.label, initialProgress)
+        XCTAssertEqual(action.label, "Edit Answer")
+        action.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, "partt")
+        app.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertEqual(field.value as? String, "part")
+        UITestNativeControl.waitForSubmit(action, above: keyboard)
+        action.tap()
+        XCTAssertTrue(app.staticTexts["extra-study-correct"].waitForExistence(timeout: 5))
+        XCTAssertNotEqual(progress.label, initialProgress)
+        action.tap()
+        XCTAssertTrue(app.buttons["extra-study-kana-chart-button"].waitForExistence(timeout: 5))
+        XCTAssertFalse(spelling.exists)
+    }
+}

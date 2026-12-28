@@ -125,6 +125,21 @@ struct ExtraStudyView: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar {
+            if viewModel.questionType == .meaning, viewModel.feedback == .none,
+               viewModel.completedMode == nil, !viewModel.hasProtectedLegacySession,
+               !viewModel.isSessionInteractionBlockedByPersistence {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("Spelling") {
+                        Section("Extra Study meanings only") {
+                            Toggle("Require exact spelling", isOn: $viewModel.requiresExactSpelling)
+                        }
+                    }
+                    .foregroundStyle(Color.primary)
+                    .accessibilityValue(viewModel.requiresExactSpelling ? "Exact" : "Allows typos")
+                    .accessibilityHint("Choose whether to retry typos in meaning answers. Reviews stay the same.")
+                    .accessibilityIdentifier("extra-study-spelling-menu")
+                }
+            }
             if viewModel.canOpenKanaChart {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Kana Chart") {

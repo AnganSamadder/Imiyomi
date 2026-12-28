@@ -95,6 +95,7 @@ public struct ExtraStudySessionSubject: Codable, Equatable, Sendable {
 }
 
 public enum ExtraStudyRetryGuidance: String, Codable, Equatable, Sendable {
+    case checkSpelling
     case useKanaOnly
     case useSmallKana
     case useAcceptedKanjiReading

@@ -403,6 +403,9 @@ final class ExtraStudyViewModel: ObservableObject {
     @Published private(set) var completedMode: ExtraStudyMode?
     @Published private(set) var completedQuestionCount = 0
     @Published private(set) var completedSubjectCount = 0
+    @Published var requiresExactSpelling: Bool {
+        didSet { spellingPreference?.isEnabled = requiresExactSpelling }
+    }
     @Published private(set) var shouldAutoplayAudio = false
     @Published private(set) var pronunciationVoicePreference: PronunciationVoicePreference = .preferMasculine
     @Published private(set) var isSessionPresented = false
@@ -462,6 +465,7 @@ final class ExtraStudyViewModel: ObservableObject {
     private let repository: ExtraStudyRepositoryProtocol
     private let settingsRepository: SettingsRepositoryProtocol?
     private let sessionStore: ExtraStudySessionStoring?
+    private let spellingPreference: ExtraStudySpellingPreference?
     private let maximumSubjectLevel: @MainActor () -> Int
     private let rolloverRandomizer: any ExtraStudyQueueRandomizing
     private let pronunciationSeedGenerator: any ExtraStudyPronunciationSeedGenerating
@@ -491,6 +495,7 @@ final class ExtraStudyViewModel: ObservableObject {
         repository: ExtraStudyRepositoryProtocol,
         settingsRepository: SettingsRepositoryProtocol? = nil,
         sessionStore: ExtraStudySessionStoring? = nil,
+        spellingPreference: ExtraStudySpellingPreference? = nil,
         maximumSubjectLevel: @escaping @MainActor () -> Int = { 60 },
         rolloverRandomizer: any ExtraStudyQueueRandomizing = SystemExtraStudyQueueRandomizer(),
         pronunciationSeedGenerator: any ExtraStudyPronunciationSeedGenerating =
@@ -500,6 +505,8 @@ final class ExtraStudyViewModel: ObservableObject {
         self.repository = repository
         self.settingsRepository = settingsRepository
         self.sessionStore = sessionStore
+        self.spellingPreference = spellingPreference
+        self.requiresExactSpelling = spellingPreference?.isEnabled ?? false
         self.maximumSubjectLevel = maximumSubjectLevel
         self.rolloverRandomizer = rolloverRandomizer
         self.pronunciationSeedGenerator = pronunciationSeedGenerator
@@ -631,7 +638,8 @@ final class ExtraStudyViewModel: ObservableObject {
     }
 
     var questionLabel: String {
-        questionType == .meaning ? "Meaning" : "Reading"
+        guard questionType == .meaning else { return "Reading" }
+        return requiresExactSpelling ? "Meaning • Exact spelling" : "Meaning"
     }
 
     var answerPlaceholder: String {
@@ -642,6 +650,8 @@ final class ExtraStudyViewModel: ObservableObject {
         switch feedback {
         case .none:
             return "Submit Answer"
+        case .guidance(.checkSpelling):
+            return "Edit Answer"
         case .incorrect, .guidance:
             return "Try Again"
         case .correct:
@@ -1145,6 +1155,8 @@ final class ExtraStudyViewModel: ObservableObject {
                 userAnswer = RomajiKanaConverter.convert(userAnswer, targetScript: script)
             }
             switch evaluation {
+            case .meaningWithTypo where requiresExactSpelling:
+                feedback = .guidance(.checkSpelling)
             case .correct, .whitelistedMeaning, .userSynonym, .meaningWithTypo:
                 feedback = .correct
                 completedQuestionCount += 1
@@ -1179,10 +1191,10 @@ final class ExtraStudyViewModel: ObservableObject {
             return
         }
 
-        if case .guidance = feedback {
+        if case .guidance(let guidance) = feedback {
             applySessionTransition {
                 feedback = .none
-                userAnswer = ""
+                if guidance != .checkSpelling { userAnswer = "" }
             }
             return
         }

@@ -745,7 +745,7 @@ final class AccountRuntime: ObservableObject {
     }
 
     static var accountRegistryKeys: [String] {
-        [extraStudySessionRegistryKey, forecastConfigurationRegistryKey,
+        [extraStudySessionRegistryKey, ExtraStudySpellingPreference.registryKey, forecastConfigurationRegistryKey,
          progressHeatMapConfigurationRegistryKey, progressWidgetConfigurationRegistryKey,
          progressItemListConfigurationRegistryKey, communityReplyDraftRegistryKey,
          communityPendingMutationRegistryKey, communityAdvancedSearchRegistryKey,
