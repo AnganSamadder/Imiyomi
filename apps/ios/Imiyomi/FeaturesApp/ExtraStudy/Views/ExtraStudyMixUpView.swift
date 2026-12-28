@@ -46,14 +46,17 @@ private struct MixUpSheet: View {
                 } else {
                     AppScreen(title: "Mix-Up", showsHeader: false) {
                         comparison
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
             .navigationTitle(quiz == nil ? "Check for a Mix-Up" : "Practice Pair")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .tint(Color.primary)
                         .accessibilityIdentifier("mix-up-done")
                 }
             }
@@ -181,7 +184,8 @@ private struct MixUpPractice: View {
                     .accessibilityIdentifier("mix-up-complete")
                     .accessibilityFocused($announceFeedback)
                     .onAppear { announceFeedback = true }
-                Text("Tap Done to return to the same Extra Study question.")
+                Text("Close this quiz to return to your Extra Study question.")
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 AppCard {
                     let info = ExtraStudySubjectPresentation(subject: quiz.current.subject)
@@ -205,7 +209,7 @@ private struct MixUpPractice: View {
                         .accessibilityIdentifier("mix-up-advance")
                     } else {
                         RomajiTextField(
-                            text: $answer, placeholder: quiz.kind == .reading ? "Type the reading" : "Type the meaning",
+                            text: $answer, placeholder: quiz.kind == .reading ? "Reading" : "Meaning",
                             targetScript: script, onSubmit: submit, onDismiss: { focused = false }
                         )
                         .frame(minHeight: 44)
@@ -213,7 +217,7 @@ private struct MixUpPractice: View {
                         .accessibilityLabel("\(side) for \(info.mixUpIdentity)")
                         .accessibilityIdentifier("mix-up-answer")
                         .onAppear { focused = true }
-                        AppPrimaryButton(title: "Check Answer", action: submit)
+                        AppEntrySubmitButton(title: "Check Answer", action: submit)
                             .disabled(answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             .accessibilityIdentifier("mix-up-check")
                     }

@@ -21,7 +21,7 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         XCTAssertEqual(prompt.label, "部")
     }
 
-    func testWrongMeaningOpensPrivatePairAndReturnsToOriginalRetry() {
+    func testWrongMeaningOpensPrivatePairAndReturnsToOriginalRetry() throws {
         let app = UITestApplicationFactory.make()
         defer { app.terminate() }
         openRecentMistakes(in: app)
@@ -52,10 +52,18 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         XCTAssertTrue(match.label.contains("屋"))
         XCTAssertTrue(match.label.contains("Roof"))
         practice.tap()
+        let check = app.buttons["mix-up-check"]
+        XCTAssertTrue(check.waitForExistence(timeout: 5))
+        XCTAssertFalse(check.isEnabled)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
 
         submit("part", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["mix-up-retry"].waitForExistence(timeout: 5))
-        app.buttons["mix-up-reset"].tap()
+        let reset = app.buttons["mix-up-reset"]
+        XCTAssertTrue(reset.isHittable)
+        let leadingEdge = reset.frame.minX
+        reset.tap()
         XCTAssertTrue(practice.waitForExistence(timeout: 5))
         practice.tap()
         submit("rooff", in: app)
@@ -81,7 +89,13 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         XCTAssertTrue(correct.waitForExistence(timeout: 5))
         advance.tap()
         XCTAssertTrue(app.descendants(matching: .any)["mix-up-complete"].waitForExistence(timeout: 5))
-        app.buttons["mix-up-done"].tap()
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        XCTAssertEqual(reset.label, "Compare Again")
+        XCTAssertEqual(reset.frame.minX, leadingEdge, accuracy: 1, "Completion should retain the quiz margins")
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
+        let close = app.buttons["mix-up-done"]
+        XCTAssertEqual(close.label, "Done")
+        close.tap()
 
         XCTAssertTrue(incorrect.waitForExistence(timeout: 5))
         XCTAssertEqual(prompt.label, "部")
