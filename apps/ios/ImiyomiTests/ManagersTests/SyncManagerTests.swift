@@ -524,6 +524,99 @@ final class SyncManagerTests: XCTestCase {
         XCTAssertEqual(results.subjects.map(\.id), [3])
     }
 
+    func test_failedRevocationWriteCannotRestoreOmittedDefinition() async throws {
+        try await checkFailedReplacement(.revocation)
+    }
+
+    func test_repeatedRevocationWriteFailureKeepsAdmissionBlocked() async throws {
+        try await checkFailedReplacement(.persistentRevocation)
+    }
+
+    func test_failedPayloadWritePreservesUnrestrictedDefinition() async throws {
+        try await checkFailedReplacement(.payload)
+    }
+
+    func test_emptyReplacementCannotRestoreOmittedDefinition() async throws {
+        try await checkFailedReplacement(.empty)
+        try await checkFailedReplacement(.allHidden)
+    }
+
+    private enum FailedReplacement {
+        case revocation, persistentRevocation, payload, empty, allHidden
+    }
+
+    private func checkFailedReplacement(_ failure: FailedReplacement) async throws {
+        let environment = try SyncTestEnvironment()
+        defer { environment.clean() }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("Revocation-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let user = referenceSyncUser(level: 1)
+        let scope = OfflineReferenceIdentity.digest("synthetic-token")
+        let hash = OfflineReferenceIdentity.digest(user.id)
+        let files = ReferenceFaultFiles(directory: directory)
+        let store = OfflineReferenceStore(files: files)
+        let context = OfflineReferenceSyncContext(store: store, credentialScope: scope)
+        let subjects = levelOneSyncSubjects()
+        environment.preferences.lastSyncDate = Date(timeIntervalSince1970: 1_700_000_000)
+        let first = incrementalKanjiClient(user, full: subjectPage([subjects[1]]))
+        try await environment.makeSync(client: first, offlineReference: context).syncEverything()
+        let watermark = try XCTUnwrap(environment.preferences.lastSyncDate)
+        let held = try await store.open(credentialScope: scope, userIdentityHash: hash, at: Date())
+        let original = try await held.subject(id: 2, at: Date())
+        XCTAssertNotNil(original)
+        let payload = try XCTUnwrap(files.read(held.receipt.filename))
+
+        let replacement: [SubjectData]
+        var refresh = context
+        switch failure {
+        case .revocation:
+            files.failNextWrite(containing: ".revoked")
+            replacement = [subjects[0]]
+        case .persistentRevocation:
+            refresh = OfflineReferenceSyncContext(
+                store: OfflineReferenceStore(files: FailingRevocationFiles(base: files)), credentialScope: scope
+            )
+            replacement = [subjects[0]]
+        case .payload:
+            files.failNextWrite(containing: ".reference.json")
+            replacement = [subjects[1]]
+        case .empty:
+            replacement = []
+        case .allHidden:
+            replacement = [subjects[18]]
+        }
+        let client = incrementalKanjiClient(user, full: subjectPage(replacement))
+        do {
+            try await environment.makeSync(client: client, offlineReference: refresh).syncEverything()
+            XCTFail("The replacement must not complete")
+        } catch {
+            let noVisibleIDs = failure == .empty || failure == .allHidden
+            XCTAssertEqual(error as? OfflineReferenceError, noVisibleIDs ? .invalidSubjects : .storageVerificationFailed)
+        }
+        XCTAssertEqual(environment.preferences.lastSyncDate, watermark)
+        XCTAssertEqual(try files.read(held.receipt.filename), payload)
+        let reopened = OfflineReferenceStore(files: files, processIdentity: UUID())
+        if failure == .payload {
+            let retained = try await held.subject(id: 2, at: Date())
+            XCTAssertEqual(retained, original)
+            let reader = try await reopened.open(credentialScope: scope, userIdentityHash: hash, at: Date())
+            XCTAssertEqual(reader.receipt, held.receipt)
+            return
+        }
+        let refusal: OfflineReferenceError = failure == .persistentRevocation ? .busy : .unavailable
+        do {
+            _ = try await held.subject(id: 2, at: Date())
+            XCTFail("The held reader exposed the omitted definition")
+        } catch { XCTAssertEqual(error as? OfflineReferenceError, refusal) }
+        for candidate in [store, reopened] {
+            do {
+                _ = try await candidate.open(credentialScope: scope, userIdentityHash: hash, at: Date())
+                XCTFail("The omitted definition was available after reopening")
+            } catch { XCTAssertEqual(error as? OfflineReferenceError, refusal) }
+            XCTAssertFalse(candidate.authority.permitsLegacyPreview(credentialScope: scope, at: Date()))
+        }
+    }
+
     func test_failedKanjiRepairCannotRestoreRemovedDefinitionOrPublishReplacement() async throws {
         let environment = try SyncTestEnvironment()
         defer { environment.clean() }
@@ -1374,6 +1467,17 @@ private final class SyncTestEnvironment {
             isCurrentAccount: { [weak account] in account?.revision == capturedRevision }
         )
     }
+}
+
+private struct FailingRevocationFiles: OfflineReferenceFiles {
+    let base: ReferenceFaultFiles
+    func read(_ name: String) throws -> Data? { try base.read(name) }
+    func write(_ name: String, data: Data) throws {
+        if name.hasSuffix(".revoked") { throw OfflineReferenceError.storageVerificationFailed }
+        try base.write(name, data: data)
+    }
+    func remove(_ name: String) throws { try base.remove(name) }
+    func payloadFilenames() throws -> [String] { try base.payloadFilenames() }
 }
 
 private func incrementalKanjiClient(
