@@ -50,6 +50,46 @@ struct ExtraStudyMixUpRepositoryTests {
         }
     }
 
+    @Test func matchedVerbKeepsPrefixGuidanceDuringPractice() async throws {
+        let store = PersistenceManager(inMemory: true)
+        try store.saveUserOrThrow(user("verbs"))
+        for (id, word, meaning) in [(1, "水", "Water"), (2, "入る", "To Enter")] {
+            store.context.insert(PersistentAssignment(from: Assignment(
+                id: id, object: "assignment", url: "", dataUpdatedAt: nil,
+                data: AssignmentData(
+                    createdAt: .now, subjectID: id, subjectType: .vocabulary,
+                    srsStage: id == 1 ? 2 : 6, startedAt: .now
+                )
+            )))
+            store.context.insert(PersistentSubject(
+                id: id, object: "vocabulary", url: "", dataUpdatedAt: nil, level: 1,
+                slug: word, documentURL: "", hiddenAt: nil, characters: word,
+                meanings: [.init(meaning: meaning, primary: true, acceptedAnswer: true)],
+                readings: [], partsOfSpeechJSON: try JSONEncoder().encode([id == 1 ? "noun" : "godan verb"])
+            ))
+        }
+        try store.save()
+        let repository = ExtraStudyRepository(persistenceManager: store)
+        let queues = try await repository.fetchExtraStudy(now: .now)
+        let prompt = try #require(queues.recentLessons.first)
+        let query = ExtraStudyMixUp(prompt: prompt, answer: "To Enter", kind: .meaning)
+        guard case let .matches(original, matches) = try await repository.findMixUp(query, in: queues) else {
+            Issue.record("Expected the learned verb to match")
+            return
+        }
+        let verb = try #require(matches.first)
+        var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: verb, query: query)
+        quiz.submit("enter")
+        #expect(quiz.feedback?.guidance == .includeVerbPrefix)
+        quiz.advance()
+        #expect(quiz.completed == 0)
+        #expect(quiz.current.id == 2)
+        quiz.submit("to enter")
+        quiz.advance()
+        #expect(quiz.completed == 1)
+        #expect(quiz.current.id == prompt.id)
+    }
+
     @Test func singleKanjiVocabularyKeepsItsReadingContextAfterRestoration() async throws {
         let store = PersistenceManager(inMemory: true)
         try store.saveUserOrThrow(user("reader"))

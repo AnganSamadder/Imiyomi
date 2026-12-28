@@ -47,6 +47,9 @@ actor ExtraStudyMixUpReader {
                 } ?? [],
                 componentSubjectIDs: row.id == query.prompt.id ? row.componentSubjectIDsJSON.flatMap {
                     try? decoder.decode([Int].self, from: $0)
+                } ?? [] : [],
+                partsOfSpeech: query.kind == .meaning ? row.partsOfSpeechJSON.flatMap {
+                    try? decoder.decode([String].self, from: $0)
                 } ?? [] : []
             )
         }
