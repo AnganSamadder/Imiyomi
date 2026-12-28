@@ -147,7 +147,7 @@ struct ReviewSessionSizeSheet: View {
         .padding(.leading, 20)
         .padding(.trailing, 10)
         .padding(.vertical, 4)
-        .background(.bar)
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
         .overlay(alignment: .top) { Divider() }
     }
 
