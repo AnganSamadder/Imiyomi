@@ -36,11 +36,13 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
         in learned: some Sequence<SubjectSnapshot>,
         synonyms: [Int: [String]] = [:]
     ) throws -> Result {
-        let evaluation = AnswerChecker.evaluate(
-            answer, for: prompt, questionKind: kind, userSynonyms: synonyms[prompt.id] ?? []
-        )
-        // Even in exact mode, spelling guidance is an edit, never a graded mistake.
+        let evaluation = AnswerChecker.evaluateExtraStudy(answer, for: prompt, questionKind: kind)
         guard evaluation == .incorrect || evaluation == .blacklistedMeaning else { return .belongsToPrompt }
+        // A personal synonym can rule out a mix-up, but never override practice guidance or a blacklist.
+        if evaluation == .incorrect, let promptSynonyms = synonyms[prompt.id], !promptSynonyms.isEmpty,
+           AnswerChecker.evaluate(answer, for: prompt, questionKind: kind, userSynonyms: promptSynonyms) != .incorrect {
+            return .belongsToPrompt
+        }
         let expected: String?
         let key: String
         switch kind {

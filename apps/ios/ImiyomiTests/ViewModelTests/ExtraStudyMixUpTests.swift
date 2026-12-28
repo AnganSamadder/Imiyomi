@@ -139,6 +139,38 @@ struct ExtraStudyMixUpTests {
         }
     }
 
+    @Test func rejectedMeaningOnReadingGivesGuidanceInsteadOfAMixUp() throws {
+        let room = subject(16, "室", "Room", "しつ", auxiliary: [.init(meaning: "House", type: "blacklist")])
+        let collision = SubjectSnapshot(
+            id: 17, object: "vocabulary", characters: "法施", slug: "法施", level: 1,
+            meanings: [.init(meaning: "Teaching", primary: true, acceptedAnswer: true)],
+            readings: [.init(reading: "ほうせ", primary: true, acceptedAnswer: true)]
+        )
+        let query = ExtraStudyMixUp(prompt: part, answer: "しつ", kind: .reading)
+        guard case let .matches(original, matches) = try query.find(in: [room]) else {
+            Issue.record("Expected an exact reading match")
+            return
+        }
+        let match = try #require(matches.first)
+        var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: query)
+        for answer in ["House", "ほうせ", "ホウセ"] {
+            let lookup = ExtraStudyMixUp(prompt: room, answer: answer, kind: .reading)
+            guard case .belongsToPrompt = try lookup.find(in: [collision], synonyms: [room.id: ["Lodging"]]) else {
+                Issue.record("A hint must take precedence over a different item's reading")
+                return
+            }
+            quiz.submit(answer)
+            #expect(quiz.feedback?.guidance == .useReadingNotMeaning)
+            quiz.advance()
+            #expect(quiz.completed == 0)
+            #expect(quiz.current.id == room.id)
+        }
+        quiz.submit("しつ")
+        quiz.advance()
+        #expect(quiz.completed == 1)
+        #expect(quiz.current.id == part.id)
+    }
+
     @Test func readingQuizAcceptsKanaAndRetriesOnlyTheFailedSide() throws {
         let query = ExtraStudyMixUp(prompt: part, answer: "オク", kind: .reading)
         guard case let .matches(original, matches) = try query.find(in: [part, roof]) else {
