@@ -372,11 +372,14 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         let first = makeSUT(repository, materials: materials)
         await first.load()
         first.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 60 } })
-        for _ in 0..<2 {
+        for index in 0..<2 {
             first.userAnswer = first.prompt?.questionType == .meaning ? "Study" : "がく"
             await first.submitCurrentAnswer()
-            await first.next()
+            if index == 0 { await first.next() }
         }
+        let feedback = try XCTUnwrap(repository.reviewSessionSnapshot)
+        let pending = try XCTUnwrap(repository.pendingReviews[42])
+        await first.next()
         let saved = try XCTUnwrap(repository.offlineCompletions.first).transitioning(to: .unconfirmed)
         repository.offlineCompletions = [saved]
 
@@ -386,13 +389,27 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(inherited, saved)
         XCTAssertNil(restored.savedWorkCheck(for: inherited))
 
-        // A check already in flight can also return false without reaching the server.
-        let message = await restored.checkUnconfirmedOfflineReview(id: saved.id)
+        // A fresh model never saw this answer move from waiting to unconfirmed.
+        let owned = try OfflineReviewCompletion(
+            expected: feedback, pending: pending,
+            assignmentRevision: pending.updatedAt.addingTimeInterval(-1), replayOwnerID: "synthetic"
+        ).transitioning(to: .unconfirmed)
+        repository.offlineCompletions = [owned]
+        let relaunched = makeSUT(repository)
+        await relaunched.loadArchivedReviewWork()
+        let retained = try XCTUnwrap(relaunched.savedOfflineReviewWork.first)
+        let check = try XCTUnwrap(relaunched.savedWorkCheck(for: retained))
+        let message = await check()
         XCTAssertTrue(message.contains("Imiyomi couldn’t tell"))
         XCTAssertFalse(message.contains("WaniKani could not confirm"))
-        XCTAssertEqual(repository.offlineCompletions, [saved])
-        XCTAssertFalse(restored.offersNewSessionForReleasedReviews)
+        XCTAssertEqual(repository.offlineCompletions, [owned])
+        XCTAssertFalse(relaunched.offersNewSessionForReleasedReviews)
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+
+        let onlineOnly = makeSUT(repository, availability: .onlineOnly)
+        await onlineOnly.loadArchivedReviewWork()
+        XCTAssertEqual(onlineOnly.savedOfflineReviewWork, [owned])
+        XCTAssertNil(onlineOnly.savedWorkCheck(for: owned))
     }
 
     func test_observedOutageGradesTheConfirmedSynonymFromTheLocalCache() async throws {
@@ -761,7 +778,8 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
     private func makeSUT(
         _ repository: MockReviewSessionRepository, order: ReviewPresentationOrder = .shuffled,
         lifecycle: ReviewSessionEffectLifecycle? = nil,
-        materials: MockStudyMaterialRepository = MockStudyMaterialRepository()
+        materials: MockStudyMaterialRepository = MockStudyMaterialRepository(),
+        availability: OfflineStudyAvailability = .enabled
     ) -> ReviewSessionViewModel {
         let subjects = [420, 430].map { id in SubjectSnapshot(
             id: id, object: "kanji", characters: "学", slug: "study", level: 1,
@@ -780,7 +798,7 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
                 undoButtonEnabled: true, lastSyncDate: nil
             )),
             reviewTTL: 0, shufflesInitialQueue: false, effectLifecycle: lifecycle,
-            offlineStudyAvailability: .enabled, now: { [now] in now }
+            offlineStudyAvailability: availability, now: { [now] in now }
         )
     }
 }

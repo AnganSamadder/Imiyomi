@@ -406,7 +406,6 @@ final class ReviewSessionViewModel: ObservableObject {
     private var offlineSyncTask: Task<Void, Never>?
     private var canReachOfflineSync = false
     private var waitingOfflineAssignmentIDs: Set<Int> = []
-    private var unconfirmedSyncIDs: Set<UUID> = []
     private var offlineAuthorization: OfflineReviewAuthorization?
     private var authorizeCompletionDuringOutage: (@MainActor () throws -> OfflineReviewAuthorization)?
     private var offlineSynonyms: [Int: [String]] = [:]
@@ -479,9 +478,6 @@ final class ReviewSessionViewModel: ObservableObject {
                     }
                     let results = try await reviewSessionRepository.fetchOfflineReviewCompletions()
                     let outcomes = results.filter { pendingIDs.contains($0.id) }
-                    // Only these records went from waiting to unconfirmed in this account's sync.
-                    // A historical status alone doesn't establish that a check is available.
-                    unconfirmedSyncIDs.formUnion(outcomes.filter { $0.syncStatus == .unconfirmed }.map(\.id))
                     let syncedIDs = Set(outcomes.filter { $0.syncStatus == .synced }.map(\.id))
                     if isReviewingOffline {
                         let visibleIDs = Set(savedOfflineReviewWork.map(\.id))
@@ -3606,7 +3602,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     func savedWorkCheck(for record: OfflineReviewCompletion) -> (() async -> String)? {
         guard offlineStudyAvailability == .enabled, !isReviewingOffline, archiveReadError == nil,
-              record.syncStatus == .unconfirmed, unconfirmedSyncIDs.contains(record.id) else { return nil }
+              reviewSessionRepository.canCheckSavedReview(record) else { return nil }
         return { await self.checkUnconfirmedOfflineReview(id: record.id) }
     }
 

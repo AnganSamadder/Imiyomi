@@ -270,13 +270,21 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(enter.waitForExistence(timeout: 10))
         enter.tap()
         tapReconnect(in: app)
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
-        app.tabBars.buttons["Reviews"].tap()
-        app.buttons["review-last-answers-button"].tap()
-        app.buttons["review-saved-work-button"].tap()
 
         let check = app.buttons["Check Status"]
-        XCTAssertTrue(check.waitForExistence(timeout: 10))
+        func openUnconfirmedUpload() {
+            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+            app.tabBars.buttons["Reviews"].tap()
+            let history = app.buttons["review-last-answers-button"]
+            XCTAssertTrue(history.waitForExistence(timeout: 5))
+            history.tap()
+            app.buttons["review-saved-work-button"].tap()
+            XCTAssertTrue(check.waitForExistence(timeout: 10))
+        }
+        openUnconfirmedUpload()
+        // The reconnect fixture remains online. No new sync transition can reveal the action.
+        relaunch(app)
+        openUnconfirmedUpload()
         attachReviewScreenshot("unconfirmed-offline-upload", in: app)
         check.tap()
         let status = app.alerts["Review status"]

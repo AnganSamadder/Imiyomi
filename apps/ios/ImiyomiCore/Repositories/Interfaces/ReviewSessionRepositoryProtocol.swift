@@ -66,6 +66,8 @@ public protocol ReviewSessionRepositoryProtocol: Sendable {
     func fetchReviewQuarantines() async throws -> [ReviewRecoveryQuarantine]
     func fetchDeferredReviewCutoffs() async throws -> [Int: Date]
     func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion]
+    /// For an owner-filtered Saved Work row. Does not perform a lookup or authorize release.
+    func canCheckSavedReview(_ record: OfflineReviewCompletion) -> Bool
     /// Returns the earliest instant to resume after a rate limit.
     func syncOfflineReviewBacklog(while canSend: @escaping @MainActor @Sendable () -> Bool) async throws -> Date?
     /// Checks the live interval before releasing an unconfirmed answer for a fresh online review.
@@ -177,6 +179,9 @@ public extension ReviewSessionRepositoryProtocol {
     }
     func fetchDeferredReviewCutoffs() async throws -> [Int: Date] { [:] }
     func fetchOfflineReviewCompletions() async throws -> [OfflineReviewCompletion] { [] }
+    func canCheckSavedReview(_ record: OfflineReviewCompletion) -> Bool {
+        record.canCheckUnconfirmedReview()
+    }
     func syncOfflineReviewBacklog() async throws -> Date? { try await syncOfflineReviewBacklog(while: { true }) }
     func syncOfflineReviewBacklog(while canSend: @escaping @MainActor @Sendable () -> Bool) async throws -> Date? { nil }
     func allowFreshReview(afterUnconfirmedOfflineReview id: UUID) async throws -> Bool { false }
