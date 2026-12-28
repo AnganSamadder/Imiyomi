@@ -29,6 +29,59 @@ struct ExtraStudyMixUpTests {
         else { Issue.record("An accepted answer, spelling approximation or other side became a mix-up"); return }
     }
 
+    @Test func personalSynonymsIdentifyThePairWithoutChangingEitherGrade() throws {
+        let query = ExtraStudyMixUp(prompt: part, answer: "ceiling", kind: .meaning)
+        let synonyms = [part.id: ["Section"], roof.id: ["Ceiling"]]
+        guard case let .matches(original, matches) = try query.find(in: [part, roof], synonyms: synonyms) else {
+            Issue.record("A cached synonym should still identify a learned item")
+            return
+        }
+        let match = try #require(matches.first)
+        #expect(match.matchedSynonym == "Ceiling")
+        #expect(match.answer == "Roof")
+        var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: query)
+        for (synonym, accepted) in [("ceiling", "roof"), ("section", "club")] {
+            quiz.submit(synonym)
+            #expect(quiz.feedback == .incorrect)
+            quiz.advance()
+            quiz.submit(accepted)
+            #expect(quiz.feedback?.isCorrect == true)
+            quiz.advance()
+        }
+        #expect(quiz.completed == 2)
+    }
+
+    @Test func exactSpellingAppliesToLookupAndBothPracticeQuestions() throws {
+        let near = subject(16, "港", "Port", "みなと")
+        let normal = ExtraStudyMixUp(prompt: part, answer: "port", kind: .meaning)
+        guard case .belongsToPrompt = try normal.find(in: [near]) else {
+            Issue.record("The default grader accepts a one-letter typo")
+            return
+        }
+        let strict = ExtraStudyMixUp(prompt: part, answer: "port", kind: .meaning, requiresExactSpelling: true)
+        guard case let .matches(original, matches) = try strict.find(in: [near]) else {
+            Issue.record("An exact match should remain discoverable when spelling tolerance is off")
+            return
+        }
+        let match = try #require(matches.first)
+        var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: strict)
+        quiz.submit("part")
+        #expect(quiz.feedback == .incorrect)
+        quiz.advance()
+        quiz.submit("port")
+        quiz.advance()
+        quiz.submit("port")
+        #expect(quiz.feedback == .incorrect)
+        quiz.advance()
+        quiz.submit("club")
+        quiz.advance()
+        #expect(quiz.completed == 2)
+
+        var tolerant = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: normal)
+        tolerant.submit("part")
+        #expect(tolerant.feedback == .meaningWithTypo)
+    }
+
     @Test func rejectedAndAlternateReadingsNeverBecomePracticePairs() throws {
         let alternate = SubjectSnapshot(
             id: 15, object: "kanji", characters: "奥", slug: "interior", level: 2,
@@ -54,7 +107,7 @@ struct ExtraStudyMixUpTests {
             return
         }
         let match = try #require(matches.first)
-        var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, kind: query.kind)
+        var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: query)
         quiz.submit("roof")
         #expect(quiz.feedback == .meaningEnteredForReading)
         quiz.submit("おく")
@@ -91,7 +144,7 @@ struct ExtraStudyMixUpTests {
             return
         }
         let match = try #require(matches.first)
-        var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, kind: query.kind)
+        var quiz = ExtraStudyMixUp.Quiz(prompt: original, match: match, query: query)
         for answer in ["part", "roof", "part"] {
             quiz.submit(answer)
             quiz.advance()

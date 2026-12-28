@@ -100,7 +100,7 @@ private struct MixUpSheet: View {
                     AppCard {
                         item(match, title: "Matches your \(side)")
                         AppPrimaryButton(title: "Quiz Me on This Pair") {
-                            quiz = ExtraStudyMixUp.Quiz(prompt: prompt, match: match, kind: query.kind)
+                            quiz = ExtraStudyMixUp.Quiz(prompt: prompt, match: match, query: query)
                         }
                         .accessibilityHint("Practice \(match.subject.characters ?? "") and \(prompt.subject.characters ?? "")")
                         .accessibilityIdentifier("mix-up-practice-\(match.id)")
@@ -120,6 +120,9 @@ private struct MixUpSheet: View {
         return VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.subheadline.weight(.semibold))
             Text(japanese: info.displayName).font(.largeTitle.bold())
+            if let synonym = item.matchedSynonym {
+                Text(japanese: "Your synonym “\(synonym)” matches this item. Use a WaniKani meaning in the quiz.")
+            }
             Text(japanese: item.answer).font(.title3.weight(.semibold))
             Text("\(info.subjectTypeLabel) • \(info.levelText)").font(.caption)
             if query.kind == .reading || item.answer != info.primaryMeaning {

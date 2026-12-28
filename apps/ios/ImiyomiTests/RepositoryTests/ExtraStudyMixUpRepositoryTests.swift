@@ -40,7 +40,8 @@ struct ExtraStudyMixUpRepositoryTests {
                 return
             }
             #expect(matches.map(\.id) == [2])
-            #expect(matches.first?.answer == answer)
+            #expect(matches.first?.answer == "Roof")
+            #expect(matches.first?.matchedSynonym == (answer == "Rooftop" ? answer : nil))
         }
         try store.saveUserOrThrow(user("second"))
         let stale = ExtraStudyMixUp(prompt: prompt, answer: "Roof", kind: .meaning)

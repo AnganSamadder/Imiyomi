@@ -5,7 +5,7 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
     public struct Item: Identifiable, Sendable {
         public let subject: SubjectSnapshot
         public let answer: String
-        fileprivate let synonyms: [String]
+        public let matchedSynonym: String?
 
         public var id: Int { subject.id }
     }
@@ -20,19 +20,27 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
     public let answer: String
     public let kind: AnswerChecker.QuestionKind
 
-    public init(prompt: SubjectSnapshot, answer: String, kind: AnswerChecker.QuestionKind) {
+    private let requiresExactSpelling: Bool
+
+    public init(
+        prompt: SubjectSnapshot, answer: String, kind: AnswerChecker.QuestionKind,
+        requiresExactSpelling: Bool = false
+    ) {
         self.prompt = prompt
         self.answer = answer
         self.kind = kind
+        self.requiresExactSpelling = requiresExactSpelling
     }
 
     public func find(
         in learned: some Sequence<SubjectSnapshot>,
         synonyms: [Int: [String]] = [:]
     ) throws -> Result {
-        let ownSynonyms = synonyms[prompt.id] ?? []
-        let evaluation = AnswerChecker.evaluate(answer, for: prompt, questionKind: kind, userSynonyms: ownSynonyms)
-        guard evaluation == .incorrect || evaluation == .blacklistedMeaning else { return .belongsToPrompt }
+        let evaluation = AnswerChecker.evaluate(
+            answer, for: prompt, questionKind: kind, userSynonyms: synonyms[prompt.id] ?? []
+        )
+        guard evaluation == .incorrect || evaluation == .blacklistedMeaning
+                || (requiresExactSpelling && evaluation == .meaningWithTypo) else { return .belongsToPrompt }
         let expected: String?
         let key: String
         switch kind {
@@ -69,20 +77,29 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
                 guard subject.object != prompt.object else { continue }
                 if kind == .reading, subject.object == "kanji" { relatedKanji.append(subject) }
             }
-            let personal = synonyms[subject.id] ?? []
+            var matchedSynonym: String?
             let match: String?
             switch kind {
             case .meaning:
                 guard !subject.auxiliaryMeanings.contains(where: {
                     $0.type == "blacklist" && AnswerChecker.normalizeMeaning($0.meaning) == key
                 }) else { continue }
-                match = AnswerChecker.acceptedMeaningAnswers(for: subject, userSynonyms: personal)
-                    .first { AnswerChecker.normalizeMeaning($0) == key }
+                let accepted = AnswerChecker.acceptedMeaningAnswers(for: subject, userSynonyms: [])
+                if let exact = accepted.first(where: { AnswerChecker.normalizeMeaning($0) == key }) {
+                    match = exact
+                } else {
+                    // A personal synonym can identify a pair, but Extra Study expects a built-in meaning.
+                    guard let synonym = synonyms[subject.id]?.first(where: {
+                        AnswerChecker.normalizeMeaning($0) == key
+                    }) else { continue }
+                    matchedSynonym = synonym
+                    match = subject.meanings.first { $0.primary && $0.acceptedAnswer }?.meaning ?? accepted.first
+                }
             case .reading:
                 match = subject.acceptedReadings.first { AnswerChecker.normalizeReading($0) == key }
             }
             guard let match else { continue }
-            alternatives.append(Item(subject: subject, answer: match, synonyms: personal))
+            alternatives.append(Item(subject: subject, answer: match, matchedSynonym: matchedSynonym))
         }
         if !relatedKanji.isEmpty,
            AnswerChecker.evaluateReading(answer, for: readingContext, relatedKanji: relatedKanji) == .alternateKanjiReading {
@@ -90,7 +107,7 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
         }
         guard !alternatives.isEmpty else { return .noMatch }
         return .matches(
-            prompt: Item(subject: prompt, answer: expected, synonyms: ownSynonyms),
+            prompt: Item(subject: prompt, answer: expected, matchedSynonym: nil),
             alternatives: alternatives.sorted { $0.id < $1.id }
         )
     }
@@ -100,11 +117,13 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
         public let kind: AnswerChecker.QuestionKind
         public private(set) var current: Item
         private let other: Item
+        private let requiresExactSpelling: Bool
         public private(set) var completed = 0
         public private(set) var feedback: AnswerChecker.Evaluation?
 
-        public init(prompt: Item, match: Item, kind: AnswerChecker.QuestionKind) {
-            self.kind = kind
+        public init(prompt: Item, match: Item, query: ExtraStudyMixUp) {
+            kind = query.kind
+            requiresExactSpelling = query.requiresExactSpelling
             current = match
             other = prompt
         }
@@ -112,9 +131,8 @@ public struct ExtraStudyMixUp: Equatable, Sendable {
         public mutating func submit(_ answer: String) {
             guard completed < 2, feedback == nil,
                   !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-            feedback = AnswerChecker.evaluate(
-                answer, for: current.subject, questionKind: kind, userSynonyms: current.synonyms
-            )
+            let evaluation = AnswerChecker.evaluate(answer, for: current.subject, questionKind: kind)
+            feedback = requiresExactSpelling && evaluation == .meaningWithTypo ? .incorrect : evaluation
         }
 
         public mutating func advance() {
