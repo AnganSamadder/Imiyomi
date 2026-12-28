@@ -124,6 +124,42 @@ struct ReviewSessionFilterTests {
     }
 
     @Test
+    func paceChangesOnACappedQueueStayLocalToTheFreshSetup() async throws {
+        let model = makeModel()
+        await model.load()
+        var setup = try #require(model.reviewSessionSetup)
+        setup.choice = .fiveMinutes
+        setup.filter.kind = .kanji
+        let applied = await model.applySessionSize(setup.fiveMinuteCount, to: setup)
+        try #require(applied)
+        let saved = try #require(repository.reviewSessionSnapshot)
+        #expect(saved.sessionSize?.selected == 2)
+
+        // Both paces fit the same two kanji, so this change needs no queue write.
+        repository.saveReviewSessionError = NetworkError.noConnection
+        setup.pace = .thirtySeconds
+        let changed = await model.applySessionSize(setup.fiveMinuteCount, to: setup)
+        try #require(changed)
+        var reopened = try #require(model.reviewSessionSetup)
+        #expect(reopened.pace == .thirtySeconds)
+        #expect(repository.reviewSessionSnapshot == saved)
+        reopened.filter = .init()
+        #expect(reopened.fiveMinuteCount == 5)
+        reopened.pace = .tenSeconds
+        let failed = await model.applySessionSize(reopened.fiveMinuteCount, to: reopened)
+        #expect(failed == false)
+        #expect(model.reviewSessionSetup?.pace == .thirtySeconds)
+        #expect(model.reviewSessionSetup?.filter.kind == .kanji)
+        #expect(repository.reviewSessionSnapshot == saved)
+
+        repository.saveReviewSessionError = nil
+        await model.load(restoreSavedSession: false)
+        #expect(model.reviewSessionSetup?.pace == .fifteenSeconds)
+        #expect(model.reviewSessionSetup?.choice == .all)
+        #expect(repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test
     func prefetchedQueueCanChangeMembershipAtTheSameSizeAndRestoreEveryPair() async throws {
         let model = makeModel()
         await model.prefetchIfNeeded()

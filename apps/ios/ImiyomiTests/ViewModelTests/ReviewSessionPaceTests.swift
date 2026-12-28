@@ -6,6 +6,32 @@ import WaniKaniCore
 @MainActor
 struct ReviewSessionPaceTests {
     @Test
+    func paceUsesFourMinutesForWholeSubjectsAfterFiltering() {
+        let singles = (1...25).map {
+            ReviewSessionSetup.Subject(assignmentID: $0, type: .radical, level: $0 <= 2 ? 1 : 2, hasReadings: false)
+        }
+        let pairs = (26...40).map {
+            ReviewSessionSetup.Subject(assignmentID: $0, type: .kanji, level: 1, hasReadings: true)
+        }
+        var setup = ReviewSessionSetup(prompts: singles + pairs + pairs)
+        setup.choice = .fiveMinutes
+        #expect(setup.pace == .fifteenSeconds)
+        let cases: [(ReviewSessionPace, Int, Int)] = [
+            (.tenSeconds, 24, 13), (.fifteenSeconds, 16, 9), (.thirtySeconds, 8, 5)
+        ]
+        for (pace, questions, mixedCount) in cases {
+            setup.pace = pace
+            setup.filter = .init(kind: .radicals)
+            #expect(setup.counts(customCount: "").selected == questions)
+            setup.filter = .init(kind: .kanji)
+            #expect(setup.counts(customCount: "").selected == questions / 2)
+            // The first two subjects need one question each. Every other match needs both sides.
+            setup.filter = .init(maximumLevel: 1)
+            #expect(setup.counts(customCount: "").selected == mixedCount)
+        }
+    }
+
+    @Test
     func neverPadsShortQueuesOrCountsTheSameSubjectTwice() {
         let single = ReviewSessionSetup.Subject(assignmentID: 1, type: .radical, level: 1, hasReadings: false)
         let paired = ReviewSessionSetup.Subject(assignmentID: 2, type: .kanji, level: 1, hasReadings: true)

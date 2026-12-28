@@ -1869,11 +1869,12 @@ final class ReviewSessionViewModel: ObservableObject {
         guard !isSubmitting, reviewSessionSetup?.id == setup.id, (1...setup.available).contains(count),
               let lease = effectLifecycle.acquire(.settings) else { return false }
         defer { effectLifecycle.release(lease) }
-        // A fixed count and All can currently select the very same subjects.
+        // Different choices and paces can select the same subjects. Remember
+        // the setup without rewriting an unchanged queue.
         var setup = setup
         if setup.choice == .all, count != setup.matchingCount { setup.choice = .custom }
         if count == (sessionSize?.selected ?? setup.available), setup.filter == freshQueue?.setup.filter {
-            freshQueue?.setup.choice = setup.choice
+            freshQueue?.setup = setup
             return true
         }
 

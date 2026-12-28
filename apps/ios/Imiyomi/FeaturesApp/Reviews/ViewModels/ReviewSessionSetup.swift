@@ -23,12 +23,13 @@ struct ReviewSessionSetup: Identifiable {
     let levels: [Int]
     var filter = ReviewSessionFilter()
     var choice: Choice = .all
+    var pace: ReviewSessionPace = .fifteenSeconds
     var available: Int { subjects.count }
     var matchingCount: Int { subjects.values.lazy.filter(filter.includes).count }
 
     var fiveMinuteCount: Int {
         let eligible = orderedIDs.lazy.compactMap { subjects[$0] }.filter(filter.includes)
-        return ReviewSessionPace.fiveMinuteCount(in: eligible)
+        return pace.fiveMinuteCount(in: eligible)
     }
 
     func counts(customCount: String) -> (matches: Int, suggested: Int, selected: Int?) {

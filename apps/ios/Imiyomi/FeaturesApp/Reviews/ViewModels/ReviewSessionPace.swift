@@ -1,11 +1,15 @@
-enum ReviewSessionPace {
-    // Attempt timestamps include idle and background time. Use a fixed estimate
-    // and leave a minute for mistakes and checking answers.
-    static let secondsPerQuestion = 15
+enum ReviewSessionPace: Int, CaseIterable {
+    // Attempt timestamps include idle and background time. Only use an explicit estimate.
+    case tenSeconds = 10
+    case fifteenSeconds = 15
+    case thirtySeconds = 30
 
-    static func fiveMinuteCount(
+    var secondsPerQuestion: Int { rawValue }
+
+    func fiveMinuteCount(
         in eligibleSubjects: some Sequence<ReviewSessionSetup.Subject>
     ) -> Int {
+        // Leave a minute for mistakes and checking answers.
         var secondsLeft = 5 * 60 - 60
         var count = 0
         for subject in eligibleSubjects {

@@ -2,16 +2,14 @@ import XCTest
 
 @MainActor
 final class ReviewSessionPaceUITests: XCTestCase {
-    func testFiveMinuteEstimateCanBeAppliedAndOverridden() {
+    private func openSessionSize(in app: XCUIApplication) {
         continueAfterFailure = false
-        let app = UITestApplicationFactory.make(appearance: .dark)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated", "-FixtureAccountScenario", "activeMidLevel",
             "-FixtureResetPersistentState", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launch()
-        defer { app.terminate() }
 
         let reviews = app.tabBars.buttons["Reviews"]
         XCTAssertTrue(reviews.waitForExistence(timeout: 10))
@@ -20,6 +18,50 @@ final class ReviewSessionPaceUITests: XCTestCase {
         let size = app.buttons["review-session-size"]
         XCTAssertTrue(size.waitForExistence(timeout: 5))
         size.tap()
+    }
+
+    func testPaceUpdatesTheEstimateAndCancelKeepsTheAppliedPace() {
+        let app = UITestApplicationFactory.make(appearance: .light)
+        defer { app.terminate() }
+        openSessionSize(in: app)
+        let size = app.buttons["review-session-size"]
+        let estimate = app.buttons["review-size-five-minutes"]
+        let pace = app.buttons["review-size-pace"]
+        let apply = app.buttons["review-size-apply"]
+        XCTAssertTrue(estimate.waitForExistence(timeout: 5))
+        XCTAssertFalse(pace.exists)
+        estimate.tap()
+        XCTAssertTrue(pace.waitForExistence(timeout: 5))
+        pace.tap()
+        let thirty = app.buttons["30 seconds"]
+        XCTAssertTrue(thirty.waitForExistence(timeout: 5))
+        thirty.tap()
+        XCTAssertTrue((estimate.value as? String)?.hasPrefix("4 subjects. We estimate 30 seconds") == true)
+        apply.tap()
+        XCTAssertTrue(apply.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["8 questions left"].waitForExistence(timeout: 5))
+
+        size.tap()
+        XCTAssertTrue(pace.waitForExistence(timeout: 5))
+        pace.tap()
+        let ten = app.buttons["10 seconds"]
+        XCTAssertTrue(ten.waitForExistence(timeout: 5))
+        ten.tap()
+        XCTAssertTrue((estimate.value as? String)?.hasPrefix("12 subjects. We estimate 10 seconds") == true)
+        app.buttons["review-size-cancel"].tap()
+        XCTAssertTrue(apply.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(size.value as? String, "4 of 12 subjects")
+        size.tap()
+        XCTAssertTrue(pace.waitForExistence(timeout: 5))
+        XCTAssertTrue(estimate.isSelected)
+        XCTAssertTrue((estimate.value as? String)?.hasPrefix("4 subjects. We estimate 30 seconds") == true)
+    }
+
+    func testFiveMinuteEstimateCanBeAppliedAndOverridden() {
+        let app = UITestApplicationFactory.make(appearance: .dark)
+        defer { app.terminate() }
+        openSessionSize(in: app)
+        let size = app.buttons["review-session-size"]
         let estimate = app.buttons["review-size-five-minutes"]
         XCTAssertTrue(estimate.waitForExistence(timeout: 5))
         XCTAssertEqual(estimate.label, "I have five minutes")
@@ -74,6 +116,7 @@ final class ReviewSessionPaceUITests: XCTestCase {
         XCTAssertTrue(estimate.isSelected)
         ten.tap()
         XCTAssertFalse(estimate.isSelected)
+        XCTAssertTrue(app.buttons["review-size-pace"].waitForNonExistence(timeout: 5))
         apply.tap()
         XCTAssertTrue(apply.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["20 questions left"].waitForExistence(timeout: 5))
