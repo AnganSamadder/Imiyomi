@@ -25,12 +25,13 @@ final class ReviewSessionFilterUITests: XCTestCase {
         return app
     }
 
-    func testClearingFiltersKeepsAManualLimitEqualToTheOldMatchCount() {
+    func testClearingFiltersKeepsAManualLimitEqualToTheOldMatchCount() throws {
         let app = openFilters()
         defer { app.terminate() }
         select("Level 4", in: "review-filter-minimum", app: app)
         select("Level 4", in: "review-filter-maximum", app: app)
         XCTAssertTrue(app.buttons["review-size-4"].waitForExistence(timeout: 5))
+        try app.performAccessibilityAudit(for: [.contrast, .textClipped])
         let custom = app.textFields["review-size-custom"]
         XCTAssertTrue(custom.waitForExistence(timeout: 5))
         custom.tap()

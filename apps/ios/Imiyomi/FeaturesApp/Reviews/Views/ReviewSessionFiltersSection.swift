@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ReviewSessionFiltersSection: View {
+    @Environment(\.colorScheme) private var colorScheme
     let levels: [Int]
     let matchingCount: Int
     @Binding var filter: ReviewSessionFilter
@@ -25,13 +26,15 @@ struct ReviewSessionFiltersSection: View {
                     .accessibilityIdentifier("review-filter-maximum")
             } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Label("Filter by type or level", systemImage: "line.3.horizontal.decrease.circle")
+                    Text("Filter by type or level")
                     if filter != ReviewSessionFilter() {
                         Text(summary)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
                 }
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .combine)
