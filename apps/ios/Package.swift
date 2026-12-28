@@ -135,6 +135,7 @@ let coreTestSources: [String] = [
 
     // StorageTests
     "StorageTests/PreferencesManagerTests.swift",
+    "StorageTests/ReviewPromptOrderPersistenceTests.swift",
 
     // TodayTests
     "TodayTests/SummaryReadTests.swift",
@@ -271,6 +272,7 @@ let nativeTestSources: [String] = [
     "ViewModelTests/ReviewCooldownPersistenceRecoveryTests.swift",
     "ViewModelTests/ReviewDetailsPronunciationTests.swift",
     "ViewModelTests/ReviewLegacyWrapUpMigrationTests.swift",
+    "ViewModelTests/ReviewPromptOrderTests.swift",
     "ViewModelTests/ReviewRemainingQuestionCountTests.swift",
     "ViewModelTests/ReadingSubmissionTests.swift",
     "ViewModelTests/ReviewServingPolicyTests.swift",
