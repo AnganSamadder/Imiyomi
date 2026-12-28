@@ -248,6 +248,9 @@ public actor SyncManager {
                 // from the first traversal. Keep both publication and watermark
                 // behind this check, after revalidating account access and resets.
                 guard source.matchesFullCount else { throw OfflineReferenceError.invalidSubjects }
+                // An empty or entirely restricted catalog cannot be published,
+                // but a complete traversal still rules out every previous ID.
+                mayRestoreAfterContentFailure = source.subjects.contains(where: initialEvidence.access.permits)
                 let prepared = try await offlineReference.store.preparePublication(
                     attempt: referenceAttempt, evidence: initialEvidence, subjects: source.subjects,
                     sourceStartedAt: sourceStartedAt, completedAt: offlineReference.now()
@@ -284,9 +287,12 @@ public actor SyncManager {
                 progress?(.completed)
             }
         } catch {
-            var failure = error
+            let failedRevocation = error as? OfflineReferenceStore.RevocationFailure
+            var failure = failedRevocation?.cause ?? error
             if let offlineReference, let referenceAttempt {
-                var allowPrevious = !OfflineReferenceFailurePolicy.deniesPrevious(error)
+                // Retry the denial through finishFailure. If storage still fails,
+                // its pre-armed check marker continues to block every reader.
+                var allowPrevious = failedRevocation == nil && !OfflineReferenceFailurePolicy.deniesPrevious(error)
                     && (mayRestoreAfterContentFailure || OfflineReferenceFailurePolicy.isOrdinaryNetworkFailure(error))
                 if allowPrevious, !restrictedIDs.isEmpty {
                     let mustRevoke = try? await offlineReference.store.requiresRevocation(

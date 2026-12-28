@@ -77,6 +77,11 @@ public actor OfflineReferenceStore {
         let currentKanjiIndices: [Int]
     }
 
+    // A failed denial write must never be treated like a failed payload write.
+    struct RevocationFailure: Error {
+        let cause: Error
+    }
+
     func preparePublication(
         attempt: OfflineReferenceAttempt, evidence: OfflineReferenceEvidence, subjects: [SubjectData],
         sourceStartedAt: Date, completedAt: Date
@@ -92,7 +97,11 @@ public actor OfflineReferenceStore {
         var publicationEvidence = evidence
         if let previous, publishedIDs(previous)?.isSubset(of: projected.lazy.map(\.id)) != true {
             try Task.checkCancellation()
-            publicationEvidence = try authority.revokePreviousPublication(for: attempt, matching: evidence)
+            do {
+                publicationEvidence = try authority.revokePreviousPublication(for: attempt, matching: evidence)
+            } catch {
+                throw RevocationFailure(cause: error)
+            }
         }
         let generation = OfflineReferenceGeneration(
             version: 1, generationID: UUID(), credentialScope: attempt.credentialScope,
