@@ -71,7 +71,7 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         app.typeText(XCUIKeyboardKey.delete.rawValue)
         XCTAssertEqual(draft.value as? String, "roof")
-        app.keyboards.buttons["Go"].tap()
+        draft.typeText("\n")
         let correct = app.descendants(matching: .any)["mix-up-correct"]
         XCTAssertTrue(correct.waitForExistence(timeout: 5))
         advance.tap()
@@ -168,6 +168,14 @@ final class ExtraStudyMixUpUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         app.typeText(answer)
         XCTAssertEqual(input.value as? String, expectedDraft ?? answer)
-        app.keyboards.buttons["Go"].tap()
+        if field == "extra-study-answer" {
+            let submit = app.buttons["extra-study-primary-action"]
+            UITestNativeControl.waitForSubmit(submit, above: app.keyboards.firstMatch)
+            submit.tap()
+        } else {
+            // Use the focused field’s return action. A transitioning keyboard may
+            // expose a second, offscreen Go key to the accessibility hierarchy.
+            input.typeText("\n")
+        }
     }
 }
