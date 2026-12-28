@@ -3,6 +3,12 @@ import WaniKaniCore
 
 /// A sheet can only change the fresh queue it was opened for.
 struct ReviewSessionSetup: Identifiable {
+    enum Choice: Equatable {
+        case all
+        case preset(Int)
+        case custom
+    }
+
     struct Subject {
         let assignmentID: Int
         let type: SubjectType
@@ -13,6 +19,7 @@ struct ReviewSessionSetup: Identifiable {
     private let subjects: [Int: Subject]
     let levels: [Int]
     var filter = ReviewSessionFilter()
+    var choice: Choice = .all
     var available: Int { subjects.count }
     var matchingCount: Int { subjects.values.lazy.filter(filter.includes).count }
 
@@ -20,6 +27,14 @@ struct ReviewSessionSetup: Identifiable {
     init(prompts: some Sequence<Subject>) {
         subjects = Dictionary(prompts.lazy.map { ($0.assignmentID, $0) }, uniquingKeysWith: { first, _ in first })
         levels = Set(subjects.values.map(\.level)).sorted()
+    }
+
+    /// A preferred side can be many prompts away. Exchange only the two slots
+    /// so the same operation can restore the shuffle before filters change.
+    static func placeFirst<Prompt>(in prompts: inout [Prompt], matching: (Prompt) -> Bool) -> Bool {
+        guard let index = prompts.firstIndex(where: matching) else { return false }
+        if index != 0 { prompts.swapAt(0, index) }
+        return true
     }
 
     static func restoring<Prompt>(_ excluded: [Int: Prompt], into live: [Prompt]) -> [Prompt] {

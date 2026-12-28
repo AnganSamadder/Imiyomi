@@ -53,6 +53,73 @@ struct ReviewSessionFilterTests {
         #expect(full.excluded.isEmpty)
     }
 
+    @Test(arguments: [false, true])
+    func preferredReplacementSideLeavesInterveningPromptsInPlace(readingFirst: Bool) throws {
+        var setup = ReviewSessionSetup(prompts: (1...5).map {
+            .init(assignmentID: $0, type: .kanji, level: $0)
+        })
+        let first = readingFirst ? "Meaning" : "Reading"
+        let preferred = readingFirst ? "Reading" : "Meaning"
+        let front = (1...5).map { ReviewSessionPromptKeySnapshot(assignmentID: $0, questionType: first) }
+        let back = (1...5).reversed().map { ReviewSessionPromptKeySnapshot(assignmentID: $0, questionType: preferred) }
+        let source = front + back
+        setup.filter.minimumLevel = 2
+        let selected = try #require(setup.selection(from: source, count: 4, assignmentID: \.assignmentID))
+        var live = selected.prompts
+        let placed = ReviewSessionSetup.placeFirst(in: &live) { $0 == back[3] }
+        try #require(placed)
+        #expect(live.first == back[3])
+        #expect(live.last == front[1])
+        #expect(live.dropFirst().dropLast() == selected.prompts.dropFirst().dropLast())
+        let reversed = ReviewSessionSetup.placeFirst(in: &live) { $0 == front[1] }
+        try #require(reversed)
+        #expect(ReviewSessionSetup.restoring(selected.excluded, into: live) == source)
+    }
+
+    @Test
+    func clearingAnUngradedDraftCannotTransferItsCorrectionToAnotherSubject() async throws {
+        let model = makeModel()
+        await model.load()
+        var setup = try #require(model.reviewSessionSetup)
+        let original = model.currentSubject
+        model.userAnswer = "にち"
+        await model.submitCurrentAnswer()
+        try #require(model.answerCorrection == .questionKind)
+        model.userAnswer = ""
+        #expect(model.reviewSessionSetup == nil)
+        setup.filter.kind = .radicals
+        let applied = await model.applySessionSize(2, to: setup)
+        #expect(applied == false)
+        #expect(model.currentSubject == original)
+        #expect(model.answerCorrection == .questionKind)
+        #expect(repository.persistReviewAnswerAttemptCount == 0)
+        #expect(repository.submitReviewCalls.isEmpty)
+    }
+
+    @Test
+    func equalCountChoicesSurviveReopeningWithoutChangingMembership() async throws {
+        let model = makeModel()
+        await model.load()
+        var setup = try #require(model.reviewSessionSetup)
+        setup.filter.kind = .kanji
+        let applied = await model.applySessionSize(2, to: setup)
+        try #require(applied)
+        let filtered = try #require(repository.reviewSessionSnapshot)
+        for choice in [ReviewSessionSetup.Choice.custom, .all, .custom] {
+            setup.choice = choice
+            let changed = await model.applySessionSize(2, to: setup)
+            try #require(changed)
+            setup = try #require(model.reviewSessionSetup)
+            #expect(setup.choice == choice)
+            #expect(repository.reviewSessionSnapshot == filtered)
+        }
+        setup.filter = .init()
+        #expect(setup.choice == .custom)
+        let cleared = await model.applySessionSize(2, to: setup)
+        try #require(cleared)
+        #expect(repository.reviewSessionSnapshot?.sessionItems.map(\.assignmentID) == [1, 2])
+    }
+
     @Test
     func prefetchedQueueCanChangeMembershipAtTheSameSizeAndRestoreEveryPair() async throws {
         let model = makeModel()
@@ -136,6 +203,7 @@ struct ReviewSessionFilterTests {
         #expect(empty == false)
         #expect(oversized == false)
         repository.saveReviewSessionError = NetworkError.noConnection
+        setup.choice = .custom
         setup.filter = .init(kind: .kanji)
         let failed = await model.applySessionSize(2, to: setup)
         #expect(failed == false)
@@ -143,6 +211,7 @@ struct ReviewSessionFilterTests {
         #expect(model.prompt == prompt)
         #expect(model.currentSubject?.id == 102)
         #expect(model.reviewSessionSetup?.filter == radicals)
+        #expect(model.reviewSessionSetup?.choice == .all)
         #expect(model.remainingQuestionCount == 2)
         repository.saveReviewSessionError = nil
         _ = await model.cancelAndDrainAccountEffects()

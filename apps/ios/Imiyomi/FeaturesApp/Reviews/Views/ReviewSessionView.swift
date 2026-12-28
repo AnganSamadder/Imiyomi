@@ -925,7 +925,7 @@ struct ReviewSessionView: View {
             ToolbarItem(placement: .topBarLeading) {
                 Button {
                     isInputFocused = false
-                    sessionSetup = setup
+                    sessionSetup = viewModel.reviewSessionSetup
                 } label: {
                     if verticalSizeClass == .compact || dynamicTypeSize.isAccessibilitySize {
                         Image(systemName: "number")

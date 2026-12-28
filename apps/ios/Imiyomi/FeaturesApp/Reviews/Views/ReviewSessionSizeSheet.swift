@@ -3,18 +3,11 @@ import WaniKaniCore
 
 @MainActor
 struct ReviewSessionSizeSheet: View {
-    private enum Choice: Equatable {
-        case all
-        case preset(Int)
-        case custom
-    }
-
     @State private var setup: ReviewSessionSetup
     @ObservedObject var viewModel: ReviewSessionViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @State private var showingFilters = false
-    @State private var choice: Choice
     @State private var customCount: String
     @FocusState private var editingCustom: Bool
     @State private var saveFailed = false
@@ -22,22 +15,13 @@ struct ReviewSessionSizeSheet: View {
     init(setup: ReviewSessionSetup, viewModel: ReviewSessionViewModel) {
         _setup = State(initialValue: setup)
         self.viewModel = viewModel
-        let matches = setup.matchingCount
-        let initial = viewModel.sessionSize?.selected ?? matches
-        let initialChoice: Choice = if initial == matches {
-            .all
-        } else if [10, 25].contains(initial) {
-            .preset(initial)
-        } else {
-            .custom
-        }
-        _choice = State(initialValue: initialChoice)
-        _customCount = State(initialValue: initialChoice == .custom ? String(initial) : "")
+        let initial = viewModel.sessionSize?.selected ?? setup.available
+        _customCount = State(initialValue: setup.choice == .custom ? String(initial) : "")
     }
 
     var body: some View {
         let matches = setup.matchingCount
-        let requested: Int? = switch choice {
+        let requested: Int? = switch setup.choice {
         case .all: matches
         case .preset(let amount): amount
         case .custom: Int(customCount)
@@ -55,9 +39,9 @@ struct ReviewSessionSizeSheet: View {
             .onChange(of: showingFilters) { _, _ in editingCustom = false }
             .onChange(of: setup.filter) { _, _ in editingCustom = false }
             .onChange(of: matches) { _, current in
-                if case .preset(let amount) = choice, amount >= current {
+                if case .preset(let amount) = setup.choice, amount >= current {
                     customCount = String(amount)
-                    choice = .custom
+                    setup.choice = .custom
                 }
             }
             .navigationTitle("Session size")
@@ -115,7 +99,7 @@ struct ReviewSessionSizeSheet: View {
                         .accessibilityLabel("Custom subject count")
                         .accessibilityIdentifier("review-size-custom")
                         .onChange(of: editingCustom) { _, focused in
-                            if focused { choice = .custom }
+                            if focused { setup.choice = .custom }
                         }
                 }
                 // At larger text sizes the label and field stack within a single focus frame.
@@ -141,12 +125,12 @@ struct ReviewSessionSizeSheet: View {
         }
     }
 
-    private func option(_ title: String, count: Int, selection: Choice) -> some View {
-        let selected = choice == selection || (count == 1 && choice == .custom && Int(customCount) == 1)
+    private func option(_ title: String, count: Int, selection: ReviewSessionSetup.Choice) -> some View {
+        let selected = setup.choice == selection || (count == 1 && setup.choice == .custom && Int(customCount) == 1)
         return Button {
             editingCustom = false
             customCount = ""
-            choice = selection
+            setup.choice = selection
         } label: {
             HStack {
                 Text(title)

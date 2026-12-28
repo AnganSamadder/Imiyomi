@@ -2,7 +2,7 @@ import XCTest
 
 @MainActor
 final class ReviewSessionFilterUITests: XCTestCase {
-    func testRecoverFromNoMatchesAndFinishOneLevelFourKanji() {
+    private func openFilters() -> XCUIApplication {
         continueAfterFailure = false
         let app = UITestApplicationFactory.make()
         app.launchArguments += [
@@ -11,7 +11,6 @@ final class ReviewSessionFilterUITests: XCTestCase {
         ]
         app.launchEnvironment["WANIKANI_NETWORK_DENY_ALL"] = "1"
         app.launch()
-        defer { app.terminate() }
 
         let reviews = app.tabBars.buttons["Reviews"]
         XCTAssertTrue(reviews.waitForExistence(timeout: 10))
@@ -23,6 +22,43 @@ final class ReviewSessionFilterUITests: XCTestCase {
         let disclosure = app.descendants(matching: .any).matching(identifier: "review-filter-disclosure").firstMatch
         XCTAssertTrue(disclosure.waitForExistence(timeout: 5))
         disclosure.tap()
+        return app
+    }
+
+    func testClearingFiltersKeepsAManualLimitEqualToTheOldMatchCount() {
+        let app = openFilters()
+        defer { app.terminate() }
+        select("Level 4", in: "review-filter-minimum", app: app)
+        select("Level 4", in: "review-filter-maximum", app: app)
+        XCTAssertTrue(app.buttons["review-size-4"].waitForExistence(timeout: 5))
+        let custom = app.textFields["review-size-custom"]
+        XCTAssertTrue(custom.waitForExistence(timeout: 5))
+        custom.tap()
+        custom.typeText("4")
+        let apply = app.buttons["review-size-apply"]
+        apply.tap()
+        XCTAssertTrue(apply.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["写"].waitForExistence(timeout: 5))
+
+        let size = app.buttons["review-session-size"]
+        size.tap()
+        let clear = app.buttons["review-filter-clear"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 5))
+        clear.tap()
+        XCTAssertTrue(app.buttons["review-size-12"].waitForExistence(timeout: 5))
+        XCTAssertTrue(custom.waitForExistence(timeout: 5))
+        XCTAssertEqual(custom.value as? String, "4")
+        apply.tap()
+        XCTAssertTrue(apply.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["部"].waitForExistence(timeout: 5))
+        XCTAssertEqual(size.value as? String, "4 of 12 subjects")
+    }
+
+    func testRecoverFromNoMatchesAndFinishOneLevelFourKanji() {
+        let app = openFilters()
+        defer { app.terminate() }
+        let reviews = app.tabBars.buttons["Reviews"]
+        let size = app.buttons["review-session-size"]
 
         // This fixture has twelve due kanji and no radicals.
         select("Radicals", in: "review-filter-type", app: app)
