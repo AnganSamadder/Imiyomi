@@ -134,8 +134,35 @@ extension ReviewRecoveryPretransportProofTests {
         let visible = try await worker.fetchOfflineReviewCompletions()
         XCTAssertFalse(released)
         XCTAssertEqual(visible.map(\.syncStatus), [.unconfirmed])
-        XCTAssertTrue(try XCTUnwrap(visible.first).syncStatus.reservesOriginalInterval)
+        let inherited = try XCTUnwrap(visible.first)
+        XCTAssertFalse(worker.canCheckSavedReview(inherited))
+        XCTAssertTrue(inherited.syncStatus.reservesOriginalInterval)
         XCTAssertEqual(row.snapshotData, bytes)
+        XCTAssertTrue(remote.checkedAssignmentIDs.isEmpty)
+        XCTAssertEqual(remote.submitReviewCallCount, 0)
+    }
+
+    func test_unconfirmedCheckRequiresTheOriginalAssignmentRevision() async throws {
+        let store = PersistenceManager(inMemory: true)
+        let remote = MockReviewRepository()
+        remote.currentUserError = NetworkError.noConnection
+        let saved = try saveOfflineCompletion(in: store)
+        let row = try restoreOfflineHistory(saved, in: store, status: .unconfirmed)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: row.snapshotData) as? [String: Any])
+        for revision in [nil, now.addingTimeInterval(1).timeIntervalSinceReferenceDate] {
+            json["assignmentRevision"] = revision
+            let bytes = try JSONSerialization.data(withJSONObject: json)
+            row.snapshotData = bytes
+            try store.save()
+            let restarted = backlogRepository(store, remote)
+            let visible = try await restarted.fetchOfflineReviewCompletions()
+            let record = try XCTUnwrap(visible.first)
+            XCTAssertEqual(record.syncStatus, .unconfirmed)
+            XCTAssertFalse(restarted.canCheckSavedReview(record))
+            let released = try await restarted.allowFreshReview(afterUnconfirmedOfflineReview: record.id)
+            XCTAssertFalse(released)
+            XCTAssertEqual(row.snapshotData, bytes)
+        }
         XCTAssertTrue(remote.checkedAssignmentIDs.isEmpty)
         XCTAssertEqual(remote.submitReviewCallCount, 0)
     }
@@ -405,6 +432,13 @@ extension ReviewRecoveryPretransportProofTests {
         } catch NetworkError.noConnection {}
         remote.error = nil
         let restarted = backlogRepository(store, remote)
+        let retained = try await restarted.fetchOfflineReviewCompletions()
+        let record = try XCTUnwrap(retained.first)
+        XCTAssertTrue(restarted.canCheckSavedReview(record))
+        let onlineOnly = ReviewSessionRepository(
+            assignmentRepository: MockAssignmentRepository(), reviewRepository: remote, persistenceManager: store
+        )
+        XCTAssertFalse(onlineOnly.canCheckSavedReview(record))
         remote.currentUser = .mock(id: "different-owner")
         let wrongOwner = try await restarted.allowFreshReview(afterUnconfirmedOfflineReview: saved.id)
         XCTAssertFalse(wrongOwner)

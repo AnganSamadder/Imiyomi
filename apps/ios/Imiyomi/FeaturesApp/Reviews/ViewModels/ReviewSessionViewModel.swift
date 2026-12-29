@@ -3600,18 +3600,24 @@ final class ReviewSessionViewModel: ObservableObject {
         }
     }
 
+    func savedWorkCheck(for record: OfflineReviewCompletion) -> (() async -> String)? {
+        guard offlineStudyAvailability == .enabled, !isReviewingOffline, archiveReadError == nil,
+              reviewSessionRepository.canCheckSavedReview(record) else { return nil }
+        return { await self.checkUnconfirmedOfflineReview(id: record.id) }
+    }
+
     func checkUnconfirmedOfflineReview(id: UUID) async -> String {
+        let unknown = "Imiyomi couldn’t tell whether this review is still due. " +
+            "Your answer is saved. Check your progress on WaniKani before answering again."
         guard offlineStudyAvailability == .enabled, !isReviewingOffline,
               let lease = effectLifecycle.acquire(.offlineSync) else {
-            return "Reconnect to WaniKani to check this review."
+            return unknown
         }
         defer { effectLifecycle.release(lease) }
         do {
             let canReviewAgain = try await reviewSessionRepository.allowFreshReview(afterUnconfirmedOfflineReview: id)
             await loadArchivedReviewWork()
-            guard canReviewAgain else {
-                return "WaniKani could not confirm that the original review is still due. Your answer is still saved."
-            }
+            guard canReviewAgain else { return unknown }
             offersNewSessionForReleasedReviews = true
             if state == .empty || state == .complete {
                 await startNewSessionForReleasedReviews()
@@ -3619,7 +3625,7 @@ final class ReviewSessionViewModel: ObservableObject {
             }
             return "Start a new session when you finish your current reviews. Your original answer is still saved."
         } catch {
-            return "Couldn’t check this review. Your answer is still saved. Try again when you’re connected."
+            return unknown
         }
     }
 

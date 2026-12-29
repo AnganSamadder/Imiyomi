@@ -325,6 +325,15 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(restored.remainingQuestionCount, 2)
         XCTAssertFalse(restored.offersNewSessionForReleasedReviews)
 
+        await restored.loadArchivedReviewWork()
+        let retained = try XCTUnwrap(restored.savedOfflineReviewWork.first)
+        XCTAssertEqual(retained, uncertain)
+        let check = restored.savedWorkCheck(for: retained)
+        XCTAssertNil(check)
+        XCTAssertEqual(ReviewSavedWorkStatus.offline(
+            retained.syncStatus, availability: restored.offlineStudyAvailability, checkAvailable: check != nil
+        ), .unconfirmed(canCheck: false))
+
         try await repository.clearReviewSession()
         repository.mockAssignments = [assignment(stage: 5)]
         let replacement = makeSUT(repository)
@@ -362,6 +371,54 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(model.currentSubject?.id, saved.interval.subjectID)
         XCTAssertEqual(model.savedOfflineReviewWork.first?.attempts, saved.attempts)
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+    }
+
+    func test_inheritedUnconfirmedAnswerIsReadOnlyAndFailedCheckDoesNotClaimAServerResponse() async throws {
+        let repository = MockReviewSessionRepository()
+        repository.mockAssignments = [assignment(stage: 4)]
+        let materials = MockStudyMaterialRepository()
+        materials.offlineSynonyms = [420: []]
+        let first = makeSUT(repository, materials: materials)
+        await first.load()
+        first.updateOfflineSyncConnection(reachable: false, authorizeCompletionDuringOutage: { { 60 } })
+        for index in 0..<2 {
+            first.userAnswer = first.prompt?.questionType == .meaning ? "Study" : "がく"
+            await first.submitCurrentAnswer()
+            if index == 0 { await first.next() }
+        }
+        let feedback = try XCTUnwrap(repository.reviewSessionSnapshot)
+        let pending = try XCTUnwrap(repository.pendingReviews[42])
+        await first.next()
+        let saved = try XCTUnwrap(repository.offlineCompletions.first).transitioning(to: .unconfirmed)
+        repository.offlineCompletions = [saved]
+
+        let restored = makeSUT(repository)
+        await restored.loadArchivedReviewWork()
+        let inherited = try XCTUnwrap(restored.savedOfflineReviewWork.first)
+        XCTAssertEqual(inherited, saved)
+        XCTAssertNil(restored.savedWorkCheck(for: inherited))
+
+        // A fresh model never saw this answer move from waiting to unconfirmed.
+        let owned = try OfflineReviewCompletion(
+            expected: feedback, pending: pending,
+            assignmentRevision: pending.updatedAt.addingTimeInterval(-1), replayOwnerID: "synthetic"
+        ).transitioning(to: .unconfirmed)
+        repository.offlineCompletions = [owned]
+        let relaunched = makeSUT(repository)
+        await relaunched.loadArchivedReviewWork()
+        let retained = try XCTUnwrap(relaunched.savedOfflineReviewWork.first)
+        let check = try XCTUnwrap(relaunched.savedWorkCheck(for: retained))
+        let message = await check()
+        XCTAssertTrue(message.contains("Imiyomi couldn’t tell"))
+        XCTAssertFalse(message.contains("WaniKani could not confirm"))
+        XCTAssertEqual(repository.offlineCompletions, [owned])
+        XCTAssertFalse(relaunched.offersNewSessionForReleasedReviews)
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+
+        let onlineOnly = makeSUT(repository, availability: .onlineOnly)
+        await onlineOnly.loadArchivedReviewWork()
+        XCTAssertEqual(onlineOnly.savedOfflineReviewWork, [owned])
+        XCTAssertNil(onlineOnly.savedWorkCheck(for: owned))
     }
 
     func test_observedOutageGradesTheConfirmedSynonymFromTheLocalCache() async throws {
@@ -501,6 +558,11 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(archive.pendingReviews.first?.readingCompleted, false)
         let evidence = try XCTUnwrap(archive.originalSession)
         XCTAssertEqual(try JSONDecoder().decode(ReviewSessionSnapshot.self, from: evidence.snapshotData), original)
+        let draft = try XCTUnwrap(ReviewSavedWorkSession(archive).draftDescription)
+        let prompt = try XCTUnwrap(original.currentItem)
+        XCTAssertTrue(draft.contains("42"))
+        XCTAssertTrue(draft.contains(prompt.questionType))
+        XCTAssertTrue(draft.contains("unfinished reading"))
         await recovered.returnToToday()
         let retainedArchives = try await repository.fetchReviewQuarantines()
         XCTAssertEqual(retainedArchives.count, 1)
@@ -553,7 +615,30 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(recovered.remainingQuestionCount, 2)
         XCTAssertNil(repository.pendingReviews[42])
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
-        XCTAssertEqual(recovered.archivedReviewWork.first?.pendingReviews.first?.readingCompleted, true)
+        let archive = try XCTUnwrap(recovered.archivedReviewWork.first)
+        XCTAssertEqual(archive.pendingReviews.first?.readingCompleted, true)
+        XCTAssertTrue(archive.mutations.isEmpty)
+        let saved = ReviewSavedWorkSession(archive)
+        XCTAssertEqual(saved.status(for: 42), .prepared)
+        XCTAssertEqual(saved.snapshot?.attemptHistory.last?.userAnswer, "がく")
+        XCTAssertNil(saved.draftDescription, "The graded answer already appears in the attempt history")
+
+        let original = try XCTUnwrap(archive.originalSession)
+        let otherJournal = ReviewRecoveryMutationEvidence(
+            assignmentID: 43, version: 1, payloadData: Data(), phase: "prepared", acceptedResultData: nil,
+            statusMessage: nil, retryAvailableAt: nil, updatedAt: now
+        )
+        XCTAssertEqual(ReviewSavedWorkStatus.archived(
+            assignmentID: 42, mutations: [otherJournal], pending: archive.pendingReviews, session: saved.snapshot
+        ), .unknown)
+        let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: original.snapshotData) as? [String: Any])
+        for change in [["version": 1], ["undo": NSNull()], ["pendingCommitAssignmentID": 43]] as [[String: Any]] {
+            let data = try JSONSerialization.data(withJSONObject: fields.merging(change) { _, new in new })
+            let ambiguous = try JSONDecoder().decode(ReviewSessionSnapshot.self, from: data)
+            XCTAssertEqual(ReviewSavedWorkStatus.archived(
+                assignmentID: 42, mutations: [], pending: archive.pendingReviews, session: ambiguous
+            ), .unknown)
+        }
     }
 
     func test_archivingOtherAssignmentPreservesCurrentDraftAndIncludesReplacement() async throws {
@@ -576,6 +661,11 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(recovered.userAnswer, "compatible draft")
         XCTAssertEqual(recovered.currentSubject?.id, 430)
         XCTAssertEqual(repository.reviewSessionSnapshot?.currentItem, original.currentItem)
+        let archived = ReviewSavedWorkSession(try XCTUnwrap(recovered.archivedReviewWork.first))
+        XCTAssertEqual(archived.archive.selections.map(\.assignmentID), [42])
+        XCTAssertEqual(archived.snapshot?.currentItem?.assignmentID, 43)
+        XCTAssertEqual(archived.snapshot?.userAnswer, "compatible draft")
+        XCTAssertNil(archived.draftDescription)
         XCTAssertEqual(recovered.remainingQuestionCount, 4)
         XCTAssertEqual(Set(repository.reviewSessionSnapshot?.sessionItems.map(\.assignmentID) ?? []), [42, 43])
         XCTAssertTrue(repository.submitReviewCalls.isEmpty)
@@ -699,7 +789,8 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
     private func makeSUT(
         _ repository: MockReviewSessionRepository, order: ReviewPresentationOrder = .shuffled,
         lifecycle: ReviewSessionEffectLifecycle? = nil,
-        materials: MockStudyMaterialRepository = MockStudyMaterialRepository()
+        materials: MockStudyMaterialRepository = MockStudyMaterialRepository(),
+        availability: OfflineStudyAvailability = .enabled
     ) -> ReviewSessionViewModel {
         let subjects = [420, 430].map { id in SubjectSnapshot(
             id: id, object: "kanji", characters: "学", slug: "study", level: 1,
@@ -718,7 +809,7 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
                 undoButtonEnabled: true, lastSyncDate: nil
             )),
             reviewTTL: 0, shufflesInitialQueue: false, effectLifecycle: lifecycle,
-            offlineStudyAvailability: .enabled, now: { [now] in now }
+            offlineStudyAvailability: availability, now: { [now] in now }
         )
     }
 }

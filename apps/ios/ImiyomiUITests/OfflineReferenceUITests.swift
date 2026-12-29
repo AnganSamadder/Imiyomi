@@ -127,7 +127,7 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Synced to WaniKani"].waitForExistence(timeout: 5))
     }
 
-    func testOnlineOnlyKeepsSavedAnswersWithoutOfferingOfflineStudyOrSyncingThem() {
+    func testOnlineOnlyKeepsSavedAnswersWithoutOfferingOfflineStudyOrSyncingThem() throws {
         let app = launch(largerText: false, extraArguments: [
             "-FixtureOfflineReview", "-FixtureReviewSingleRadical", "-UITestScenario", "reviewSubmissionRetry"
         ])
@@ -163,11 +163,12 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["No archived review work."].exists)
         XCTAssertTrue(app.staticTexts["Saved on this device"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["review-saved-work-loading"].exists)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Speech")).firstMatch.exists)
         XCTAssertFalse(app.staticTexts["Synced to WaniKani"].exists)
+        try inspectSavedSpeech(in: app, link: "review-saved-offline-answers", title: "Local Answers")
+        XCTAssertTrue(app.staticTexts["Saved on this device"].exists)
     }
 
-    func testOnlineOnlyKeepsRecoveryForAnUnconfirmedOnlineSubmission() {
+    func testOnlineOnlyKeepsRecoveryForAnUnconfirmedOnlineSubmission() throws {
         let app = UITestApplicationFactory.make(appearance: .light)
         application = app
         app.launchArguments += [
@@ -185,10 +186,22 @@ final class OfflineReferenceUITests: XCTestCase {
         continueReviews.tap()
         let advanced = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: continueReviews)
         XCTAssertEqual(XCTWaiter.wait(for: [advanced], timeout: 5), .completed)
-        XCTAssertTrue(app.buttons["review-last-answers-button"].exists)
+        let history = app.buttons["review-last-answers-button"]
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
+        history.tap()
+        let saved = app.buttons["review-saved-work-button"]
+        reveal(saved, in: app)
+        saved.tap()
+        let unknown = app.staticTexts["Upload could not be confirmed"]
+        XCTAssertTrue(unknown.waitForExistence(timeout: 5))
+        try inspectSavedSpeech(in: app, link: "review-saved-original-session", title: "Original Session")
+        XCTAssertTrue(unknown.exists)
+        app.navigationBars["Saved Work"].buttons["Done"].tap()
+        app.buttons["review-history-done"].tap()
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
     }
 
-    func testContinueOfflineLeavesUnconfirmedReviewAndKeepsAnswersReachableAtLargestText() {
+    func testContinueOfflineLeavesUnconfirmedReviewAndKeepsAnswersReachableAtLargestText() throws {
         let app = UITestApplicationFactory.make(appearance: .dark)
         application = app
         app.launchArguments += [
@@ -218,6 +231,8 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["review-submit-button"].isHittable)
         attachReviewScreenshot("offline-focused-after-save", in: app)
+        answer.typeText("draft")
+        XCTAssertEqual(answer.value as? String, "draft")
 
         app.buttons["review-last-answers-button"].tap()
         let localAnswer = app.descendants(matching: .any)["review-offline-history-answer"].firstMatch
@@ -229,6 +244,18 @@ final class OfflineReferenceUITests: XCTestCase {
         savedWork.tap()
         XCTAssertTrue(app.staticTexts["Waiting to sync"].waitForExistence(timeout: 5))
         attachReviewScreenshot("offline-saved-work", in: app)
+        reveal(app.buttons["review-saved-offline-answers"], in: app)
+        let list = app.descendants(matching: .any)["review-saved-work-list"].firstMatch
+        let character = list.staticTexts["言"].firstMatch
+        XCTAssertTrue(character.exists)
+        XCTAssertGreaterThanOrEqual(character.frame.minY, app.navigationBars["Saved Work"].frame.maxY,
+                                    "Keep the subject and its status visible with the action")
+        try inspectSavedSpeech(in: app, link: "review-saved-offline-answers", title: "Local Answers")
+        app.navigationBars["Saved Work"].buttons["Done"].tap()
+        app.buttons["review-history-done"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertEqual(answer.value as? String, "draft")
+        XCTAssertTrue(answer.isHittable)
     }
 
     func testCheckingUnconfirmedOfflineUploadReturnsStillDueCardToReviews() {
@@ -249,13 +276,21 @@ final class OfflineReferenceUITests: XCTestCase {
         XCTAssertTrue(enter.waitForExistence(timeout: 10))
         enter.tap()
         tapReconnect(in: app)
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
-        app.tabBars.buttons["Reviews"].tap()
-        app.buttons["review-last-answers-button"].tap()
-        app.buttons["review-saved-work-button"].tap()
 
         let check = app.buttons["Check Status"]
-        XCTAssertTrue(check.waitForExistence(timeout: 10))
+        func openUnconfirmedUpload() {
+            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+            app.tabBars.buttons["Reviews"].tap()
+            let history = app.buttons["review-last-answers-button"]
+            XCTAssertTrue(history.waitForExistence(timeout: 5))
+            history.tap()
+            app.buttons["review-saved-work-button"].tap()
+            XCTAssertTrue(check.waitForExistence(timeout: 10))
+        }
+        openUnconfirmedUpload()
+        // The reconnect fixture remains online. No new sync transition can reveal the action.
+        relaunch(app)
+        openUnconfirmedUpload()
         attachReviewScreenshot("unconfirmed-offline-upload", in: app)
         check.tap()
         let status = app.alerts["Review status"]
@@ -373,7 +408,7 @@ final class OfflineReferenceUITests: XCTestCase {
         assertRestoredSearch(in: app)
     }
 
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+    func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         for _ in 0..<14 {
             if element.isHittable { return }
             app.swipeUp()
