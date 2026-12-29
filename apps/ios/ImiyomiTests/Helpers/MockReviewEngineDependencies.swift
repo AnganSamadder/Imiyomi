@@ -5,6 +5,7 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
     public var mockAssignments: [AssignmentSnapshot] = []
     public var mockReview: Review?
     public var error: Error?
+    public var startReviewSessionError: Error?
     public var submitReviewError: Error?
     public var persistReviewAnswerError: Error?
     public var persistReviewUndoError: Error?
@@ -82,7 +83,7 @@ public final class MockReviewSessionRepository: ReviewSessionRepositoryProtocol,
 
     public func startReviewSession() async throws -> [AssignmentSnapshot] {
         startReviewSessionAttemptCount += 1
-        if let error = error { throw error }
+        if let error = startReviewSessionError ?? error { throw error }
         startReviewSessionCallCount += 1
         if startReviewSessionDelayNanoseconds > 0 {
             try? await Task.sleep(nanoseconds: startReviewSessionDelayNanoseconds)

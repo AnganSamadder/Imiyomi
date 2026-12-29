@@ -1098,16 +1098,21 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     // MARK: - Review Session Journal
 
     public func saveReviewSession(_ snapshot: ReviewSessionSnapshot) throws {
-        try applyReviewSession(snapshot)
-        try save()
+        try saveEncodedReviewSession(EncodedReviewSession(snapshot))
     }
 
     func saveEncodedReviewSession(_ encoded: EncodedReviewSession) throws {
         guard encoded.version == ReviewSessionSnapshot.currentVersion else {
             throw ReviewMutationError.unsupportedVersion(encoded.version)
         }
-        try applyEncodedReviewSession(encoded)
-        try save()
+        guard !context.hasChanges else { throw ReviewAnswerPersistenceError.dirtyPersistenceContext }
+        do {
+            try applyEncodedReviewSession(encoded)
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     private func applyReviewSession(

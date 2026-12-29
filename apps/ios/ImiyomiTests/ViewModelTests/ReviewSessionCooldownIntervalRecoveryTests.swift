@@ -6,6 +6,235 @@ import XCTest
 final class ReviewCooldownIntervalRecoveryTests: XCTestCase {
     let answeredAt = Date(timeIntervalSince1970: 1_777_000_000)
 
+    private func journalOnlyContext(phase: ReviewMutationPhase = .accepted) async throws -> Context {
+        let context = try await acceptedCooldownContext(wrapUp: false, now: { self.answeredAt })
+        let id = context.first.id
+        let saved = try XCTUnwrap(context.repository.reviewMutations[id])
+        context.repository.reviewMutations[id] = saved.transitioning(
+            to: phase, acceptedResult: phase == .accepted ? saved.acceptedResult : nil,
+            updatedAt: answeredAt
+        )
+        context.repository.reviewSessionSnapshot = nil
+        context.repository.mockAssignments = [context.second]
+        return context
+    }
+
+    func test_journalOnlyRecoverySurvivesAnotherRelaunchWhenAssignmentIsNoLongerDue() async throws {
+        for phase in [ReviewMutationPhase.accepted, .reconciliationRequired] {
+            let context = try await journalOnlyContext(phase: phase)
+            let id = context.first.id
+            let mutation = try XCTUnwrap(context.repository.reviewMutations[id])
+            let pending = try XCTUnwrap(context.repository.pendingReviews[id])
+            let now = answeredAt.addingTimeInterval(31)
+            let postCount = context.repository.submitReviewCalls.count
+
+            for _ in 0..<2 {
+                let restored = context.makeViewModel(now: { now })
+                await restored.load()
+
+                switch (phase, restored.state) {
+                case (.accepted, .pendingSubmission):
+                    XCTAssertEqual(restored.pendingSubmissionActionTitle, "Finish on Device")
+                case (.reconciliationRequired, .reconciliationRequired):
+                    XCTAssertEqual(restored.pendingSubmissionActionTitle, "Check Status")
+                default:
+                    XCTFail("The previous submission must remain recoverable without another POST")
+                }
+                XCTAssertNil(restored.prompt)
+                XCTAssertEqual(context.repository.pendingReviews[id], pending)
+                XCTAssertEqual(context.repository.reviewMutations[id], mutation)
+                XCTAssertEqual(context.repository.submitReviewCalls.count, postCount)
+                XCTAssertEqual(context.repository.acceptedMutationFinalizationAttemptCount, 0)
+
+                let session = try XCTUnwrap(context.repository.reviewSessionSnapshot)
+                XCTAssertEqual(session.pendingCommitAssignmentID, id)
+                XCTAssertNoThrow(try session.validatePendingRecoveryIdentity(
+                    assignmentID: id, subjectID: pending.subjectID, subjectType: pending.subjectType
+                ))
+                XCTAssertEqual(try session.validatedLocalSubjects()[pending.subjectID]?.id, pending.subjectID)
+                XCTAssertFalse((session.unseenQueue + session.activeQueue).contains { $0.assignmentID == id })
+                XCTAssertTrue(session.unseenQueue.contains { $0.assignmentID == context.second.id })
+            }
+        }
+    }
+
+    func test_missingSubjectCannotStrandRecoveryAfterTheSubjectReturns() async throws {
+        for phase in [ReviewMutationPhase.accepted, .reconciliationRequired] {
+            let context = try await journalOnlyContext(phase: phase)
+            let id = context.first.id
+            let mutation = try XCTUnwrap(context.repository.reviewMutations[id])
+            let pending = try XCTUnwrap(context.repository.pendingReviews[id])
+            let otherSubject = try XCTUnwrap(context.relations.subjectsByID[context.second.subjectID])
+            let subject = try XCTUnwrap(context.relations.subjectsByID.removeValue(forKey: pending.subjectID))
+            let postCount = context.repository.submitReviewCalls.count
+            let now = answeredAt.addingTimeInterval(31)
+
+            // Both the batch and fallback reads must resolve the right subject.
+            for unavailable in [nil, otherSubject] {
+                context.details.subjectsByID[pending.subjectID] = unavailable
+                let interrupted = context.makeViewModel(now: { now })
+                await interrupted.load()
+                await interrupted.persistVisibleSessionFromView()
+                XCTAssertNil(context.repository.reviewSessionSnapshot)
+                XCTAssertNil(interrupted.prompt)
+                XCTAssertEqual(context.repository.pendingReviews[id], pending)
+                XCTAssertEqual(context.repository.reviewMutations[id], mutation)
+                XCTAssertEqual(context.repository.submitReviewCalls.count, postCount)
+            }
+
+            context.details.subjectsByID[pending.subjectID] = subject
+            let restored = context.makeViewModel(now: { now })
+            await restored.load()
+            switch (phase, restored.state) {
+            case (.accepted, .pendingSubmission), (.reconciliationRequired, .reconciliationRequired):
+                XCTAssertEqual(restored.currentSubject?.id, pending.subjectID)
+            default:
+                XCTFail("A temporary subject outage must not break recovery")
+            }
+            XCTAssertEqual(context.repository.pendingReviews[id], pending)
+            XCTAssertEqual(context.repository.reviewMutations[id], mutation)
+            XCTAssertEqual(context.repository.submitReviewCalls.count, postCount)
+            XCTAssertEqual(context.repository.acceptedMutationFinalizationAttemptCount, 0)
+        }
+    }
+
+    func test_savedRecoveryRejectsMissingOrUnrelatedReplacementWithoutOverwritingTheSession() async throws {
+        for phase in [ReviewMutationPhase.accepted, .reconciliationRequired] {
+            let context = try await journalOnlyContext(phase: phase)
+            let id = context.first.id
+            let mutation = try XCTUnwrap(context.repository.reviewMutations[id])
+            let pending = try XCTUnwrap(context.repository.pendingReviews[id])
+            let now = answeredAt.addingTimeInterval(31)
+            let postCount = context.repository.submitReviewCalls.count
+            let recovered = context.makeViewModel(now: { now })
+            await recovered.load()
+            let original = try XCTUnwrap(context.repository.reviewSessionSnapshot)
+            let other = try XCTUnwrap(context.relations.subjectsByID[context.second.subjectID])
+            let subject = try XCTUnwrap(context.relations.subjectsByID.removeValue(forKey: pending.subjectID))
+
+            for unavailable in [other, nil] {
+                context.details.subjectsByID[pending.subjectID] = unavailable
+                let interrupted = context.makeViewModel(now: { now })
+                await interrupted.load()
+                await interrupted.persistVisibleSessionFromView()
+                guard case .failed = interrupted.state else {
+                    return XCTFail("Wait for the matching subject")
+                }
+                XCTAssertNil(interrupted.currentSubject)
+                XCTAssertEqual(context.repository.reviewSessionSnapshot, original)
+                XCTAssertEqual(context.repository.pendingReviews[id], pending)
+                XCTAssertEqual(context.repository.reviewMutations[id], mutation)
+            }
+
+            context.details.subjectsByID[pending.subjectID] = subject
+            let retry = context.makeViewModel(now: { now })
+            await retry.load()
+            XCTAssertEqual(retry.currentSubject?.id, subject.id)
+            XCTAssertEqual(retry.pendingSubmissionActionTitle, phase == .accepted ? "Finish on Device" : "Check Status")
+            XCTAssertEqual(context.repository.submitReviewCalls.count, postCount)
+            XCTAssertEqual(context.repository.acceptedMutationFinalizationAttemptCount, 0)
+        }
+    }
+
+    func test_finishingJournalOnlyRecoveryCountsOnlyTheRemainingWorkEvenIfInterrupted() async throws {
+        for interrupted in [false, true] {
+            for stillDue in [false, true] {
+                let context = try await journalOnlyContext()
+                let id = context.first.id
+                if stillDue { context.repository.mockAssignments = [context.first, context.second] }
+                let now = answeredAt.addingTimeInterval(31)
+                let postCount = context.repository.submitReviewCalls.count
+                let recovered = context.makeViewModel(now: { now })
+                await recovered.load()
+                XCTAssertEqual(recovered.pendingSubmissionActionTitle, "Finish on Device")
+                context.repository.terminateAfterAcceptedFinalization = interrupted
+
+                await recovered.retrySubmission()
+
+                let saved = try XCTUnwrap(context.repository.reviewSessionSnapshot)
+                XCTAssertNil(saved.pendingCommitAssignmentID)
+                XCTAssertEqual(saved.sessionItems.map(\.assignmentID), [context.second.id])
+                XCTAssertNoThrow(try saved.validatedLocalSubjects())
+                XCTAssertNil(context.repository.pendingReviews[id])
+                XCTAssertNil(context.repository.reviewMutations[id])
+                context.repository.mockAssignments = [context.second]
+                let resumed = interrupted ? context.makeViewModel(now: { now }) : recovered
+                if interrupted { await resumed.load() }
+                XCTAssertEqual(resumed.state, .ready)
+                XCTAssertEqual(resumed.currentSubject?.id, context.second.subjectID)
+                XCTAssertNotNil(resumed.prompt)
+                await resumed.setWrapUpEnabled(true)
+                XCTAssertEqual(resumed.wrapUpRemainingCount, 1)
+                XCTAssertEqual(context.repository.reviewSessionSnapshot?.wrapUpAssignmentIDs, [context.second.id])
+                let reopened = context.makeViewModel(now: { now })
+                await reopened.load()
+                XCTAssertEqual(reopened.currentSubject?.id, context.second.subjectID)
+                XCTAssertEqual(reopened.wrapUpRemainingCount, 1)
+                XCTAssertEqual(context.repository.acceptedMutationFinalizationAttemptCount, 1)
+                XCTAssertEqual(context.repository.submitReviewCalls.count, postCount)
+            }
+        }
+    }
+
+    func test_interruptedFinishWaitsForTheQueuedSubjectBeforeShowingOrSavingTheNextPrompt() async throws {
+        let context = try await journalOnlyContext()
+        let now = answeredAt.addingTimeInterval(31)
+        let postCount = context.repository.submitReviewCalls.count
+        let recovered = context.makeViewModel(now: { now })
+        await recovered.load()
+        context.repository.terminateAfterAcceptedFinalization = true
+        await recovered.retrySubmission()
+        let saved = try XCTUnwrap(context.repository.reviewSessionSnapshot)
+        let id = context.second.subjectID
+        let expected = try XCTUnwrap(context.relations.subjectsByID.removeValue(forKey: id))
+
+        // Reject either an unrelated kanji or the right ID with the wrong type.
+        for (otherID, type) in [(id + 1, "kanji"), (id, "radical")] {
+            context.details.subjectsByID[id] = SubjectSnapshot(
+                id: otherID, object: type, characters: "山", slug: "mountain", level: 1,
+                meanings: [MeaningSnapshot(meaning: "Mountain", primary: true, acceptedAnswer: true)],
+                readings: type == "kanji" ? expected.readings : []
+            )
+            let unavailable = context.makeViewModel(now: { now })
+            await unavailable.load()
+            await unavailable.persistVisibleSessionFromView()
+            XCTAssertNil(unavailable.prompt)
+            XCTAssertNil(unavailable.currentSubject)
+            XCTAssertEqual(context.repository.reviewSessionSnapshot, saved)
+        }
+
+        context.details.subjectsByID[id] = expected
+        let retry = context.makeViewModel(now: { now })
+        await retry.load()
+        XCTAssertEqual(retry.state, .ready)
+        XCTAssertEqual(retry.currentSubject?.id, id)
+        XCTAssertNotNil(retry.prompt)
+        XCTAssertEqual(context.repository.acceptedMutationFinalizationAttemptCount, 1)
+        XCTAssertEqual(context.repository.submitReviewCalls.count, postCount)
+    }
+
+    func test_interruptingTheLastJournalOnlyFinishCannotLeaveAnEmptyPrompt() async throws {
+        let context = try await journalOnlyContext()
+        let now = answeredAt.addingTimeInterval(31)
+        let postCount = context.repository.submitReviewCalls.count
+        context.repository.mockAssignments = []
+        let recovered = context.makeViewModel(now: { now })
+        await recovered.load()
+        XCTAssertEqual(recovered.pendingSubmissionActionTitle, "Finish on Device")
+        context.repository.terminateAfterAcceptedFinalization = true
+        await recovered.retrySubmission()
+
+        let resumed = context.makeViewModel(now: { now })
+        await resumed.load()
+        XCTAssertEqual(resumed.state, .complete)
+        XCTAssertNil(resumed.prompt)
+        XCTAssertNil(resumed.currentSubject)
+        XCTAssertTrue(context.repository.pendingReviews.isEmpty)
+        XCTAssertTrue(context.repository.reviewMutations.isEmpty)
+        XCTAssertEqual(context.repository.acceptedMutationFinalizationAttemptCount, 1)
+        XCTAssertEqual(context.repository.submitReviewCalls.count, postCount)
+    }
+
     func test_retryAfterCooldownRevalidatesOtherHalfIntervalBeforeAnyPost() async throws {
         var clock = answeredAt
         let context = makeContext(now: { clock })
