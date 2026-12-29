@@ -99,6 +99,39 @@ struct ProgressLocalActivityRepositoryTests {
         #expect(snapshot.lastSyncDate == syncedAt)
     }
 
+    @Test("A hidden subject loses practice eligibility even with a stale visible assignment and statistic")
+    func hiddenSubjectRevokesPractice() async throws {
+        let persistence = PersistenceManager(inMemory: true)
+        let now = Date(timeIntervalSince1970: 1_791_300_000)
+        try seedAcceptedReview(in: persistence, completedAt: now)
+        try persistence.saveAssignmentsOrThrow([
+            Assignment(id: 42, object: "assignment", url: "synthetic", dataUpdatedAt: now,
+                       data: AssignmentData(createdAt: now, subjectID: 420, subjectType: .radical,
+                                            srsStage: 1, unlockedAt: now, startedAt: now))
+        ])
+        let statistics = [ReviewStatisticData(
+            createdAt: now, subjectID: 420, subjectType: .radical, meaningCorrect: 1, meaningIncorrect: 2,
+            meaningMaxStreak: 1, meaningCurrentStreak: 0, readingCorrect: 0, readingIncorrect: 0,
+            readingMaxStreak: 0, readingCurrentStreak: 0, percentageCorrect: 33, hidden: false
+        )]
+        let before = try await persistence.fetchProgressSnapshot(
+            reviewStatistics: statistics, lastSyncDate: nil, now: now
+        )
+        try #require(before.criticalItems.first?.practiceMisses?.meaning == 2)
+
+        let subject = try #require(persistence.fetchSubject(id: 420))
+        subject.hiddenAt = now
+        try persistence.save()
+        let after = try await persistence.fetchProgressSnapshot(
+            reviewStatistics: statistics, lastSyncDate: nil, now: now
+        )
+        #expect(after.criticalItems.map(\.id) == [420])
+        #expect(after.criticalItems.first?.practiceMisses == nil)
+        #expect(after.assignments == before.assignments)
+        #expect(after.levels == before.levels)
+        #expect(after.periodSummaries == before.periodSummaries)
+    }
+
     @Test("Missing question shape withholds only the affected period's accuracy", arguments: [false, true])
     func unknownQuestionShapePreservesCounts(unknownIsCurrent: Bool) async throws {
         let suiteName = "ProgressLocalActivityRepositoryTests.\(UUID().uuidString)"

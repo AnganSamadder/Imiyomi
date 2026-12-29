@@ -1322,6 +1322,9 @@ struct ProgressOverviewView: View {
                     itemListEmptyState(configuration, message: message)
                 }
             } else {
+                if configuration.category == .critical {
+                    CriticalItemsPracticeButton(viewModel: viewModel)
+                }
                 ForEach(summaryItems) { item in
                     subjectListDestination(item)
                     if item.id != summaryItems.last?.id { Divider() }

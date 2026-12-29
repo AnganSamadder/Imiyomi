@@ -24,8 +24,12 @@ actor ProgressStoreReader {
         context.autosaveEnabled = false
         let user = try context.fetch(FetchDescriptor<PersistentUser>()).first
         let visibleSubjects = SubjectAccess(user?.toDomain()).visibleSubjects
+        // SubjectSnapshot omits hiddenAt. Preserve this independent signal for
+        // practice without removing historical subjects from Progress totals.
+        var hiddenSubjectIDs = Set<Int>()
         let subjects = try context.fetch(visibleSubjects).map { subject in
             try Task.checkCancellation()
+            if subject.hiddenAt != nil { hiddenSubjectIDs.insert(subject.id) }
             return SubjectSnapshot(from: subject)
         }
         let assignments = try context.fetch(FetchDescriptor<PersistentAssignment>()).map {
@@ -36,7 +40,8 @@ actor ProgressStoreReader {
         let snapshot = ProgressSnapshot(
             currentLevel: user?.level, accountStartedAt: user?.startedAt,
             subjects: subjects, assignments: assignments, retainedReviewActivity: activity,
-            reviewStatistics: reviewStatistics, lastSyncDate: lastSyncDate, now: now
+            reviewStatistics: reviewStatistics, lastSyncDate: lastSyncDate, now: now,
+            hiddenSubjectIDs: hiddenSubjectIDs
         )
         try Task.checkCancellation()
         return snapshot

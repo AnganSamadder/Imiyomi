@@ -966,6 +966,9 @@ struct AppContainer: AppContainerProtocol {
     func makeProgressOverviewViewModel() -> ProgressOverviewViewModel {
         ProgressOverviewViewModel(
             repository: progressRepository,
+            criticalPracticeMaximumLevel: { [persistenceManager, isCurrent = accountValidity()] in
+                isCurrent() ? persistenceManager.maximumSubjectLevel : 0
+            },
             widgetConfigurationStore: makeAccountScopedProgressWidgetConfigurationStore()
                 ?? InMemoryProgressWidgetConfigurationStore(),
             heatMapConfigurationStore: makeAccountScopedProgressHeatMapConfigurationStore()

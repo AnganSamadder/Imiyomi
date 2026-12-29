@@ -1375,6 +1375,7 @@ final class ProgressOverviewViewModel: ObservableObject {
 
     let heatMapViewModel: ProgressHeatMapViewModel
 
+    let criticalPracticeMaximumLevel: @MainActor () -> Int
     private let repository: ProgressRepositoryProtocol
     private let clock: DashboardClock
     private let widgetConfigurationStore: ProgressWidgetConfigurationStoring
@@ -1394,6 +1395,7 @@ final class ProgressOverviewViewModel: ObservableObject {
 
     init(
         repository: ProgressRepositoryProtocol,
+        criticalPracticeMaximumLevel: @escaping @MainActor () -> Int = { 3 },
         clock: DashboardClock = SystemDashboardClock(),
         widgetConfigurationStore: ProgressWidgetConfigurationStoring? = nil,
         heatMapConfigurationStore: ProgressHeatMapConfigurationStore? = nil,
@@ -1411,6 +1413,7 @@ final class ProgressOverviewViewModel: ObservableObject {
             storedItemListConfigurations
         )
         self.repository = repository
+        self.criticalPracticeMaximumLevel = criticalPracticeMaximumLevel
         self.clock = clock
         self.widgetConfigurationStore = resolvedWidgetConfigurationStore
         self.itemListConfigurationStore = resolvedItemListConfigurationStore
@@ -1560,6 +1563,10 @@ final class ProgressOverviewViewModel: ObservableObject {
         case .recentlyUnlocked: return snapshot.recentlyUnlocked
         case .recentlyBurned: return snapshot.recentlyBurned
         }
+    }
+
+    func makeCriticalItemsPractice() -> CriticalItemsPractice {
+        CriticalItemsPractice(items: items(for: .critical), maximumLevel: criticalPracticeMaximumLevel())
     }
 
     @discardableResult

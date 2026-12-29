@@ -249,6 +249,7 @@ let nativeTestSources: [String] = [
     "ViewModelTests/CommunitySessionBoundaryAvailabilityTests.swift",
     "ViewModelTests/CommunitySessionViewModelTests.swift",
     "ViewModelTests/CommunityTopicCategoryRestorationTests.swift",
+    "ViewModelTests/CriticalItemsPracticeTests.swift",
     "ViewModelTests/DashboardForecastConfigurationTests.swift",
     "ViewModelTests/DashboardHomeViewModelTests.swift",
     "ViewModelTests/DashboardRefreshOwnershipTests.swift",
