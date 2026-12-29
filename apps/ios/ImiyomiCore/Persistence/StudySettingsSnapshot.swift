@@ -11,6 +11,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
     public let interleaveAdvancedLessons: Bool
     public let reviewSRSUpdateIndicator: Bool
     public let reviewPresentationOrder: ReviewPresentationOrder
+    public let reviewPromptOrder: ReviewPromptOrder
     public let studyReminderConfiguration: StudyReminderConfiguration
     public let notificationsEnabled: Bool
     public let undoButtonEnabled: Bool
@@ -29,6 +30,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
         interleaveAdvancedLessons: Bool = true,
         reviewSRSUpdateIndicator: Bool = true,
         reviewPresentationOrder: ReviewPresentationOrder = .shuffled,
+        reviewPromptOrder: ReviewPromptOrder = .spaced,
         studyReminderConfiguration: StudyReminderConfiguration = .defaults,
         notificationsEnabled: Bool = false,
         undoButtonEnabled: Bool,
@@ -44,6 +46,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
         self.interleaveAdvancedLessons = interleaveAdvancedLessons
         self.reviewSRSUpdateIndicator = reviewSRSUpdateIndicator
         self.reviewPresentationOrder = reviewPresentationOrder
+        self.reviewPromptOrder = reviewPromptOrder
         self.studyReminderConfiguration = studyReminderConfiguration
         self.notificationsEnabled = notificationsEnabled
         self.undoButtonEnabled = undoButtonEnabled
@@ -58,6 +61,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
         interleaveAdvancedLessons: Bool = true,
         reviewSRSUpdateIndicator: Bool = true,
         reviewPresentationOrder: ReviewPresentationOrder = .shuffled,
+        reviewPromptOrder: ReviewPromptOrder = .spaced,
         studyReminderConfiguration: StudyReminderConfiguration = .defaults,
         notificationsEnabled: Bool = false,
         undoButtonEnabled: Bool,
@@ -74,6 +78,7 @@ public struct StudySettingsSnapshot: Sendable, Hashable {
             interleaveAdvancedLessons: interleaveAdvancedLessons,
             reviewSRSUpdateIndicator: reviewSRSUpdateIndicator,
             reviewPresentationOrder: reviewPresentationOrder,
+            reviewPromptOrder: reviewPromptOrder,
             studyReminderConfiguration: studyReminderConfiguration,
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,

@@ -3564,7 +3564,7 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
 
     private func snapshot(configuration: StudyReminderConfiguration) -> StudySettingsSnapshot {
         // Settings and retained Reviews own separate fixture repositories.
-        // Refresh this preference from their shared storage after a toggle.
+        // Refresh these preferences from their shared storage after a toggle.
         let visible = storagePrefix.flatMap {
             defaults.object(forKey: "\($0).reviewCorrectAnswerVisible") as? Bool
         } ?? settings.reviewCorrectAnswerVisible
@@ -3578,6 +3578,9 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
             interleaveAdvancedLessons: settings.interleaveAdvancedLessons,
             reviewSRSUpdateIndicator: settings.reviewSRSUpdateIndicator,
             reviewPresentationOrder: settings.reviewPresentationOrder,
+            reviewPromptOrder: storagePrefix.flatMap {
+                defaults.string(forKey: "\($0).reviewPromptOrder").flatMap(ReviewPromptOrder.init(rawValue:))
+            } ?? settings.reviewPromptOrder,
             studyReminderConfiguration: configuration,
             notificationsEnabled: settings.notificationsEnabled,
             undoButtonEnabled: settings.undoButtonEnabled,
@@ -3629,6 +3632,7 @@ private actor UITestSettingsRepository: SettingsRepositoryProtocol {
         defaults.set(settings.interleaveAdvancedLessons, forKey: "\(storagePrefix).interleaveAdvancedLessons")
         defaults.set(settings.reviewSRSUpdateIndicator, forKey: "\(storagePrefix).reviewSRSUpdateIndicator")
         defaults.set(settings.reviewPresentationOrder.rawValue, forKey: "\(storagePrefix).reviewPresentationOrder")
+        defaults.set(settings.reviewPromptOrder.rawValue, forKey: "\(storagePrefix).reviewPromptOrder")
         defaults.set(try? JSONEncoder().encode(settings.studyReminderConfiguration),
             forKey: "StudySettings.reminderConfiguration.v2")
         defaults.set(settings.notificationsEnabled, forKey: "\(storagePrefix).notificationsEnabled")

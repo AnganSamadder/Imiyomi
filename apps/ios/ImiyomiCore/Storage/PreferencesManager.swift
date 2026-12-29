@@ -751,6 +751,7 @@ public final class PreferencesManager {
                 interleaveAdvancedLessons: current.interleaveAdvancedLessons,
                 reviewSRSUpdateIndicator: current.reviewSRSUpdateIndicator,
                 reviewPresentationOrder: current.reviewPresentationOrder,
+                reviewPromptOrder: current.reviewPromptOrder,
                 studyReminderConfiguration: current.studyReminderConfiguration,
                 notificationsEnabled: isEnabled,
                 undoButtonEnabled: current.undoButtonEnabled,
@@ -864,6 +865,7 @@ private struct PersistedStudySettings: Codable {
     let interleaveAdvancedLessons: Bool
     let reviewSRSUpdateIndicator: Bool
     let reviewPresentationOrder: String
+    let reviewPromptOrder: ReviewPromptOrder?
     let notificationsEnabled: Bool
     let undoButtonEnabled: Bool
     // A stored false remains off; absent values use the current default.
@@ -881,6 +883,7 @@ private struct PersistedStudySettings: Codable {
         case interleaveAdvancedLessons
         case reviewSRSUpdateIndicator
         case reviewPresentationOrder
+        case reviewPromptOrder
         case notificationsEnabled
         case undoButtonEnabled
         case reviewCorrectAnswerVisible
@@ -900,6 +903,7 @@ private struct PersistedStudySettings: Codable {
         interleaveAdvancedLessons = try value.decode(Bool.self, forKey: .interleaveAdvancedLessons)
         reviewSRSUpdateIndicator = try value.decode(Bool.self, forKey: .reviewSRSUpdateIndicator)
         reviewPresentationOrder = try value.decode(String.self, forKey: .reviewPresentationOrder)
+        reviewPromptOrder = try value.decodeIfPresent(ReviewPromptOrder.self, forKey: .reviewPromptOrder)
         notificationsEnabled = try value.decode(Bool.self, forKey: .notificationsEnabled)
         undoButtonEnabled = try value.decode(Bool.self, forKey: .undoButtonEnabled)
         reviewCorrectAnswerVisible = try value.decodeIfPresent(Bool.self, forKey: .reviewCorrectAnswerVisible)
@@ -917,6 +921,7 @@ private struct PersistedStudySettings: Codable {
         interleaveAdvancedLessons = settings.interleaveAdvancedLessons
         reviewSRSUpdateIndicator = settings.reviewSRSUpdateIndicator
         reviewPresentationOrder = settings.reviewPresentationOrder.rawValue
+        reviewPromptOrder = settings.reviewPromptOrder
         notificationsEnabled = settings.notificationsEnabled
         undoButtonEnabled = settings.undoButtonEnabled
         reviewCorrectAnswerVisible = settings.reviewCorrectAnswerVisible
@@ -958,6 +963,7 @@ private struct PersistedStudySettings: Codable {
             interleaveAdvancedLessons: interleaveAdvancedLessons,
             reviewSRSUpdateIndicator: reviewSRSUpdateIndicator,
             reviewPresentationOrder: ordering,
+            reviewPromptOrder: reviewPromptOrder ?? .spaced,
             studyReminderConfiguration: reminder,
             notificationsEnabled: notificationsEnabled,
             undoButtonEnabled: undoButtonEnabled,

@@ -543,6 +543,8 @@ final class ReviewSessionViewModel: ObservableObject {
 
     // MARK: - Queue
 
+    private var reviewPromptOrder: ReviewPromptOrder = .spaced
+    private var hasUnopenedPrefetch = false
     private var unseenQueue: [QueueItem] = []
     /// O(1) lookup/dedup/TTL-refresh map keyed by PromptKey.
     private var activeMap: [PromptKey: QueueItem] = [:]
@@ -980,14 +982,30 @@ final class ReviewSessionViewModel: ObservableObject {
         await load(policy: .normal, restoreSavedSession: true, prefetch: true)
     }
 
-    /// Refresh local feedback preferences without rebuilding the active queue.
+    /// Refresh local review preferences without rebuilding the active queue.
     func refreshFeedbackPreferences() async {
         guard let settingsRepository,
               let effectLease = effectLifecycle.acquire(.settings) else { return }
         defer { effectLifecycle.release(effectLease) }
+        await loadTask?.value
         let settings = await settingsRepository.loadStudySettings()
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, !areAccountEffectsClosed else { return }
         shouldShowCorrectAnswer = settings.reviewCorrectAnswerVisible
+
+        // Today can prepare a new queue before the learner visits Settings.
+        // Only its untouched first prompt can change. Saved sessions keep their order.
+        guard hasUnopenedPrefetch else { return }
+        hasUnopenedPrefetch = false
+        guard settings.reviewPromptOrder != reviewPromptOrder, state == .ready,
+              !isSubmitting, phase == .answering, userAnswer.isEmpty, attemptHistory.isEmpty,
+              !isWrapUpEnabled, currentItemSource == .unseen, let first = currentItem else { return }
+        reviewPromptOrder = settings.reviewPromptOrder
+        // Exchange only the two sides. Preserve every other position in the
+        // shuffled queue before any whole-subject selection is made.
+        guard prefersOtherSide(of: first), let index = unseenCompanionIndex(for: first) else { return }
+        let companion = unseenQueue[index]
+        unseenQueue[index] = first
+        setCurrentItem(companion, source: .unseen)
     }
 
     private func performLoad(
@@ -1009,6 +1027,8 @@ final class ReviewSessionViewModel: ObservableObject {
             return
         }
         hasClearedSessionForNavigation = false
+        hasUnopenedPrefetch = false
+        reviewPromptOrder = .spaced
         currentQueuePolicy = policy
         state = .loading
         phase = .answering
@@ -1053,6 +1073,7 @@ final class ReviewSessionViewModel: ObservableObject {
             isUndoEnabled = settings.undoButtonEnabled
             shouldShowCorrectAnswer = settings.reviewCorrectAnswerVisible
             reviewPresentationOrder = settings.reviewPresentationOrder
+            reviewPromptOrder = settings.reviewPromptOrder
         }
 
         var savedSession: ReviewSessionSnapshot?
@@ -1523,6 +1544,8 @@ final class ReviewSessionViewModel: ObservableObject {
             if !prefetch || hadSavedSession || !pendingByAssignment.isEmpty || !mutationByAssignment.isEmpty
                 || !persistedActive.isEmpty || pendingHalfCompletionCount != 0 || isReviewingOffline {
                 await persistVisibleSession()
+            } else {
+                hasUnopenedPrefetch = true
             }
             loadFailurePreservesDurableSession = false
         } catch is CancellationError {
@@ -2314,7 +2337,7 @@ final class ReviewSessionViewModel: ObservableObject {
             advanceStep()
         }
 
-        advanceToNextItem()
+        advanceToNextItem(continuingPair: phase == .feedback && lastAnswerCorrect == true)
         userAnswer = ""
         lastAnswerCorrect = nil
         answerFeedbackHint = nil
@@ -2578,6 +2601,7 @@ final class ReviewSessionViewModel: ObservableObject {
             timerModeEnabled: current.timerModeEnabled,
             pendingHalfCompletionCount: current.pendingHalfCompletionCount,
             pronunciationRandomOffset: current.pronunciationRandomOffset,
+            reviewPromptOrder: current.reviewPromptOrder,
             queueRandomState: current.queueRandomState,
             localResourceBundle: current.localResourceBundle,
             quarantinedAttemptIDs: localAttemptIDs.isEmpty ? current.quarantinedAttemptIDs :
@@ -2663,6 +2687,7 @@ final class ReviewSessionViewModel: ObservableObject {
             timerModeEnabled: snapshot.timerModeEnabled,
             pendingHalfCompletionCount: snapshot.pendingHalfCompletionCount,
             pronunciationRandomOffset: snapshot.pronunciationRandomOffset,
+            reviewPromptOrder: snapshot.reviewPromptOrder,
             queueRandomState: snapshot.queueRandomState,
             localResourceBundle: snapshot.localResourceBundle,
             quarantinedAttemptIDs: snapshot.quarantinedAttemptIDs,
@@ -2993,6 +3018,7 @@ final class ReviewSessionViewModel: ObservableObject {
             timerModeEnabled: timerModeEnabled,
             pendingHalfCompletionCount: projectedHalfCompletionCount,
             pronunciationRandomOffset: pronunciationRandomOffset,
+            reviewPromptOrder: currentSnapshot.reviewPromptOrder,
             queueRandomState: currentSnapshot.queueRandomState,
             localResourceBundle: currentSnapshot.localResourceBundle,
             quarantinedAttemptIDs: currentSnapshot.quarantinedAttemptIDs,
@@ -3306,6 +3332,9 @@ final class ReviewSessionViewModel: ObservableObject {
             return false
         }
 
+        // Once a visible queue is being saved, a late preference read must
+        // not swap its first prompt out from under that snapshot.
+        hasUnopenedPrefetch = false
         let operation: VisibleSessionPersistenceOperation = state == .empty
             ? .clear
             : .save(makeSessionSnapshot())
@@ -3433,6 +3462,7 @@ final class ReviewSessionViewModel: ObservableObject {
             timerModeEnabled: timerModeEnabled,
             pendingHalfCompletionCount: pendingHalfCompletionCount,
             pronunciationRandomOffset: pronunciationRandomOffset,
+            reviewPromptOrder: reviewPromptOrder == .spaced ? nil : reviewPromptOrder,
             queueRandomState: queueRandomGenerator.state,
             localResourceBundle: makeLocalResourceBundle(),
             quarantinedAttemptIDs: quarantinedAttemptIDs.isEmpty ? nil : quarantinedAttemptIDs.sorted {
@@ -3816,6 +3846,7 @@ final class ReviewSessionViewModel: ObservableObject {
             )
         }
 
+        reviewPromptOrder = snapshot.reviewPromptOrder ?? .spaced
         currentQueuePolicy = QueuePolicy(rawValue: snapshot.queuePolicy) ?? .normal
         quarantinedAttemptIDs = Set(snapshot.quarantinedAttemptIDs ?? [])
         needsQueueRebuildAfterQuarantine = snapshot.needsQueueRebuildAfterQuarantine == true
@@ -4419,6 +4450,43 @@ final class ReviewSessionViewModel: ObservableObject {
         }
     }
 
+    // The normal draw still chooses the pool and assignment. A pair may only
+    // change the side within that pool, never promote a sleeping retry.
+    private func prefersOtherSide(of item: QueueItem) -> Bool {
+        guard reviewPromptOrder != .spaced, currentQueuePolicy == .normal,
+              let progress = sessionItems[item.assignment.id], progress.hasReadings else { return false }
+        let preferred: QuestionType
+        if progress.meaningCorrect || progress.readingCorrect {
+            // A second-side miss also queued its already-correct companion.
+            preferred = progress.meaningCorrect ? .reading : .meaning
+        } else {
+            preferred = reviewPromptOrder == .readingFirst ? .reading : .meaning
+        }
+        return item.questionType != preferred
+    }
+
+    private func unseenCompanionIndex(for item: QueueItem) -> Int? {
+        unseenQueue.firstIndex {
+            $0.assignment == item.assignment && $0.questionType == item.questionType.opposite
+        }
+    }
+
+    private func takeOtherSide(of item: QueueItem, source: PromptSource) -> Bool {
+        switch source {
+        case .unseen:
+            guard let index = unseenCompanionIndex(for: item) else { return false }
+            setCurrentItem(unseenQueue.remove(at: index), source: .unseen)
+        case .active:
+            let key = PromptKey(assignmentID: item.assignment.id, questionType: item.questionType.opposite)
+            guard activeMap[key]?.assignment == item.assignment,
+                  let index = readyPool.firstIndex(of: key),
+                  let other = activeMap.removeValue(forKey: key) else { return false }
+            readyPool.remove(at: index)
+            setCurrentItem(other, source: .active)
+        }
+        return true
+    }
+
     /// Choose fairly between eligible new/retry pools, then randomize retries.
     /// Prefer a different subject across both pools before flipping the coin.
     private func pickNormalItem(avoiding previousSubjectID: Int?) {
@@ -4441,16 +4509,28 @@ final class ReviewSessionViewModel: ObservableObject {
         if !readyKeys.isEmpty &&
             (unseenIndex == nil || queueRandomGenerator.index(upperBound: 2) == 0) {
             let key = readyKeys[queueRandomGenerator.index(upperBound: readyKeys.count)]
-            guard let index = readyPool.firstIndex(of: key),
-                  let item = activeMap.removeValue(forKey: key) else { return }
+            guard let item = activeMap[key], let index = readyPool.firstIndex(of: key) else { return }
+            if prefersOtherSide(of: item), takeOtherSide(of: item, source: .active) { return }
+            activeMap[key] = nil
             readyPool.remove(at: index)
             setCurrentItem(item, source: .active)
         } else if let unseenIndex {
+            let item = unseenQueue[unseenIndex]
+            if prefersOtherSide(of: item), takeOtherSide(of: item, source: .unseen) { return }
             setCurrentItem(unseenQueue.remove(at: unseenIndex), source: .unseen)
         }
     }
 
-    private func advanceToNextItem() {
+    private func advanceToNextItem(continuingPair: Bool = false) {
+        // Derive the companion only on Next after a durable correct answer.
+        // Undo, failure, and leaving the session never arm a future selection.
+        if continuingPair, reviewPromptOrder != .spaced, currentQueuePolicy == .normal, !timerModeEnabled,
+           let currentItem, let source = currentItemSource,
+           let progress = sessionItems[currentItem.assignment.id], progress.hasReadings,
+           !progress.isComplete, currentItem.questionType == .meaning ? progress.meaningCorrect : progress.readingCorrect,
+           isEligibleForWrapUp(currentItem.assignment.id),
+           takeOtherSide(of: currentItem, source: source) { return }
+
         let previousSubjectID = currentItem?.subject.id
         currentItem = nil
         currentItemSource = nil

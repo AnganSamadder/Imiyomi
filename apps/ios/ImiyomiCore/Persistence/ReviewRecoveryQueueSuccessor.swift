@@ -48,6 +48,7 @@ public extension ReviewRecoveryQuarantineRequest {
             timerModeEnabled: session.timerModeEnabled,
             pendingHalfCompletionCount: retainedPending.filter(\.isHalfComplete).count,
             pronunciationRandomOffset: session.pronunciationRandomOffset,
+            reviewPromptOrder: session.reviewPromptOrder,
             queueRandomState: session.queueRandomState,
             localResourceBundle: session.localResourceBundle,
             quarantinedAttemptIDs: Set(session.quarantinedAttemptIDs ?? []).union(

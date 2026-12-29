@@ -387,6 +387,7 @@ struct SettingsHubView: View {
                     Divider()
 
                     VStack(alignment: .leading, spacing: 2) {
+                        Text("Subject Priority")
                         Picker("Review Ordering", selection: binding(
                             get: { viewModel.reviewPresentationOrder },
                             set: viewModel.setReviewPresentationOrder
@@ -400,6 +401,14 @@ struct SettingsHubView: View {
                             .font(.caption)
                             .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
+                    .disabled(viewModel.preferenceControlsDisabled)
+
+                    Divider()
+
+                    ReviewPromptOrderPicker(selection: binding(
+                        get: { viewModel.reviewPromptOrder },
+                        set: viewModel.setReviewPromptOrder
+                    ))
                     .disabled(viewModel.preferenceControlsDisabled)
 
                     Divider()

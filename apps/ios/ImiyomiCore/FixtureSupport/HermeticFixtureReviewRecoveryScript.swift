@@ -347,6 +347,7 @@ public enum HermeticFixtureReviewLifecycleRequestValidator {
             timerModeEnabled: recoverySession.timerModeEnabled,
             pendingHalfCompletionCount: recoverySession.pendingHalfCompletionCount,
             pronunciationRandomOffset: recoverySession.pronunciationRandomOffset,
+            reviewPromptOrder: recoverySession.reviewPromptOrder,
             queueRandomState: recoverySession.queueRandomState,
             localResourceBundle: recoverySession.localResourceBundle,
             savedAt: recoverySession.savedAt
@@ -437,6 +438,7 @@ public enum HermeticFixtureReviewLifecycleRequestValidator {
             timerModeEnabled: false,
             pendingHalfCompletionCount: 0,
             pronunciationRandomOffset: atomicFinalSession.pronunciationRandomOffset,
+            reviewPromptOrder: atomicFinalSession.reviewPromptOrder,
             queueRandomState: atomicFinalSession.queueRandomState,
             localResourceBundle: atomicFinalSession.localResourceBundle,
             savedAt: atomicFinalSession.savedAt
@@ -576,6 +578,7 @@ fileprivate struct HermeticFixtureReviewAcceptedRecoverySessionBinding:
     let pendingHalfCompletionCount: Int
     let pronunciationRandomOffset: Int
     let queueRandomState: UInt64?
+    let reviewPromptOrder: ReviewPromptOrder?
     let localResourceBundle: ReviewSessionLocalResourceBundle?
 
     init(_ snapshot: ReviewSessionSnapshot) {
@@ -606,6 +609,7 @@ fileprivate struct HermeticFixtureReviewAcceptedRecoverySessionBinding:
         pendingHalfCompletionCount = snapshot.pendingHalfCompletionCount
         pronunciationRandomOffset = snapshot.pronunciationRandomOffset
         queueRandomState = snapshot.queueRandomState
+        reviewPromptOrder = snapshot.reviewPromptOrder
         localResourceBundle = snapshot.localResourceBundle
     }
 }
@@ -698,6 +702,7 @@ private func hermeticFixtureReviewSessionsMatchExceptSavedAt(
         && lhs.pendingHalfCompletionCount == rhs.pendingHalfCompletionCount
         && lhs.pronunciationRandomOffset == rhs.pronunciationRandomOffset
         && lhs.queueRandomState == rhs.queueRandomState
+        && lhs.reviewPromptOrder == rhs.reviewPromptOrder
         && lhs.localResourceBundle == rhs.localResourceBundle
 }
 
