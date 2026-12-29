@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 import WaniKaniCore
 
@@ -20,20 +21,14 @@ struct ReviewSessionSizeSheet: View {
     }
 
     var body: some View {
-        let matches = setup.matchingCount
-        let requested: Int? = switch setup.choice {
-        case .all: matches
-        case .preset(let amount): amount
-        case .custom: Int(customCount)
-        }
-        let count = requested.flatMap { $0 > 0 && $0 <= matches ? $0 : nil }
+        let (matches, suggested, count) = setup.counts(customCount: customCount)
         NavigationStack {
             Form {
                 ReviewSessionFiltersSection(
                     levels: setup.levels, matchingCount: matches, filter: $setup.filter, isExpanded: $showingFilters
                 )
                 if matches > 0 {
-                    sizeOptions(matches: matches, count: count)
+                    sizeOptions(matches: matches, suggested: suggested, count: count)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: editingCustom ? 20 : 0) {
@@ -56,11 +51,12 @@ struct ReviewSessionSizeSheet: View {
                     Button("Cancel", systemImage: "xmark") { dismiss() }
                         .labelStyle(.iconOnly)
                         .tint(Color.primary)
+                        .accessibilityIdentifier("review-size-cancel")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done", systemImage: "checkmark") {
                         guard let count else { return }
-                        Task {
+                        Task { [setup] in
                             if await viewModel.applySessionSize(count, to: setup) {
                                 dismiss()
                             } else {
@@ -87,8 +83,11 @@ struct ReviewSessionSizeSheet: View {
         .presentationDetents([.large])
     }
 
-    private func sizeOptions(matches: Int, count: Int?) -> some View {
-        Section {
+    private func sizeOptions(matches: Int, suggested: Int, count: Int?) -> some View {
+        let amount = suggested == 1 ? "1 subject" : "\(suggested) subjects"
+        let estimate = "\(amount). We estimate \(setup.pace.secondsPerQuestion) seconds per question "
+            + "and leave a minute for retries. No timer or cutoff."
+        return Section {
             option(matches == 1 ? "1 subject" : "All \(matches) subjects", count: matches, selection: .all)
             ForEach([10, 25].filter { $0 < matches }, id: \.self) { amount in
                 option("\(amount) subjects", count: amount, selection: .preset(amount))
@@ -110,6 +109,27 @@ struct ReviewSessionSizeSheet: View {
                 // At larger text sizes the label and field stack within a single focus frame.
                 .contentShape(Rectangle())
                 .onTapGesture { editingCustom = true }
+            }
+            // Keep the estimate out of the number pad’s way. Dismissing it restores the choice.
+            if !editingCustom {
+                option("I have five minutes", count: suggested, selection: .fiveMinutes, detail: estimate)
+                    .accessibilityLabel("I have five minutes")
+                    .accessibilityValue(estimate)
+            }
+            if setup.choice == .fiveMinutes {
+                Picker("Time per question", selection: $setup.pace) {
+                    ForEach(ReviewSessionPace.allCases, id: \.self) { pace in
+                        Text("\(pace.secondsPerQuestion) seconds").tag(pace)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityLabel("Estimated time per question")
+                .accessibilityIdentifier("review-size-pace")
+                .onChange(of: estimate) { _, _ in
+                    AccessibilityNotification.Announcement(
+                        "\(amount) at \(setup.pace.secondsPerQuestion) seconds per question."
+                    ).post()
+                }
             }
         } header: {
             Text("This session")
@@ -164,20 +184,29 @@ struct ReviewSessionSizeSheet: View {
         }
     }
 
-    private func option(_ title: String, count: Int, selection: ReviewSessionSetup.Choice) -> some View {
-        let selected = setup.choice == selection || (count == 1 && setup.choice == .custom && Int(customCount) == 1)
+    private func option(
+        _ title: String, count: Int, selection: ReviewSessionSetup.Choice, detail: String? = nil
+    ) -> some View {
+        let selected = setup.choice == selection ||
+            (selection == .all && count == 1 && setup.choice == .custom && Int(customCount) == 1)
         return Button {
             editingCustom = false
             customCount = ""
             setup.choice = selection
         } label: {
             HStack {
-                Text(title)
-                    .foregroundStyle(Color.primary)
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(nil)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 3)
+                VStack(alignment: .leading) {
+                    Text(title).foregroundStyle(Color.primary)
+                    if let detail {
+                        Text(detail)
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 3)
                 Spacer()
                 Image(systemName: "checkmark")
                     .opacity(selected ? 1 : 0)
@@ -186,6 +215,6 @@ struct ReviewSessionSizeSheet: View {
             .contentShape(Rectangle())
         }
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("review-size-\(count)")
+        .accessibilityIdentifier(selection == .fiveMinutes ? "review-size-five-minutes" : "review-size-\(count)")
     }
 }

@@ -32,9 +32,9 @@ struct ReviewSessionFilterTests {
     @Test
     func liveSideSwapsSurviveFilteringAndClearingEvenWhenTheFirstSubjectIsExcluded() throws {
         var setup = ReviewSessionSetup(prompts: [
-            .init(assignmentID: 1, type: .kanji, level: 1),
-            .init(assignmentID: 2, type: .kanji, level: 4),
-            .init(assignmentID: 3, type: .kanji, level: 4)
+            .init(assignmentID: 1, type: .kanji, level: 1, hasReadings: true),
+            .init(assignmentID: 2, type: .kanji, level: 4, hasReadings: true),
+            .init(assignmentID: 3, type: .kanji, level: 4, hasReadings: true)
         ])
         let meaning = (1...3).map { ReviewSessionPromptKeySnapshot(assignmentID: $0, questionType: "Meaning") }
         let reading = (1...3).map { ReviewSessionPromptKeySnapshot(assignmentID: $0, questionType: "Reading") }
@@ -56,7 +56,7 @@ struct ReviewSessionFilterTests {
     @Test(arguments: [false, true])
     func preferredReplacementSideLeavesInterveningPromptsInPlace(readingFirst: Bool) throws {
         var setup = ReviewSessionSetup(prompts: (1...5).map {
-            .init(assignmentID: $0, type: .kanji, level: $0)
+            .init(assignmentID: $0, type: .kanji, level: $0, hasReadings: true)
         })
         let first = readingFirst ? "Meaning" : "Reading"
         let preferred = readingFirst ? "Reading" : "Meaning"
@@ -105,7 +105,7 @@ struct ReviewSessionFilterTests {
         let applied = await model.applySessionSize(2, to: setup)
         try #require(applied)
         let filtered = try #require(repository.reviewSessionSnapshot)
-        for choice in [ReviewSessionSetup.Choice.custom, .all, .custom] {
+        for choice in [ReviewSessionSetup.Choice.custom, .all, .fiveMinutes, .custom] {
             setup.choice = choice
             let changed = await model.applySessionSize(2, to: setup)
             try #require(changed)
@@ -115,9 +115,48 @@ struct ReviewSessionFilterTests {
         }
         setup.filter = .init()
         #expect(setup.choice == .custom)
-        let cleared = await model.applySessionSize(2, to: setup)
+        let stored = try #require(model.sessionSize?.selected)
+        let manual = try #require(setup.counts(customCount: String(stored)).selected)
+        #expect(manual == 2)
+        let cleared = await model.applySessionSize(manual, to: setup)
         try #require(cleared)
         #expect(repository.reviewSessionSnapshot?.sessionItems.map(\.assignmentID) == [1, 2])
+    }
+
+    @Test
+    func paceChangesOnACappedQueueStayLocalToTheFreshSetup() async throws {
+        let model = makeModel()
+        await model.load()
+        var setup = try #require(model.reviewSessionSetup)
+        setup.choice = .fiveMinutes
+        setup.filter.kind = .kanji
+        let applied = await model.applySessionSize(setup.fiveMinuteCount, to: setup)
+        try #require(applied)
+        let saved = try #require(repository.reviewSessionSnapshot)
+        #expect(saved.sessionSize?.selected == 2)
+
+        // Both paces fit the same two kanji, so this change needs no queue write.
+        repository.saveReviewSessionError = NetworkError.noConnection
+        setup.pace = .thirtySeconds
+        let changed = await model.applySessionSize(setup.fiveMinuteCount, to: setup)
+        try #require(changed)
+        var reopened = try #require(model.reviewSessionSetup)
+        #expect(reopened.pace == .thirtySeconds)
+        #expect(repository.reviewSessionSnapshot == saved)
+        reopened.filter = .init()
+        #expect(reopened.fiveMinuteCount == 5)
+        reopened.pace = .tenSeconds
+        let failed = await model.applySessionSize(reopened.fiveMinuteCount, to: reopened)
+        #expect(failed == false)
+        #expect(model.reviewSessionSetup?.pace == .thirtySeconds)
+        #expect(model.reviewSessionSetup?.filter.kind == .kanji)
+        #expect(repository.reviewSessionSnapshot == saved)
+
+        repository.saveReviewSessionError = nil
+        await model.load(restoreSavedSession: false)
+        #expect(model.reviewSessionSetup?.pace == .fifteenSeconds)
+        #expect(model.reviewSessionSetup?.choice == .all)
+        #expect(repository.submitReviewCalls.isEmpty)
     }
 
     @Test

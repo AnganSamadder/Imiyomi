@@ -5,6 +5,7 @@ import WaniKaniCore
 struct ReviewSessionSetup: Identifiable {
     enum Choice: Equatable {
         case all
+        case fiveMinutes
         case preset(Int)
         case custom
     }
@@ -13,19 +14,48 @@ struct ReviewSessionSetup: Identifiable {
         let assignmentID: Int
         let type: SubjectType
         let level: Int
+        let hasReadings: Bool
     }
 
     let id = UUID()
     private let subjects: [Int: Subject]
+    private let orderedIDs: [Int]
     let levels: [Int]
     var filter = ReviewSessionFilter()
     var choice: Choice = .all
+    var pace: ReviewSessionPace = .fifteenSeconds
     var available: Int { subjects.count }
     var matchingCount: Int { subjects.values.lazy.filter(filter.includes).count }
 
-    /// Keep only filter metadata. The live queue owns the order and question sides.
+    var fiveMinuteCount: Int {
+        let eligible = orderedIDs.lazy.compactMap { subjects[$0] }.filter(filter.includes)
+        return pace.fiveMinuteCount(in: eligible)
+    }
+
+    func counts(customCount: String) -> (matches: Int, suggested: Int, selected: Int?) {
+        let matches = matchingCount
+        let suggested = fiveMinuteCount
+        let requested: Int? = switch choice {
+        case .all: matches
+        case .fiveMinutes: suggested
+        case .preset(let amount): amount
+        case .custom: Int(customCount)
+        }
+        let selected = requested.flatMap { $0 > 0 && $0 <= matches ? $0 : nil }
+        return (matches, suggested, selected)
+    }
+
+    /// Keep assignment order for estimates. Prefetch can exchange the sides of
+    /// a pair in place, so only the live queue can supply the actual questions.
     init(prompts: some Sequence<Subject>) {
-        subjects = Dictionary(prompts.lazy.map { ($0.assignmentID, $0) }, uniquingKeysWith: { first, _ in first })
+        var metadata: [Int: Subject] = [:]
+        var ids: [Int] = []
+        for prompt in prompts where metadata[prompt.assignmentID] == nil {
+            metadata[prompt.assignmentID] = prompt
+            ids.append(prompt.assignmentID)
+        }
+        subjects = metadata
+        orderedIDs = ids
         levels = Set(subjects.values.map(\.level)).sorted()
     }
 
