@@ -243,7 +243,7 @@ public struct AnswerChecker: Sendable {
         return .incorrect
     }
 
-    private static func normalizeMeaning(_ input: String) -> String {
+    static func normalizeMeaning(_ input: String) -> String {
         input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             .replacingOccurrences(of: "-", with: " ")
             .filter { !".,'’/:".contains($0) }
@@ -346,7 +346,7 @@ public struct AnswerChecker: Sendable {
             .map(\.meaning)
     }
 
-    private static func acceptedMeaningAnswers(
+    static func acceptedMeaningAnswers(
         for subject: SubjectSnapshot,
         userSynonyms: [String]
     ) -> [String] {
@@ -461,7 +461,7 @@ public struct AnswerChecker: Sendable {
         }
     }
 
-    private static func normalizeReading(_ input: String) -> String {
+    static func normalizeReading(_ input: String) -> String {
         let cleaned = input
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: ",", with: "")

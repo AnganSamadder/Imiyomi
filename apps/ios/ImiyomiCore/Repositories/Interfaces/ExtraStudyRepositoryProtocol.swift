@@ -14,4 +14,12 @@ public enum ExtraStudyReadError: LocalizedError, Equatable, Sendable {
 
 public protocol ExtraStudyRepositoryProtocol: Sendable {
     func fetchExtraStudy(now: Date) async throws -> ExtraStudySnapshot
+    func findMixUp(_ query: ExtraStudyMixUp, in snapshot: ExtraStudySnapshot) async throws -> ExtraStudyMixUp.Result
+}
+
+public extension ExtraStudyRepositoryProtocol {
+    /// In-memory repositories can use the eligible items already loaded for this account.
+    func findMixUp(_ query: ExtraStudyMixUp, in snapshot: ExtraStudySnapshot) async throws -> ExtraStudyMixUp.Result {
+        try query.find(in: snapshot.recentLessons + snapshot.recentMistakes + snapshot.burnedItems)
+    }
 }

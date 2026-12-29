@@ -101,6 +101,7 @@ let coreTestSources: [String] = [
 
     // RepositoryTests
     "RepositoryTests/DashboardLocalActivityRepositoryTests.swift",
+    "RepositoryTests/ExtraStudyMixUpRepositoryTests.swift",
     "RepositoryTests/ExtraStudyRepositoryTests.swift",
     "RepositoryTests/LessonSessionRepositoryTests.swift",
     "RepositoryTests/PendingReviewIntervalPersistenceTests.swift",
@@ -255,6 +256,7 @@ let nativeTestSources: [String] = [
     "ViewModelTests/DashboardWidgetPresentationTests.swift",
     "ViewModelTests/ExtraStudyDisplayValueTests.swift",
     "ViewModelTests/ExtraStudyKanaChartTests.swift",
+    "ViewModelTests/ExtraStudyMixUpTests.swift",
     "ViewModelTests/ExtraStudySavedSessionProjectionTests.swift",
     "ViewModelTests/ExtraStudySpellingTests.swift",
     "ViewModelTests/ForecastPresentationTests.swift",

@@ -652,6 +652,11 @@ struct ExtraStudyView: View {
 
                 if !isEditingAnswer {
                     AppCard {
+                        if let query = viewModel.mixUpQuery {
+                            ExtraStudyMixUpButton(query: query, viewModel: viewModel)
+                                .id(viewModel.mixUpHistory.mistakeID)
+                        }
+
                         subjectDetailsButton(subject)
                             .buttonStyle(.bordered)
                             .tint(Color.primary)
