@@ -1,9 +1,41 @@
 import Foundation
+import WaniKaniCore
 
 /// A sheet can only change the fresh queue it was opened for.
 struct ReviewSessionSetup: Identifiable {
+    enum Choice: Equatable {
+        case all
+        case preset(Int)
+        case custom
+    }
+
+    struct Subject {
+        let assignmentID: Int
+        let type: SubjectType
+        let level: Int
+    }
+
     let id = UUID()
-    let available: Int
+    private let subjects: [Int: Subject]
+    let levels: [Int]
+    var filter = ReviewSessionFilter()
+    var choice: Choice = .all
+    var available: Int { subjects.count }
+    var matchingCount: Int { subjects.values.lazy.filter(filter.includes).count }
+
+    /// Keep only filter metadata. The live queue owns the order and question sides.
+    init(prompts: some Sequence<Subject>) {
+        subjects = Dictionary(prompts.lazy.map { ($0.assignmentID, $0) }, uniquingKeysWith: { first, _ in first })
+        levels = Set(subjects.values.map(\.level)).sorted()
+    }
+
+    /// A preferred side can be many prompts away. Exchange only the two slots
+    /// so the same operation can restore the shuffle before filters change.
+    static func placeFirst<Prompt>(in prompts: inout [Prompt], matching: (Prompt) -> Bool) -> Bool {
+        guard let index = prompts.firstIndex(where: matching) else { return false }
+        if index != 0 { prompts.swapAt(0, index) }
+        return true
+    }
 
     static func restoring<Prompt>(_ excluded: [Int: Prompt], into live: [Prompt]) -> [Prompt] {
         guard !excluded.isEmpty else { return live }
@@ -11,17 +43,51 @@ struct ReviewSessionSetup: Identifiable {
         return (0..<(live.count + excluded.count)).compactMap { excluded[$0] ?? remaining.next() }
     }
 
-    /// Apply a subject budget after eligibility and ordering. Keep both prompts
-    /// wherever they already occur, without drawing another random number.
-    static func selectedAssignmentIDs(
-        in orderedIDs: some Sequence<Int>, count: Int
-    ) -> Set<Int> {
-        var selected: Set<Int> = []
-        guard count > 0 else { return selected }
-        for id in orderedIDs {
-            selected.insert(id)
-            if selected.count == count { break }
+    /// Count the first occurrence of each matching assignment. Once the budget
+    /// is full, still include every later question for the selected subjects.
+    func selection<Prompt>(
+        from source: [Prompt], count: Int, assignmentID: KeyPath<Prompt, Int>
+    ) -> (ids: Set<Int>, prompts: [Prompt], excluded: [Int: Prompt])? {
+        guard count > 0 else { return nil }
+        var ids: Set<Int> = []
+        var prompts: [Prompt] = []
+        var excluded: [Int: Prompt] = [:]
+        for (index, prompt) in source.enumerated() {
+            let id = prompt[keyPath: assignmentID]
+            if ids.count < count, let subject = subjects[id], filter.includes(subject) {
+                ids.insert(id)
+            }
+            if ids.contains(id) {
+                prompts.append(prompt)
+            } else {
+                excluded[index] = prompt
+            }
         }
-        return selected
+        guard ids.count == count else { return nil }
+        return (ids, prompts, excluded)
+    }
+}
+
+struct ReviewSessionFilter: Equatable {
+    enum Kind: String, CaseIterable {
+        case all = "All types"
+        case radicals = "Radicals"
+        case kanji = "Kanji"
+        case vocabulary = "Vocabulary"
+    }
+
+    var kind: Kind = .all
+    var minimumLevel: Int?
+    var maximumLevel: Int?
+
+    func includes(_ subject: ReviewSessionSetup.Subject) -> Bool {
+        if let minimumLevel, subject.level < minimumLevel { return false }
+        if let maximumLevel, subject.level > maximumLevel { return false }
+        switch kind {
+        case .all: return true
+        case .radicals: return subject.type == .radical
+        case .kanji: return subject.type == .kanji
+        case .vocabulary: return subject.type == .vocabulary || subject.type == .kanaVocabulary
+        }
     }
 }

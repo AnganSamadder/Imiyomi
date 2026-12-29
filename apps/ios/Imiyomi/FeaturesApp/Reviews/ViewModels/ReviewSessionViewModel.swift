@@ -298,6 +298,15 @@ final class ReviewSessionViewModel: ObservableObject {
         let subject: SubjectSnapshot
         let questionType: QuestionType
         let readyAtStep: Int   // Int.min = always ready (unseen); stepCount+TTL = delayed
+
+        var promptKey: PromptKey { PromptKey(assignmentID: assignment.id, questionType: questionType) }
+    }
+
+    private struct FreshQueue {
+        var setup: ReviewSessionSetup
+        let sessions: [Int: SessionItem]
+        var excluded: [Int: QueueItem] = [:]
+        var firstBeforeSwap: PromptKey?
     }
 
     private struct ActiveMutation {
@@ -553,7 +562,7 @@ final class ReviewSessionViewModel: ObservableObject {
     private var currentItem: QueueItem?
     private var currentItemSource: PromptSource?
     private var sessionItems: [Int: SessionItem] = [:]
-    private var freshQueue: (setup: ReviewSessionSetup, excluded: [Int: QueueItem], sessions: [Int: SessionItem])?
+    private var freshQueue: FreshQueue?
     @Published private(set) var sessionSize: ReviewSessionSizeSnapshot?
     private var wrapUpAssignmentIDs: Set<Int>?
     private var pendingCommit: PendingReviewSnapshot? = nil
@@ -1568,7 +1577,10 @@ final class ReviewSessionViewModel: ObservableObject {
             if policy == .normal, !isReviewingOffline, pendingByAssignment.isEmpty,
                mutationByAssignment.isEmpty, persistedActive.isEmpty, pendingHalfCompletionCount == 0,
                sessionItems.count > 1 {
-                freshQueue = (ReviewSessionSetup(available: sessionItems.count), [:], sessionItems)
+                let setup = ReviewSessionSetup(prompts: loadedItems.lazy.map { item in
+                    .init(assignmentID: item.assignment.id, type: item.assignment.subjectType, level: item.subject.level)
+                })
+                freshQueue = FreshQueue(setup: setup, sessions: sessionItems)
             }
             // Today warms new prompts in memory. A visible draft or any prior recovery
             // evidence still follows the normal durable path.
@@ -1845,17 +1857,24 @@ final class ReviewSessionViewModel: ObservableObject {
     var reviewSessionSetup: ReviewSessionSetup? {
         guard state == .ready, phase == .answering, !isReviewingOffline, authorizeCompletionDuringOutage == nil,
               !timerModeEnabled, !isWrapUpEnabled, !isLoadingReviewSession, !areAccountEffectsClosed,
-              userAnswer.isEmpty, submissionError == nil else { return nil }
+              userAnswer.isEmpty, submissionError == nil, answerFeedbackHint == nil, lastAnswerCorrect == nil,
+              activeMap.isEmpty, readyPool.isEmpty else { return nil }
         return freshQueue?.setup
     }
 
-    /// The first prompt stays in place. Until grading starts, All can restore
-    /// the exact initial order from the same in-memory load.
+    /// Filter whole assignments before applying the budget. Clearing filters
+    /// restores excluded prompts without drawing another random number.
     func applySessionSize(_ count: Int, to setup: ReviewSessionSetup) async -> Bool {
         guard !isSubmitting, reviewSessionSetup?.id == setup.id, (1...setup.available).contains(count),
               let lease = effectLifecycle.acquire(.settings) else { return false }
         defer { effectLifecycle.release(lease) }
-        if count == (sessionSize?.selected ?? setup.available) { return true }
+        // A fixed count and All can currently select the very same subjects.
+        var setup = setup
+        if setup.choice == .all, count != setup.matchingCount { setup.choice = .custom }
+        if count == (sessionSize?.selected ?? setup.available), setup.filter == freshQueue?.setup.filter {
+            freshQueue?.setup.choice = setup.choice
+            return true
+        }
 
         isSubmitting = true
         defer { isSubmitting = false }
@@ -1865,8 +1884,13 @@ final class ReviewSessionViewModel: ObservableObject {
         }
 
         // Use the live prompts: opening a prefetched session can swap the first
-        // question and its companion. Only the excluded positions need restoring.
-        let source = ReviewSessionSetup.restoring(freshQueue.excluded, into: unseenQueue)
+        // question and its companion. A filter can also exclude the visible prompt,
+        // so position zero belongs to the same sequence as the unseen prompts.
+        var live = [currentItem] + unseenQueue
+        if let original = freshQueue.firstBeforeSwap {
+            guard ReviewSessionSetup.placeFirst(in: &live, matching: { $0.promptKey == original }) else { return false }
+        }
+        let source = ReviewSessionSetup.restoring(freshQueue.excluded, into: live)
         var expected = Set<PromptKey>()
         for session in freshQueue.sessions.values {
             expected.insert(PromptKey(assignmentID: session.assignmentID, questionType: .meaning))
@@ -1874,37 +1898,44 @@ final class ReviewSessionViewModel: ObservableObject {
                 expected.insert(PromptKey(assignmentID: session.assignmentID, questionType: .reading))
             }
         }
-        for item in [currentItem] + source {
-            let key = PromptKey(assignmentID: item.assignment.id, questionType: item.questionType)
-            guard expected.remove(key) != nil else { return false }
+        for item in source {
+            guard expected.remove(item.promptKey) != nil else { return false }
         }
         guard expected.isEmpty else { return false }
 
+        guard let selection = setup.selection(from: source, count: count, assignmentID: \.assignment.id),
+              let first = selection.prompts.first else { return false }
+
         let previous = (unseenQueue, sessionItems, sessionSize)
-        var excluded: [Int: QueueItem] = [:]
-        if count == setup.available {
-            unseenQueue = source
-            sessionItems = freshQueue.sessions
-            sessionSize = nil
-        } else {
-            let selected = ReviewSessionSetup.selectedAssignmentIDs(
-                in: [currentItem.assignment.id] + source.map { $0.assignment.id }, count: count
-            )
-            unseenQueue = source.enumerated().compactMap { index, item in
-                if selected.contains(item.assignment.id) { return item }
-                excluded[index] = item
-                return nil
-            }
-            sessionItems = freshQueue.sessions.filter { selected.contains($0.key) }
-            sessionSize = ReviewSessionSizeSnapshot(selected: count, available: setup.available)
+        func restorePreviousSelection() {
+            setCurrentItem(currentItem, source: .unseen)
+            (unseenQueue, sessionItems, sessionSize) = previous
         }
-        guard await persistVisibleSession() else {
-            if self.freshQueue?.setup.id == setup.id {
-                (unseenQueue, sessionItems, sessionSize) = previous
-            }
+
+        sessionItems = freshQueue.sessions.filter { selection.ids.contains($0.key) }
+        if first.assignment.id != currentItem.assignment.id {
+            // This pristine queue has no retries. Let the normal picker apply the
+            // preferred question side without treating the old prompt as answered.
+            unseenQueue = selection.prompts
+            pickNormalItem(avoiding: nil)
+        }
+        var prompts = selection.prompts
+        guard let picked = self.currentItem, picked.assignment.id == first.assignment.id,
+              ReviewSessionSetup.placeFirst(in: &prompts, matching: { $0.promptKey == picked.promptKey }) else {
+            restorePreviousSelection()
             return false
         }
-        if self.freshQueue?.setup.id == setup.id { self.freshQueue?.excluded = excluded }
+        unseenQueue = Array(prompts.dropFirst())
+        sessionSize = count == setup.available ? nil : ReviewSessionSizeSnapshot(selected: count, available: setup.available)
+        guard await persistVisibleSession() else {
+            if self.freshQueue?.setup.id == setup.id { restorePreviousSelection() }
+            return false
+        }
+        if self.freshQueue?.setup.id == setup.id {
+            self.freshQueue?.firstBeforeSwap = picked.promptKey == first.promptKey ? nil : first.promptKey
+            self.freshQueue?.excluded = selection.excluded
+            self.freshQueue?.setup = setup
+        }
         return true
     }
 
