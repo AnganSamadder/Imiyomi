@@ -48,6 +48,8 @@ struct ExtraStudyView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var isAnswerFocused: Bool
     @State private var isSoftwareKeyboardPresented = false
+    @State private var isChoosingSpelling = false
+    @State private var resumeEditingAfterSpelling = false
     @State private var answerFocusTask: Task<Void, Never>?
     @State private var studyScrollRequest: AppScreenScrollRequest?
     @State private var isCorruptSessionResetConfirmationPresented = false
@@ -61,7 +63,7 @@ struct ExtraStudyView: View {
     private var studyCardLayout: AnyLayout {
         verticalSizeClass == .compact
             ? AnyLayout(HStackLayout(alignment: .top, spacing: AppTheme.spacing))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.spacing))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: needsTighterSpacing ? 5 : AppTheme.spacing))
     }
 
     private var usesInlineStudySubmit: Bool {
@@ -73,11 +75,11 @@ struct ExtraStudyView: View {
     private var studyEntryLayout: AnyLayout {
         usesInlineStudySubmit
             ? AnyLayout(HStackLayout(alignment: .top, spacing: 10))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: needsTighterSpacing ? 5 : 10))
     }
 
-    private var usesCompactAccessibilityInput: Bool {
-        usesInlineStudySubmit && dynamicTypeSize.isAccessibilitySize
+    private var usesCompactInput: Bool {
+        needsTighterSpacing || (usesInlineStudySubmit && dynamicTypeSize.isAccessibilitySize)
     }
 
     init(
@@ -92,10 +94,13 @@ struct ExtraStudyView: View {
         presentedScreen
     }
 
+    private let practiceNote = "Optional practice that never changes your SRS"
+
     private var studyScreen: some View {
         AppScreen(
             title: "Extra Study",
-            subtitle: "Optional practice that never changes your SRS",
+            subtitle: practiceNote,
+            showsHeader: !viewModel.isSessionPresented || !viewModel.isStudying || viewModel.hasProtectedLegacySession,
             protectsBottomSafeArea: !isSoftwareKeyboardPresented,
             scrollRequest: studyScrollRequest
         ) {
@@ -125,6 +130,47 @@ struct ExtraStudyView: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(colorScheme, for: .navigationBar)
         .toolbar {
+            if viewModel.questionType == .meaning, viewModel.feedback == .none,
+               viewModel.completedMode == nil, !viewModel.hasProtectedLegacySession,
+               !viewModel.isSessionInteractionBlockedByPersistence {
+                let spelling = ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        resumeEditingAfterSpelling = isAnswerFocused
+                        cancelAnswerFocusRequest()
+                        isAnswerFocused = false
+                        isChoosingSpelling = true
+                    } label: {
+                        Text("Spelling")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(appearance.screenBackground.legibleForeground)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .background(appearance.screenBackground)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(viewModel.requiresExactSpelling ? "Exact" : "Allows typos")
+                    .accessibilityHint("Choose whether to retry typos in meaning answers. Reviews stay the same.")
+                    .accessibilityIdentifier("extra-study-spelling-menu")
+                }
+                if #available(iOS 26.0, *) {
+                    spelling.sharedBackgroundVisibility(.hidden)
+                } else {
+                    spelling
+                }
+            }
+            if isEditingAnswer {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        cancelAnswerFocusRequest()
+                        isAnswerFocused = false
+                    } label: {
+                        Label("Hide Keyboard", systemImage: "keyboard.chevron.compact.down")
+                    }
+                    .foregroundStyle(Color.primary)
+                    .accessibilityHint("Keep your draft without grading it and reveal Subject Details and End Session.")
+                    .accessibilityIdentifier("extra-study-hide-keyboard")
+                }
+            }
             if viewModel.canOpenKanaChart {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Kana Chart") {
@@ -188,6 +234,7 @@ struct ExtraStudyView: View {
             }
         }
         .onChange(of: isAnswerFocused) { _, focused in
+            // The keyboard already animates this transition. Don't animate the same scroll twice.
             if focused {
                 revealStudyAnswer()
             }
@@ -198,7 +245,7 @@ struct ExtraStudyView: View {
             }
         }
         .onChange(of: viewModel.userAnswer) { _, _ in
-            // Preserve the whole answer/action context while native caret placement reconciles.
+            // Keep the field and action visible without starting an animation on every keystroke.
             if isAnswerFocused {
                 revealStudyAnswer()
             }
@@ -209,9 +256,15 @@ struct ExtraStudyView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
             isSoftwareKeyboardPresented = false
+            // Once grading dismisses the keyboard, bring the mode and counts back below the bar.
+            // With less vertical space, keep the answer and correction action in view.
+            if isRouteActive, viewModel.isSessionPresented, viewModel.isStudying,
+               viewModel.feedback != .none, verticalSizeClass != .compact, !dynamicTypeSize.isAccessibilitySize {
+                studyScrollRequest = AppScreenScrollRequest(target: AppScreenScrollAnchor.contentTop, animation: nil)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-            // Re-request the answer context after the keyboard reduces the scroll viewport.
+            // Correct the final position once the keyboard has reduced the viewport.
             if isAnswerFocused {
                 revealStudyAnswer()
             }
@@ -230,6 +283,19 @@ struct ExtraStudyView: View {
 
     private var presentedScreen: some View {
         observedScreen
+        .confirmationDialog("Spelling in Extra Study", isPresented: $isChoosingSpelling, titleVisibility: .visible) {
+            Button(viewModel.requiresExactSpelling ? "Allow minor typos" : "Require exact spelling") {
+                viewModel.requiresExactSpelling.toggle()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This applies to meaning answers in Extra Study. Your regular reviews stay the same.")
+        }
+        .onChange(of: isChoosingSpelling) { _, presented in
+            guard !presented, resumeEditingAfterSpelling else { return }
+            resumeEditingAfterSpelling = false
+            requestAnswerFocusAfterTransition()
+        }
         .sheet(isPresented: endSessionConfirmationBinding) {
             endSessionConfirmationSheet
         }
@@ -518,21 +584,34 @@ struct ExtraStudyView: View {
         }
     }
 
+    private var usesPortraitKeyboard: Bool {
+        isSoftwareKeyboardPresented && verticalSizeClass != .compact && viewModel.feedback == .none
+    }
+
+    private var needsTighterSpacing: Bool {
+        usesPortraitKeyboard && dynamicTypeSize >= .xxLarge
+    }
+
     private var studySession: some View {
-        VStack(alignment: .leading, spacing: AppTheme.spacing) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title(for: viewModel.selectedMode ?? .recentLessons))
-                    .font(.headline.weight(.semibold))
-                Spacer()
-                Text(viewModel.remainingItemProgressText)
-                    .font(.caption.weight(.semibold))
+        VStack(alignment: .leading, spacing: usesPortraitKeyboard ? 8 : AppTheme.spacing) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title(for: viewModel.selectedMode ?? .recentLessons))
+                        .font(.headline.weight(.semibold))
+                    Spacer()
+                    Text(viewModel.remainingItemProgressText)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                        .multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("extra-study-item-progress")
+                }
+                Text("Practice won’t change your SRS.")
+                    .font(.footnote)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                    .multilineTextAlignment(.trailing)
-                    .accessibilityIdentifier("extra-study-item-progress")
             }
 
-            AppCard {
-                VStack(alignment: .leading, spacing: 8) {
+            AppCard(verticalPadding: usesPortraitKeyboard ? 8 : 16) {
+                VStack(alignment: .leading, spacing: usesPortraitKeyboard ? 4 : 8) {
                     Text(viewModel.subjectProgressText)
                         .font(.subheadline.weight(.semibold))
                         .accessibilityIdentifier("extra-study-subject-progress")
@@ -549,13 +628,13 @@ struct ExtraStudyView: View {
             }
 
             if let subject = viewModel.currentSubject {
-                AppCard {
+                AppCard(verticalPadding: usesPortraitKeyboard ? 8 : 16) {
                     // Change axes without replacing the active native answer field.
                     studyCardLayout {
                         studySubjectIdentity(subject)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         studyEntryLayout {
-                            VStack(alignment: .leading, spacing: usesCompactAccessibilityInput ? 4 : 10) {
+                            VStack(alignment: .leading, spacing: usesCompactInput ? 4 : 10) {
                                 studyAnswerInput
                                 feedback
                             }
@@ -568,97 +647,110 @@ struct ExtraStudyView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
+                .padding(.bottom, usesPortraitKeyboard ? 8 : 0)
                 .id("extra-study-answer-context")
 
-                AppCard {
-                    Button {
-                        subjectDetailPresentation = SubjectDetailPresentation(subject: subject)
-                    } label: {
-                        Label("Subject Details", systemImage: "info.circle.fill")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .foregroundStyle(Color.primary)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(Color.primary)
-                    .accessibilityHint(
-                        "Shows local study content without changing this answer or progress"
-                    )
-                    .accessibilityIdentifier("extra-study-subject-details")
+                if !isEditingAnswer {
+                    AppCard {
+                        subjectDetailsButton(subject)
+                            .buttonStyle(.bordered)
+                            .tint(Color.primary)
 
-                    if viewModel.feedback == .correct,
-                       viewModel.questionType == .reading,
-                       let url = viewModel.pronunciationAudioURL {
-                        let voiceName = viewModel.pronunciationVoiceName
-                        let isPlaying = audioService.isPlaying
-                            && audioService.currentURL == url
-                            && audioService.currentOwner == .extraStudy
-                        let playbackFailed = audioService.playbackErrorURL == url
-                            && audioService.playbackErrorOwner == .extraStudy
+                        if viewModel.feedback == .correct,
+                           viewModel.questionType == .reading,
+                           let url = viewModel.pronunciationAudioURL {
+                            let voiceName = viewModel.pronunciationVoiceName
+                            let isPlaying = audioService.isPlaying
+                                && audioService.currentURL == url
+                                && audioService.currentOwner == .extraStudy
+                            let playbackFailed = audioService.playbackErrorURL == url
+                                && audioService.playbackErrorOwner == .extraStudy
 
-                        Text(
-                            "Voice: \(voiceName ?? "Available audio") • "
-                                + viewModel.pronunciationVoicePreference.displayName
-                        )
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                            .accessibilityIdentifier("extra-study-pronunciation-voice")
-
-                        Button {
-                            audioService.toggle(url: url, owner: .extraStudy)
-                        } label: {
-                            Label(
-                                pronunciationActionTitle(
-                                    voiceName: voiceName,
-                                    isPlaying: isPlaying,
-                                    playbackFailed: playbackFailed
-                                ),
-                                systemImage: isPlaying
-                                    ? "stop.fill"
-                                    : "speaker.wave.2.fill"
+                            Text(
+                                "Voice: \(voiceName ?? "Available audio") • "
+                                    + viewModel.pronunciationVoicePreference.displayName
                             )
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .foregroundStyle(Color.primary)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(Color.primary)
-                        .accessibilityHint(
-                            playbackFailed
-                                ? "Retries the same pronunciation without changing study progress"
-                                : "Plays or stops the selected pronunciation"
-                        )
-                        .accessibilityIdentifier("extra-study-pronunciation-audio")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                                .accessibilityIdentifier("extra-study-pronunciation-voice")
 
-                        if playbackFailed,
-                           let message = audioService.playbackErrorMessage {
-                            Label(message, systemImage: "exclamationmark.triangle.fill")
+                            Button {
+                                audioService.toggle(url: url, owner: .extraStudy)
+                            } label: {
+                                Label(
+                                    pronunciationActionTitle(
+                                        voiceName: voiceName,
+                                        isPlaying: isPlaying,
+                                        playbackFailed: playbackFailed
+                                    ),
+                                    systemImage: isPlaying
+                                        ? "stop.fill"
+                                        : "speaker.wave.2.fill"
+                                )
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .foregroundStyle(Color.primary)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(Color.primary)
+                            .accessibilityHint(
+                                playbackFailed
+                                    ? "Retries the same pronunciation without changing study progress"
+                                    : "Plays or stops the selected pronunciation"
+                            )
+                            .accessibilityIdentifier("extra-study-pronunciation-audio")
+
+                            if playbackFailed,
+                               let message = audioService.playbackErrorMessage {
+                                Label(message, systemImage: "exclamationmark.triangle.fill")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(WKColor.error)
+                                    .accessibilityLabel("Pronunciation error. \(message)")
+                                    .accessibilityIdentifier("extra-study-pronunciation-error")
+                            }
+                        } else if let message = viewModel.pronunciationUnavailableMessage {
+                            Label(message, systemImage: "speaker.slash.fill")
                                 .font(.footnote.weight(.semibold))
-                                .foregroundStyle(WKColor.error)
-                                .accessibilityLabel("Pronunciation error. \(message)")
-                                .accessibilityIdentifier("extra-study-pronunciation-error")
+                                .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+                                .accessibilityIdentifier("extra-study-pronunciation-unavailable")
                         }
-                    } else if let message = viewModel.pronunciationUnavailableMessage {
-                        Label(message, systemImage: "speaker.slash.fill")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-                            .accessibilityIdentifier("extra-study-pronunciation-unavailable")
                     }
-                }
 
-                endSessionButton
+                    endSessionButton
+                }
             }
         }
         .onAppear { isAnswerFocused = viewModel.feedback == .none }
     }
 
+    // Reserve the space for the question while typing. Dismissing never grades the draft.
+    private var isEditingAnswer: Bool {
+        (isAnswerFocused || isSoftwareKeyboardPresented) && viewModel.isSessionPresented && viewModel.isStudying
+            && viewModel.feedback == .none && !viewModel.hasProtectedLegacySession
+    }
+
+    private func subjectDetailsButton(_ subject: SubjectSnapshot) -> some View {
+        Button {
+            subjectDetailPresentation = SubjectDetailPresentation(subject: subject)
+        } label: {
+            Label("Subject Details", systemImage: "info.circle.fill")
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(Color.primary)
+        }
+        .accessibilityHint(
+            "Shows local study content without changing this answer or progress"
+        )
+        .accessibilityIdentifier("extra-study-subject-details")
+    }
+
     private func studySubjectIdentity(_ subject: SubjectSnapshot) -> some View {
         let presentation = ExtraStudySubjectPresentation(subject: subject)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: needsTighterSpacing ? 4 : 10) {
             ZStack {
                 SubjectGlyphView(subject: subject, font: .largeTitle.bold())
             }
             .frame(maxWidth: .infinity)
-            .frame(height: verticalSizeClass == .compact ? 64 : 88)
-            .padding(.vertical, verticalSizeClass == .compact ? 0 : 8)
+            .frame(minHeight: verticalSizeClass == .compact || needsTighterSpacing ? 64 : 88)
+            .padding(.vertical, verticalSizeClass == .compact || usesPortraitKeyboard ? 0 : 8)
             .background(WKColor.forSubjectType(subject.object))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .accessibilityElement(children: .ignore)
@@ -695,9 +787,9 @@ struct ExtraStudyView: View {
             }
         }
         .font(.title3)
-        .padding(.vertical, usesCompactAccessibilityInput ? 4 : 10)
+        .padding(.vertical, usesCompactInput ? 4 : 10)
         .padding(.horizontal, 12)
-        .frame(minHeight: usesCompactAccessibilityInput ? 44 : nil)
+        .frame(minHeight: usesCompactInput ? 44 : nil)
         .background(Color(.tertiarySystemBackground))
         .clipShape(RoundedRectangle(cornerRadius: max(8, AppTheme.cardRadius - 2)))
     }
@@ -706,7 +798,7 @@ struct ExtraStudyView: View {
         // Both question types use the same editor throughout typing and rotation.
         RomajiTextField(
             text: $viewModel.userAnswer,
-            placeholder: viewModel.answerPlaceholder,
+            placeholder: "Answer",
             targetScript: viewModel.readingInputScript,
             onSubmit: submitAnswer,
             onDismiss: {
@@ -716,6 +808,7 @@ struct ExtraStudyView: View {
             }
         )
         .focused($isAnswerFocused)
+        .accessibilityLabel(viewModel.answerPlaceholder)
         .accessibilityIdentifier("extra-study-answer")
         .disabled(viewModel.isSessionInteractionBlockedByPersistence)
     }
@@ -724,7 +817,7 @@ struct ExtraStudyView: View {
         let isDisabled = viewModel.isSessionInteractionBlockedByPersistence
             || (viewModel.feedback == .none
                 && viewModel.userAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        return Button {
+        return AppEntrySubmitButton(title: viewModel.primaryActionTitle) {
             if viewModel.feedback == .none {
                 submitAnswer()
             } else {
@@ -732,18 +825,7 @@ struct ExtraStudyView: View {
                 viewModel.continueAfterFeedback()
                 requestAnswerFocusAfterTransition()
             }
-        } label: {
-            Text(viewModel.primaryActionTitle)
-                .font(.headline.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                // Keep the inline label inside its painted, tappable button bounds.
-                .padding(.horizontal, 12)
-                .padding(.vertical, 14)
-                .foregroundStyle(appearance.accent.legibleForeground)
-                .background(appearance.accent)
-                .clipShape(RoundedRectangle(cornerRadius: max(10, AppTheme.cardRadius), style: .continuous))
         }
-        .buttonStyle(.plain)
         .disabled(isDisabled)
         .accessibilityIdentifier("extra-study-primary-action")
     }
@@ -758,7 +840,12 @@ struct ExtraStudyView: View {
               viewModel.endSessionConfirmation == nil,
               subjectDetailPresentation == nil,
               lessonReplayPresentation == nil else { return }
-        studyScrollRequest = AppScreenScrollRequest(target: "extra-study-answer-context")
+        // Keep the action in view even with a long refresh notice above the question.
+        studyScrollRequest = AppScreenScrollRequest(
+            target: "extra-study-answer-context",
+            anchor: verticalSizeClass == .compact ? .top : .bottom,
+            animation: nil
+        )
     }
 
     private func submitAnswer() {
@@ -838,6 +925,10 @@ struct ExtraStudyView: View {
         return "Play \(pronunciation)"
     }
 
+    private var guidanceText: Color {
+        colorScheme == .dark ? WKColor.warning : Color(red: 0.48, green: 0.29, blue: 0.02)
+    }
+
     @ViewBuilder
     private var feedback: some View {
         switch viewModel.feedback {
@@ -856,7 +947,7 @@ struct ExtraStudyView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Label("Incorrect. Expected: \(expected)", systemImage: "xmark.circle.fill")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(WKColor.error)
+                    .foregroundStyle(AppTheme.errorText(for: colorScheme))
                     .accessibilityLabel("Incorrect answer. Expected: \(expected)")
                     .accessibilityIdentifier("extra-study-incorrect")
                 auxiliaryFeedback
@@ -864,7 +955,7 @@ struct ExtraStudyView: View {
         case .guidance(let guidance):
             Label(guidance.message, systemImage: "exclamationmark.bubble.fill")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(WKColor.warning)
+                .foregroundStyle(guidanceText)
                 .accessibilityLabel("Answer guidance. \(guidance.message)")
                 .accessibilityIdentifier("extra-study-guidance")
         }
@@ -875,7 +966,7 @@ struct ExtraStudyView: View {
         if let auxiliaryFeedback = viewModel.auxiliaryFeedback {
             Label(auxiliaryFeedback.message, systemImage: "exclamationmark.bubble.fill")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(WKColor.warning)
+                .foregroundStyle(guidanceText)
                 .accessibilityLabel(auxiliaryFeedback.accessibilityLabel)
                 .accessibilityIdentifier(auxiliaryFeedback.accessibilityIdentifier)
         }

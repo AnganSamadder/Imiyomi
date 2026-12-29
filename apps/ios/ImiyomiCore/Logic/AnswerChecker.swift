@@ -135,6 +135,53 @@ public struct AnswerChecker: Sendable {
         }
     }
 
+    /// Extra Study can point out a rejected meaning on a Reading prompt without
+    /// accepting it as a synonym or overriding a reading-specific correction.
+    public static func evaluateExtraStudy(
+        _ userAnswer: String,
+        for subject: SubjectSnapshot,
+        questionKind: QuestionKind
+    ) -> Evaluation {
+        let result = evaluate(userAnswer, for: subject, questionKind: questionKind)
+        // In practice, an exact accepted server meaning wins over a contradictory auxiliary entry.
+        if questionKind == .meaning, result == .blacklistedMeaning,
+           matchesMeaningExactly(userAnswer, against: subject.acceptedMeanings) {
+            return .correct
+        }
+        guard questionKind == .reading, result == .incorrect || result == .invalidReadingCharacters else {
+            return result
+        }
+        let rejected = auxiliaryMeanings(ofType: "blacklist", for: subject)
+        guard !rejected.isEmpty else { return result }
+        // Match both a raw draft and the text converted by the native Reading field.
+        if matchesMeaningExactly(userAnswer, against: rejected)
+            || checkMeaningAfterReadingInputConversion(userAnswer, against: rejected) {
+            return .meaningEnteredForReading
+        }
+        return result
+    }
+
+    /// Answer lists for Extra Study use the same normalization and precedence as
+    /// practice grading. Show each meaning once, preferring its original spelling.
+    public static func extraStudyAlternativeMeanings(
+        for subject: SubjectSnapshot,
+        excluding primary: String
+    ) -> (accepted: [String], rejected: [String]) {
+        var seen = Set([normalizeMeaning(primary)])
+        func firstOccurrence(_ meaning: String) -> Bool {
+            let key = normalizeMeaning(meaning)
+            return !key.isEmpty && seen.insert(key).inserted
+        }
+
+        let blocked = auxiliaryMeanings(ofType: "blacklist", for: subject)
+        let allowed = auxiliaryMeanings(ofType: "whitelist", for: subject).filter {
+            !matchesMeaningExactly($0, against: blocked)
+        }
+        let accepted = (subject.acceptedMeanings + allowed).filter(firstOccurrence)
+        let rejected = subject.meanings.filter { !$0.acceptedAnswer }.map(\.meaning)
+        return (accepted, (rejected + blocked).filter(firstOccurrence))
+    }
+
     /// Checks if a meaning answer is correct
     /// - Parameters:
     ///   - userAnswer: The user's input

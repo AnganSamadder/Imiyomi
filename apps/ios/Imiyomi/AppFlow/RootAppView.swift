@@ -421,13 +421,21 @@ struct RootAppFlowView: View {
         primaryRootView(for: route)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") {
+                    let close = {
                         dismissPresentedRoute(
                             for: route,
                             request: subjectDismissalRequest(for: route)
                         )
                     }
-                    .accessibilityIdentifier("presented-route-dismiss")
+                    if route == .extraStudy {
+                        Button("Done", systemImage: "xmark", action: close)
+                            .labelStyle(.iconOnly)
+                            .tint(Color.primary)
+                            .accessibilityIdentifier("presented-route-dismiss")
+                    } else {
+                        Button("Done", action: close)
+                            .accessibilityIdentifier("presented-route-dismiss")
+                    }
                 }
             }
     }
@@ -474,6 +482,10 @@ struct RootAppFlowView: View {
             lastProjectedSubjectNavigationState = nil
         }
         presentedRoute = nil
+        if route == .extraStudy {
+            // Today stays mounted under the practice sheet. Re-read the saved draft on return.
+            dashboardViewModel.refreshSavedExtraStudySession()
+        }
     }
 
     private var dashboardCommunityAction: ((DashboardCommunityDestination) -> Void)? {

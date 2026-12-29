@@ -1355,7 +1355,17 @@ final class StudyHubViewModelTests: XCTestCase {
         XCTAssertEqual(repository.fetchedDates.last, refreshDate)
         XCTAssertEqual(sut.state, .loaded)
         XCTAssertNil(sut.completedMode)
-        XCTAssertNil(store.session)
+        if let rollover = store.session,
+           case let .restored(mode, queue, pending) = rollover.validatedRestoration(legacyCatalog: nil) {
+            XCTAssertEqual(rollover.phase, .rollover)
+            XCTAssertEqual(mode, .recentLessons)
+            XCTAssertEqual(queue.map(\.id), [completedSubject.id])
+            XCTAssertEqual(pending[.recentLessons], [completedSubject.id])
+        } else {
+            XCTFail("Expected valid rollover history for the completed queue.")
+        }
+        XCTAssertFalse(sut.hasResumableSession)
+        XCTAssertFalse(sut.isSessionPresented)
         XCTAssertEqual(sut.count(for: .recentLessons), 1)
 
         sut.start(mode: .recentLessons)

@@ -33,31 +33,11 @@ struct ExtraStudySubjectPresentation: Equatable {
         let resolvedPrimaryMeaning = primaryMeaningSnapshot?.meaning ?? subject.slug
         primaryMeaning = resolvedPrimaryMeaning
 
-        let acceptedMeanings = subject.meanings
-            .filter { $0.acceptedAnswer && $0.meaning != resolvedPrimaryMeaning }
-            .map(\.meaning)
-        let whitelistedMeanings = subject.auxiliaryMeanings
-            .filter { $0.type == "whitelist" }
-            .map(\.meaning)
-        acceptedAlternativeMeanings = Self.uniqueStrings(
-            acceptedMeanings + whitelistedMeanings,
-            excluding: [Self.meaningComparisonKey(resolvedPrimaryMeaning)]
+        let alternatives = AnswerChecker.extraStudyAlternativeMeanings(
+            for: subject, excluding: resolvedPrimaryMeaning
         )
-
-        let rejectedMeanings = subject.meanings
-            .filter { !$0.acceptedAnswer }
-            .map(\.meaning)
-        let blacklistedMeanings = subject.auxiliaryMeanings
-            .filter { $0.type == "blacklist" }
-            .map(\.meaning)
-        let acceptedMeaningKeys = Set(
-            ([resolvedPrimaryMeaning] + acceptedAlternativeMeanings)
-                .map(Self.meaningComparisonKey)
-        )
-        notAcceptedMeanings = Self.uniqueStrings(
-            rejectedMeanings + blacklistedMeanings,
-            excluding: acceptedMeaningKeys
-        )
+        acceptedAlternativeMeanings = alternatives.accepted
+        notAcceptedMeanings = alternatives.rejected
 
         let acceptedReadings = subject.readings.filter(\.acceptedAnswer)
         let primaryReadingSnapshot = acceptedReadings.first(where: \.primary)
@@ -103,28 +83,6 @@ struct ExtraStudySubjectPresentation: Equatable {
             .split(separator: " ")
             .map { $0.prefix(1).uppercased() + String($0.dropFirst()) }
             .joined(separator: " ")
-    }
-
-    private static func uniqueStrings(
-        _ values: [String],
-        excluding excludedKeys: Set<String> = []
-    ) -> [String] {
-        var seen = excludedKeys
-        return values.filter { value in
-            let normalized = meaningComparisonKey(value)
-            guard !normalized.isEmpty, seen.insert(normalized).inserted else { return false }
-            return true
-        }
-    }
-
-    /// Mirrors Meaning grading normalization so the read-only answer hierarchy
-    /// cannot describe one answer as both accepted and rejected.
-    private static func meaningComparisonKey(_ value: String) -> String {
-        value
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-            .replacingOccurrences(of: ",", with: "")
-            .replacingOccurrences(of: ".", with: "")
     }
 }
 

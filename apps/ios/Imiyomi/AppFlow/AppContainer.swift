@@ -1009,6 +1009,7 @@ struct AppContainer: AppContainerProtocol {
             repository: extraStudyRepository,
             settingsRepository: settingsRepository,
             sessionStore: makeAccountScopedExtraStudySessionStore(),
+            spellingPreference: makeExtraStudySpellingPreference(),
             maximumSubjectLevel: { [persistenceManager] in persistenceManager.maximumSubjectLevel }
         )
     }
@@ -1020,6 +1021,7 @@ struct AppContainer: AppContainerProtocol {
         revokeCommunityFeedRateLimitRecoveryScopes(defaults: defaults)
         for registryKey in [
             Self.extraStudySessionRegistryKey,
+            ExtraStudySpellingPreference.registryKey,
             Self.forecastConfigurationRegistryKey,
             Self.progressHeatMapConfigurationRegistryKey,
             Self.progressWidgetConfigurationRegistryKey,
@@ -1050,6 +1052,13 @@ struct AppContainer: AppContainerProtocol {
     @MainActor
     func clearCommunityNavigationBeforeAccountTransition() throws {
         try communityNavigationStorage.clear()
+    }
+
+    @MainActor
+    private func makeExtraStudySpellingPreference() -> ExtraStudySpellingPreference? {
+        guard let key = accountScopedKey(prefix: "WaniKani.Account.ExtraStudy.ExactSpelling.v1") else { return nil }
+        registerAccountScopedKey(key, registryKey: ExtraStudySpellingPreference.registryKey)
+        return ExtraStudySpellingPreference(defaults: accountDefaults, key: key, isCurrentAccount: accountValidity())
     }
 
     @MainActor
@@ -2731,6 +2740,9 @@ struct UITestDashboardAppContainer:
                 isolation: isolation
             ),
             sessionStore: makeFixtureExtraStudySessionStore(),
+            spellingPreference: ExtraStudySpellingPreference(
+                defaults: fixtureDefaults, key: "WaniKani.Fixture.ExtraStudy.ExactSpelling.v1"
+            ),
             clock: { advancingClock.now }
         )
     }
