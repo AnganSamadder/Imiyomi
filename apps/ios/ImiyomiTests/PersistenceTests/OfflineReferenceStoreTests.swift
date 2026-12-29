@@ -356,12 +356,16 @@ extension OfflineReferenceStoreTests {
         let held = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: now)
         let first = try await held.searchPage(query: "Ground", at: now)
         let next = try XCTUnwrap(first.pageInfo?.next)
-        _ = try await publish(store, subjects: (1_001...1_620).map { subject($0) })
+        // Pinned pages survive content edits and additions while every old
+        // ID is still authorized. Removing an ID retires the old reader.
+        _ = try await publish(store, subjects: (1...621).map { subject($0, meaning: "Updated") })
         let second = try await held.searchPage(query: "Ground", after: next, at: now)
         XCTAssertEqual(second.pageInfo?.offset, 100)
         XCTAssertEqual(second.subjects.map(\.id), Array(101...200))
+        XCTAssertEqual(second.subjects.first?.primaryMeaning, "Ground")
         let fresh = try await store.open(credentialScope: scope, userIdentityHash: userHash, at: now)
-        _ = try await fresh.searchPage(query: "Ground", at: now)
+        let updated = try await fresh.searchPage(query: "Ground", at: now)
+        XCTAssertEqual(updated.subjects.first?.primaryMeaning, "Updated")
         do {
             _ = try await fresh.searchPage(query: "Ground", after: next, at: now)
             XCTFail("An old reader's cursor cannot navigate a newer publication.")

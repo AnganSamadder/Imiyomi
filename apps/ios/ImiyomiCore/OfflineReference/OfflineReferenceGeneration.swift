@@ -66,6 +66,15 @@ public struct OfflineReferenceAccess: Codable, Equatable, Sendable {
         maximumLevel = subscription.maxLevelGranted
     }
 
+    func permits(_ subject: SubjectData) -> Bool {
+        let (level, hiddenAt) = switch subject.data {
+        case .radical(let value): (value.level, value.hiddenAt)
+        case .kanji(let value): (value.level, value.hiddenAt)
+        case .vocabulary(let value): (value.level, value.hiddenAt)
+        }
+        return hiddenAt == nil && level > 0 && level <= maximumLevel
+    }
+
     func validate(at now: Date) throws {
         guard OfflineReferenceIdentity.isDigest(userIdentityHash), (1...60).contains(level),
             (1...60).contains(maximumLevel), now.timeIntervalSince1970.isFinite
@@ -90,6 +99,9 @@ public struct OfflineReferenceReceipt: Codable, Equatable, Sendable {
     public let completedAt: Date
     public let downloadedSubjectCount: Int
     public let sourceSubjectCount: Int
+    // Absent on inherited downloads, whose pagination and subsequent
+    // visibility changes were never checked by the library.
+    let verifiedCatalogCount: Int?
     let byteCount: Int
     let digest: String
 
@@ -127,17 +139,11 @@ struct OfflineReferenceGeneration: Codable, Sendable {
         }
         var currentKanjiIndices = [Int]()
         let subjects = try source.enumerated().compactMap { index, value -> SubjectSnapshot? in
-            let hidden: Bool
-            switch value.data {
-            case .radical(let data): hidden = data.hiddenAt != nil
-            case .kanji(let data): hidden = data.hiddenAt != nil
-            case .vocabulary(let data): hidden = data.hiddenAt != nil
-            }
             let subject = SubjectSnapshot(subject: value)
             guard subject.id > 0, SubjectType(rawValue: subject.object) != nil,
                 (1...60).contains(subject.level)
             else { throw OfflineReferenceError.invalidSubjects }
-            guard !hidden, subject.level <= access.maximumLevel else { return nil }
+            guard access.permits(value) else { return nil }
             guard !subject.slug.isEmpty, subject.acceptedMeanings.contains(where: { !$0.isEmpty }),
                 subject.object == "radical" || !(subject.characters ?? "").isEmpty,
                 ["radical", "kana_vocabulary"].contains(subject.object)

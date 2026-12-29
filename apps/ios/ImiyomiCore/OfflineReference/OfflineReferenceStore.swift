@@ -30,13 +30,35 @@ public actor OfflineReferenceStore {
             directory: support.appendingPathComponent("OfflineReference-v1", isDirectory: true))
     }
 
+    /// A partial refresh can reveal restrictions before the next page fails.
+    /// Compare IDs off the UI actor, outside the authority lock. If the prior
+    /// download cannot be verified, it cannot prove the restricted IDs are absent.
+    func requiresRevocation(restrictedIDs: Set<Int>, attempt: OfflineReferenceAttempt) throws -> Bool {
+        guard !restrictedIDs.isEmpty,
+              let previous = try authority.previousPublication(for: attempt) else { return false }
+        guard let ids = publishedIDs(previous) else { return true }
+        return !ids.isDisjoint(with: restrictedIDs)
+    }
+
+    private func publishedIDs(_ previous: OfflineReferenceReceipt) -> Set<Int>? {
+        struct Index: Decodable {
+            struct Entry: Decodable { let id: Int }
+            let subjects: [Entry]
+        }
+        guard let bytes = try? files.read(previous.filename), bytes.count == previous.byteCount,
+              Self.digest(bytes) == previous.digest,
+              let index = try? JSONDecoder().decode(Index.self, from: bytes),
+              index.subjects.count == previous.downloadedSubjectCount else {
+            return nil
+        }
+        return Set(index.subjects.map(\.id))
+    }
+
     @discardableResult
     public func publish(
         attempt: OfflineReferenceAttempt, evidence: OfflineReferenceEvidence, subjects: [SubjectData],
         sourceStartedAt: Date, completedAt: Date
     ) throws -> OfflineReferenceReceipt {
-        try Task.checkCancellation()
-        guard try authority.evidence(for: attempt) == evidence else { throw OfflineReferenceError.evidenceChanged }
         let prepared = try preparePublication(
             attempt: attempt, evidence: evidence, subjects: subjects,
             sourceStartedAt: sourceStartedAt, completedAt: completedAt
@@ -51,7 +73,13 @@ public actor OfflineReferenceStore {
         fileprivate let attempt: OfflineReferenceAttempt
         fileprivate let receipt: OfflineReferenceReceipt
         fileprivate let bytes: Data
+        fileprivate let previousFilename: String?
         let currentKanjiIndices: [Int]
+    }
+
+    // A failed denial write must never be treated like a failed payload write.
+    struct RevocationFailure: Error {
+        let cause: Error
     }
 
     func preparePublication(
@@ -59,26 +87,45 @@ public actor OfflineReferenceStore {
         sourceStartedAt: Date, completedAt: Date
     ) throws -> PreparedPublication {
         try Task.checkCancellation()
+        guard try authority.evidence(for: attempt) == evidence else { throw OfflineReferenceError.evidenceChanged }
+        let previous = try authority.previousPublication(for: attempt)
         let (projected, indices) = try OfflineReferenceGeneration.project(subjects, access: evidence.access)
         guard !projected.isEmpty else { throw OfflineReferenceError.invalidSubjects }
+        // Readers may pin earlier definitions only while every previously
+        // visible ID is still present. A removal must break the entire chain
+        // before a later failure can preserve the replacement's authority.
+        var publicationEvidence = evidence
+        if let previous, publishedIDs(previous)?.isSubset(of: projected.lazy.map(\.id)) != true {
+            try Task.checkCancellation()
+            do {
+                publicationEvidence = try authority.revokePreviousPublication(for: attempt, matching: evidence)
+            } catch {
+                throw RevocationFailure(cause: error)
+            }
+        }
         let generation = OfflineReferenceGeneration(
             version: 1, generationID: UUID(), credentialScope: attempt.credentialScope,
-            evidence: evidence, subjects: projected
+            evidence: publicationEvidence, subjects: projected
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let bytes = try encoder.encode(generation)
         let receipt = OfflineReferenceReceipt(
-            generationID: generation.generationID, credentialScope: attempt.credentialScope, evidence: evidence,
+            generationID: generation.generationID, credentialScope: attempt.credentialScope,
+            evidence: publicationEvidence,
             sourceStartedAt: sourceStartedAt, completedAt: completedAt, downloadedSubjectCount: projected.count,
-            sourceSubjectCount: subjects.count, byteCount: bytes.count, digest: Self.digest(bytes)
+            sourceSubjectCount: subjects.count, verifiedCatalogCount: subjects.count,
+            byteCount: bytes.count, digest: Self.digest(bytes)
         )
         try receipt.validate(scope: attempt.credentialScope, userHash: nil, at: completedAt)
         try generation.validate(receipt: receipt)
         try Task.checkCancellation()
         // The attempt can be revoked while the complete catalog is encoded.
-        guard try authority.evidence(for: attempt) == evidence else { throw OfflineReferenceError.evidenceChanged }
-        return PreparedPublication(attempt: attempt, receipt: receipt, bytes: bytes, currentKanjiIndices: indices)
+        guard try authority.evidence(for: attempt) == receipt.evidence else { throw OfflineReferenceError.evidenceChanged }
+        return PreparedPublication(
+            attempt: attempt, receipt: receipt, bytes: bytes,
+            previousFilename: previous?.filename, currentKanjiIndices: indices
+        )
     }
 
     func publish(_ prepared: PreparedPublication) throws {
@@ -86,13 +133,12 @@ public actor OfflineReferenceStore {
         defer { Self.publicationLock.unlock() }
         try Task.checkCancellation()
         let (attempt, receipt, bytes) = (prepared.attempt, prepared.receipt, prepared.bytes)
-        let previous = try authority.previousPayloadFilename(for: attempt)
         guard try authority.evidence(for: attempt) == receipt.evidence else { throw OfflineReferenceError.evidenceChanged }
         try files.write(receipt.filename, data: bytes)
         guard try files.read(receipt.filename) == bytes else { throw OfflineReferenceError.storageVerificationFailed }
         try Task.checkCancellation()
         try authority.publish(receipt, attempt: attempt)
-        pruneSupersededPayloads(keeping: Set([receipt.filename, previous].compactMap { $0 }))
+        pruneSupersededPayloads(keeping: Set([receipt.filename, prepared.previousFilename].compactMap { $0 }))
     }
 
     public func open(
@@ -101,7 +147,9 @@ public actor OfflineReferenceStore {
         Self.publicationLock.lock()
         defer { Self.publicationLock.unlock() }
         try Task.checkCancellation()
-        let receipt = try authority.receipt(scope: credentialScope, userHash: userIdentityHash, at: now)
+        let receipt = try authority.definitionReceipt(
+            credentialScope: credentialScope, userIdentityHash: userIdentityHash, at: now
+        )
         guard let bytes = try files.read(receipt.filename), bytes.count == receipt.byteCount,
             Self.digest(bytes) == receipt.digest
         else { throw OfflineReferenceError.corrupt }

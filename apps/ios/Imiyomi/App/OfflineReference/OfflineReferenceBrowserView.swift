@@ -2,36 +2,35 @@ import SwiftUI
 import WaniKaniCore
 
 struct OfflineReferenceBrowserView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var model: OfflineReferenceBrowserModel
-    let preview: CachedReadOnlyAccountSnapshot
+    let preview: CachedReadOnlyAccountSnapshot?
     let onRetrySync: @MainActor () -> Void
     let onSignOut: @MainActor () -> Void
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack(path: $model.path) {
-            AppScreen(title: "Downloaded Reference", subtitle: "Read-only saved definitions") {
-                AppCard {
-                    Label("Offline reference", systemImage: "lock.fill").font(.headline)
-                    Text(
-                        "Search and read saved definitions. Study submissions, personal materials "
-                            + "and Community actions "
-                            + "require a connection."
-                    )
-                    .font(.subheadline).foregroundStyle(.secondary)
-                }
+            AppScreen(title: "Offline Library", subtitle: "Read-only saved definitions") {
                 content
                 AppCard {
-                    AppPrimaryButton(title: "Retry Sync") {
-                        model.suspend()
-                        onRetrySync()
-                    }
-                    .accessibilityIdentifier("cached-sync-retry")
                     ConfirmedSignOutButton(accessibilityIdentifier: "cached-sign-out", onConfirm: onSignOut)
                         .buttonStyle(.bordered)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Retry Sync", systemImage: "arrow.clockwise") {
+                        model.suspend()
+                        onRetrySync()
+                    }
+                    .labelStyle(.iconOnly)
+                    .tint(Color.primary)
+                    .accessibilityHint("Reconnects to WaniKani to refresh your account and resume study.")
+                    .accessibilityIdentifier("cached-sync-retry")
+                }
+            }
             .navigationDestination(for: Int.self) { id in
                 if let snapshot = model.snapshot(id: id) {
                     OfflineReferenceDefinitionView(subject: snapshot, related: model.relatedSnapshots) { id in
@@ -79,11 +78,11 @@ struct OfflineReferenceBrowserView: View {
                 Text(failure.message).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("offline-reference-unavailable")
             }
-            if failure == .notDownloaded, model.allowsLegacyPreview {
+            if failure == .notDownloaded, model.allowsLegacyPreview, let preview {
                 AppSectionTitle(icon: "doc.text", text: "Saved preview")
                 AppCard {
                     Text("This older preview has names only. It does not contain searchable definitions.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     ForEach(preview.subjects) { subject in
                         VStack(alignment: .leading, spacing: 3) {
                             Text(japanese: subject.characters ?? subject.primaryMeaning).font(.headline)
@@ -105,14 +104,13 @@ struct OfflineReferenceBrowserView: View {
                                 + "in this download are "
                                 + "available to read."
                         )
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                     }
                     Text(
-                        "Only saved definitions are searchable. Access was checked through level "
-                            + "\(receipt.evidence.access.maximumLevel); hidden and restricted subjects "
-                            + "are not included."
+                        "Access was checked through level \(receipt.evidence.access.maximumLevel). "
+                            + "Hidden and restricted subjects are excluded. Reconnect for lessons and reviews."
                     )
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                 }
                 OfflineReferenceSearchContent(browser: model, search: search)
             }
@@ -121,6 +119,7 @@ struct OfflineReferenceBrowserView: View {
 }
 
 private struct OfflineReferenceSearchContent: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var browser: OfflineReferenceBrowserModel
     @ObservedObject var search: SubjectSearchViewModel
 
@@ -130,7 +129,8 @@ private struct OfflineReferenceSearchContent: View {
                 "Meaning, reading or Japanese",
                 text: Binding(
                     get: { search.query }, set: search.updateQuery
-                )
+                ),
+                prompt: Text("Search").foregroundColor(AppTheme.secondaryText(for: colorScheme))
             )
             .textFieldStyle(.roundedBorder)
             .textInputAutocapitalization(.never)
@@ -138,14 +138,24 @@ private struct OfflineReferenceSearchContent: View {
             .submitLabel(.search)
             .onSubmit { Task { await browser.submit() } }
             .accessibilityIdentifier("offline-reference-query")
-            AppPrimaryButton(title: "Search saved definitions") { Task { await browser.submit() } }
+            AppEntrySubmitButton(title: "Search saved definitions") { Task { await browser.submit() } }
                 .disabled(!search.canSubmitCurrentQuery)
                 .accessibilityIdentifier("offline-reference-submit")
-            if let message = search.guidanceMessage { Text(message).font(.subheadline).foregroundStyle(.secondary) }
+            if let message = search.guidanceMessage {
+                Text(search.state == .idle ? "Enter a meaning, reading or Japanese character." : message)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            }
             if let summary = search.resultSummary { Text(summary).font(.subheadline) }
-            if let limit = search.resultLimitSummary { Text(limit).font(.caption).foregroundStyle(.secondary) }
+            if let limit = search.resultLimitSummary {
+                Text(limit).font(.caption).foregroundStyle(AppTheme.secondaryText(for: colorScheme))
+            }
             if search.state == .searching { ProgressView("Searching saved definitions...") }
-            SubjectSearchPageControls(viewModel: search)
+            if let page = search.pageInfo,
+               page.previous != nil || page.next != nil || search.isLoadingPage
+                || search.pageNotice != nil || search.pageFailure != nil {
+                SubjectSearchPageControls(viewModel: search)
+            }
             ForEach(search.results) { subject in
                 Button {
                     Task { await browser.select(id: subject.id) }
@@ -155,7 +165,7 @@ private struct OfflineReferenceSearchContent: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(japanese: subject.primaryMeaning ?? subject.slug).font(.headline)
                             Text(SubjectDetailIdentityPresentation(subject: subject).contextText)
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(AppTheme.secondaryText(for: colorScheme))
                         }
                         Spacer()
                         Image(systemName: "chevron.right").font(.caption)
