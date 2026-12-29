@@ -224,6 +224,9 @@ struct SubjectDetailsPanel: View {
         .padding()
         .background(Color(.secondarySystemBackground))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .onChange(of: isExpanded) { _, expanded in
+            if expanded { reviewViewModel.cancelAutoAdvance() }
+        }
         .task(id: reviewViewModel.presentationEffectsAllowed) {
             let didLoad = await effectPolicy.load {
                 await detailsViewModel.load(

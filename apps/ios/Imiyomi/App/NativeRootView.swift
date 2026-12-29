@@ -476,7 +476,8 @@ struct NativeRootView: View {
     }
 
     private var reviewConnectionTaskID: ReviewConnectionTaskID? {
-        guard runtime.permitsOfflineReviews, authSession.isAuthenticated,
+        guard authSession.isAuthenticated,
+              runtime.permitsOfflineReviews || (bootstrapState == .ready && reviewEffectCoordinator.activeScope != nil),
               scenePhase == .active, !isPreparingSignOut else { return nil }
         switch bootstrapState {
         case .ready, .offlineReviews, .cached: break
@@ -489,14 +490,23 @@ struct NativeRootView: View {
     }
 
     private func monitorReviewConnection(id: ReviewConnectionTaskID) async {
+        guard !Task.isCancelled, reviewConnectionTaskID == id else { return }
         if runtime.isFixture {
-            if bootstrapState == .ready {
-                reviewEffectCoordinator.activeScope?.viewModel.updateOfflineSyncConnection(reachable: true)
+            if bootstrapState == .ready, let review = reviewEffectCoordinator.activeScope?.viewModel {
+                if runtime.permitsOfflineReviews {
+                    review.updateOfflineSyncConnection(reachable: true)
+                } else {
+                    review.updateReviewPath(reachable: true)
+                }
             }
             return
         }
         for await reachable in Self.networkAvailability() {
             guard !Task.isCancelled, reviewConnectionTaskID == id else { return }
+            guard runtime.permitsOfflineReviews else {
+                reviewEffectCoordinator.activeScope?.viewModel.updateReviewPath(reachable: reachable)
+                continue
+            }
             reviewNetworkReachable = reachable
             if reviewEffectCoordinator.activeScope == nil, reachable,
                (try? runtime.makeOfflineReviewAuthorization()) != nil {
@@ -515,7 +525,8 @@ struct NativeRootView: View {
     }
 
     nonisolated private static func networkAvailability() -> AsyncStream<Bool> {
-        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+        // A quick reconnection must not overwrite an unconsumed disconnect.
+        AsyncStream { continuation in
             let monitor = NWPathMonitor()
             monitor.pathUpdateHandler = { path in continuation.yield(path.status == .satisfied) }
             continuation.onTermination = { _ in monitor.cancel() }

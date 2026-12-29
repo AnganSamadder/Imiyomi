@@ -404,6 +404,7 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var offlineSyncMessage: String?
     @Published private(set) var offersNewSessionForReleasedReviews = false
     private var offlineSyncTask: Task<Void, Never>?
+    private var reviewPathSatisfied = false
     private var canReachOfflineSync = false
     private var waitingOfflineAssignmentIDs: Set<Int> = []
     private var offlineAuthorization: OfflineReviewAuthorization?
@@ -426,6 +427,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     func setOfflineReviewAuthorization(_ authorization: OfflineReviewAuthorization?) {
         guard offlineStudyAvailability == .enabled else { return }
+        cancelAutoAdvance()
         offlineAuthorization = authorization
         isReviewingOffline = authorization != nil
         outageSynonyms = nil
@@ -433,9 +435,15 @@ final class ReviewSessionViewModel: ObservableObject {
         savedOfflineReviewWork = []
     }
 
+    func updateReviewPath(reachable: Bool) {
+        reviewPathSatisfied = reachable
+        if !reachable { cancelAutoAdvance() }
+    }
+
     func updateOfflineSyncConnection(
         reachable: Bool, authorizeCompletionDuringOutage: (@MainActor () throws -> OfflineReviewAuthorization)? = nil
     ) {
+        updateReviewPath(reachable: reachable)
         guard offlineStudyAvailability == .enabled else { return }
         canReachOfflineSync = reachable
         self.authorizeCompletionDuringOutage = reachable ? nil : authorizeCompletionDuringOutage
@@ -538,6 +546,11 @@ final class ReviewSessionViewModel: ObservableObject {
     @Published private(set) var isUndoEnabled = true
     @Published private(set) var shouldShowCorrectAnswer = true
     @Published private(set) var reviewPresentationOrder: ReviewPresentationOrder = .shuffled
+    // Only a newly graded attempt may start a correction window. Neither the
+    // permission nor a pending timer belongs in durable review recovery.
+    @Published private(set) var autoAdvanceAttemptID: UUID?
+    private var autoAdvanceEnabled = false
+    private var autoAdvanceGeneration = 0
     @Published var userAnswer = ""
     @Published var timerModeEnabled: Bool = false
 
@@ -624,6 +637,7 @@ final class ReviewSessionViewModel: ObservableObject {
         self.now = now
         self.studyNow = studyNow ?? now
         accountEffectClosureObservation = self.effectLifecycle.observeClosure { [weak self] in
+            self?.cancelAutoAdvance()
             self?.objectWillChange.send()
         }
     }
@@ -953,6 +967,7 @@ final class ReviewSessionViewModel: ObservableObject {
             return
         }
 
+        cancelAutoAdvance()
         isLoadingReviewSession = true
         defer {
             loadTask = nil
@@ -984,13 +999,15 @@ final class ReviewSessionViewModel: ObservableObject {
 
     /// Refresh local review preferences without rebuilding the active queue.
     func refreshFeedbackPreferences() async {
+        cancelAutoAdvance()
+        autoAdvanceEnabled = false
         guard let settingsRepository,
               let effectLease = effectLifecycle.acquire(.settings) else { return }
         defer { effectLifecycle.release(effectLease) }
         await loadTask?.value
         let settings = await settingsRepository.loadStudySettings()
         guard !Task.isCancelled, !areAccountEffectsClosed else { return }
-        shouldShowCorrectAnswer = settings.reviewCorrectAnswerVisible
+        applyFeedbackPreferences(settings)
 
         // Today can prepare a new queue before the learner visits Settings.
         // Only its untouched first prompt can change. Saved sessions keep their order.
@@ -1006,6 +1023,14 @@ final class ReviewSessionViewModel: ObservableObject {
         let companion = unseenQueue[index]
         unseenQueue[index] = first
         setCurrentItem(companion, source: .unseen)
+    }
+
+    private func applyFeedbackPreferences(_ settings: StudySettingsSnapshot) {
+        pronunciationVoicePreference = settings.pronunciationVoicePreference
+        shouldAutoplayAudio = settings.reviewAudioAutoplay
+        isUndoEnabled = settings.undoButtonEnabled
+        shouldShowCorrectAnswer = settings.reviewCorrectAnswerVisible
+        autoAdvanceEnabled = settings.reviewAutoAdvance
     }
 
     private func performLoad(
@@ -1067,11 +1092,8 @@ final class ReviewSessionViewModel: ObservableObject {
 
         if let settingsRepository {
             let settings = await settingsRepository.loadStudySettings()
-            pronunciationVoicePreference = settings.pronunciationVoicePreference
-            shouldAutoplayAudio = settings.reviewAudioAutoplay
+            applyFeedbackPreferences(settings)
             shouldDisplaySRSIndicator = settings.reviewSRSUpdateIndicator
-            isUndoEnabled = settings.undoButtonEnabled
-            shouldShowCorrectAnswer = settings.reviewCorrectAnswerVisible
             reviewPresentationOrder = settings.reviewPresentationOrder
             reviewPromptOrder = settings.reviewPromptOrder
         }
@@ -1834,6 +1856,10 @@ final class ReviewSessionViewModel: ObservableObject {
             submissionError = "Reconnect to WaniKani to continue reviewing."
             return
         }
+        // Cancel even an in-flight candidate if the user leaves or opens
+        // another control while persistence is suspended.
+        let generation = autoAdvanceGeneration
+        let allowsAdvance = allowsAutomaticReviewProgress && pendingMutation == nil && answerFeedbackHint == nil
         var answer = userAnswer
         isSubmitting = true
         defer { isSubmitting = false }
@@ -2153,7 +2179,43 @@ final class ReviewSessionViewModel: ObservableObject {
         answerFeedbackHint = feedbackHint
         phase = .feedback
         canUndo = true
-        await persistVisibleSession()
+        let saved = await persistVisibleSession()
+        if saved, allowsAdvance, generation == autoAdvanceGeneration, !Task.isCancelled,
+           allowsAutomaticReviewProgress, pendingMutation == nil, userAnswer == answer,
+           sessionItem.incorrectMeaningAnswers == 0, sessionItem.incorrectReadingAnswers == 0,
+           ReviewAutoAdvance.isExactPrimaryAnswer(
+               answer, evaluation: evaluation, subject: activeItem.subject,
+               kind: activeItem.questionType == .meaning ? .meaning : .reading
+           ) {
+            autoAdvanceAttemptID = attemptRecord.id
+        }
+    }
+
+    private var allowsAutomaticReviewProgress: Bool {
+        autoAdvanceEnabled && reviewPathSatisfied && remotePresentationEffectsAllowed &&
+            (offlineStudyAvailability == .onlineOnly || canReachOfflineSync) &&
+            authorizeCompletionDuringOutage == nil &&
+            !requiresSessionReloadBeforePendingAction && intervalValidationDeadline == nil &&
+            !isLoadingReviewSession && !isStudyMaterialEditorSaving && !isRetryingUndoPersistence &&
+            submissionError == nil && sessionPersistenceNotice == nil && retryAvailableAt == nil
+    }
+
+    var autoAdvanceSendsReview: Bool { pendingCommit != nil }
+
+    func cancelAutoAdvance() {
+        autoAdvanceGeneration &+= 1
+        if autoAdvanceAttemptID != nil { autoAdvanceAttemptID = nil }
+    }
+
+    func advanceAutomatically(attemptID: UUID) async {
+        guard autoAdvanceAttemptID == attemptID else { return }
+        cancelAutoAdvance()
+        guard !Task.isCancelled, allowsAutomaticReviewProgress, pendingMutation == nil, !isSubmitting,
+              phase == .feedback, lastAnswerCorrect == true, answerFeedbackHint == nil,
+              let attempt = attemptHistory.last, attempt.id == attemptID, attempt.userAnswer == userAnswer,
+              currentItem?.assignment.id == attempt.assignmentID, currentItem?.questionType == attempt.questionType
+        else { return }
+        await next(automaticGeneration: autoAdvanceGeneration)
     }
 
     // MARK: - Next
@@ -2181,6 +2243,11 @@ final class ReviewSessionViewModel: ObservableObject {
     }
 
     func next() async {
+        cancelAutoAdvance()
+        await next(automaticGeneration: nil)
+    }
+
+    private func next(automaticGeneration: Int?) async {
         guard !isStudyMaterialEditorSaving else { return }
         let startedOffline = isReviewingOffline
         if requiresSessionReloadBeforePendingAction || pendingActionRequiresIntervalCheck {
@@ -2200,12 +2267,16 @@ final class ReviewSessionViewModel: ObservableObject {
         isSubmitting = true
         defer { isSubmitting = false }
         await waitForVisibleSessionPersistence()
+        if let automaticGeneration, automaticGeneration != autoAdvanceGeneration { return }
 
         if let commit = pendingCommit {
             do {
                 let journals = try await fetchValidatedRecoveryJournals()
                 guard isReviewingOffline == startedOffline else { return }
                 try validateCurrentRecoveryAction(in: journals)
+                if let automaticGeneration {
+                    guard automaticGeneration == autoAdvanceGeneration, allowsAutomaticReviewProgress else { return }
+                }
                 if pendingMutation == nil,
                    let authorization = try offlineAuthorizationForCurrentReview() {
                     try await finishOfflineReview(commit, authorization: authorization, startedOffline: startedOffline)
@@ -2234,6 +2305,12 @@ final class ReviewSessionViewModel: ObservableObject {
                         try await finishAcceptedMutation(mutation)
 
                     case .prepared, .retryable:
+                        // Preparation suspends. A departure, failed save or
+                        // existing retry must leave transport to a deliberate tap.
+                        if let automaticGeneration {
+                            guard automaticGeneration == autoAdvanceGeneration, allowsAutomaticReviewProgress,
+                                  !Task.isCancelled, mutation.phase == .prepared else { return }
+                        }
                         if mutation.submissionDeferral == .denied,
                            try await !deniedReviewIsStillDue(commit, mutation: mutation) {
                             await load(policy: currentQueuePolicy)
@@ -2699,6 +2776,7 @@ final class ReviewSessionViewModel: ObservableObject {
     // MARK: - Undo
 
     func undo() async {
+        cancelAutoAdvance()
         guard !isStudyMaterialEditorSaving else { return }
         guard let effectLease = effectLifecycle.acquire(.undo) else { return }
         defer { effectLifecycle.release(effectLease) }
@@ -3119,6 +3197,7 @@ final class ReviewSessionViewModel: ObservableObject {
 
     /// Mode changes only update durable batch metadata, never the serving queue.
     func setWrapUpEnabled(_ enabled: Bool) async {
+        cancelAutoAdvance()
         guard let effectLease = effectLifecycle.acquire(.settings) else { return }
         defer { effectLifecycle.release(effectLease) }
         guard state == .ready, !isSubmitting, enabled != isWrapUpEnabled else { return }

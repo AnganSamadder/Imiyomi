@@ -206,6 +206,9 @@ struct ReviewSessionView: View {
     @ScaledMetric(relativeTo: .body) private var stackedPromptMinimumHeight: CGFloat = 150
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
+    @State private var pendingAnswerFocus = false
     let onNavigateToTab: ((AppRoute) -> Void)?
     private let onReviewOffline: (@MainActor () -> Void)?
 
@@ -266,6 +269,11 @@ struct ReviewSessionView: View {
         return dynamicTypeSize.isAccessibilitySize && isInputFocused
             && availableSize.height < constrainedHeight && columnWidth >= Self.minimumWidthForSideBySidePrompt
             && viewModel.phase == .answering && viewModel.submissionError == nil
+    }
+
+    private var allowsTimedFeedback: Bool {
+        !isSampleAccount && !voiceOverEnabled && !switchControlEnabled &&
+            scenePhase == .active && !showingHistory && !showingKanaChart
     }
 
     private var pinsFeedbackActions: Bool {
@@ -466,6 +474,15 @@ struct ReviewSessionView: View {
                         .toolbar { toolbarContent(placement: placement) }
                 }
                 .coordinateSpace(.named(studyViewport))
+                if allowsTimedFeedback, let attemptID = viewModel.autoAdvanceAttemptID {
+                    Divider()
+                    ReviewAutoAdvanceButton(
+                        attemptID: attemptID, sendsReview: viewModel.autoAdvanceSendsReview,
+                        viewModel: viewModel, audioService: audioService
+                    )
+                    .padding(column.balancingInsets)
+                    .background(appearance.screenBackground)
+                }
                 let pinsSubmit = viewModel.phase == .answering && !isAnswerRecoveryPresented && !inlineSubmit
                 if viewModel.state == .ready, pinsSubmit || pinsFeedbackActions {
                     actionFooter(columnInsets: column.balancingInsets)
@@ -531,8 +548,19 @@ struct ReviewSessionView: View {
                 await prefetchEnrichmentIfNeeded(for: viewModel.currentSubject)
             }
         }
+        .onChange(of: allowsTimedFeedback) { _, _ in
+            viewModel.cancelAutoAdvance()
+        }
+        .onChange(of: viewModel.isSubmitting) { _, submitting in
+            if !submitting, pendingAnswerFocus {
+                pendingAnswerFocus = false
+                restoreAnswerInputFocus()
+            }
+        }
         .onChange(of: viewModel.phase) { _, phase in
-            restoreAnswerInputFocus()
+            // The next field can appear disabled while its snapshot is saving.
+            pendingAnswerFocus = phase == .answering && viewModel.isSubmitting
+            if !pendingAnswerFocus { restoreAnswerInputFocus() }
             if phase == .feedback {
                 autoplayPronunciationIfNeeded()
             }
@@ -560,6 +588,7 @@ struct ReviewSessionView: View {
             await viewModel.persistVisibleSessionFromView()
         }
         .onDisappear {
+            viewModel.cancelAutoAdvance()
             // Flush a draft if navigation cancels its typing-pause save.
             Task { await viewModel.persistVisibleSessionFromView() }
         }
@@ -909,6 +938,7 @@ struct ReviewSessionView: View {
             }
 
             Button {
+                viewModel.cancelAutoAdvance()
                 Task {
                     await viewModel.setWrapUpEnabled(!viewModel.isWrapUpEnabled)
                 }
@@ -928,6 +958,7 @@ struct ReviewSessionView: View {
             )
 
             Button("Last Answers", systemImage: "checkmark.circle") {
+                viewModel.cancelAutoAdvance()
                 showingHistory = true
             }
             .tint(actionTint)
@@ -1111,6 +1142,7 @@ struct ReviewSessionView: View {
         } else if viewModel.isPronunciationAudioAvailable,
                   let url = viewModel.pronunciationAudioURL {
             Button {
+                viewModel.cancelAutoAdvance()
                 presentationEffects.toggleIfAllowed(url: url)
             } label: {
                 Label(
@@ -1371,6 +1403,7 @@ struct ReviewSessionView: View {
             feedbackActionsLayout {
                 if viewModel.canUndo && viewModel.isUndoEnabled {
                     Button {
+                        viewModel.cancelAutoAdvance()
                         Task { await viewModel.undo() }
                     } label: {
                         AppActionButtonLabel(title: "← Undo", expands: dynamicTypeSize.isAccessibilitySize)
@@ -1383,7 +1416,7 @@ struct ReviewSessionView: View {
                             }
                     }
                     .buttonStyle(.plain)
-                    .disabled(viewModel.isStudyMaterialEditorSaving)
+                    .disabled(viewModel.isSubmitting || viewModel.isStudyMaterialEditorSaving)
                     .accessibilityLabel("Undo last answer")
                     .accessibilityIdentifier("review-undo-button")
                 }
@@ -1393,7 +1426,12 @@ struct ReviewSessionView: View {
                         title: isSampleAccount ? "Continue sample" : viewModel.feedbackActionTitle,
                         tint: actionTint
                     ) {
-                        Task { await viewModel.next() }
+                        viewModel.cancelAutoAdvance()
+                        Task {
+                            // A queued second tap must never become a retry.
+                            guard viewModel.state == .ready, viewModel.submissionError == nil else { return }
+                            await viewModel.next()
+                        }
                     }
                     .disabled(viewModel.isSubmitting || viewModel.isStudyMaterialEditorSaving)
                     .accessibilityIdentifier("review-next-button")
