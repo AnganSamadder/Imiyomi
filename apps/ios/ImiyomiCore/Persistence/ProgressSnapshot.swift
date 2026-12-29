@@ -279,6 +279,7 @@ public struct ProgressSnapshot: Sendable, Hashable {
     ///
     /// This remains true when a statistic's corresponding subject is not loaded.
     public let hasReviewStatisticHistory: Bool
+    public let answerAccuracy: ProgressAnswerAccuracy
     public let criticalItems: [ProgressSubjectItem]
     public let recentlyUnlocked: [ProgressSubjectItem]
     public let recentlyBurned: [ProgressSubjectItem]
@@ -347,6 +348,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
         self.subjects = subjects
         self.assignments = visibleAssignments
         self.hasReviewStatisticHistory = !reviewStatistics.isEmpty
+        let visibleStatistics = Self.visibleReviewStatistics(reviewStatistics)
+        self.answerAccuracy = ProgressAnswerAccuracy(visibleStatistics: visibleStatistics)
         self.lastSyncDate = lastSyncDate
         self.activityCoverage = activityCoverage
 
@@ -410,8 +413,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
         }
         periodSummaries = summaries
 
-        criticalItems = reviewStatistics
-            .filter { !$0.hidden && $0.percentageCorrect < 75 }
+        criticalItems = visibleStatistics
+            .filter { $0.percentageCorrect < 75 }
             .compactMap { statistic in
                 subjectsByID[statistic.subjectID].map {
                     ProgressSubjectItem(subject: $0, date: nil, percentageCorrect: statistic.percentageCorrect)
@@ -516,6 +519,26 @@ public struct ProgressSnapshot: Sendable, Hashable {
         now: Date(timeIntervalSince1970: 0),
         calendar: Calendar(identifier: .gregorian)
     )
+
+    // Pages can overlap. Compare all copies before filtering hidden rows. These
+    // cumulative counters have no update timestamp here to resolve a disagreement.
+    private static func visibleReviewStatistics(_ statistics: [ReviewStatisticData]) -> [ReviewStatisticData] {
+        var firstIndex: [Int: Int] = [:]
+        var conflicts = Set<Int>()
+        for (index, item) in statistics.enumerated() {
+            if let first = firstIndex[item.subjectID] {
+                if statistics[first] != item { conflicts.insert(item.subjectID) }
+            } else {
+                firstIndex[item.subjectID] = index
+            }
+        }
+
+        return statistics.enumerated().compactMap { index, item in
+            guard !item.hidden, firstIndex[item.subjectID] == index,
+                  !conflicts.contains(item.subjectID) else { return nil }
+            return item
+        }
+    }
 
     private static func typeCounts(
         for assignments: [AssignmentSnapshot],

@@ -286,6 +286,7 @@ struct ProgressOverviewView: View {
                             hasCompleteStudyHistory: viewModel.hasCompleteStudyHistory
                         )
                     )
+                    ProgressAnswerAccuracyCard(accuracy: snapshot.answerAccuracy, isStale: viewModel.isSnapshotStale)
                     studyStreakSection
                 } else {
                     loadedContent(snapshot)
@@ -800,6 +801,7 @@ struct ProgressOverviewView: View {
     private func reviewActivitySection(_ snapshot: ProgressSnapshot) -> some View {
         AppSectionTitle(icon: "checkmark.circle.fill", text: "Review Activity")
             .accessibilityIdentifier("progress-review-activity")
+        ProgressAnswerAccuracyCard(accuracy: snapshot.answerAccuracy, isStale: viewModel.isSnapshotStale)
         VStack(alignment: .leading, spacing: 8) {
             Text("Each period compares retained review counts and available correct percentages. Earlier or other-device reviews may be missing.")
                 .font(.caption)

@@ -47,6 +47,11 @@ final class ProgressCoverageUITests: XCTestCase {
         app.activate()
         let error = element("progress-refresh-error", in: app)
         reveal(error, in: app, scrollingUp: false)
+        let accuracy = element("progress-accuracy-coverage", in: app)
+        reveal(accuracy, in: app)
+        XCTAssertTrue(accuracy.label.contains("Last loaded"))
+        XCTAssertTrue(element("progress-accuracy-empty", in: app).exists)
+        XCTAssertFalse(element("progress-accuracy-breakdown", in: app).exists)
         let coverage = element("progress-review-coverage-today", in: app)
         reveal(coverage, in: app)
         XCTAssertTrue(coverage.label.contains("Last loaded"))
@@ -60,6 +65,8 @@ final class ProgressCoverageUITests: XCTestCase {
         reveal(retry, in: app, scrollingUp: false)
         retry.tap()
         XCTAssertTrue(error.waitForNonExistence(timeout: 5))
+        reveal(accuracy, in: app)
+        XCTAssertFalse(accuracy.label.contains("Last loaded"))
         reveal(coverage, in: app)
         XCTAssertFalse(coverage.label.contains("Last loaded"))
         XCTAssertTrue(completed.label.contains("2"))
@@ -120,17 +127,18 @@ final class ProgressCoverageUITests: XCTestCase {
         XCTAssertFalse(room.exists)
     }
 
-    private func launch(
-        probe: String?, appearance: UITestAppearance = .light, largerText: Bool = false
+    func launch(
+        probe: String?, appearance: UITestAppearance = .light, largerText: Bool = false,
+        scenario: String = "activeMidLevel"
     ) -> XCUIApplication {
         let app = UITestApplicationFactory.make(appearance: appearance)
         app.launchArguments += [
             "-FixtureAccount", "-FixtureAccountAuthenticated",
-            "-FixtureAccountScenario", "activeMidLevel", "-FixtureResetPersistentState"
+            "-FixtureAccountScenario", scenario, "-FixtureResetPersistentState"
         ]
         if let probe {
             app.launchArguments += ["-FixtureProgressRetainedActivity", probe]
-        } else {
+        } else if scenario == "activeMidLevel" {
             app.launchArguments += [
                 "-FixtureScriptState", "read.subjectDetailAdjacent.initial.immediate.success.noPriorData"
             ]
@@ -149,11 +157,11 @@ final class ProgressCoverageUITests: XCTestCase {
         return app
     }
 
-    private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+    func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication, scrollingUp: Bool = true) {
+    func reveal(_ element: XCUIElement, in app: XCUIApplication, scrollingUp: Bool = true) {
         for _ in 0..<20 {
             if element.exists && element.isHittable { return }
             let scrollView = app.scrollViews.firstMatch

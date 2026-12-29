@@ -2515,22 +2515,46 @@ struct ProgressRetainedActivityPresentationTests {
 
     @Test("A failed checked-history refresh retains the previously loaded nonzero counts")
     func checkedHistoryRefreshFailureKeepsRetainedSnapshot() async {
+        func statistic(meaningCorrect: Int) -> ReviewStatisticData {
+            ReviewStatisticData(
+                createdAt: .distantPast, subjectID: 420, subjectType: .kanji,
+                meaningCorrect: meaningCorrect, meaningIncorrect: 1, meaningMaxStreak: 1, meaningCurrentStreak: 1,
+                readingCorrect: 1, readingIncorrect: meaningCorrect, readingMaxStreak: 1, readingCurrentStreak: 1,
+                percentageCorrect: 50, hidden: false
+            )
+        }
+
         let repository = ProgressRepositoryMock()
-        let snapshot = retainedSnapshot()
+        let snapshot = retainedSnapshot(statistics: [statistic(meaningCorrect: 1)])
         repository.snapshot = snapshot
         let viewModel = ProgressOverviewViewModel(repository: repository)
         await viewModel.load()
         repository.error = RetainedReviewActivityReadError.missingCompletionDate
+        repository.snapshot = retainedSnapshot(statistics: [statistic(meaningCorrect: 3)])
 
         await viewModel.refresh()
 
         #expect(viewModel.state == .loaded)
         #expect(viewModel.snapshot == snapshot)
         #expect(viewModel.snapshot?.summary(for: .today).completed == 1)
+        #expect(viewModel.snapshot?.answerAccuracy.meaning.total == 2)
+        #expect(viewModel.snapshot?.answerAccuracy.reading.total == 2)
+        #expect(viewModel.isSnapshotStale)
         #expect(viewModel.errorMessage != nil)
+
+        repository.error = nil
+        await viewModel.refresh()
+
+        #expect(viewModel.snapshot?.answerAccuracy.meaning.total == 4)
+        #expect(viewModel.snapshot?.answerAccuracy.meaning.percentage == 75)
+        #expect(viewModel.snapshot?.answerAccuracy.reading.percentage == 25)
+        #expect(viewModel.isSnapshotStale == false)
+        #expect(viewModel.errorMessage == nil)
     }
 
-    private func retainedSnapshot(hasActivity: Bool = true) -> ProgressSnapshot {
+    private func retainedSnapshot(
+        hasActivity: Bool = true, statistics: [ReviewStatisticData] = []
+    ) -> ProgressSnapshot {
         let completedAt = Date(timeIntervalSince1970: 1_791_300_000)
         return ProgressSnapshot(
             currentLevel: 1,
@@ -2544,7 +2568,7 @@ struct ProgressRetainedActivityPresentationTests {
                 incorrectMeaningAnswers: 0,
                 incorrectReadingAnswers: 0
             )] : [],
-            reviewStatistics: [],
+            reviewStatistics: statistics,
             lastSyncDate: nil,
             now: completedAt.addingTimeInterval(1)
         )
